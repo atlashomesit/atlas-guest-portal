@@ -161,7 +161,13 @@ const GroupHoldBookingPage: React.FC = () => {
       }
 
       if (!res.ok) {
-        setErrorMessage('Could not claim this room right now. Please try again.');
+        // BNB-048: a 403 refusal carries its own sentence ("contact the property"); asking the guest to try again would be wrong.
+        const refusal = res.status === 403 ? ((await res.json().catch(() => null)) as { code?: string; message?: string } | null) : null;
+        setErrorMessage(
+          refusal?.code === 'GUEST_BOOKING_NOT_PERMITTED' && refusal.message
+            ? refusal.message
+            : 'Could not claim this room right now. Please try again.',
+        );
         setClaiming(false);
         return;
       }
