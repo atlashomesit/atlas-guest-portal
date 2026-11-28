@@ -19,10 +19,33 @@ export const FRESH_WORKER_FILES = [
 export const MAX_FILES_PER_WORKER =
   Number.parseInt(process.env.ATLAS_VITEST_BATCH_RECYCLE_EVERY ?? "60", 10) || 60;
 
-const DEFAULT_START_HANDSHAKE_TIMEOUT_MS = 60_000;
+const DEFAULT_START_HANDSHAKE_TIMEOUT_MS = 120_000;
+const DEFAULT_MAX_RECYCLE_START_ATTEMPTS = 2;
+const STREAM_FLUSH_TIMEOUT_MS = 2_000;
 const SIGKILL_TIMEOUT_MS = 500;
 const PIPE_ERROR_EXIT_GRACE_MS = 1_000;
 const noop = () => {};
+
+/**
+ * Detect whether a child message indicates a test or file failure so the pool can
+ * recycle the child process before running the next file (preventing poisoned
+ * externalized React/jsdom singletons from cascading across subsequent files).
+ */
+export function hasFailedTaskUpdate(raw) {
+  if (!raw || typeof raw !== "object") return false;
+  if (raw.m === "onTaskUpdate" && Array.isArray(raw.a) && Array.isArray(raw.a[0])) {
+    for (const pack of raw.a[0]) {
+      const result = Array.isArray(pack) ? pack[1] : undefined;
+      if (result && typeof result === "object" && result.state === "fail") {
+        return true;
+      }
+    }
+  }
+  if (raw.type === "testfileFinished" && raw.error) {
+    return true;
+  }
+  return false;
+}
 
 /**
  * Keep Vitest's per-file mock/module reset while reusing forked child_process workers.
@@ -82,8 +105,19 @@ function streamFlushed(stream) {
     return Promise.resolve();
   }
   return new Promise((resolve) => {
-    stream.once("end", resolve);
-    stream.once("close", resolve);
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      stream.off?.("end", done);
+      stream.off?.("close", done);
+      resolve();
+    };
+    const timer = setTimeout(done, STREAM_FLUSH_TIMEOUT_MS);
+    timer.unref?.();
+    stream.once("end", done);
+    stream.once("close", done);
   });
 }
 
@@ -100,12 +134,14 @@ export class IsolatedBatchForksWorker {
   #maxFilesPerWorker;
   #freshWorkerFiles;
   #handshakeTimeoutMs;
+  #maxRecycleStartAttempts;
   #listeners = new Map();
   #childForwarders = new Map();
   #forwardingAttached = false;
   #startMessage;
   #filesRun = 0;
   #lastRunWasFreshFile = false;
+  #dirtyChild = false;
   #sendQueue = Promise.resolve();
   #pendingQueueDepth = 0;
   #pipeErrorTimer;
@@ -131,6 +167,10 @@ export class IsolatedBatchForksWorker {
       options.maxFilesPerWorker ?? (configuredMax > 0 ? configuredMax : MAX_FILES_PER_WORKER);
     this.#freshWorkerFiles = options.freshWorkerFiles ?? FRESH_WORKER_FILES;
     this.#handshakeTimeoutMs = options.handshakeTimeoutMs ?? DEFAULT_START_HANDSHAKE_TIMEOUT_MS;
+    this.#maxRecycleStartAttempts = Math.max(
+      1,
+      options.maxRecycleStartAttempts ?? DEFAULT_MAX_RECYCLE_START_ATTEMPTS,
+    );
   }
 
   on(event, callback) {
@@ -160,6 +200,7 @@ export class IsolatedBatchForksWorker {
       this.#startMessage = message;
       this.#filesRun = 0;
       this.#lastRunWasFreshFile = false;
+      this.#dirtyChild = false;
       this.#postToChild(this.#getChild(), forceWorkerFileIsolation(message));
       return;
     }
@@ -171,10 +212,12 @@ export class IsolatedBatchForksWorker {
       );
       const fileCount = Math.max(1, filepaths.length);
       const needsRecycle =
-        this.#filesRun > 0 &&
-        (targetIsFreshFile ||
-          this.#lastRunWasFreshFile ||
-          this.#filesRun >= this.#maxFilesPerWorker);
+        !this.#child ||
+        (this.#filesRun > 0 &&
+          (this.#dirtyChild ||
+            targetIsFreshFile ||
+            this.#lastRunWasFreshFile ||
+            this.#filesRun >= this.#maxFilesPerWorker));
 
       if (!needsRecycle && this.#pendingQueueDepth === 0) {
         this.#filesRun += fileCount;
@@ -185,13 +228,16 @@ export class IsolatedBatchForksWorker {
 
       this.#enqueue(async () => {
         const shouldRecycleNow =
-          this.#filesRun > 0 &&
-          (targetIsFreshFile ||
-            this.#lastRunWasFreshFile ||
-            this.#filesRun >= this.#maxFilesPerWorker);
+          !this.#child ||
+          (this.#filesRun > 0 &&
+            (this.#dirtyChild ||
+              targetIsFreshFile ||
+              this.#lastRunWasFreshFile ||
+              this.#filesRun >= this.#maxFilesPerWorker));
         if (shouldRecycleNow) {
-          await this.#recycleChild();
+          this.#dirtyChild = false;
           this.#filesRun = fileCount;
+          await this.#recycleChild();
         } else {
           this.#filesRun += fileCount;
         }
@@ -216,6 +262,9 @@ export class IsolatedBatchForksWorker {
 
     // Non-lifecycle messages (birpc responses/events) are posted directly to the active child so
     // RPC calls during a recycled worker's start handshake never block behind #sendQueue.
+    if (!this.#child && this.#pendingQueueDepth > 0) {
+      return;
+    }
     this.#postToChild(this.#getChild(), forceWorkerFileIsolation(message));
   }
 
@@ -230,9 +279,11 @@ export class IsolatedBatchForksWorker {
     if (this.#pendingQueueDepth > 0) {
       await this.#sendQueue.catch(noop);
     }
-    const child = this.#getChild();
+    const child = this.#child;
     this.#child = undefined;
-    await this.#terminateChild(child);
+    if (child) {
+      await this.#terminateChild(child);
+    }
   }
 
   deserialize(data) {
@@ -322,14 +373,27 @@ export class IsolatedBatchForksWorker {
     if (!this.#startMessage) {
       throw new Error("Cannot recycle isolated-batch worker before initial start message.");
     }
-    const oldChild = this.#getChild();
+    const oldChild = this.#child;
     this.#child = undefined;
-    await this.#terminateChild(oldChild);
+    if (oldChild) {
+      await this.#terminateChild(oldChild);
+    }
 
-    const newChild = this.#spawnChild();
-    this.#child = newChild;
-    await this.#performStartHandshake(newChild);
-    this.#attachForwarding(newChild);
+    let lastError;
+    for (let attempt = 1; attempt <= this.#maxRecycleStartAttempts; attempt += 1) {
+      const newChild = this.#spawnChild();
+      this.#child = newChild;
+      try {
+        await this.#performStartHandshake(newChild);
+        this.#attachForwarding(newChild);
+        return;
+      } catch (err) {
+        lastError = err;
+        this.#child = undefined;
+        await this.#terminateChild(newChild);
+      }
+    }
+    throw lastError;
   }
 
   #performStartHandshake(child) {
@@ -432,7 +496,11 @@ export class IsolatedBatchForksWorker {
   #bindEventForwarder(child, event) {
     if (this.#childForwarders.has(event)) return;
     const forwarder = (...args) => {
+      if (event === "message" && hasFailedTaskUpdate(args[0])) {
+        this.#dirtyChild = true;
+      }
       if (event === "error") {
+        this.#dirtyChild = true;
         const error = args[0];
         const code = error?.code;
         if (code === "EPIPE" || code === "ERR_IPC_CHANNEL_CLOSED") {

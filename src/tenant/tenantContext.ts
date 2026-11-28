@@ -500,6 +500,34 @@ export async function validateTenant(slug: string): Promise<TenantInfo> {
           ((data as Record<string, unknown>).gaMeasurementId as string).trim().length > 0
           ? ((data as Record<string, unknown>).gaMeasurementId as string).trim()
           : undefined,
+        // TASK-1040214: preserve payment, WhatsApp contact, UPI, and lifecycle fields from
+        // /tenants/{slug}/public identically to resolveFromDomain() so ?tenant=<slug> and
+        // fallback loads never misreport ONLINE Razorpay hosts as offline or drop fees.
+        paymentProvider: data.paymentProvider ?? undefined,
+        displayMerchantName: data.displayMerchantName ?? undefined,
+        upiVpa: data.upiVpa ?? undefined,
+        upiQrAssetUrl: data.upiQrAssetUrl ?? undefined,
+        upiInstructions: data.upiInstructions ?? undefined,
+        bookingMode: (data.bookingMode === 'ONLINE' || data.bookingMode === 'MANUAL' || data.bookingMode === 'WHATSAPP' || data.bookingMode === 'BLOCKED_LIFECYCLE')
+          ? data.bookingMode
+          : undefined,
+        lifecycleStage: typeof data.lifecycleStage === 'string' ? data.lifecycleStage : (typeof data.stage === 'string' ? data.stage : undefined),
+        websiteStatus: typeof data.websiteStatus === 'string' ? data.websiteStatus : undefined,
+        onlinePaymentsEnabled: typeof data.onlinePaymentsEnabled === 'boolean'
+          ? data.onlinePaymentsEnabled
+          : (data.lifecycleStage === 'Trial' || data.lifecycleStage === 'TrialEndedNudge' || data.stage === 'Trial')
+            ? false
+            : undefined,
+        notTakingBookings: Boolean(
+          data.notTakingBookings === true ||
+          data.websiteStatus === 'not_taking_bookings' ||
+          data.lifecycleStage === 'Blocked' ||
+          data.stage === 'Blocked' ||
+          data.bookingMode === 'BLOCKED_LIFECYCLE'
+        ),
+        whatsappBookingPhone: typeof data.whatsappBookingPhone === 'string' && data.whatsappBookingPhone.length > 0
+          ? data.whatsappBookingPhone
+          : undefined,
         mapLocation: (data.mapLocation && typeof data.mapLocation.lat === 'number' && typeof data.mapLocation.lng === 'number')
           ? {
               lat: data.mapLocation.lat,
@@ -566,6 +594,12 @@ export async function fetchListingTenantContext(slug: string, apiBaseUrl?: strin
   const trimmed = slug?.trim().toLowerCase();
   if (!trimmed) return null;
 
+  // TASK-1040307: If the global tenant context already matches this slug, reuse it immediately
+  // instead of probing /tenants/from-domain?domain=<slug>.atlastays.com (which 404s on direct sites).
+  if (tenantInfo && tenantInfo.slug?.trim().toLowerCase() === trimmed) {
+    return tenantInfo;
+  }
+
   const cached = listingTenantCache.get(trimmed);
   if (cached) {
     return cached.promise;
@@ -573,51 +607,60 @@ export async function fetchListingTenantContext(slug: string, apiBaseUrl?: strin
 
   const promise = (async () => {
     try {
-      const domain = `${trimmed}.atlastays.com`;
-      const lookupDomain = normalizeHostForDomainLookup(domain);
       const base = (apiBaseUrl || (hasRuntimeConfig() ? getRuntimeConfig().apiBaseUrl : '') || '').replace(/\/$/, '');
-      const url =
-        import.meta.env.DEV && typeof window !== 'undefined'
-          ? `/tenants/from-domain?domain=${encodeURIComponent(lookupDomain)}`
-          : `${base}/tenants/from-domain?domain=${encodeURIComponent(lookupDomain)}`;
+      // TASK-1040217: when the URL explicitly carries ?tenant=<slug>, skip the futile
+      // /tenants/from-domain?domain=<slug>.atlastays.com probe (guaranteed 404 on direct/QA loads)
+      // and fall straight through to /tenants/{slug}/public below.
+      const urlTenantParam =
+        typeof window !== 'undefined'
+          ? new URLSearchParams(window.location.search).get('tenant')?.trim().toLowerCase()
+          : null;
+      if (urlTenantParam !== trimmed) {
+        const domain = `${trimmed}.atlastays.com`;
+        const lookupDomain = normalizeHostForDomainLookup(domain);
+        const url =
+          import.meta.env.DEV && typeof window !== 'undefined'
+            ? `/tenants/from-domain?domain=${encodeURIComponent(lookupDomain)}`
+            : `${base}/tenants/from-domain?domain=${encodeURIComponent(lookupDomain)}`;
 
-      const res = await fetch(url, { headers: { Accept: 'application/json' } });
-      if (res.ok) {
-        const data = await res.json();
-        const brandShort = String(data.brandName ?? '').trim();
-        const brandLong =
-          typeof data.legalContactPack?.legalName === 'string' ? data.legalContactPack.legalName.trim() : '';
+        const res = await fetch(url, { headers: { Accept: 'application/json' } });
+        if (res.ok) {
+          const data = await res.json();
+          const brandShort = String(data.brandName ?? '').trim();
+          const brandLong =
+            typeof data.legalContactPack?.legalName === 'string' ? data.legalContactPack.legalName.trim() : '';
 
-        const info: TenantInfo = {
-          name: brandShort || trimmed,
-          brandName: brandShort || undefined,
-          brandNameLong: brandLong || undefined,
-          slug: data.tenantSlug || trimmed,
-          logoUrl: data.logoUrl ?? undefined,
-          primaryColor: data.primaryColor ?? undefined,
-          tagline: data.tagline ?? undefined,
-          faviconUrl: data.faviconUrl ?? undefined,
-          category: data.category ?? undefined,
-          isMarketplaceRoot: Boolean(data.isMarketplaceRoot),
-          brandColor: data.primaryColor ?? undefined,
-          isGstVerified: Boolean(data.isGstVerified),
-          paymentProvider: data.paymentProvider ?? undefined,
-          displayMerchantName: data.displayMerchantName ?? undefined,
-          upiVpa: data.upiVpa ?? undefined,
-          upiQrAssetUrl: data.upiQrAssetUrl ?? undefined,
-          upiInstructions: data.upiInstructions ?? undefined,
-          bookingMode: (data.bookingMode === 'ONLINE' || data.bookingMode === 'MANUAL' || data.bookingMode === 'WHATSAPP')
-            ? data.bookingMode
-            : undefined,
-          whatsappBookingPhone: typeof data.whatsappBookingPhone === 'string' && data.whatsappBookingPhone.length > 0
-            ? data.whatsappBookingPhone
-            : undefined,
-          legalContactPack: parseLegalContactPack(data as Record<string, unknown>),
-          isInternal: Boolean(data.isInternal),
-        };
-        const entry = listingTenantCache.get(trimmed);
-        if (entry) entry.value = info;
-        return info;
+          const info: TenantInfo = {
+            name: brandShort || trimmed,
+            brandName: brandShort || undefined,
+            brandNameLong: brandLong || undefined,
+            slug: data.tenantSlug || trimmed,
+            logoUrl: data.logoUrl ?? undefined,
+            primaryColor: data.primaryColor ?? undefined,
+            tagline: data.tagline ?? undefined,
+            faviconUrl: data.faviconUrl ?? undefined,
+            category: data.category ?? undefined,
+            isMarketplaceRoot: Boolean(data.isMarketplaceRoot),
+            brandColor: data.primaryColor ?? undefined,
+            isGstVerified: Boolean(data.isGstVerified),
+            paymentProvider: data.paymentProvider ?? undefined,
+            displayMerchantName: data.displayMerchantName ?? undefined,
+            upiVpa: data.upiVpa ?? undefined,
+            upiQrAssetUrl: data.upiQrAssetUrl ?? undefined,
+            upiInstructions: data.upiInstructions ?? undefined,
+            bookingMode: (data.bookingMode === 'ONLINE' || data.bookingMode === 'MANUAL' || data.bookingMode === 'WHATSAPP')
+              ? data.bookingMode
+              : undefined,
+            whatsappBookingPhone: typeof data.whatsappBookingPhone === 'string' && data.whatsappBookingPhone.length > 0
+              ? data.whatsappBookingPhone
+              : undefined,
+            legalContactPack: parseLegalContactPack(data as Record<string, unknown>),
+            isInternal: Boolean(data.isInternal),
+          };
+          const entry = listingTenantCache.get(trimmed);
+          if (entry) entry.value = info;
+          return info;
+        }
       }
 
       // Fallback: /tenants/${slug}/public

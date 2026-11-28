@@ -25,11 +25,14 @@ export const AMENITY_PILL_SERVER_CODES: Record<string, string[]> = {
   'mountain-view': ['mountain_view'],
 };
 
-/** Server amenity codes for the selected pill label (e.g. "Mountain View"); empty when client-only. */
+/** Server amenity codes for the selected pill label (e.g. "Mountain View") or direct master code (e.g. "mountain_view"). */
 export function serverAmenityCodesFor(selectedAmenity: string | null): string[] {
   if (!selectedAmenity) return [];
-  const key = selectedAmenity.trim().toLowerCase().replace(/\s+/g, '-');
-  return AMENITY_PILL_SERVER_CODES[key] ?? [];
+  const trimmed = selectedAmenity.trim().toLowerCase();
+  const key = trimmed.replace(/[\s_]+/g, '-');
+  if (AMENITY_PILL_SERVER_CODES[key]) return AMENITY_PILL_SERVER_CODES[key];
+  if (trimmed.includes('_') && key !== 'pet-friendly') return [trimmed];
+  return [];
 }
 
 export type ListingWithAmenities = {
@@ -120,4 +123,51 @@ export function matchesAmenityFilter(
   }
 
   return text.includes(term);
+}
+
+const WORKATION_WIFI_TOKENS = new Set([
+  'wifi',
+  'highspeedwifi',
+  'wifi100mbps',
+  'wifi300mbps',
+]);
+
+const WORKATION_WORKSPACE_TOKENS = new Set([
+  'workspacededicated',
+  'dedicatedworkspace',
+  'desk',
+  'coworkingdesk',
+]);
+
+/** MKT-067: True when listing declares Wi-Fi via canonical code or WifiSpeedMbps >= 25. */
+export function hasListingWifi(item: {
+  wifiSpeedMbps?: number | null;
+  amenityCodes?: (string | null | undefined)[] | null;
+}): boolean {
+  if (typeof item.wifiSpeedMbps === 'number' && item.wifiSpeedMbps >= 25) return true;
+  if (!Array.isArray(item.amenityCodes)) return false;
+  return item.amenityCodes.some(
+    (c) => typeof c === 'string' && WORKATION_WIFI_TOKENS.has(normalizeAmenityToken(c)),
+  );
+}
+
+/** MKT-067: True when listing declares a dedicated workspace via API flag or canonical code. */
+export function hasListingWorkspace(item: {
+  hasDedicatedWorkspace?: boolean | null;
+  amenityCodes?: (string | null | undefined)[] | null;
+}): boolean {
+  if (item.hasDedicatedWorkspace === true) return true;
+  if (!Array.isArray(item.amenityCodes)) return false;
+  return item.amenityCodes.some(
+    (c) => typeof c === 'string' && WORKATION_WORKSPACE_TOKENS.has(normalizeAmenityToken(c)),
+  );
+}
+
+/** MKT-067: True only when listing has BOTH Wi-Fi and a dedicated workspace. */
+export function hasListingWorkation(item: {
+  hasDedicatedWorkspace?: boolean | null;
+  wifiSpeedMbps?: number | null;
+  amenityCodes?: (string | null | undefined)[] | null;
+}): boolean {
+  return hasListingWifi(item) && hasListingWorkspace(item);
 }

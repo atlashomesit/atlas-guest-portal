@@ -1,6 +1,6 @@
 import { useTenantProcessingFee } from "../hooks/useTenantProcessingFee";
 import React, { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { FaHeart } from "react-icons/fa";
 import SEO from "../components/SEO";
 import { fetchPublicListings, type PublicListing } from "../api/listingClient";
@@ -17,7 +17,19 @@ import { useDailyPricingSummary } from "../hooks/useDailyPricingSummary";
 import { estimateStayNights, formatEstTotalInclGst } from "../utils/guestPriceEstimate";
 import SavedHomeCover from "../components/SavedHomeCover";
 import SavedHomesReminder from "../components/SavedHomesReminder";
+import { PriceDropAlertControl } from "../components/PriceDropAlertModal";
 import { useGuestAuth } from "../contexts/GuestAuthContext";
+import {
+  CompareStaysDrawer,
+  MAX_COMPARE_STAYS,
+  type CompareStayItem,
+} from "../components/marketplace/CompareStaysDrawer";
+import {
+  CollaborativeTripWishlistBoard,
+  type WishlistListingMeta,
+} from "../components/marketplace/CollaborativeTripWishlistBoard";
+import SharedWishlistBoard from "../components/favorites/SharedWishlistBoard"; // GUEST-091
+import { createTripWishlist, toggleListingInTripWishlist } from "../utils/tripWishlists";
 
 type FavoriteListing = PublicListing & { tenantSlug?: string };
 
@@ -42,9 +54,21 @@ export default function FavoritesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [favEpoch, setFavEpoch] = useState(0);
+  const [compareIds, setCompareIds] = useState<number[]>([]);
+  const [compareOpen, setCompareOpen] = useState(false);
+
+  const toggleCompareStay = (id: number) => {
+    setCompareIds((prev) => {
+      if (prev.includes(id)) return prev.filter((x) => x !== id);
+      if (prev.length >= MAX_COMPARE_STAYS) return prev;
+      return [...prev, id];
+    });
+  };
   // TASK-1299: Wishlist share — copy link to clipboard
   const [shareState, setShareState] = useState<"idle" | "copied">("idle");
   const [searchParams] = useSearchParams();
+  const { shareToken } = useParams<{ shareToken?: string }>();
+  const boardToken = searchParams.get("board");
   // TASK-4010: Server-side sync status indicator
   const [syncStatus, setSyncStatus] = useState<"idle" | "synced" | "local">("idle");
   const sharedWishlistIds = useMemo(() => {
@@ -187,17 +211,42 @@ export default function FavoritesPage() {
     return appendQuerySuffix(basePath, params.toString());
   };
 
-  // TASK-1299: encode saved IDs into shareable URL (no backend needed)
-  const handleShareWishlist = () => {
+  // GUEST-091: Create a collaborative shared wishlist board (/favorites?board=<token>) via API with local tripWishlists fallback
+  const handleShareWishlist = async () => {
     const ids = sharedWishlistIds ?? getFavoriteIds();
     if (!ids.length) return;
-    const token = btoa(ids.join(","));
-    const shareParams = new URLSearchParams({ wishlist: token });
+    let resolvedBoardToken: string | null = null;
+    try {
+      const res = await fetch(buildApiUrl("/api/public/wishlists"), {
+        method: "POST",
+        headers: { ...getApiHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({ title: `${brandName} shortlist`, listingIds: ids }),
+      });
+      if (res.ok) {
+        const data = (await res.json().catch(() => null)) as { token?: string; shareToken?: string } | null;
+        resolvedBoardToken = data?.token || data?.shareToken || null;
+      }
+    } catch {
+      // Fall back to local tripWishlists board
+    }
+    if (!resolvedBoardToken) {
+      const created = createTripWishlist(`${brandName} shortlist`);
+      for (const id of ids) {
+        const match = all.find((l) => l.id === id);
+        toggleListingInTripWishlist(created.id, {
+          listingId: id,
+          tenantSlug: match?.tenantSlug,
+          title: match?.name,
+        });
+      }
+      resolvedBoardToken = created.shareToken;
+    }
+    const shareParams = new URLSearchParams({ board: resolvedBoardToken });
     const tenantSlug = getTenantContext()?.slug ?? getApiHeaders()["X-Tenant-Slug"];
     if (tenantSlug) shareParams.set("tenant", tenantSlug);
     if (isBrandAtlastaysParam) shareParams.set("brand", "atlastays");
     const shareUrl = `${window.location.origin}/favorites?${shareParams}`;
-    const waText = `Check out these ${brandName} I saved! ${shareUrl}`;
+    const waText = `Vote on our ${brandName} shortlist! ${shareUrl}`;
     const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(waText)}`;
     if (navigator.share) {
       navigator.share({ title: `My ${brandName} Wishlist`, url: shareUrl }).catch(() => {});
@@ -248,11 +297,60 @@ export default function FavoritesPage() {
           >
             Manage preferences
           </Link>
-          <Link to="/" className="text-sm text-brand-primary underline underline-offset-2">
+          <Link to={(() => { const p = new URLSearchParams(); for (const [k, v] of new URLSearchParams(window.location.search).entries()) { if (k === "brand" || k.startsWith("utm_")) p.set(k, v); } const q = p.toString(); return q ? `/?${q}` : "/"; })()} className="text-sm text-brand-primary underline underline-offset-2">
             Back to home
           </Link>
         </div>
       </div>
+
+      {/* GUEST-091: Collaborative shared wishlist board (/favorites?board=<token>) with voting & <=200 char notes */}
+      {boardToken && (
+        <SharedWishlistBoard
+          boardToken={boardToken}
+          defaultVisitorName={auth.isAuthenticated ? auth.email?.split("@")[0] : undefined}
+          listingsById={
+            new Map(
+              all.map((l) => [
+                l.id,
+                {
+                  id: l.id,
+                  name: l.name ?? "",
+                  href: listingPath(l),
+                  priceLabel: l.baseNightlyRate ? `${formatDisplayCurrency(l.baseNightlyRate)} / night` : undefined,
+                },
+              ])
+            )
+          }
+        />
+      )}
+
+      {/* MKT-069: Named collaborative trip wishlists with voting, shared notes, and shared dates */}
+      <CollaborativeTripWishlistBoard
+        shareToken={shareToken}
+        encodedData={searchParams.get("data")}
+        listingsById={
+          new Map<number, WishlistListingMeta>(
+            all.map((l) => {
+              const slug = getPropertySlug({ property_name: l.name });
+              const basePath = buildHomeUnitPath(slug, l.id);
+              const href = l.tenantSlug ? appendQuerySuffix(basePath, `tenant=${encodeURIComponent(l.tenantSlug)}`) : basePath;
+              return [
+                l.id,
+                {
+                  id: l.id,
+                  title: l.name ?? "",
+                  city: undefined,
+                  tenantSlug: l.tenantSlug,
+                  pricePerNight: l.baseNightlyRate ?? undefined,
+                  href,
+                },
+              ];
+            }),
+          )
+        }
+        formatMoney={formatDisplayCurrency}
+        processingFeePercent={processingFeePercent ?? undefined}
+      />
 
       {loading ? (
         <LoadingState kind="skeleton-grid" count={6} message="Loading saved homes…" />
@@ -271,7 +369,7 @@ export default function FavoritesPage() {
         <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 space-y-4">
           <p className="text-text-secondary">No saved homes yet. Tap “Save” on a listing.</p>
           <Link
-            to="/search"
+            to={(() => { const p = new URLSearchParams(); for (const [k, v] of new URLSearchParams(window.location.search).entries()) { if (k === "brand" || k.startsWith("utm_")) p.set(k, v); } const q = p.toString(); const isMkt = p.get("brand") === "atlastays" || window.location.hostname.toLowerCase().includes("atlastays"); return isMkt ? (q ? `/?${q}` : "/") : (q ? `/search?${q}` : "/search"); })()}
             className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-primary text-white text-base font-medium px-5 py-3 hover:opacity-95 transition-opacity"
           >
             Browse {brandName}
@@ -313,6 +411,27 @@ export default function FavoritesPage() {
                   <Link to={path} className="block" aria-label={`View ${l.name || 'saved home'}`}>
                     <SavedHomeCover src={l.coverPhotoUrl} alt={l.name ?? "Home"} />
                   </Link>
+                  {/* MKT-062: Compare toggle on favorites cards when >= 2 favorites */}
+                  {favorites.length >= 2 && (() => {
+                    const isCompared = compareIds.includes(l.id);
+                    const atCap = !isCompared && compareIds.length >= MAX_COMPARE_STAYS;
+                    return (
+                      <button
+                        type="button"
+                        data-testid={`favorites-compare-toggle-${l.id}`}
+                        aria-pressed={isCompared}
+                        disabled={atCap}
+                        onClick={() => toggleCompareStay(l.id)}
+                        className={`absolute top-2 left-2 z-10 inline-flex min-h-[36px] items-center rounded-full px-3 py-1 text-xs font-semibold shadow-level1 border transition ${
+                          isCompared
+                            ? "bg-black text-white border-black"
+                            : "bg-bg-surface/95 text-text-primary border-border-subtle hover:bg-bg-surface"
+                        } disabled:cursor-not-allowed disabled:opacity-50`}
+                      >
+                        {isCompared ? "Comparing ✓" : "Compare"}
+                      </button>
+                    );
+                  })()}
                   {/* TASK-4297: in a SHARED wishlist view the listing isn't the viewer's own save —
                       the remove heart would silently mutate the viewer's own favorites and never
                       update this (shared-IDs-driven) card. Only show it on the viewer's own list. */}
@@ -360,17 +479,65 @@ export default function FavoritesPage() {
                   <p className="text-xs text-text-secondary">
                     You saved this — still available for your dates?
                   </p>
-                  <Link
-                    to={path}
-              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-primary text-white text-sm font-medium px-4 py-3 hover:opacity-95 transition-opacity"
-            >
-              Book now
-                  </Link>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Link
+                      to={path}
+                      className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-primary text-white text-sm font-medium px-4 py-3 hover:opacity-95 transition-opacity"
+                    >
+                      Book now
+                    </Link>
+                    <PriceDropAlertControl
+                      listingId={l.id}
+                      listingName={l.name ?? l.propertyName ?? `Listing ${l.id}`}
+                      nightlyRateInr={displayedPrice}
+                      maxGuests={l.maxGuests || 6}
+                      initialEmail={knownEmail}
+                    />
+                  </div>
                 </div>
               </div>
             );
           })}
         </div>
+        {favorites.length >= 2 && (
+          <CompareStaysDrawer
+            items={compareIds
+              .map((id) => favorites.find((f) => f.id === id))
+              .filter((f): f is FavoriteListing => Boolean(f))
+              .map((f): CompareStayItem => {
+                const daily = getDailyListingPricing(f.id);
+                const price = (daily?.actualPrice ?? 0) > 0 ? daily!.actualPrice : (f.baseNightlyRate ?? 0);
+                return {
+                  id: f.id,
+                  title: f.name || "Saved home",
+                  location: f.propertyName || undefined,
+                  imageUrl: f.coverPhotoUrl || "",
+                  allInTotalLabel:
+                    price > 0
+                      ? formatEstTotalInclGst(price, estimateNights, formatDisplayCurrency, processingFeePercent, f.isGstRegistered)
+                      : "Pick dates for price",
+                  nightlyRateLabel: price > 0 ? `${formatDisplayCurrency(price)} / night` : undefined,
+                  maxGuests: f.maxGuests,
+                  cancellationLabel: "Standard",
+                  href: listingPath(f),
+                };
+              })}
+            open={compareOpen}
+            onOpen={() => setCompareOpen(true)}
+            onClose={() => setCompareOpen(false)}
+            onRemove={(id) => {
+              setCompareIds((prev) => {
+                const next = prev.filter((x) => x !== id);
+                if (next.length < 2) setCompareOpen(false);
+                return next;
+              });
+            }}
+            onClear={() => {
+              setCompareIds([]);
+              setCompareOpen(false);
+            }}
+          />
+        )}
         </>
       )}
     </div>

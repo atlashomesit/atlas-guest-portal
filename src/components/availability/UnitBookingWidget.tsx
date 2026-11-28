@@ -131,6 +131,10 @@ export interface UnitBookingWidgetProps {
   dormGenderPolicy?: DormGenderPolicy | null;
   /** HSL-011: total beds in the dorm (`Listing.Quantity`) - the "Y" of "X of Y beds left". */
   dormBedCount?: number | null;
+  /** HSL-034: `Listing.DormMinAge` from the API (e.g. 18). */
+  dormMinAge?: number | null;
+  /** HSL-034: Optional link to private rooms at the same property for families / under-age guests. */
+  privateRoomsHref?: string | null;
   /** HSL-029: Linked whole-room private listing info for mixed dorms. */
   wholeRoomListingId?: number | null;
   wholeRoomName?: string | null;
@@ -285,6 +289,8 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   accommodationType,
   dormGenderPolicy = null,
   dormBedCount = null,
+  dormMinAge = null,
+  privateRoomsHref = null,
   wholeRoomListingId = null,
   wholeRoomName = null,
   wholeRoomNightlyRate = null,
@@ -1772,13 +1778,19 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
   // of the provisional base-rate/₹0-fee number that would otherwise silently jump ~12% once
   // the pricing API responds. Only a terminal fetch failure degrades to the old fallback
   // estimate (graceful offline UX) — matching the widget's existing degradation pattern.
+  // GUEST-048: a quote counts only for the stay it was fetched for (this used to compare the selection with itself, so it was always true).
+  const serverGstMatchesSelection = hasSelectedRange && quoteKey != null && serverPriceBreakdownKey === quoteKey;
+  // TASK-1040217: once the authoritative guest-breakdown for THIS stay has resolved, do not keep
+  // Reserve stuck on "Fetching latest prices…" waiting for slow multi-month calendar prefetches.
+  const hasAuthoritativeServerQuote = serverGstMatchesSelection && serverPriceBreakdown != null;
   // GUEST-048: the server quote for THIS stay has not answered yet (after a date / guest / plan change): hold the skeleton instead of showing the previous stay's total.
   const serverQuotePending =
     hasSelectedRange && !invalidIstStayRange && Boolean(listingId && String(listingId).trim() !== '') && quoteKey != null && quoteSettledKey !== quoteKey;
   const rangePricingPending =
-    hasSelectedRange && !invalidIstStayRange && ((!selectedRangeNightsPriced && !calendarPricingFailed) || serverQuotePending);
-  // GUEST-048: a quote counts only for the stay it was fetched for (this used to compare the selection with itself, so it was always true).
-  const serverGstMatchesSelection = hasSelectedRange && quoteKey != null && serverPriceBreakdownKey === quoteKey;
+    hasSelectedRange &&
+    !invalidIstStayRange &&
+    !hasAuthoritativeServerQuote &&
+    ((!selectedRangeNightsPriced && !calendarPricingFailed) || serverQuotePending);
 
   const serverGstPercent =
     serverGstMatchesSelection && serverPriceBreakdown ? serverPriceBreakdown.gstPercent : null;
@@ -2018,8 +2030,8 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     // stay clickable (TASK-4277): rangePricingPending is false without both dates.
     // Do NOT gate on availability-fetch loading — that violated TASK-4277 on F1 (2026-07-12).
     rangePricingPending ||
-    // TASK-4554: pricing fetch failed — disable Reserve until a real price loads.
-    (hasSelectedRange && calendarPricingFailed) ||
+    // TASK-4554 / TASK-1040217: pricing fetch failed — disable Reserve unless authoritative server quote loaded.
+    (hasSelectedRange && calendarPricingFailed && !hasAuthoritativeServerQuote) ||
     // TASK-4729: guard against NaN pricing (non-numeric server response)
     (hasSelectedRange && !rangePricingPending && isNaN(finalTotal));
   const canReviewBooking = hasSelectedRange && !reserveDisabled && !calendarOpenPricingPending && displayFinalTotal > 0;
@@ -2337,10 +2349,14 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         holdTenantSlug,
         holdListingId: numericListingId,
         holdListingName: listingName ?? null,
-        // AGT-005: the AI sales agent's link carries src=ai_receptionist; keep it across the hop to checkout (exact value only).
+        // AGT-005 & REV-059: preserve exact attribution src values (ai_receptionist, instagram_link) across the hop to checkout.
         holdBookingChannel: isMarketplaceOrigin
           ? 'marketplace'
-          : new URLSearchParams(currentSearch).get('src') === 'ai_receptionist' ? 'ai_receptionist' : null,
+          : (() => {
+              const src = new URLSearchParams(currentSearch).get('src');
+              if (src === 'ai_receptionist' || src === 'instagram_link') return src;
+              return null;
+            })(),
         holdPriceBreakdown: {
           paymentFeeDisplay: {
             percent: feePercent(Number((convenienceFeePercent * 100).toFixed(2))),
@@ -2394,6 +2410,8 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             : null,
         // HSL-011: the checkout page asks the gender-rule tick from this (API value; null for every non-dorm listing).
         holdDormGenderPolicy: isDorm ? dormGenderPolicy : null,
+        // HSL-034: the checkout page asks the age-rule tick from this (API value; null when unstated).
+        holdDormMinAge: isDorm ? dormMinAge : null,
         // Forward dates/guests into context for the details page. BookingContext's wire format
         // is an ISO instant, and the hydration effect above reads it back as an IST civil date —
         // so emit the IST-midnight instant (unchanged format, correct day) rather than
@@ -2444,7 +2462,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     convenienceFeePercent, touristTaxLineAmount, serverGstMatchesSelection, serverPriceBreakdown,
     resolvedCancellationWindowHours, resolvedGraceHours,
     selectedRatePlanId, selectedRatePlan, effectiveRatePlanCancellationTier, isSelectedRatePlanNonRefundable,
-    isDorm, dormBedsLeft, dormGenderPolicy,
+    isDorm, dormBedsLeft, dormGenderPolicy, dormMinAge,
     securityDepositAmount, publicRatePlans, cancellationTrustText,
     breakfastExtraLineAmount, breakfastPricePerPerson, checkInteriorNightOverlap,
     cleaningFeeLineAmount, getEffectiveMinStayForDate, includeBreakfast,
@@ -2609,9 +2627,14 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
 
       {/* v2 block (2) + (3): Date range card + Guests card */}
       <div className="lv-booking-form">
-        {/* HSL-011: a dorm says so before the guest picks anything, with the host's gender rule when the API states one. */}
+        {/* HSL-011 / HSL-034: a dorm says so before the guest picks anything, with the host's gender & age rules when the API states them. */}
         {isDorm && (
-          <HostelDormBadge accommodationType={accommodationType} genderPolicy={dormGenderPolicy} className="mb-2" />
+          <HostelDormBadge
+            accommodationType={accommodationType}
+            genderPolicy={dormGenderPolicy}
+            dormMinAge={dormMinAge}
+            className="mb-2"
+          />
         )}
         {effectiveMinStayNights > 1 && (
           <p
@@ -2755,7 +2778,9 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                   <div className="bw-guest-label">{isDorm ? 'Beds' : 'Guests'}</div>
                   <div className="bw-guest-sub">
                     {isDorm
-                      ? `One bed per guest · Maximum ${effectiveMaxGuests} bed${effectiveMaxGuests === 1 ? '' : 's'}`
+                      ? dormMinAge != null && dormMinAge >= 18
+                        ? `Ages ${dormMinAge}+ only · One bed per guest · Maximum ${effectiveMaxGuests} bed${effectiveMaxGuests === 1 ? '' : 's'}`
+                        : `One bed per guest · Maximum ${effectiveMaxGuests} bed${effectiveMaxGuests === 1 ? '' : 's'}`
                       : `Ages 2+ · Maximum ${effectiveMaxGuests} guest${effectiveMaxGuests === 1 ? '' : 's'}`}
                   </div>
                 </div>
@@ -2777,6 +2802,24 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                   >+</button>
                 </div>
               </div>
+              {isDorm && dormMinAge != null && dormMinAge >= 18 && (
+                <div
+                  className="mt-2.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900"
+                  role="note"
+                  data-testid="bw-dorm-age-notice"
+                >
+                  <span>
+                    No children or infants — {dormMinAge}+ only in shared dorms.{' '}
+                  </span>
+                  <a
+                    href={privateRoomsHref ?? (propertySlug ? `/homes/${propertySlug}` : '/search')}
+                    className="font-semibold underline text-rose-900 hover:text-rose-700"
+                    data-testid="bw-dorm-private-rooms-link"
+                  >
+                    View private rooms
+                  </a>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -2943,8 +2986,9 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                       {plan.cancellationSummary}
                     </div>
                   </div>
-                  {/* TASK-1040051: no INR figure on a card while the server refuses to price this stay. */}
-                  {pricingRefusedMessage == null && (
+                  {/* TASK-1040051 / GUEST-083: no INR figure on a card while the server refuses to price this stay,
+                      or when no dates are picked and the plan has no positive base nightly rate (prevents ₹0 / night or bare meal supplement). */}
+                  {pricingRefusedMessage == null && (planQuoteTotal != null || (plan.effectiveNightlyRate > 0 && (plan.baseNightlyRate == null || plan.baseNightlyRate > 0))) && (
                   <div style={{ textAlign: 'right', flexShrink: 0 }}>
                     <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary, #0f172a)' }}>
                       {displayPrice(planQuoteTotal ?? plan.effectiveNightlyRate)}

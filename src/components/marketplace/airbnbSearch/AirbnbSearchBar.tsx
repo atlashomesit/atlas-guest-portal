@@ -16,6 +16,15 @@ import { fetchPublicCities } from '@/api/publicCities';
 import { clearRecentSearches, persistRecentSearch, readRecentSearches } from './recentSearches';
 import type { AirbnbSearchValues, DestinationOption } from './types';
 import { isMarketplaceMode } from '@/tenant/tenantResolver';
+import {
+  FLEX_LENGTH_OPTIONS,
+  formatFlexSummary,
+  getUpcomingFlexMonths,
+  parseFlexDays,
+  parseFlexLength,
+  parseFlexMonths,
+  type FlexLength,
+} from '@/utils/flexibleSearch';
 
 const MAX_GUESTS = 20;
 const DEBOUNCE_MS = 300;
@@ -53,8 +62,22 @@ function buildSearchParams(
   }
   p.set('destination', values.destination.trim());
   p.set('location', values.destination.trim());
+  if (typeof values.nearLat === 'number' && typeof values.nearLng === 'number') {
+    p.set('nearLat', String(values.nearLat));
+    p.set('nearLng', String(values.nearLng));
+    if (values.nearLabel) p.set('nearLabel', values.nearLabel);
+  }
   if (values.checkIn) p.set('checkIn', values.checkIn);
   if (values.checkOut) p.set('checkOut', values.checkOut);
+  if (values.flexDays && values.flexDays > 0 && values.checkIn && values.checkOut) {
+    p.set('flexDays', String(values.flexDays));
+  }
+  if (values.flexLength) {
+    p.set('flexLength', values.flexLength);
+    if (values.flexMonths && values.flexMonths.length > 0) {
+      p.set('flexMonths', values.flexMonths.join(','));
+    }
+  }
   p.set('adults', String(values.guests.adults));
   p.set('children', String(values.guests.children));
   p.set('infants', String(values.guests.infants));
@@ -64,7 +87,17 @@ function buildSearchParams(
   return p;
 }
 
-export default function AirbnbSearchBar() {
+type AirbnbSearchBarProps = {
+  /** In-flow marketplace panels must not move a pointer target before its click. */
+  preserveFlowPointerTargets?: boolean;
+  /** MKT-056: collapse the 3-row mobile form into a single compact pill until tapped. */
+  compactMobile?: boolean;
+};
+
+export default function AirbnbSearchBar({
+  preserveFlowPointerTargets = false,
+  compactMobile = false,
+}: AirbnbSearchBarProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -73,10 +106,16 @@ export default function AirbnbSearchBar() {
 
   const [destination, setDestination] = useState('');
   const [destinationQuery, setDestinationQuery] = useState('');
+  const [nearLandmark, setNearLandmark] = useState<{ lat: number; lng: number; label: string; city?: string } | null>(null);
   const [dateRange, setDateRange] = useState<{ startDate: Date | null; endDate: Date | null }>({
     startDate: null,
     endDate: null,
   });
+  const [dateMode, setDateMode] = useState<'dates' | 'flexible'>('dates');
+  const [flexDays, setFlexDays] = useState<number>(0);
+  const [flexLength, setFlexLength] = useState<FlexLength>('weekend');
+  const [flexMonths, setFlexMonths] = useState<string[]>([]);
+  const upcomingMonths = useMemo(() => getUpcomingFlexMonths(today, 6), [today]);
   // GUEST-036: the month the calendar is paging through is view state, kept apart from the stay
   // dates. It used to be written into dateRange.startDate, which planted a phantom check-in on
   // every month change and snapped the grid forward again.
@@ -93,6 +132,7 @@ export default function AirbnbSearchBar() {
   const [isDestinationOpen, setIsDestinationOpen] = useState(false);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [isGuestsOpen, setIsGuestsOpen] = useState(false);
+  const [mobileExpanded, setMobileExpanded] = useState(false);
   const [activeDateField, setActiveDateField] = useState<'checkin' | 'checkout' | null>(null);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const [recentEpoch, setRecentEpoch] = useState(0);
@@ -102,6 +142,18 @@ export default function AirbnbSearchBar() {
   const whenRef = useRef<HTMLDivElement>(null);
   const calendarRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const closeDestination = useCallback(() => {
+    if (preserveFlowPointerTargets && debounceRef.current) {
+      clearTimeout(debounceRef.current);
+      debounceRef.current = null;
+    }
+    setIsDestinationOpen(false);
+  }, [preserveFlowPointerTargets]);
+
+  useEffect(() => () => {
+    if (preserveFlowPointerTargets && debounceRef.current) clearTimeout(debounceRef.current);
+  }, [preserveFlowPointerTargets]);
 
   const destinationErrorId = useId();
   const dateErrorId = useId();
@@ -137,7 +189,19 @@ export default function AirbnbSearchBar() {
   // homepage search writes only the `guests` TOTAL, never adults/children, so the
   // total must hydrate Who — otherwise Back-navigation silently resets guests to 2.
   useEffect(() => {
-    const dest = searchParams.get('destination') ?? searchParams.get('city') ?? '';
+    const dest = searchParams.get('nearLabel') ?? searchParams.get('destination') ?? searchParams.get('city') ?? '';
+    const nearLatRaw = searchParams.get('nearLat');
+    const nearLngRaw = searchParams.get('nearLng');
+    const nearLabelRaw = searchParams.get('nearLabel');
+    if (nearLatRaw && nearLngRaw) {
+      const lat = Number(nearLatRaw);
+      const lng = Number(nearLngRaw);
+      if (Number.isFinite(lat) && Number.isFinite(lng)) {
+        setNearLandmark({ lat, lng, label: nearLabelRaw?.trim() || dest || 'Selected area' });
+      }
+    } else {
+      setNearLandmark(null);
+    }
     const checkIn = searchParams.get('checkIn') ?? searchParams.get('checkin');
     const checkOut = searchParams.get('checkOut') ?? searchParams.get('checkout');
     const adultsRaw = searchParams.get('adults');
@@ -152,8 +216,18 @@ export default function AirbnbSearchBar() {
     }
     const start = parseIsoDate(checkIn);
     const end = parseIsoDate(checkOut);
+    const urlFlexDays = parseFlexDays(searchParams.get('flexDays'));
+    const urlFlexLength = parseFlexLength(searchParams.get('flexLength'));
+    const urlFlexMonths = parseFlexMonths(searchParams.get('flexMonths'));
     if (start || end) {
       setDateRange({ startDate: start, endDate: end });
+      setDateMode('dates');
+      setFlexDays(urlFlexDays);
+    } else if (urlFlexLength) {
+      setDateMode('flexible');
+      setFlexLength(urlFlexLength);
+      setFlexMonths(urlFlexMonths);
+      setDateRange({ startDate: null, endDate: null });
     }
     // Only touch guest state when the URL actually carries guest criteria, so an
     // unrelated param change never clobbers an in-progress Who edit.
@@ -180,26 +254,28 @@ export default function AirbnbSearchBar() {
   }, [searchParams]);
 
   const closeAllPanels = useCallback(() => {
-    setIsDestinationOpen(false);
+    closeDestination();
     setIsCalendarOpen(false);
     setIsGuestsOpen(false);
     setHighlightedIndex(-1);
-  }, []);
+  }, [closeDestination]);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
       const t = e.target as Node;
       if (destinationRef.current?.contains(t)) return;
       if (whenRef.current?.contains(t)) return;
-      setIsDestinationOpen(false);
+      closeDestination();
     };
-    document.addEventListener('mousedown', onDocClick);
-    return () => document.removeEventListener('mousedown', onDocClick);
-  }, []);
+    const eventName = preserveFlowPointerTargets ? 'click' : 'mousedown';
+    document.addEventListener(eventName, onDocClick);
+    return () => document.removeEventListener(eventName, onDocClick);
+  }, [closeDestination, preserveFlowPointerTargets]);
 
   const handleDestinationInput = (value: string) => {
     setDestinationQuery(value);
     setDestination(value);
+    setNearLandmark(null);
     setDestinationError(null);
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
@@ -208,11 +284,17 @@ export default function AirbnbSearchBar() {
     }, DEBOUNCE_MS);
   };
 
-  const selectDestination = (label: string) => {
+  const selectDestination = (item: DestinationOption | string) => {
+    const label = typeof item === 'string' ? item : item.label;
     setDestination(label);
     setDestinationQuery(label);
+    if (typeof item !== 'string' && typeof item.lat === 'number' && typeof item.lng === 'number') {
+      setNearLandmark({ lat: item.lat, lng: item.lng, label: item.label, city: item.city });
+    } else {
+      setNearLandmark(null);
+    }
     setDestinationError(null);
-    setIsDestinationOpen(false);
+    closeDestination();
     setHighlightedIndex(-1);
   };
 
@@ -242,7 +324,7 @@ export default function AirbnbSearchBar() {
       setDestinationError('Please select a destination.');
       ok = false;
     }
-    const hasAnyDate = Boolean(dateRange.startDate || dateRange.endDate);
+    const hasAnyDate = dateMode === 'dates' && Boolean(dateRange.startDate || dateRange.endDate);
     if (hasAnyDate) {
       if (!dateRange.startDate || !dateRange.endDate || dateRange.endDate <= dateRange.startDate) {
         setDateError('Please select valid travel dates.');
@@ -256,8 +338,14 @@ export default function AirbnbSearchBar() {
 
     return {
       destination: destination.trim(),
-      checkIn: dateRange.startDate ? toCalendarISO(dateRange.startDate) : undefined,
-      checkOut: dateRange.endDate ? toCalendarISO(dateRange.endDate) : undefined,
+      checkIn: dateMode === 'dates' && dateRange.startDate ? toCalendarISO(dateRange.startDate) : undefined,
+      checkOut: dateMode === 'dates' && dateRange.endDate ? toCalendarISO(dateRange.endDate) : undefined,
+      flexDays: dateMode === 'dates' && dateRange.startDate && dateRange.endDate && flexDays > 0 ? flexDays : undefined,
+      flexLength: dateMode === 'flexible' ? flexLength : undefined,
+      flexMonths: dateMode === 'flexible' && flexMonths.length > 0 ? flexMonths : undefined,
+      nearLat: nearLandmark?.lat,
+      nearLng: nearLandmark?.lng,
+      nearLabel: nearLandmark?.label,
       guests: guestCounts,
     };
   };
@@ -277,9 +365,25 @@ export default function AirbnbSearchBar() {
       if (currentBrand?.trim().toLowerCase() === 'atlastays' || isMarketplaceMode()) {
         p.set('brand', currentBrand?.trim() || 'atlastays');
       }
-      p.set('city', values.destination.trim());
+      if (typeof values.nearLat === 'number' && typeof values.nearLng === 'number') {
+        p.set('nearLat', String(values.nearLat));
+        p.set('nearLng', String(values.nearLng));
+        p.set('nearLabel', values.nearLabel || values.destination.trim());
+        if (nearLandmark?.city) p.set('city', nearLandmark.city);
+      } else {
+        p.set('city', values.destination.trim());
+      }
       if (values.checkIn) p.set('checkIn', values.checkIn);
       if (values.checkOut) p.set('checkOut', values.checkOut);
+      if (values.flexDays && values.flexDays > 0 && values.checkIn && values.checkOut) {
+        p.set('flexDays', String(values.flexDays));
+      }
+      if (values.flexLength) {
+        p.set('flexLength', values.flexLength);
+        if (values.flexMonths && values.flexMonths.length > 0) {
+          p.set('flexMonths', values.flexMonths.join(','));
+        }
+      }
       const guestTotal = values.guests.adults + values.guests.children;
       if (guestTotal > 0) p.set('guests', String(guestTotal));
       navigate({ pathname: '/', search: p.toString() });
@@ -291,13 +395,24 @@ export default function AirbnbSearchBar() {
   const handleClearAll = () => {
     setDestination('');
     setDestinationQuery('');
+    setNearLandmark(null);
     setDateRange({ startDate: null, endDate: null });
+    setDateMode('dates');
+    setFlexDays(0);
+    setFlexLength('weekend');
+    setFlexMonths([]);
     setGuestCounts({ adults: 2, children: 0, infants: 0, pets: 0 });
     setDestinationError(null);
     setDateError(null);
     clearRecentSearches();
     setRecentEpoch((n) => n + 1);
     closeAllPanels();
+    // TASK-1040280: clear URL search params while preserving brand and utm_* params
+    const next = new URLSearchParams(searchParams);
+    for (const key of ['destination', 'location', 'city', 'nearLat', 'nearLng', 'nearLabel', 'radiusKm', 'checkIn', 'checkOut', 'flexDays', 'flexLength', 'flexMonths', 'guests', 'adults', 'children', 'infants', 'pets']) {
+      next.delete(key);
+    }
+    navigate({ search: next.toString() }, { replace: true });
   };
 
   const onDestinationKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -306,7 +421,7 @@ export default function AirbnbSearchBar() {
       return;
     }
     if (e.key === 'Escape') {
-      setIsDestinationOpen(false);
+      closeDestination();
       return;
     }
     if (e.key === 'ArrowDown') {
@@ -319,18 +434,33 @@ export default function AirbnbSearchBar() {
     }
     if (e.key === 'Enter' && highlightedIndex >= 0 && filteredDestinations[highlightedIndex]) {
       e.preventDefault();
-      selectDestination(filteredDestinations[highlightedIndex].label);
+      selectDestination(filteredDestinations[highlightedIndex]);
     }
   };
 
+  const toggleFlexMonth = (key: string) => {
+    setFlexMonths((prev) =>
+      prev.includes(key) ? prev.filter((m) => m !== key) : [...prev, key].slice(0, 6),
+    );
+  };
+
   const whenLabel =
-    dateRange.startDate && dateRange.endDate
-      ? `${format(dateRange.startDate, 'dd MMM')} – ${format(dateRange.endDate, 'dd MMM')}`
-      : 'Add dates';
+    dateMode === 'flexible'
+      ? formatFlexSummary(flexLength, flexMonths)
+      : dateRange.startDate && dateRange.endDate
+        ? `${format(dateRange.startDate, 'dd MMM')} – ${format(dateRange.endDate, 'dd MMM')}${
+            flexDays > 0 ? ` (±${flexDays} ${flexDays === 1 ? 'day' : 'days'})` : ''
+          }`
+        : 'Add dates';
   const nights =
-    dateRange.startDate && dateRange.endDate
+    dateMode === 'dates' && dateRange.startDate && dateRange.endDate
       ? calculateNights(dateRange.startDate, dateRange.endDate)
       : 0;
+
+  const mobileSummaryDestination = destinationQuery.trim() || destination.trim() || 'Where';
+  const mobileSummaryWhen = whenLabel === 'Add dates' ? 'Any dates' : whenLabel;
+  const mobileSummaryGuests = formatGuestSummary(guestCounts);
+  const showMobileCompactPill = compactMobile && !mobileExpanded;
 
   return (
     <form
@@ -339,7 +469,29 @@ export default function AirbnbSearchBar() {
       data-testid="airbnb-search-bar"
       noValidate
     >
-      <div className="flex flex-col overflow-hidden rounded-3xl border border-border bg-bg-surface shadow-[0_2px_16px_rgba(0,0,0,0.12)] md:flex-row md:items-stretch md:rounded-full">
+      {showMobileCompactPill && (
+        <button
+          type="button"
+          data-testid="airbnb-search-mobile-pill"
+          aria-expanded={false}
+          onClick={() => setMobileExpanded(true)}
+          className="flex min-h-[48px] w-full items-center gap-3 rounded-full border border-border bg-bg-surface px-4 py-2.5 text-left shadow-[0_2px_12px_rgba(0,0,0,0.10)] md:hidden"
+        >
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--cta-primary,#222)] text-[var(--text-on-cta,#fff)]">
+            <Search className="h-4 w-4" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1 truncate text-sm font-medium text-text-primary">
+            {mobileSummaryDestination}
+            <span className="mx-1.5 text-text-muted" aria-hidden>·</span>
+            <span className="font-normal text-text-muted">{mobileSummaryWhen}</span>
+            <span className="mx-1.5 text-text-muted" aria-hidden>·</span>
+            <span className="font-normal text-text-muted">{mobileSummaryGuests}</span>
+          </span>
+        </button>
+      )}
+      <div
+        className={`${showMobileCompactPill ? 'hidden md:flex' : 'flex'} flex-col overflow-hidden rounded-3xl border border-border bg-bg-surface shadow-[0_2px_16px_rgba(0,0,0,0.12)] md:flex-row md:items-stretch md:rounded-full`}
+      >
         {/* Where */}
         <div
           ref={destinationRef}
@@ -390,7 +542,7 @@ export default function AirbnbSearchBar() {
                         highlightedIndex === index ? 'bg-bg-muted' : ''
                       }`}
                       onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => selectDestination(item.label)}
+                      onClick={() => selectDestination(item)}
                     >
                       <span className="text-sm font-medium text-text-primary">{item.label}</span>
                       <span className="text-xs text-text-muted">{item.region}</span>
@@ -417,7 +569,7 @@ export default function AirbnbSearchBar() {
             onClick={() => {
               setIsCalendarOpen((v) => !v);
               setIsGuestsOpen(false);
-              setIsDestinationOpen(false);
+              closeDestination();
             }}
             className="mt-1 w-full text-left text-sm text-text-body"
             data-testid="airbnb-search-when"
@@ -439,7 +591,7 @@ export default function AirbnbSearchBar() {
             labelId={calendarLabelId}
             heading="When is your trip?"
             loadingLabel="Loading calendar…"
-            open={isCalendarOpen}
+            open={isCalendarOpen && dateMode === 'dates'}
             onClose={() => {
               setIsCalendarOpen(false);
               setActiveDateField(null);
@@ -461,7 +613,158 @@ export default function AirbnbSearchBar() {
                 setIsCalendarOpen(true);
               }
             }}
+            afterCalendar={
+              <div className="mt-3 flex flex-col gap-3 border-t border-border pt-3" data-testid="date-picker-mode-footer">
+                {/* MKT-059: ±1 / ±2 / ±3 day flexibility chips */}
+                <div className="flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Date flexibility" data-testid="flex-days-chips">
+                  {[
+                    { value: 0, label: 'Exact dates' },
+                    { value: 1, label: '±1 day' },
+                    { value: 2, label: '±2 days' },
+                    { value: 3, label: '±3 days' },
+                  ].map((chip) => {
+                    const active = flexDays === chip.value;
+                    return (
+                      <button
+                        key={chip.value}
+                        type="button"
+                        data-testid={`flex-days-${chip.value}`}
+                        aria-pressed={active}
+                        onClick={() => setFlexDays(chip.value)}
+                        className={`min-h-[36px] rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                          active
+                            ? 'border-black bg-black text-white'
+                            : 'border-border bg-bg-surface text-text-primary hover:border-text-primary'
+                        }`}
+                      >
+                        {chip.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="inline-flex self-center rounded-full bg-bg-muted p-1" role="tablist" aria-label="Date search mode">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={dateMode === 'dates'}
+                    data-testid="date-mode-exact-tab"
+                    onClick={() => setDateMode('dates')}
+                    className="min-h-[36px] rounded-full bg-bg-surface px-4 py-1.5 text-xs font-semibold text-text-primary shadow-sm"
+                  >
+                    Choose dates
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={dateMode === 'flexible'}
+                    data-testid="date-mode-flexible-tab"
+                    onClick={() => {
+                      setDateMode('flexible');
+                      setDateError(null);
+                    }}
+                    className="min-h-[36px] rounded-full px-4 py-1.5 text-xs font-semibold text-text-muted hover:text-text-primary"
+                  >
+                    I&apos;m flexible
+                  </button>
+                </div>
+              </div>
+            }
           />
+          {isCalendarOpen && dateMode === 'flexible' && (
+            <div
+              id={calendarContentId}
+              role="dialog"
+              aria-label="Flexible trip dates"
+              data-testid="flexible-dates-popover"
+              className="absolute left-0 right-0 top-full z-50 mt-2 w-full min-w-[280px] rounded-2xl border border-border bg-bg-surface p-4 shadow-xl md:min-w-[380px]"
+            >
+              <div className="mb-4 flex justify-center">
+                <div className="inline-flex rounded-full bg-bg-muted p-1" role="tablist" aria-label="Date search mode">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={false}
+                    data-testid="date-mode-exact-tab"
+                    onClick={() => setDateMode('dates')}
+                    className="min-h-[36px] rounded-full px-4 py-1.5 text-xs font-semibold text-text-muted hover:text-text-primary"
+                  >
+                    Choose dates
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={true}
+                    data-testid="date-mode-flexible-tab"
+                    onClick={() => setDateMode('flexible')}
+                    className="min-h-[36px] rounded-full bg-bg-surface px-4 py-1.5 text-xs font-semibold text-text-primary shadow-sm"
+                  >
+                    I&apos;m flexible
+                  </button>
+                </div>
+              </div>
+
+              <div className="mb-4">
+                <p className="mb-2 text-xs font-semibold text-text-primary">How long would you like to stay?</p>
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Flexible stay length">
+                  {FLEX_LENGTH_OPTIONS.map((opt) => {
+                    const active = flexLength === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        data-testid={`flex-length-${opt.value}`}
+                        aria-pressed={active}
+                        onClick={() => setFlexLength(opt.value)}
+                        className={`min-h-[44px] rounded-full border px-4 py-2 text-xs font-semibold transition ${
+                          active
+                            ? 'border-black bg-black text-white'
+                            : 'border-border bg-bg-surface text-text-primary hover:border-text-primary'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="mb-4">
+                <p className="mb-2 text-xs font-semibold text-text-primary">Go anytime in</p>
+                <div className="grid grid-cols-3 gap-2" role="group" aria-label="Flexible travel months">
+                  {upcomingMonths.map((m) => {
+                    const active = flexMonths.includes(m.key);
+                    return (
+                      <button
+                        key={m.key}
+                        type="button"
+                        data-testid={`flex-month-${m.key}`}
+                        aria-pressed={active}
+                        onClick={() => toggleFlexMonth(m.key)}
+                        className={`min-h-[44px] rounded-xl border px-2 py-2 text-xs font-semibold transition ${
+                          active
+                            ? 'border-black bg-black text-white'
+                            : 'border-border bg-bg-surface text-text-primary hover:border-text-primary'
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
+                <button
+                  type="button"
+                  data-testid="flex-dates-done"
+                  onClick={() => setIsCalendarOpen(false)}
+                  className="min-h-[40px] rounded-full bg-[var(--cta-primary,#222)] px-4 py-1.5 text-xs font-semibold text-[var(--text-on-cta,#fff)]"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Who */}
@@ -472,11 +775,12 @@ export default function AirbnbSearchBar() {
               value={guestCounts}
               onChange={setGuestCounts}
               maxCapacity={MAX_GUESTS}
+              preserveFlowPointerTargets={preserveFlowPointerTargets}
               isOpen={isGuestsOpen}
               onToggle={() => {
                 setIsGuestsOpen((v) => !v);
                 setIsCalendarOpen(false);
-                setIsDestinationOpen(false);
+                closeDestination();
               }}
               onClose={() => setIsGuestsOpen(false)}
               summary={formatGuestSummary(guestCounts)}
@@ -494,7 +798,17 @@ export default function AirbnbSearchBar() {
         </div>
       </div>
 
-      <div className="mt-3 flex justify-end">
+      <div className={`${showMobileCompactPill ? 'hidden md:flex' : 'mt-3 flex'} items-center justify-end gap-4`}>
+        {compactMobile && mobileExpanded && (
+          <button
+            type="button"
+            onClick={() => setMobileExpanded(false)}
+            className="inline-flex items-center gap-1 text-sm font-medium text-text-muted hover:text-text-primary md:hidden"
+            data-testid="airbnb-search-mobile-collapse"
+          >
+            Hide search
+          </button>
+        )}
         <button
           type="button"
           onClick={handleClearAll}

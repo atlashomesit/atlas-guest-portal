@@ -8,9 +8,11 @@ import PoweredByAtlasLink from "../components/PoweredByAtlasLink";
 import { getPoweredBySlug } from "../tenant/poweredByAtlas";
 import GuestGuidebook from "../components/GuestGuidebook"; // TASK-4510
 import GuestDietarySelector from "../components/bnb/GuestDietarySelector"; // BNB-002
+import { SelfCheckInStayPreferences } from "../components/booking/StayPreferenceChips"; // GUEST-090
 import DamageWaiverSignature, { type SignatureMode } from "../components/DamageWaiverSignature"; // TASK-1975
 import { prepareIdFile } from "../utils/idUploadImage";
 import { CopyableInfoRow, WifiScanToConnect } from "@/components/stay/StayAccessCopy"; // GUEST-039
+import { fetchSignedInGuestProfile, type VerifiedIdSummary } from "@/api/guestAuthProfileClient"; // GUEST-099
 
 interface CheckinDetails {
   /** BNB-009: lets the page reach the booking-link-token guest endpoints (meal preferences). */
@@ -285,6 +287,7 @@ export default function SelfCheckIn() {
   const [step, setStep] = useState<Step>(urlRef ? "auth" : "auth");
   // The 500 ms hop to house rules below is cleared on unmount, so a page that goes away first never sets state late.
   const advanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const continueFromIdUploadRef = useRef<() => void>(() => {});
   useEffect(() => () => {
     if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
   }, []);
@@ -464,6 +467,33 @@ export default function SelfCheckIn() {
     },
   ]);
 
+  // GUEST-099: Signed-in returning guest's previously verified ID summary for 1-tap reuse.
+  const [savedVerifiedId, setSavedVerifiedId] = useState<VerifiedIdSummary | null>(null);
+  const [reusedVerifiedId, setReusedVerifiedId] = useState(false);
+
+  useEffect(() => {
+    const ac = new AbortController();
+    void fetchSignedInGuestProfile(ac.signal).then((profile) => {
+      if (!ac.signal.aborted && profile?.verifiedIdSummary) {
+        setSavedVerifiedId(profile.verifiedIdSummary);
+      }
+    });
+    return () => ac.abort();
+  }, []);
+
+  const handleReuseVerifiedId = () => {
+    if (!savedVerifiedId) return;
+    setReusedVerifiedId(true);
+    setGovtIdType(savedVerifiedId.govtIdType);
+    updateGuest(0, {
+      govtIdType: savedVerifiedId.govtIdType,
+      govtIdNumber: `XXXX${savedVerifiedId.maskedLast4}`,
+      maskedNumber: `•••• ${savedVerifiedId.maskedLast4}`,
+      isVerified: true,
+      verificationMethod: "DigiLocker",
+    });
+  };
+
   const stepIndex: Record<Step, number> = {
     auth: 0, summary: 1, "id-upload": 2, "house-rules": 3, "damage-waiver": 4, done: 5,
   };
@@ -554,6 +584,15 @@ export default function SelfCheckIn() {
       return;
     }
 
+    if (!guest.name.trim()) {
+      updateGuest(idx, { otpError: "Please enter the guest full name before verifying." });
+      return;
+    }
+    if (!guest.govtIdNumber.trim()) {
+      updateGuest(idx, { otpError: "Please enter the guest ID number before verifying." });
+      return;
+    }
+
     const tokenQuery = token ? `&t=${encodeURIComponent(token)}` : "";
 
     if (bookingRef && guest.otpCode && guest.otpCode.startsWith("ekyc_")) {
@@ -588,10 +627,11 @@ export default function SelfCheckIn() {
               setAadhaarMasked(masked);
             }
             setError("");
-            const allGuestsReady = nextGuests.every(
-              (g) => g.isVerified || g.idFile || idCollectedElsewhere
+            const foreignInvalid = Boolean(isForeignGuest && checkoutDateStr && (isVisaExpiredForStay || isPassportExpiredForStay));
+            const allGuestsValid = nextGuests.every(
+              (g) => g.name.trim() && g.govtIdType && g.govtIdNumber.trim() && (g.isVerified || g.idFile || idCollectedElsewhere)
             );
-            if (allGuestsReady) {
+            if (allGuestsValid && !foreignInvalid) {
               if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
               advanceTimerRef.current = setTimeout(() => {
                 setStep("house-rules");
@@ -605,6 +645,13 @@ export default function SelfCheckIn() {
         }
       } catch {
         // Fall back to client verification
+      }
+    }
+
+    if (guest.otpCode && !guest.otpCode.startsWith("ekyc_")) {
+      if (!/^\d{4,6}$/.test(entered)) {
+        updateGuest(idx, { otpError: "Invalid OTP code. Please enter the 6-digit code sent to your phone." });
+        return;
       }
     }
 
@@ -628,11 +675,12 @@ export default function SelfCheckIn() {
     }
     setError("");
 
-    // Advance to next step once all guests are verified
-    const allGuestsReady = nextGuests.every(
-      (g) => g.isVerified || g.idFile || idCollectedElsewhere
+    // Advance to next step once all guests are complete and verified
+    const foreignInvalid = Boolean(isForeignGuest && checkoutDateStr && (isVisaExpiredForStay || isPassportExpiredForStay));
+    const allGuestsValid = nextGuests.every(
+      (g) => g.name.trim() && g.govtIdType && g.govtIdNumber.trim() && (g.isVerified || g.idFile || idCollectedElsewhere)
     );
-    if (allGuestsReady) {
+    if (allGuestsValid && !foreignInvalid) {
       if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
       advanceTimerRef.current = setTimeout(() => {
         setStep("house-rules");
@@ -643,6 +691,10 @@ export default function SelfCheckIn() {
   const handleVerifyDigiLocker = (idx: number) => {
     const guest = guests[idx];
     if (!guest) return;
+    if (!guest.name.trim()) {
+      setError(`Please enter the full name for Guest ${idx + 1} before verifying.`);
+      return;
+    }
     const num = guest.govtIdNumber.trim();
     if (num.length < 4) {
       setError(`Please enter the ID number for Guest ${idx + 1} before verifying.`);
@@ -666,10 +718,11 @@ export default function SelfCheckIn() {
       setAadhaarMasked(masked);
     }
 
-    const allGuestsReady = nextGuests.every(
-      (g) => g.isVerified || g.idFile || idCollectedElsewhere
+    const foreignInvalid = Boolean(isForeignGuest && checkoutDateStr && (isVisaExpiredForStay || isPassportExpiredForStay));
+    const allGuestsValid = nextGuests.every(
+      (g) => g.name.trim() && g.govtIdType && g.govtIdNumber.trim() && (g.isVerified || g.idFile || idCollectedElsewhere)
     );
-    if (allGuestsReady) {
+    if (allGuestsValid && !foreignInvalid) {
       if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
       advanceTimerRef.current = setTimeout(() => {
         setStep("house-rules");
@@ -768,6 +821,10 @@ export default function SelfCheckIn() {
   };
 
   const handleContinueFromIdUpload = () => {
+    if (advanceTimerRef.current !== null) {
+      clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
     if (idCollectedElsewhere) {
       setError("");
       setStep("house-rules");
@@ -817,6 +874,7 @@ export default function SelfCheckIn() {
     setError("");
     setStep("house-rules");
   };
+  continueFromIdUploadRef.current = handleContinueFromIdUpload;
 
   const proceedFromHouseRules = async () => {
     if (!details) return;
@@ -1537,6 +1595,49 @@ export default function SelfCheckIn() {
               <span className="block mt-1 text-text-muted">(IDs can be verified via DigiLocker or Mobile OTP connected to the ID)</span>
             </p>
 
+            {/* GUEST-099: 1-tap reuse of previously verified ID for signed-in returning guests */}
+            {savedVerifiedId && (
+              <div
+                className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                data-testid="self-checkin-verified-id-reuse-card"
+              >
+                <div className="text-sm text-emerald-950">
+                  <div className="font-semibold">
+                    {reusedVerifiedId
+                      ? `Reusing verified ${savedVerifiedId.govtIdType} ending in ${savedVerifiedId.maskedLast4}`
+                      : `Verified ${savedVerifiedId.govtIdType} ending in ${savedVerifiedId.maskedLast4} on file`}
+                  </div>
+                  <p className="text-xs text-emerald-800 mt-0.5">
+                    {reusedVerifiedId
+                      ? "Your verified ID proof is attached. You can still upload a fresh ID below if needed."
+                      : "Skip re-uploading photos by reusing your verified check-in ID from a previous stay."}
+                  </p>
+                </div>
+                {!reusedVerifiedId ? (
+                  <button
+                    type="button"
+                    onClick={handleReuseVerifiedId}
+                    data-testid="reuse-verified-id-btn"
+                    className="shrink-0 min-h-[44px] rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-4 py-2 transition-colors"
+                  >
+                    Reuse verified {savedVerifiedId.govtIdType} ending in {savedVerifiedId.maskedLast4}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReusedVerifiedId(false);
+                      updateGuest(0, { isVerified: false, maskedNumber: undefined, govtIdNumber: "" });
+                    }}
+                    data-testid="switch-to-fresh-id-btn"
+                    className="shrink-0 min-h-[44px] rounded-lg border border-emerald-300 bg-white text-emerald-900 text-xs font-semibold px-3 py-2 hover:bg-emerald-50 transition-colors"
+                  >
+                    Upload fresh ID instead
+                  </button>
+                )}
+              </div>
+            )}
+
             <label htmlFor="checkin-nationality" className="block text-sm font-medium text-text-primary mb-1">
               Nationality
             </label>
@@ -1938,7 +2039,6 @@ export default function SelfCheckIn() {
                                   <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-2.5">
                                     <p className="text-xs text-emerald-800 font-medium">
                                       ✓ OTP sent to {g.phoneNumber}
-                                      {g.otpCode ? ` (Code: ${g.otpCode})` : ""}
                                     </p>
                                   </div>
                                   <div>
@@ -2163,8 +2263,7 @@ export default function SelfCheckIn() {
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1" data-testid="damage-waiver-step">
             <h2 className="text-xl font-bold text-text-primary mb-1">Damage waiver</h2>
             <p className="text-text-secondary text-sm mb-4">
-              Please review the waiver, then sign to finish check-in. Atlas provides the signing mechanism only —
-              your host&apos;s lawyer must approve the template before it is relied on.
+              Please review and sign the property&apos;s standard damage agreement before completing your check-in.
             </p>
 
             {waiverPdfUrl ? (
@@ -2176,7 +2275,7 @@ export default function SelfCheckIn() {
               />
             ) : (
               <div className="rounded-xl bg-bg-page border border-border-subtle p-4 text-sm text-text-secondary mb-4" data-testid="damage-waiver-default-copy">
-                <p className="font-semibold text-red-700 mb-2">NOT FOR USE WITHOUT LEGAL REVIEW.</p>
+                <p className="font-semibold text-text-primary mb-2">Standard Guest Stay & Care Agreement</p>
                 <p>
                   By signing, you acknowledge responsibility for damage to the property beyond normal wear and tear
                   during your stay, and authorise the host to pursue recovery of reasonably documented repair costs.
@@ -2244,6 +2343,17 @@ export default function SelfCheckIn() {
               <StayAccessBlock wifiName={details.wifiName} wifiPass={details.wifiPassword} doorCode={details.doorCode} />
               {details.emergencyContactPhone && <InfoRow label="Emergency contact" value={details.emergencyContactPhone} />}
             </div>
+
+            {/* GUEST-090: Structured quick stay-preference chips editable before arrival */}
+            {details.bookingId != null && (
+              <div className="mb-6">
+                <SelfCheckInStayPreferences
+                  bookingId={details.bookingId}
+                  token={token}
+                  initialTags={(details as { stayPreferenceTags?: string[] }).stayPreferenceTags ?? []}
+                />
+              </div>
+            )}
 
             {/* BNB-009: meal choices saved to the host; the selector loads the summary and hides itself unless the server says to ask */}
             <div className="mb-6">

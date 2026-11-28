@@ -59,6 +59,7 @@ const SupportWidget = React.lazy(() => import("./components/support/SupportWidge
 const Reserve = React.lazy(() => import("./pages/Reserve"))
 const BecomeHost = React.lazy(() => import("./pages/BecomeHost"))
 const BookingConfirmationPage = React.lazy(() => import("./pages/BookingConfirmationPage"))
+const TripSummarySharePage = React.lazy(() => import("./pages/TripSummarySharePage"))
 const SecurityDepositPage = React.lazy(() => import("./pages/SecurityDepositPage")) // TASK-10299239
 const SelfCheckIn = React.lazy(() => import("./pages/SelfCheckIn")) // TASK-1254
 const KioskCheckIn = React.lazy(() => import("./pages/KioskCheckIn"))
@@ -82,6 +83,7 @@ const CityVanityRedirect = React.lazy(() => import("./components/CityVanityRedir
 const GuestDetailsPage = React.lazy(() => import("./pages/booking/GuestDetailsPage"))
 // TASK-8093: Embeddable booking widget (iframe entry)
 const EmbedPage = React.lazy(() => import("./pages/EmbedPage"))
+const ReviewsWidgetEmbedPage = React.lazy(() => import("./pages/ReviewsWidgetEmbedPage"))
 // TASK-4017: Guest OTP login
 const GuestLoginPage = React.lazy(() => import("./pages/GuestLoginPage"))
 const QrMenuPage = React.lazy(() => import("./pages/QrMenuPage"))
@@ -197,7 +199,7 @@ function AppWrapper() {
 
   const hideNavbarRoutes = ['/property_LocationDetails/:id'];
   // TASK-8093: embed widget runs inside an iframe on a host's own site — no Atlas chrome.
-  const isEmbedRoute = Boolean(matchPath('/embed/:embedKey', location.pathname));
+  const isEmbedRoute = Boolean(matchPath('/embed/:embedKey', location.pathname) || matchPath('/embed/:embedKey/reviews', location.pathname));
   const isQrMenuRoute = Boolean(matchPath('/qr-menu/:tenantSlug', location.pathname));
   // REV-046: the review QR page is a standalone, one-screen page (no navbar, footer, support widget or cookie banner).
   const isReviewQrRoute = Boolean(matchPath('/rate/:tenantSlug/:code', location.pathname));
@@ -212,9 +214,14 @@ function AppWrapper() {
   // Other themes/routes keep the global consent banner; no tenant resolution changes.
   const inlineHomeConsent = location.pathname === '/' && getCurrentLayoutThemeId() === 'classic'
     && !(isMarketplaceMode() && isAtlastaysMarketplaceSurface());
-  // The reviewed marketplace and confirmed tenant empty search keep help in normal flow.
+  // MKT-055: keep SupportWidget in normal flow on marketplace discovery routes so it never overlaps cards or guide text at 393px.
+  const isMarketplaceDiscoveryRoute =
+    location.pathname === '/' ||
+    location.pathname === '/destinations' ||
+    location.pathname === '/explore' ||
+    location.pathname.startsWith('/homestays-in-');
   const inlineReviewSupport =
-    (location.pathname === '/' && isMarketplaceMode() && isAtlastaysMarketplaceSurface()) ||
+    (isMarketplaceDiscoveryRoute && isMarketplaceMode() && isAtlastaysMarketplaceSurface()) ||
     (location.pathname === '/search' && tenantSearchEmpty);
 
   const withBoundary = (element: React.ReactNode, name: string) => (
@@ -322,6 +329,7 @@ function AppWrapper() {
           <Route path="/property/:id" element={withBoundary(<Suspense fallback={<PropertyDetailsLazyFallback />}><LegacyPropertyRedirect /></Suspense>, "property-details-singular-redirect-route")} />
           <Route path="/reserve" element={withBoundary(<Suspense fallback={<LazyFallback />}><Reserve /></Suspense>, "reserve-route")} />
           <Route path="/booking/:bookingId" element={withBoundary(<Suspense fallback={<LazyFallback />}><BookingConfirmationPage /></Suspense>, "booking-confirmation-route")} />
+          <Route path="/trip-summary/:shareToken" element={withBoundary(<Suspense fallback={<LazyFallback />}><TripSummarySharePage /></Suspense>, "trip-summary-share-route")} />
           {/* ADMIN-166: Shared group-hold room selection & claim page */}
           <Route path="/group/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><GroupHoldBookingPage /></Suspense>, "group-hold-booking-route")} />
           {/* TASK-10299239: security-deposit hold page, reached from the pre-arrival message; authorised by the same booking-link token (?t=). */}
@@ -351,9 +359,11 @@ function AppWrapper() {
           {/* TASK-4283: /bookings used to hit the catch-all "Link not found" — alias it to /my-bookings. */}
           <Route path="/bookings" element={withBoundary(<Navigate to="/my-bookings" replace />, "bookings-alias-route")} />
           {/* TASK-8093: embeddable widget iframe — must be before /:shortCode catch-all, no navbar/footer */}
+          <Route path="/embed/:embedKey/reviews" element={withBoundary(<Suspense fallback={<LazyFallback />}><ReviewsWidgetEmbedPage /></Suspense>, "embed-reviews-widget-route")} />
           <Route path="/embed/:embedKey" element={withBoundary(<Suspense fallback={<LazyFallback />}><EmbedPage /></Suspense>, "embed-widget-route")} />
           <Route path="/login" element={withBoundary(<Suspense fallback={<LazyFallback />}><GuestLoginPage /></Suspense>, "guest-login-route")} />
           <Route path="/favorites" element={withBoundary(<Suspense fallback={<LazyFallback />}><FavoritesPage /></Suspense>, "favorites-route")} />
+          <Route path="/wishlists/:shareToken" element={withBoundary(<Suspense fallback={<LazyFallback />}><FavoritesPage /></Suspense>, "wishlists-route")} />
           <Route path="/saved" element={withBoundary(<Navigate to="/favorites" replace />, "saved-alias-route")} />
           <Route path="/recent" element={withBoundary(<Suspense fallback={<LazyFallback />}><RecentlyViewedPage /></Suspense>, "recent-route")} />
           <Route path="/become-a-host" element={withBoundary(<Suspense fallback={<LazyFallback />}><BecomeHost /></Suspense>, "become-host-route")} />

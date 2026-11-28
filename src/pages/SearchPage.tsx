@@ -38,8 +38,19 @@ import {
   fetchAvailabilitySummary,
   type ListingAvailabilitySummary,
 } from "../api/availabilitySummaryClient";
+import {
+  FlexibleDateChips,
+  formatShortDateWindow,
+  type DateFlexibilityMode,
+  type FlexibleAvailabilityMatch,
+} from "../components/date/FlexibleDateChips";
 import RecentlyViewedStrip from "../components/RecentlyViewedStrip";
 import { SearchByImageModal, type ImageSearchMatch } from "../components/search/SearchByImageModal";
+import {
+  CompareListingsDrawer,
+  MAX_COMPARE_LISTINGS,
+  type CompareListingItem,
+} from "../components/search/CompareListingsDrawer";
 import { fallbackCoordsForListing, hasMapCoords } from "../utils/mapCoords";
 import { amenityCodeMatchesCategory, resolveAmenityLabel } from "../utils/amenityCodes";
 import {
@@ -366,6 +377,16 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
   const [apiError, setApiError] = useState(false);
   const [loadingTimeoutReached, setLoadingTimeoutReached] = useState(false);
   const [imageSearchOpen, setImageSearchOpen] = useState(false);
+  const [compareIds, setCompareIds] = useState<number[]>([]);
+  const [compareOpen, setCompareOpen] = useState(false);
+
+  const toggleCompareId = useCallback((id: number) => {
+    setCompareIds((prev) => {
+      if (prev.includes(id)) return prev.filter((x) => x !== id);
+      if (prev.length >= MAX_COMPARE_LISTINGS) return prev;
+      return [...prev, id];
+    });
+  }, []);
   const [imageSearchListings, setImageSearchListings] = useState<NormalizedListing[] | null>(null);
   const searchByImageEnabled = getTenantContext()?.searchByImageEnabled === true;
   const imageSearchMode = searchParams.get("image") === "true" || imageSearchListings !== null;
@@ -378,6 +399,31 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
 
   const checkInParam = searchParams.get("checkIn") ?? searchParams.get("checkin");
   const checkOutParam = searchParams.get("checkOut") ?? searchParams.get("checkout");
+  const rawFlex = searchParams.get("flex");
+  const flexMode: DateFlexibilityMode =
+    rawFlex === "plus_minus_1" || rawFlex === "plus_minus_3" || rawFlex === "any_weekend"
+      ? rawFlex
+      : "exact";
+  const [flexMatchesByListingId, setFlexMatchesByListingId] = useState<
+    Record<number, FlexibleAvailabilityMatch>
+  >({});
+  const handleFlexChange = useCallback(
+    (nextMode: DateFlexibilityMode) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (nextMode === "exact") {
+            next.delete("flex");
+          } else {
+            next.set("flex", nextMode);
+          }
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
   const guestsParam = searchParams.get("guests");
   const adultsParam = searchParams.get("adults");
   const childrenParam = searchParams.get("children");
@@ -519,6 +565,46 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
   const [dateAvailableIds, setDateAvailableIds] = useState<Set<number> | null>(null);
   const [dateAvailLoading, setDateAvailLoading] = useState(false);
   const dateAvailCacheRef = useRef<Map<string, Set<number>>>(new Map());
+  // GUEST-095: Tenant-scoped flexible-dates availability lookup (±1d, ±3d, or any open weekend)
+  useEffect(() => {
+    if (isMarketplaceSearch || flexMode === "exact") {
+      setFlexMatchesByListingId({});
+      return;
+    }
+    let cancelled = false;
+    const params = new URLSearchParams({ mode: flexMode });
+    if (checkInParam) params.set("checkIn", checkInParam);
+    if (checkOutParam) params.set("checkOut", checkOutParam);
+    if (guestsParam) params.set("guests", guestsParam);
+    fetch(buildApiUrl(`/api/availability/flexible?${params.toString()}`), {
+      headers: getApiHeaders(),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        const items: FlexibleAvailabilityMatch[] = Array.isArray(data)
+          ? data
+          : Array.isArray(data.matches)
+            ? data.matches
+            : Array.isArray(data.listings)
+              ? data.listings
+              : [];
+        const map: Record<number, FlexibleAvailabilityMatch> = {};
+        for (const m of items) {
+          if (m && typeof m.listingId === "number" && m.checkIn && m.checkOut) {
+            map[m.listingId] = m;
+          }
+        }
+        setFlexMatchesByListingId(map);
+      })
+      .catch(() => {
+        if (!cancelled) setFlexMatchesByListingId({});
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isMarketplaceSearch, flexMode, checkInParam, checkOutParam, guestsParam]);
+
   /** TASK-1460: batch availability hints for cards when guest has not set explicit date search. */
   const [availabilityById, setAvailabilityById] = useState<Record<number, ListingAvailabilitySummary>>({});
   const [availabilityFetchDone, setAvailabilityFetchDone] = useState(false);
@@ -1296,6 +1382,39 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               />
             </div>
           </div>
+
+          {/* GUEST-095: Flexible-dates search chips on tenant direct booking search */}
+          {!isMarketplaceSearch && (
+            <div className="mt-3 pt-3 border-t border-border-subtle" data-testid="search-flex-dates-bar">
+              <FlexibleDateChips
+                value={flexMode}
+                onChange={handleFlexChange}
+                testIdPrefix="search-flex-date"
+              />
+              {flexMode !== "exact" && Object.keys(flexMatchesByListingId).length > 0 && (
+                <div
+                  data-testid="search-flex-matches-summary"
+                  className="mt-2 flex flex-wrap gap-2 text-xs text-text-secondary"
+                >
+                  {Object.values(flexMatchesByListingId)
+                    .slice(0, 4)
+                    .map((m) => (
+                      <Link
+                        key={m.listingId}
+                        to={`/listing/${m.listingId}?checkIn=${encodeURIComponent(m.checkIn)}&checkOut=${encodeURIComponent(m.checkOut)}`}
+                        data-testid={`flex-match-pill-${m.listingId}`}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-brand-primary/10 px-3 py-1 font-medium text-brand-primary hover:bg-brand-primary/20 transition"
+                      >
+                        <span>{formatShortDateWindow(m.checkIn, m.checkOut)}</span>
+                        {typeof m.allInTotal === "number" && (
+                          <span>· ₹{Math.round(m.allInTotal).toLocaleString("en-IN")} total</span>
+                        )}
+                      </Link>
+                    ))}
+                </div>
+              )}
+            </div>
+          )}
 
 
           <div className="search-filters__row search-filters__row--meta">
@@ -2178,18 +2297,26 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                           </p>
                         </>
                       )}
-                      <p className="search-card__price-amt" data-testid="guest-listing-nightly-price">
-                        {formatDisplayCurrency(displayedPrice)}
-                      </p>
-                      {isConverted && (
-                        <p className="mt-0.5 text-xs text-text-muted">{formatINR(displayedPrice)} on payment</p>
+                      {displayedPrice > 0 ? (
+                        <>
+                          <p className="search-card__price-amt" data-testid="guest-listing-nightly-price">
+                            {formatDisplayCurrency(displayedPrice)}
+                          </p>
+                          {isConverted && (
+                            <p className="mt-0.5 text-xs text-text-muted">{formatINR(displayedPrice)} on payment</p>
+                          )}
+                          <p className="mt-0.5 text-sm text-text-muted" data-testid="guest-listing-unit-label">
+                            {isHostel ? 'per bed / night' : 'per night'}
+                          </p>
+                          <p className="text-xs text-text-muted">
+                            {formatEstTotalInclGst(displayedPrice, estimateNights, formatDisplayCurrency, processingFeePercent, unit.isGstRegistered)}
+                          </p>
+                        </>
+                      ) : (
+                        <p className="text-sm font-medium text-text-muted" data-testid="guest-listing-nightly-price">
+                          See the price for your dates
+                        </p>
                       )}
-                      <p className="mt-0.5 text-sm text-text-muted" data-testid="guest-listing-unit-label">
-                        {isHostel ? 'per bed / night' : 'per night'}
-                      </p>
-                      <p className="text-xs text-text-muted">
-                        {formatEstTotalInclGst(displayedPrice, estimateNights, formatDisplayCurrency, processingFeePercent, unit.isGstRegistered)}
-                      </p>
                       </>
                       )}
                       {longStay && (
@@ -2202,9 +2329,32 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                         />
                       )}
                     </div>
-                    <Link to={appendQuerySuffix(unit.canonicalPath, querySuffix)} className="search-card__cta">
-                      {`View ${unitNoun.singular}`}
-                    </Link>
+                    <div className="flex items-center gap-2">
+                      {listings.length >= 2 && (() => {
+                        const isCompared = compareIds.includes(unit.numericId);
+                        const atCap = !isCompared && compareIds.length >= MAX_COMPARE_LISTINGS;
+                        return (
+                          <button
+                            type="button"
+                            data-testid="guest-listing-compare-toggle"
+                            aria-pressed={isCompared}
+                            disabled={atCap}
+                            title={atCap ? `You can compare up to ${MAX_COMPARE_LISTINGS} rooms at a time` : undefined}
+                            onClick={() => toggleCompareId(unit.numericId)}
+                            className={`min-h-[44px] rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                              isCompared
+                                ? 'border-cta-primary bg-cta-primary/10 text-cta-primary'
+                                : 'border-border bg-bg-surface text-text-primary hover:bg-bg-muted'
+                            } disabled:cursor-not-allowed disabled:opacity-50`}
+                          >
+                            {isCompared ? 'Comparing ✓' : 'Compare'}
+                          </button>
+                        );
+                      })()}
+                      <Link to={appendQuerySuffix(unit.canonicalPath, querySuffix)} className="search-card__cta">
+                        {`View ${unitNoun.singular}`}
+                      </Link>
+                    </div>
                   </div>
                 </div>
               </article>
@@ -2231,6 +2381,69 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
         onClose={() => setImageSearchOpen(false)}
         onResults={handleImageSearchResults}
       />
+      {listings.length >= 2 && (
+        <CompareListingsDrawer
+          items={compareIds
+            .map((id) => listings.find((l) => l.numericId === id))
+            .filter((u): u is NormalizedListing => Boolean(u))
+            .map((u): CompareListingItem => {
+              const q = stayDisplayFor(u.numericId);
+              const allInTotalLabel = q
+                ? `${formatDisplayCurrency(q.total)} total`
+                : 'Pick dates for price';
+              const nightlyRateLabel = q
+                ? `${formatDisplayCurrency(q.realNightly)} / night`
+                : u.pricePerNight > 0
+                  ? `${formatDisplayCurrency(u.pricePerNight)} / night`
+                  : undefined;
+              const uExt = u as NormalizedListing & {
+                bedrooms?: number;
+                bathrooms?: number;
+                breakfastIncluded?: boolean;
+                cancellationTier?: string;
+              };
+              const bedParts: string[] = [];
+              if (uExt.bedrooms && uExt.bedrooms > 0) bedParts.push(`${uExt.bedrooms} ${uExt.bedrooms === 1 ? 'bedroom' : 'bedrooms'}`);
+              if (uExt.bathrooms && uExt.bathrooms > 0) bedParts.push(`${uExt.bathrooms} ${uExt.bathrooms === 1 ? 'bath' : 'baths'}`);
+              const bedLayoutLabel = bedParts.length > 0 ? bedParts.join(' · ') : `Sleeps ${u.maxGuests}`;
+              const amenities = u.amenities
+                .map((a) => (a.amenities_icon ? resolveAmenityLabel(a.amenities_icon.trim()) : null))
+                .filter((x): x is string => Boolean(x))
+                .slice(0, 5);
+              const mealPlansLabel = uExt.breakfastIncluded ? 'Breakfast included (CP)' : 'Room only (EP)';
+              const cancellationLabel = uExt.cancellationTier
+                ? uExt.cancellationTier.charAt(0).toUpperCase() + uExt.cancellationTier.slice(1)
+                : 'Standard';
+              return {
+                id: u.numericId,
+                title: u.title,
+                imageUrl: u.imageUrl?.trim() ? u.imageUrl : getPropertyDesignImage(u.numericId),
+                allInTotalLabel,
+                nightlyRateLabel,
+                maxGuests: u.maxGuests,
+                bedLayoutLabel,
+                amenities,
+                mealPlansLabel,
+                cancellationLabel,
+                href: appendQuerySuffix(u.canonicalPath, querySuffix),
+              };
+            })}
+          open={compareOpen}
+          onOpen={() => setCompareOpen(true)}
+          onClose={() => setCompareOpen(false)}
+          onRemove={(id) => {
+            setCompareIds((prev) => {
+              const next = prev.filter((x) => x !== id);
+              if (next.length < 2) setCompareOpen(false);
+              return next;
+            });
+          }}
+          onClear={() => {
+            setCompareIds([]);
+            setCompareOpen(false);
+          }}
+        />
+      )}
       <div className="mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8">
         <GuestGroupAndQuoteForms
           defaultCity={searchParams.get("city") || searchParams.get("q") || ""}
