@@ -536,6 +536,16 @@ const GuestDetailsPage: React.FC = () => {
     timeouts: Set<number>;
   }>({ intervals: new Set(), timeouts: new Set() });
 
+  useEffect(() => {
+    const timers = activeTimersRef.current;
+    return () => {
+      for (const id of timers.intervals) window.clearInterval(id);
+      timers.intervals.clear();
+      for (const id of timers.timeouts) window.clearTimeout(id);
+      timers.timeouts.clear();
+    };
+  }, []);
+
   // ── Hold state from context ──────────────────────────────────────────────
   const holdId = booking.holdId;
   const holdToken = booking.holdToken;
@@ -2855,16 +2865,11 @@ const GuestDetailsPage: React.FC = () => {
       }
     };
 
-    const timers = activeTimersRef.current;
     window.addEventListener('pagehide', handlePageHide);
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
       if (hiddenTimer) clearTimeout(hiddenTimer);
-      for (const id of timers.intervals) window.clearInterval(id);
-      timers.intervals.clear();
-      for (const id of timers.timeouts) window.clearTimeout(id);
-      timers.timeouts.clear();
       window.removeEventListener('pagehide', handlePageHide);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       // In-SPA navigation away from /details unmounts this component without a pagehide event.
