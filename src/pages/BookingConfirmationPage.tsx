@@ -33,6 +33,8 @@ import { getAvailableLanguages, getLanguageName, type Language } from "../i18n/i
 import { BookingGstDetailsCard } from "../components/booking/BookingGstDetailsCard"; // GUEST-084
 import { CoTravellersCard, type BookingCoTraveller } from "../components/booking/CoTravellersCard"; // GUEST-086
 import { SelfCheckoutCard } from "../components/booking/SelfCheckoutCard"; // GUEST-087 / GUEST-105
+import BunkPinReleaseGateBanner from "../components/booking/BunkPinReleaseGateBanner"; // HSL-058
+import ExpressMobileCheckoutCard, { type ExpressCheckoutLineItem } from "../components/booking/ExpressMobileCheckoutCard"; // HTL-068
 import { CompanionArrivalHub } from "../components/booking/CompanionArrivalHub"; // GUEST-106
 import { StayServiceRequestsCard } from "../components/booking/StayServiceRequestsCard"; // GUEST-102
 import { PreArrivalExtrasCard } from "../components/booking/PreArrivalExtrasCard"; // GUEST-104
@@ -314,6 +316,14 @@ interface BookingSummary {
   /** HSL-011: when the guest confirmed the dorm gender rule (ISO) and which rule. */
   dormGenderAckAtUtc?: string | null;
   dormGenderAckPolicy?: "FemaleOnly" | "MaleOnly" | null;
+  /** HSL-058: hostel bunk & door PIN pre-arrival check-in gate. */
+  isDormBooking?: boolean;
+  bunkPinReleaseGateEnabled?: boolean;
+  bunkLabel?: string | null;
+  doorPin?: string | null;
+  /** HTL-068: express mobile checkout on departure day. */
+  expressCheckoutEnabled?: boolean;
+  expressCheckoutItems?: ExpressCheckoutLineItem[] | null;
   /** GUEST-076 / GUEST-077: payment plan + monthly instalments. */
   paymentPlan?: string | null;
   balanceDueAtUtc?: string | null;
@@ -1939,6 +1949,37 @@ export default function BookingConfirmationPage() {
             initialCompanyName={booking.companyName}
             initialGuestGstin={booking.guestGstin}
             gstLocked={booking.gstLocked}
+          />
+        )}
+
+        {/* HSL-058: Pre-arrival check-in gate for hostel bunk label & door PIN */}
+        {!isCancelled && (booking.bunkPinReleaseGateEnabled || booking.isDormBooking || Boolean(booking.bunkLabel)) && (
+          <BunkPinReleaseGateBanner
+            isCheckedIn={normalizedBookingStatus === "checkedin"}
+            balanceDueInr={booking.balanceDue ?? Math.max(0, (booking.totalAmount ?? 0) - (booking.amountReceived ?? 0))}
+            bunkLabel={booking.bunkLabel ?? booking.doorCodeLabel ?? null}
+            doorPin={booking.doorPin ?? booking.doorCode ?? null}
+          />
+        )}
+
+        {/* HTL-068: Departure-day express mobile check-out with full folio & leave-time selection */}
+        {!isCancelled && booking.expressCheckoutEnabled !== undefined && (
+          <ExpressMobileCheckoutCard
+            bookingToken={token || String(booking.bookingId ?? bookingId ?? "")}
+            items={
+              Array.isArray(booking.expressCheckoutItems) && booking.expressCheckoutItems.length > 0
+                ? booking.expressCheckoutItems
+                : [
+                    {
+                      id: "room",
+                      label: booking.listingName || "Room stay",
+                      amountInr: booking.totalAmount ?? 0,
+                      category: "room",
+                    },
+                  ]
+            }
+            paidInr={booking.amountReceived ?? 0}
+            enabled={booking.expressCheckoutEnabled}
           />
         )}
 
