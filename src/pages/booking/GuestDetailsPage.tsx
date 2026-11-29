@@ -2600,7 +2600,12 @@ const GuestDetailsPage: React.FC = () => {
             serverMessage.includes('PAYMENT_PROVIDER_NOT_CONFIGURED')
           ));
 
-        if (isTimeout) {
+        // BNB-048: the API will not take this booking online. Its sentence is the whole answer, shown as it is. The multi-room
+        // client throws a plain Error carrying code and message (no axios response), so both shapes are read.
+        if (apiCode === 'GUEST_BOOKING_NOT_PERMITTED' || axiosErr?.code === 'GUEST_BOOKING_NOT_PERMITTED') {
+          setOrderError(serverMessage || axiosErr.message || 'Please contact the property directly. No payment was taken.');
+          setOrderErrorHeading("This booking can't be made online.");
+        } else if (isTimeout) {
           setOrderError('Payment initialization timed out. Please check your connection and try again.');
         } else if (isProviderNotConfigured) {
           // TASK-10298848: The host cannot take an online payment (PAYMENT_PROVIDER_NOT_CONFIGURED_TENANT):
@@ -3870,7 +3875,9 @@ const GuestDetailsPage: React.FC = () => {
                 <IconAlert size={16}/>
                 <div>
                   <b>
-                    {orderError.startsWith('Couldn')
+                    {orderErrorHeading
+                      ? orderErrorHeading
+                      : orderError.startsWith('Couldn')
                       ? 'Payment cancelled — no money taken.'
                       : isChargedUnconfirmed
                         ? 'Payment received — we\'re confirming your booking.'

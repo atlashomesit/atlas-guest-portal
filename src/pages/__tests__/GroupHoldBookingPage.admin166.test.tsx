@@ -198,4 +198,45 @@ describe('GroupHoldBookingPage (ADMIN-166)', () => {
       'This group link has ended',
     );
   });
+
+  it('BNB-048: a refused claim shows the API sentence, not "please try again", and stays on the page', async () => {
+    const sentence = "We can't complete this booking online. Please contact the property directly. No payment was taken.";
+    globalThis.fetch = vi.fn().mockImplementation(async (_input: RequestInfo | URL, init?: RequestInit) =>
+      init?.method === 'POST'
+        ? { ok: false, status: 403, json: async () => ({ code: 'GUEST_BOOKING_NOT_PERMITTED', message: sentence }) }
+        : {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              groupId: 7,
+              groupName: 'Mehta Family Wedding',
+              propertyName: 'Udaipur Heritage Haveli',
+              checkIn: '2026-12-20',
+              checkOut: '2026-12-22',
+              nights: 2,
+              ended: false,
+              allBooked: false,
+              roomsLeft: 1,
+              rooms: [{ memberId: 12, listingId: 102, listingName: 'Courtyard Room 102', maxGuests: 3, amountInr: 5400, currency: 'INR' }],
+            }),
+          },
+    ) as unknown as typeof fetch;
+
+    render(
+      <MemoryRouter initialEntries={['/group/tok123']}>
+        <Routes>
+          <Route path="/group/:token" element={<GroupHoldBookingPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await settle();
+    fireEvent.click(screen.getByTestId('group-room-card-12'));
+    fireEvent.change(screen.getByTestId('group-claim-name'), { target: { value: 'Rohan Mehta' } });
+    fireEvent.change(screen.getByTestId('group-claim-phone'), { target: { value: '9876543210' } });
+    fireEvent.click(screen.getByTestId('group-claim-submit'));
+    await settle();
+
+    expect(screen.getByText(sentence)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/try again/i);
+  });
 });
