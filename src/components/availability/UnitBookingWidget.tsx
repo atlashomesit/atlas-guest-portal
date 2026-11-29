@@ -64,6 +64,8 @@ import { fetchClusterChildrenAvailability, type ClusterChildrenAvailability } fr
 import { fetchSisterAvailability, type SisterSpillover } from '@/api/sisterAvailabilityClient';
 import SisterPropertySpillover from './SisterPropertySpillover';
 import HostelDormBadge from '../hostel/HostelDormBadge';
+import { DormNightlyGenderSchedule, type DormNightGenderSlot } from '../hostel/DormNightlyGenderSchedule';
+import BunkPreferenceSelector, { type BunkPositionPreference } from '../booking/BunkPreferenceSelector';
 import { bedsLeftForNights, isHostelDormType, type DormGenderPolicy } from '@/utils/dormListing';
 import { guestCapacityHint, guestCapacityMismatchMessage } from '@/utils/guestCapacityHint';
 import { track } from '@/lib/events'; // TASK-1480
@@ -133,6 +135,10 @@ export interface UnitBookingWidgetProps {
   dormBedCount?: number | null;
   /** HSL-034: `Listing.DormMinAge` from the API (e.g. 18). */
   dormMinAge?: number | null;
+  /** HSL-050: optional pre-loaded night-by-night flexible gender slots for a dorm. */
+  flexibleGenderSlots?: DormNightGenderSlot[];
+  /** HSL-053: optional lower-bunk surcharge in INR for a hostel dorm. */
+  lowerBunkFeeInr?: number;
   /** HSL-034: Optional link to private rooms at the same property for families / under-age guests. */
   privateRoomsHref?: string | null;
   /** HSL-029: Linked whole-room private listing info for mixed dorms. */
@@ -290,6 +296,8 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   dormGenderPolicy = null,
   dormBedCount = null,
   dormMinAge = null,
+  flexibleGenderSlots,
+  lowerBunkFeeInr = 0,
   privateRoomsHref = null,
   wholeRoomListingId = null,
   wholeRoomName = null,
@@ -616,6 +624,41 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   /** Beds the guest may ask for: the dorm's cap, and no more than are free when that is known. */
   const dormMaxBeds = dormBedsLeft != null ? Math.max(1, Math.min(effectiveMaxGuests, dormBedsLeft)) : effectiveMaxGuests;
   const dormOverBeds = isDorm && dormBedsLeft != null && guests > dormBedsLeft;
+  // HSL-050: night-by-night flexible gender slots (from prop or API)
+  const [fetchedFlexibleSlots, setFetchedFlexibleSlots] = useState<DormNightGenderSlot[]>([]);
+  const resolvedFlexibleGenderSlots = flexibleGenderSlots && flexibleGenderSlots.length > 0 ? flexibleGenderSlots : fetchedFlexibleSlots;
+  // HSL-053: lower/upper bunk preference state
+  const [bunkPreference, setBunkPreference] = useState<BunkPositionPreference>('any');
+
+  useEffect(() => {
+    if (!isDorm || !listingId || !dateRange.startDate || !dateRange.endDate || (flexibleGenderSlots && flexibleGenderSlots.length > 0)) {
+      return;
+    }
+    let cancelled = false;
+    const from = format(dateRange.startDate, 'yyyy-MM-dd');
+    const to = format(dateRange.endDate, 'yyyy-MM-dd');
+    apiClient
+      .get(`/api/hostel/dorms/${listingId}/flexible-availability`, { params: { from, to } })
+      .then((res) => {
+        if (cancelled) return;
+        const data = res?.data;
+        const rawSlots = Array.isArray(data) ? data : Array.isArray(data?.slots) ? data.slots : [];
+        const mapped: DormNightGenderSlot[] = rawSlots
+          .filter((s: { date?: string }) => typeof s?.date === 'string')
+          .map((s: { date: string; genderMode?: string; availableBeds?: number }) => ({
+            date: s.date,
+            genderMode: (s.genderMode === 'FemaleOnly' || s.genderMode === 'MaleOnly' ? s.genderMode : 'Mixed'),
+            availableBeds: typeof s.availableBeds === 'number' ? s.availableBeds : 0,
+          }));
+        setFetchedFlexibleSlots(mapped);
+      })
+      .catch(() => {
+        if (!cancelled) setFetchedFlexibleSlots([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isDorm, listingId, dateRange.startDate, dateRange.endDate, flexibleGenderSlots]);
   /**
    * The Reserve init-hold answered 422 PAYMENT_PROVIDER_NOT_CONFIGURED_*: this tenant cannot take an online
    * payment (TASK-101182's fail-closed guard), so the guest is handed to the host on WhatsApp instead of
@@ -2636,6 +2679,12 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             className="mb-2"
           />
         )}
+        {/* HSL-050: night-by-night flexible dorm gender availability */}
+        {isDorm && resolvedFlexibleGenderSlots.length > 0 && (
+          <div className="mb-2">
+            <DormNightlyGenderSchedule slots={resolvedFlexibleGenderSlots} />
+          </div>
+        )}
         {effectiveMinStayNights > 1 && (
           <p
             className="inline-flex items-center rounded-full bg-[#ffe4d6] px-3 py-1.5 text-sm font-medium text-[#4a3535] border border-[#e5cfc0]"
@@ -2870,9 +2919,27 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           </p>
         )}
         {dormOverBeds && (
-          <p className="text-xs text-support-error" role="alert" data-testid="dorm-over-beds" style={{ margin: '4px 0 0' }}>
-            Only {dormBedsLeft} {dormBedsLeft === 1 ? 'bed' : 'beds'} left on these dates. Please choose fewer beds.
-          </p>
+          <div className="text-xs text-support-error space-y-1.5" role="alert" data-testid="dorm-over-beds" style={{ margin: '4px 0 0' }}>
+            <p style={{ margin: 0 }}>
+              Only {dormBedsLeft} {dormBedsLeft === 1 ? 'bed' : 'beds'} left on these dates. Please choose fewer beds or split your group across multiple dorms &amp; private rooms.
+            </p>
+            <button
+              type="button"
+              data-testid="dorm-group-split-btn"
+              onClick={() => setMultiRoomOpen(true)}
+              className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-50"
+            >
+              Book across multiple dorms &amp; rooms (1 booking, 1 payment)
+            </button>
+          </div>
+        )}
+        {/* HSL-053: lower/upper bunk preference selector */}
+        {isDorm && (
+          <BunkPreferenceSelector
+            value={bunkPreference}
+            lowerBunkFeeInr={lowerBunkFeeInr}
+            onChange={setBunkPreference}
+          />
         )}
         {publicRatePlans.length > 1 && (
           <div
