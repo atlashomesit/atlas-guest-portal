@@ -45,7 +45,6 @@ import {
   type SplitStayPairDto,
 } from '@/utils/splitStayPairing';
 import {
-  computeFallbackFlexWindow,
   formatMatchedWindowBadge,
   parseFlexDays,
   parseFlexLength,
@@ -136,11 +135,12 @@ type MarketplaceItem = {
   // MKT-047: Top host badge + criteria stats
   topHost?: boolean;
   topHostStats?: TopHostStatsDto | null;
-  // MKT-058 / MKT-059: flexible & shifted date search match fields
+  // MKT-058 / MKT-059 / MKT-075: flexible & shifted date search match fields
   matchedCheckIn?: string | null;
   matchedCheckOut?: string | null;
   matchedTotalPrice?: number | null;
   matchedDateDeltaDays?: number | null;
+  monthlyDiscountPercent?: number | null;
   // MKT-060: landmark proximity search fields
   latitude?: number | null;
   longitude?: number | null;
@@ -1640,12 +1640,10 @@ export default function MarketplaceHomepage() {
             const activeFlexLength = !searchParams.get('checkIn') && !searchParams.get('checkOut')
               ? parseFlexLength(searchParams.get('flexLength'))
               : null;
-            const activeFlexMonths = activeFlexLength ? parseFlexMonths(searchParams.get('flexMonths')) : [];
-            const fallbackFlex = activeFlexLength && !item.matchedCheckIn
-              ? computeFallbackFlexWindow(activeFlexLength, activeFlexMonths)
-              : null;
-            const effectiveMatchedCheckIn = item.matchedCheckIn ?? fallbackFlex?.checkIn ?? null;
-            const effectiveMatchedCheckOut = item.matchedCheckOut ?? fallbackFlex?.checkOut ?? null;
+            // MKT-075: Only show matched dates/totals verified by the API; never fabricate
+            // fallback dates or multiply nightly price * 28 client-side.
+            const effectiveMatchedCheckIn = item.matchedCheckIn ?? null;
+            const effectiveMatchedCheckOut = item.matchedCheckOut ?? null;
             const matchedWindowBadge =
               effectiveMatchedCheckIn && effectiveMatchedCheckOut
                 ? formatMatchedWindowBadge(
@@ -1959,7 +1957,7 @@ export default function MarketplaceHomepage() {
                     );
                   })()}
 
-                  {/* MKT-058 / MKT-059: matched open or shifted date window + all-in total */}
+                  {/* MKT-058 / MKT-059 / MKT-075: API-verified matched date window + total */}
                   {matchedWindowBadge && (
                     <div
                       className="flex flex-wrap items-center gap-1.5"
@@ -1968,23 +1966,23 @@ export default function MarketplaceHomepage() {
                       <span className="inline-flex items-center rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-900">
                         {matchedWindowBadge}
                       </span>
-                      {(() => {
-                        const matchedTotal =
-                          typeof item.matchedTotalPrice === 'number' && item.matchedTotalPrice > 0
-                            ? item.matchedTotalPrice
-                            : fallbackFlex && item.pricePerNight > 0
-                              ? item.pricePerNight * fallbackFlex.nights
-                              : null;
-                        if (matchedTotal == null) return null;
-                        return (
-                          <span
-                            className="text-xs font-semibold text-text-primary"
-                            data-testid="marketplace-matched-total"
-                          >
-                            {formatCurrency(matchedTotal)} total
-                          </span>
-                        );
-                      })()}
+                      {typeof item.matchedTotalPrice === 'number' && item.matchedTotalPrice > 0 && (
+                        <span
+                          className="text-xs font-semibold text-text-primary"
+                          data-testid="marketplace-matched-total"
+                        >
+                          {formatCurrency(item.matchedTotalPrice)}{' '}
+                          {activeFlexLength === 'month' ? 'monthly total' : 'total'}
+                        </span>
+                      )}
+                      {typeof item.monthlyDiscountPercent === 'number' && item.monthlyDiscountPercent > 0 && (
+                        <span
+                          className="inline-flex items-center rounded-md bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-800"
+                          data-testid="marketplace-monthly-discount"
+                        >
+                          {Math.round(item.monthlyDiscountPercent)}% monthly off
+                        </span>
+                      )}
                     </div>
                   )}
 
