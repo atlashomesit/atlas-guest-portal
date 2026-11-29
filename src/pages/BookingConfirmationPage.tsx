@@ -32,7 +32,10 @@ import StayExtensionCard from "../components/booking/StayExtensionCard"; // GUES
 import { getAvailableLanguages, getLanguageName, type Language } from "../i18n/i18n"; // GUEST-094
 import { BookingGstDetailsCard } from "../components/booking/BookingGstDetailsCard"; // GUEST-084
 import { CoTravellersCard, type BookingCoTraveller } from "../components/booking/CoTravellersCard"; // GUEST-086
-import { SelfCheckoutCard } from "../components/booking/SelfCheckoutCard"; // GUEST-087
+import { SelfCheckoutCard } from "../components/booking/SelfCheckoutCard"; // GUEST-087 / GUEST-105
+import { CompanionArrivalHub } from "../components/booking/CompanionArrivalHub"; // GUEST-106
+import { StayServiceRequestsCard } from "../components/booking/StayServiceRequestsCard"; // GUEST-102
+import { PreArrivalExtrasCard } from "../components/booking/PreArrivalExtrasCard"; // GUEST-104
 import { LostItemReportCard, type LostItemReport } from "../components/booking/LostItemReportCard"; // GUEST-093
 import { TripSummaryShareCard } from "../components/booking/TripSummaryShareCard"; // GUEST-098
 import BookingPaymentPlanCard, { type GuestBookingInstalment } from "../components/booking/BookingPaymentPlanCard";
@@ -857,6 +860,11 @@ export default function BookingConfirmationPage() {
     if (nights < 1) return "Minimum stay is 1 night (check-out must be the day after check-in or later).";
     return "";
   }, [modCheckin, modCheckout]);
+
+  const companionToken = searchParams.get("ct");
+  if (companionToken && !token && bookingId) {
+    return <CompanionArrivalHub bookingId={bookingId} companionToken={companionToken} />;
+  }
 
   if (loading) {
     return (
@@ -1934,7 +1942,7 @@ export default function BookingConfirmationPage() {
           />
         )}
 
-        {/* GUEST-087: Departure-day "I have checked out" self-checkout card */}
+        {/* GUEST-087 / GUEST-105: Departure-day "I have checked out" self-checkout card with balance settlement & cleaner notification */}
         {!isCancelled && (
           <SelfCheckoutCard
             bookingId={booking.bookingId ?? bookingId}
@@ -1943,6 +1951,16 @@ export default function BookingConfirmationPage() {
             checkoutDateIso={booking.checkoutDateIso ?? summaryDisplayDateToIso(booking.checkoutDate)}
             guidebookCheckoutChecklistText={booking.guidebookCheckoutChecklistText}
             guestReportedCheckoutAtUtc={booking.guestReportedCheckoutAtUtc}
+            balanceDue={Math.max(0, (booking.totalAmount ?? 0) - (booking.amountPaid ?? 0))}
+            currency={booking.currency}
+          />
+        )}
+
+        {/* GUEST-102: During-stay caretaker service requests with visible status */}
+        {!isCancelled && (
+          <StayServiceRequestsCard
+            bookingId={booking.bookingId ?? bookingId}
+            token={token}
           />
         )}
 
@@ -2228,7 +2246,7 @@ export default function BookingConfirmationPage() {
           </div>
         )}
 
-        {/* TASK-1376 / TASK-5178: Add-on upsell needs WhatsApp — never re-parse whatsappUrl (crashes when empty) */}
+        {/* GUEST-104: Pre-arrival one-tap paid extras purchase list */}
         {!isCancelled && (() => {
           const includedIds = new Set(
             (booking.includedPackage?.items ?? [])
@@ -2236,39 +2254,14 @@ export default function BookingConfirmationPage() {
               .filter((id): id is number => id != null),
           );
           const unincludedAddOns = addOns.filter((ao) => !includedIds.has(ao.addOnServiceId));
-          return unincludedAddOns.length > 0 && hasWhatsAppContact ? (
-          <div className="rounded-2xl border border-brand-primary/30 bg-brand-primary/5 p-5">
-            <h2 className="text-sm font-semibold text-text-primary mb-1">Make your stay even better</h2>
-            <p className="text-xs text-text-secondary mb-3">Our team will confirm via WhatsApp after you send a request.</p>
-            <div className="space-y-3">
-              {unincludedAddOns.slice(0, 3).map((addOn) => {
-                const priceLabel = addOn.priceType === 'per_night' ? '/night'
-                  : addOn.priceType === 'per_guest' ? '/guest'
-                  : '';
-                const addOnText = encodeURIComponent(
-                  `Hi, I just booked #${booking!.bookingId} and I'd like to add: ${addOn.name} (${booking!.currency} ${addOn.price}${priceLabel}). Please confirm.`
-                );
-                const cleanPhone = cleanWaPhoneDigits(whatsappDigits);
-                const addOnWhatsapp = cleanPhone ? `https://wa.me/${cleanPhone}?text=${addOnText}` : "";
-                return (
-                  <div key={addOn.addOnServiceId} className="flex items-center justify-between gap-3 bg-bg-surface rounded-xl border border-border-subtle px-4 py-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-text-primary">{addOn.name}</p>
-                      {addOn.description && <p className="text-xs text-text-secondary truncate">{addOn.description}</p>}
-                    </div>
-                    <a
-                      href={addOnWhatsapp}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="shrink-0 inline-flex min-h-11 items-center gap-1 rounded-lg bg-brand-primary text-white text-sm font-semibold px-4 py-3 hover:opacity-90 transition-opacity"
-                    >
-                      Request · {booking!.currency}&nbsp;{addOn.price}{priceLabel}
-                    </a>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          return unincludedAddOns.length > 0 ? (
+            <PreArrivalExtrasCard
+              bookingId={booking.bookingId ?? bookingId}
+              token={token}
+              currency={booking.currency}
+              addOns={unincludedAddOns}
+              whatsappDigits={hasWhatsAppContact ? cleanWaPhoneDigits(whatsappDigits) : null}
+            />
           ) : null;
         })()}
 

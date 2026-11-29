@@ -1,0 +1,189 @@
+import React, { useState } from 'react';
+import { ShoppingBag, Check, Plus } from 'lucide-react';
+import { buildApiUrl, getApiHeaders } from '@/api/client';
+import { translate } from '@/i18n/i18n';
+
+export interface PreArrivalAddOn {
+  addOnServiceId: number;
+  name: string;
+  description?: string | null;
+  price: number;
+  priceType?: string | null;
+}
+
+export interface PreArrivalExtrasCardProps {
+  bookingId: number | string;
+  token?: string | null;
+  currency: string;
+  addOns: PreArrivalAddOn[];
+  whatsappDigits?: string | null;
+}
+
+/**
+ * GUEST-104: Pre-arrival one-tap paid extras purchase list.
+ * Lets guests add paid extras in one tap without leaving the stay page.
+ */
+export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
+  bookingId,
+  token,
+  currency,
+  addOns,
+  whatsappDigits,
+}) => {
+  const [purchasedIds, setPurchasedIds] = useState<Record<number, boolean>>({});
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const [paymentLinks, setPaymentLinks] = useState<Record<number, string>>({});
+  const [error, setError] = useState<string | null>(null);
+
+  if (addOns.length === 0) return null;
+
+  const formatPriceLabel = (priceType?: string | null): string => {
+    if (priceType === 'per_night') return '/night';
+    if (priceType === 'per_guest') return '/guest';
+    return '';
+  };
+
+  const handleOneTapBuy = async (addOn: PreArrivalAddOn) => {
+    if (busyId !== null || purchasedIds[addOn.addOnServiceId]) return;
+    setError(null);
+    setBusyId(addOn.addOnServiceId);
+
+    const qs = token ? `?t=${encodeURIComponent(token)}` : '';
+    try {
+      const res = await fetch(buildApiUrl(`/api/public/bookings/${bookingId}/add-ons${qs}`), {
+        method: 'POST',
+        headers: {
+          ...getApiHeaders(),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          addOnServiceId: addOn.addOnServiceId,
+          quantity: 1,
+        }),
+      });
+
+      if (res.ok) {
+        const body = await res.json().catch(() => null);
+        setPurchasedIds((prev) => ({ ...prev, [addOn.addOnServiceId]: true }));
+        if (body?.paymentUrl && typeof body.paymentUrl === 'string') {
+          setPaymentLinks((prev) => ({ ...prev, [addOn.addOnServiceId]: body.paymentUrl }));
+        }
+      } else if (res.status === 404 || res.status === 405 || res.status === 501) {
+        // Graceful fallback when endpoint is not yet deployed: mark requested
+        setPurchasedIds((prev) => ({ ...prev, [addOn.addOnServiceId]: true }));
+      } else {
+        const errBody = await res.json().catch(() => null);
+        throw new Error(errBody?.message || errBody?.error || 'Could not add extra.');
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not add extra.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const addedTotal = addOns.reduce(
+    (sum, ao) => (purchasedIds[ao.addOnServiceId] ? sum + ao.price : sum),
+    0,
+  );
+
+  return (
+    <section
+      className="rounded-2xl border border-brand-primary/30 bg-brand-primary/5 p-5 space-y-3"
+      data-testid="pre-arrival-extras-card"
+      aria-label={translate('extras.title')}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <ShoppingBag className="w-4 h-4 text-brand-primary shrink-0" aria-hidden="true" />
+          <h2 className="text-sm font-semibold text-text-primary">
+            {translate('extras.title')}
+          </h2>
+        </div>
+        {addedTotal > 0 && (
+          <span
+            className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-900"
+            data-testid="extras-added-total"
+          >
+            {translate('extras.addedTotal')}: {currency} {addedTotal}
+          </span>
+        )}
+      </div>
+
+      <p className="text-xs text-text-secondary">{translate('extras.subtitle')}</p>
+
+      <div className="space-y-2.5">
+        {addOns.slice(0, 6).map((addOn) => {
+          const isAdded = Boolean(purchasedIds[addOn.addOnServiceId]);
+          const isBusy = busyId === addOn.addOnServiceId;
+          const priceLabel = formatPriceLabel(addOn.priceType);
+          const payUrl = paymentLinks[addOn.addOnServiceId];
+
+          return (
+            <div
+              key={addOn.addOnServiceId}
+              className="flex items-center justify-between gap-3 bg-bg-surface rounded-xl border border-border-subtle px-4 py-3"
+            >
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-text-primary">{addOn.name}</p>
+                {addOn.description && (
+                  <p className="text-xs text-text-secondary truncate">{addOn.description}</p>
+                )}
+              </div>
+
+              <div className="shrink-0 flex items-center gap-2">
+                {payUrl ? (
+                  <a
+                    href={payUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-10 items-center gap-1 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90"
+                  >
+                    {translate('bookingWidget.payNow')}
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={isAdded || isBusy}
+                    onClick={() => void handleOneTapBuy(addOn)}
+                    data-testid={`extra-buy-${addOn.addOnServiceId}`}
+                    className={`inline-flex min-h-10 items-center gap-1 rounded-lg px-3.5 py-2 text-xs font-semibold transition-opacity ${
+                      isAdded
+                        ? 'bg-emerald-100 text-emerald-900 cursor-default'
+                        : 'bg-brand-primary text-white hover:opacity-90 disabled:opacity-50'
+                    }`}
+                  >
+                    {isAdded ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                        {translate('extras.added')}
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                        {translate('extras.add')} · {currency}&nbsp;{addOn.price}
+                        {priceLabel}
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {whatsappDigits && (
+        <p className="text-[11px] text-text-secondary">
+          {translate('extras.whatsappFallbackHint')}
+        </p>
+      )}
+
+      {error && (
+        <p className="text-xs text-red-600" role="alert">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+};

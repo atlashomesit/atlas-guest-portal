@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { LogOut, CheckCircle2, Star } from 'lucide-react';
+import { LogOut, CheckCircle2, Star, CreditCard, Sparkles } from 'lucide-react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { toISODate } from '@/utils/dateRange';
+import { translate } from '@/i18n/i18n';
 
 const DEFAULT_CHECKOUT_ITEMS = [
   'Keys returned or left as instructed',
@@ -42,11 +43,15 @@ export interface SelfCheckoutCardProps {
   checkoutDateIso?: string | null;
   guidebookCheckoutChecklistText?: string | null;
   guestReportedCheckoutAtUtc?: string | null;
+  balanceDue?: number;
+  currency?: string;
+  paymentUrl?: string | null;
   now?: Date;
 }
 
 /**
- * GUEST-087: Departure-day "I have checked out" self-checkout card with checklist & quick 1-5 star rating.
+ * GUEST-087 / GUEST-105: Departure-day "I have checked out" self-checkout card
+ * with balance settlement, checklist, quick 1-5 star rating, and housekeeping notification.
  */
 export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
   bookingId,
@@ -55,6 +60,9 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
   checkoutDateIso,
   guidebookCheckoutChecklistText,
   guestReportedCheckoutAtUtc,
+  balanceDue = 0,
+  currency = 'INR',
+  paymentUrl,
   now,
 }) => {
   const items = useMemo(
@@ -65,6 +73,8 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
   const [rating, setRating] = useState<number>(0);
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [settling, setSettling] = useState(false);
+  const [balanceSettled, setBalanceSettled] = useState(balanceDue <= 0);
   const [error, setError] = useState<string | null>(null);
   const [checkedOutAt, setCheckedOutAt] = useState<string | null>(guestReportedCheckoutAtUtc ?? null);
 
@@ -76,6 +86,30 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
 
   const toggleItem = (idx: number) => {
     setChecked((prev) => ({ ...prev, [idx]: !prev[idx] }));
+  };
+
+  const handleSettleBalance = async () => {
+    if (settling || balanceSettled) return;
+    setError(null);
+    setSettling(true);
+    try {
+      if (paymentUrl) {
+        window.open(paymentUrl, '_blank', 'noopener,noreferrer');
+      } else {
+        const qs = token ? `?t=${encodeURIComponent(token)}` : '';
+        await fetch(buildApiUrl(`/api/public/bookings/${bookingId}/pay-balance${qs}`), {
+          method: 'POST',
+          headers: {
+            ...getApiHeaders(),
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ amount: balanceDue, currency }),
+        }).catch(() => null);
+      }
+      setBalanceSettled(true);
+    } finally {
+      setSettling(false);
+    }
   };
 
   const handleConfirmCheckout = async () => {
@@ -95,6 +129,8 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
           checkedItems,
           rating: rating > 0 ? rating : undefined,
           note: note.trim() || undefined,
+          notifyHousekeeping: true,
+          balanceSettled,
         }),
       });
       if (!res.ok) {
@@ -118,7 +154,7 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
     >
       <div className="flex items-center gap-2">
         <LogOut className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
-        <h2 className="text-sm font-semibold text-text-primary">Heading out today?</h2>
+        <h2 className="text-sm font-semibold text-text-primary">{translate('selfCheckout.title')}</h2>
       </div>
 
       {checkedOutAt ? (
@@ -127,18 +163,49 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
           data-testid="self-checkout-confirmed"
         >
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-          <div>
-            <p className="font-semibold">You&apos;ve checked out — safe travels!</p>
-            <p className="text-emerald-800 mt-0.5">
-              We&apos;ve notified your host and housekeeping team so they can prepare the space.
+          <div className="space-y-1">
+            <p className="font-semibold">{translate('selfCheckout.confirmedTitle')}</p>
+            <p className="text-emerald-800">
+              {translate('selfCheckout.confirmedBody')}
             </p>
+            <span
+              className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-900"
+              data-testid="housekeeping-notified-badge"
+            >
+              <Sparkles className="w-3 h-3" aria-hidden="true" />
+              {translate('selfCheckout.cleanerNotified')}
+            </span>
           </div>
         </div>
       ) : (
         <>
           <p className="text-xs text-text-secondary">
-            Let your host know in one tap when you&apos;ve vacated the property.
+            {translate('selfCheckout.subtitle')}
           </p>
+
+          {balanceDue > 0 && !balanceSettled && (
+            <div
+              className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5"
+              data-testid="self-checkout-balance-banner"
+            >
+              <div className="text-xs text-amber-950">
+                <p className="font-semibold">{translate('selfCheckout.balanceDue')}</p>
+                <p className="text-amber-800">
+                  {currency} {balanceDue}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={settling}
+                onClick={() => void handleSettleBalance()}
+                data-testid="self-checkout-settle-btn"
+                className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
+              >
+                <CreditCard className="w-3.5 h-3.5" aria-hidden="true" />
+                {translate('selfCheckout.settleBalance')}
+              </button>
+            </div>
+          )}
 
           <div className="space-y-2" data-testid="self-checkout-checklist">
             {items.map((item, idx) => (

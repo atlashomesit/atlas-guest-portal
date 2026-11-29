@@ -38,5 +38,35 @@
     "error": "Something went wrong",
     "language": "Language",
     "close": "Close"
+  },
+  "companion": {
+    "badge": "Companion Arrival Hub",
+    "welcome": "Welcome",
+    "hostChatTitle": "Chat with your host",
+    "linkRevokedTitle": "This companion link is no longer active",
+    "linkRevokedBody": "Ask the primary guest to share a fresh arrival link with you."
+  },
+  "serviceRequests": {
+    "title": "Need something during your stay?",
+    "subtitle": "Send a request straight to the caretaker and track its status here.",
+    "placeholder": "e.g. Extra towels, drinking water, fix geyser",
+    "submit": "Send request"
+  },
+  "extras": {
+    "title": "Make your stay even better",
+    "subtitle": "Add paid extras to your booking in one tap.",
+    "add": "Add",
+    "added": "Added",
+    "addedTotal": "Extras added",
+    "whatsappFallbackHint": "Your host will also confirm any special timing on WhatsApp."
+  },
+  "selfCheckout": {
+    "title": "Heading out today?",
+    "subtitle": "Let your host and cleaner know in one tap when you have vacated the property.",
+    "confirmedTitle": "You have checked out — safe travels!",
+    "confirmedBody": "We have notified your host and housekeeping team so they can prepare the space.",
+    "cleanerNotified": "Housekeeping notified",
+    "balanceDue": "Remaining balance due",
+    "settleBalance": "Settle balance"
   }
 }
