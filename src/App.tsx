@@ -91,6 +91,8 @@ const QrMenuPage = React.lazy(() => import("./pages/QrMenuPage"))
 const ReviewQrPage = React.lazy(() => import("./pages/ReviewQrPage"))
 // ADMIN-166: Guest-facing held-rooms claim & checkout page (`/group/:token`)
 const GroupHoldBookingPage = React.lazy(() => import("./pages/GroupHoldBookingPage"))
+// POS-153: Cross-device Customer-Facing Display (CFD) with live bill & scannable UPI QR
+const PosCustomerDisplayGuestPage = React.lazy(() => import("./pages/PosCustomerDisplayGuestPage"))
 
 function LazyFallback() {
   // TASK-7822: 50vh left the site footer in the first desktop viewport. Home then
@@ -361,6 +363,9 @@ function AppWrapper() {
           {/* TASK-8093: embeddable widget iframe — must be before /:shortCode catch-all, no navbar/footer */}
           <Route path="/embed/:embedKey/reviews" element={withBoundary(<Suspense fallback={<LazyFallback />}><ReviewsWidgetEmbedPage /></Suspense>, "embed-reviews-widget-route")} />
           <Route path="/embed/:embedKey" element={withBoundary(<Suspense fallback={<LazyFallback />}><EmbedPage /></Suspense>, "embed-widget-route")} />
+          {/* POS-153: cross-device Customer-Facing Display (CFD) — must be before /:shortCode catch-all */}
+          <Route path="/pos/display" element={withBoundary(<Suspense fallback={<LazyFallback />}><PosCustomerDisplayGuestPage /></Suspense>, "pos-cfd-pair-route")} />
+          <Route path="/pos/display/:pairCode" element={withBoundary(<Suspense fallback={<LazyFallback />}><PosCustomerDisplayGuestPage /></Suspense>, "pos-cfd-live-route")} />
           <Route path="/login" element={withBoundary(<Suspense fallback={<LazyFallback />}><GuestLoginPage /></Suspense>, "guest-login-route")} />
           <Route path="/favorites" element={withBoundary(<Suspense fallback={<LazyFallback />}><FavoritesPage /></Suspense>, "favorites-route")} />
           <Route path="/wishlists/:shareToken" element={withBoundary(<Suspense fallback={<LazyFallback />}><FavoritesPage /></Suspense>, "wishlists-route")} />
