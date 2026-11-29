@@ -6,14 +6,38 @@ export interface PublicEmbedReviewItem {
   id: number | string;
   rating: number;
   comment?: string | null;
+  body?: string | null;
+  text?: string | null;
   reviewerName?: string | null;
+  guestName?: string | null;
+  authorName?: string | null;
   source?: string | null;
   createdAt?: string | null;
+  reviewDate?: string | null;
   isHidden?: boolean;
 }
 
+export function normalizeEmbedReview(raw: PublicEmbedReviewItem): PublicEmbedReviewItem {
+  return {
+    ...raw,
+    reviewerName: raw.reviewerName ?? raw.guestName ?? raw.authorName ?? null,
+    comment: raw.comment ?? raw.body ?? raw.text ?? null,
+    createdAt: raw.createdAt ?? raw.reviewDate ?? null,
+  };
+}
+
+export function extractEmbedReviewsPayload(raw: unknown): PublicEmbedReviewItem[] {
+  if (Array.isArray(raw)) return raw as PublicEmbedReviewItem[];
+  if (raw && typeof raw === "object") {
+    const obj = raw as { items?: unknown; reviews?: unknown };
+    if (Array.isArray(obj.items)) return obj.items as PublicEmbedReviewItem[];
+    if (Array.isArray(obj.reviews)) return obj.reviews as PublicEmbedReviewItem[];
+  }
+  return [];
+}
+
 export function filterQualifyingReviews(rows: PublicEmbedReviewItem[]): PublicEmbedReviewItem[] {
-  return rows.filter((r) => typeof r.rating === "number" && r.rating >= 4 && !r.isHidden);
+  return rows.map(normalizeEmbedReview).filter((r) => typeof r.rating === "number" && r.rating >= 4 && !r.isHidden);
 }
 
 export function formatFirstName(name?: string | null): string {
@@ -45,7 +69,7 @@ export default function ReviewsWidgetEmbedPage(): React.ReactElement | null {
           return;
         }
         const raw = await res.json();
-        const items: PublicEmbedReviewItem[] = Array.isArray(raw) ? raw : Array.isArray(raw?.items) ? raw.items : [];
+        const items = extractEmbedReviewsPayload(raw);
         if (!cancelled) {
           setReviews(filterQualifyingReviews(items));
           setLoaded(true);
