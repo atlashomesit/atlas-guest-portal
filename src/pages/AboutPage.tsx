@@ -1,7 +1,9 @@
 import { CheckCircle2, HeartHandshake, ShieldCheck, Sparkles, Users, MapPin, Clock4, BedDouble, Medal } from "lucide-react";
 import SEO from "../components/SEO";
+import { HostFrontPageStoryCard } from "../components/bnb/HostFrontPageStoryCard";
 import { getPublicSiteOrigin } from "../config/siteOrigin";
 import { getTenantBrandName } from "../tenant/displayBrand";
+import { getTenantContext } from "../tenant/tenantContext";
 import "./AboutPage.css";
 
 const stayIllustration = `data:image/svg+xml;utf8,${encodeURIComponent(`
@@ -115,6 +117,12 @@ const missionHighlights = [
 
 const AboutPage = () => {
   const brandName = getTenantBrandName();
+  const tenant = getTenantContext() as (ReturnType<typeof getTenantContext> & {
+    hostName?: string;
+    heroPhotoUrl?: string | null;
+    aboutStory?: string | null;
+    city?: string;
+  }) | null;
   const origin = getPublicSiteOrigin();
   const aboutUrl = origin ? `${origin}/about` : "/about";
 
@@ -211,7 +219,7 @@ const AboutPage = () => {
           owner-run statement. No headcounts, city names, or department titles are hardcoded here
           — this component is shared across every tenant's guest portal, so the copy is written to
           stay true regardless of which {brandName} is resolved at render time. */}
-      <section id="about-host" tabIndex={-1} className="bg-bg-surface border border-border-subtle rounded-3xl p-8 shadow-level1" data-testid="team-section">
+      <section id="about-host" tabIndex={-1} className="bg-bg-surface border border-border-subtle rounded-3xl p-8 shadow-level1 space-y-6" data-testid="team-section">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
             <p className="text-base uppercase tracking-[0.18em] text-primary-dark font-semibold">Who you're booking with</p>
@@ -225,6 +233,13 @@ const AboutPage = () => {
             Owner-run, not outsourced
           </div>
         </div>
+        <HostFrontPageStoryCard
+          hostName={tenant?.hostName?.trim() || brandName}
+          propertyName={brandName}
+          heroPhotoUrl={tenant?.heroPhotoUrl ?? tenant?.logoUrl ?? null}
+          aboutStory={tenant?.aboutStory ?? tenant?.tagline ?? null}
+          city={tenant?.city}
+        />
       </section>
 
       <section id="about-promises" tabIndex={-1} className="bg-bg-surface border border-border-subtle rounded-3xl p-8 shadow-level1" data-testid="trust-section">
