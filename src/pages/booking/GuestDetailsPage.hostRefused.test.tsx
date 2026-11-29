@@ -132,7 +132,7 @@ describe('GuestDetailsPage - BNB-048: the host will not take this booking online
     await payAsGuest();
 
     expect(screen.getAllByText(SENTENCE).length).toBeGreaterThan(0);
-    expect(document.body.textContent).not.toMatch(/Couldn't|reach our servers|just booked/i);
+    expect(document.body.textContent).not.toMatch(/Couldn't|reach our servers|just booked|Something went wrong/i);
     expect(opened).not.toHaveBeenCalled();
   });
 
@@ -157,7 +157,7 @@ describe('GuestDetailsPage - BNB-048: the host will not take this booking online
 
     expect(fetchSpy.mock.calls.some((c) => String(c[0]).includes('multi-room-order'))).toBe(true);
     expect(screen.getAllByText(SENTENCE).length).toBeGreaterThan(0);
-    expect(document.body.textContent).not.toMatch(/Couldn't reach our servers/i);
+    expect(document.body.textContent).not.toMatch(/Couldn't reach our servers|Something went wrong/i);
     expect(opened).not.toHaveBeenCalled();
   });
 });
