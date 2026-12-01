@@ -13,6 +13,7 @@ import DamageWaiverSignature, { type SignatureMode } from "../components/DamageW
 import { prepareIdFile } from "../utils/idUploadImage";
 import { CopyableInfoRow, WifiScanToConnect } from "@/components/stay/StayAccessCopy"; // GUEST-039
 import { fetchSignedInGuestProfile, type VerifiedIdSummary } from "@/api/guestAuthProfileClient"; // GUEST-099
+import { useTranslation } from "../i18n";
 
 interface CheckinDetails {
   /** BNB-009: lets the page reach the booking-link-token guest endpoints (meal preferences). */
@@ -273,6 +274,7 @@ export interface RoomUpgradeOffer {
 }
 
 export default function SelfCheckIn() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const brandName = getTenantBrandName();
   const poweredBySlug = getPoweredBySlug();
@@ -1255,14 +1257,14 @@ export default function SelfCheckIn() {
             role="status"
             className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1 text-center"
           >
-            <h1 className="text-2xl font-bold text-text-primary mb-1">Welcome</h1>
+            <h1 className="text-2xl font-bold text-text-primary mb-1">{t("companion.welcome")}</h1>
             <p className="text-text-secondary text-sm">Opening your check-in…</p>
           </div>
         )}
 
         {step === "auth" && !autoVerifying && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1">
-            <h1 className="text-2xl font-bold text-text-primary mb-1">Welcome</h1>
+            <h1 className="text-2xl font-bold text-text-primary mb-1">{t("companion.welcome")}</h1>
             <p className="text-text-secondary text-sm mb-6">Enter your booking details to access check-in instructions.</p>
 
             {tokenFallbackNotice && (
@@ -2216,7 +2218,7 @@ export default function SelfCheckIn() {
         {/* ── Step: House Rules ──────────────────────────────────── */}
         {step === "house-rules" && details && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1">
-            <h2 className="text-xl font-bold text-text-primary mb-1">House rules</h2>
+            <h2 className="text-xl font-bold text-text-primary mb-1">{t("listingDetail.houseRules")}</h2>
             <p className="text-text-secondary text-sm mb-4">Please read and acknowledge the house rules.</p>
 
             {details.houseRulesText ? (

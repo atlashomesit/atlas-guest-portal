@@ -15,11 +15,13 @@ export function useTranslation() {
       setLanguageState(getCurrentLanguage());
     };
 
-    // Listen for storage changes (from other tabs/windows)
+    // Listen for storage changes (from other tabs/windows) and in-tab language switches
     window.addEventListener('storage', handleLanguageChange);
+    window.addEventListener('i18n-language-changed', handleLanguageChange);
 
     return () => {
       window.removeEventListener('storage', handleLanguageChange);
+      window.removeEventListener('i18n-language-changed', handleLanguageChange);
     };
   }, []);
 

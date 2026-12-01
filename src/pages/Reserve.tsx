@@ -10,10 +10,12 @@ import { getTenantBrandName } from '../tenant/displayBrand';
 import { formatHumanDate } from '../utils/formatting';
 import { appendQuerySuffix } from '../utils/navigation';
 import { recordMarketplaceFunnelEvent } from '../api/marketplaceFunnel';
+import { useTranslation } from '../i18n';
 
 const Reserve = () => {
   const { booking } = useBooking();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const brandName = getTenantBrandName();
 
   const hasSelection = Boolean(booking.listingDetailPath?.trim() && booking.checkIn && booking.checkOut);
@@ -67,7 +69,7 @@ const Reserve = () => {
       </div>
 
       <div className="space-y-3">
-        <p className="text-sm uppercase tracking-[0.12em] text-text-muted font-semibold">Reserve</p>
+        <p className="text-sm uppercase tracking-[0.12em] text-text-muted font-semibold">{t('bookingWidget.reserve')}</p>
         <h1 className="text-3xl sm:text-4xl font-bold text-text-primary">Finalize your stay</h1>
         <p className="text-text-secondary">We prefilled your booking details from the property page. Review them below before confirming.</p>
       </div>
@@ -81,15 +83,15 @@ const Reserve = () => {
             </p>
           </div>
           <div>
-            <p className="text-base text-text-muted">Guests</p>
+            <p className="text-base text-text-muted">{t('searchPage.guests')}</p>
             <p className="text-lg font-semibold text-text-primary">{booking.guests}</p>
           </div>
           <div>
-            <p className="text-sm text-text-muted">Check-in</p>
+            <p className="text-sm text-text-muted">{t('searchPage.checkIn')}</p>
             <p className="text-lg font-semibold text-text-primary">{formatHumanDate(booking.checkIn)}</p>
           </div>
           <div>
-            <p className="text-base text-text-muted">Check-out</p>
+            <p className="text-base text-text-muted">{t('searchPage.checkOut')}</p>
             <p className="text-lg font-semibold text-text-primary">{formatHumanDate(booking.checkOut)}</p>
           </div>
         </div>
