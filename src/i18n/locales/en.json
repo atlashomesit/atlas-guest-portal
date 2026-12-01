@@ -68,5 +68,82 @@
     "cleanerNotified": "Housekeeping notified",
     "balanceDue": "Remaining balance due",
     "settleBalance": "Settle balance"
+  },
+  "nav": {
+    "home": "Home",
+    "search": "Search",
+    "favorites": "Saved stays",
+    "myBookings": "My bookings",
+    "profile": "Profile",
+    "signIn": "Sign in",
+    "signOut": "Sign out"
+  },
+  "staffTip": {
+    "title": "Thank the stay team with a tip",
+    "subtitle": "Optional way to appreciate the caretaker, cook, or housekeeping.",
+    "roleCaretaker": "Caretaker",
+    "roleCook": "Cook",
+    "roleHousekeeping": "Housekeeping",
+    "roleTeam": "Whole team",
+    "submit": "Send tip",
+    "historyTitle": "Your tips for this stay"
+  },
+  "favorites": {
+    "title": "Saved stays",
+    "emptyTitle": "No saved stays yet",
+    "emptyBody": "Tap the heart on any home to save it here.",
+    "shareWishlist": "Share wishlist",
+    "compareStays": "Compare stays",
+    "priceDropAlert": "Track price"
+  },
+  "profile": {
+    "title": "Your profile",
+    "fullName": "Full name",
+    "email": "Email address",
+    "phone": "Phone number",
+    "companyName": "Company name",
+    "saveChanges": "Save changes",
+    "savedSuccess": "Profile saved"
+  },
+  "selfCheckIn": {
+    "title": "Online check-in",
+    "subtitle": "Share your details before arrival for a smooth entry.",
+    "uploadId": "Upload identity proof",
+    "arrivalTime": "Expected arrival time",
+    "stayPreferences": "Stay preferences",
+    "completeCheckIn": "Complete check-in",
+    "completedBadge": "Check-in complete"
+  },
+  "footer": {
+    "aboutUs": "About us",
+    "contactHost": "Contact host",
+    "privacyPolicy": "Privacy policy",
+    "termsOfService": "Terms of service",
+    "cancellationPolicy": "Cancellation policy",
+    "helpCenter": "Help center"
+  },
+  "cancellation": {
+    "freeCancellation": "Free cancellation",
+    "flexible": "Flexible",
+    "moderate": "Moderate",
+    "strict": "Strict",
+    "requestCancel": "Cancel booking",
+    "refundStatus": "Refund status"
+  },
+  "guidebook": {
+    "title": "Digital guidebook",
+    "wifiDetails": "Wireless network details",
+    "doorCode": "Entry code",
+    "directions": "Directions",
+    "localSpots": "Food and local spots",
+    "downloadGuide": "Download offline guidebook",
+    "emergencyContact": "Emergency contact"
+  },
+  "reviews": {
+    "title": "Guest reviews",
+    "writeReview": "Write a review",
+    "verifiedStay": "Verified stay",
+    "cleanliness": "Cleanliness",
+    "hospitality": "Hospitality"
   }
 }

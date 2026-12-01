@@ -68,5 +68,82 @@
     "cleanerNotified": "हाउसकीपिंग को सूचित किया गया",
     "balanceDue": "शेष राशि देय",
     "settleBalance": "शेष भुगतान करें"
+  },
+  "nav": {
+    "home": "होम",
+    "search": "खोजें",
+    "favorites": "सहेजे गए स्टे",
+    "myBookings": "मेरी बुकिंग",
+    "profile": "प्रोफ़ाइल",
+    "signIn": "साइन इन करें",
+    "signOut": "साइन आउट करें"
+  },
+  "staffTip": {
+    "title": "स्टे टीम को टिप देकर धन्यवाद कहें",
+    "subtitle": "केयरटेकर, कुक या हाउसकीपिंग की सराहना का वैकल्पिक तरीका।",
+    "roleCaretaker": "केयरटेकर",
+    "roleCook": "कुक",
+    "roleHousekeeping": "हाउसकीपिंग",
+    "roleTeam": "पूरी टीम",
+    "submit": "टिप भेजें",
+    "historyTitle": "इस स्टे के लिए आपकी टिप"
+  },
+  "favorites": {
+    "title": "सहेजे गए स्टे",
+    "emptyTitle": "अभी कोई सहेजा गया स्टे नहीं है",
+    "emptyBody": "इसे यहाँ सहेजने के लिए किसी भी घर पर दिल आइकन दबाएं।",
+    "shareWishlist": "विशलिस्ट साझा करें",
+    "compareStays": "स्टे की तुलना करें",
+    "priceDropAlert": "कीमत ट्रैक करें"
+  },
+  "profile": {
+    "title": "आपकी प्रोफ़ाइल",
+    "fullName": "पूरा नाम",
+    "email": "ईमेल पता",
+    "phone": "फ़ोन नंबर",
+    "companyName": "कंपनी का नाम",
+    "saveChanges": "बदलाव सहेजें",
+    "savedSuccess": "प्रोफ़ाइल सहेजी गई"
+  },
+  "selfCheckIn": {
+    "title": "ऑनलाइन चेक-इन",
+    "subtitle": "सुगम प्रवेश के लिए आगमन से पहले अपना विवरण साझा करें।",
+    "uploadId": "पहचान पत्र अपलोड करें",
+    "arrivalTime": "अनुमानित आगमन समय",
+    "stayPreferences": "स्टे प्राथमिकताएँ",
+    "completeCheckIn": "चेक-इन पूरा करें",
+    "completedBadge": "चेक-इन पूरा हुआ"
+  },
+  "footer": {
+    "aboutUs": "हमारे बारे में",
+    "contactHost": "होस्ट से संपर्क करें",
+    "privacyPolicy": "गोपनीयता नीति",
+    "termsOfService": "सेवा की शर्तें",
+    "cancellationPolicy": "रद्दीकरण नीति",
+    "helpCenter": "सहायता केंद्र"
+  },
+  "cancellation": {
+    "freeCancellation": "मुफ़्त रद्दीकरण",
+    "flexible": "लचीला",
+    "moderate": "मध्यम",
+    "strict": "सख्त",
+    "requestCancel": "बुकिंग रद्द करें",
+    "refundStatus": "रिफ़ंड स्थिति"
+  },
+  "guidebook": {
+    "title": "डिजिटल गाइडबुक",
+    "wifiDetails": "वाई-फ़ाई विवरण",
+    "doorCode": "प्रवेश कोड",
+    "directions": "दिशा-निर्देश",
+    "localSpots": "भोजन और स्थानीय स्थान",
+    "downloadGuide": "ऑफ़लाइन गाइडबुक डाउनलोड करें",
+    "emergencyContact": "आपातकालीन संपर्क"
+  },
+  "reviews": {
+    "title": "अतिथि समीक्षाएँ",
+    "writeReview": "समीक्षा लिखें",
+    "verifiedStay": "सत्यापित स्टे",
+    "cleanliness": "स्वच्छता",
+    "hospitality": "आतिथ्य"
   }
 }

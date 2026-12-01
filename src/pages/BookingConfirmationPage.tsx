@@ -37,6 +37,7 @@ import BunkPinReleaseGateBanner from "../components/booking/BunkPinReleaseGateBa
 import ExpressMobileCheckoutCard, { type ExpressCheckoutLineItem } from "../components/booking/ExpressMobileCheckoutCard"; // HTL-068
 import { CompanionArrivalHub } from "../components/booking/CompanionArrivalHub"; // GUEST-106
 import { StayServiceRequestsCard } from "../components/booking/StayServiceRequestsCard"; // GUEST-102
+import { StaffTipCard } from "../components/booking/StaffTipCard"; // GUEST-108
 import { PreArrivalExtrasCard } from "../components/booking/PreArrivalExtrasCard"; // GUEST-104
 import { LostItemReportCard, type LostItemReport } from "../components/booking/LostItemReportCard"; // GUEST-093
 import { TripSummaryShareCard } from "../components/booking/TripSummaryShareCard"; // GUEST-098
@@ -2002,6 +2003,15 @@ export default function BookingConfirmationPage() {
           <StayServiceRequestsCard
             bookingId={booking.bookingId ?? bookingId}
             token={token}
+          />
+        )}
+
+        {/* GUEST-108: Digital UPI tipping for stay staff (caretaker, cook, housekeeping) */}
+        {!isCancelled && (
+          <StaffTipCard
+            bookingId={booking.bookingId ?? bookingId}
+            token={token}
+            propertyName={booking.propertyName}
           />
         )}
 
