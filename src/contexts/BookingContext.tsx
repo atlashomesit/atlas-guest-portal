@@ -50,6 +50,8 @@ type BookingState = {
   /** Guest mix for search/availability widgets (TASK-3938). */
   adults?: number;
   children?: number;
+  /** MRP-064 / MRP-071: Per-child ages (0-17) for child-tier rate plan pricing. */
+  childAges?: number[];
   infants?: number;
   pets?: number;
   /** Canonical `/homes/{propertySlug}/{listingId}` for returning from /reserve to pay (TASK-258). */
