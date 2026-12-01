@@ -103,6 +103,7 @@ import { getTodayBreakdownFromListing } from '@/api/pricingClient';
 import PropertyMobileStickyBar from '@/components/property/PropertyMobileStickyBar';
 import ListingWhatsAppFloat, { buildListingWhatsAppUrl } from '@/components/property/ListingWhatsAppFloat';
 import AskHostThreadDrawer from '@/components/marketplace/AskHostThreadDrawer'; // TASK-102116
+import { recordMarketplaceFunnelEvent } from '@/api/marketplaceFunnel'; // MKT-079
 import HostAboutNote from '@/components/property/HostAboutNote';
 import ReviewFilterSortControls, { applyReviewFilterSort, type ReviewSortKey } from '@/components/property/ReviewFilterSort'; // TASK-102112
 import AccessibilitySection from '@/components/accessibility/AccessibilitySection'; // TASK-10086
@@ -842,6 +843,11 @@ const PropertyDetails = () => {
                 }
                 setListingPropertyId(listing.propertyId);
                 setResolvedListingId(listing.id);
+                // MKT-079: record marketplace ListingOpen funnel event
+                const funnelListingId = Number(listing.id);
+                if (Number.isFinite(funnelListingId) && funnelListingId > 0) {
+                    void recordMarketplaceFunnelEvent({ eventType: 'ListingOpen', listingId: funnelListingId });
+                }
                 // TASK-2739-v1: resolveListing hits GET /listings/{id} (detail, unfiltered) which
                 // returns publishStatus even for Draft listings — drive noindex + the booking notice.
                 const psFromResolve = (listing as { publishStatus?: unknown }).publishStatus;
