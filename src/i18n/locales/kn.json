@@ -68,5 +68,82 @@
     "cleanerNotified": "ಹೌಸ್‌ಕೀಪಿಂಗ್‌ಗೆ ತಿಳಿಸಲಾಗಿದೆ",
     "balanceDue": "ಬಾಕಿ ಮೊತ್ತ",
     "settleBalance": "ಬಾಕಿ ಪಾವತಿಸಿ"
+  },
+  "nav": {
+    "home": "ಮುಖಪುಟ",
+    "search": "ಹುಡುಕಿ",
+    "favorites": "ಉಳಿಸಿದ ಸ್ಟೇಗಳು",
+    "myBookings": "ನನ್ನ ಬುಕಿಂಗ್‌ಗಳು",
+    "profile": "ಪ್ರೊಫೈಲ್",
+    "signIn": "ಸೈನ್ ಇನ್",
+    "signOut": "ಸೈನ್ ಔಟ್"
+  },
+  "staffTip": {
+    "title": "ಸ್ಟೇ ತಂಡಕ್ಕೆ ಟಿಪ್ ನೀಡಿ ಧನ್ಯವಾದ ತಿಳಿಸಿ",
+    "subtitle": "ಕೇರ್‌ಟೇಕರ್, ಅಡುಗೆಯವರು ಅಥವಾ ಹೌಸ್‌ಕೀಪಿಂಗ್ ಮೆಚ್ಚುಗೆಗೆ ಐಚ್ಛಿಕ ಮಾರ್ಗ.",
+    "roleCaretaker": "ಕೇರ್‌ಟೇಕರ್",
+    "roleCook": "ಅಡುಗೆಯವರು",
+    "roleHousekeeping": "ಹೌಸ್‌ಕೀಪಿಂಗ್",
+    "roleTeam": "ಸಂಪೂರ್ಣ ತಂಡ",
+    "submit": "ಟಿಪ್ ಕಳುಹಿಸಿ",
+    "historyTitle": "ಈ ಸ್ಟೇಗಾಗಿ ನಿಮ್ಮ ಟಿಪ್‌ಗಳು"
+  },
+  "favorites": {
+    "title": "ಉಳಿಸಿದ ಸ್ಟೇಗಳು",
+    "emptyTitle": "ಇನ್ನೂ ಉಳಿಸಿದ ಸ್ಟೇಗಳಿಲ್ಲ",
+    "emptyBody": "ಇಲ್ಲಿ ಉಳಿಸಲು ಯಾವುದೇ ಮನೆಯ ಹೃದಯ ಚಿಹ್ನೆಯನ್ನು ಒತ್ತಿರಿ.",
+    "shareWishlist": "ವಿಶ್‌ಲಿಸ್ಟ್ ಹಂಚಿಕೊಳ್ಳಿ",
+    "compareStays": "ಸ್ಟೇಗಳನ್ನು ಹೋಲಿಸಿ",
+    "priceDropAlert": "ಬೆಲೆ ಟ್ರ್ಯಾಕ್ ಮಾಡಿ"
+  },
+  "profile": {
+    "title": "ನಿಮ್ಮ ಪ್ರೊಫೈಲ್",
+    "fullName": "ಪೂರ್ಣ ಹೆಸರು",
+    "email": "ಇಮೇಲ್ ವಿಳಾಸ",
+    "phone": "ಫೋನ್ ಸಂಖ್ಯೆ",
+    "companyName": "ಕಂಪನಿಯ ಹೆಸರು",
+    "saveChanges": "ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಿ",
+    "savedSuccess": "ಪ್ರೊಫೈಲ್ ಉಳಿಸಲಾಗಿದೆ"
+  },
+  "selfCheckIn": {
+    "title": "ಆನ್‌ಲೈನ್ ಚೆಕ್-ಇನ್",
+    "subtitle": "ಸುಗಮ ಪ್ರವೇಶಕ್ಕಾಗಿ ಆಗಮನಕ್ಕೂ ಮುನ್ನ ನಿಮ್ಮ ವಿವರಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಿ.",
+    "uploadId": "ಗುರುತಿನ ಚೀಟಿ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ",
+    "arrivalTime": "ನಿರೀಕ್ಷಿತ ಆಗಮನ ಸಮಯ",
+    "stayPreferences": "ಸ್ಟೇ ಆದ್ಯತೆಗಳು",
+    "completeCheckIn": "ಚೆಕ್-ಇನ್ ಪೂರ್ಣಗೊಳಿಸಿ",
+    "completedBadge": "ಚೆಕ್-ಇನ್ ಪೂರ್ಣಗೊಂಡಿದೆ"
+  },
+  "footer": {
+    "aboutUs": "ನಮ್ಮ ಬಗ್ಗೆ",
+    "contactHost": "ಹೋಸ್ಟ್ ಸಂಪರ್ಕಿಸಿ",
+    "privacyPolicy": "ಗೌಪ್ಯತಾ ನೀತಿ",
+    "termsOfService": "ಸೇವಾ ನಿಯಮಗಳು",
+    "cancellationPolicy": "ರದ್ದತಿ ನೀತಿ",
+    "helpCenter": "ಸಹಾಯ ಕೇಂದ್ರ"
+  },
+  "cancellation": {
+    "freeCancellation": "ಉಚಿತ ರದ್ದತಿ",
+    "flexible": "ಹೊಂದಿಕೊಳ್ಳುವ",
+    "moderate": "ಮಧ್ಯಮ",
+    "strict": "ಕಟ್ಟುನಿಟ್ಟಿನ",
+    "requestCancel": "ಬುಕಿಂಗ್ ರದ್ದುಮಾಡಿ",
+    "refundStatus": "ಮರುಪಾವತಿ ಸ್ಥಿತಿ"
+  },
+  "guidebook": {
+    "title": "ಡಿಜಿಟಲ್ ಗೈಡ್‌ಬುಕ್",
+    "wifiDetails": "ವೈ-ಫೈ ವಿವರಗಳು",
+    "doorCode": "ಪ್ರವೇಶ ಕೋಡ್",
+    "directions": "ದಿಕ್ಕುಗಳು",
+    "localSpots": "ಆಹಾರ ಮತ್ತು ಸ್ಥಳೀಯ ಸ್ಥಳಗಳು",
+    "downloadGuide": "ಆಫ್‌ಲೈನ್ ಗೈಡ್‌ಬುಕ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
+    "emergencyContact": "ತುರ್ತು ಸಂಪರ್ಕ"
+  },
+  "reviews": {
+    "title": "ಅತಿಥಿ ವಿಮರ್ಶೆಗಳು",
+    "writeReview": "ವಿಮರ್ಶೆ ಬರೆಯಿರಿ",
+    "verifiedStay": "ದೃಢೀಕರಿಸಿದ ಸ್ಟೇ",
+    "cleanliness": "ಸ್ವಚ್ಛತೆ",
+    "hospitality": "ಆತಿಥ್ಯ"
   }
 }

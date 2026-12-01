@@ -68,5 +68,82 @@
     "cleanerNotified": "हाऊसकीपिंगला कळवले",
     "balanceDue": "शिल्लक रक्कम देय",
     "settleBalance": "शिल्लक भरा"
+  },
+  "nav": {
+    "home": "होम",
+    "search": "शोधा",
+    "favorites": "जतन केलेले स्टे",
+    "myBookings": "माझे बुकिंग",
+    "profile": "प्रोफाइल",
+    "signIn": "साइन इन करा",
+    "signOut": "साइन आउट करा"
+  },
+  "staffTip": {
+    "title": "स्टे टीमला टिप देऊन आभार माना",
+    "subtitle": "केअरटेकर, कुक किंवा हाऊसकीपिंगचे कौतुक करण्याचा ऐच्छिक मार्ग.",
+    "roleCaretaker": "केअरटेकर",
+    "roleCook": "कुक",
+    "roleHousekeeping": "हाऊसकीपिंग",
+    "roleTeam": "संपूर्ण टीम",
+    "submit": "टिप पाठवा",
+    "historyTitle": "या स्टेसाठी तुमच्या टिप्स"
+  },
+  "favorites": {
+    "title": "जतन केलेले स्टे",
+    "emptyTitle": "अद्याप कोणतेही जतन केलेले स्टे नाहीत",
+    "emptyBody": "येथे जतन करण्यासाठी कोणत्याही घरावरील हृदय चिन्हावर टॅप करा.",
+    "shareWishlist": "विशलिस्ट शेअर करा",
+    "compareStays": "स्टेची तुलना करा",
+    "priceDropAlert": "किंमत ट्रॅक करा"
+  },
+  "profile": {
+    "title": "तुमचे प्रोफाइल",
+    "fullName": "पूर्ण नाव",
+    "email": "ईमेल पत्ता",
+    "phone": "फोन नंबर",
+    "companyName": "कंपनीचे नाव",
+    "saveChanges": "बदल जतन करा",
+    "savedSuccess": "प्रोफाइल जतन झाले"
+  },
+  "selfCheckIn": {
+    "title": "ऑनलाइन चेक-इन",
+    "subtitle": "सुलभ प्रवेशासाठी आगमनापूर्वी तुमचा तपशील शेअर करा.",
+    "uploadId": "ओळखपत्र अपलोड करा",
+    "arrivalTime": "अपेक्षित आगमन वेळ",
+    "stayPreferences": "स्टे प्राधान्ये",
+    "completeCheckIn": "चेक-इन पूर्ण करा",
+    "completedBadge": "चेक-इन पूर्ण झाले"
+  },
+  "footer": {
+    "aboutUs": "आमच्याबद्दल",
+    "contactHost": "होस्टशी संपर्क साधा",
+    "privacyPolicy": "गोपनीयता धोरण",
+    "termsOfService": "सेवा अटी",
+    "cancellationPolicy": "रद्द करण्याचे धोरण",
+    "helpCenter": "मदत केंद्र"
+  },
+  "cancellation": {
+    "freeCancellation": "मोफत रद्द करणे",
+    "flexible": "लवचिक",
+    "moderate": "मध्यम",
+    "strict": "कठोर",
+    "requestCancel": "बुकिंग रद्द करा",
+    "refundStatus": "परतावा स्थिती"
+  },
+  "guidebook": {
+    "title": "डिजिटल गाइडबुक",
+    "wifiDetails": "वाय-फाय तपशील",
+    "doorCode": "प्रवेश कोड",
+    "directions": "दिशा-निर्देश",
+    "localSpots": "अन्न आणि स्थानिक ठिकाणे",
+    "downloadGuide": "ऑफलाइन गाइडबुक डाउनलोड करा",
+    "emergencyContact": "आपत्कालीन संपर्क"
+  },
+  "reviews": {
+    "title": "पाहुण्यांची पुनरावलोकने",
+    "writeReview": "पुनरावलोकन लिहा",
+    "verifiedStay": "सत्यापित स्टे",
+    "cleanliness": "स्वच्छता",
+    "hospitality": "आदरातिथ्य"
   }
 }

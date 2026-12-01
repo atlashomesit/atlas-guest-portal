@@ -154,7 +154,7 @@ export const StaffTipCard: React.FC<StaffTipCardProps> = ({
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+      <form noValidate onSubmit={handleSubmit} className="mt-4 space-y-4">
         <div>
           <span className="block text-xs font-medium uppercase tracking-wide text-slate-500">
             Who would you like to thank?

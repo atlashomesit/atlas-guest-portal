@@ -188,7 +188,8 @@ describe('TASK-8103: script/glyph coverage — endonyms and translated strings u
           );
         }
       }
-      // GUEST-094: every Indian locale must have full core key parity with en.json (zero 1-key stubs).
+      // GUEST-094 / GUEST-110: every Indian locale must have full core key parity with en.json (>= 100 keys across booking & stay pages).
+      expect(ENGLISH_KEYS.length).toBeGreaterThanOrEqual(100);
       expect(realTranslationCount).toBe(ENGLISH_KEYS.length);
     },
   );
