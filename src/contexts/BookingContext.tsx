@@ -92,6 +92,8 @@ type BookingState = {
   holdDormGenderPolicy?: DormGenderPolicy | null;
   /** HSL-034: the dorm's minimum age rule (from the listing API) forwarded from UnitBookingWidget; null when unstated. */
   holdDormMinAge?: number | null;
+  /** HSL-063: guest bunk position preference ('any' | 'lower' | 'upper') for hostel dorm bookings. */
+  bunkPreference?: 'any' | 'lower' | 'upper';
   /** TASK-1039977 / PAY-006: Refundable security deposit configured on the listing (session-only). */
   holdSecurityDepositAmount?: number | null;
   /** MRP-002: Selected rate plan ID and display name forwarded from UnitBookingWidget (session-only). */

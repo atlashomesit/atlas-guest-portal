@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import { useBooking } from '../contexts/BookingContext';
 import { Button } from '../components/ui/Button';
 import BookingProgressSteps from '../components/booking/BookingProgressSteps';
+import BunkPreferenceSelector, { type BunkPositionPreference } from '../components/booking/BunkPreferenceSelector';
 import Subheading from '../components/commonComponents/subheading/Subheading';
 import SEO from '../components/SEO';
 import { getTenantBrandName } from '../tenant/displayBrand';
@@ -24,8 +25,19 @@ const Reserve = () => {
     : Array.from({ length: Math.max(0, booking.children ?? 0) }, () => 8);
   const [childAges, setChildAges] = useState<number[]>(initialChildAges);
   const [quotedTotal, setQuotedTotal] = useState<number | null>(null);
+  const [bunkPreference, setBunkPreference] = useState<BunkPositionPreference>(booking.bunkPreference ?? 'any');
 
   const hasSelection = Boolean(booking.listingDetailPath?.trim() && booking.checkIn && booking.checkOut);
+  const isHostelBooking = Boolean(
+    booking.holdDormGenderPolicy ||
+      booking.holdDormMinAge != null ||
+      /\b(hostel|dorm|bunk|bed)\b/i.test(booking.propertyName ?? ''),
+  );
+
+  const handleBunkPreferenceChange = (next: BunkPositionPreference) => {
+    setBunkPreference(next);
+    updateBooking({ bunkPreference: next });
+  };
   const listingIdMatch = booking.listingDetailPath?.match(/(\d+)(?:[/?#]|$)/);
   const resolvedListingId = listingIdMatch ? Number(listingIdMatch[1]) : NaN;
 
@@ -102,6 +114,7 @@ const Reserve = () => {
     if (booking.checkOut) params.set('checkOut', booking.checkOut);
     if (booking.guests) params.set('guests', String(booking.guests));
     if (childAges.length > 0) params.set('childAges', childAges.join(','));
+    if (isHostelBooking && bunkPreference !== 'any') params.set('bunkPreference', bunkPreference);
 
     navigate(appendQuerySuffix(base, params.toString()));
   };
@@ -210,6 +223,13 @@ const Reserve = () => {
             </p>
           )}
         </div>
+
+        {/* HSL-063: Guest bunk/bed preference picker for hostel dorm bookings */}
+        {isHostelBooking && (
+          <div className="border-t border-border-subtle pt-4" data-testid="reserve-hostel-bunk-section">
+            <BunkPreferenceSelector value={bunkPreference} onChange={handleBunkPreferenceChange} />
+          </div>
+        )}
 
         {!hasSelection && (
           <div className="rounded-xl border border-support-error bg-[color:color-mix(in_srgb,var(--support-error)_10%,transparent)] text-support-error p-4 text-sm">
