@@ -9,6 +9,7 @@ import SEO from '../components/SEO';
 import { getTenantBrandName } from '../tenant/displayBrand';
 import { formatHumanDate } from '../utils/formatting';
 import { appendQuerySuffix } from '../utils/navigation';
+import { recordMarketplaceFunnelEvent } from '../api/marketplaceFunnel';
 
 const Reserve = () => {
   const { booking } = useBooking();
@@ -22,8 +23,15 @@ const Reserve = () => {
     if (!hasSelection) {
       toast.warn(`Open a property from ${brandName} listings first, then return here to pay.`);
       navigate('/search', { replace: true });
+      return;
     }
-  }, [hasSelection, navigate, brandName]);
+    // MKT-079: record marketplace BookingStarted funnel event
+    const match = booking.listingDetailPath?.match(/(\d+)(?:[/?#]|$)/);
+    const listingId = match ? Number(match[1]) : NaN;
+    if (Number.isFinite(listingId) && listingId > 0) {
+      void recordMarketplaceFunnelEvent({ eventType: 'BookingStarted', listingId });
+    }
+  }, [hasSelection, navigate, brandName, booking.listingDetailPath]);
 
   // Build a URL back to the property detail page with dates pre-filled so the
   // UnitBookingWidget can complete the Razorpay checkout without leaving the page.

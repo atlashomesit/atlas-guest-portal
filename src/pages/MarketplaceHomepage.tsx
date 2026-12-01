@@ -5,6 +5,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { FaHeart, FaRegHeart } from 'react-icons/fa';
 import { buildApiUrl } from '@/api/client';
 import { fetchAllMarketplacePages } from '@/api/marketplacePaging'; // TASK-1040072
+import { recordMarketplaceFunnelEvent } from '@/api/marketplaceFunnel'; // MKT-079
 import { formatCurrency } from '@/utils/formatting'; // TASK-1872
 import { getFavoriteIds, toggleFavorite } from '@/utils/guestHistory'; // TASK-1873
 import {
@@ -962,6 +963,15 @@ export default function MarketplaceHomepage() {
         setServerPriceHistogram(data.priceHistogram ?? null);
         setServerSplitStays(Array.isArray(data.splitStays) ? data.splitStays : []);
         setItems(enriched);
+        // MKT-079: record marketplace SearchImpression funnel events for shown homes
+        const impressionIds = enriched.map((x) => Number(x.id)).filter((id) => Number.isFinite(id) && id > 0);
+        if (impressionIds.length > 0) {
+          void recordMarketplaceFunnelEvent({
+            eventType: 'SearchImpression',
+            listingIds: impressionIds,
+            city: searchParams.get('city') || searchParams.get('destination') || undefined,
+          });
+        }
         // TASK-101491: trust the server's count. Note the API returns the CURRENT PAGE's match
         // count (not a global one) when a `city` filter is applied - city filtering happens after
         // the page slice server-side - so this correctly yields no "show more" for city searches

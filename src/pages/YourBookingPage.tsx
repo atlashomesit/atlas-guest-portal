@@ -56,9 +56,16 @@ function Stay({ data }: { data: YourBookingData }) {
         </div>
       </dl>
       {data.isCancelled && data.statusMessage ? (
-        <p data-testid="your-booking-cancelled" role="status" className="mt-4 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm px-4 py-3">
-          {data.statusMessage}
-        </p>
+        <div data-testid="your-booking-cancelled" role="status" className="mt-4 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm px-4 py-3 space-y-2">
+          <p>{data.statusMessage}</p>
+          <a
+            data-testid="your-booking-rebooking-assist"
+            href={`/rebooking-assist/${encodeURIComponent(data.reference)}`}
+            className="inline-flex min-h-[44px] items-center rounded-lg bg-red-800 px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90"
+          >
+            Find a similar available stay
+          </a>
+        </div>
       ) : null}
       {data.directionsUrl ? (
         <a

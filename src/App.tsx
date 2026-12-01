@@ -93,6 +93,8 @@ const ReviewQrPage = React.lazy(() => import("./pages/ReviewQrPage"))
 const GroupHoldBookingPage = React.lazy(() => import("./pages/GroupHoldBookingPage"))
 // POS-153: Cross-device Customer-Facing Display (CFD) with live bill & scannable UPI QR
 const PosCustomerDisplayGuestPage = React.lazy(() => import("./pages/PosCustomerDisplayGuestPage"))
+// MKT-078: Rebooking Assist — similar available stays after host cancellation or stay disruption
+const RebookingAssistPage = React.lazy(() => import("./pages/RebookingAssistPage"))
 
 function LazyFallback() {
   // TASK-7822: 50vh left the site footer in the first desktop viewport. Home then
@@ -352,6 +354,8 @@ function AppWrapper() {
           <Route path="/pay/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><PayLinkPage /></Suspense>, "pay-link-route")} />
           <Route path="/house-rules/:bookingRef" element={withBoundary(<Suspense fallback={<LazyFallback />}><HouseRulesAcceptPage /></Suspense>, "house-rules-accept-route")} />
           <Route path="/your-booking/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><YourBookingPage /></Suspense>, "your-booking-route")} />
+          <Route path="/rebooking-assist/:bookingRef" element={withBoundary(<Suspense fallback={<LazyFallback />}><RebookingAssistPage /></Suspense>, "rebooking-assist-ref-route")} />
+          <Route path="/rebooking-assist" element={withBoundary(<Suspense fallback={<LazyFallback />}><RebookingAssistPage /></Suspense>, "rebooking-assist-route")} />
           <Route path="/review/:bookingId" element={withBoundary(<Suspense fallback={<LazyFallback />}><ReviewSubmitPage /></Suspense>, "review-submit-route")} />
           <Route path="/communication-preferences" element={withBoundary(<Suspense fallback={<LazyFallback />}><CommunicationPreferences /></Suspense>, "communication-preferences-route")} />
           <Route path="/preferences/:guestToken" element={withBoundary(<Suspense fallback={<LazyFallback />}><CommunicationPreferences /></Suspense>, "communication-preferences-token-route")} />
