@@ -66,6 +66,7 @@ import { MARKETPLACE_BRAND_BASELINE } from '@/tenant/displayBrand';
 import { OUR_HOMES_ANCHOR_ID } from '@/config/navigation'; // TASK-10299142
 import './marketplace-homepage.css';
 import { useScrollToHash } from '@/hooks/useScrollToHash'; // TASK-10299142
+import { useTranslation } from '@/i18n';
 
 // TL-PROP: shape from GET /marketplace/properties (powers the map view).
 type MarketplacePropertyApi = {
@@ -413,6 +414,7 @@ export function formatRoomCapacitySummary(item: {
 export type MarketplaceSortOption = 'recommended' | 'price_asc' | 'price_desc' | 'rating_desc' | 'distance_asc';
 
 export default function MarketplaceHomepage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [wideFilters, setWideFilters] = useState(() => window.innerWidth >= 768);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -1408,7 +1410,7 @@ export default function MarketplaceHomepage() {
       </div>
 
       <div className="marketplace-controls">
-        <details className="marketplace-secondary" data-testid="marketplace-secondary-filters"
+        <details className="marketplace-secondary" data-testid="marketplace-secondary-filters" aria-label={t('searchPage.filters')}
           open={wideFilters || filtersOpen}
           onToggle={(event) => { if (!wideFilters) setFiltersOpen(event.currentTarget.open); }}>
           <summary>Destinations &amp; filters{category !== 'all' || selectedAmenity || freeCancellation || breakfastIncluded || selfCheckIn || minBedrooms != null || minBeds != null || minBathrooms != null || minRating != null || instantBook || eventsAllowed || smokingAllowed || workation || couplesWelcome || localIdAccepted || paymentTiming != null || mapBounds || query || minPriceInput || maxPriceInput ? ' · Filters applied' : ''}</summary>

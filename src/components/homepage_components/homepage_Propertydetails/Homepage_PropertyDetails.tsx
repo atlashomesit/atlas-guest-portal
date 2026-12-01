@@ -109,6 +109,7 @@ import ReviewFilterSortControls, { applyReviewFilterSort, type ReviewSortKey } f
 import AccessibilitySection from '@/components/accessibility/AccessibilitySection'; // TASK-10086
 import LocalGuideAccordion from './LocalGuideAccordion'; // TASK-102117
 import type { BookingStickySummary } from '@/components/availability/UnitBookingWidget';
+import { useTranslation } from '@/i18n';
 
 const UnitBookingWidget = lazy(() => import('../../availability/UnitBookingWidget'));
 const AvailabilityCalendar = lazy(() => import('../../AvailabilityCalendar'));
@@ -548,6 +549,7 @@ function isoFromUrlDateParam(value: string | null): string | undefined {
 }
 
 const PropertyDetails = () => {
+    const { t } = useTranslation();
     const [askHostOpen, setAskHostOpen] = useState(false);
     const location = useLocation();
     const { propertySlug: propertySlugParam, unitSlug: unitSlugParam, id: legacyIdParam } = useParams();
@@ -2590,7 +2592,7 @@ useEffect(() => {
                   // TASK-2897: API-only reviews — never static marketing snippets or data.ts ratings.
                   if (api?.loading) return (
                     <section className="pp-section" aria-label="Guest reviews">
-                      <div className="pp-section-head"><h2>Guest reviews</h2></div>
+                      <div className="pp-section-head"><h2>{t('reviews.title')}</h2></div>
                       <div style={{ height: 120, borderRadius: 16, background: '#f0ddd0' }} />
                     </section>
                   );
