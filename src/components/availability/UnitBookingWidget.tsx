@@ -637,11 +637,13 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
     let cancelled = false;
     const from = format(dateRange.startDate, 'yyyy-MM-dd');
     const to = format(dateRange.endDate, 'yyyy-MM-dd');
-    apiClient
-      .get(`/api/hostel/dorms/${listingId}/flexible-availability`, { params: { from, to } })
-      .then((res) => {
+    fetch(
+      buildApiUrl(`/api/hostel/dorms/${listingId}/flexible-availability?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
+      { headers: getApiHeaders() },
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
         if (cancelled) return;
-        const data = res?.data;
         const rawSlots = Array.isArray(data) ? data : Array.isArray(data?.slots) ? data.slots : [];
         const mapped: DormNightGenderSlot[] = rawSlots
           .filter((s: { date?: string }) => typeof s?.date === 'string')

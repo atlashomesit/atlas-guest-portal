@@ -75,7 +75,11 @@ const RebookingAssistPage: React.FC = () => {
   }, [city, checkIn, checkOut, guests]);
 
   const buildBookingLink = (stay: AlternativeStay) => {
-    const slug = getPropertySlug(stay.propertyName || stay.name || stay.title || 'stay');
+    const slug = getPropertySlug({
+      property_name: stay.propertyName,
+      name: stay.name,
+      title: stay.title || 'stay',
+    });
     const base = buildHomeUnitPath(slug, stay.id);
     const params = new URLSearchParams();
     if (stay.tenantSlug) params.set('tenant', stay.tenantSlug);

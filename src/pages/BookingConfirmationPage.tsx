@@ -1993,7 +1993,7 @@ export default function BookingConfirmationPage() {
             checkoutDateIso={booking.checkoutDateIso ?? summaryDisplayDateToIso(booking.checkoutDate)}
             guidebookCheckoutChecklistText={booking.guidebookCheckoutChecklistText}
             guestReportedCheckoutAtUtc={booking.guestReportedCheckoutAtUtc}
-            balanceDue={Math.max(0, (booking.totalAmount ?? 0) - (booking.amountPaid ?? 0))}
+            balanceDue={Math.max(0, (booking.totalAmount ?? 0) - (booking.amountReceived ?? 0))}
             currency={booking.currency}
           />
         )}
