@@ -9,6 +9,7 @@ import { getPoweredBySlug } from "../tenant/poweredByAtlas";
 import GuestGuidebook from "../components/GuestGuidebook"; // TASK-4510
 import GuestDietarySelector from "../components/bnb/GuestDietarySelector"; // BNB-002
 import { SelfCheckInStayPreferences } from "../components/booking/StayPreferenceChips"; // GUEST-090
+import { SelfCheckInArrivalLogistics, type ParkingNeedOption } from "../components/booking/SelfCheckInArrivalLogistics"; // GUEST-115, GUEST-116
 import DamageWaiverSignature, { type SignatureMode } from "../components/DamageWaiverSignature"; // TASK-1975
 import { prepareIdFile } from "../utils/idUploadImage";
 import { CopyableInfoRow, WifiScanToConnect } from "@/components/stay/StayAccessCopy"; // GUEST-039
@@ -2353,6 +2354,21 @@ export default function SelfCheckIn() {
                   bookingId={details.bookingId}
                   token={token}
                   initialTags={(details as { stayPreferenceTags?: string[] }).stayPreferenceTags ?? []}
+                />
+              </div>
+            )}
+
+            {/* GUEST-115 / GUEST-116: Optional vehicle parking & flight/train pickup details */}
+            {details.bookingId != null && (
+              <div className="mb-6">
+                <SelfCheckInArrivalLogistics
+                  bookingId={details.bookingId}
+                  token={token}
+                  initialVehicleRegistration={(details as { vehicleRegistration?: string | null }).vehicleRegistration}
+                  initialParkingNeed={(details as { parkingNeed?: ParkingNeedOption | null }).parkingNeed}
+                  initialArrivalTransitNumber={(details as { arrivalTransitNumber?: string | null }).arrivalTransitNumber}
+                  initialPickupRequested={(details as { pickupRequested?: boolean | null }).pickupRequested}
+                  initialPickupNotes={(details as { pickupNotes?: string | null }).pickupNotes}
                 />
               </div>
             )}
