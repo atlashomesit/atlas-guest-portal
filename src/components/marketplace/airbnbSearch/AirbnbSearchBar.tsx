@@ -26,7 +26,7 @@ import {
   type FlexLength,
 } from '@/utils/flexibleSearch';
 
-const MAX_GUESTS = 20;
+export const MAX_GUESTS = 20;
 const DEBOUNCE_MS = 300;
 
 // BOUNDARY: `?checkIn=YYYY-MM-DD` parses as a UTC-midnight INSTANT, so it needs converting to

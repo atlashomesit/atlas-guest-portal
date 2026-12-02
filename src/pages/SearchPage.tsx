@@ -68,7 +68,7 @@ const SearchResultsMap = lazy(() => import("../components/search/SearchResultsMa
 
 const ITEMS_PER_PAGE = 12;
 const MAP_MARKER_CAP = 100;
-const MAX_GUESTS_FILTER = 16;
+import { MAX_GUESTS as MAX_GUESTS_FILTER } from "../components/marketplace/airbnbSearch/AirbnbSearchBar";
 
 /**
  * The marketplace search bar sends adults/children and a derived `guests`; the filter reads
