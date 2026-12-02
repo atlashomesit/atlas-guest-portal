@@ -1449,7 +1449,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   useEffect(() => {
     setSelectedExtraRooms([]);
     setSelectedParentChildRooms([]);
-    if (!multiRoomTenantAllow || !gstRangeStartIso || !gstRangeEndIso) {
+    if ((!multiRoomTenantAllow && !dormOverBeds) || !gstRangeStartIso || !gstRangeEndIso) {
       setMultiRoomOptions(null);
       return;
     }
@@ -1468,7 +1468,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
         if (!ac.signal.aborted) setMultiRoomLoading(false);
       });
     return () => ac.abort();
-  }, [multiRoomTenantAllow, listingId, gstRangeStartIso, gstRangeEndIso, verifiedTenantSlug]);
+  }, [multiRoomTenantAllow, dormOverBeds, listingId, gstRangeStartIso, gstRangeEndIso, verifiedTenantSlug]);
 
   const isCheckInAllowed = (date: Date) => {
   // `date` is a CALENDAR-basis cell from AtlasBookingCalendar — key it through the same
@@ -3507,26 +3507,30 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
               ? `Need more space? ${1 + selectedExtraRooms.length} rooms selected`
               : 'Need more space? Add another room'}
           </button>
-          <MultiRoomDrawer
-            open={multiRoomOpen}
-            onClose={() => setMultiRoomOpen(false)}
-            anchorListingName={listingName || 'Primary room'}
-            anchorGuests={guests}
-            anchorTotal={finalTotal}
-            options={multiRoomOptions}
-            loading={multiRoomLoading}
-            selectedExtraRooms={selectedExtraRooms}
-            onToggleRoom={(room) => {
-              setSelectedExtraRooms((prev) =>
-                prev.some((r) => r.listingId === room.listingId)
-                  ? prev.filter((r) => r.listingId !== room.listingId)
-                  : [...prev, room],
-              );
-            }}
-            onBookTogether={() => void handleBookMultiRoomTogether(selectedExtraRooms)}
-            submitting={multiRoomSubmitting}
-          />
         </div>
+      )}
+
+      {((multiRoomOptions?.enabled && multiRoomOptions.rooms.length > 0 && !datesUnavailable && !isParentOfCluster) ||
+        (dormOverBeds && multiRoomOpen)) && (
+        <MultiRoomDrawer
+          open={multiRoomOpen}
+          onClose={() => setMultiRoomOpen(false)}
+          anchorListingName={listingName || 'Primary room'}
+          anchorGuests={guests}
+          anchorTotal={finalTotal}
+          options={multiRoomOptions}
+          loading={multiRoomLoading}
+          selectedExtraRooms={selectedExtraRooms}
+          onToggleRoom={(room) => {
+            setSelectedExtraRooms((prev) =>
+              prev.some((r) => r.listingId === room.listingId)
+                ? prev.filter((r) => r.listingId !== room.listingId)
+                : [...prev, room],
+            );
+          }}
+          onBookTogether={() => void handleBookMultiRoomTogether(selectedExtraRooms)}
+          submitting={multiRoomSubmitting}
+        />
       )}
 
       {/* CLU-004: Parent whole-villa blocked -> available child private rooms cross-sell alert */}
