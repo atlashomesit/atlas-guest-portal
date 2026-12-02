@@ -1262,7 +1262,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       {/* TASK-4290: give /search a real document title instead of the bare "Atlas" default. */}
       <SEO
         title={`Search stays | ${getTenantBrandName()}`}
-        description={`Search available homes and rooms and compare nightly rates on ${getTenantBrandName()}.`}
+        description={`Search available homes and rooms and compare nightly rates on ${isMarketplaceSearch ? "Atlastays" : getTenantBrandName()}.`}
       />
       <div className="search-page__shell">
         {isMarketplaceSearch ? (
@@ -1278,6 +1278,8 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               ? `Stays in ${destinationParam}`
               : checkIn && checkOut
               ? `${filteredUnits.length} ${filteredUnits.length === 1 ? "home" : "homes"}${dateAvailConfirmed ? " for your dates" : dateAvailLoading ? " — checking availability" : ""}`
+              : isMarketplaceSearch
+              ? "Atlastays"
               : getTenantBrandName()}
           </h1>
           <p className="max-w-3xl text-base text-text-body">

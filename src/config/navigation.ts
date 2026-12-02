@@ -71,8 +71,20 @@ export function resolveNavTo(
     item: NavItem,
     ctx: { marketplace: boolean; search: string },
 ): string {
-    if (!ctx.marketplace || item.to !== `/#${OUR_HOMES_ANCHOR_ID}`) return item.to;
-    const params = new URLSearchParams(ctx.search);
-    if (!params.has('brand')) params.set('brand', 'atlastays');
-    return `/?${params.toString()}#${OUR_HOMES_ANCHOR_ID}`;
+    if (!ctx.marketplace) return item.to;
+    if (item.to === `/#${OUR_HOMES_ANCHOR_ID}`) {
+        const params = new URLSearchParams(ctx.search);
+        if (!params.has('brand')) params.set('brand', 'atlastays');
+        return `/?${params.toString()}#${OUR_HOMES_ANCHOR_ID}`;
+    }
+    if (item.external || !item.to.startsWith('/')) return item.to;
+    const [pathAndQuery, hashPart] = item.to.split('#');
+    const [pathname, queryPart] = pathAndQuery.split('?');
+    const linkParams = new URLSearchParams(queryPart ?? '');
+    if (!linkParams.has('brand')) {
+        const currentParams = new URLSearchParams(ctx.search);
+        linkParams.set('brand', currentParams.get('brand') || 'atlastays');
+    }
+    const qs = linkParams.toString();
+    return `${pathname}${qs ? `?${qs}` : ''}${hashPart ? `#${hashPart}` : ''}`;
 }
