@@ -33,6 +33,8 @@ import { getAvailableLanguages, getLanguageName, type Language } from "../i18n/i
 import { BookingGstDetailsCard } from "../components/booking/BookingGstDetailsCard"; // GUEST-084
 import { CoTravellersCard, type BookingCoTraveller } from "../components/booking/CoTravellersCard"; // GUEST-086
 import { SelfCheckoutCard } from "../components/booking/SelfCheckoutCard"; // GUEST-087 / GUEST-105
+import { ArrivalPhotoGuideCard, type ArrivalGuidePhoto } from "../components/booking/ArrivalPhotoGuideCard"; // GUEST-113
+import { InstantRescheduleCard } from "../components/booking/InstantRescheduleCard"; // GUEST-117
 import BunkPinReleaseGateBanner from "../components/booking/BunkPinReleaseGateBanner"; // HSL-058
 import ExpressMobileCheckoutCard, { type ExpressCheckoutLineItem } from "../components/booking/ExpressMobileCheckoutCard"; // HTL-068
 import { CompanionArrivalHub } from "../components/booking/CompanionArrivalHub"; // GUEST-106
@@ -242,6 +244,9 @@ interface BookingSummary {
   wifiVisible: boolean;
   wifiName?: string;
   wifiPassword?: string;
+  /** GUEST-113: Step-by-step arrival guide photos revealed only when arrival reveal window is open. */
+  arrivalGuidePhotos?: ArrivalGuidePhoto[] | null;
+  canRevealArrivalSecrets?: boolean;
   /** Present when a non-voided GST invoice exists for this booking. */
   hasGstInvoice?: boolean;
   gstInvoiceNumber?: string | null;
@@ -1981,6 +1986,24 @@ export default function BookingConfirmationPage() {
             }
             paidInr={booking.amountReceived ?? 0}
             enabled={booking.expressCheckoutEnabled}
+          />
+        )}
+
+        {/* GUEST-113: Step-by-step arrival photo guide (revealed only when arrival window is open) */}
+        {!isCancelled && (
+          <ArrivalPhotoGuideCard
+            photos={booking.arrivalGuidePhotos}
+            canReveal={booking.canRevealArrivalSecrets ?? booking.wifiVisible}
+          />
+        )}
+
+        {/* GUEST-117: Instant self-service reschedule for eligible flexible direct bookings */}
+        {!isCancelled && !booking.isOtaBooking && (
+          <InstantRescheduleCard
+            bookingId={booking.bookingId ?? bookingId}
+            token={token}
+            currentCheckIn={booking.checkinDateIso ?? summaryDisplayDateToIso(booking.checkinDate)}
+            currentCheckOut={booking.checkoutDateIso ?? summaryDisplayDateToIso(booking.checkoutDate)}
           />
         )}
 
