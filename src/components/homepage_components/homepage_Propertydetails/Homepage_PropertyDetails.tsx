@@ -17,6 +17,7 @@ import { isMarketplaceHostname, isMarketplaceMode } from '@/tenant/tenantResolve
 import { hasOnlinePaymentRail } from '@/tenant/paymentRail';
 import { getTenantListingAddress, getTenantOverrides, shouldHideAtlasBranding } from '@/tenant/tenantOverrides';
 import { resolveEffectiveListingAddress } from '@/utils/listingAddress';
+import { getHostAvatarInitial } from '@/utils/mobileLayoutPolish';
 import { readDormListingFields, type DormGenderPolicy } from '@/utils/dormListing';
 import { readClusterListingFields } from '@/utils/clusterListing';
 import { getTenantBrandName } from '@/tenant/displayBrand';
@@ -1847,7 +1848,7 @@ useEffect(() => {
       : isMarketplaceDetail
         ? (effectiveTenantBrand ? `Listed by ${effectiveTenantBrand}` : 'Your host')
         : (effectiveTenantBrand ? `Listed by ${effectiveTenantBrand}` : `Listed by ${ppBrandName}`);
-    const ppHostInitial = ppHostDisplayName.charAt(0).toUpperCase();
+    const ppHostInitial = getHostAvatarInitial(ppHostDisplayName);
     // TASK-7428 / MKT-011: shared predicate for "an online gateway will actually charge this guest" —
     // uses effectiveTenantCtx so marketplace listings use the listing host's real bookingMode.
     const ppHasOnlinePayment = hasOnlinePaymentRail(effectiveTenantCtx);
@@ -2190,18 +2191,19 @@ useEffect(() => {
                 );
               })}
 
-              <button
-                type="button"
-                className="pp-gallery-more"
-                onClick={() => {
-                  if (galleryUrls.length === 0) return;
-                  setLightboxIndex(0);
-                  setShowLightbox(true);
-                }}
-              >
-                <PpGridIcon size={13} />
-                {galleryUrls.length > 5 ? `View all ${galleryUrls.length} photos` : 'View gallery'}
-              </button>
+              {galleryUrls.length > 0 && (
+                <button
+                  type="button"
+                  className="pp-gallery-more"
+                  onClick={() => {
+                    setLightboxIndex(0);
+                    setShowLightbox(true);
+                  }}
+                >
+                  <PpGridIcon size={13} />
+                  {galleryUrls.length > 5 ? `View all ${galleryUrls.length} photos` : 'View gallery'}
+                </button>
+              )}
             </div>
 
             {showLightbox && (

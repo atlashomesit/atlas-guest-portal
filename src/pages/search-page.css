@@ -403,3 +403,30 @@
   .search-filters__row--scope { grid-template-columns: repeat(2, minmax(0, 1fr)) 64px; }
   .search-filters__row--scope > :last-child { grid-column: auto; }
 }
+
+/* GUEST-118: Compact 393px mobile search chrome so room card #1 is visible above the fold */
+@media (max-width: 640px) {
+  .search-page__shell {
+    width: 100%;
+    padding-block: 0.75rem 2.5rem;
+    gap: 0.65rem;
+  }
+
+  .search-support-slot {
+    min-height: 36px;
+  }
+
+  .search-filters {
+    padding: 0.75rem;
+    gap: 0.6rem;
+  }
+
+  .search-filters__secondary summary {
+    padding: 0.45rem 0.75rem;
+    font-size: 0.85rem;
+  }
+
+  .search-filters__summary-hint {
+    display: none;
+  }
+}
