@@ -117,6 +117,8 @@ const AvailabilityCalendar = lazy(() => import('../../AvailabilityCalendar'));
 const GuestAssistant = lazy(() => import('../../GuestAssistant')); // TASK-1728
 const VirtualTourSection = lazy(() => import('../../VirtualTourSection')); // Task 37
 const ReviewSummary = lazy(() => import('../../ReviewSummary')); // TASK-4404
+import PhotoTourSection, { type PhotoTourSpace } from '../../property/PhotoTourSection'; // MKT-083
+import ReviewSubcategoryBars, { type ReviewSubcategoryScores } from '../../property/ReviewSubcategoryBars'; // MKT-084
 
 interface PropertyAmenity {
     amenities_icon: string;
@@ -2701,6 +2703,14 @@ useEffect(() => {
                         <>
                           {/* TASK-4404: review summary (sentiment + top keywords) — same id source as the reviews fetch */}
                           <Suspense fallback={null}>
+                            {/* MKT-083: Room-by-room Photo Tour when tagged spaces are available */}
+                            <PhotoTourSection
+                              photoTour={(property as { photoTour?: PhotoTourSpace[] | null } | null)?.photoTour}
+                            />
+                            {/* MKT-084: 6-category guest review subcategory score bars (>= 4★ visible reviews) */}
+                            <ReviewSubcategoryBars
+                              scores={(property as { reviewSubcategories?: ReviewSubcategoryScores | null } | null)?.reviewSubcategories}
+                            />
                             <ReviewSummary listingId={Number(resolvedListingId ?? NaN)} />
                           </Suspense>
                           {/* TASK-102112: star filter pills + Most Recent / Highest Rated sort (instant, client-side) */}
