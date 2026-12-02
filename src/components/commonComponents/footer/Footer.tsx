@@ -93,6 +93,7 @@ const Footer = () => {
     const businessPhone = getGuestFacingPhone("business");
     const whatsappDigits = getWhatsAppPhone("business");
     const showWhatsAppRow = Boolean(whatsappDigits) && whatsappDigits !== businessPhone;
+    // eslint-disable-next-line atlas-brand/no-atlas-string-leak -- marketplace root support email; gated on isMarketplaceNav so white-label tenant sites always use getContactEmail()
     const email = isMarketplaceNav ? "support@atlastays.com" : getContactEmail();
 
     type LocateRow = { key: string; icon: ReactNode; content: ReactNode };

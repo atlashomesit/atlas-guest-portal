@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { settle } from '@/test/settle';
 import { SelfCheckoutCard } from './SelfCheckoutCard';
 
 describe('GUEST-105: SelfCheckoutCard balance settlement & cleaner notification', () => {
@@ -34,15 +35,13 @@ describe('GUEST-105: SelfCheckoutCard balance settlement & cleaner notification'
     expect(screen.getByTestId('self-checkout-balance-banner')).toBeTruthy();
     fireEvent.click(screen.getByTestId('self-checkout-settle-btn'));
 
-    await waitFor(() => {
-      expect(screen.queryByTestId('self-checkout-balance-banner')).toBeNull();
-    });
+    await settle();
+    expect(screen.queryByTestId('self-checkout-balance-banner')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: /I have checked out/i }));
 
-    await waitFor(() => {
-      expect(screen.getByTestId('housekeeping-notified-badge')).toBeTruthy();
-    });
+    await settle();
+    expect(screen.getByTestId('housekeeping-notified-badge')).toBeTruthy();
 
     const checkoutCall = fetchMock.mock.calls.find((c) => String(c[0]).includes('/guest-checkout'));
     expect(checkoutCall).toBeTruthy();

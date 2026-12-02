@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { settle } from '@/test/settle';
 import { StaffTipCard } from './StaffTipCard';
 
 describe('StaffTipCard (GUEST-108)', () => {
@@ -52,21 +53,18 @@ describe('StaffTipCard (GUEST-108)', () => {
     });
     fireEvent.click(screen.getByTestId('staff-tip-submit'));
 
-    await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(
-        expect.stringContaining('/api/public/bookings/42/staff-tips?t=tok-abc'),
-        expect.objectContaining({
-          method: 'POST',
-        }),
-      );
-    });
+    await settle();
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining('/api/public/bookings/42/staff-tips?t=tok-abc'),
+      expect.objectContaining({
+        method: 'POST',
+      }),
+    );
 
-    await waitFor(() => {
-      expect(screen.getByTestId('staff-tip-upi-link')).toHaveAttribute(
-        'href',
-        'upi://pay?pa=host@upi&pn=Atlas&am=200&cu=INR',
-      );
-    });
+    expect(screen.getByTestId('staff-tip-upi-link')).toHaveAttribute(
+      'href',
+      'upi://pay?pa=host@upi&pn=Atlas&am=200&cu=INR',
+    );
   });
 
   it('validates minimum custom tip amount before calling the API', async () => {
@@ -110,8 +108,7 @@ describe('StaffTipCard (GUEST-108)', () => {
     fireEvent.click(screen.getByRole('button', { name: '₹100' }));
     fireEvent.click(screen.getByTestId('staff-tip-submit'));
 
-    await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent(/not enabled yet/i);
-    });
+    await settle();
+    expect(screen.getByRole('alert')).toHaveTextContent(/not enabled yet/i);
   });
 });

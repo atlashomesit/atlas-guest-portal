@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { settle } from '@/test/settle';
 import { StayServiceRequestsCard } from './StayServiceRequestsCard';
 
 describe('GUEST-102: StayServiceRequestsCard', () => {
@@ -35,9 +36,8 @@ describe('GUEST-102: StayServiceRequestsCard', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Fresh towels/i }));
 
-    await waitFor(() => {
-      expect(screen.getByTestId('service-requests-list')).toBeTruthy();
-    });
+    await settle();
+    expect(screen.getByTestId('service-requests-list')).toBeTruthy();
 
     expect(screen.getByTestId('service-request-status-req-101').textContent).toContain(
       'Assigned to caretaker',
@@ -58,9 +58,8 @@ describe('GUEST-102: StayServiceRequestsCard', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Drinking water/i }));
 
-    await waitFor(() => {
-      expect(screen.getByTestId('service-requests-list')).toBeTruthy();
-    });
+    await settle();
+    expect(screen.getByTestId('service-requests-list')).toBeTruthy();
 
     expect(screen.getByText('Requested')).toBeTruthy();
   });

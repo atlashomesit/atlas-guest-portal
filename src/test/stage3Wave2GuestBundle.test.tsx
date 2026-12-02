@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { settle } from '@/test/settle';
 import ArrivalPhotoGuideCard from '@/components/booking/ArrivalPhotoGuideCard';
 import InstantRescheduleCard from '@/components/booking/InstantRescheduleCard';
 import SelfCheckInArrivalLogistics from '@/components/booking/SelfCheckInArrivalLogistics';
@@ -61,9 +62,8 @@ describe('Stage 3 Wave 2 Guest Portal Bundle (GUEST-113..117, MKT-082..086)', ()
     fireEvent.change(screen.getByTestId('pickup-notes-input'), { target: { value: 'Terminal 2' } });
     fireEvent.click(screen.getByTestId('arrival-logistics-save-btn'));
 
-    await waitFor(() => {
-      expect(screen.getByTestId('arrival-logistics-saved')).toBeTruthy();
-    });
+    await settle();
+    expect(screen.getByTestId('arrival-logistics-saved')).toBeTruthy();
     const body = JSON.parse(String(fetchMock.mock.calls[0][1].body));
     expect(body.parkingNeed).toBe('ev_charging');
     expect(body.vehicleRegistration).toBe('KA01AB1234');
@@ -104,14 +104,12 @@ describe('Stage 3 Wave 2 Guest Portal Bundle (GUEST-113..117, MKT-082..086)', ()
     fireEvent.change(screen.getByTestId('reschedule-checkout-input'), { target: { value: '2026-12-27' } });
     fireEvent.click(screen.getByTestId('reschedule-check-quote-btn'));
 
-    await waitFor(() => {
-      expect(screen.getByTestId('reschedule-confirm-btn')).toBeTruthy();
-    });
+    await settle();
+    expect(screen.getByTestId('reschedule-confirm-btn')).toBeTruthy();
 
     fireEvent.click(screen.getByTestId('reschedule-confirm-btn'));
-    await waitFor(() => {
-      expect(screen.getByTestId('instant-reschedule-confirmed')).toBeTruthy();
-    });
+    await settle();
+    expect(screen.getByTestId('instant-reschedule-confirmed')).toBeTruthy();
   });
 
   it('MKT-083: PhotoTourSection groups photos by space and falls back cleanly when empty', () => {

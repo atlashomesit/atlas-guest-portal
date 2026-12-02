@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { settle } from '@/test/settle';
 import { PreArrivalExtrasCard } from './PreArrivalExtrasCard';
 
 describe('GUEST-104: PreArrivalExtrasCard', () => {
@@ -33,9 +34,8 @@ describe('GUEST-104: PreArrivalExtrasCard', () => {
 
     fireEvent.click(screen.getByTestId('extra-buy-10'));
 
-    await waitFor(() => {
-      expect(screen.getByTestId('extras-added-total').textContent).toContain('INR 1200');
-    });
+    await settle();
+    expect(screen.getByTestId('extras-added-total').textContent).toContain('INR 1200');
 
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining('/api/public/bookings/55/add-ons?t=tok-55'),

@@ -48,8 +48,9 @@ const Reserve = () => {
     updateBooking({ children: clamped, childAges: nextAges });
   };
 
-  const handleChildAgeChange = (index: number, age: number) => {
-    const clampedAge = Math.max(0, Math.min(17, age));
+  const handleChildAgeChange = (index: number, rawAge: string | number) => {
+    const parsed = typeof rawAge === 'number' ? rawAge : Number(rawAge);
+    const clampedAge = Math.max(0, Math.min(17, Number.isFinite(parsed) ? parsed : 0));
     const nextAges = childAges.map((v, i) => (i === index ? clampedAge : v));
     setChildAges(nextAges);
     updateBooking({ children: nextAges.length, childAges: nextAges });
@@ -203,7 +204,7 @@ const Reserve = () => {
                   <select
                     data-testid={`reserve-child-age-${idx}`}
                     value={age}
-                    onChange={(e) => handleChildAgeChange(idx, Number(e.target.value))}
+                    onChange={(e) => handleChildAgeChange(idx, e.target.value)}
                     className="rounded-lg border border-border-subtle bg-bg-surface px-2.5 py-2 text-sm text-text-primary"
                   >
                     {Array.from({ length: 18 }, (_, a) => (

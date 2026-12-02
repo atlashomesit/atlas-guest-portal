@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { settle } from '@/test/settle';
 import RebookingAssistPage from './RebookingAssistPage';
 
 describe('MKT-078: RebookingAssistPage', () => {
@@ -61,10 +62,9 @@ describe('MKT-078: RebookingAssistPage', () => {
     expect(screen.getByTestId('rebooking-assist-page')).toBeTruthy();
     expect(screen.getByText(/BK-9001/i)).toBeTruthy();
 
-    await waitFor(() => {
-      expect(screen.getByText('Banjara Hills Luxury Villa')).toBeTruthy();
-      expect(screen.getByText('Jubilee Courtyard Suite')).toBeTruthy();
-    });
+    await settle();
+    expect(screen.getByText('Banjara Hills Luxury Villa')).toBeTruthy();
+    expect(screen.getByText('Jubilee Courtyard Suite')).toBeTruthy();
 
     const [url] = fetchMock.mock.calls[0];
     expect(String(url)).toContain('/marketplace/listings');
@@ -86,8 +86,7 @@ describe('MKT-078: RebookingAssistPage', () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
-      expect(screen.getByTestId('rebooking-assist-empty')).toBeTruthy();
-    });
+    await settle();
+    expect(screen.getByTestId('rebooking-assist-empty')).toBeTruthy();
   });
 });

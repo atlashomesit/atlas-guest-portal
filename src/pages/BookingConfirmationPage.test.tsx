@@ -183,7 +183,8 @@ describe("BookingConfirmationPage TASK-5178 add-on upsell", () => {
     renderPage();
     await settle();
     expect(screen.getByTestId("booking-confirmation-page")).toBeInTheDocument();
-    expect(screen.queryByText(/Make your stay even better/i)).not.toBeInTheDocument();
+    // GUEST-104: PreArrivalExtrasCard renders one-tap add-ons even without a WhatsApp number
+    expect(screen.getByText(/Make your stay even better/i)).toBeInTheDocument();
   });
 });
 

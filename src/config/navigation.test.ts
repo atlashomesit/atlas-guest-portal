@@ -65,9 +65,9 @@ describe('TASK-10299142: marketplace Stays link goes to a real anchor and keeps 
     expect(resolveNavTo(stays, { marketplace: false, search })).toBe('/#our-homes');
   });
 
-  it('every other item is untouched in both modes', () => {
+  it('every other item preserves brand in marketplace mode and is untouched on tenant storefronts', () => {
     for (const item of primaryNav.filter((i) => i.label !== 'Stays')) {
-      expect(resolveNavTo(item, { marketplace: true, search })).toBe(item.to);
+      expect(resolveNavTo(item, { marketplace: true, search })).toBe(`${item.to}?brand=atlastays`);
       expect(resolveNavTo(item, { marketplace: false, search })).toBe(item.to);
     }
   });

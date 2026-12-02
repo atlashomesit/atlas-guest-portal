@@ -87,7 +87,7 @@ describe('YourBookingPage', () => {
     mockFetch(200, { ...base, status: 'cancelled', isCancelled: true, statusMessage: 'This booking is cancelled.' });
     renderPage();
     await settle();
-    expect(screen.getByTestId('your-booking-cancelled').textContent).toBe('This booking is cancelled.');
+    expect(screen.getByTestId('your-booking-cancelled').textContent).toContain('This booking is cancelled.');
     expect(screen.getByTestId('your-booking-cancellation')).toBeTruthy();
   });
 

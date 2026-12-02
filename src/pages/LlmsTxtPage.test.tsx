@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import { settle } from '@/test/settle';
 import LlmsTxtPage from './LlmsTxtPage';
 
 vi.mock('@/tenant/tenantContext', () => ({
@@ -51,13 +52,12 @@ describe('LlmsTxtPage (BNB-060)', () => {
   it('renders plain-text brand overview, contact info, and live listings', async () => {
     render(<LlmsTxtPage />);
 
-    await waitFor(() => {
-      const content = screen.getByTestId('llms-txt-content').textContent ?? '';
-      expect(content).toContain('# Hillview Heritage B&B');
-      expect(content).toContain('stay@hillviewbnb.in');
-      expect(content).toContain('+919876543210');
-      expect(content).toContain('Garden Suite');
-      expect(content).toContain('from INR 4500/night');
-    });
+    await settle();
+    const content = screen.getByTestId('llms-txt-content').textContent ?? '';
+    expect(content).toContain('# Hillview Heritage B&B');
+    expect(content).toContain('stay@hillviewbnb.in');
+    expect(content).toContain('+919876543210');
+    expect(content).toContain('Garden Suite');
+    expect(content).toContain('from INR 4500/night');
   });
 });

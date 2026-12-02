@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { settle } from '@/test/settle';
 import Reserve from './Reserve';
 import { BookingContext } from '../contexts/BookingContext';
 
@@ -86,19 +87,18 @@ describe('MRP-064/MRP-071: Reserve child count & child ages input', () => {
 
     expect(updateBooking).toHaveBeenLastCalledWith({ children: 1, childAges: [6] });
 
-    await waitFor(() => {
-      expect(mockFetchGuestPriceBreakdown).toHaveBeenCalledWith(
-        101,
-        '2026-12-10',
-        '2026-12-12',
-        expect.any(AbortSignal),
-        null,
-        2,
-        null,
-        null,
-        null,
-        [6],
-      );
-    });
+    await settle();
+    expect(mockFetchGuestPriceBreakdown).toHaveBeenCalledWith(
+      101,
+      '2026-12-10',
+      '2026-12-12',
+      expect.any(AbortSignal),
+      null,
+      2,
+      null,
+      null,
+      null,
+      [6],
+    );
   });
 });
