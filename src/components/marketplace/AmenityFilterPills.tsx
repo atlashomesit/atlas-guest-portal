@@ -25,6 +25,12 @@ export type AmenityFilterPillsProps = {
   onToggleCouplesWelcome?: () => void;
   paymentTiming?: PaymentTimingFilter | null;
   onSelectPaymentTiming?: (value: PaymentTimingFilter | null) => void;
+  /** MKT-085: GST-invoice-assured filter pill */
+  gstInvoiceAssured?: boolean;
+  onToggleGstInvoiceAssured?: () => void;
+  /** MKT-086: Eco-certified / sustainability filter pill */
+  ecoCertified?: boolean;
+  onToggleEcoCertified?: () => void;
 };
 
 export default function AmenityFilterPills({
@@ -50,6 +56,10 @@ export default function AmenityFilterPills({
   onToggleCouplesWelcome,
   paymentTiming = null,
   onSelectPaymentTiming,
+  gstInvoiceAssured = false,
+  onToggleGstInvoiceAssured,
+  ecoCertified = false,
+  onToggleEcoCertified,
 }: AmenityFilterPillsProps) {
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="marketplace-amenities-pills">
@@ -215,6 +225,38 @@ export default function AmenityFilterPills({
             <span>Partial advance</span>
           </button>
         </>
+      )}
+      {onToggleGstInvoiceAssured && (
+        <button
+          type="button"
+          data-testid="marketplace-filter-gst-invoice-assured"
+          aria-pressed={gstInvoiceAssured}
+          className={`min-h-[44px] rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors border flex items-center gap-1.5 ${
+            gstInvoiceAssured
+              ? 'bg-black text-white border-black'
+              : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'
+          }`}
+          onClick={onToggleGstInvoiceAssured}
+        >
+          <span aria-hidden="true">🧾</span>
+          <span>GST invoice assured</span>
+        </button>
+      )}
+      {onToggleEcoCertified && (
+        <button
+          type="button"
+          data-testid="marketplace-filter-eco-certified"
+          aria-pressed={ecoCertified}
+          className={`min-h-[44px] rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors border flex items-center gap-1.5 ${
+            ecoCertified
+              ? 'bg-emerald-900 text-white border-emerald-900'
+              : 'bg-emerald-50 text-emerald-900 border-emerald-200 hover:border-emerald-400'
+          }`}
+          onClick={onToggleEcoCertified}
+        >
+          <span aria-hidden="true">🌿</span>
+          <span>Eco-certified</span>
+        </button>
       )}
       {pills.map(({ label, icon }) => {
         const isSelected = selectedAmenity === label;

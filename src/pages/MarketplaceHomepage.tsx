@@ -5,6 +5,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { FaHeart, FaRegHeart } from 'react-icons/fa';
 import { buildApiUrl } from '@/api/client';
 import { fetchAllMarketplacePages } from '@/api/marketplacePaging'; // TASK-1040072
+import { recordMarketplaceFunnelEvent } from '@/api/marketplaceFunnel'; // MKT-079
 import { formatCurrency } from '@/utils/formatting'; // TASK-1872
 import { getFavoriteIds, toggleFavorite } from '@/utils/guestHistory'; // TASK-1873
 import {
@@ -45,7 +46,6 @@ import {
   type SplitStayPairDto,
 } from '@/utils/splitStayPairing';
 import {
-  computeFallbackFlexWindow,
   formatMatchedWindowBadge,
   parseFlexDays,
   parseFlexLength,
@@ -66,6 +66,7 @@ import { MARKETPLACE_BRAND_BASELINE } from '@/tenant/displayBrand';
 import { OUR_HOMES_ANCHOR_ID } from '@/config/navigation'; // TASK-10299142
 import './marketplace-homepage.css';
 import { useScrollToHash } from '@/hooks/useScrollToHash'; // TASK-10299142
+import { useTranslation } from '@/i18n';
 
 // TL-PROP: shape from GET /marketplace/properties (powers the map view).
 type MarketplacePropertyApi = {
@@ -101,6 +102,10 @@ type MarketplaceItem = {
   // TASK-4511: Trust signals
   hasVerifiedPhotos?: boolean;
   isGstRegistered?: boolean;
+  /** MKT-086: Opt-in eco-certified / sustainability flag */
+  isEcoCertified?: boolean;
+  /** MKT-082: Host-declared thematic stay tags */
+  themeTags?: string[] | null;
   // TASK-10089: source-aware review provenance from GET /marketplace/listings.
   // verifiedStayCount = native completed stays verified by Atlas (only these may
   // render "verified"); externalReviewCount = imported feedback (Google etc.).
@@ -136,11 +141,12 @@ type MarketplaceItem = {
   // MKT-047: Top host badge + criteria stats
   topHost?: boolean;
   topHostStats?: TopHostStatsDto | null;
-  // MKT-058 / MKT-059: flexible & shifted date search match fields
+  // MKT-058 / MKT-059 / MKT-075: flexible & shifted date search match fields
   matchedCheckIn?: string | null;
   matchedCheckOut?: string | null;
   matchedTotalPrice?: number | null;
   matchedDateDeltaDays?: number | null;
+  monthlyDiscountPercent?: number | null;
   // MKT-060: landmark proximity search fields
   latitude?: number | null;
   longitude?: number | null;
@@ -328,6 +334,15 @@ const MARKETPLACE_CATEGORIES: { id: MarketplaceCategoryOption; label: string }[]
   { id: 'rooms', label: 'Rooms' },
 ];
 
+// MKT-082: Curated thematic stay categories synced to ?theme=
+const MARKETPLACE_THEMES: { slug: string; label: string; icon: string }[] = [
+  { slug: 'heritage', label: 'Heritage Homes', icon: '🏛️' },
+  { slug: 'farmstay', label: 'Farmstays', icon: '🌾' },
+  { slug: 'pool_villa', label: 'Pool Villas', icon: '🏊' },
+  { slug: 'hill_retreat', label: 'Hill Retreats', icon: '⛰️' },
+  { slug: 'workation', label: 'Workation Stays', icon: '💻' },
+];
+
 function parseCategoryParam(raw: string | null): MarketplaceCategoryOption {
   const cat = raw?.toLowerCase() ?? '';
   if (
@@ -412,6 +427,7 @@ export function formatRoomCapacitySummary(item: {
 export type MarketplaceSortOption = 'recommended' | 'price_asc' | 'price_desc' | 'rating_desc' | 'distance_asc';
 
 export default function MarketplaceHomepage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [wideFilters, setWideFilters] = useState(() => window.innerWidth >= 768);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -525,6 +541,18 @@ export default function MarketplaceHomepage() {
   const [paymentTiming, setPaymentTiming] = useState<PaymentTimingFilter | null>(
     () => parsePaymentTimingParam(searchParams.get('paymentTiming')),
   );
+  // MKT-082: Thematic stay category synced with ?theme=
+  const [selectedTheme, setSelectedTheme] = useState<string | null>(
+    () => searchParams.get('theme')?.trim() || null,
+  );
+  // MKT-085: GST-invoice-assured filter synced with ?gstInvoiceAssured=true
+  const [gstInvoiceAssured, setGstInvoiceAssured] = useState<boolean>(
+    () => searchParams.get('gstInvoiceAssured') === 'true',
+  );
+  // MKT-086: Eco-certified filter synced with ?ecoCertified=true
+  const [ecoCertified, setEcoCertified] = useState<boolean>(
+    () => searchParams.get('ecoCertified') === 'true',
+  );
 
   // MKT-048: Map bounding box synced with URL (?swLat=&swLng=&neLat=&neLng=)
   const [mapBounds, setMapBounds] = useState<MapBounds | null>(() =>
@@ -555,6 +583,9 @@ export default function MarketplaceHomepage() {
     setInstantBook(searchParams.get('instantBook') === 'true');
     setEventsAllowed(searchParams.get('eventsAllowed') === 'true');
     setSmokingAllowed(searchParams.get('smokingAllowed') === 'true');
+    setSelectedTheme(searchParams.get('theme')?.trim() || null);
+    setGstInvoiceAssured(searchParams.get('gstInvoiceAssured') === 'true');
+    setEcoCertified(searchParams.get('ecoCertified') === 'true');
     setWorkation(searchParams.get('workation') === 'true');
     setCouplesWelcome(searchParams.get('couplesWelcome') === 'true');
     setLocalIdAccepted(searchParams.get('localIdAccepted') === 'true');
@@ -654,7 +685,15 @@ export default function MarketplaceHomepage() {
 
   const handleToggleBooleanParam = useCallback(
     (
-      key: 'instantBook' | 'eventsAllowed' | 'smokingAllowed' | 'workation' | 'couplesWelcome' | 'localIdAccepted',
+      key:
+        | 'instantBook'
+        | 'eventsAllowed'
+        | 'smokingAllowed'
+        | 'workation'
+        | 'couplesWelcome'
+        | 'localIdAccepted'
+        | 'gstInvoiceAssured'
+        | 'ecoCertified',
       currentVal: boolean,
     ) => {
       const nextVal = !currentVal;
@@ -664,6 +703,8 @@ export default function MarketplaceHomepage() {
       if (key === 'workation') setWorkation(nextVal);
       if (key === 'couplesWelcome') setCouplesWelcome(nextVal);
       if (key === 'localIdAccepted') setLocalIdAccepted(nextVal);
+      if (key === 'gstInvoiceAssured') setGstInvoiceAssured(nextVal);
+      if (key === 'ecoCertified') setEcoCertified(nextVal);
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev);
         if (nextVal) next.set(key, 'true');
@@ -917,6 +958,9 @@ export default function MarketplaceHomepage() {
     if (couplesWelcome) p.set('couplesWelcome', 'true');
     if (localIdAccepted) p.set('localIdAccepted', 'true');
     if (paymentTiming) p.set('paymentTiming', paymentTiming);
+    if (selectedTheme) p.set('theme', selectedTheme);
+    if (gstInvoiceAssured) p.set('gstInvoiceAssured', 'true');
+    if (ecoCertified) p.set('ecoCertified', 'true');
     if (mapBounds) {
       p.set('swLat', String(mapBounds.swLat));
       p.set('swLng', String(mapBounds.swLng));
@@ -925,7 +969,7 @@ export default function MarketplaceHomepage() {
     }
     if (sortBy !== 'recommended') p.set('sort', sortBy);
     return p.toString();
-  }, [category, query, searchParams, minPrice, maxPrice, serverAmenityCodes, freeCancellation, breakfastIncluded, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, mapBounds, sortBy]);
+  }, [category, query, searchParams, minPrice, maxPrice, serverAmenityCodes, freeCancellation, breakfastIncluded, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, selectedTheme, gstInvoiceAssured, ecoCertified, mapBounds, sortBy]);
 
   const buildPagePath = useCallback(
     (pageNumber: number) => {
@@ -962,6 +1006,15 @@ export default function MarketplaceHomepage() {
         setServerPriceHistogram(data.priceHistogram ?? null);
         setServerSplitStays(Array.isArray(data.splitStays) ? data.splitStays : []);
         setItems(enriched);
+        // MKT-079: record marketplace SearchImpression funnel events for shown homes
+        const impressionIds = enriched.map((x) => Number(x.id)).filter((id) => Number.isFinite(id) && id > 0);
+        if (impressionIds.length > 0) {
+          void recordMarketplaceFunnelEvent({
+            eventType: 'SearchImpression',
+            listingIds: impressionIds,
+            city: searchParams.get('city') || searchParams.get('destination') || undefined,
+          });
+        }
         // TASK-101491: trust the server's count. Note the API returns the CURRENT PAGE's match
         // count (not a global one) when a `city` filter is applied - city filtering happens after
         // the page slice server-side - so this correctly yields no "show more" for city searches
@@ -1100,6 +1153,13 @@ export default function MarketplaceHomepage() {
       });
     }
 
+    if (gstInvoiceAssured) {
+      result = result.filter((item) => item.isGstRegistered === true);
+    }
+    if (ecoCertified) {
+      result = result.filter((item) => item.isEcoCertified === true);
+    }
+
     if (freeCancellation) {
       result = result.filter((item) => item.hasFreeCancellation !== false);
     }
@@ -1164,7 +1224,7 @@ export default function MarketplaceHomepage() {
 
     // GUEST-033: a 1-2 guest search lists homes sized for them first (stable; no change for 3+ guests).
     return sizedForPartyFirst(result, cardStay.guests);
-  }, [items, category, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, freeCancellation, breakfastIncluded, minPrice, maxPrice, selectedAmenity, serverAmenityCodes, cardStay.guests, sortBy, cardPrices, nearSearch]);
+  }, [items, category, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, gstInvoiceAssured, ecoCertified, freeCancellation, breakfastIncluded, minPrice, maxPrice, selectedAmenity, serverAmenityCodes, cardStay.guests, sortBy, cardPrices, nearSearch]);
 
   // MKT-072: Paired split stays for >= 4 night searches when exact full-stretch results < 3
   const splitStayPairs = useMemo(() => {
@@ -1398,7 +1458,7 @@ export default function MarketplaceHomepage() {
       </div>
 
       <div className="marketplace-controls">
-        <details className="marketplace-secondary" data-testid="marketplace-secondary-filters"
+        <details className="marketplace-secondary" data-testid="marketplace-secondary-filters" aria-label={t('searchPage.filters')}
           open={wideFilters || filtersOpen}
           onToggle={(event) => { if (!wideFilters) setFiltersOpen(event.currentTarget.open); }}>
           <summary>Destinations &amp; filters{category !== 'all' || selectedAmenity || freeCancellation || breakfastIncluded || selfCheckIn || minBedrooms != null || minBeds != null || minBathrooms != null || minRating != null || instantBook || eventsAllowed || smokingAllowed || workation || couplesWelcome || localIdAccepted || paymentTiming != null || mapBounds || query || minPriceInput || maxPriceInput ? ' · Filters applied' : ''}</summary>
@@ -1435,6 +1495,10 @@ export default function MarketplaceHomepage() {
         onToggleCouplesWelcome={() => handleToggleBooleanParam('couplesWelcome', couplesWelcome)}
         paymentTiming={paymentTiming}
         onSelectPaymentTiming={handlePaymentTimingChange}
+        gstInvoiceAssured={gstInvoiceAssured}
+        onToggleGstInvoiceAssured={() => handleToggleBooleanParam('gstInvoiceAssured', gstInvoiceAssured)}
+        ecoCertified={ecoCertified}
+        onToggleEcoCertified={() => handleToggleBooleanParam('ecoCertified', ecoCertified)}
       />
 
         <PriceRangeHistogram
@@ -1561,6 +1625,40 @@ export default function MarketplaceHomepage() {
             </button>
           ))}
         </div>
+        {/* MKT-082: Horizontal scrollable thematic stay categories synced to ?theme= */}
+        <div
+          className="flex items-center gap-2 overflow-x-auto pb-1"
+          data-testid="marketplace-theme-strip"
+          aria-label="Browse by stay theme"
+        >
+          {MARKETPLACE_THEMES.map((t) => {
+            const isActive = selectedTheme === t.slug;
+            return (
+              <button
+                key={t.slug}
+                type="button"
+                data-testid={`marketplace-theme-${t.slug}`}
+                aria-pressed={isActive}
+                onClick={() => {
+                  const next = isActive ? null : t.slug;
+                  setSelectedTheme(next);
+                  const sp = new URLSearchParams(searchParams);
+                  if (next) sp.set('theme', next);
+                  else sp.delete('theme');
+                  setSearchParams(sp, { replace: true });
+                }}
+                className={`min-h-[44px] whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium border flex items-center gap-1.5 transition-colors ${
+                  isActive
+                    ? 'bg-black text-white border-black'
+                    : 'bg-white text-gray-800 border-gray-200 hover:border-gray-400'
+                }`}
+              >
+                <span aria-hidden="true">{t.icon}</span>
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
         {/* TL-PROP: map view toggle. Hidden if no properties have lat/lng configured. */}
         {mapPins.length > 0 && (
           <button
@@ -1640,12 +1738,10 @@ export default function MarketplaceHomepage() {
             const activeFlexLength = !searchParams.get('checkIn') && !searchParams.get('checkOut')
               ? parseFlexLength(searchParams.get('flexLength'))
               : null;
-            const activeFlexMonths = activeFlexLength ? parseFlexMonths(searchParams.get('flexMonths')) : [];
-            const fallbackFlex = activeFlexLength && !item.matchedCheckIn
-              ? computeFallbackFlexWindow(activeFlexLength, activeFlexMonths)
-              : null;
-            const effectiveMatchedCheckIn = item.matchedCheckIn ?? fallbackFlex?.checkIn ?? null;
-            const effectiveMatchedCheckOut = item.matchedCheckOut ?? fallbackFlex?.checkOut ?? null;
+            // MKT-075: Only show matched dates/totals verified by the API; never fabricate
+            // fallback dates or multiply nightly price * 28 client-side.
+            const effectiveMatchedCheckIn = item.matchedCheckIn ?? null;
+            const effectiveMatchedCheckOut = item.matchedCheckOut ?? null;
             const matchedWindowBadge =
               effectiveMatchedCheckIn && effectiveMatchedCheckOut
                 ? formatMatchedWindowBadge(
@@ -1836,8 +1932,8 @@ export default function MarketplaceHomepage() {
                     </span>
                   )}
 
-                  {/* TASK-4511: Trust signal badges */}
-                  {(item.hasVerifiedPhotos || item.isGstRegistered) && (
+                  {/* TASK-4511 / MKT-086: Trust signal & eco-certified badges */}
+                  {(item.hasVerifiedPhotos || item.isGstRegistered || item.isEcoCertified) && (
                     <div className="flex flex-wrap gap-1">
                       {item.hasVerifiedPhotos && (
                         <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full" title="Verified photos">
@@ -1847,6 +1943,15 @@ export default function MarketplaceHomepage() {
                       {item.isGstRegistered && (
                         <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 bg-green-100 text-green-700 rounded-full" title="GST registered">
                           ✓ GST registered
+                        </span>
+                      )}
+                      {item.isEcoCertified && (
+                        <span
+                          data-testid={`marketplace-eco-badge-${item.id}`}
+                          className="inline-flex items-center gap-1 text-xs px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full"
+                          title="Eco-certified stay"
+                        >
+                          🌿 Eco-certified
                         </span>
                       )}
                     </div>
@@ -1959,7 +2064,7 @@ export default function MarketplaceHomepage() {
                     );
                   })()}
 
-                  {/* MKT-058 / MKT-059: matched open or shifted date window + all-in total */}
+                  {/* MKT-058 / MKT-059 / MKT-075: API-verified matched date window + total */}
                   {matchedWindowBadge && (
                     <div
                       className="flex flex-wrap items-center gap-1.5"
@@ -1968,23 +2073,23 @@ export default function MarketplaceHomepage() {
                       <span className="inline-flex items-center rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-900">
                         {matchedWindowBadge}
                       </span>
-                      {(() => {
-                        const matchedTotal =
-                          typeof item.matchedTotalPrice === 'number' && item.matchedTotalPrice > 0
-                            ? item.matchedTotalPrice
-                            : fallbackFlex && item.pricePerNight > 0
-                              ? item.pricePerNight * fallbackFlex.nights
-                              : null;
-                        if (matchedTotal == null) return null;
-                        return (
-                          <span
-                            className="text-xs font-semibold text-text-primary"
-                            data-testid="marketplace-matched-total"
-                          >
-                            {formatCurrency(matchedTotal)} total
-                          </span>
-                        );
-                      })()}
+                      {typeof item.matchedTotalPrice === 'number' && item.matchedTotalPrice > 0 && (
+                        <span
+                          className="text-xs font-semibold text-text-primary"
+                          data-testid="marketplace-matched-total"
+                        >
+                          {formatCurrency(item.matchedTotalPrice)}{' '}
+                          {activeFlexLength === 'month' ? 'monthly total' : 'total'}
+                        </span>
+                      )}
+                      {typeof item.monthlyDiscountPercent === 'number' && item.monthlyDiscountPercent > 0 && (
+                        <span
+                          className="inline-flex items-center rounded-md bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-800"
+                          data-testid="marketplace-monthly-discount"
+                        >
+                          {Math.round(item.monthlyDiscountPercent)}% monthly off
+                        </span>
+                      )}
                     </div>
                   )}
 

@@ -50,6 +50,8 @@ type BookingState = {
   /** Guest mix for search/availability widgets (TASK-3938). */
   adults?: number;
   children?: number;
+  /** MRP-064 / MRP-071: Per-child ages (0-17) for child-tier rate plan pricing. */
+  childAges?: number[];
   infants?: number;
   pets?: number;
   /** Canonical `/homes/{propertySlug}/{listingId}` for returning from /reserve to pay (TASK-258). */
@@ -90,6 +92,8 @@ type BookingState = {
   holdDormGenderPolicy?: DormGenderPolicy | null;
   /** HSL-034: the dorm's minimum age rule (from the listing API) forwarded from UnitBookingWidget; null when unstated. */
   holdDormMinAge?: number | null;
+  /** HSL-063: guest bunk position preference ('any' | 'lower' | 'upper') for hostel dorm bookings. */
+  bunkPreference?: 'any' | 'lower' | 'upper';
   /** TASK-1039977 / PAY-006: Refundable security deposit configured on the listing (session-only). */
   holdSecurityDepositAmount?: number | null;
   /** MRP-002: Selected rate plan ID and display name forwarded from UnitBookingWidget (session-only). */

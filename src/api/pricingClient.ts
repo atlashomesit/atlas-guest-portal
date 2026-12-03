@@ -392,6 +392,7 @@ export async function fetchGuestPriceBreakdown(
   tenantSlug?: string | null,
   includeBreakfast?: boolean | null,
   pets?: number | null,
+  childAges?: number[] | null,
 ): Promise<GuestPriceBreakdown> {
   const url = new URL(buildApiUrl(GUEST_BREAKDOWN_ENDPOINT));
   url.searchParams.set('listingId', String(listingId));
@@ -411,6 +412,14 @@ export async function fetchGuestPriceBreakdown(
   }
   if (pets != null && Number.isFinite(pets) && pets > 0) {
     url.searchParams.set('pets', String(Math.floor(pets)));
+  }
+  if (Array.isArray(childAges) && childAges.length > 0) {
+    const validAges = childAges
+      .filter((age) => Number.isFinite(age) && age >= 0 && age <= 17)
+      .map((age) => Math.floor(age));
+    if (validAges.length > 0) {
+      url.searchParams.set('childAges', validAges.join(','));
+    }
   }
 
   const response = await fetch(url.toString(), { signal, headers: getApiHeaders(tenantSlug) });

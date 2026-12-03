@@ -50,4 +50,28 @@ describe("REV-058 ReviewsWidgetEmbedPage", () => {
     expect(container.innerHTML).toBe("");
     expect(filterQualifyingReviews([{ id: 1, rating: 3.9 }, { id: 2, rating: 4.0, isHidden: true }])).toHaveLength(0);
   });
+
+  it("REV-082: accepts { reviews } envelope with guestName/body fields and renders badge layout", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        reviews: [
+          { id: 10, rating: 5, guestName: "Meera Nair", body: "Calm hillside stay", source: "Booking.com" },
+          { id: 11, rating: 2, guestName: "Low", body: "Filtered out", source: "Direct" },
+        ],
+      }),
+    } as Response);
+
+    render(
+      <MemoryRouter initialEntries={["/embed/emb_demo_1/reviews?layout=badge"]}>
+        <Routes>
+          <Route path="/embed/:embedKey/reviews" element={<ReviewsWidgetEmbedPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await settle();
+    expect(screen.getByTestId("rev058-embed-badge")).toHaveTextContent("5.0 ★");
+    expect(screen.getByTestId("rev058-embed-badge")).toHaveTextContent("from 1 verified guest");
+  });
 });

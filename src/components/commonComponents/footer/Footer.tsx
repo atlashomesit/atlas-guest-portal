@@ -47,7 +47,7 @@ const Footer = () => {
     const location = useLocation();
     // TASK-10299142: same marketplace predicate the Navbar uses, so the Stays link behaves alike in both places.
     const isMarketplaceNav = location.search.includes('brand=atlastays') || isMarketplaceMode();
-    const brandName = getTenantBrandName();
+    const brandName = isMarketplaceNav ? 'Atlastays' : getTenantBrandName();
     const socialLabelByIcon: Record<string, string> = {
         FaFacebook: `Visit ${brandName} on Facebook`,
         FaInstagram: `Visit ${brandName} on Instagram`,
@@ -75,9 +75,11 @@ const Footer = () => {
     // RA-006 §3.5: footer brand always prefers the tenant's own name. Atlas-specific
     // copy is reached only on the Atlas marketplace root where hideAtlasBranding=false.
     const footerBrand = brandName;
-    const footerTagline = hideAtlasBranding
-        ? (tenant?.tagline?.trim() || "Comfortable stays with responsive support.")
-        : (tenant?.tagline?.trim() || "Thoughtfully curated stays in Hyderabad");
+    const footerTagline = isMarketplaceNav
+        ? "Thoughtfully curated stays across India"
+        : hideAtlasBranding
+            ? (tenant?.tagline?.trim() || "Comfortable stays with responsive support.")
+            : (tenant?.tagline?.trim() || "Thoughtfully curated stays in Hyderabad");
     const year = new Date().getFullYear();
     // TASK-10299421: every published host site carries the link (ships ON, no hide switch until the founder rules);
     // the Atlas marketplace itself is Atlas, not a host site, so it does not credit itself.
@@ -91,7 +93,8 @@ const Footer = () => {
     const businessPhone = getGuestFacingPhone("business");
     const whatsappDigits = getWhatsAppPhone("business");
     const showWhatsAppRow = Boolean(whatsappDigits) && whatsappDigits !== businessPhone;
-    const email = getContactEmail();
+    // eslint-disable-next-line atlas-brand/no-atlas-string-leak -- marketplace root support email; gated on isMarketplaceNav so white-label tenant sites always use getContactEmail()
+    const email = isMarketplaceNav ? "support@atlastays.com" : getContactEmail();
 
     type LocateRow = { key: string; icon: ReactNode; content: ReactNode };
     const locateRows: LocateRow[] = [];

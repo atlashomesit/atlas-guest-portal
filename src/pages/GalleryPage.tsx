@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import SEO from "../components/SEO";
+import RoomTaggedPhotoGallery, { type RoomTaggedPhoto } from "../components/gallery/RoomTaggedPhotoGallery";
 import { LOGO_URL } from "../config/branding";
 import { useTenantListings } from "../hooks/useTenantListings";
 import { buildGuestImageSrcSet, filterGuestImageUrls, GUEST_IMAGE_SRCSET_WIDTHS, sanitizeGuestImageUrl, toTransformedGuestImageUrl } from "../utils/guestImageUrl";
@@ -156,6 +157,28 @@ const GalleryPage = () => {
     });
   }, [activeSegment, galleryItems, propertyFilter, searchTerm]);
 
+  const roomTaggedPhotos = useMemo<RoomTaggedPhoto[]>(() => {
+    const out: RoomTaggedPhoto[] = [];
+    for (const property of properties) {
+      const rawPhotos = (property as { photos?: Array<{ id?: string | number; url?: string; caption?: string; roomTag?: string | null; roomLabel?: string | null; roomBedSummary?: string | null; bedSetupLabel?: string | null }> }).photos;
+      if (!Array.isArray(rawPhotos)) continue;
+      for (let i = 0; i < rawPhotos.length; i++) {
+        const p = rawPhotos[i];
+        const roomLabel = (p.roomTag ?? p.roomLabel ?? "").trim();
+        const url = p.url ? sanitizeGuestImageUrl(p.url) : null;
+        if (!roomLabel || !url) continue;
+        out.push({
+          id: String(p.id ?? `${property.id}-${i}`),
+          url,
+          caption: p.caption,
+          roomLabel,
+          bedSetupLabel: (p.roomBedSummary ?? p.bedSetupLabel ?? undefined) || undefined,
+        });
+      }
+    }
+    return out;
+  }, [properties]);
+
   return (
     <div className="px-4 md:px-10 lg:px-20 py-24 bg-bg-muted min-h-screen">
       <SEO
@@ -172,6 +195,13 @@ const GalleryPage = () => {
             everything available.
           </p>
         </div>
+
+        {roomTaggedPhotos.length > 0 && (
+          <div className="bg-bg-surface border border-border-subtle shadow-level1 rounded-2xl p-6 md:p-8 space-y-4">
+            <h2 className="text-xl font-bold text-text-primary">Room-by-room photos</h2>
+            <RoomTaggedPhotoGallery photos={roomTaggedPhotos} />
+          </div>
+        )}
 
         <div className="bg-bg-surface border border-border-subtle shadow-level1 rounded-2xl p-6 md:p-8 space-y-6">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">

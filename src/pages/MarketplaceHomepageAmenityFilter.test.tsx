@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('@/api/client', () => ({ buildApiUrl: (p: string) => `https://api.test${p}` }));
+vi.mock('@/api/marketplaceFunnel', () => ({ recordMarketplaceFunnelEvent: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@/components/SEO', () => ({ default: () => null }));
 vi.mock('@/components/map/MultiPinMap', () => ({ default: () => null }));
 vi.mock('@/components/marketplace/airbnbSearch/AirbnbSearchBar', () => ({ default: () => null }));
@@ -39,7 +40,9 @@ beforeEach(() => {
     'fetch',
     vi.fn(async (url: string) => {
       const u = String(url);
-      if (u.includes('/marketplace/properties')) return { ok: true, json: async () => [] } as unknown as Response;
+      if (u.includes('/marketplace/properties') || u.includes('/marketplace/funnel')) {
+        return { ok: true, json: async () => [] } as unknown as Response;
+      }
       requests.push(u);
       return { ok: true, json: async () => respond(new URL(u)) } as unknown as Response;
     }),

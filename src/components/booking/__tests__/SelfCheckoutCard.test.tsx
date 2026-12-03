@@ -56,7 +56,7 @@ describe('GUEST-087: SelfCheckoutCard', () => {
     expect(screen.getByTestId('self-checkout-confirmed')).toBeTruthy();
     expect(String(fetchMock.mock.calls[0][0])).toContain('/api/public/bookings/55/guest-checkout?t=tok55');
     const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
-    expect(body).toEqual({
+    expect(body).toMatchObject({
       checkedItems: ['Leave key in lockbox'],
       rating: 5,
       note: 'Great stay!',

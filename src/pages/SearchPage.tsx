@@ -62,13 +62,14 @@ import { estimateStayNights, formatEstTotalInclGst } from "../utils/guestPriceEs
 import { isHostelDormType } from "../utils/dormListing";
 import { CONTACT, formatDisplayNumber, getTelLink } from "../config/contact";
 import { getPropertyDesignImage } from "../config/branding";
+import { dedupeLocationCity, MOBILE_393_CLASSNAMES } from "../utils/mobileLayoutPolish";
 import "./search-page.css";
 
 const SearchResultsMap = lazy(() => import("../components/search/SearchResultsMap"));
 
 const ITEMS_PER_PAGE = 12;
 const MAP_MARKER_CAP = 100;
-const MAX_GUESTS_FILTER = 16;
+import { MAX_GUESTS as MAX_GUESTS_FILTER } from "../components/marketplace/airbnbSearch/AirbnbSearchBar";
 
 /**
  * The marketplace search bar sends adults/children and a derived `guests`; the filter reads
@@ -163,7 +164,7 @@ function buildStaticListings(allowedIds?: Set<number>): NormalizedListing[] {
         id: `${propertySlug}-${id}`,
         numericId: id,
         title: getListingDisplayName(id, property.property_name),
-        location: property.property_location ?? "",
+        location: dedupeLocationCity(property.property_location ?? ""),
         pricePerNight: property.property_price ?? 0,
         maxGuests: resolveStaticMaxGuests(property as Record<string, unknown>) ?? property.maxCapacity ?? 4,
         imageUrl:
@@ -214,7 +215,7 @@ function apiToNormalized(listings: PublicListing[]): NormalizedListing[] {
         id: `api-${l.id}`,
         numericId: l.id,
         title: getListingDisplayName(l.id, l.name || l.propertyName, l.displayName),
-        location: unitAddress,
+        location: dedupeLocationCity(unitAddress),
         pricePerNight: l.baseNightlyRate ?? 0,
         maxGuests: l.maxGuests,
         imageUrl:
@@ -1262,9 +1263,9 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       {/* TASK-4290: give /search a real document title instead of the bare "Atlas" default. */}
       <SEO
         title={`Search stays | ${getTenantBrandName()}`}
-        description={`Search available homes and rooms and compare nightly rates on ${getTenantBrandName()}.`}
+        description={`Search available homes and rooms and compare nightly rates on ${isMarketplaceSearch ? "Atlastays" : getTenantBrandName()}.`}
       />
-      <div className="search-page__shell">
+      <div className={`search-page__shell ${MOBILE_393_CLASSNAMES.pageContainer}`}>
         {isMarketplaceSearch ? (
           <div className="sticky top-[var(--nav-height)] z-30 bg-bg-muted py-2 md:static md:bg-transparent md:p-0">
             <AirbnbSearchBar />
@@ -1278,6 +1279,8 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               ? `Stays in ${destinationParam}`
               : checkIn && checkOut
               ? `${filteredUnits.length} ${filteredUnits.length === 1 ? "home" : "homes"}${dateAvailConfirmed ? " for your dates" : dateAvailLoading ? " — checking availability" : ""}`
+              : isMarketplaceSearch
+              ? "Atlastays"
               : getTenantBrandName()}
           </h1>
           <p className="max-w-3xl text-base text-text-body">

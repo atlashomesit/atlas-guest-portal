@@ -91,6 +91,12 @@ const QrMenuPage = React.lazy(() => import("./pages/QrMenuPage"))
 const ReviewQrPage = React.lazy(() => import("./pages/ReviewQrPage"))
 // ADMIN-166: Guest-facing held-rooms claim & checkout page (`/group/:token`)
 const GroupHoldBookingPage = React.lazy(() => import("./pages/GroupHoldBookingPage"))
+// POS-153: Cross-device Customer-Facing Display (CFD) with live bill & scannable UPI QR
+const PosCustomerDisplayGuestPage = React.lazy(() => import("./pages/PosCustomerDisplayGuestPage"))
+// MKT-078: Rebooking Assist — similar available stays after host cancellation or stay disruption
+const RebookingAssistPage = React.lazy(() => import("./pages/RebookingAssistPage"))
+// BNB-060: Plain-text llms.txt / AI-readable overview page
+const LlmsTxtPage = React.lazy(() => import("./pages/LlmsTxtPage"))
 
 function LazyFallback() {
   // TASK-7822: 50vh left the site footer in the first desktop viewport. Home then
@@ -350,6 +356,11 @@ function AppWrapper() {
           <Route path="/pay/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><PayLinkPage /></Suspense>, "pay-link-route")} />
           <Route path="/house-rules/:bookingRef" element={withBoundary(<Suspense fallback={<LazyFallback />}><HouseRulesAcceptPage /></Suspense>, "house-rules-accept-route")} />
           <Route path="/your-booking/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><YourBookingPage /></Suspense>, "your-booking-route")} />
+          <Route path="/rebooking-assist/:bookingRef" element={withBoundary(<Suspense fallback={<LazyFallback />}><RebookingAssistPage /></Suspense>, "rebooking-assist-ref-route")} />
+          <Route path="/rebooking-assist" element={withBoundary(<Suspense fallback={<LazyFallback />}><RebookingAssistPage /></Suspense>, "rebooking-assist-route")} />
+          {/* BNB-060: Plain-text AI-readable overview (/llms.txt and /ai-info) */}
+          <Route path="/llms.txt" element={withBoundary(<Suspense fallback={<LazyFallback />}><LlmsTxtPage /></Suspense>, "llms-txt-route")} />
+          <Route path="/ai-info" element={withBoundary(<Suspense fallback={<LazyFallback />}><LlmsTxtPage /></Suspense>, "ai-info-route")} />
           <Route path="/review/:bookingId" element={withBoundary(<Suspense fallback={<LazyFallback />}><ReviewSubmitPage /></Suspense>, "review-submit-route")} />
           <Route path="/communication-preferences" element={withBoundary(<Suspense fallback={<LazyFallback />}><CommunicationPreferences /></Suspense>, "communication-preferences-route")} />
           <Route path="/preferences/:guestToken" element={withBoundary(<Suspense fallback={<LazyFallback />}><CommunicationPreferences /></Suspense>, "communication-preferences-token-route")} />
@@ -361,6 +372,9 @@ function AppWrapper() {
           {/* TASK-8093: embeddable widget iframe — must be before /:shortCode catch-all, no navbar/footer */}
           <Route path="/embed/:embedKey/reviews" element={withBoundary(<Suspense fallback={<LazyFallback />}><ReviewsWidgetEmbedPage /></Suspense>, "embed-reviews-widget-route")} />
           <Route path="/embed/:embedKey" element={withBoundary(<Suspense fallback={<LazyFallback />}><EmbedPage /></Suspense>, "embed-widget-route")} />
+          {/* POS-153: cross-device Customer-Facing Display (CFD) — must be before /:shortCode catch-all */}
+          <Route path="/pos/display" element={withBoundary(<Suspense fallback={<LazyFallback />}><PosCustomerDisplayGuestPage /></Suspense>, "pos-cfd-pair-route")} />
+          <Route path="/pos/display/:pairCode" element={withBoundary(<Suspense fallback={<LazyFallback />}><PosCustomerDisplayGuestPage /></Suspense>, "pos-cfd-live-route")} />
           <Route path="/login" element={withBoundary(<Suspense fallback={<LazyFallback />}><GuestLoginPage /></Suspense>, "guest-login-route")} />
           <Route path="/favorites" element={withBoundary(<Suspense fallback={<LazyFallback />}><FavoritesPage /></Suspense>, "favorites-route")} />
           <Route path="/wishlists/:shareToken" element={withBoundary(<Suspense fallback={<LazyFallback />}><FavoritesPage /></Suspense>, "wishlists-route")} />

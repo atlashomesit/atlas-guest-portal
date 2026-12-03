@@ -17,6 +17,7 @@ import { isMarketplaceHostname, isMarketplaceMode } from '@/tenant/tenantResolve
 import { hasOnlinePaymentRail } from '@/tenant/paymentRail';
 import { getTenantListingAddress, getTenantOverrides, shouldHideAtlasBranding } from '@/tenant/tenantOverrides';
 import { resolveEffectiveListingAddress } from '@/utils/listingAddress';
+import { getHostAvatarInitial } from '@/utils/mobileLayoutPolish';
 import { readDormListingFields, type DormGenderPolicy } from '@/utils/dormListing';
 import { readClusterListingFields } from '@/utils/clusterListing';
 import { getTenantBrandName } from '@/tenant/displayBrand';
@@ -103,17 +104,21 @@ import { getTodayBreakdownFromListing } from '@/api/pricingClient';
 import PropertyMobileStickyBar from '@/components/property/PropertyMobileStickyBar';
 import ListingWhatsAppFloat, { buildListingWhatsAppUrl } from '@/components/property/ListingWhatsAppFloat';
 import AskHostThreadDrawer from '@/components/marketplace/AskHostThreadDrawer'; // TASK-102116
+import { recordMarketplaceFunnelEvent } from '@/api/marketplaceFunnel'; // MKT-079
 import HostAboutNote from '@/components/property/HostAboutNote';
 import ReviewFilterSortControls, { applyReviewFilterSort, type ReviewSortKey } from '@/components/property/ReviewFilterSort'; // TASK-102112
 import AccessibilitySection from '@/components/accessibility/AccessibilitySection'; // TASK-10086
 import LocalGuideAccordion from './LocalGuideAccordion'; // TASK-102117
 import type { BookingStickySummary } from '@/components/availability/UnitBookingWidget';
+import { useTranslation } from '@/i18n';
 
 const UnitBookingWidget = lazy(() => import('../../availability/UnitBookingWidget'));
 const AvailabilityCalendar = lazy(() => import('../../AvailabilityCalendar'));
 const GuestAssistant = lazy(() => import('../../GuestAssistant')); // TASK-1728
 const VirtualTourSection = lazy(() => import('../../VirtualTourSection')); // Task 37
 const ReviewSummary = lazy(() => import('../../ReviewSummary')); // TASK-4404
+import PhotoTourSection, { type PhotoTourSpace } from '../../property/PhotoTourSection'; // MKT-083
+import ReviewSubcategoryBars, { type ReviewSubcategoryScores } from '../../property/ReviewSubcategoryBars'; // MKT-084
 
 interface PropertyAmenity {
     amenities_icon: string;
@@ -547,6 +552,7 @@ function isoFromUrlDateParam(value: string | null): string | undefined {
 }
 
 const PropertyDetails = () => {
+    const { t } = useTranslation();
     const [askHostOpen, setAskHostOpen] = useState(false);
     const location = useLocation();
     const { propertySlug: propertySlugParam, unitSlug: unitSlugParam, id: legacyIdParam } = useParams();
@@ -842,6 +848,11 @@ const PropertyDetails = () => {
                 }
                 setListingPropertyId(listing.propertyId);
                 setResolvedListingId(listing.id);
+                // MKT-079: record marketplace ListingOpen funnel event
+                const funnelListingId = Number(listing.id);
+                if (Number.isFinite(funnelListingId) && funnelListingId > 0) {
+                    void recordMarketplaceFunnelEvent({ eventType: 'ListingOpen', listingId: funnelListingId });
+                }
                 // TASK-2739-v1: resolveListing hits GET /listings/{id} (detail, unfiltered) which
                 // returns publishStatus even for Draft listings — drive noindex + the booking notice.
                 const psFromResolve = (listing as { publishStatus?: unknown }).publishStatus;
@@ -1839,7 +1850,7 @@ useEffect(() => {
       : isMarketplaceDetail
         ? (effectiveTenantBrand ? `Listed by ${effectiveTenantBrand}` : 'Your host')
         : (effectiveTenantBrand ? `Listed by ${effectiveTenantBrand}` : `Listed by ${ppBrandName}`);
-    const ppHostInitial = ppHostDisplayName.charAt(0).toUpperCase();
+    const ppHostInitial = getHostAvatarInitial(ppHostDisplayName);
     // TASK-7428 / MKT-011: shared predicate for "an online gateway will actually charge this guest" —
     // uses effectiveTenantCtx so marketplace listings use the listing host's real bookingMode.
     const ppHasOnlinePayment = hasOnlinePaymentRail(effectiveTenantCtx);
@@ -2182,18 +2193,19 @@ useEffect(() => {
                 );
               })}
 
-              <button
-                type="button"
-                className="pp-gallery-more"
-                onClick={() => {
-                  if (galleryUrls.length === 0) return;
-                  setLightboxIndex(0);
-                  setShowLightbox(true);
-                }}
-              >
-                <PpGridIcon size={13} />
-                {galleryUrls.length > 5 ? `View all ${galleryUrls.length} photos` : 'View gallery'}
-              </button>
+              {galleryUrls.length > 0 && (
+                <button
+                  type="button"
+                  className="pp-gallery-more"
+                  onClick={() => {
+                    setLightboxIndex(0);
+                    setShowLightbox(true);
+                  }}
+                >
+                  <PpGridIcon size={13} />
+                  {galleryUrls.length > 5 ? `View all ${galleryUrls.length} photos` : 'View gallery'}
+                </button>
+              )}
             </div>
 
             {showLightbox && (
@@ -2584,7 +2596,7 @@ useEffect(() => {
                   // TASK-2897: API-only reviews — never static marketing snippets or data.ts ratings.
                   if (api?.loading) return (
                     <section className="pp-section" aria-label="Guest reviews">
-                      <div className="pp-section-head"><h2>Guest reviews</h2></div>
+                      <div className="pp-section-head"><h2>{t('reviews.title')}</h2></div>
                       <div style={{ height: 120, borderRadius: 16, background: '#f0ddd0' }} />
                     </section>
                   );
@@ -2691,6 +2703,14 @@ useEffect(() => {
                         <>
                           {/* TASK-4404: review summary (sentiment + top keywords) — same id source as the reviews fetch */}
                           <Suspense fallback={null}>
+                            {/* MKT-083: Room-by-room Photo Tour when tagged spaces are available */}
+                            <PhotoTourSection
+                              photoTour={(property as { photoTour?: PhotoTourSpace[] | null } | null)?.photoTour}
+                            />
+                            {/* MKT-084: 6-category guest review subcategory score bars (>= 4★ visible reviews) */}
+                            <ReviewSubcategoryBars
+                              scores={(property as { reviewSubcategories?: ReviewSubcategoryScores | null } | null)?.reviewSubcategories}
+                            />
                             <ReviewSummary listingId={Number(resolvedListingId ?? NaN)} />
                           </Suspense>
                           {/* TASK-102112: star filter pills + Most Recent / Highest Rated sort (instant, client-side) */}
