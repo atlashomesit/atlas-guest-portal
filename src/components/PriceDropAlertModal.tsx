@@ -122,19 +122,18 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
     setSubmitting(true);
     let serverId = `local-${listingId}-${Date.now()}`;
     try {
-      const res = await fetch(buildApiUrl("/api/guest-price-alerts"), {
+      const res = await fetch(buildApiUrl("/api/public/price-alerts"), {
         method: "POST",
         headers: { ...getApiHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify({
           listingId,
-          checkIn,
-          checkOut,
-          guests: resolvedGuests,
+          checkinDate: checkIn,
+          checkoutDate: checkOut,
+          guestCount: resolvedGuests,
           baselineTotalInr,
-          channel,
           email: channel === "email" ? email.trim() : undefined,
           phone: channel === "whatsapp" ? phone.trim() : undefined,
-          consentGranted: true,
+          marketingOptInConsent: true,
         }),
       });
       if (res.ok) {
@@ -172,7 +171,7 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
     setSubmitting(true);
     try {
       if (!activeAlert.id.startsWith("local-")) {
-        await fetch(buildApiUrl(`/api/guest-price-alerts/${encodeURIComponent(activeAlert.id)}`), {
+        await fetch(buildApiUrl(`/api/public/price-alerts/${encodeURIComponent(activeAlert.id)}`), {
           method: "DELETE",
           headers: getApiHeaders(),
         });
