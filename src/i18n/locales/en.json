@@ -25,26 +25,65 @@
     "title": "Complete your booking",
     "guestDetails": "Guest details",
     "confirmBooking": "Confirm booking",
-    "priceSummary": "Price summary"
+    "priceSummary": "Price summary",
+    "fullName": "Full name",
+    "emailAddress": "Email address",
+    "phoneNumber": "Phone number",
+    "specialRequests": "Special requests",
+    "payNow": "Pay now",
+    "reserveNowPayLater": "Reserve now, pay later",
+    "payDepositToday": "Pay deposit today",
+    "balanceDueLater": "Balance due before check-in",
+    "promoCode": "Promo code",
+    "applyPromo": "Apply",
+    "taxesAndFees": "Taxes & fees",
+    "totalAmount": "Total amount",
+    "instantConfirmation": "Instant confirmation",
+    "securePayment": "Secure payment"
   },
   "stayPage": {
     "arrivalHub": "Your Stay & Arrival Hub",
     "checkInInstructions": "Check-in instructions",
     "extendStay": "Extend your stay",
-    "needHelp": "Need help?"
+    "needHelp": "Need help?",
+    "bookingConfirmed": "Booking confirmed",
+    "bookingReference": "Booking reference",
+    "checkInTime": "Check-in time",
+    "checkOutTime": "Check-out time",
+    "wifiDetails": "Wi-Fi details",
+    "networkName": "Network name",
+    "password": "Password",
+    "directions": "Get directions",
+    "houseRules": "House rules",
+    "contactHost": "Contact host",
+    "downloadInvoice": "Download invoice",
+    "cancelBooking": "Cancel booking",
+    "modifyDates": "Modify dates",
+    "arrivalGuide": "Arrival guide",
+    "doorCode": "Door access code",
+    "viewBooking": "View booking"
   },
   "common": {
     "loading": "Loading...",
     "error": "Something went wrong",
     "language": "Language",
-    "close": "Close"
+    "close": "Close",
+    "save": "Save",
+    "cancel": "Cancel",
+    "back": "Back",
+    "next": "Next"
   },
   "companion": {
     "badge": "Companion Arrival Hub",
     "welcome": "Welcome",
     "hostChatTitle": "Chat with your host",
     "linkRevokedTitle": "This companion link is no longer active",
-    "linkRevokedBody": "Ask the primary guest to share a fresh arrival link with you."
+    "linkRevokedBody": "Ask the primary guest to share a fresh arrival link with you.",
+    "addTraveller": "Add co-traveller",
+    "shareArrivalLink": "Share arrival link",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied",
+    "messageHost": "Message host"
   },
   "serviceRequests": {
     "title": "Need something during your stay?",
@@ -58,7 +97,13 @@
     "add": "Add",
     "added": "Added",
     "addedTotal": "Extras added",
-    "whatsappFallbackHint": "Your host will also confirm any special timing on WhatsApp."
+    "whatsappFallbackHint": "Your host will also confirm any special timing on WhatsApp.",
+    "earlyCheckIn": "Early check-in",
+    "lateCheckOut": "Late check-out",
+    "airportPickup": "Airport pickup",
+    "breakfast": "Breakfast",
+    "addExtra": "Add extra",
+    "addedToStay": "Added to your stay"
   },
   "selfCheckout": {
     "title": "Heading out today?",
@@ -108,11 +153,17 @@
   "selfCheckIn": {
     "title": "Online check-in",
     "subtitle": "Share your details before arrival for a smooth entry.",
-    "uploadId": "Upload identity proof",
+    "uploadId": "Upload government ID",
     "arrivalTime": "Expected arrival time",
     "stayPreferences": "Stay preferences",
-    "completeCheckIn": "Complete check-in",
-    "completedBadge": "Check-in complete"
+    "completeCheckIn": "Complete self check-in",
+    "completedBadge": "Check-in complete",
+    "estimatedArrival": "Estimated arrival time",
+    "idVerified": "ID verified",
+    "digitalSignature": "Digital signature",
+    "agreeHouseRules": "I agree to the house rules",
+    "checkInComplete": "You are checked in!",
+    "numberOfGuests": "Number of guests"
   },
   "footer": {
     "aboutUs": "About us",

@@ -23,28 +23,67 @@
   },
   "checkout": {
     "title": "अपनी बुकिंग पूरी करें",
-    "guestDetails": "मेहमान का विवरण",
+    "guestDetails": "अतिथि विवरण",
     "confirmBooking": "बुकिंग की पुष्टि करें",
-    "priceSummary": "मूल्य सारांश"
+    "priceSummary": "मूल्य सारांश",
+    "fullName": "पूरा नाम",
+    "emailAddress": "ईमेल पता",
+    "phoneNumber": "फ़ोन नंबर",
+    "specialRequests": "विशेष अनुरोध",
+    "payNow": "अभी भुगतान करें",
+    "reserveNowPayLater": "अभी बुक करें, बाद में भुगतान करें",
+    "payDepositToday": "आज अग्रिम राशि का भुगतान करें",
+    "balanceDueLater": "चेक-इन से पहले शेष राशि देय",
+    "promoCode": "प्रोमो कोड",
+    "applyPromo": "लागू करें",
+    "taxesAndFees": "कर और शुल्क",
+    "totalAmount": "कुल राशि",
+    "instantConfirmation": "तुरंत पुष्टि",
+    "securePayment": "सुरक्षित भुगतान"
   },
   "stayPage": {
     "arrivalHub": "आपका प्रवास और आगमन केंद्र",
     "checkInInstructions": "चेक-इन निर्देश",
     "extendStay": "अपना प्रवास बढ़ाएं",
-    "needHelp": "मदद चाहिए?"
+    "needHelp": "मदद चाहिए?",
+    "bookingConfirmed": "बुकिंग की पुष्टि हो गई",
+    "bookingReference": "बुकिंग संदर्भ संख्या",
+    "checkInTime": "चेक-इन समय",
+    "checkOutTime": "चेक-आउट समय",
+    "wifiDetails": "वाई-फ़ाई विवरण",
+    "networkName": "नेटवर्क का नाम",
+    "password": "पासवर्ड",
+    "directions": "दिशा-निर्देश प्राप्त करें",
+    "houseRules": "घर के नियम",
+    "contactHost": "मेज़बान से संपर्क करें",
+    "downloadInvoice": "चालान डाउनलोड करें",
+    "cancelBooking": "बुकिंग रद्द करें",
+    "modifyDates": "तिथियां बदलें",
+    "arrivalGuide": "आगमन मार्गदर्शिका",
+    "doorCode": "दरवाज़े का एक्सेस कोड",
+    "viewBooking": "बुकिंग देखें"
   },
   "common": {
     "loading": "लोड हो रहा है...",
     "error": "कुछ गलत हो गया",
     "language": "भाषा",
-    "close": "बंद करें"
+    "close": "बंद करें",
+    "save": "सहेजें",
+    "cancel": "रद्द करें",
+    "back": "वापस",
+    "next": "आगे"
   },
   "companion": {
     "badge": "सह-यात्री आगमन हब",
     "welcome": "स्वागत है",
     "hostChatTitle": "मेज़बान से चैट करें",
     "linkRevokedTitle": "यह सह-यात्री लिंक अब सक्रिय नहीं है",
-    "linkRevokedBody": "कृपया मुख्य अतिथि से नया आगमन लिंक साझा करने को कहें."
+    "linkRevokedBody": "कृपया मुख्य अतिथि से नया आगमन लिंक साझा करने को कहें.",
+    "addTraveller": "सह-यात्री जोड़ें",
+    "shareArrivalLink": "आगमन लिंक साझा करें",
+    "copyLink": "लिंक कॉपी करें",
+    "linkCopied": "लिंक कॉपी हो गया",
+    "messageHost": "मेज़बान को संदेश भेजें"
   },
   "serviceRequests": {
     "title": "ठहरने के दौरान कुछ चाहिए?",
@@ -58,7 +97,13 @@
     "add": "जोड़ें",
     "added": "जोड़ा गया",
     "addedTotal": "अतिरिक्त जोड़े गए",
-    "whatsappFallbackHint": "आपके मेज़बान व्हाट्सएप पर विशेष समय की पुष्टि भी करेंगे."
+    "whatsappFallbackHint": "आपके मेज़बान व्हाट्सएप पर विशेष समय की पुष्टि भी करेंगे.",
+    "earlyCheckIn": "जल्दी चेक-इन",
+    "lateCheckOut": "देर से चेक-आउट",
+    "airportPickup": "एयरपोर्ट पिकअप",
+    "breakfast": "नाश्ता",
+    "addExtra": "अतिरिक्त जोड़ें",
+    "addedToStay": "आपके प्रवास में जोड़ा गया"
   },
   "selfCheckout": {
     "title": "क्या आप आज चेक-आउट कर रहे हैं?",
@@ -108,11 +153,17 @@
   "selfCheckIn": {
     "title": "ऑनलाइन चेक-इन",
     "subtitle": "सुगम प्रवेश के लिए आगमन से पहले अपना विवरण साझा करें।",
-    "uploadId": "पहचान पत्र अपलोड करें",
+    "uploadId": "सरकारी पहचान पत्र अपलोड करें",
     "arrivalTime": "अनुमानित आगमन समय",
     "stayPreferences": "स्टे प्राथमिकताएँ",
-    "completeCheckIn": "चेक-इन पूरा करें",
-    "completedBadge": "चेक-इन पूरा हुआ"
+    "completeCheckIn": "सेल्फ चेक-इन पूरा करें",
+    "completedBadge": "चेक-इन पूरा हुआ",
+    "estimatedArrival": "अनुमानित आगमन समय",
+    "idVerified": "पहचान पत्र सत्यापित",
+    "digitalSignature": "डिजिटल हस्ताक्षर",
+    "agreeHouseRules": "मैं घर के नियमों से सहमत हूँ",
+    "checkInComplete": "आपका चेक-इन पूरा हो गया!",
+    "numberOfGuests": "अतिथियों की संख्या"
   },
   "footer": {
     "aboutUs": "हमारे बारे में",
