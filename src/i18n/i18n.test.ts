@@ -193,6 +193,18 @@ describe('TASK-8103: script/glyph coverage — endonyms and translated strings u
       expect(realTranslationCount).toBe(ENGLISH_KEYS.length);
     },
   );
+
+  it('GUEST-123: translates > 150 phrases across booking and stay pages in all 8 locales', () => {
+    expect(ENGLISH_KEYS.length).toBeGreaterThanOrEqual(160);
+    for (const locale of ALL_LOCALES) {
+      if (locale === 'en') continue;
+      for (const key of ENGLISH_KEYS) {
+        const val = translate(key, locale);
+        expect(val, `${locale} missing or empty for ${key}`).toBeTruthy();
+        expect(val, `${locale} returned raw key for ${key}`).not.toBe(key);
+      }
+    }
+  });
 });
 
 function getEnglishValue(key: string): string {

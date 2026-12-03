@@ -25,26 +25,65 @@
     "title": "ನಿಮ್ಮ ಬುಕಿಂಗ್ ಪೂರ್ಣಗೊಳಿಸಿ",
     "guestDetails": "ಅತಿಥಿ ವಿವರಗಳು",
     "confirmBooking": "ಬುಕಿಂಗ್ ದೃಢೀಕರಿಸಿ",
-    "priceSummary": "ಬೆಲೆ ವಿವರ"
+    "priceSummary": "ಬೆಲೆ ವಿವರ",
+    "fullName": "ಪೂರ್ಣ ಹೆಸರು",
+    "emailAddress": "ಇಮೇಲ್ ವಿಳಾಸ",
+    "phoneNumber": "ಫೋನ್ ಸಂಖ್ಯೆ",
+    "specialRequests": "ವಿಶೇಷ ವಿನಂತಿಗಳು",
+    "payNow": "ಈಗಲೇ ಪಾವತಿಸಿ",
+    "reserveNowPayLater": "ಈಗಲೇ ಬುಕ್ ಮಾಡಿ, ನಂತರ ಪಾವತಿಸಿ",
+    "payDepositToday": "ಇಂದು ಮುಂಗಡ ಪಾವತಿಸಿ",
+    "balanceDueLater": "ಚೆಕ್-ಇನ್ ಮೊದಲು ಬಾಕಿ ಪಾವತಿಸಬೇಕು",
+    "promoCode": "ಪ್ರೋಮೋ ಕೋಡ್",
+    "applyPromo": "ಅನ್ವಯಿಸು",
+    "taxesAndFees": "ತೆರಿಗೆಗಳು ಮತ್ತು ಶುಲ್ಕಗಳು",
+    "totalAmount": "ಒಟ್ಟು ಮೊತ್ತ",
+    "instantConfirmation": "ತಕ್ಷಣದ ದೃಢೀಕರಣ",
+    "securePayment": "ಸುರಕ್ಷಿತ ಪಾವತಿ"
   },
   "stayPage": {
     "arrivalHub": "ನಿಮ್ಮ ವಾಸ್ತವ್ಯ ಮತ್ತು ಆಗಮನ ಕೇಂದ್ರ",
     "checkInInstructions": "ಚೆಕ್-ಇನ್ ಸೂಚನೆಗಳು",
     "extendStay": "ನಿಮ್ಮ ವಾಸ್ತವ್ಯವನ್ನು ವಿಸ್ತರಿಸಿ",
-    "needHelp": "ಸಹಾಯ ಬೇಕೇ?"
+    "needHelp": "ಸಹಾಯ ಬೇಕೇ?",
+    "bookingConfirmed": "ಬುಕಿಂಗ್ ದೃಢೀಕರಿಸಲಾಗಿದೆ",
+    "bookingReference": "ಬುಕಿಂಗ್ ಉಲ್ಲೇಖ",
+    "checkInTime": "ಚೆಕ್-ಇನ್ ಸಮಯ",
+    "checkOutTime": "ಚೆಕ್-ಔಟ್ ಸಮಯ",
+    "wifiDetails": "ವೈ-ಫೈ ವಿವರಗಳು",
+    "networkName": "ನೆಟ್‌ವರ್ಕ್ ಹೆಸರು",
+    "password": "ಪಾಸ್‌ವರ್ಡ್",
+    "directions": "ದಾರಿಯನ್ನು ಪಡೆಯಿರಿ",
+    "houseRules": "ಮನೆಯ ನಿಯಮಗಳು",
+    "contactHost": "ಹೋಸ್ಟ್ ಅನ್ನು ಸಂಪರ್ಕಿಸಿ",
+    "downloadInvoice": "ಇನ್‌ವಾಯ್ಸ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
+    "cancelBooking": "ಬುಕಿಂಗ್ ರದ್ದುಮಾಡಿ",
+    "modifyDates": "ದಿನಾಂಕಗಳನ್ನು ಬದಲಾಯಿಸಿ",
+    "arrivalGuide": "ಆಗಮನ ಮಾರ್ಗದರ್ಶಿ",
+    "doorCode": "ಬಾಗಿಲು ಪ್ರವೇಶ ಕೋಡ್",
+    "viewBooking": "ಬುಕಿಂಗ್ ನೋಡಿ"
   },
   "common": {
     "loading": "ಲೋಡ್ ಆಗುತ್ತಿದೆ...",
     "error": "ಏನೋ ತಪ್ಪಾಗಿದೆ",
     "language": "ಭಾಷೆ",
-    "close": "ಮುಚ್ಚಿ"
+    "close": "ಮುಚ್ಚಿ",
+    "save": "ಉಳಿಸಿ",
+    "cancel": "ರದ್ದುಮಾಡಿ",
+    "back": "ಹಿಂದೆ",
+    "next": "ಮುಂದೆ"
   },
   "companion": {
     "badge": "ಸಹ-ಪ್ರಯಾಣಿಕರ ಆಗಮನ ಹಬ್",
     "welcome": "ಸ್ವಾಗತ",
     "hostChatTitle": "ಹೋಸ್ಟ್‌ನೊಂದಿಗೆ ಚಾಟ್ ಮಾಡಿ",
     "linkRevokedTitle": "ಈ ಸಹ-ಪ್ರಯಾಣಿಕರ ಲಿಂಕ್ ಇನ್ನು ಸಕ್ರಿಯವಾಗಿಲ್ಲ",
-    "linkRevokedBody": "ಹೊಸ ಆಗಮನ ಲಿಂಕ್ ಹಂಚಿಕೊಳ್ಳಲು ಪ್ರಮುಖ ಅತಿಥಿಯನ್ನು ಕೇಳಿ."
+    "linkRevokedBody": "ಹೊಸ ಆಗಮನ ಲಿಂಕ್ ಹಂಚಿಕೊಳ್ಳಲು ಪ್ರಮುಖ ಅತಿಥಿಯನ್ನು ಕೇಳಿ.",
+    "addTraveller": "ಸಹ-ಪ್ರಯಾಣಿಕರನ್ನು ಸೇರಿಸಿ",
+    "shareArrivalLink": "ಆಗಮನ ಲಿಂಕ್ ಹಂಚಿಕೊಳ್ಳಿ",
+    "copyLink": "ಲಿಂಕ್ ನಕಲಿಸಿ",
+    "linkCopied": "ಲಿಂಕ್ ನಕಲಿಸಲಾಗಿದೆ",
+    "messageHost": "ಹೋಸ್ಟ್‌ಗೆ ಸಂದೇಶ ಕಳುಹಿಸಿ"
   },
   "serviceRequests": {
     "title": "ವಾಸದ ಸಮಯದಲ್ಲಿ ಏನಾದರೂ ಬೇಕೇ?",
@@ -58,7 +97,13 @@
     "add": "ಸೇರಿಸಿ",
     "added": "ಸೇರಿಸಲಾಗಿದೆ",
     "addedTotal": "ಸೇರಿಸಿದ ಸೇವೆಗಳು",
-    "whatsappFallbackHint": "ವಿಶೇಷ ಸಮಯವನ್ನು ನಿಮ್ಮ ಹೋಸ್ಟ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲೂ ದೃಢೀಕರಿಸುತ್ತಾರೆ."
+    "whatsappFallbackHint": "ವಿಶೇಷ ಸಮಯವನ್ನು ನಿಮ್ಮ ಹೋಸ್ಟ್ ವಾಟ್ಸಾಪ್ ನಲ್ಲೂ ದೃಢೀಕರಿಸುತ್ತಾರೆ.",
+    "earlyCheckIn": "ಮುಂಚಿತ ಚೆಕ್-ಇನ್",
+    "lateCheckOut": "ತಡವಾಗಿ ಚೆಕ್-ಔಟ್",
+    "airportPickup": "ವಿಮಾನ ನಿಲ್ದಾಣ ಪಿಕಪ್",
+    "breakfast": "ಬೆಳಗಿನ ಉಪಹಾರ",
+    "addExtra": "ಹೆಚ್ಚುವರಿ ಸೇರಿಸಿ",
+    "addedToStay": "ನಿಮ್ಮ ವಾಸ್ತವ್ಯಕ್ಕೆ ಸೇರಿಸಲಾಗಿದೆ"
   },
   "selfCheckout": {
     "title": "ಇಂದು ಚೆಕ್-ಔಟ್ ಮಾಡುತ್ತಿದ್ದೀರಾ?",
@@ -108,11 +153,17 @@
   "selfCheckIn": {
     "title": "ಆನ್‌ಲೈನ್ ಚೆಕ್-ಇನ್",
     "subtitle": "ಸುಗಮ ಪ್ರವೇಶಕ್ಕಾಗಿ ಆಗಮನಕ್ಕೂ ಮುನ್ನ ನಿಮ್ಮ ವಿವರಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಿ.",
-    "uploadId": "ಗುರುತಿನ ಚೀಟಿ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ",
+    "uploadId": "ಸರ್ಕಾರಿ ಗುರುತಿನ ಚೀಟಿ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ",
     "arrivalTime": "ನಿರೀಕ್ಷಿತ ಆಗಮನ ಸಮಯ",
     "stayPreferences": "ಸ್ಟೇ ಆದ್ಯತೆಗಳು",
-    "completeCheckIn": "ಚೆಕ್-ಇನ್ ಪೂರ್ಣಗೊಳಿಸಿ",
-    "completedBadge": "ಚೆಕ್-ಇನ್ ಪೂರ್ಣಗೊಂಡಿದೆ"
+    "completeCheckIn": "ಸ್ವಯಂ ಚೆಕ್-ಇನ್ ಪೂರ್ಣಗೊಳಿಸಿ",
+    "completedBadge": "ಚೆಕ್-ಇನ್ ಪೂರ್ಣಗೊಂಡಿದೆ",
+    "estimatedArrival": "ಅಂದಾಜು ಆಗಮನದ ಸಮಯ",
+    "idVerified": "ಗುರುತು ಪರಿಶೀಲಿಸಲಾಗಿದೆ",
+    "digitalSignature": "ಡಿಜಿಟಲ್ ಸಹಿ",
+    "agreeHouseRules": "ನಾನು ಮನೆಯ ನಿಯಮಗಳಿಗೆ ಒಪ್ಪುತ್ತೇನೆ",
+    "checkInComplete": "ನಿಮ್ಮ ಚೆಕ್-ಇನ್ ಪೂರ್ಣಗೊಂಡಿದೆ!",
+    "numberOfGuests": "ಅತಿಥಿಗಳ ಸಂಖ್ಯೆ"
   },
   "footer": {
     "aboutUs": "ನಮ್ಮ ಬಗ್ಗೆ",

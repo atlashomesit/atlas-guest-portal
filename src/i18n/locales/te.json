@@ -25,26 +25,65 @@
     "title": "మీ బుకింగ్ పూర్తి చేయండి",
     "guestDetails": "అతిథి వివరాలు",
     "confirmBooking": "బుకింగ్ నిర్ధారించండి",
-    "priceSummary": "ధర వివరాలు"
+    "priceSummary": "ధర వివరాలు",
+    "fullName": "పూర్తి పేరు",
+    "emailAddress": "ఇమెయిల్ చిరునామా",
+    "phoneNumber": "ఫోన్ నంబర్",
+    "specialRequests": "ప్రత్యేక అభ్యర్థనలు",
+    "payNow": "ఇప్పుడే చెల్లించండి",
+    "reserveNowPayLater": "ఇప్పుడే బుక్ చేయండి, తర్వాత చెల్లించండి",
+    "payDepositToday": "ఈరోజు డిపాజిట్ చెల్లించండి",
+    "balanceDueLater": "చెక్-ఇన్ ముందు మిగిలిన మొత్తం చెల్లించాలి",
+    "promoCode": "ప్రోమో కోడ్",
+    "applyPromo": "వర్తింపజేయండి",
+    "taxesAndFees": "పన్నులు & రుసుములు",
+    "totalAmount": "మొత్తం సొమ్ము",
+    "instantConfirmation": "తక్షణ నిర్ధారణ",
+    "securePayment": "సురక్షిత చెల్లింపు"
   },
   "stayPage": {
     "arrivalHub": "మీ బస మరియు రాక కేంద్రం",
     "checkInInstructions": "చెక్-ఇన్ సూచనలు",
     "extendStay": "మీ బసను పొడిగించండి",
-    "needHelp": "సహాయం కావాలా?"
+    "needHelp": "సహాయం కావాలా?",
+    "bookingConfirmed": "బుకింగ్ నిర్ధారించబడింది",
+    "bookingReference": "బుకింగ్ రిఫరెన్స్",
+    "checkInTime": "చెక్-ఇన్ సమయం",
+    "checkOutTime": "చెక్-అవుట్ సమయం",
+    "wifiDetails": "వై-ఫై వివరాలు",
+    "networkName": "నెట్‌వర్క్ పేరు",
+    "password": "పాస్‌వర్డ్",
+    "directions": "దిశలను పొందండి",
+    "houseRules": "ఇంటి నియమాలు",
+    "contactHost": "హోస్ట్‌ను సంప్రదించండి",
+    "downloadInvoice": "ఇన్‌వాయిస్ డౌన్‌లోడ్ చేయండి",
+    "cancelBooking": "బుకింగ్ రద్దు చేయండి",
+    "modifyDates": "తేదీలను మార్చండి",
+    "arrivalGuide": "రాక మార్గదర్శి",
+    "doorCode": "తలుపు యాక్సెస్ కోడ్",
+    "viewBooking": "బుకింగ్ చూడండి"
   },
   "common": {
     "loading": "లోడ్ చేస్తోంది...",
     "error": "ఏదో తప్పు జరిగింది",
     "language": "భాష",
-    "close": "మూసివేయండి"
+    "close": "మూసివేయండి",
+    "save": "సేవ్ చేయండి",
+    "cancel": "రద్దు చేయండి",
+    "back": "వెనుకకు",
+    "next": "తదుపరి"
   },
   "companion": {
     "badge": "సహ-ప్రయాణికుల రాక హబ్",
     "welcome": "స్వాగతం",
     "hostChatTitle": "హోస్ట్‌తో చాట్ చేయండి",
     "linkRevokedTitle": "ఈ సహ-ప్రయాణికుల లింక్ ఇకపై అందుబాటులో లేదు",
-    "linkRevokedBody": "కొత్త రాక లింక్‌ను పంచుకోమని ప్రధాన అతిథిని అడగండి."
+    "linkRevokedBody": "కొత్త రాక లింక్‌ను పంచుకోమని ప్రధాన అతిథిని అడగండి.",
+    "addTraveller": "సహ-ప్రయాణికుడిని జోడించండి",
+    "shareArrivalLink": "రాక లింక్‌ను షేర్ చేయండి",
+    "copyLink": "లింక్ కాపీ చేయండి",
+    "linkCopied": "లింక్ కాపీ చేయబడింది",
+    "messageHost": "హోస్ట్‌కు సందేశం పంపండి"
   },
   "serviceRequests": {
     "title": "బస సమయంలో ఏదైనా కావాలా?",
@@ -58,7 +97,13 @@
     "add": "జోడించు",
     "added": "జోడించబడింది",
     "addedTotal": "జోడించిన అదనపు సేవలు",
-    "whatsappFallbackHint": "ప్రత్యేక సమయాలను మీ హోస్ట్ వాట్సాప్లో కూడా నిర్ధారిస్తారు."
+    "whatsappFallbackHint": "ప్రత్యేక సమయాలను మీ హోస్ట్ వాట్సాప్లో కూడా నిర్ధారిస్తారు.",
+    "earlyCheckIn": "ముందస్తు చెక్-ఇన్",
+    "lateCheckOut": "ఆలస్యంగా చెక్-అవుట్",
+    "airportPickup": "విమానాశ్రయ పికప్",
+    "breakfast": "అల్పాహారం",
+    "addExtra": "అదనపు జోడించండి",
+    "addedToStay": "మీ బసకు జోడించబడింది"
   },
   "selfCheckout": {
     "title": "ఈరోజు చెక్-అవుట్ చేస్తున్నారా?",
@@ -108,11 +153,17 @@
   "selfCheckIn": {
     "title": "ఆన్‌లైన్ చెక్-ఇన్",
     "subtitle": "సులభమైన ప్రవేశం కోసం రాకముందే మీ వివరాలను పంచుకోండి.",
-    "uploadId": "గుర్తింపు పత్రాన్ని అప్‌లోడ్ చేయండి",
+    "uploadId": "ప్రభుత్వ గుర్తింపు కార్డును అప్‌లోడ్ చేయండి",
     "arrivalTime": "అంచనా రాక సమయం",
     "stayPreferences": "స్టే ప్రాధాన్యతలు",
-    "completeCheckIn": "చెక్-ఇన్ పూర్తి చేయండి",
-    "completedBadge": "చెక్-ఇన్ పూర్తయింది"
+    "completeCheckIn": "సెల్ఫ్ చెక్-ఇన్ పూర్తి చేయండి",
+    "completedBadge": "చెక్-ఇన్ పూర్తయింది",
+    "estimatedArrival": "అంచనా రాక సమయం",
+    "idVerified": "గుర్తింపు ధృవీకరించబడింది",
+    "digitalSignature": "డిజిటల్ సంతకం",
+    "agreeHouseRules": "నేను ఇంటి నియమాలకు అంగీకరిస్తున్నాను",
+    "checkInComplete": "మీ చెక్-ఇన్ పూర్తయింది!",
+    "numberOfGuests": "అతిథుల సంఖ్య"
   },
   "footer": {
     "aboutUs": "మా గురించి",
