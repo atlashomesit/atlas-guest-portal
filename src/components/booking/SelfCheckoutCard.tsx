@@ -95,18 +95,10 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
     try {
       if (paymentUrl) {
         window.open(paymentUrl, '_blank', 'noopener,noreferrer');
+        setBalanceSettled(true);
       } else {
-        const qs = token ? `?t=${encodeURIComponent(token)}` : '';
-        await fetch(buildApiUrl(`/api/public/bookings/${bookingId}/pay-balance${qs}`), {
-          method: 'POST',
-          headers: {
-            ...getApiHeaders(),
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ amount: balanceDue, currency }),
-        }).catch(() => null);
+        setError('Online balance settlement link is not available. Please pay at the front desk.');
       }
-      setBalanceSettled(true);
     } finally {
       setSettling(false);
     }
