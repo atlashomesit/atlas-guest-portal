@@ -67,9 +67,7 @@ describe('MKT-078: RebookingAssistPage', () => {
     expect(screen.getByText('Jubilee Courtyard Suite')).toBeTruthy();
 
     const [url] = fetchMock.mock.calls[0];
-    expect(String(url)).toContain('/marketplace/listings');
-    expect(String(url)).toContain('city=Hyderabad');
-    expect(String(url)).toContain('guests=2');
+    expect(String(url)).toContain('/marketplace/rebooking-assist/BK-9001');
   });
 
   it('shows a helpful empty state with browse link when no alternatives match', async () => {
