@@ -9,6 +9,7 @@ export interface ExpressCheckoutLineItem {
 }
 
 export interface ExpressMobileCheckoutCardProps {
+  bookingId?: number | string;
   bookingToken: string;
   items: ExpressCheckoutLineItem[];
   paidInr: number;
@@ -18,6 +19,7 @@ export interface ExpressMobileCheckoutCardProps {
 }
 
 export default function ExpressMobileCheckoutCard({
+  bookingId,
   bookingToken,
   items,
   paidInr,
@@ -46,8 +48,12 @@ export default function ExpressMobileCheckoutCard({
     setSubmitting(true);
     setError(null);
     try {
+      const targetId = bookingId ?? bookingToken;
+      const endpoint = bookingId
+        ? `/api/public/bookings/${encodeURIComponent(String(targetId))}/guest-checkout?t=${encodeURIComponent(bookingToken)}`
+        : `/api/public/bookings/${encodeURIComponent(bookingToken)}/guest-checkout?t=${encodeURIComponent(bookingToken)}`;
       const res = await fetch(
-        buildApiUrl(`/api/public/bookings/${encodeURIComponent(bookingToken)}/check-out`),
+        buildApiUrl(endpoint),
         {
           method: "POST",
           headers: { "Content-Type": "application/json", ...getApiHeaders() },

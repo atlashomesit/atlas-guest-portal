@@ -1971,6 +1971,7 @@ export default function BookingConfirmationPage() {
         {/* HTL-068: Departure-day express mobile check-out with full folio & leave-time selection */}
         {!isCancelled && booking.expressCheckoutEnabled !== undefined && (
           <ExpressMobileCheckoutCard
+            bookingId={booking.bookingId ?? bookingId}
             bookingToken={token || String(booking.bookingId ?? bookingId ?? "")}
             items={
               Array.isArray(booking.expressCheckoutItems) && booking.expressCheckoutItems.length > 0
@@ -1984,8 +1985,13 @@ export default function BookingConfirmationPage() {
                     },
                   ]
             }
-            paidInr={booking.amountReceived ?? 0}
+            paidInr={booking.expressCheckoutPaidInr ?? booking.amountReceived ?? 0}
             enabled={booking.expressCheckoutEnabled}
+            onPayBalance={() => {
+              if (booking.payLinkToken) {
+                window.location.href = `/pay/${booking.payLinkToken}`;
+              }
+            }}
           />
         )}
 
