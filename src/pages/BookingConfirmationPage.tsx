@@ -30,6 +30,7 @@ import GuestDietarySelector, { type GuestMealPreferences } from "../components/b
 import RefundStatusTracker, { type GuestRefund } from "../components/booking/RefundStatusTracker"; // PAY-009
 import StayExtensionCard from "../components/booking/StayExtensionCard"; // GUEST-089
 import { getAvailableLanguages, getLanguageName, type Language } from "../i18n/i18n"; // GUEST-094
+import { useTranslation } from "../i18n";
 import { BookingGstDetailsCard } from "../components/booking/BookingGstDetailsCard"; // GUEST-084
 import { CoTravellersCard, type BookingCoTraveller } from "../components/booking/CoTravellersCard"; // GUEST-086
 import { SelfCheckoutCard } from "../components/booking/SelfCheckoutCard"; // GUEST-087 / GUEST-105
@@ -430,6 +431,7 @@ type ApiErrorEnvelope = ApiErrorResponse & {
 };
 
 export default function BookingConfirmationPage() {
+  const { t } = useTranslation();
   const location = useLocation();
   const { bookingId } = useParams<{ bookingId: string }>();
   const [searchParams] = useSearchParams();
