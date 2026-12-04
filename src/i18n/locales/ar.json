@@ -1,0 +1,47 @@
+{
+  "searchPage": {
+    "hero": "ابحث عن إقامتك المثالية",
+    "checkIn": "تسجيل الوصول",
+    "checkOut": "تسجيل المغادرة",
+    "guests": "الضيوف",
+    "search": "بحث",
+    "filters": "تصفية"
+  },
+  "listingDetail": {
+    "perNight": "في الليلة",
+    "nearbyAttractions": "معالم قريبة وأنشطة",
+    "distance": "المسافة",
+    "amenities": "المرافق",
+    "houseRules": "قواعد المنزل"
+  },
+  "bookingWidget": {
+    "book": "احجز الآن",
+    "reserve": "حجز",
+    "total": "المجموع",
+    "nights": "ليالٍ",
+    "payNow": "ادفع الآن"
+  },
+  "checkout": {
+    "title": "أكمل حجزك",
+    "guestDetails": "بيانات الضيف",
+    "confirmBooking": "تأكيد الحجز",
+    "priceSummary": "ملخص السعر",
+    "fullName": "الاسم الكامل",
+    "emailAddress": "البريد الإلكتروني",
+    "phoneNumber": "رقم الهاتف",
+    "specialRequests": "طلبات خاصة",
+    "payNow": "ادفع الآن",
+    "reserveNowPayLater": "احجز الآن وادفع لاحقاً",
+    "payDepositToday": "ادفع العربون اليوم",
+    "balanceDueLater": "المبلغ المتبقي قبل الوصول",
+    "promoCode": "رمز الخصم",
+    "applyPromo": "تطبيق",
+    "taxesAndFees": "الضرائب والرسوم",
+    "totalAmount": "المبلغ الإجمالي",
+    "instantConfirmation": "تأكيد فوري",
+    "securePayment": "دفع آمن"
+  },
+  "stayPage": {
+    "arrivalHub": "مركز إقامتك ووصولك"
+  }
+}

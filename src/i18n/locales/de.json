@@ -1,0 +1,47 @@
+{
+  "searchPage": {
+    "hero": "Finden Sie Ihre perfekte Unterkunft",
+    "checkIn": "Anreise",
+    "checkOut": "Abreise",
+    "guests": "Gäste",
+    "search": "Suchen",
+    "filters": "Filter"
+  },
+  "listingDetail": {
+    "perNight": "pro Nacht",
+    "nearbyAttractions": "Sehenswürdigkeiten in der Nähe",
+    "distance": "Entfernung",
+    "amenities": "Ausstattung",
+    "houseRules": "Hausregeln"
+  },
+  "bookingWidget": {
+    "book": "Jetzt buchen",
+    "reserve": "Reservieren",
+    "total": "Gesamt",
+    "nights": "Nächte",
+    "payNow": "Jetzt bezahlen"
+  },
+  "checkout": {
+    "title": "Buchung abschließen",
+    "guestDetails": "Gästedaten",
+    "confirmBooking": "Buchung bestätigen",
+    "priceSummary": "Preisübersicht",
+    "fullName": "Vollständiger Name",
+    "emailAddress": "E-Mail-Adresse",
+    "phoneNumber": "Telefonnummer",
+    "specialRequests": "Sonderwünsche",
+    "payNow": "Jetzt bezahlen",
+    "reserveNowPayLater": "Jetzt buchen, später zahlen",
+    "payDepositToday": "Anzahlung heute leisten",
+    "balanceDueLater": "Restbetrag vor Anreise",
+    "promoCode": "Aktionscode",
+    "applyPromo": "Anwenden",
+    "taxesAndFees": "Steuern & Gebühren",
+    "totalAmount": "Gesamtbetrag",
+    "instantConfirmation": "Sofortige Bestätigung",
+    "securePayment": "Sichere Zahlung"
+  },
+  "stayPage": {
+    "arrivalHub": "Ihr Aufenthalts- & Anreise-Hub"
+  }
+}

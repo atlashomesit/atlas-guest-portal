@@ -1,0 +1,47 @@
+{
+  "searchPage": {
+    "hero": "理想の宿泊先を見つけよう",
+    "checkIn": "チェックイン",
+    "checkOut": "チェックアウト",
+    "guests": "ゲスト",
+    "search": "検索",
+    "filters": "フィルター"
+  },
+  "listingDetail": {
+    "perNight": "1泊あたり",
+    "nearbyAttractions": "周辺の観光スポット",
+    "distance": "離れています",
+    "amenities": "設備・アメニティ",
+    "houseRules": "ハウスルール"
+  },
+  "bookingWidget": {
+    "book": "今すぐ予約",
+    "reserve": "予約する",
+    "total": "合計",
+    "nights": "泊",
+    "payNow": "今すぐ支払う"
+  },
+  "checkout": {
+    "title": "予約を完了する",
+    "guestDetails": "ゲスト情報",
+    "confirmBooking": "予約を確定する",
+    "priceSummary": "料金明細",
+    "fullName": "氏名",
+    "emailAddress": "メールアドレス",
+    "phoneNumber": "電話番号",
+    "specialRequests": "特別リクエスト",
+    "payNow": "今すぐ支払う",
+    "reserveNowPayLater": "今すぐ予約して後払い",
+    "payDepositToday": "本日デポジットを支払う",
+    "balanceDueLater": "チェックイン前にお支払い",
+    "promoCode": "プロモコード",
+    "applyPromo": "適用",
+    "taxesAndFees": "税・サービス料",
+    "totalAmount": "合計金額",
+    "instantConfirmation": "即時予約確定",
+    "securePayment": "安全な決済"
+  },
+  "stayPage": {
+    "arrivalHub": "滞在・到着ハブ"
+  }
+}

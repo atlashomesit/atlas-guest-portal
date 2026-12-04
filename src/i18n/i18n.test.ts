@@ -39,7 +39,10 @@ function flattenKeys(obj: Record<string, unknown>, prefix = ''): string[] {
 }
 
 const ENGLISH_KEYS = flattenKeys(enLocale as unknown as Record<string, unknown>);
-const ALL_LOCALES: Language[] = ['en', 'hi', 'te', 'mr', 'bn', 'ta', 'kn', 'ml'];
+const ALL_LOCALES: Language[] = [
+  'en', 'hi', 'te', 'mr', 'bn', 'ta', 'kn', 'ml',
+  'es', 'fr', 'de', 'ar', 'ja', 'zh', 'pt', 'ko', 'it', 'ru',
+];
 
 let savedLanguage: string | null = null;
 

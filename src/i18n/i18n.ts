@@ -10,6 +10,16 @@ import bnLocale from './locales/bn.json'; // TASK-1741: Bengali (Kolkata + NE ma
 import taLocale from './locales/ta.json'; // TASK-1742: Tamil (Chennai market)
 import knLocale from './locales/kn.json'; // TASK-1743: Kannada (Bangalore market)
 import mlLocale from './locales/ml.json'; // GUEST-094: Malayalam (Kerala market)
+import esLocale from './locales/es.json';
+import frLocale from './locales/fr.json';
+import deLocale from './locales/de.json';
+import arLocale from './locales/ar.json';
+import jaLocale from './locales/ja.json';
+import zhLocale from './locales/zh.json';
+import ptLocale from './locales/pt.json';
+import koLocale from './locales/ko.json';
+import itLocale from './locales/it.json';
+import ruLocale from './locales/ru.json';
 
 /**
  * TASK-8103 — PROVENANCE OF mr/bn/ta/kn, read before adding keys to those files.
@@ -42,6 +52,16 @@ const locales = {
   ta: taLocale,
   kn: knLocale,
   ml: mlLocale,
+  es: esLocale,
+  fr: frLocale,
+  de: deLocale,
+  ar: arLocale,
+  ja: jaLocale,
+  zh: zhLocale,
+  pt: ptLocale,
+  ko: koLocale,
+  it: itLocale,
+  ru: ruLocale,
 };
 
 export type Language = keyof typeof locales;
@@ -54,7 +74,10 @@ export type Language = keyof typeof locales;
  * `atlas-lang`. They are deliberately NOT shared (different origins, different
  * supported-copy levels) — do not "unify" them without checking both initialisers.
  */
-const SUPPORTED_LANGUAGES: readonly Language[] = ['en', 'hi', 'te', 'mr', 'bn', 'ta', 'kn', 'ml'];
+const SUPPORTED_LANGUAGES: readonly Language[] = [
+  'en', 'hi', 'te', 'mr', 'bn', 'ta', 'kn', 'ml',
+  'es', 'fr', 'de', 'ar', 'ja', 'zh', 'pt', 'ko', 'it', 'ru',
+];
 
 /**
  * The locales the product advertises when the switcher is OFF (kept for the rollback
@@ -166,6 +189,16 @@ export function getLanguageName(lang: Language): string {
     ta: 'தமிழ்',
     kn: 'ಕನ್ನಡ',
     ml: 'മലയാളം',
+    es: 'Español',
+    fr: 'Français',
+    de: 'Deutsch',
+    ar: 'العربية',
+    ja: '日本語',
+    zh: '中文',
+    pt: 'Português',
+    ko: '한국어',
+    it: 'Italiano',
+    ru: 'Русский',
   };
   return names[lang];
 }

@@ -1,0 +1,47 @@
+{
+  "searchPage": {
+    "hero": "완벽한 숙소를 찾아보세요",
+    "checkIn": "체크인",
+    "checkOut": "체크아웃",
+    "guests": "게스트",
+    "search": "검색",
+    "filters": "필터"
+  },
+  "listingDetail": {
+    "perNight": "1박",
+    "nearbyAttractions": "주변 명소 및 즐길 거리",
+    "distance": "거리",
+    "amenities": "편의시설",
+    "houseRules": "숙소 이용 규칙"
+  },
+  "bookingWidget": {
+    "book": "지금 예약",
+    "reserve": "예약하기",
+    "total": "총액",
+    "nights": "박",
+    "payNow": "지금 결제"
+  },
+  "checkout": {
+    "title": "예약 완료하기",
+    "guestDetails": "게스트 정보",
+    "confirmBooking": "예약 확정",
+    "priceSummary": "요금 요약",
+    "fullName": "성명",
+    "emailAddress": "이메일 주소",
+    "phoneNumber": "전화번호",
+    "specialRequests": "특별 요청사항",
+    "payNow": "지금 결제",
+    "reserveNowPayLater": "먼저 예약하고 나중에 결제",
+    "payDepositToday": "오늘 보증금 결제",
+    "balanceDueLater": "체크인 전 잔액 결제",
+    "promoCode": "프로모션 코드",
+    "applyPromo": "적용",
+    "taxesAndFees": "세금 및 수수료",
+    "totalAmount": "총 금액",
+    "instantConfirmation": "즉시 확정",
+    "securePayment": "안전한 결제"
+  },
+  "stayPage": {
+    "arrivalHub": "숙박 및 도착 허브"
+  }
+}
