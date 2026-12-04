@@ -5,6 +5,7 @@ import App from './App.tsx'
 import ErrorBoundary from './components/ErrorBoundary'
 import ApiConfigGuard from './components/ApiConfigGuard'
 import { initMonitoring } from './lib/monitoring'
+import { initGuestRumReporter } from './lib/rumReporter'
 import { rememberAgentCodeFromLink } from './lib/agentCode'
 import { rememberPromoFromLink } from './utils/linkPromo'
 import { initAnalytics, initTenantAnalytics } from './utils/analytics'
@@ -90,6 +91,7 @@ const bootstrapApp = async () => {
   // MKTG-027: creator tracked links open the host site with `?promo=CODE` (often on `/`, not a listing page).
   rememberPromoFromLink()
   initMonitoring()
+  initGuestRumReporter(getApiBaseUrl)
   initAnalytics()
   window.addEventListener('atlas:cookie-consent-changed', () => {
     initAnalytics()
