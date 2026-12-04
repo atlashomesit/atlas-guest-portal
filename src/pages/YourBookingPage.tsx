@@ -61,7 +61,10 @@ function Stay({ data, t }: { data: YourBookingData; t: (key: string) => string }
           <p>{data.statusMessage}</p>
           <a
             data-testid="your-booking-rebooking-assist"
-            href={`/rebooking-assist/${encodeURIComponent(data.reference)}`}
+            href={`/rebooking-assist/${encodeURIComponent(data.reference)}?${new URLSearchParams({
+              ...(data.checkInDate ? { checkIn: data.checkInDate } : {}),
+              ...(data.checkOutDate ? { checkOut: data.checkOutDate } : {}),
+            }).toString()}`}
             className="inline-flex min-h-[44px] items-center rounded-lg bg-red-800 px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90"
           >
             Find a similar available stay
