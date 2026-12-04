@@ -1745,7 +1745,7 @@ const GuestDetailsPage: React.FC = () => {
           ...(isInstagramLinkCheckout ? { channel: 'instagram_link', bookingSource: 'instagram_link' } : {}),
         },
         ...(isMarketplaceCheckout ? { channel: 'marketplace', bookingSource: 'marketplace' } : {}),
-        currency: 'INR',
+        currency: currency || 'INR',
         // GuestInfo absent => init-hold mode on the API (it creates the hold; no Razorpay order yet).
         guestConsentAccepted: false,
       },
@@ -1933,7 +1933,7 @@ const GuestDetailsPage: React.FC = () => {
         holdId: activeHoldId,
         // TASK-4354: prove ownership of the hold — server rejects a guessed holdId without this token.
         holdToken: activeHoldToken ?? undefined,
-        currency: 'INR',
+        currency: currency || 'INR',
         ...(isMarketplaceCheckout ? { channel: 'marketplace', bookingSource: 'marketplace' } : {}),
         guestConsentAccepted: consentAccepted,
         // FOUNDER RULED 2026-10-19: the server re-checks this when the listing has house rules.
@@ -2052,7 +2052,7 @@ const GuestDetailsPage: React.FC = () => {
                 })),
                 checkinDate: mrCheckIn,
                 checkoutDate: mrCheckOut,
-                currency: 'INR',
+                currency: currency || 'INR',
                 ...(isMarketplaceCheckout ? { channel: 'marketplace', bookingSource: 'marketplace' } : {}),
                 holdGroupReference: holdIsLive ? booking.holdGroupReference! : undefined,
                 holdToken: holdIsLive ? (activeHoldToken ?? undefined) : undefined,
