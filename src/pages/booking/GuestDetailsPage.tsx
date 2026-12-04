@@ -2285,11 +2285,15 @@ const GuestDetailsPage: React.FC = () => {
                 setRazorpayOrderId(null);
               };
 
+              const checkoutCurrency = (typeof data?.currency === 'string' && data.currency.trim()) ? data.currency.trim().toUpperCase() : 'INR';
               const options = {
                 key: keyId,
-                // Razorpay checkout expects the smallest currency unit (paise).
+                // Razorpay checkout expects the smallest currency unit (paise/cents/pence).
                 amount: Number(amountPaise),
-                currency: 'INR',
+                ...(checkoutCurrency !== 'INR' && typeof data?.amount === 'number' && data.amount > 0
+                  ? { amount: Math.round(data.amount * 100) }
+                  : {}),
+                currency: checkoutCurrency,
                 name: getTenantContext()?.displayMerchantName ?? brandName,
                 description: `Booking confirmation`,
                 order_id: orderId,
@@ -4286,10 +4290,10 @@ const GuestDetailsPage: React.FC = () => {
                     && !freeCancellationCopy?.trustMessage
                     && freeCancellationCopy?.applicableGraceHours
                     && ` Free cancellation for ${freeCancellationCopy.applicableGraceHours} hours after you book.`}
-                  {/* TASK-4410: INR charge disclosure for non-INR shoppers */}
+                  {/* PAY-R12-020: Multi-currency checkout disclosure for non-INR shoppers */}
                   {currency !== 'INR' && (
                     <div style={{ marginTop: 8, fontSize: '0.85em', color: '#64748b' }}>
-                      Charged in {formatINR(chargeInr)} — your bank may apply its own conversion fee.
+                      Paying in {currency} (base rate {formatINR(chargeInr)}).
                     </div>
                   )}
                 </div>
