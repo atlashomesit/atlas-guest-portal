@@ -1,66 +1,53 @@
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
-import { api } from "../api/client";
+import React, { useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
 
-interface CustomPageDto {
+interface WebsitePageData {
+  id: number;
   slug: string;
   title: string;
-  body: string;
+  bodyMarkdown: string;
+  heroPhotoUrl?: string | null;
 }
 
-/**
- * BNB-073: Renders host-authored custom website pages at /p/:slug.
- */
-export default function CustomWebsitePage() {
-  const { slug } = useParams<{ slug: string }>();
-  const [page, setPage] = useState<CustomPageDto | null>(null);
+export const CustomWebsitePage: React.FC<{ tenantSlug?: string; apiBaseUrl?: string }> = ({
+  tenantSlug,
+  apiBaseUrl = '',
+}) => {
+  const { pageSlug } = useParams<{ pageSlug: string }>();
+  const [page, setPage] = useState<WebsitePageData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
-    let active = true;
+    const base = apiBaseUrl.replace(/\/+$/, '');
+    const qs = new URLSearchParams();
+    if (tenantSlug) qs.set('tenantSlug', tenantSlug);
+    if (pageSlug) qs.set('pageSlug', pageSlug);
+
     setLoading(true);
-    setNotFound(false);
-    api
-      .get<CustomPageDto>("/api/public/bnb/custom-pages", {
-        params: { tenantId: 1, slug },
-      })
-      .then((res) => {
-        if (active) setPage(res.data);
-      })
-      .catch(() => {
-        if (active) setNotFound(true);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [slug]);
+    fetch(`${base}/api/public/website-pages?${qs.toString()}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => setPage(data))
+      .finally(() => setLoading(false));
+  }, [tenantSlug, pageSlug, apiBaseUrl]);
 
-  if (loading) {
-    return (
-      <main className="mx-auto max-w-3xl px-4 py-10">
-        <p className="text-sm text-gray-500">Loading page...</p>
-      </main>
-    );
-  }
-
-  if (notFound || !page) {
-    return (
-      <main className="mx-auto max-w-3xl px-4 py-10">
-        <h1 className="text-xl font-semibold text-gray-900">Page not found</h1>
-      </main>
-    );
-  }
+  if (loading) return <div className="mx-auto max-w-3xl p-8 text-gray-500">Loading page...</div>;
+  if (!page) return <div className="mx-auto max-w-3xl p-8 text-gray-600">Page not found.</div>;
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-10" data-testid="custom-website-page">
-      <h1 className="text-2xl font-bold text-gray-900">{page.title}</h1>
-      <div className="mt-4 whitespace-pre-line text-base leading-relaxed text-gray-700">
-        {page.body}
+    <article className="mx-auto max-w-3xl px-4 py-10">
+      {page.heroPhotoUrl && (
+        <img
+          src={page.heroPhotoUrl}
+          alt={page.title}
+          className="mb-6 h-64 w-full rounded-2xl object-cover shadow"
+        />
+      )}
+      <h1 className="text-3xl font-bold text-gray-900">{page.title}</h1>
+      <div className="mt-6 whitespace-pre-wrap text-base leading-relaxed text-gray-700">
+        {page.bodyMarkdown}
       </div>
-    </main>
+    </article>
   );
-}
+};
+
+export default CustomWebsitePage;
