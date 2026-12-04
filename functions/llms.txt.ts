@@ -1,29 +1,49 @@
-interface Env {
-  VITE_API_BASE_URL?: string;
+interface PagesContext {
+  request: Request;
+  env: {
+    VITE_API_BASE_URL?: string;
+    API_BASE_URL?: string;
+  };
 }
 
-export const onRequestGet: PagesFunction<Env> = async (context) => {
-  const url = new URL(context.request.url);
-  const apiBase = (context.env.VITE_API_BASE_URL || 'https://api.atlaspms.in').replace(/\/+$/, '');
-  const slugParam = url.searchParams.get('slug');
-  const host = context.request.headers.get('host') || url.hostname;
+export async function onRequestGet(context: PagesContext): Promise<Response> {
+  const { request, env } = context;
+  const reqUrl = new URL(request.url);
+  const host = request.headers.get("x-forwarded-host") || reqUrl.host;
+  const apiBase = (env.API_BASE_URL || env.VITE_API_BASE_URL || "https://api.atlaspms.in").replace(/\/+$/, "");
+
+  const slugParam = reqUrl.searchParams.get("slug");
   const targetUrl = slugParam
     ? `${apiBase}/api/public/llms.txt?slug=${encodeURIComponent(slugParam)}`
     : `${apiBase}/api/public/llms.txt`;
 
-  const resp = await fetch(targetUrl, {
-    headers: {
-      'X-Forwarded-Host': host,
-      Accept: 'text/plain',
-    },
-  });
+  try {
+    const upstream = await fetch(targetUrl, {
+      headers: {
+        "X-Forwarded-Host": host,
+        Accept: "text/plain",
+      },
+    });
 
-  const body = await resp.text();
-  return new Response(body, {
-    status: resp.status,
-    headers: {
-      'Content-Type': 'text/plain; charset=utf-8',
-      'Cache-Control': 'public, max-age=300',
-    },
-  });
-};
+    if (!upstream.ok) {
+      return new Response("Tenant llms.txt not found.", {
+        status: upstream.status,
+        headers: { "Content-Type": "text/plain; charset=utf-8" },
+      });
+    }
+
+    const body = await upstream.text();
+    return new Response(body, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "public, max-age=300",
+      },
+    });
+  } catch {
+    return new Response("Unable to load llms.txt.", {
+      status: 502,
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
+    });
+  }
+}
