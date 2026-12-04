@@ -1,0 +1,47 @@
+{
+  "searchPage": {
+    "hero": "Найдите идеальное жильё",
+    "checkIn": "Заезд",
+    "checkOut": "Выезд",
+    "guests": "Гости",
+    "search": "Поиск",
+    "filters": "Фильтры"
+  },
+  "listingDetail": {
+    "perNight": "за ночь",
+    "nearbyAttractions": "Достопримечательности рядом",
+    "distance": "расстояние",
+    "amenities": "Удобства",
+    "houseRules": "Правила дома"
+  },
+  "bookingWidget": {
+    "book": "Забронировать",
+    "reserve": "Бронь",
+    "total": "Итого",
+    "nights": "ночей",
+    "payNow": "Оплатить сейчас"
+  },
+  "checkout": {
+    "title": "Завершите бронирование",
+    "guestDetails": "Данные гостя",
+    "confirmBooking": "Подтвердить бронь",
+    "priceSummary": "Детализация цены",
+    "fullName": "Полное имя",
+    "emailAddress": "Электронная почта",
+    "phoneNumber": "Телефон",
+    "specialRequests": "Особые пожелания",
+    "payNow": "Оплатить сейчас",
+    "reserveNowPayLater": "Бронируйте сейчас, платите позже",
+    "payDepositToday": "Внести предоплату сегодня",
+    "balanceDueLater": "Остаток до заезда",
+    "promoCode": "Промокод",
+    "applyPromo": "Применить",
+    "taxesAndFees": "Налоги и сборы",
+    "totalAmount": "Итоговая сумма",
+    "instantConfirmation": "Мгновенное подтверждение",
+    "securePayment": "Безопасная оплата"
+  },
+  "stayPage": {
+    "arrivalHub": "Ваш центр проживания и заезда"
+  }
+}

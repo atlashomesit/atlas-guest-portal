@@ -1,0 +1,47 @@
+{
+  "searchPage": {
+    "hero": "Trouvez votre hébergement idéal",
+    "checkIn": "Arrivée",
+    "checkOut": "Départ",
+    "guests": "Voyageurs",
+    "search": "Rechercher",
+    "filters": "Filtres"
+  },
+  "listingDetail": {
+    "perNight": "par nuit",
+    "nearbyAttractions": "Attractions à proximité",
+    "distance": "de distance",
+    "amenities": "Équipements",
+    "houseRules": "Règlement intérieur"
+  },
+  "bookingWidget": {
+    "book": "Réserver maintenant",
+    "reserve": "Réserver",
+    "total": "Total",
+    "nights": "nuits",
+    "payNow": "Payer maintenant"
+  },
+  "checkout": {
+    "title": "Finalisez votre réservation",
+    "guestDetails": "Coordonnées du voyageur",
+    "confirmBooking": "Confirmer la réservation",
+    "priceSummary": "Récapitulatif du prix",
+    "fullName": "Nom complet",
+    "emailAddress": "Adresse e-mail",
+    "phoneNumber": "Téléphone",
+    "specialRequests": "Demandes spéciales",
+    "payNow": "Payer maintenant",
+    "reserveNowPayLater": "Réserver maintenant, payer plus tard",
+    "payDepositToday": "Payer l'acompte aujourd'hui",
+    "balanceDueLater": "Solde dû avant l'arrivée",
+    "promoCode": "Code promo",
+    "applyPromo": "Appliquer",
+    "taxesAndFees": "Taxes et frais",
+    "totalAmount": "Montant total",
+    "instantConfirmation": "Confirmation instantanée",
+    "securePayment": "Paiement sécurisé"
+  },
+  "stayPage": {
+    "arrivalHub": "Votre espace séjour et arrivée"
+  }
+}
