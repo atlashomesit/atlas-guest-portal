@@ -97,6 +97,8 @@ const PosCustomerDisplayGuestPage = React.lazy(() => import("./pages/PosCustomer
 const RebookingAssistPage = React.lazy(() => import("./pages/RebookingAssistPage"))
 // BNB-060: Plain-text llms.txt / AI-readable overview page
 const LlmsTxtPage = React.lazy(() => import("./pages/LlmsTxtPage"))
+const GiftCertificatesPage = React.lazy(() => import("./pages/GiftCertificatesPage"))
+const CustomWebsitePage = React.lazy(() => import("./pages/CustomWebsitePage"))
 
 function LazyFallback() {
   // TASK-7822: 50vh left the site footer in the first desktop viewport. Home then
@@ -360,6 +362,10 @@ function AppWrapper() {
           <Route path="/rebooking-assist" element={withBoundary(<Suspense fallback={<LazyFallback />}><RebookingAssistPage /></Suspense>, "rebooking-assist-route")} />
           {/* BNB-060: Plain-text AI-readable overview (/llms.txt and /ai-info) */}
           <Route path="/llms.txt" element={withBoundary(<Suspense fallback={<LazyFallback />}><LlmsTxtPage /></Suspense>, "llms-txt-route")} />
+          {/* BNB-071: Public online gift certificate purchase */}
+          <Route path="/gift-certificates" element={withBoundary(<Suspense fallback={<LazyFallback />}><GiftCertificatesPage /></Suspense>, "gift-certificates-route")} />
+          {/* BNB-073: Host-authored custom website pages */}
+          <Route path="/p/:slug" element={withBoundary(<Suspense fallback={<LazyFallback />}><CustomWebsitePage /></Suspense>, "custom-website-page-route")} />
           <Route path="/ai-info" element={withBoundary(<Suspense fallback={<LazyFallback />}><LlmsTxtPage /></Suspense>, "ai-info-route")} />
           <Route path="/review/:bookingId" element={withBoundary(<Suspense fallback={<LazyFallback />}><ReviewSubmitPage /></Suspense>, "review-submit-route")} />
           <Route path="/communication-preferences" element={withBoundary(<Suspense fallback={<LazyFallback />}><CommunicationPreferences /></Suspense>, "communication-preferences-route")} />
