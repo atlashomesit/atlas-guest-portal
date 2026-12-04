@@ -372,6 +372,17 @@ export const onRequest = async (context: {
       .on('link[rel="canonical"]', {
         element(el: RewriterElement) {
           el.setAttribute("href", values.canonical);
+          const tenantJsonLd = {
+            "@context": "https://schema.org",
+            "@type": "LodgingBusiness",
+            name: meta.brandName || values.title,
+            description: values.description,
+            url: url.origin,
+            ...(values.image ? { image: values.image } : {}),
+          };
+          if (typeof el.after === "function") {
+            el.after(`\n  <script type="application/ld+json">${JSON.stringify(tenantJsonLd)}</script>`, { html: true });
+          }
         },
       })
       .on('meta[name="twitter:title"]', {
