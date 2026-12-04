@@ -10,9 +10,11 @@ interface AlternativeStay {
   name?: string;
   title?: string;
   propertyName?: string;
+  tenantName?: string;
   city?: string;
   tenantSlug?: string;
   nightlyRate?: number | null;
+  pricePerNight?: number | null;
   maxGuests?: number | null;
   coverImageUrl?: string | null;
   rating?: number | null;
@@ -120,16 +122,16 @@ const RebookingAssistPage: React.FC = () => {
 
   const buildBookingLink = (stay: AlternativeStay) => {
     const slug = getPropertySlug({
-      property_name: stay.propertyName,
+      property_name: stay.propertyName || stay.tenantName,
       name: stay.name,
       title: stay.title || 'stay',
     });
     const base = buildHomeUnitPath(slug, stay.id);
     const params = new URLSearchParams();
     if (stay.tenantSlug) params.set('tenant', stay.tenantSlug);
-    if (checkIn) params.set('checkIn', checkIn);
-    if (checkOut) params.set('checkOut', checkOut);
-    if (guests) params.set('guests', guests);
+    if (resolvedCheckIn) params.set('checkIn', resolvedCheckIn);
+    if (resolvedCheckOut) params.set('checkOut', resolvedCheckOut);
+    if (resolvedGuests) params.set('guests', resolvedGuests);
     params.set('brand', 'atlastays');
     return `${base}?${params.toString()}`;
   };
@@ -292,9 +294,9 @@ const RebookingAssistPage: React.FC = () => {
 
                     <div className="flex items-center justify-between gap-2 pt-2 border-t border-border">
                       <div>
-                        {stay.nightlyRate != null && stay.nightlyRate > 0 ? (
+                        {(stay.nightlyRate ?? stay.pricePerNight) != null && (stay.nightlyRate ?? stay.pricePerNight)! > 0 ? (
                           <p className="text-sm font-bold text-text-primary">
-                            {formatCurrency(stay.nightlyRate)}
+                            {formatCurrency((stay.nightlyRate ?? stay.pricePerNight)!)}
                             <span className="text-xs font-normal text-text-muted"> / night</span>
                           </p>
                         ) : (
