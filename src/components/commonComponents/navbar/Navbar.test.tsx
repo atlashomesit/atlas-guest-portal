@@ -429,3 +429,76 @@ it('does not let a marketplace preview query replace a white-label tenant identi
   expect(home.querySelector('img')).toHaveAttribute('src', '/tenant-fixture.svg');
   expect(screen.queryByRole('link', { name: 'Atlastays — home' })).toBeNull();
 });
+
+describe('TASK-1040483: marketplace navbar preserves brand=atlastays across all internal links', () => {
+  it('preserves brand=atlastays on utility, Saved, Trips menu, Account menu, and mobile menu links', () => {
+    vi.mocked(getTenantContext).mockReturnValue({
+      name: 'Atlas Homes',
+      slug: 'atlas',
+      isMarketplaceRoot: true,
+    });
+    vi.mocked(getTenantOverrides).mockReturnValue({});
+
+    renderNavbar(['/?brand=atlastays']);
+
+    // Utility bar: List your property preserves brand=atlastays
+    expect(screen.getByTestId('navbar-list-property')).toHaveAttribute('href', '/become-a-host?brand=atlastays');
+
+    // Desktop Saved link
+    expect(screen.getByTestId('navbar-saved-link')).toHaveAttribute('href', '/favorites?brand=atlastays');
+
+    // Desktop Trips dropdown
+    fireEvent.click(screen.getByTestId('navbar-trips-menu'));
+    const tripsMenuItems = screen.getAllByRole('menuitem');
+    expect(tripsMenuItems.map((el) => el.getAttribute('href'))).toEqual([
+      '/search?brand=atlastays',
+      '/my-bookings?brand=atlastays',
+      '/recent?brand=atlastays',
+      '/profile?brand=atlastays',
+    ]);
+    fireEvent.click(screen.getByTestId('navbar-trips-menu'));
+
+    // Desktop Account dropdown
+    fireEvent.click(screen.getByTestId('navbar-account-menu-trigger'));
+    const accountMenu = screen.getByTestId('navbar-account-menu');
+    const accountHrefs = Array.from(accountMenu.querySelectorAll('a[href]')).map((a) => a.getAttribute('href'));
+    expect(accountHrefs).toEqual([
+      '/search?brand=atlastays',
+      '/my-bookings?brand=atlastays',
+      '/recent?brand=atlastays',
+      '/profile?brand=atlastays',
+      '/favorites?brand=atlastays',
+      '/contact?brand=atlastays',
+    ]);
+
+    // Mobile menu
+    fireEvent.click(screen.getByRole('button', { name: /toggle navigation/i }));
+    const mobilePanel = document.getElementById('mobile-menu-panel')!;
+    const mobileInternalHrefs = Array.from(mobilePanel.querySelectorAll('a[href]'))
+      .map((a) => a.getAttribute('href') ?? '')
+      .filter((href) => href.startsWith('/'));
+    expect(mobileInternalHrefs.length).toBeGreaterThanOrEqual(7);
+    expect(mobileInternalHrefs.filter((href) => !href.includes('brand=atlastays'))).toEqual([]);
+    expect(screen.getByTestId('navbar-saved-link-mobile')).toHaveAttribute('href', '/favorites?brand=atlastays');
+  });
+
+  it('leaves internal navbar links free of brand=atlastays on single-tenant storefronts', () => {
+    vi.mocked(getTenantContext).mockReturnValue({
+      name: 'Stay by CF',
+      slug: 'staybycf',
+      isMarketplaceRoot: false,
+    });
+    vi.mocked(getTenantOverrides).mockReturnValue({});
+
+    renderNavbar(['/']);
+
+    expect(screen.getByTestId('navbar-saved-link')).toHaveAttribute('href', '/favorites');
+    fireEvent.click(screen.getByTestId('navbar-trips-menu'));
+    expect(screen.getAllByRole('menuitem').map((el) => el.getAttribute('href'))).toEqual([
+      '/search',
+      '/my-bookings',
+      '/recent',
+      '/profile',
+    ]);
+  });
+});
