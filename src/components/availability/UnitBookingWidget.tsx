@@ -2858,8 +2858,8 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                     type="button"
                     className="bw-counter-btn"
                     aria-label={isDorm ? 'Increase beds' : 'Increase guests'}
-                    disabled={guests >= (isDorm ? dormMaxBeds : effectiveMaxGuests)}
-                    onClick={() => { setGuestsOverLimit(null); setGuests((current) => Math.min(isDorm ? dormMaxBeds : effectiveMaxGuests, current + 1)); }}
+                    disabled={guests >= (isDorm ? Math.max(dormMaxBeds, 12) : effectiveMaxGuests)}
+                    onClick={() => { setGuestsOverLimit(null); setGuests((current) => Math.min(isDorm ? Math.max(dormMaxBeds, 12) : effectiveMaxGuests, current + 1)); }}
                   >+</button>
                 </div>
               </div>
