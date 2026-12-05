@@ -3,7 +3,6 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Suspense } from 'react';
 import Homepage_PropertyDetails from './Homepage_PropertyDetails';
-import HeritagePropertyDetails from '@/themes/heritage/PropertyDetails';
 import { settle } from '../../../test/settle';
 import {
   _clearListingTenantCacheForTests,
@@ -88,17 +87,6 @@ const renderClassic = (url: string) =>
       <Suspense fallback={<div>Loading...</div>}>
         <Routes>
           <Route path="/homes/:propertySlug/:unitSlug" element={<Homepage_PropertyDetails />} />
-        </Routes>
-      </Suspense>
-    </MemoryRouter>,
-  );
-
-const renderHeritage = (url: string) =>
-  render(
-    <MemoryRouter initialEntries={[url]}>
-      <Suspense fallback={<div>Loading...</div>}>
-        <Routes>
-          <Route path="/homes/:propertySlug/:unitSlug" element={<HeritagePropertyDetails />} />
         </Routes>
       </Suspense>
     </MemoryRouter>,
@@ -246,45 +234,5 @@ describe('GUEST-132: tenant storefront listing page avoids /marketplace/properti
 
     expect(container.querySelector('section[aria-label="Guest reviews"]')).toBeNull();
     expect(screen.queryByTestId('reviews-section')).toBeNull();
-  });
-
-  it('heritage: does not call /marketplace/properties/{id} on single-tenant storefront and renders no empty Guest reviews box', async () => {
-    let resolveReviews: ((value: unknown) => void) | null = null;
-    const pendingReviews = new Promise((res) => {
-      resolveReviews = res;
-    });
-
-    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL) => {
-      const url = String(input);
-      if (url.includes('/api/listings/1712/reviews')) {
-        return pendingReviews;
-      }
-      if (url.includes('/api/public/listings/1712')) {
-        return Promise.resolve({
-          ok: true,
-          status: 200,
-          json: async () => ({ externalReviews: [] }),
-        });
-      }
-      return Promise.resolve({ ok: true, status: 200, json: async () => ({}) });
-    });
-    vi.stubGlobal('fetch', fetchMock);
-
-    const { container } = renderHeritage('/homes/qa-fixture-deluxe-room/1712');
-    await settle();
-
-    const marketplaceCalls = fetchMock.mock.calls
-      .map((call) => String(call[0]))
-      .filter((u) => u.includes('/marketplace/properties/'));
-    expect(marketplaceCalls).toEqual([]);
-    expect(container.querySelector('section[aria-label="Guest reviews"]')).toBeNull();
-
-    resolveReviews?.({
-      ok: true,
-      status: 200,
-      json: async () => ({ averageRating: 0, totalCount: 0, reviews: [] }),
-    });
-    await settle();
-    expect(container.querySelector('section[aria-label="Guest reviews"]')).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { settle } from '@/test/settle';
 import GroupPickupPage from './GroupPickupPage';
 
 vi.mock('@/tenant/tenantContext', () => ({
@@ -52,9 +53,8 @@ describe('GroupPickupPage (HSL-084)', () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
-      expect(screen.getByTestId('group-pickup-name')).toHaveTextContent('IIT Trekking Club');
-    });
+    await settle();
+    expect(screen.getByTestId('group-pickup-name')).toHaveTextContent('IIT Trekking Club');
 
     expect(screen.getByTestId('group-pickup-status-badge')).toHaveTextContent('6 of 8 beds left');
     expect(screen.getByTestId('group-pickup-total')).toHaveTextContent('1,300');
@@ -67,9 +67,8 @@ describe('GroupPickupPage (HSL-084)', () => {
     fireEvent.change(screen.getByTestId('group-pickup-guest-phone'), { target: { value: '+91 9876543210' } });
     fireEvent.click(screen.getByTestId('group-pickup-submit'));
 
-    await waitFor(() => {
-      expect(screen.getByTestId('group-pickup-confirmation')).toHaveTextContent('Booked 2 beds');
-    });
+    await settle();
+    expect(screen.getByTestId('group-pickup-confirmation')).toHaveTextContent('Booked 2 beds');
     expect(screen.getByTestId('group-pickup-status-badge')).toHaveTextContent('4 of 8 beds left');
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
@@ -101,9 +100,8 @@ describe('GroupPickupPage (HSL-084)', () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
-      expect(screen.getByTestId('group-pickup-closed-banner')).toBeInTheDocument();
-    });
+    await settle();
+    expect(screen.getByTestId('group-pickup-closed-banner')).toBeInTheDocument();
     expect(screen.queryByTestId('group-pickup-form')).not.toBeInTheDocument();
   });
 });

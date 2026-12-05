@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { buildApiUrl, getApiHeaders } from "../../api/client";
+import { clampMin, toEditableInt } from "../../utils/numericInput";
 
 export interface LuggageRequestCardProps {
   bookingId: string | number;
@@ -12,11 +13,13 @@ export const LuggageRequestCard: React.FC<LuggageRequestCardProps> = ({
 }) => {
   const [direction, setDirection] = useState<"drop_off" | "pick_up">("drop_off");
   const [requestedTime, setRequestedTime] = useState("11:00");
-  const [bagCount, setBagCount] = useState(2);
+  const [bagCount, setBagCount] = useState<number | "">(2);
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+
+  const resolvedBagCount = Math.min(20, clampMin(bagCount, 1));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,7 +37,7 @@ export const LuggageRequestCard: React.FC<LuggageRequestCardProps> = ({
         body: JSON.stringify({
           direction,
           requestedTime: requestedTime.trim(),
-          bagCount: Math.max(1, Math.min(20, Number(bagCount) || 1)),
+          bagCount: resolvedBagCount,
           notes: notes.trim() || undefined,
         }),
       });
@@ -63,8 +66,8 @@ export const LuggageRequestCard: React.FC<LuggageRequestCardProps> = ({
 
       {submitted ? (
         <div className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800" data-testid="luggage-request-success">
-          Request sent ({direction === "drop_off" ? "Early bag drop" : "Post-checkout storage"}, {bagCount}{" "}
-          {bagCount === 1 ? "bag" : "bags"} at {requestedTime}). The host has been notified.
+          Request sent ({direction === "drop_off" ? "Early bag drop" : "Post-checkout storage"}, {resolvedBagCount}{" "}
+          {resolvedBagCount === 1 ? "bag" : "bags"} at {requestedTime}). The host has been notified.
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="mt-3 space-y-3">
@@ -117,7 +120,8 @@ export const LuggageRequestCard: React.FC<LuggageRequestCardProps> = ({
                 min={1}
                 max={20}
                 value={bagCount}
-                onChange={(e) => setBagCount(Number(e.target.value))}
+                onChange={(e) => setBagCount(toEditableInt(e.target.value))}
+                onBlur={() => setBagCount((prev) => Math.min(20, clampMin(prev, 1)))}
                 className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm"
                 required
               />

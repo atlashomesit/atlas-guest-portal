@@ -45,6 +45,8 @@ export const PostBookingExtras: React.FC<PostBookingExtrasProps> = ({
         setAvailable(data.available || []);
         setPurchased(data.purchased || []);
       }
+    } catch {
+      // Offline / network errors must not surface as unhandled rejections
     } finally {
       setLoading(false);
     }

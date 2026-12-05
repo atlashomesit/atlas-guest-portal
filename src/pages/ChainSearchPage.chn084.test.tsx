@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { settle } from '@/test/settle';
 import ChainSearchPage, { buildPropertyRoomsHref } from './ChainSearchPage';
 
 vi.mock('@/tenant/tenantContext', () => ({
@@ -46,9 +47,8 @@ describe('ChainSearchPage (CHN-084)', () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
-      expect(screen.getByTestId('chain-property-card-101')).toBeInTheDocument();
-    });
+    await settle();
+    expect(screen.getByTestId('chain-property-card-101')).toBeInTheDocument();
 
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining('/api/public/chain/search?checkIn=2026-12-10&checkOut=2026-12-12&guests=2'),
@@ -102,16 +102,14 @@ describe('ChainSearchPage (CHN-084)', () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
-      expect(screen.getByTestId('chain-city-chip-goa')).toBeInTheDocument();
-    });
+    await settle();
+    expect(screen.getByTestId('chain-city-chip-goa')).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('chain-city-chip-goa'));
 
-    await waitFor(() => {
-      expect(screen.getByTestId('chain-property-card-101')).toBeInTheDocument();
-      expect(screen.queryByTestId('chain-property-card-102')).not.toBeInTheDocument();
-    });
+    await settle();
+    expect(screen.getByTestId('chain-property-card-101')).toBeInTheDocument();
+    expect(screen.queryByTestId('chain-property-card-102')).not.toBeInTheDocument();
   });
 
   it('builds prefilled property rooms href accurately', () => {

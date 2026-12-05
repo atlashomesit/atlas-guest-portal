@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { getTenantContext } from '@/tenant/tenantContext';
+import { toISODate } from '@/utils/dateRange';
 import { formatCurrency } from '@/utils/formatting';
+import { clampMin, toEditableInt } from '@/utils/numericInput';
 
 export interface ChainSearchPropertyDto {
   propertyId: number;
@@ -37,13 +39,13 @@ export interface ChainPropertySearchProps {
 function getDefaultCheckIn(): string {
   const d = new Date();
   d.setDate(d.getDate() + 1);
-  return d.toISOString().slice(0, 10);
+  return toISODate(d);
 }
 
 function getDefaultCheckOut(): string {
   const d = new Date();
   d.setDate(d.getDate() + 2);
-  return d.toISOString().slice(0, 10);
+  return toISODate(d);
 }
 
 export function buildPropertyRoomsHref(
@@ -74,10 +76,11 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
   const [checkOut, setCheckOut] = useState<string>(
     initialCheckOut || searchParams.get('checkOut') || getDefaultCheckOut(),
   );
-  const [guests, setGuests] = useState<number>(() => {
+  const [guests, setGuests] = useState<number | ''>(() => {
     const raw = initialGuests ?? Number(searchParams.get('guests') || '2');
     return Number.isFinite(raw) && raw >= 1 ? Math.floor(raw) : 2;
   });
+  const effectiveGuests = Math.min(20, clampMin(guests, 1));
   const [selectedCity, setSelectedCity] = useState<string>(
     initialCity ?? searchParams.get('city') ?? '',
   );
@@ -119,18 +122,18 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
   );
 
   useEffect(() => {
-    void fetchChainAvailability({ checkIn, checkOut, guests, city: selectedCity });
-  }, [fetchChainAvailability, checkIn, checkOut, guests, selectedCity]);
+    void fetchChainAvailability({ checkIn, checkOut, guests: effectiveGuests, city: selectedCity });
+  }, [fetchChainAvailability, checkIn, checkOut, effectiveGuests, selectedCity]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const next = new URLSearchParams();
     if (checkIn) next.set('checkIn', checkIn);
     if (checkOut) next.set('checkOut', checkOut);
-    next.set('guests', String(guests));
+    next.set('guests', String(effectiveGuests));
     if (selectedCity) next.set('city', selectedCity);
     setSearchParams(next, { replace: true });
-    void fetchChainAvailability({ checkIn, checkOut, guests, city: selectedCity });
+    void fetchChainAvailability({ checkIn, checkOut, guests: effectiveGuests, city: selectedCity });
   };
 
   const cities = useMemo(() => {
@@ -196,7 +199,8 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
             min={1}
             max={20}
             value={guests}
-            onChange={(e) => setGuests(Math.max(1, Number(e.target.value) || 1))}
+            onChange={(e) => setGuests(toEditableInt(e.target.value))}
+            onBlur={() => setGuests((prev) => Math.min(20, clampMin(prev, 1)))}
             className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900"
             data-testid="chain-search-guests"
           />
@@ -299,7 +303,7 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
         >
           {displayedProperties.map((property) => {
             const isAvailable = property.availableRooms > 0 && property.lowestAllInNightlyRateInr != null;
-            const href = buildPropertyRoomsHref(property, checkIn, checkOut, guests);
+            const href = buildPropertyRoomsHref(property, checkIn, checkOut, effectiveGuests);
 
             return (
               <article

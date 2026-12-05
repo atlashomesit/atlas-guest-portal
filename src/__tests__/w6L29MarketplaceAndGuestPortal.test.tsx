@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
+import { settle } from "../test/settle";
 import { SaveSearchModal } from "../components/marketplace/SaveSearchModal";
 import { PropertyNearbyLandmarks } from "../components/property/PropertyNearbyLandmarks";
 import { PropertySafetyAndLanguages } from "../components/property/PropertySafetyAndLanguages";
@@ -36,9 +37,8 @@ describe("W6-L29 Marketplace & Guest Portal P2 features", () => {
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: /Save search & enable alerts/i }));
 
-    await waitFor(() => {
-      expect(screen.getByTestId("save-search-success")).toBeTruthy();
-    });
+    await settle();
+    expect(screen.getByTestId("save-search-success")).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
     expect(String(url)).toContain("/api/marketplace/saved-searches");
@@ -105,9 +105,8 @@ describe("W6-L29 Marketplace & Guest Portal P2 features", () => {
     fireEvent.change(screen.getByLabelText(/Bags/i), { target: { value: "3" } });
     fireEvent.click(screen.getByRole("button", { name: /Request luggage storage/i }));
 
-    await waitFor(() => {
-      expect(screen.getByTestId("luggage-request-success")).toBeTruthy();
-    });
+    await settle();
+    expect(screen.getByTestId("luggage-request-success")).toBeTruthy();
     const [url, init] = fetchMock.mock.calls[0];
     expect(String(url)).toContain("/api/public/bookings/42/luggage-request?token=tok123");
     expect(JSON.parse(String(init?.body))).toMatchObject({
@@ -163,9 +162,8 @@ describe("W6-L29 Marketplace & Guest Portal P2 features", () => {
     fireEvent.change(screen.getByLabelText(/Phone number/i), { target: { value: "+919876543210" } });
     fireEvent.click(screen.getByRole("button", { name: /Register daytime visitor/i }));
 
-    await waitFor(() => {
-      expect(screen.getByTestId("register-extra-guest-success")).toBeTruthy();
-    });
+    await settle();
+    expect(screen.getByTestId("register-extra-guest-success")).toBeTruthy();
     const [url, init] = fetchMock.mock.calls[0];
     expect(String(url)).toContain("/api/public/bookings/77/guests/register?token=bt77");
     expect(JSON.parse(String(init?.body))).toMatchObject({
