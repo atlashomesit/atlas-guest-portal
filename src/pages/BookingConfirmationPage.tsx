@@ -42,6 +42,7 @@ import { CompanionArrivalHub } from "../components/booking/CompanionArrivalHub";
 import { StayServiceRequestsCard } from "../components/booking/StayServiceRequestsCard"; // GUEST-102
 import { StaffTipCard } from "../components/booking/StaffTipCard"; // GUEST-108
 import { PreArrivalExtrasCard } from "../components/booking/PreArrivalExtrasCard"; // GUEST-104
+import { PostBookingExtras } from "../components/booking/PostBookingExtras";
 import { LostItemReportCard, type LostItemReport } from "../components/booking/LostItemReportCard"; // GUEST-093
 import { TripSummaryShareCard } from "../components/booking/TripSummaryShareCard"; // GUEST-098
 import BookingPaymentPlanCard, { type GuestBookingInstalment } from "../components/booking/BookingPaymentPlanCard";
@@ -2347,6 +2348,10 @@ export default function BookingConfirmationPage() {
             />
           ) : null;
         })()}
+
+        {!isCancelled && (booking.bookingId ?? bookingId) > 0 && (
+          <PostBookingExtras bookingId={Number(booking.bookingId ?? bookingId)} />
+        )}
 
         {/* Need help — only render contact rows when at least one channel is available */}
         {(hasWhatsAppContact || !!supportEmail) && (
