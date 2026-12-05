@@ -58,10 +58,12 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
   }, [isOpen]);
 
   // Fetch FAQ entries when listing ID is known
-  // TASK-10298986: In marketplace mode, pass effective tenantSlug and target tenantId
-  // so requests do not fail with 404 due to incompatible tenant scoping.
+  // TASK-10298986 / GUEST-132: In marketplace mode, pass effective tenantSlug via X-Tenant-Slug
+  // and target tenantId via ?tenantId= query param (avoiding the redundant X-Tenant-Id custom header
+  // which triggers unnecessary CORS preflight failures).
   useEffect(() => {
-    if (!listingId || isNaN(Number(listingId))) return;
+    if (!listingId || isNaN(Number(listingId))) return undefined;
+    const controller = new AbortController();
     setLoading(true);
     setFetchErrorMessage(null);
 
@@ -79,10 +81,9 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
 
     const headers: Record<string, string> = {
       ...getApiHeaders(effectiveTenant),
-      ...(tenantId != null && !isNaN(Number(tenantId)) ? { 'X-Tenant-Id': String(tenantId) } : {}),
     };
 
-    fetch(url, { headers })
+    fetch(url, { headers, signal: controller.signal })
       .then(async (r) => {
         if (r.status === 404) {
           // Gracefully treat 404 in marketplace or unconfigured listing as empty FAQ
@@ -91,18 +92,27 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
         if (!r.ok) throw new Error(await messageFromApiResponse(r));
         return r.json() as Promise<unknown>;
       })
-      .then((data: unknown) => setFaqs(Array.isArray(data) ? (data as FaqEntry[]) : []))
-      .catch((err: unknown) => {
-        const is404 = err instanceof Error && err.message.includes('404');
-        if (is404) {
-          setFaqs([]);
-        } else {
-          console.error("Listing FAQ load failed:", err);
-          setFetchErrorMessage("We couldn't load answers right now. Please try again in a moment.");
-          setFaqs([]);
+      .then((data: unknown) => {
+        if (!controller.signal.aborted) {
+          setFaqs(Array.isArray(data) ? (data as FaqEntry[]) : []);
         }
       })
-      .finally(() => setLoading(false));
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return;
+        const is404 = err instanceof Error && err.message.includes('404');
+        const isNetworkError = err instanceof TypeError;
+        setFaqs([]);
+        if (!is404 && !isNetworkError) {
+          setFetchErrorMessage("We couldn't load answers right now. Please try again in a moment.");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      });
+
+    return () => controller.abort();
   }, [listingId, tenantSlug, tenantId]);
 
   // Reset UI state when panel opens/closes
@@ -134,9 +144,12 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
         headers: {
           ...getApiHeaders(effectiveTenant),
           'Content-Type': 'application/json',
-          ...(tenantId != null && !isNaN(Number(tenantId)) ? { 'X-Tenant-Id': String(tenantId) } : {}),
         },
-        body: JSON.stringify({ message: query.trim(), listingId: Number(listingId) }),
+        body: JSON.stringify({
+          message: query.trim(),
+          listingId: Number(listingId),
+          ...(tenantId != null && !isNaN(Number(tenantId)) ? { tenantId: Number(tenantId) } : {}),
+        }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json() as { reply?: string };
@@ -186,8 +199,8 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
   // Don't render if no valid listing
   if (!listingId || isNaN(Number(listingId))) return null;
 
-  // Don't render trigger if no FAQs and not loading (avoids empty panel)
-  if (!loading && !fetchErrorMessage && faqs.length === 0) return null;
+  // Don't render trigger if no FAQs and panel is closed (avoids empty panel or broken error trigger)
+  if (!loading && !isOpen && faqs.length === 0) return null;
 
   return (
     <>

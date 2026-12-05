@@ -628,7 +628,8 @@ const PropertyDetails = () => {
     const [searchParams] = useSearchParams();
     const tenantSlugFromUrl = searchParams.get('tenant')?.trim() || null;
     const isBrandAtlastaysParam = searchParams.get('brand')?.trim().toLowerCase() === 'atlastays';
-    const isMarketplaceHost = Boolean(_getTenantCtx()?.isMarketplaceRoot) || isMarketplaceMode() || isMarketplaceHostname() || isBrandAtlastaysParam || Boolean(tenantSlugFromUrl);
+    const isMarketplaceSurface = isMarketplaceMode() || isMarketplaceHostname() || isBrandAtlastaysParam;
+    const isMarketplaceHost = Boolean(_getTenantCtx()?.isMarketplaceRoot) || isMarketplaceSurface || Boolean(tenantSlugFromUrl);
     const isNonAtlasMarketplaceListing = Boolean(isMarketplaceHost && tenantSlugFromUrl && tenantSlugFromUrl.toLowerCase() !== 'atlas');
 
     const [listingTenantCtx, setListingTenantCtx] = useState<TenantInfo | null>(() => {
@@ -1077,6 +1078,8 @@ const PropertyDetails = () => {
                         totalCount: nativePayload.totalCount ?? 0,
                         reviews: Array.isArray(nativePayload.reviews) ? nativePayload.reviews : [],
                     });
+                } else if (!ac.signal.aborted) {
+                    setListingReviewsFromApi(null);
                 }
             } catch {
                 if (!ac.signal.aborted) {
@@ -2266,7 +2269,7 @@ useEffect(() => {
 
                 {/* Host strip + trust panel */}
                 <section className="pp-section" style={{ paddingTop: 28 }} aria-label="About the host">
-                  <MarketplaceHostIdentity marketplace={isMarketplaceHost} listingId={resolvedListingId} />
+                  <MarketplaceHostIdentity marketplace={isMarketplaceSurface} listingId={resolvedListingId} />
                   <div className="pp-host">
                     <div className="pp-host-avatar" aria-hidden="true">{ppHostInitial}</div>
                     <div>
@@ -2512,14 +2515,9 @@ useEffect(() => {
                 {/* Guest Reviews */}
                 {(() => {
                   const api = listingReviewsFromApi;
-                  // TASK-2897: API-only reviews — never static marketing snippets or data.ts ratings.
-                  if (api?.loading) return (
-                    <section className="pp-section" aria-label="Guest reviews">
-                      <div className="pp-section-head"><h2>Guest reviews</h2></div>
-                      <div style={{ height: 120, borderRadius: 16, background: '#f0e6dc' }} />
-                    </section>
-                  );
-                  if (!api || (!api.loading && ppMergedReviews.length <= 0)) return null;
+                  // TASK-2897 / GUEST-132: API-only reviews — never render static marketing snippets
+                  // or an empty beige placeholder box while loading or when 0 >=4★ reviews exist.
+                  if (!api || api.loading || ppMergedReviews.length <= 0) return null;
                   const rating = ppCombinedAverageRating;
                   const count = ppCombinedReviewCount;
                   // TASK-8019 (mirrored from the default theme): "verified stay(s) / through this platform" only for native Atlas reviews.

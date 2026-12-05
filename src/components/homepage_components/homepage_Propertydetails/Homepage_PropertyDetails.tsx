@@ -110,7 +110,6 @@ import ReviewFilterSortControls, { applyReviewFilterSort, type ReviewSortKey } f
 import AccessibilitySection from '@/components/accessibility/AccessibilitySection'; // TASK-10086
 import LocalGuideAccordion from './LocalGuideAccordion'; // TASK-102117
 import type { BookingStickySummary } from '@/components/availability/UnitBookingWidget';
-import { useTranslation } from '@/i18n';
 
 const UnitBookingWidget = lazy(() => import('../../availability/UnitBookingWidget'));
 const AvailabilityCalendar = lazy(() => import('../../AvailabilityCalendar'));
@@ -552,7 +551,6 @@ function isoFromUrlDateParam(value: string | null): string | undefined {
 }
 
 const PropertyDetails = () => {
-    const { t } = useTranslation();
     const [askHostOpen, setAskHostOpen] = useState(false);
     const location = useLocation();
     const { propertySlug: propertySlugParam, unitSlug: unitSlugParam, id: legacyIdParam } = useParams();
@@ -634,7 +632,8 @@ const PropertyDetails = () => {
     const [searchParams] = useSearchParams();
     const tenantSlugFromUrl = searchParams.get('tenant')?.trim() || null;
     const isBrandAtlastaysParam = searchParams.get('brand')?.trim().toLowerCase() === 'atlastays';
-    const isMarketplaceHost = Boolean(_getTenantCtx()?.isMarketplaceRoot) || isMarketplaceMode() || isMarketplaceHostname() || isBrandAtlastaysParam || Boolean(tenantSlugFromUrl);
+    const isMarketplaceSurface = isMarketplaceMode() || isMarketplaceHostname() || isBrandAtlastaysParam;
+    const isMarketplaceHost = Boolean(_getTenantCtx()?.isMarketplaceRoot) || isMarketplaceSurface || Boolean(tenantSlugFromUrl);
     const isMarketplaceDetail = isMarketplaceHost;
     const isNonAtlasMarketplaceListing = Boolean(isMarketplaceHost && tenantSlugFromUrl && tenantSlugFromUrl.toLowerCase() !== 'atlas');
     const listingTenantName = useListingTenantName(isMarketplaceDetail ? tenantSlugFromUrl : null);
@@ -1094,6 +1093,8 @@ const PropertyDetails = () => {
                         totalCount: nativePayload.totalCount ?? 0,
                         reviews: Array.isArray(nativePayload.reviews) ? nativePayload.reviews : [],
                     });
+                } else if (!ac.signal.aborted) {
+                    setListingReviewsFromApi(null);
                 }
             } catch {
                 if (!ac.signal.aborted) {
@@ -1678,7 +1679,7 @@ useEffect(() => {
     // way back to search, never the bookable page (no Book or Pay control). The server refuses payment for that host anyway.
     const marketplaceListingUnavailable = useMarketplaceListingUnavailable(
         resolvedListingId ?? data?.listingId ?? null,
-        isMarketplaceDetail,
+        isMarketplaceSurface,
     );
     if (marketplaceListingUnavailable) {
         return (
@@ -2344,7 +2345,7 @@ useEffect(() => {
 
                 {/* Host strip + trust panel */}
                 <section className="pp-section" style={{ paddingTop: 28 }} aria-label="About the host">
-                  <MarketplaceHostIdentity marketplace={isMarketplaceDetail} listingId={resolvedListingId} />
+                  <MarketplaceHostIdentity marketplace={isMarketplaceSurface} listingId={resolvedListingId} />
                   <div className="pp-host">
                     <div className="pp-host-avatar" aria-hidden="true">{ppHostInitial}</div>
                     <div>
@@ -2593,14 +2594,9 @@ useEffect(() => {
                 {/* Guest Reviews */}
                 {(() => {
                   const api = listingReviewsFromApi;
-                  // TASK-2897: API-only reviews — never static marketing snippets or data.ts ratings.
-                  if (api?.loading) return (
-                    <section className="pp-section" aria-label="Guest reviews">
-                      <div className="pp-section-head"><h2>{t('reviews.title')}</h2></div>
-                      <div style={{ height: 120, borderRadius: 16, background: '#f0ddd0' }} />
-                    </section>
-                  );
-                  if (!api || (!api.loading && ppMergedReviews.length <= 0)) return null;
+                  // TASK-2897 / GUEST-132: API-only reviews — never render static marketing snippets
+                  // or an empty beige placeholder box while loading or when 0 >=4★ reviews exist.
+                  if (!api || api.loading || ppMergedReviews.length <= 0) return null;
                   const rating = ppCombinedAverageRating;
                   const count = ppCombinedReviewCount;
                   // TASK-8019: "verified stay(s) / through this platform" only for native Atlas reviews.
