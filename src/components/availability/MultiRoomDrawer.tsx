@@ -6,6 +6,7 @@ interface MultiRoomDrawerProps {
   onClose: () => void;
   anchorListingName: string;
   anchorGuests: number;
+  totalGroupGuests?: number;
   anchorTotal: number;
   options: MultiRoomOptionsResponse | null;
   loading: boolean;
@@ -24,6 +25,7 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
   onClose,
   anchorListingName,
   anchorGuests,
+  totalGroupGuests,
   anchorTotal,
   options,
   loading,
@@ -38,6 +40,10 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
   const selectedCount = 1 + selectedExtraRooms.length;
   const atLimit = selectedCount >= maxRooms;
   const combinedTotal = anchorTotal + selectedExtraRooms.reduce((sum, r) => sum + r.totalStayAmount, 0);
+  const extraCapacity = selectedExtraRooms.reduce((sum, r) => sum + (r.maxGuests || 1), 0);
+  const remainingGroupGuests = totalGroupGuests && totalGroupGuests > anchorGuests
+    ? Math.max(0, totalGroupGuests - anchorGuests - extraCapacity)
+    : 0;
 
   return (
     <div
@@ -74,6 +80,16 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
             </div>
             <span className="text-sm font-semibold text-text-primary">{formatInr(anchorTotal)}</span>
           </div>
+          {totalGroupGuests != null && totalGroupGuests > anchorGuests && (
+            <div
+              className="rounded-xl border border-border-subtle bg-bg-muted px-3 py-2 text-xs text-text-primary"
+              data-testid="multi-room-group-split-status"
+            >
+              {remainingGroupGuests > 0
+                ? `Group of ${totalGroupGuests}: ${anchorGuests} in primary, select ${remainingGroupGuests} more ${remainingGroupGuests === 1 ? 'bed/spot' : 'beds/spots'} across other dorms or private rooms.`
+                : `Group of ${totalGroupGuests} covered across ${selectedCount} rooms/dorms in one booking & payment.`}
+            </div>
+          )}
 
           {loading ? (
             <p className="text-sm text-text-secondary py-4 text-center">Checking other open rooms…</p>
