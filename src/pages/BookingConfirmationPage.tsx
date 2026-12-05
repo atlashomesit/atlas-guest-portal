@@ -331,6 +331,7 @@ interface BookingSummary {
   /** HTL-068: express mobile checkout on departure day. */
   expressCheckoutEnabled?: boolean;
   expressCheckoutItems?: ExpressCheckoutLineItem[] | null;
+  expressCheckoutPaidInr?: number | null;
   /** GUEST-076 / GUEST-077: payment plan + monthly instalments. */
   paymentPlan?: string | null;
   balanceDueAtUtc?: string | null;
@@ -1498,11 +1499,11 @@ export default function BookingConfirmationPage() {
           </div>
           <div className="grid grid-cols-2 gap-4 py-4">
             <div>
-              <p className="text-xs text-text-muted uppercase tracking-wider font-medium">{t("bookingWidget.checkIn", "Check-in")}</p>
+              <p className="text-xs text-text-muted uppercase tracking-wider font-medium">{t("searchPage.checkIn")}</p>
               <p className="text-base font-semibold text-text-primary mt-0.5" data-testid="confirmation-checkin">{booking.checkinDate}</p>
             </div>
             <div>
-              <p className="text-xs text-text-muted uppercase tracking-wider font-medium">{t("bookingWidget.checkOut", "Check-out")}</p>
+              <p className="text-xs text-text-muted uppercase tracking-wider font-medium">{t("searchPage.checkOut")}</p>
               <p className="text-base font-semibold text-text-primary mt-0.5" data-testid="confirmation-checkout">{booking.checkoutDate}</p>
             </div>
           </div>
@@ -1579,7 +1580,7 @@ export default function BookingConfirmationPage() {
                 className="inline-flex min-h-11 items-center text-sm font-medium text-brand-primary underline underline-offset-2 rounded px-1 py-3 hover:bg-brand-primary/5"
                 data-testid="modify-dates-link"
               >
-                {t("stayPage.modifyDates", "Need different dates?")}
+                {t("stayPage.modifyDates")}
               </button>
             </div>
           )}
@@ -1594,7 +1595,7 @@ export default function BookingConfirmationPage() {
             aria-labelledby="stay-arrival-hub-title"
           >
             <div>
-              <h2 id="stay-arrival-hub-title" className="text-base font-semibold text-text-primary">{t("stayPage.arrivalHub", "Your Stay & Arrival Hub")}</h2>
+              <h2 id="stay-arrival-hub-title" className="text-base font-semibold text-text-primary">{t("stayPage.arrivalHub")}</h2>
               <p className="text-sm text-text-secondary mt-0.5">
                 Check in online, save your stay to your calendar, message your host and print your stay guide.
               </p>

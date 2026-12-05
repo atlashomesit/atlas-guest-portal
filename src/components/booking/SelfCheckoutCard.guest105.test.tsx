@@ -13,6 +13,8 @@ describe('GUEST-105: SelfCheckoutCard balance settlement & cleaner notification'
   });
 
   it('shows remaining balance banner, settles it, and notifies housekeeping on checkout', async () => {
+    const openMock = vi.fn();
+    vi.stubGlobal('open', openMock);
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
@@ -28,6 +30,7 @@ describe('GUEST-105: SelfCheckoutCard balance settlement & cleaner notification'
         checkoutDateIso="2026-11-29"
         balanceDue={1500}
         currency="INR"
+        paymentUrl="https://rzp.io/i/settle-88"
         now={new Date('2026-11-29T05:00:00Z')}
       />,
     );
@@ -36,6 +39,7 @@ describe('GUEST-105: SelfCheckoutCard balance settlement & cleaner notification'
     fireEvent.click(screen.getByTestId('self-checkout-settle-btn'));
 
     await settle();
+    expect(openMock).toHaveBeenCalledWith('https://rzp.io/i/settle-88', '_blank', 'noopener,noreferrer');
     expect(screen.queryByTestId('self-checkout-balance-banner')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: /I have checked out/i }));
