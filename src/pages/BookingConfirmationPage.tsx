@@ -1991,11 +1991,14 @@ export default function BookingConfirmationPage() {
             }
             paidInr={booking.expressCheckoutPaidInr ?? booking.amountReceived ?? 0}
             enabled={booking.expressCheckoutEnabled}
-            onPayBalance={() => {
-              if (booking.payLinkToken) {
-                window.location.href = `/pay/${booking.payLinkToken}`;
-              }
-            }}
+            alreadyCheckedOut={Boolean(booking.guestReportedCheckoutAtUtc) || normalizedBookingStatus === "checkedout"}
+            onPayBalance={
+              booking.payLinkToken
+                ? () => {
+                    window.location.href = `/pay/${booking.payLinkToken}`;
+                  }
+                : undefined
+            }
           />
         )}
 
