@@ -14,6 +14,7 @@ export interface ExpressMobileCheckoutCardProps {
   items: ExpressCheckoutLineItem[];
   paidInr: number;
   enabled?: boolean;
+  alreadyCheckedOut?: boolean;
   onPayBalance?: (balanceDueInr: number) => void;
   onCheckedOut?: () => void;
 }
@@ -24,12 +25,13 @@ export default function ExpressMobileCheckoutCard({
   items,
   paidInr,
   enabled = true,
+  alreadyCheckedOut = false,
   onPayBalance,
   onCheckedOut,
 }: ExpressMobileCheckoutCardProps) {
   const [departureSlot, setDepartureSlot] = useState("10:00");
   const [submitting, setSubmitting] = useState(false);
-  const [checkedOut, setCheckedOut] = useState(false);
+  const [checkedOut, setCheckedOut] = useState(Boolean(alreadyCheckedOut));
   const [error, setError] = useState<string | null>(null);
 
   if (!enabled) {
