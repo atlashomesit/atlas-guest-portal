@@ -2367,7 +2367,7 @@ export default function BookingConfirmationPage() {
         {/* GUEST-129: Per-adult private check-in links */}
         {!isCancelled && Array.isArray((booking as unknown as { guestCheckInLinks?: PrivateCheckInGuestLink[] }).guestCheckInLinks) && (
           <PrivateGuestCheckInLinksCard
-            bookingRef={booking.bookingReference ?? booking.bookingId ?? bookingId}
+            bookingRef={(booking as unknown as { bookingReference?: string }).bookingReference ?? booking.bookingId ?? bookingId}
             guests={(booking as unknown as { guestCheckInLinks?: PrivateCheckInGuestLink[] }).guestCheckInLinks}
           />
         )}
