@@ -123,13 +123,30 @@ function LazyFallback() {
   )
 }
 
-function PropertyDetailsLazyFallback() {
+export function PropertyDetailsLazyFallback() {
   return (
-    <div className="min-h-screen flex items-center justify-center">
-      <div className="text-center max-w-xl px-4">
-        <h1 className="text-2xl font-semibold text-text-primary mb-4">Home Not Found</h1>
-        <div className="text-text-muted">
-          Loading property details...
+    <div
+      role="status"
+      aria-live="polite"
+      aria-label="Loading property details"
+      data-testid="property-details-lazy-fallback"
+      className="min-h-screen bg-bg-primary px-4 py-8"
+    >
+      <div className="mx-auto max-w-6xl space-y-6 animate-pulse">
+        <div className="h-7 w-2/3 max-w-md rounded-lg bg-bg-muted" />
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="h-64 rounded-2xl bg-bg-muted md:col-span-2 md:h-80" />
+          <div className="hidden gap-3 md:grid md:grid-rows-2">
+            <div className="rounded-2xl bg-bg-muted" />
+            <div className="rounded-2xl bg-bg-muted" />
+          </div>
+        </div>
+        <div className="flex items-center justify-center gap-3 pt-4 text-sm text-text-muted">
+          <span
+            aria-hidden="true"
+            className="inline-block h-5 w-5 rounded-full border-2 border-border-subtle border-t-cta-primary animate-spin"
+          />
+          <span>Loading property details...</span>
         </div>
       </div>
     </div>
