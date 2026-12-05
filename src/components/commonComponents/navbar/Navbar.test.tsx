@@ -256,7 +256,7 @@ describe("Navbar CTA", () => {
     );
   });
 
-  it("TASK-8103: language switcher offers all 7 locales, each with a non-empty native name", () => {
+  it("TASK-8103: language switcher offers all 18 locales, each with a non-empty native name", () => {
     renderNavbar();
 
     const toggle = screen.getByRole("button", { name: /change language/i });
@@ -264,9 +264,12 @@ describe("Navbar CTA", () => {
 
     const menu = screen.getByRole("menu");
     const items = screen.getAllByRole("menuitem");
-    expect(items).toHaveLength(8);
+    expect(items).toHaveLength(18);
 
-    const expectedNames = ["English", "हिन्दी", "తెలుగు", "मराठी", "বাংলা", "தமிழ்", "ಕನ್ನಡ", "മലയാളം"];
+    const expectedNames = [
+      "English", "हिन्दी", "తెలుగు", "मराठी", "বাংলা", "தமிழ்", "ಕನ್ನಡ", "മലയാളം",
+      "Español", "Français", "Deutsch", "العربية", "日本語", "中文", "Português", "한국어", "Italiano", "Русский",
+    ];
     for (const name of expectedNames) {
       expect(menu).toHaveTextContent(name);
     }

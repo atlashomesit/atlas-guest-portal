@@ -1387,6 +1387,7 @@ const GuestDetailsPage: React.FC = () => {
     amountPaise: number;
     bookingToken: string | null;
     idempotencyKey: string; // TASK-4536: stable key for retry/resume deduplication
+    orderData?: Record<string, unknown>;
   } | null>(null);
   const serverTotalWarnRef = useRef<HTMLDivElement>(null);
 
@@ -2023,6 +2024,7 @@ const GuestDetailsPage: React.FC = () => {
           pendingRazorpayLaunchRef.current = null;
           setServerTotalConfirmRequired(false);
           ({ keyId, orderId, bookingId, amountPaise, bookingToken, idempotencyKey } = pendingLaunch);
+          orderData = pendingLaunch.orderData;
           currentAttemptIdempotencyKeyRef.current = idempotencyKey;
           pendingBookingTokenRef.current = bookingToken;
           pendingBookingIdRef.current = bookingId; // TASK-8219: available to the pagehide/unmount abandon guard
@@ -2234,6 +2236,7 @@ const GuestDetailsPage: React.FC = () => {
               amountPaise,
               bookingToken,
               idempotencyKey, // TASK-4536: stash the idempotency key so retries reuse it
+              orderData,
             };
             setServerTotalConfirmRequired(true);
             setIsSubmitting(false);
@@ -2285,13 +2288,13 @@ const GuestDetailsPage: React.FC = () => {
                 setRazorpayOrderId(null);
               };
 
-              const checkoutCurrency = (typeof data?.currency === 'string' && data.currency.trim()) ? data.currency.trim().toUpperCase() : 'INR';
+              const checkoutCurrency = (typeof rawOrder?.currency === 'string' && rawOrder.currency.trim()) ? rawOrder.currency.trim().toUpperCase() : 'INR';
               const options = {
                 key: keyId,
                 // Razorpay checkout expects the smallest currency unit (paise/cents/pence).
                 amount: Number(amountPaise),
-                ...(checkoutCurrency !== 'INR' && typeof data?.amount === 'number' && data.amount > 0
-                  ? { amount: Math.round(data.amount * 100) }
+                ...(checkoutCurrency !== 'INR' && typeof rawOrder?.amount === 'number' && rawOrder.amount > 0
+                  ? { amount: Math.round(rawOrder.amount * 100) }
                   : {}),
                 currency: checkoutCurrency,
                 name: getTenantContext()?.displayMerchantName ?? brandName,

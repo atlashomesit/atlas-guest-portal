@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { clampMin, toEditableInt } from '../../utils/numericInput';
 
 interface AddOnItem {
   id: number;
@@ -28,7 +29,7 @@ export const PostBookingExtras: React.FC<PostBookingExtrasProps> = ({
 }) => {
   const [available, setAvailable] = useState<AddOnItem[]>([]);
   const [purchased, setPurchased] = useState<PurchasedAddOn[]>([]);
-  const [quantities, setQuantities] = useState<Record<number, number>>({});
+  const [quantities, setQuantities] = useState<Record<number, number | ''>>({});
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -57,8 +58,9 @@ export const PostBookingExtras: React.FC<PostBookingExtrasProps> = ({
 
   const handlePurchase = async () => {
     const items = Object.entries(quantities)
+      .map(([id, rawQty]) => [id, clampMin(rawQty, 0)] as const)
       .filter(([, qty]) => qty > 0)
-      .map(([id, qty]) => ({ addOnServiceId: Number(id), quantity: qty }));
+      .map(([id, qty]) => ({ addOnServiceId: Number(id), quantity: Math.min(20, qty) }));
 
     if (items.length === 0) return;
     setSubmitting(true);
@@ -116,7 +118,10 @@ export const PostBookingExtras: React.FC<PostBookingExtrasProps> = ({
                 aria-label={`Quantity for ${item.name}`}
                 value={quantities[item.id] ?? 0}
                 onChange={(e) =>
-                  setQuantities((prev) => ({ ...prev, [item.id]: Math.max(0, Number(e.target.value) || 0) }))
+                  setQuantities((prev) => ({ ...prev, [item.id]: toEditableInt(e.target.value) }))
+                }
+                onBlur={() =>
+                  setQuantities((prev) => ({ ...prev, [item.id]: Math.min(20, clampMin(prev[item.id] ?? 0, 0)) }))
                 }
                 className="w-16 rounded border px-2 py-1 text-center text-sm"
               />

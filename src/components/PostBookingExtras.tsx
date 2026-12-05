@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { buildApiUrl, getApiHeaders } from '../api/client';
+import { clampMin, toEditableInt } from '../utils/numericInput';
 
 interface AddOnItem {
   id: number;
@@ -15,7 +16,7 @@ interface PostBookingExtrasProps {
 
 export const PostBookingExtras: React.FC<PostBookingExtrasProps> = ({ bookingId }) => {
   const [addOns, setAddOns] = useState<AddOnItem[]>([]);
-  const [selectedQty, setSelectedQty] = useState<Record<number, number>>({});
+  const [selectedQty, setSelectedQty] = useState<Record<number, number | ''>>({});
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [submittingId, setSubmittingId] = useState<number | null>(null);
 
@@ -30,7 +31,7 @@ export const PostBookingExtras: React.FC<PostBookingExtrasProps> = ({ bookingId 
   }, [bookingId]);
 
   const handleOrder = async (item: AddOnItem) => {
-    const qty = selectedQty[item.id] ?? 1;
+    const qty = Math.min(20, clampMin(selectedQty[item.id] ?? 1, 1));
     setSubmittingId(item.id);
     setStatusMsg(null);
     try {
@@ -74,7 +75,8 @@ export const PostBookingExtras: React.FC<PostBookingExtrasProps> = ({ bookingId 
                 min={1}
                 max={20}
                 value={selectedQty[item.id] ?? 1}
-                onChange={(e) => setSelectedQty((prev) => ({ ...prev, [item.id]: Math.max(1, Number(e.target.value) || 1) }))}
+                onChange={(e) => setSelectedQty((prev) => ({ ...prev, [item.id]: toEditableInt(e.target.value) }))}
+                onBlur={() => setSelectedQty((prev) => ({ ...prev, [item.id]: Math.min(20, clampMin(prev[item.id] ?? 1, 1)) }))}
                 className="w-14 rounded border border-slate-300 px-2 py-1 text-sm text-center"
               />
               <button
