@@ -104,6 +104,8 @@ import { getTodayBreakdownFromListing } from '@/api/pricingClient';
 import PropertyMobileStickyBar from '@/components/property/PropertyMobileStickyBar';
 import ListingWhatsAppFloat, { buildListingWhatsAppUrl } from '@/components/property/ListingWhatsAppFloat';
 import AskHostThreadDrawer from '@/components/marketplace/AskHostThreadDrawer'; // TASK-102116
+import { PropertyNearbyLandmarks, type NearbyLandmarkItem } from '@/components/property/PropertyNearbyLandmarks'; // MKT-098
+import { PropertySafetyAndLanguages, type SafetyDisclosures } from '@/components/property/PropertySafetyAndLanguages'; // MKT-099, MKT-100
 import { recordMarketplaceFunnelEvent } from '@/api/marketplaceFunnel'; // MKT-079
 import HostAboutNote from '@/components/property/HostAboutNote';
 import ReviewFilterSortControls, { applyReviewFilterSort, type ReviewSortKey } from '@/components/property/ReviewFilterSort'; // TASK-102112
@@ -2974,6 +2976,17 @@ useEffect(() => {
                     </div>
                   </div>
                 </section>
+
+                {/* MKT-098: Verified nearby transit & landmark distances */}
+                <PropertyNearbyLandmarks
+                  landmarks={(data as unknown as { nearbyLandmarks?: NearbyLandmarkItem[] | null })?.nearbyLandmarks}
+                />
+
+                {/* MKT-099 & MKT-100: Spoken languages & Guest Safety disclosures */}
+                <PropertySafetyAndLanguages
+                  spokenLanguages={(data as unknown as { spokenLanguages?: string[] | null })?.spokenLanguages}
+                  safetyDisclosures={(data as unknown as { safetyDisclosures?: SafetyDisclosures | null })?.safetyDisclosures}
+                />
 
                 {/* Similar stays */}
                 {(() => {
