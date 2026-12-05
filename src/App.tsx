@@ -91,6 +91,10 @@ const QrMenuPage = React.lazy(() => import("./pages/QrMenuPage"))
 const ReviewQrPage = React.lazy(() => import("./pages/ReviewQrPage"))
 // ADMIN-166: Guest-facing held-rooms claim & checkout page (`/group/:token`)
 const GroupHoldBookingPage = React.lazy(() => import("./pages/GroupHoldBookingPage"))
+// HSL-084: Hostel dorm group allotment pickup page (`/group-pickup/:code`)
+const GroupPickupPage = React.lazy(() => import("./pages/GroupPickupPage"))
+// CHN-084: Unified multi-property chain availability & starting-price search page
+const ChainSearchPage = React.lazy(() => import("./pages/ChainSearchPage"))
 // POS-153: Cross-device Customer-Facing Display (CFD) with live bill & scannable UPI QR
 const PosCustomerDisplayGuestPage = React.lazy(() => import("./pages/PosCustomerDisplayGuestPage"))
 // MKT-078: Rebooking Assist — similar available stays after host cancellation or stay disruption
@@ -357,6 +361,11 @@ function AppWrapper() {
           <Route path="/trip-summary/:shareToken" element={withBoundary(<Suspense fallback={<LazyFallback />}><TripSummarySharePage /></Suspense>, "trip-summary-share-route")} />
           {/* ADMIN-166: Shared group-hold room selection & claim page */}
           <Route path="/group/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><GroupHoldBookingPage /></Suspense>, "group-hold-booking-route")} />
+          {/* HSL-084: Hostel dorm group allotment pickup page */}
+          <Route path="/group-pickup/:code" element={withBoundary(<Suspense fallback={<LazyFallback />}><GroupPickupPage /></Suspense>, "group-pickup-route")} />
+          {/* CHN-084: Unified multi-property chain availability & starting-price search */}
+          <Route path="/chain-search" element={withBoundary(<Suspense fallback={<LazyFallback />}><ChainSearchPage /></Suspense>, "chain-search-route")} />
+          <Route path="/hotels" element={withBoundary(<Suspense fallback={<LazyFallback />}><ChainSearchPage /></Suspense>, "chain-hotels-search-route")} />
           {/* TASK-10299239: security-deposit hold page, reached from the pre-arrival message; authorised by the same booking-link token (?t=). */}
           <Route path="/booking/:bookingId/deposit" element={withBoundary(<Suspense fallback={<LazyFallback />}><SecurityDepositPage /></Suspense>, "security-deposit-route")} />
           <Route path="/check-in/:bookingRef" element={withBoundary(<Suspense fallback={<LazyFallback />}><SelfCheckIn /></Suspense>, "self-checkin-route")} />

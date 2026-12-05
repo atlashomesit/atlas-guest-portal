@@ -780,15 +780,25 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   }, []);
 
   // AGT-003: a checkout link's ?promo= code that validates for THIS listing gets one plain line by the price.
-  // Display only: no price on this page is computed from it; checkout applies the code itself.
+  // BNB-081: when hidePublicRatesWhenApplied=true, show only the discounted private rate cleanly as "Private offer applied"
+  // without displaying the standard public rack rate or strike-through clutter alongside it.
   const [linkOfferLine, setLinkOfferLine] = useState<string | null>(null);
+  const [privatePromoOffer, setPrivatePromoOffer] = useState<{
+    hidePublicRatesWhenApplied: boolean;
+    discountedTotalInr?: number | null;
+    percent?: number | null;
+  } | null>(null);
   const bookingRef = useRef(booking);
   bookingRef.current = booking;
   useEffect(() => {
     if (listingId == null) return;
     let promo = '';
     try { promo = normalizePromoCodeSubmit(new URL(window.location.href).searchParams.get('promo') || ''); } catch { /* ignore */ }
-    if (!promo || !booking.checkIn || !booking.checkOut) { setLinkOfferLine(null); return; }
+    if (!promo || !booking.checkIn || !booking.checkOut) {
+      setLinkOfferLine(null);
+      setPrivatePromoOffer(null);
+      return;
+    }
     const ac = new AbortController();
     void (async () => {
       try {
@@ -807,15 +817,30 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
           }),
           signal: ac.signal,
         });
-        if (!res.ok) { setLinkOfferLine(null); return; }
-        const data = (await res.json()) as { valid?: boolean; percent?: number };
-        if (!data.valid) { setLinkOfferLine(null); return; }
-        setLinkOfferLine(
-          Number(data.percent) > 0
-            ? `Your ${Number(data.percent)}% offer is applied at checkout.`
-            : 'Your offer is applied at checkout.',
-        );
-      } catch { if (!ac.signal.aborted) setLinkOfferLine(null); }
+        if (!res.ok) { setLinkOfferLine(null); setPrivatePromoOffer(null); return; }
+        const data = (await res.json()) as {
+          valid?: boolean;
+          percent?: number;
+          hidePublicRatesWhenApplied?: boolean;
+          discountedTotalInr?: number;
+        };
+        if (!data.valid) { setLinkOfferLine(null); setPrivatePromoOffer(null); return; }
+        if (data.hidePublicRatesWhenApplied) {
+          setPrivatePromoOffer({
+            hidePublicRatesWhenApplied: true,
+            discountedTotalInr: typeof data.discountedTotalInr === 'number' ? data.discountedTotalInr : null,
+            percent: typeof data.percent === 'number' ? data.percent : null,
+          });
+          setLinkOfferLine('Private offer applied');
+        } else {
+          setPrivatePromoOffer(null);
+          setLinkOfferLine(
+            Number(data.percent) > 0
+              ? `Your ${Number(data.percent)}% offer is applied at checkout.`
+              : 'Your offer is applied at checkout.',
+          );
+        }
+      } catch { if (!ac.signal.aborted) { setLinkOfferLine(null); setPrivatePromoOffer(null); } }
     })();
     return () => ac.abort();
   }, [listingId, verifiedTenantSlug, booking.checkIn, booking.checkOut, booking.guests]);
@@ -2606,11 +2631,27 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           </div>
         ) : hasSelectedRange && !invalidIstStayRange && displayFinalTotal > 0 ? (
           <>
-            {headlineDirectPrice && headlineDirectPrice.standardNightly != null && (
+            {!privatePromoOffer?.hidePublicRatesWhenApplied && headlineDirectPrice && headlineDirectPrice.standardNightly != null && (
               <DirectSavingRow display={headlineDirectPrice} formatAmount={displayPrice} />
             )}
+            {privatePromoOffer?.hidePublicRatesWhenApplied && (
+              <span
+                className="inline-block rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 mb-1"
+                data-testid="bw-private-offer-badge"
+              >
+                Private offer applied
+              </span>
+            )}
             <div className="lv-booking-total">
-              <b data-testid="bw-per-night-price">{displayPrice(displayFinalTotal)}</b>
+              <b data-testid="bw-per-night-price">
+                {displayPrice(
+                  privatePromoOffer?.hidePublicRatesWhenApplied && privatePromoOffer.discountedTotalInr != null
+                    ? privatePromoOffer.discountedTotalInr
+                    : privatePromoOffer?.hidePublicRatesWhenApplied && privatePromoOffer.percent != null && privatePromoOffer.percent > 0
+                      ? Math.round(displayFinalTotal * (1 - privatePromoOffer.percent / 100))
+                      : displayFinalTotal,
+                )}
+              </b>
               <span>total · {priceDetails.nights} {priceDetails.nights === 1 ? 'night' : 'nights'}</span>
             </div>
             <p className="lv-booking-sub">
