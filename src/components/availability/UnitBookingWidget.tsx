@@ -2170,9 +2170,19 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       const tenantFromUrl = typeof window !== 'undefined' ? new URLSearchParams(currentSearch).get('tenant') : null;
       const holdTenantSlug = verifiedTenantSlug || tenantFromUrl || getApiHeaders(verifiedTenantSlug)['X-Tenant-Slug'] || null;
 
+      const anchorEffectiveGuests = dormOverBeds && dormBedsLeft != null ? dormBedsLeft : guests;
+      let remainingGroupGuests = dormOverBeds ? Math.max(0, guests - (isParentOfCluster ? 0 : anchorEffectiveGuests)) : 0;
       const roomsPayload = [
-        ...(isParentOfCluster ? [] : [{ listingId: idNum, guests, includeBreakfast: Boolean(includeBreakfast), hasPets: false, listingRatePlanId: selectedRatePlanId }]),
-        ...extraRooms.map((r) => ({ listingId: r.listingId, guests: Math.min(r.maxGuests || 2, guests || 2) })),
+        ...(isParentOfCluster ? [] : [{ listingId: idNum, guests: anchorEffectiveGuests, includeBreakfast: Boolean(includeBreakfast), hasPets: false, listingRatePlanId: selectedRatePlanId }]),
+        ...extraRooms.map((r) => {
+          const cap = r.maxGuests || 2;
+          if (dormOverBeds) {
+            const take = Math.max(1, Math.min(cap, remainingGroupGuests || cap));
+            remainingGroupGuests = Math.max(0, remainingGroupGuests - take);
+            return { listingId: r.listingId, guests: take };
+          }
+          return { listingId: r.listingId, guests: Math.min(cap, guests || 2) };
+        }),
       ];
       const orderResp = await createMultiRoomOrder(
         {
@@ -3516,7 +3526,8 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           open={multiRoomOpen}
           onClose={() => setMultiRoomOpen(false)}
           anchorListingName={listingName || 'Primary room'}
-          anchorGuests={guests}
+          anchorGuests={dormOverBeds && dormBedsLeft != null ? dormBedsLeft : guests}
+          totalGroupGuests={dormOverBeds ? guests : undefined}
           anchorTotal={finalTotal}
           options={multiRoomOptions}
           loading={multiRoomLoading}
