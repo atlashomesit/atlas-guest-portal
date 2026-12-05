@@ -43,6 +43,9 @@ import { StayServiceRequestsCard } from "../components/booking/StayServiceReques
 import { StaffTipCard } from "../components/booking/StaffTipCard"; // GUEST-108
 import { PreArrivalExtrasCard } from "../components/booking/PreArrivalExtrasCard"; // GUEST-104
 import { PostBookingExtras } from "../components/booking/PostBookingExtras";
+import { LuggageRequestCard } from "../components/booking/LuggageRequestCard";
+import { PrivateGuestCheckInLinksCard, type PrivateCheckInGuestLink } from "../components/booking/PrivateGuestCheckInLinksCard";
+import { RegisterExtraGuestCard } from "../components/booking/RegisterExtraGuestCard";
 import { LostItemReportCard, type LostItemReport } from "../components/booking/LostItemReportCard"; // GUEST-093
 import { TripSummaryShareCard } from "../components/booking/TripSummaryShareCard"; // GUEST-098
 import BookingPaymentPlanCard, { type GuestBookingInstalment } from "../components/booking/BookingPaymentPlanCard";
@@ -2354,6 +2357,24 @@ export default function BookingConfirmationPage() {
 
         {!isCancelled && (booking.bookingId ?? bookingId) > 0 && (
           <PostBookingExtras bookingId={Number(booking.bookingId ?? bookingId)} />
+        )}
+
+        {/* GUEST-127: Early bag drop / post-checkout luggage storage */}
+        {!isCancelled && (booking.bookingId ?? bookingId) > 0 && (
+          <LuggageRequestCard bookingId={Number(booking.bookingId ?? bookingId)} bookingToken={token} />
+        )}
+
+        {/* GUEST-129: Per-adult private check-in links */}
+        {!isCancelled && Array.isArray((booking as unknown as { guestCheckInLinks?: PrivateCheckInGuestLink[] }).guestCheckInLinks) && (
+          <PrivateGuestCheckInLinksCard
+            bookingRef={booking.bookingReference ?? booking.bookingId ?? bookingId}
+            guests={(booking as unknown as { guestCheckInLinks?: PrivateCheckInGuestLink[] }).guestCheckInLinks}
+          />
+        )}
+
+        {/* GUEST-130: Register daytime visitor or add overnight guest */}
+        {!isCancelled && (booking.bookingId ?? bookingId) > 0 && (
+          <RegisterExtraGuestCard bookingId={Number(booking.bookingId ?? bookingId)} bookingToken={token} />
         )}
 
         {/* Need help — only render contact rows when at least one channel is available */}

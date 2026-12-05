@@ -1,0 +1,160 @@
+import React, { useState } from "react";
+import { buildApiUrl, getApiHeaders } from "../../api/client";
+
+export interface LuggageRequestCardProps {
+  bookingId: string | number;
+  bookingToken?: string | null;
+}
+
+export const LuggageRequestCard: React.FC<LuggageRequestCardProps> = ({
+  bookingId,
+  bookingToken,
+}) => {
+  const [direction, setDirection] = useState<"drop_off" | "pick_up">("drop_off");
+  const [requestedTime, setRequestedTime] = useState("11:00");
+  const [bagCount, setBagCount] = useState(2);
+  const [notes, setNotes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!requestedTime.trim()) {
+      setError("Please select a preferred time.");
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    try {
+      const qs = bookingToken ? `?token=${encodeURIComponent(bookingToken)}` : "";
+      const res = await fetch(buildApiUrl(`/api/public/bookings/${bookingId}/luggage-request${qs}`), {
+        method: "POST",
+        headers: { ...getApiHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({
+          direction,
+          requestedTime: requestedTime.trim(),
+          bagCount: Math.max(1, Math.min(20, Number(bagCount) || 1)),
+          notes: notes.trim() || undefined,
+        }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body?.message || "Could not submit luggage request.");
+      }
+      setSubmitted(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not submit luggage request.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <section
+      className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm"
+      aria-label="Luggage and bag drop"
+      data-testid="luggage-request-card"
+    >
+      <h3 className="text-base font-semibold text-neutral-900">Luggage &amp; bag drop</h3>
+      <p className="mt-1 text-xs text-neutral-600">
+        Arriving early or departing late? Let the host know your bag count and time.
+      </p>
+
+      {submitted ? (
+        <div className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800" data-testid="luggage-request-success">
+          Request sent ({direction === "drop_off" ? "Early bag drop" : "Post-checkout storage"}, {bagCount}{" "}
+          {bagCount === 1 ? "bag" : "bags"} at {requestedTime}). The host has been notified.
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="mt-3 space-y-3">
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setDirection("drop_off")}
+              className={`flex-1 rounded-xl border px-3 py-2 text-xs font-medium ${
+                direction === "drop_off"
+                  ? "border-neutral-900 bg-neutral-900 text-white"
+                  : "border-neutral-300 bg-white text-neutral-700"
+              }`}
+            >
+              Early bag drop
+            </button>
+            <button
+              type="button"
+              onClick={() => setDirection("pick_up")}
+              className={`flex-1 rounded-xl border px-3 py-2 text-xs font-medium ${
+                direction === "pick_up"
+                  ? "border-neutral-900 bg-neutral-900 text-white"
+                  : "border-neutral-300 bg-white text-neutral-700"
+              }`}
+            >
+              Post-checkout storage
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="luggage-time" className="block text-xs font-medium text-neutral-700 mb-1">
+                Time
+              </label>
+              <input
+                id="luggage-time"
+                type="time"
+                value={requestedTime}
+                onChange={(e) => setRequestedTime(e.target.value)}
+                className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm"
+                required
+              />
+            </div>
+            <div>
+              <label htmlFor="luggage-bags" className="block text-xs font-medium text-neutral-700 mb-1">
+                Bags
+              </label>
+              <input
+                id="luggage-bags"
+                type="number"
+                min={1}
+                max={20}
+                value={bagCount}
+                onChange={(e) => setBagCount(Number(e.target.value))}
+                className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm"
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="luggage-notes" className="block text-xs font-medium text-neutral-700 mb-1">
+              Notes (optional)
+            </label>
+            <input
+              id="luggage-notes"
+              type="text"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="e.g. 2 suitcases + 1 stroller"
+              className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm"
+            />
+          </div>
+
+          {error && (
+            <p role="alert" className="text-xs text-red-600">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full rounded-xl bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+          >
+            {submitting ? "Sending..." : "Request luggage storage"}
+          </button>
+        </form>
+      )}
+    </section>
+  );
+};
+
+export default LuggageRequestCard;

@@ -281,8 +281,11 @@ export default function SelfCheckIn() {
   const poweredBySlug = getPoweredBySlug();
   const { bookingRef: urlRef } = useParams<{ bookingRef: string }>();
   const [searchParams] = useSearchParams();
-  const token = (searchParams.get("t") ?? searchParams.get("token") ?? "").trim();
-  const tokenQuery = token ? `&t=${encodeURIComponent(token)}` : "";
+  const guestToken = (searchParams.get("guestToken") ?? "").trim();
+  const token = (searchParams.get("t") ?? searchParams.get("token") ?? guestToken).trim();
+  const tokenQuery = token
+    ? `&t=${encodeURIComponent(token)}${guestToken ? `&guestToken=${encodeURIComponent(guestToken)}` : ""}`
+    : "";
 
   const [bookingRef, setBookingRef] = useState(urlRef ?? "");
   const [lastName, setLastName] = useState("");
