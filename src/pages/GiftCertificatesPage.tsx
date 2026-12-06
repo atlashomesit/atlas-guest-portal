@@ -1,5 +1,3 @@
-import React from "react";
-
 /**
  * BNB-071: gift certificates cannot be bought online yet. The old form posted to a public endpoint that issued a
  * certificate with no payment, so it is switched off; hosts issue certificates from the admin portal.
