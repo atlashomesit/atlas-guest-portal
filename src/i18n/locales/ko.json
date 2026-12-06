@@ -1,0 +1,200 @@
+{
+  "searchPage": {
+    "hero": "완벽한 숙소를 찾아보세요",
+    "checkIn": "체크인",
+    "checkOut": "체크아웃",
+    "guests": "게스트",
+    "search": "검색",
+    "filters": "필터"
+  },
+  "listingDetail": {
+    "perNight": "1박",
+    "nearbyAttractions": "주변 명소 및 즐길 거리",
+    "distance": "거리",
+    "amenities": "편의시설",
+    "houseRules": "숙소 이용 규칙"
+  },
+  "bookingWidget": {
+    "book": "지금 예약",
+    "reserve": "예약하기",
+    "total": "총액",
+    "nights": "박",
+    "payNow": "지금 결제"
+  },
+  "checkout": {
+    "title": "예약 완료하기",
+    "guestDetails": "게스트 정보",
+    "confirmBooking": "예약 확정",
+    "priceSummary": "요금 요약",
+    "fullName": "성명",
+    "emailAddress": "이메일 주소",
+    "phoneNumber": "전화번호",
+    "specialRequests": "특별 요청사항",
+    "payNow": "지금 결제",
+    "reserveNowPayLater": "먼저 예약하고 나중에 결제",
+    "payDepositToday": "오늘 보증금 결제",
+    "balanceDueLater": "체크인 전 잔액 결제",
+    "promoCode": "프로모션 코드",
+    "applyPromo": "적용",
+    "taxesAndFees": "세금 및 수수료",
+    "totalAmount": "총 금액",
+    "instantConfirmation": "즉시 확정",
+    "securePayment": "안전한 결제"
+  },
+  "stayPage": {
+    "arrivalHub": "숙박 및 도착 허브",
+    "checkInInstructions": "Check-in instructions",
+    "extendStay": "Extend your stay",
+    "needHelp": "Need help?",
+    "bookingConfirmed": "Booking confirmed",
+    "bookingReference": "Booking reference",
+    "checkInTime": "Check-in time",
+    "checkOutTime": "Check-out time",
+    "wifiDetails": "Wi-Fi details",
+    "networkName": "Network name",
+    "password": "Password",
+    "directions": "Get directions",
+    "houseRules": "House rules",
+    "contactHost": "Contact host",
+    "downloadInvoice": "Download invoice",
+    "cancelBooking": "Cancel booking",
+    "modifyDates": "Modify dates",
+    "arrivalGuide": "Arrival guide",
+    "doorCode": "Door access code",
+    "viewBooking": "View booking"
+  },
+  "common": {
+    "loading": "Loading...",
+    "error": "Something went wrong",
+    "language": "Language",
+    "close": "Close",
+    "save": "Save",
+    "cancel": "Cancel",
+    "back": "Back",
+    "next": "Next"
+  },
+  "companion": {
+    "badge": "Companion Arrival Hub",
+    "welcome": "Welcome",
+    "hostChatTitle": "Chat with your host",
+    "linkRevokedTitle": "This companion link is no longer active",
+    "linkRevokedBody": "Ask the primary guest to share a fresh arrival link with you.",
+    "addTraveller": "Add co-traveller",
+    "shareArrivalLink": "Share arrival link",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied",
+    "messageHost": "Message host"
+  },
+  "serviceRequests": {
+    "title": "Need something during your stay?",
+    "subtitle": "Send a request straight to the caretaker and track its status here.",
+    "placeholder": "e.g. Extra towels, drinking water, fix geyser",
+    "submit": "Send request"
+  },
+  "extras": {
+    "title": "Make your stay even better",
+    "subtitle": "Add paid extras to your booking in one tap.",
+    "add": "Add",
+    "added": "Added",
+    "addedTotal": "Extras added",
+    "whatsappFallbackHint": "Your host will also confirm any special timing on WhatsApp.",
+    "earlyCheckIn": "Early check-in",
+    "lateCheckOut": "Late check-out",
+    "airportPickup": "Airport pickup",
+    "breakfast": "Breakfast",
+    "addExtra": "Add extra",
+    "addedToStay": "Added to your stay"
+  },
+  "selfCheckout": {
+    "title": "Heading out today?",
+    "subtitle": "Let your host and cleaner know in one tap when you have vacated the property.",
+    "confirmedTitle": "You have checked out — safe travels!",
+    "confirmedBody": "We have notified your host and housekeeping team so they can prepare the space.",
+    "cleanerNotified": "Housekeeping notified",
+    "balanceDue": "Remaining balance due",
+    "settleBalance": "Settle balance"
+  },
+  "nav": {
+    "home": "Home",
+    "search": "Search",
+    "favorites": "Saved stays",
+    "myBookings": "My bookings",
+    "profile": "Profile",
+    "signIn": "Sign in",
+    "signOut": "Sign out"
+  },
+  "staffTip": {
+    "title": "Thank the stay team with a tip",
+    "subtitle": "Optional way to appreciate the caretaker, cook, or housekeeping.",
+    "roleCaretaker": "Caretaker",
+    "roleCook": "Cook",
+    "roleHousekeeping": "Housekeeping",
+    "roleTeam": "Whole team",
+    "submit": "Send tip",
+    "historyTitle": "Your tips for this stay"
+  },
+  "favorites": {
+    "title": "Saved stays",
+    "emptyTitle": "No saved stays yet",
+    "emptyBody": "Tap the heart on any home to save it here.",
+    "shareWishlist": "Share wishlist",
+    "compareStays": "Compare stays",
+    "priceDropAlert": "Track price"
+  },
+  "profile": {
+    "title": "Your profile",
+    "fullName": "Full name",
+    "email": "Email address",
+    "phone": "Phone number",
+    "companyName": "Company name",
+    "saveChanges": "Save changes",
+    "savedSuccess": "Profile saved"
+  },
+  "selfCheckIn": {
+    "title": "Online check-in",
+    "subtitle": "Share your details before arrival for a smooth entry.",
+    "uploadId": "Upload government ID",
+    "arrivalTime": "Expected arrival time",
+    "stayPreferences": "Stay preferences",
+    "completeCheckIn": "Complete self check-in",
+    "completedBadge": "Check-in complete",
+    "estimatedArrival": "Estimated arrival time",
+    "idVerified": "ID verified",
+    "digitalSignature": "Digital signature",
+    "agreeHouseRules": "I agree to the house rules",
+    "checkInComplete": "You are checked in!",
+    "numberOfGuests": "Number of guests"
+  },
+  "footer": {
+    "aboutUs": "About us",
+    "contactHost": "Contact host",
+    "privacyPolicy": "Privacy policy",
+    "termsOfService": "Terms of service",
+    "cancellationPolicy": "Cancellation policy",
+    "helpCenter": "Help center"
+  },
+  "cancellation": {
+    "freeCancellation": "Free cancellation",
+    "flexible": "Flexible",
+    "moderate": "Moderate",
+    "strict": "Strict",
+    "requestCancel": "Cancel booking",
+    "refundStatus": "Refund status"
+  },
+  "guidebook": {
+    "title": "Digital guidebook",
+    "wifiDetails": "Wireless network details",
+    "doorCode": "Entry code",
+    "directions": "Directions",
+    "localSpots": "Food and local spots",
+    "downloadGuide": "Download offline guidebook",
+    "emergencyContact": "Emergency contact"
+  },
+  "reviews": {
+    "title": "Guest reviews",
+    "writeReview": "Write a review",
+    "verifiedStay": "Verified stay",
+    "cleanliness": "Cleanliness",
+    "hospitality": "Hospitality"
+  }
+}

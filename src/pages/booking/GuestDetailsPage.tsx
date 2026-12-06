@@ -1387,6 +1387,7 @@ const GuestDetailsPage: React.FC = () => {
     amountPaise: number;
     bookingToken: string | null;
     idempotencyKey: string; // TASK-4536: stable key for retry/resume deduplication
+    orderData?: Record<string, unknown>;
   } | null>(null);
   const serverTotalWarnRef = useRef<HTMLDivElement>(null);
 
@@ -1745,7 +1746,7 @@ const GuestDetailsPage: React.FC = () => {
           ...(isInstagramLinkCheckout ? { channel: 'instagram_link', bookingSource: 'instagram_link' } : {}),
         },
         ...(isMarketplaceCheckout ? { channel: 'marketplace', bookingSource: 'marketplace' } : {}),
-        currency: 'INR',
+        currency: currency || 'INR',
         // GuestInfo absent => init-hold mode on the API (it creates the hold; no Razorpay order yet).
         guestConsentAccepted: false,
       },
@@ -1933,7 +1934,7 @@ const GuestDetailsPage: React.FC = () => {
         holdId: activeHoldId,
         // TASK-4354: prove ownership of the hold — server rejects a guessed holdId without this token.
         holdToken: activeHoldToken ?? undefined,
-        currency: 'INR',
+        currency: currency || 'INR',
         ...(isMarketplaceCheckout ? { channel: 'marketplace', bookingSource: 'marketplace' } : {}),
         guestConsentAccepted: consentAccepted,
         // FOUNDER RULED 2026-10-19: the server re-checks this when the listing has house rules.
@@ -2023,6 +2024,7 @@ const GuestDetailsPage: React.FC = () => {
           pendingRazorpayLaunchRef.current = null;
           setServerTotalConfirmRequired(false);
           ({ keyId, orderId, bookingId, amountPaise, bookingToken, idempotencyKey } = pendingLaunch);
+          orderData = pendingLaunch.orderData;
           currentAttemptIdempotencyKeyRef.current = idempotencyKey;
           pendingBookingTokenRef.current = bookingToken;
           pendingBookingIdRef.current = bookingId; // TASK-8219: available to the pagehide/unmount abandon guard
@@ -2052,7 +2054,7 @@ const GuestDetailsPage: React.FC = () => {
                 })),
                 checkinDate: mrCheckIn,
                 checkoutDate: mrCheckOut,
-                currency: 'INR',
+                currency: currency || 'INR',
                 ...(isMarketplaceCheckout ? { channel: 'marketplace', bookingSource: 'marketplace' } : {}),
                 holdGroupReference: holdIsLive ? booking.holdGroupReference! : undefined,
                 holdToken: holdIsLive ? (activeHoldToken ?? undefined) : undefined,
@@ -2234,6 +2236,7 @@ const GuestDetailsPage: React.FC = () => {
               amountPaise,
               bookingToken,
               idempotencyKey, // TASK-4536: stash the idempotency key so retries reuse it
+              orderData,
             };
             setServerTotalConfirmRequired(true);
             setIsSubmitting(false);
@@ -2285,11 +2288,15 @@ const GuestDetailsPage: React.FC = () => {
                 setRazorpayOrderId(null);
               };
 
+              const checkoutCurrency = (typeof rawOrder?.currency === 'string' && rawOrder.currency.trim()) ? rawOrder.currency.trim().toUpperCase() : 'INR';
               const options = {
                 key: keyId,
-                // Razorpay checkout expects the smallest currency unit (paise).
+                // Razorpay checkout expects the smallest currency unit (paise/cents/pence).
                 amount: Number(amountPaise),
-                currency: 'INR',
+                ...(checkoutCurrency !== 'INR' && typeof rawOrder?.amount === 'number' && rawOrder.amount > 0
+                  ? { amount: Math.round(rawOrder.amount * 100) }
+                  : {}),
+                currency: checkoutCurrency,
                 name: getTenantContext()?.displayMerchantName ?? brandName,
                 description: `Booking confirmation`,
                 order_id: orderId,
@@ -4286,10 +4293,10 @@ const GuestDetailsPage: React.FC = () => {
                     && !freeCancellationCopy?.trustMessage
                     && freeCancellationCopy?.applicableGraceHours
                     && ` Free cancellation for ${freeCancellationCopy.applicableGraceHours} hours after you book.`}
-                  {/* TASK-4410: INR charge disclosure for non-INR shoppers */}
+                  {/* PAY-R12-020: Multi-currency checkout disclosure for non-INR shoppers */}
                   {currency !== 'INR' && (
                     <div style={{ marginTop: 8, fontSize: '0.85em', color: '#64748b' }}>
-                      Charged in {formatINR(chargeInr)} — your bank may apply its own conversion fee.
+                      Paying in {currency} (base rate {formatINR(chargeInr)}).
                     </div>
                   )}
                 </div>

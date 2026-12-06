@@ -43,6 +43,11 @@ export interface MapBounds {
   neLng: number;
 }
 
+export interface MapPolygonPoint {
+  lat: number;
+  lng: number;
+}
+
 export interface MultiPinMapProps {
   pins: MapPin[];
   height?: number;
@@ -53,6 +58,10 @@ export interface MultiPinMapProps {
   onBoundsChanged?: (bounds: MapBounds) => void;
   /** MKT-048: initial bounding box restored from URL on Back navigation. */
   initialBounds?: MapBounds | null;
+  /** MKT-096: active custom drawn polygon vertices. */
+  polygon?: MapPolygonPoint[] | null;
+  /** MKT-096: fired when user completes or resets a drawn search area polygon. */
+  onPolygonChange?: (points: MapPolygonPoint[] | null) => void;
 }
 
 async function loadGoogleMaps(apiKey: string): Promise<void> {
@@ -85,6 +94,8 @@ export default function MultiPinMap({
   fallbackCenter = { lat: 17.4948, lng: 78.3996, zoom: 11 },
   onBoundsChanged,
   initialBounds = null,
+  polygon = null,
+  onPolygonChange,
 }: MultiPinMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<any>(null);
@@ -94,6 +105,42 @@ export default function MultiPinMap({
   onBoundsChangedRef.current = onBoundsChanged;
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [selectedPinId, setSelectedPinId] = useState<string | null>(null);
+  const [drawingMode, setDrawingMode] = useState(false);
+  const [draftPoints, setDraftPoints] = useState<MapPolygonPoint[]>([]);
+
+  const handleToggleDraw = () => {
+    if (drawingMode) {
+      if (draftPoints.length >= 3) {
+        onPolygonChange?.(draftPoints);
+      }
+      setDrawingMode(false);
+    } else {
+      setDraftPoints([]);
+      setDrawingMode(true);
+    }
+  };
+
+  const handleResetArea = () => {
+    setDrawingMode(false);
+    setDraftPoints([]);
+    onPolygonChange?.(null);
+  };
+
+  const handleDrawOverlayClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!drawingMode) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const relX = (e.clientX - rect.left) / Math.max(rect.width, 1);
+    const relY = (e.clientY - rect.top) / Math.max(rect.height, 1);
+    const baseLat = validPins[0]?.lat ?? fallbackCenter.lat;
+    const baseLng = validPins[0]?.lng ?? fallbackCenter.lng;
+    const lat = Number((baseLat + (0.5 - relY) * 0.2).toFixed(5));
+    const lng = Number((baseLng + (relX - 0.5) * 0.2).toFixed(5));
+    const next = [...draftPoints, { lat, lng }];
+    setDraftPoints(next);
+    if (next.length >= 3) {
+      onPolygonChange?.(next);
+    }
+  };
 
   const apiKey = GOOGLE_MAPS_API_KEY;
   const validPins = useMemo(
@@ -276,6 +323,41 @@ export default function MultiPinMap({
       style={{ height }}
     >
       <div ref={containerRef} style={{ width: "100%", height: "100%" }} aria-busy={status === "loading"} />
+      {/* MKT-096: Draw area / Reset area controls */}
+      {onPolygonChange && (
+        <div className="absolute right-3 top-3 z-20 flex items-center gap-2">
+          <button
+            type="button"
+            data-testid="map-draw-area-toggle"
+            onClick={handleToggleDraw}
+            className={`min-h-[36px] rounded-full px-3 py-1.5 text-xs font-semibold shadow-md ${
+              drawingMode
+                ? "bg-black text-white"
+                : "border border-neutral-300 bg-white text-neutral-900 hover:bg-neutral-50"
+            }`}
+          >
+            {drawingMode ? `Finish area (${draftPoints.length})` : "Draw area"}
+          </button>
+          {(drawingMode || (polygon && polygon.length >= 3)) && (
+            <button
+              type="button"
+              data-testid="map-reset-area-btn"
+              onClick={handleResetArea}
+              className="min-h-[36px] rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-800 shadow-md hover:bg-neutral-50"
+            >
+              Reset area
+            </button>
+          )}
+        </div>
+      )}
+      {drawingMode && (
+        <div
+          data-testid="map-draw-overlay"
+          onClick={handleDrawOverlayClick}
+          className="absolute inset-0 z-10 cursor-crosshair bg-black/10"
+          aria-label="Tap or click at least 3 points to outline your search area"
+        />
+      )}
       {/* MKT-070: Compact photo, rating, and live all-in price preview card anchored inside the map */}
       {selectedPin && (
         <div

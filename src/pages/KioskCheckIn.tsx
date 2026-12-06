@@ -84,12 +84,16 @@ export default function KioskCheckIn() {
       setError("Please enter your Booking Reference (e.g. ATLAS-1234).");
       return;
     }
+    if (!cleanLast) {
+      setError("Please enter your Last Name.");
+      return;
+    }
 
     setLoading(true);
     setError(null);
     try {
       const url = buildApiUrl(
-        `/api/public/checkin/${encodeURIComponent(cleanRef)}${cleanLast ? `?lastName=${encodeURIComponent(cleanLast)}` : ""}`
+        `/api/public/checkin/${encodeURIComponent(cleanRef)}?lastName=${encodeURIComponent(cleanLast)}&kiosk=true`
       );
       const res = await fetch(url, { headers: getApiHeaders() });
       if (!res.ok) {
@@ -200,33 +204,50 @@ export default function KioskCheckIn() {
   // Finalize checkin
   const handleFinalize = async () => {
     if (!details) return;
+    const cleanLast = lastNameInput.trim();
     setLoading(true);
+    setError(null);
     try {
       // 1. Upload captured ID if present
       if (capturedBlob) {
         const form = new FormData();
         form.append("file", capturedBlob, "kiosk-guest-id.jpg");
-        await fetch(
-          buildApiUrl(`/api/public/checkin/${encodeURIComponent(details.bookingRef)}/id-document`),
+        const idRes = await fetch(
+          buildApiUrl(
+            `/api/public/checkin/${encodeURIComponent(details.bookingRef)}/id-document?lastName=${encodeURIComponent(cleanLast)}&kiosk=true`
+          ),
           { method: "POST", headers: getApiHeaders(), body: form }
         );
+        if (!idRes.ok) {
+          throw new Error("ID upload failed");
+        }
       }
 
-      // 2. Accept house rules
-      await fetch(
-        buildApiUrl(`/api/public/checkin/${encodeURIComponent(details.bookingRef)}/accept-house-rules`),
+      // 2. Accept house rules (409 is expected if booking is already Confirmed/CheckedIn)
+      const rulesRes = await fetch(
+        buildApiUrl(`/api/public/checkin/${encodeURIComponent(details.bookingRef)}/accept-house-rules?kiosk=true`),
         {
           method: "POST",
           headers: { ...getApiHeaders(), "Content-Type": "application/json" },
-          body: JSON.stringify({ accept: true }),
+          body: JSON.stringify({ accept: true, lastName: cleanLast }),
         }
       );
+      if (!rulesRes.ok && rulesRes.status !== 409) {
+        throw new Error("House rules acceptance failed");
+      }
 
       // 3. Mark complete
-      await fetch(
-        buildApiUrl(`/api/public/checkin/${encodeURIComponent(details.bookingRef)}/complete`),
-        { method: "POST", headers: getApiHeaders() }
+      const completeRes = await fetch(
+        buildApiUrl(`/api/public/checkin/${encodeURIComponent(details.bookingRef)}/complete?kiosk=true`),
+        {
+          method: "POST",
+          headers: { ...getApiHeaders(), "Content-Type": "application/json" },
+          body: JSON.stringify({ lastName: cleanLast }),
+        }
       );
+      if (!completeRes.ok) {
+        throw new Error("Check-in completion failed");
+      }
 
       setStep("pass");
     } catch {

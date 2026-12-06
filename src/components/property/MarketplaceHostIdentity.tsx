@@ -1,10 +1,17 @@
 import { useEffect, useState } from 'react';
 import { buildApiUrl } from '@/api/client';
+import { isMarketplaceMode } from '@/tenant/tenantResolver';
 import HostIdentityLabel from './HostIdentityLabel';
 import { TopHostBadge, type TopHostStatsDto } from '@/components/marketplace/TopHostBadge';
 
 /** Read only the public marketplace DTO; tenant listing payloads never establish this claim. */
-export default function MarketplaceHostIdentity({ listingId, marketplace }: { listingId: number | string | null | undefined; marketplace: boolean }) {
+export default function MarketplaceHostIdentity({
+  listingId,
+  marketplace = isMarketplaceMode(),
+}: {
+  listingId: number | string | null | undefined;
+  marketplace?: boolean;
+}) {
   const id = typeof listingId === 'string' && /^\d+$/.test(listingId) ? Number(listingId) : listingId;
   if (!marketplace || typeof id !== 'number' || !Number.isSafeInteger(id) || id < 1) return null;
   return <IdentityRead key={id} listingId={id} />;

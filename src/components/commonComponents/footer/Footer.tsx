@@ -47,6 +47,8 @@ const Footer = () => {
     const location = useLocation();
     // TASK-10299142: same marketplace predicate the Navbar uses, so the Stays link behaves alike in both places.
     const isMarketplaceNav = location.search.includes('brand=atlastays') || isMarketplaceMode();
+    const navCtx = { marketplace: isMarketplaceNav, search: location.search };
+    const navTo = (to: string) => resolveNavTo({ label: to, to }, navCtx);
     const brandName = isMarketplaceNav ? 'Atlastays' : getTenantBrandName();
     const socialLabelByIcon: Record<string, string> = {
         FaFacebook: `Visit ${brandName} on Facebook`,
@@ -199,11 +201,12 @@ const Footer = () => {
                     <h2 className='font-display text-lg font-semibold mb-3 text-[var(--footer-heading)] leading-tight' style={{ fontFamily: 'var(--font-family-display)' }}>Quick Links</h2>
                     <div className='flex flex-col gap-2 text-base'>
                         {primaryNav.filter((item) => !item.hidden).map((item) => (
-                            <Link key={item.label} to={resolveNavTo(item, { marketplace: isMarketplaceNav, search: location.search })} className='text-[var(--footer-link)] hover:text-[var(--footer-link-hover)] transition-colors'>
+                            <Link key={item.label} to={resolveNavTo(item, navCtx)} className='text-[var(--footer-link)] hover:text-[var(--footer-link-hover)] transition-colors'>
                                 {item.label}
                             </Link>
                         ))}
-                        <Link to='/sitemap' className='text-[var(--footer-link)] hover:text-[var(--footer-link-hover)] transition-colors'>Sitemap</Link>                    </div>
+                        <Link to={navTo('/sitemap')} className='text-[var(--footer-link)] hover:text-[var(--footer-link-hover)] transition-colors'>Sitemap</Link>
+                    </div>
                 </div>
 
                 <div className='text-center lg:text-left'>
@@ -215,7 +218,8 @@ const Footer = () => {
                                     {item.label}
                                 </a>
                             ) : (
-                                <Link key={item.label} to={item.to} className='text-[var(--footer-link)] hover:text-[var(--footer-link-hover)] transition-colors'>                                    {item.label}
+                                <Link key={item.label} to={resolveNavTo(item, navCtx)} className='text-[var(--footer-link)] hover:text-[var(--footer-link-hover)] transition-colors'>
+                                    {item.label}
                                 </Link>
                             )
                         ))}
@@ -226,7 +230,8 @@ const Footer = () => {
                     <h2 className="font-display text-lg font-semibold mb-3 text-[var(--footer-heading)] leading-tight" style={{ fontFamily: 'var(--font-family-display)' }}>Help</h2>
                     <div className="text-base flex flex-col gap-2">
                         {helpNav.map((item) => (
-                            <Link key={item.label} to={item.to} className="text-[var(--footer-link)] hover:text-[var(--footer-link-hover)] transition-colors">                                {item.label}
+                            <Link key={item.label} to={resolveNavTo(item, navCtx)} className="text-[var(--footer-link)] hover:text-[var(--footer-link-hover)] transition-colors">
+                                {item.label}
                             </Link>
                         ))}
                     </div>
@@ -253,13 +258,13 @@ const Footer = () => {
                         © {year} {footerBrand}
                     </span>
                     <span className='hidden sm:inline'>|</span>
-                    <Link to="/policies" className='hover:text-[var(--footer-link-hover)] transition-colors'>Policies</Link>
+                    <Link to={navTo('/policies')} className='hover:text-[var(--footer-link-hover)] transition-colors'>Policies</Link>
                     <span>|</span>
-                    <Link to="/terms" className='hover:text-[var(--footer-link-hover)] transition-colors'>Terms</Link>
+                    <Link to={navTo('/terms')} className='hover:text-[var(--footer-link-hover)] transition-colors'>Terms</Link>
                     <span>|</span>
-                    <Link to="/privacy" className='hover:text-[var(--footer-link-hover)] transition-colors'>Privacy</Link>
+                    <Link to={navTo('/privacy')} className='hover:text-[var(--footer-link-hover)] transition-colors'>Privacy</Link>
                     <span>|</span>
-                    <Link to="/contact" className='hover:text-[var(--footer-link-hover)] transition-colors'>Contact</Link>
+                    <Link to={navTo('/contact')} className='hover:text-[var(--footer-link-hover)] transition-colors'>Contact</Link>
                     {showPoweredBy && (<>
                         <span>|</span>
                         <PoweredByAtlasLink slug={poweredBySlug} medium="tenant-site" />
@@ -273,15 +278,15 @@ const Footer = () => {
                 className="mt-3 text-xs text-center text-[var(--footer-link)] max-w-2xl mx-auto"
             >
                 By using this website, you agree to the{' '}
-                <Link to="/terms" className="underline hover:text-[var(--footer-link-hover)] transition-colors">
+                <Link to={navTo('/terms')} className="underline hover:text-[var(--footer-link-hover)] transition-colors">
                     Terms &amp; Conditions
                 </Link>{' '}
                 and{' '}
-                <Link to="/privacy" className="underline hover:text-[var(--footer-link-hover)] transition-colors">
+                <Link to={navTo('/privacy')} className="underline hover:text-[var(--footer-link-hover)] transition-colors">
                     Privacy Policy
                 </Link>
                 . For inquiries, reach out via our{' '}
-                <Link to="/contact" className="underline hover:text-[var(--footer-link-hover)] transition-colors">
+                <Link to={navTo('/contact')} className="underline hover:text-[var(--footer-link-hover)] transition-colors">
                     Contact page
                 </Link>
                 .

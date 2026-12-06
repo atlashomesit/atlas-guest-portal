@@ -30,6 +30,7 @@ import GuestDietarySelector, { type GuestMealPreferences } from "../components/b
 import RefundStatusTracker, { type GuestRefund } from "../components/booking/RefundStatusTracker"; // PAY-009
 import StayExtensionCard from "../components/booking/StayExtensionCard"; // GUEST-089
 import { getAvailableLanguages, getLanguageName, type Language } from "../i18n/i18n"; // GUEST-094
+import { useTranslation } from "../i18n";
 import { BookingGstDetailsCard } from "../components/booking/BookingGstDetailsCard"; // GUEST-084
 import { CoTravellersCard, type BookingCoTraveller } from "../components/booking/CoTravellersCard"; // GUEST-086
 import { SelfCheckoutCard } from "../components/booking/SelfCheckoutCard"; // GUEST-087 / GUEST-105
@@ -41,6 +42,10 @@ import { CompanionArrivalHub } from "../components/booking/CompanionArrivalHub";
 import { StayServiceRequestsCard } from "../components/booking/StayServiceRequestsCard"; // GUEST-102
 import { StaffTipCard } from "../components/booking/StaffTipCard"; // GUEST-108
 import { PreArrivalExtrasCard } from "../components/booking/PreArrivalExtrasCard"; // GUEST-104
+import { PostBookingExtras } from "../components/booking/PostBookingExtras";
+import { LuggageRequestCard } from "../components/booking/LuggageRequestCard";
+import { PrivateGuestCheckInLinksCard, type PrivateCheckInGuestLink } from "../components/booking/PrivateGuestCheckInLinksCard";
+import { RegisterExtraGuestCard } from "../components/booking/RegisterExtraGuestCard";
 import { LostItemReportCard, type LostItemReport } from "../components/booking/LostItemReportCard"; // GUEST-093
 import { TripSummaryShareCard } from "../components/booking/TripSummaryShareCard"; // GUEST-098
 import BookingPaymentPlanCard, { type GuestBookingInstalment } from "../components/booking/BookingPaymentPlanCard";
@@ -330,6 +335,7 @@ interface BookingSummary {
   /** HTL-068: express mobile checkout on departure day. */
   expressCheckoutEnabled?: boolean;
   expressCheckoutItems?: ExpressCheckoutLineItem[] | null;
+  expressCheckoutPaidInr?: number | null;
   /** GUEST-076 / GUEST-077: payment plan + monthly instalments. */
   paymentPlan?: string | null;
   balanceDueAtUtc?: string | null;
@@ -430,6 +436,7 @@ type ApiErrorEnvelope = ApiErrorResponse & {
 };
 
 export default function BookingConfirmationPage() {
+  const { t } = useTranslation();
   const location = useLocation();
   const { bookingId } = useParams<{ bookingId: string }>();
   const [searchParams] = useSearchParams();
@@ -1496,11 +1503,11 @@ export default function BookingConfirmationPage() {
           </div>
           <div className="grid grid-cols-2 gap-4 py-4">
             <div>
-              <p className="text-xs text-text-muted uppercase tracking-wider font-medium">Check-in</p>
+              <p className="text-xs text-text-muted uppercase tracking-wider font-medium">{t("searchPage.checkIn")}</p>
               <p className="text-base font-semibold text-text-primary mt-0.5" data-testid="confirmation-checkin">{booking.checkinDate}</p>
             </div>
             <div>
-              <p className="text-xs text-text-muted uppercase tracking-wider font-medium">Check-out</p>
+              <p className="text-xs text-text-muted uppercase tracking-wider font-medium">{t("searchPage.checkOut")}</p>
               <p className="text-base font-semibold text-text-primary mt-0.5" data-testid="confirmation-checkout">{booking.checkoutDate}</p>
             </div>
           </div>
@@ -1577,7 +1584,7 @@ export default function BookingConfirmationPage() {
                 className="inline-flex min-h-11 items-center text-sm font-medium text-brand-primary underline underline-offset-2 rounded px-1 py-3 hover:bg-brand-primary/5"
                 data-testid="modify-dates-link"
               >
-                Need different dates?
+                {t("stayPage.modifyDates")}
               </button>
             </div>
           )}
@@ -1592,7 +1599,7 @@ export default function BookingConfirmationPage() {
             aria-labelledby="stay-arrival-hub-title"
           >
             <div>
-              <h2 id="stay-arrival-hub-title" className="text-base font-semibold text-text-primary">Your Stay &amp; Arrival Hub</h2>
+              <h2 id="stay-arrival-hub-title" className="text-base font-semibold text-text-primary">{t("stayPage.arrivalHub")}</h2>
               <p className="text-sm text-text-secondary mt-0.5">
                 Check in online, save your stay to your calendar, message your host and print your stay guide.
               </p>
@@ -1971,6 +1978,7 @@ export default function BookingConfirmationPage() {
         {/* HTL-068: Departure-day express mobile check-out with full folio & leave-time selection */}
         {!isCancelled && booking.expressCheckoutEnabled !== undefined && (
           <ExpressMobileCheckoutCard
+            bookingId={booking.bookingId ?? bookingId}
             bookingToken={token || String(booking.bookingId ?? bookingId ?? "")}
             items={
               Array.isArray(booking.expressCheckoutItems) && booking.expressCheckoutItems.length > 0
@@ -1984,8 +1992,16 @@ export default function BookingConfirmationPage() {
                     },
                   ]
             }
-            paidInr={booking.amountReceived ?? 0}
+            paidInr={booking.expressCheckoutPaidInr ?? booking.amountReceived ?? 0}
             enabled={booking.expressCheckoutEnabled}
+            alreadyCheckedOut={Boolean(booking.guestReportedCheckoutAtUtc) || normalizedBookingStatus === "checkedout"}
+            onPayBalance={
+              booking.payLinkToken
+                ? () => {
+                    window.location.href = `/pay/${booking.payLinkToken}`;
+                  }
+                : undefined
+            }
           />
         )}
 
@@ -2338,6 +2354,28 @@ export default function BookingConfirmationPage() {
             />
           ) : null;
         })()}
+
+        {!isCancelled && (booking.bookingId ?? bookingId) > 0 && (
+          <PostBookingExtras bookingId={Number(booking.bookingId ?? bookingId)} />
+        )}
+
+        {/* GUEST-127: Early bag drop / post-checkout luggage storage */}
+        {!isCancelled && (booking.bookingId ?? bookingId) > 0 && (
+          <LuggageRequestCard bookingId={Number(booking.bookingId ?? bookingId)} bookingToken={token} />
+        )}
+
+        {/* GUEST-129: Per-adult private check-in links */}
+        {!isCancelled && Array.isArray((booking as unknown as { guestCheckInLinks?: PrivateCheckInGuestLink[] }).guestCheckInLinks) && (
+          <PrivateGuestCheckInLinksCard
+            bookingRef={(booking as unknown as { bookingReference?: string }).bookingReference ?? booking.bookingId ?? bookingId}
+            guests={(booking as unknown as { guestCheckInLinks?: PrivateCheckInGuestLink[] }).guestCheckInLinks}
+          />
+        )}
+
+        {/* GUEST-130: Register daytime visitor or add overnight guest */}
+        {!isCancelled && (booking.bookingId ?? bookingId) > 0 && (
+          <RegisterExtraGuestCard bookingId={Number(booking.bookingId ?? bookingId)} bookingToken={token} />
+        )}
 
         {/* Need help — only render contact rows when at least one channel is available */}
         {(hasWhatsAppContact || !!supportEmail) && (

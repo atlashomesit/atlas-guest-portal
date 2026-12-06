@@ -58,6 +58,20 @@ describe('YourBookingPage', () => {
     expect(screen.getByText('Free cancellation until 12:00 AM, 3 Dec')).toBeTruthy();
     expect(screen.getByText('No smoking')).toBeTruthy();
     expect(screen.getByTestId('your-booking-directions').getAttribute('href')).toContain('google.com/maps');
+  });
+
+  it('passes checkIn and checkOut query params on the rebooking-assist link when cancelled', async () => {
+    mockFetch(200, {
+      ...base,
+      isCancelled: true,
+      statusMessage: 'This booking was cancelled.',
+    });
+    renderPage();
+    await settle();
+    const link = screen.getByTestId('your-booking-rebooking-assist');
+    expect(link.getAttribute('href')).toContain('/rebooking-assist/ATL-000001?');
+    expect(link.getAttribute('href')).toContain('checkIn=2026-12-08');
+    expect(link.getAttribute('href')).toContain('checkOut=2026-12-09');
     expect(screen.getByTestId('your-booking-receipt-pdf').getAttribute('href')).toContain('/api/public/your-booking/tok-123/receipt.pdf');
   });
 

@@ -91,12 +91,18 @@ const QrMenuPage = React.lazy(() => import("./pages/QrMenuPage"))
 const ReviewQrPage = React.lazy(() => import("./pages/ReviewQrPage"))
 // ADMIN-166: Guest-facing held-rooms claim & checkout page (`/group/:token`)
 const GroupHoldBookingPage = React.lazy(() => import("./pages/GroupHoldBookingPage"))
+// HSL-084: Hostel dorm group allotment pickup page (`/group-pickup/:code`)
+const GroupPickupPage = React.lazy(() => import("./pages/GroupPickupPage"))
+// CHN-084: Unified multi-property chain availability & starting-price search page
+const ChainSearchPage = React.lazy(() => import("./pages/ChainSearchPage"))
 // POS-153: Cross-device Customer-Facing Display (CFD) with live bill & scannable UPI QR
 const PosCustomerDisplayGuestPage = React.lazy(() => import("./pages/PosCustomerDisplayGuestPage"))
 // MKT-078: Rebooking Assist — similar available stays after host cancellation or stay disruption
 const RebookingAssistPage = React.lazy(() => import("./pages/RebookingAssistPage"))
 // BNB-060: Plain-text llms.txt / AI-readable overview page
 const LlmsTxtPage = React.lazy(() => import("./pages/LlmsTxtPage"))
+const GiftCertificatesPage = React.lazy(() => import("./pages/GiftCertificatesPage"))
+const CustomWebsitePage = React.lazy(() => import("./pages/CustomWebsitePage"))
 
 function LazyFallback() {
   // TASK-7822: 50vh left the site footer in the first desktop viewport. Home then
@@ -121,13 +127,30 @@ function LazyFallback() {
   )
 }
 
-function PropertyDetailsLazyFallback() {
+export function PropertyDetailsLazyFallback() {
   return (
-    <div className="min-h-screen flex items-center justify-center">
-      <div className="text-center max-w-xl px-4">
-        <h1 className="text-2xl font-semibold text-text-primary mb-4">Home Not Found</h1>
-        <div className="text-text-muted">
-          Loading property details...
+    <div
+      role="status"
+      aria-live="polite"
+      aria-label="Loading property details"
+      data-testid="property-details-lazy-fallback"
+      className="min-h-screen bg-bg-primary px-4 py-8"
+    >
+      <div className="mx-auto max-w-6xl space-y-6 animate-pulse">
+        <div className="h-7 w-2/3 max-w-md rounded-lg bg-bg-muted" />
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="h-64 rounded-2xl bg-bg-muted md:col-span-2 md:h-80" />
+          <div className="hidden gap-3 md:grid md:grid-rows-2">
+            <div className="rounded-2xl bg-bg-muted" />
+            <div className="rounded-2xl bg-bg-muted" />
+          </div>
+        </div>
+        <div className="flex items-center justify-center gap-3 pt-4 text-sm text-text-muted">
+          <span
+            aria-hidden="true"
+            className="inline-block h-5 w-5 rounded-full border-2 border-border-subtle border-t-cta-primary animate-spin"
+          />
+          <span>Loading property details...</span>
         </div>
       </div>
     </div>
@@ -338,6 +361,11 @@ function AppWrapper() {
           <Route path="/trip-summary/:shareToken" element={withBoundary(<Suspense fallback={<LazyFallback />}><TripSummarySharePage /></Suspense>, "trip-summary-share-route")} />
           {/* ADMIN-166: Shared group-hold room selection & claim page */}
           <Route path="/group/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><GroupHoldBookingPage /></Suspense>, "group-hold-booking-route")} />
+          {/* HSL-084: Hostel dorm group allotment pickup page */}
+          <Route path="/group-pickup/:code" element={withBoundary(<Suspense fallback={<LazyFallback />}><GroupPickupPage /></Suspense>, "group-pickup-route")} />
+          {/* CHN-084: Unified multi-property chain availability & starting-price search */}
+          <Route path="/chain-search" element={withBoundary(<Suspense fallback={<LazyFallback />}><ChainSearchPage /></Suspense>, "chain-search-route")} />
+          <Route path="/hotels" element={withBoundary(<Suspense fallback={<LazyFallback />}><ChainSearchPage /></Suspense>, "chain-hotels-search-route")} />
           {/* TASK-10299239: security-deposit hold page, reached from the pre-arrival message; authorised by the same booking-link token (?t=). */}
           <Route path="/booking/:bookingId/deposit" element={withBoundary(<Suspense fallback={<LazyFallback />}><SecurityDepositPage /></Suspense>, "security-deposit-route")} />
           <Route path="/check-in/:bookingRef" element={withBoundary(<Suspense fallback={<LazyFallback />}><SelfCheckIn /></Suspense>, "self-checkin-route")} />
@@ -360,6 +388,10 @@ function AppWrapper() {
           <Route path="/rebooking-assist" element={withBoundary(<Suspense fallback={<LazyFallback />}><RebookingAssistPage /></Suspense>, "rebooking-assist-route")} />
           {/* BNB-060: Plain-text AI-readable overview (/llms.txt and /ai-info) */}
           <Route path="/llms.txt" element={withBoundary(<Suspense fallback={<LazyFallback />}><LlmsTxtPage /></Suspense>, "llms-txt-route")} />
+          {/* BNB-071: Public online gift certificate purchase */}
+          <Route path="/gift-certificates" element={withBoundary(<Suspense fallback={<LazyFallback />}><GiftCertificatesPage /></Suspense>, "gift-certificates-route")} />
+          {/* BNB-073: Host-authored custom website pages */}
+          <Route path="/p/:slug" element={withBoundary(<Suspense fallback={<LazyFallback />}><CustomWebsitePage /></Suspense>, "custom-website-page-route")} />
           <Route path="/ai-info" element={withBoundary(<Suspense fallback={<LazyFallback />}><LlmsTxtPage /></Suspense>, "ai-info-route")} />
           <Route path="/review/:bookingId" element={withBoundary(<Suspense fallback={<LazyFallback />}><ReviewSubmitPage /></Suspense>, "review-submit-route")} />
           <Route path="/communication-preferences" element={withBoundary(<Suspense fallback={<LazyFallback />}><CommunicationPreferences /></Suspense>, "communication-preferences-route")} />

@@ -10,9 +10,11 @@ interface AlternativeStay {
   name?: string;
   title?: string;
   propertyName?: string;
+  tenantName?: string;
   city?: string;
   tenantSlug?: string;
   nightlyRate?: number | null;
+  pricePerNight?: number | null;
   maxGuests?: number | null;
   coverImageUrl?: string | null;
   rating?: number | null;
@@ -29,34 +31,51 @@ const RebookingAssistPage: React.FC = () => {
   const checkOut = searchParams.get('checkOut')?.trim() || '';
   const guests = searchParams.get('guests')?.trim() || '';
 
+  const [resolvedCity, setResolvedCity] = useState(city);
+  const [resolvedCheckIn, setResolvedCheckIn] = useState(checkIn);
+  const [resolvedCheckOut, setResolvedCheckOut] = useState(checkOut);
+  const [resolvedGuests, setResolvedGuests] = useState(guests);
   const [alternatives, setAlternatives] = useState<AlternativeStay[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [claimStatus, setClaimStatus] = useState<string | null>(null);
+  const [claiming, setClaiming] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setError(null);
 
-    const qs = new URLSearchParams();
-    if (city) qs.set('city', city);
-    if (checkIn) qs.set('checkIn', checkIn);
-    if (checkOut) qs.set('checkOut', checkOut);
-    if (guests) qs.set('guests', guests);
-    qs.set('pageSize', '12');
+    const url = bookingRef
+      ? buildApiUrl(`/marketplace/rebooking-assist/${encodeURIComponent(bookingRef)}`)
+      : (() => {
+          const qs = new URLSearchParams();
+          if (city) qs.set('city', city);
+          if (checkIn) qs.set('checkIn', checkIn);
+          if (checkOut) qs.set('checkOut', checkOut);
+          if (guests) qs.set('guests', guests);
+          qs.set('pageSize', '12');
+          return buildApiUrl(`/marketplace/listings?${qs.toString()}`);
+        })();
 
-    fetch(buildApiUrl(`/marketplace/listings?${qs.toString()}`))
+    fetch(url)
       .then(async (res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
       })
       .then((data) => {
         if (cancelled) return;
-        const rows: AlternativeStay[] = Array.isArray(data?.listings)
-          ? data.listings
-          : Array.isArray(data?.items)
-            ? data.items
-            : [];
+        if (data?.city) setResolvedCity(data.city);
+        if (data?.checkInDate) setResolvedCheckIn(data.checkInDate);
+        if (data?.checkOutDate) setResolvedCheckOut(data.checkOutDate);
+        if (data?.guests) setResolvedGuests(String(data.guests));
+        const rows: AlternativeStay[] = Array.isArray(data?.alternatives)
+          ? data.alternatives
+          : Array.isArray(data?.listings)
+            ? data.listings
+            : Array.isArray(data?.items)
+              ? data.items
+              : [];
         setAlternatives(rows);
       })
       .catch(() => {
@@ -72,20 +91,47 @@ const RebookingAssistPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [city, checkIn, checkOut, guests]);
+  }, [bookingRef, city, checkIn, checkOut, guests]);
+
+  const handleClaim = async (action: 'rebook' | 'refund', alternativeListingId?: number) => {
+    if (!bookingRef || claiming) return;
+    setClaiming(true);
+    setError(null);
+    try {
+      const res = await fetch(
+        buildApiUrl(`/marketplace/rebooking-assist/${encodeURIComponent(bookingRef)}/claim`),
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action,
+            alternativeListingId,
+            reason: 'Host cancelled or home not as described',
+          }),
+        },
+      );
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      setClaimStatus(data?.message || (action === 'refund' ? 'Full refund initiated.' : 'Rebooked at no extra cost.'));
+    } catch {
+      setError('Could not process your request right now. Please try again.');
+    } finally {
+      setClaiming(false);
+    }
+  };
 
   const buildBookingLink = (stay: AlternativeStay) => {
     const slug = getPropertySlug({
-      property_name: stay.propertyName,
+      property_name: stay.propertyName || stay.tenantName,
       name: stay.name,
       title: stay.title || 'stay',
     });
     const base = buildHomeUnitPath(slug, stay.id);
     const params = new URLSearchParams();
     if (stay.tenantSlug) params.set('tenant', stay.tenantSlug);
-    if (checkIn) params.set('checkIn', checkIn);
-    if (checkOut) params.set('checkOut', checkOut);
-    if (guests) params.set('guests', guests);
+    if (resolvedCheckIn) params.set('checkIn', resolvedCheckIn);
+    if (resolvedCheckOut) params.set('checkOut', resolvedCheckOut);
+    if (resolvedGuests) params.set('guests', resolvedGuests);
     params.set('brand', 'atlastays');
     return `${base}?${params.toString()}`;
   };
@@ -113,19 +159,41 @@ const RebookingAssistPage: React.FC = () => {
               ? `We're sorry your booking (${bookingRef}) was disrupted. Choose a similar verified stay below — your dates and guest count are pre-filled.`
               : "We're sorry your stay was disrupted. Choose a similar verified stay below — your dates and guest count are pre-filled."}
           </p>
-          {(city || checkIn || guests) && (
+          {(resolvedCity || resolvedCheckIn || resolvedGuests) && (
             <div className="flex flex-wrap gap-2 pt-1 text-xs font-medium text-amber-950">
-              {city && <span className="rounded-full bg-white px-3 py-1 border border-amber-200">{city}</span>}
-              {checkIn && checkOut && (
+              {resolvedCity && <span className="rounded-full bg-white px-3 py-1 border border-amber-200">{resolvedCity}</span>}
+              {resolvedCheckIn && resolvedCheckOut && (
                 <span className="rounded-full bg-white px-3 py-1 border border-amber-200">
-                  {checkIn} → {checkOut}
+                  {resolvedCheckIn} → {resolvedCheckOut}
                 </span>
               )}
-              {guests && (
+              {resolvedGuests && (
                 <span className="rounded-full bg-white px-3 py-1 border border-amber-200">
-                  {guests} {Number(guests) === 1 ? 'guest' : 'guests'}
+                  {resolvedGuests} {Number(resolvedGuests) === 1 ? 'guest' : 'guests'}
                 </span>
               )}
+            </div>
+          )}
+          {bookingRef && (
+            <div className="pt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                data-testid="rebooking-request-refund"
+                disabled={claiming}
+                onClick={() => handleClaim('refund')}
+                className="inline-flex min-h-[40px] items-center rounded-lg border border-red-300 bg-white px-3.5 py-2 text-xs font-semibold text-red-800 hover:bg-red-50 disabled:opacity-50"
+              >
+                Request full refund
+              </button>
+            </div>
+          )}
+          {claimStatus && (
+            <div
+              data-testid="rebooking-claim-status"
+              role="status"
+              className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-900"
+            >
+              {claimStatus}
             </div>
           )}
         </div>
@@ -226,22 +294,35 @@ const RebookingAssistPage: React.FC = () => {
 
                     <div className="flex items-center justify-between gap-2 pt-2 border-t border-border">
                       <div>
-                        {stay.nightlyRate != null && stay.nightlyRate > 0 ? (
+                        {(stay.nightlyRate ?? stay.pricePerNight) != null && (stay.nightlyRate ?? stay.pricePerNight)! > 0 ? (
                           <p className="text-sm font-bold text-text-primary">
-                            {formatCurrency(stay.nightlyRate)}
+                            {formatCurrency((stay.nightlyRate ?? stay.pricePerNight)!)}
                             <span className="text-xs font-normal text-text-muted"> / night</span>
                           </p>
                         ) : (
                           <p className="text-xs text-text-muted">Check live price</p>
                         )}
                       </div>
-                      <Link
-                        to={buildBookingLink(stay)}
-                        data-testid={`rebooking-book-${stay.id}`}
-                        className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-black px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
-                      >
-                        Book alternative
-                      </Link>
+                      <div className="flex items-center gap-2">
+                        {bookingRef && (
+                          <button
+                            type="button"
+                            data-testid={`rebooking-free-${stay.id}`}
+                            disabled={claiming}
+                            onClick={() => handleClaim('rebook', stay.id)}
+                            className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                          >
+                            Rebook free
+                          </button>
+                        )}
+                        <Link
+                          to={buildBookingLink(stay)}
+                          data-testid={`rebooking-book-${stay.id}`}
+                          className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-black px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+                        >
+                          Book alternative
+                        </Link>
+                      </div>
                     </div>
                   </div>
                 </article>

@@ -16,7 +16,8 @@ import {
 import OptimizedImage from '@/components/ui/OptimizedImage'; // TASK-1874
 import SkeletonCard from '@/components/apartments/SkeletonCard'; // TASK-1875
 import SEO from '@/components/SEO'; // TASK-1876
-import MultiPinMap, { type MapBounds, type MapPin } from '@/components/map/MultiPinMap'; // TL-PROP
+import MultiPinMap, { type MapBounds, type MapPin, type MapPolygonPoint } from '@/components/map/MultiPinMap'; // TL-PROP
+import { SaveSearchModal } from '@/components/marketplace/SaveSearchModal'; // MKT-097
 import { useMarketplaceCardPrices, type MarketplaceCardPrice } from '@/hooks/useMarketplaceCardPrices'; // TASK-10298999
 import { sizedForPartyFirst } from '@/utils/smallParty'; // GUEST-033
 import { allInTotalLabel, directSavingsLabel } from '@/utils/directBookingPrice';
@@ -967,6 +968,12 @@ export default function MarketplaceHomepage() {
       p.set('neLat', String(mapBounds.neLat));
       p.set('neLng', String(mapBounds.neLng));
     }
+    const languagesParam = searchParams.get('languages');
+    if (languagesParam) p.set('languages', languagesParam);
+    const safetyParam = searchParams.get('safety');
+    if (safetyParam) p.set('safety', safetyParam);
+    const polygonParam = searchParams.get('polygon');
+    if (polygonParam) p.set('polygon', polygonParam);
     if (sortBy !== 'recommended') p.set('sort', sortBy);
     return p.toString();
   }, [category, query, searchParams, minPrice, maxPrice, serverAmenityCodes, freeCancellation, breakfastIncluded, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, selectedTheme, gstInvoiceAssured, ecoCertified, mapBounds, sortBy]);
@@ -984,6 +991,7 @@ export default function MarketplaceHomepage() {
   // TASK-101875: generation token for the "Show more homes" race. The page-1 effect above
   // already guards with `cancelled`, but `loadMore` had none — a filter change while page N+1
   // was in flight let the stale response append old-filter listings and rewind `page`.
+  const [saveSearchOpen, setSaveSearchOpen] = useState(false);
   const activeFilterRef = useRef(filterQuery);
   useEffect(() => {
     activeFilterRef.current = filterQuery;
@@ -1722,11 +1730,59 @@ export default function MarketplaceHomepage() {
             height={400}
             onBoundsChanged={setPendingMapBounds}
             initialBounds={mapBounds}
+            onPolygonChange={(pts: MapPolygonPoint[] | null) => {
+              const next = new URLSearchParams(searchParams);
+              if (pts && pts.length >= 3) {
+                next.set('polygon', pts.map((pt) => `${pt.lat},${pt.lng}`).join(';'));
+              } else {
+                next.delete('polygon');
+              }
+              setSearchParams(next, { replace: true });
+            }}
           />
         </div>
       )}
 
       {/* TASK-10299142: the header/footer "Stays" link targets #our-homes; on the marketplace that is this grid. */}
+      <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
+        {searchParams.get('polygon') && (
+          <button
+            type="button"
+            data-testid="custom-map-area-chip"
+            onClick={() => {
+              const next = new URLSearchParams(searchParams);
+              next.delete('polygon');
+              setSearchParams(next, { replace: true });
+            }}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-neutral-900 bg-neutral-900 px-3 py-1 text-xs font-medium text-white"
+          >
+            <span>Custom map area</span>
+            <span aria-hidden="true">✕</span>
+          </button>
+        )}
+        <button
+          type="button"
+          data-testid="save-this-search-btn"
+          onClick={() => setSaveSearchOpen(true)}
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-900 hover:bg-neutral-50"
+        >
+          Save this search
+        </button>
+      </div>
+      <SaveSearchModal
+        open={saveSearchOpen}
+        onClose={() => setSaveSearchOpen(false)}
+        searchCriteria={{
+          destination: query || undefined,
+          checkIn: searchParams.get('checkIn') || undefined,
+          checkOut: searchParams.get('checkOut') || undefined,
+          guests: searchParams.get('guests') ? Number(searchParams.get('guests')) : undefined,
+          maxPrice: maxPrice ?? undefined,
+          languages: searchParams.get('languages')?.split(',').filter(Boolean),
+          safety: searchParams.get('safety')?.split(',').filter(Boolean),
+          polygon: searchParams.get('polygon') || undefined,
+        }}
+      />
       <div id={OUR_HOMES_ANCHOR_ID} className="marketplace-results-grid scroll-mt-28" data-testid="marketplace-grid">
         {/* TASK-1875: skeleton cards while loading */}
         {loading && Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}

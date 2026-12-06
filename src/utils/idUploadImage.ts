@@ -1,6 +1,14 @@
+import {
+  compressImageFile,
+  DEFAULT_JPEG_QUALITY,
+  DEFAULT_MIN_BYTES_TO_COMPRESS,
+  ID_MAX_DIMENSION,
+  scaleDimensions,
+} from "./imageCompress";
+
 export const ID_MAX_BYTES = 5 * 1024 * 1024;
-export const ID_MAX_EDGE = 2000;
-export const ID_JPEG_QUALITY = 0.85;
+export const ID_MAX_EDGE = ID_MAX_DIMENSION;
+export const ID_JPEG_QUALITY = DEFAULT_JPEG_QUALITY;
 
 export const ID_MSG_UNSUPPORTED_TYPE = "Invalid file type. Please upload a JPG, PNG, WebP, HEIC or PDF file.";
 export const ID_MSG_HEIC_FAIL = "This photo format isn't supported. Please take a new photo or choose a JPG/PNG.";
@@ -29,47 +37,14 @@ export function isPdfFile(file: { name: string; type: string }): boolean {
 }
 
 export function scaleToFit(width: number, height: number, maxEdge = ID_MAX_EDGE) {
-  const long = Math.max(width, height);
-  if (long <= maxEdge) return { width, height };
-  const r = maxEdge / long;
-  return { width: Math.round(width * r), height: Math.round(height * r) };
-}
-
-async function decode(file: File): Promise<{ source: CanvasImageSource; width: number; height: number }> {
-  if (typeof createImageBitmap === "function") {
-    const bmp = await createImageBitmap(file);
-    return { source: bmp, width: bmp.width, height: bmp.height };
-  }
-  // jsdom has no image decoder for blob: URLs, so Image.onload/onerror never fire.
-  if (typeof navigator !== "undefined" && /jsdom/i.test(navigator.userAgent)) {
-    throw new Error("decode unavailable");
-  }
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      const timer = setTimeout(() => reject(new Error("decode timeout")), 5000);
-      el.onload = () => {
-        clearTimeout(timer);
-        resolve(el);
-      };
-      el.onerror = () => {
-        clearTimeout(timer);
-        reject(new Error("decode failed"));
-      };
-      el.src = url;
-    });
-    return { source: img, width: img.naturalWidth, height: img.naturalHeight };
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  return scaleDimensions(width, height, maxEdge);
 }
 
 export type PrepareIdResult = { ok: true; file: File } | { ok: false; error: string };
 
 /**
- * Validates an ID upload and, for images, resizes/recompresses to JPEG via canvas.
- * PDFs are returned untouched.
+ * Validates an ID upload and, for images >= 400 KB (or HEIC), resizes/recompresses to JPEG via canvas.
+ * PDFs and small images (< 400 KB) are returned untouched.
  */
 export async function prepareIdFile(file: File): Promise<PrepareIdResult> {
   if (!isAllowedIdFile(file)) return { ok: false, error: ID_MSG_UNSUPPORTED_TYPE };
@@ -81,26 +56,15 @@ export async function prepareIdFile(file: File): Promise<PrepareIdResult> {
   const heic = isHeicFile(file);
   let out: File = file;
   try {
-    const { source, width, height } = await decode(file);
-    const dims = scaleToFit(width, height);
-    const canvas = document.createElement("canvas");
-    canvas.width = dims.width;
-    canvas.height = dims.height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("no canvas");
-    ctx.drawImage(source, 0, 0, dims.width, dims.height);
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, "image/jpeg", ID_JPEG_QUALITY)
-    );
-    if (!blob) throw new Error("encode failed");
-    // Keep the original if it is already smaller and needs no conversion.
-    if (heic || blob.size < file.size) {
-      const name = file.name.replace(/\.[^.]+$/, "") + ".jpg";
-      out = new File([blob], name, { type: "image/jpeg", lastModified: Date.now() });
-    }
+    out = await compressImageFile(file, {
+      maxDimension: ID_MAX_EDGE,
+      quality: ID_JPEG_QUALITY,
+      minBytes: DEFAULT_MIN_BYTES_TO_COMPRESS,
+      forceConvert: heic,
+      throwOnError: heic,
+    });
   } catch {
     if (heic) return { ok: false, error: ID_MSG_HEIC_FAIL };
-    // Non-HEIC: fall back to the original file and let the size check decide.
   }
 
   if (out.size > ID_MAX_BYTES) return { ok: false, error: ID_MSG_TOO_LARGE };

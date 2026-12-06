@@ -6,6 +6,7 @@ interface MultiRoomDrawerProps {
   onClose: () => void;
   anchorListingName: string;
   anchorGuests: number;
+  totalGroupGuests?: number;
   anchorTotal: number;
   options: MultiRoomOptionsResponse | null;
   loading: boolean;
@@ -19,11 +20,30 @@ function formatInr(amount: number): string {
   return `₹${Math.round(amount).toLocaleString('en-IN')}`;
 }
 
+export function computeSuggestedMultiDormSplit(
+  rooms: MultiRoomOption[],
+  remainingGuests: number,
+  alreadySelectedIds: Set<number>,
+  maxAdditionalRooms: number,
+): MultiRoomOption[] {
+  if (remainingGuests <= 0 || maxAdditionalRooms <= 0) return [];
+  const picked: MultiRoomOption[] = [];
+  let left = remainingGuests;
+  for (const room of rooms) {
+    if (left <= 0 || picked.length >= maxAdditionalRooms) break;
+    if (alreadySelectedIds.has(room.listingId)) continue;
+    picked.push(room);
+    left -= Math.max(1, room.maxGuests || 1);
+  }
+  return picked;
+}
+
 export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
   open,
   onClose,
   anchorListingName,
   anchorGuests,
+  totalGroupGuests,
   anchorTotal,
   options,
   loading,
@@ -38,6 +58,10 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
   const selectedCount = 1 + selectedExtraRooms.length;
   const atLimit = selectedCount >= maxRooms;
   const combinedTotal = anchorTotal + selectedExtraRooms.reduce((sum, r) => sum + r.totalStayAmount, 0);
+  const extraCapacity = selectedExtraRooms.reduce((sum, r) => sum + (r.maxGuests || 1), 0);
+  const remainingGroupGuests = totalGroupGuests && totalGroupGuests > anchorGuests
+    ? Math.max(0, totalGroupGuests - anchorGuests - extraCapacity)
+    : 0;
 
   return (
     <div
@@ -74,6 +98,33 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
             </div>
             <span className="text-sm font-semibold text-text-primary">{formatInr(anchorTotal)}</span>
           </div>
+          {totalGroupGuests != null && totalGroupGuests > anchorGuests && (
+            <div
+              className="rounded-xl border border-border-subtle bg-bg-muted px-3 py-2 text-xs text-text-primary flex items-center justify-between gap-2"
+              data-testid="multi-room-group-split-status"
+            >
+              <span>
+                {remainingGroupGuests > 0
+                  ? `Group of ${totalGroupGuests}: ${anchorGuests} in primary, select ${remainingGroupGuests} more ${remainingGroupGuests === 1 ? 'bed/spot' : 'beds/spots'} across other dorms or private rooms.`
+                  : `Group of ${totalGroupGuests} covered across ${selectedCount} rooms/dorms in one booking & payment.`}
+              </span>
+              {remainingGroupGuests > 0 && options?.rooms && options.rooms.length > 0 && !atLimit && (
+                <button
+                  type="button"
+                  data-testid="multi-room-auto-split"
+                  onClick={() => {
+                    const selectedIds = new Set(selectedExtraRooms.map((r) => r.listingId));
+                    const maxAdd = Math.max(0, maxRooms - 1 - selectedExtraRooms.length);
+                    const suggested = computeSuggestedMultiDormSplit(options.rooms, remainingGroupGuests, selectedIds, maxAdd);
+                    suggested.forEach((r) => onToggleRoom(r));
+                  }}
+                  className="shrink-0 rounded-lg border border-brand-primary px-2.5 py-1 text-xs font-semibold text-brand-primary hover:bg-brand-primary/5"
+                >
+                  Auto-select split
+                </button>
+              )}
+            </div>
+          )}
 
           {loading ? (
             <p className="text-sm text-text-secondary py-4 text-center">Checking other open rooms…</p>
