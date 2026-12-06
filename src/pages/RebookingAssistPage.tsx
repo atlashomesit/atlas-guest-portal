@@ -38,22 +38,21 @@ const RebookingAssistPage: React.FC = () => {
   const [alternatives, setAlternatives] = useState<AlternativeStay[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [claimStatus, setClaimStatus] = useState<string | null>(null);
-  const [claiming, setClaiming] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setError(null);
 
+    // The page only ever sends the city, dates and guest count it was given; the server never looks up the booking.
+    const qs = new URLSearchParams();
+    if (city) qs.set('city', city);
+    if (checkIn) qs.set('checkIn', checkIn);
+    if (checkOut) qs.set('checkOut', checkOut);
+    if (guests) qs.set('guests', guests);
     const url = bookingRef
-      ? buildApiUrl(`/marketplace/rebooking-assist/${encodeURIComponent(bookingRef)}`)
+      ? buildApiUrl(`/marketplace/rebooking-assist/${encodeURIComponent(bookingRef)}${qs.toString() ? `?${qs.toString()}` : ''}`)
       : (() => {
-          const qs = new URLSearchParams();
-          if (city) qs.set('city', city);
-          if (checkIn) qs.set('checkIn', checkIn);
-          if (checkOut) qs.set('checkOut', checkOut);
-          if (guests) qs.set('guests', guests);
           qs.set('pageSize', '12');
           return buildApiUrl(`/marketplace/listings?${qs.toString()}`);
         })();
@@ -92,33 +91,6 @@ const RebookingAssistPage: React.FC = () => {
       cancelled = true;
     };
   }, [bookingRef, city, checkIn, checkOut, guests]);
-
-  const handleClaim = async (action: 'rebook' | 'refund', alternativeListingId?: number) => {
-    if (!bookingRef || claiming) return;
-    setClaiming(true);
-    setError(null);
-    try {
-      const res = await fetch(
-        buildApiUrl(`/marketplace/rebooking-assist/${encodeURIComponent(bookingRef)}/claim`),
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action,
-            alternativeListingId,
-            reason: 'Host cancelled or home not as described',
-          }),
-        },
-      );
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      setClaimStatus(data?.message || (action === 'refund' ? 'Full refund initiated.' : 'Rebooked at no extra cost.'));
-    } catch {
-      setError('Could not process your request right now. Please try again.');
-    } finally {
-      setClaiming(false);
-    }
-  };
 
   const buildBookingLink = (stay: AlternativeStay) => {
     const slug = getPropertySlug({
@@ -175,25 +147,12 @@ const RebookingAssistPage: React.FC = () => {
             </div>
           )}
           {bookingRef && (
-            <div className="pt-2 flex flex-wrap gap-2">
-              <button
-                type="button"
-                data-testid="rebooking-request-refund"
-                disabled={claiming}
-                onClick={() => handleClaim('refund')}
-                className="inline-flex min-h-[40px] items-center rounded-lg border border-red-300 bg-white px-3.5 py-2 text-xs font-semibold text-red-800 hover:bg-red-50 disabled:opacity-50"
-              >
-                Request full refund
-              </button>
-            </div>
-          )}
-          {claimStatus && (
             <div
-              data-testid="rebooking-claim-status"
+              data-testid="rebooking-contact-host"
               role="status"
-              className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-900"
+              className="rounded-lg border border-amber-300 bg-white px-3.5 py-2.5 text-sm font-medium text-amber-950"
             >
-              {claimStatus}
+              To change or refund this booking, please contact your host.
             </div>
           )}
         </div>
@@ -304,17 +263,6 @@ const RebookingAssistPage: React.FC = () => {
                         )}
                       </div>
                       <div className="flex items-center gap-2">
-                        {bookingRef && (
-                          <button
-                            type="button"
-                            data-testid={`rebooking-free-${stay.id}`}
-                            disabled={claiming}
-                            onClick={() => handleClaim('rebook', stay.id)}
-                            className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
-                          >
-                            Rebook free
-                          </button>
-                        )}
                         <Link
                           to={buildBookingLink(stay)}
                           data-testid={`rebooking-book-${stay.id}`}
