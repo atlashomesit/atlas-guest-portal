@@ -67,7 +67,33 @@ describe('MKT-078: RebookingAssistPage', () => {
     expect(screen.getByText('Jubilee Courtyard Suite')).toBeTruthy();
 
     const [url] = fetchMock.mock.calls[0];
-    expect(String(url)).toContain('/marketplace/rebooking-assist/BK-9001');
+    expect(String(url)).toContain('/marketplace/rebooking-assist/BK-9001?');
+    expect(String(url)).toContain('city=Hyderabad');
+    expect(String(url)).toContain('checkIn=2026-12-10');
+    expect(String(url)).toContain('guests=2');
+  });
+
+  it('offers no refund or rebook claim, only the contact-your-host message, and never posts', async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ alternatives: [{ id: 201, name: 'Villa', city: 'Hyderabad', nightlyRate: 4500 }] }),
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/rebooking-assist/BK-9001?city=Hyderabad&guests=2&checkIn=2026-12-10&checkOut=2026-12-12']}>
+        <Routes>
+          <Route path="/rebooking-assist/:bookingRef" element={<RebookingAssistPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await settle();
+
+    expect(screen.getByText('To change or refund this booking, please contact your host.')).toBeTruthy();
+    expect(screen.queryByTestId('rebooking-request-refund')).toBeNull();
+    expect(screen.queryByTestId('rebooking-free-201')).toBeNull();
+    expect(screen.getByTestId('rebooking-book-201')).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect((fetchMock.mock.calls[0][1] as RequestInit | undefined)?.method ?? 'GET').toBe('GET');
   });
 
   it('shows a helpful empty state with browse link when no alternatives match', async () => {
