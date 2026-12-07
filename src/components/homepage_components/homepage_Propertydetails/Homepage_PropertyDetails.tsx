@@ -114,6 +114,7 @@ import LocalGuideAccordion from './LocalGuideAccordion'; // TASK-102117
 import type { BookingStickySummary } from '@/components/availability/UnitBookingWidget';
 
 const UnitBookingWidget = lazy(() => import('../../availability/UnitBookingWidget'));
+const DayUseBookingCard = lazy(() => import('../../booking/DayUseBookingCard'));
 const AvailabilityCalendar = lazy(() => import('../../AvailabilityCalendar'));
 const GuestAssistant = lazy(() => import('../../GuestAssistant')); // TASK-1728
 const VirtualTourSection = lazy(() => import('../../VirtualTourSection')); // Task 37
@@ -3160,6 +3161,12 @@ useEffect(() => {
                         onStickySummaryChange={setStickyBookingSummary}
                         tenantContext={effectiveTenantCtx}
                       />
+                      {resolvedListingId != null && (
+                        <DayUseBookingCard
+                          listingId={resolvedListingId}
+                          listingName={getListingDisplayName(data.id ?? data.listingId, data.property_name) || 'This property'}
+                        />
+                      )}
                     </Suspense>
 
                   </>

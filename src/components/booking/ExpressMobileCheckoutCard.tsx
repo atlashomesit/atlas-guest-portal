@@ -132,6 +132,7 @@ export default function ExpressMobileCheckoutCard({
               type="time"
               value={departureSlot}
               onChange={(e) => setDepartureSlot(e.target.value)}
+              data-testid="express-checkout-departure-time"
               style={{ minHeight: 44, padding: "8px 10px", borderRadius: 8, border: "1px solid #cbd5e1" }}
             />
           </label>
@@ -139,6 +140,7 @@ export default function ExpressMobileCheckoutCard({
           {balanceDueInr > 0 && (
             <button
               type="button"
+              data-testid="express-checkout-pay-btn"
               onClick={() => onPayBalance?.(balanceDueInr)}
               style={{
                 minHeight: 44,
@@ -157,6 +159,7 @@ export default function ExpressMobileCheckoutCard({
 
           <button
             type="button"
+            data-testid="express-checkout-submit-btn"
             disabled={balanceDueInr > 0 || submitting}
             onClick={handleExpressCheckout}
             style={{
