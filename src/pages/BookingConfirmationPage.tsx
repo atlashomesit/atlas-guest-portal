@@ -34,6 +34,7 @@ import { useTranslation } from "../i18n";
 import { BookingGstDetailsCard } from "../components/booking/BookingGstDetailsCard"; // GUEST-084
 import { CoTravellersCard, type BookingCoTraveller } from "../components/booking/CoTravellersCard"; // GUEST-086
 import { SelfCheckoutCard } from "../components/booking/SelfCheckoutCard"; // GUEST-087 / GUEST-105
+import { GiftCertificateRedeemCard } from "../components/booking/GiftCertificateRedeemCard"; // BNB-085
 import { ArrivalPhotoGuideCard, type ArrivalGuidePhoto } from "../components/booking/ArrivalPhotoGuideCard"; // GUEST-113
 import { InstantRescheduleCard } from "../components/booking/InstantRescheduleCard"; // GUEST-117
 import BunkPinReleaseGateBanner from "../components/booking/BunkPinReleaseGateBanner"; // HSL-058
@@ -2362,6 +2363,15 @@ export default function BookingConfirmationPage() {
             />
           ) : null;
         })()}
+
+        {!isCancelled && (booking.bookingId ?? bookingId) > 0 && (booking.balanceDue ?? 0) > 0 && (
+          <GiftCertificateRedeemCard
+            bookingId={Number(booking.bookingId ?? bookingId)}
+            bookingReference={booking.bookingRef}
+            guestEmail={booking.guestEmail}
+            guestPhone={booking.guestPhone}
+          />
+        )}
 
         {!isCancelled && (booking.bookingId ?? bookingId) > 0 && (
           <PostBookingExtras bookingId={Number(booking.bookingId ?? bookingId)} />
