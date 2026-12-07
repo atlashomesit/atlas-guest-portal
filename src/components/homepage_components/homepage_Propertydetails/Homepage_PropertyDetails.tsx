@@ -45,6 +45,7 @@ import { useFocusTrap } from '../../../hooks/useFocusTrap';
 import { useListingHostDescription } from '../../../hooks/useListingHostDescription';
 import { trackEvent } from '../../../utils/analytics';
 import { Button } from '../../ui/Button';
+import { PriceDropAlertControl } from '../../PriceDropAlertModal';
 import Lightbox from '../../ui/Lightbox';
 import { calculateNightlyPrice, inferUnitType } from '../../../utils/pricing';
 import { appendQuerySuffix, buildHomeUnitPath, getPropertySlug } from '../../../utils/navigation';
@@ -3236,6 +3237,18 @@ useEffect(() => {
                     )}
                   </div>
                 )}
+
+                {/* NOTIF-142: Price-drop alert control directly on the listing page where guests look at dates */}
+                {(resolvedListingId ?? data.listingId ?? data.id) ? (
+                  <div className="mt-3" data-testid="listing-price-drop-alert-slot">
+                    <PriceDropAlertControl
+                      listingId={Number(resolvedListingId ?? data.listingId ?? data.id)}
+                      listingName={getListingDisplayName(data.id ?? data.listingId, data.property_name) || 'This stay'}
+                      nightlyRateInr={ppStickyNightly && ppStickyNightly > 0 ? ppStickyNightly : Number((data as { pricePerNight?: number; baseNightlyRate?: number }).pricePerNight ?? (data as { baseNightlyRate?: number }).baseNightlyRate ?? 0)}
+                      maxGuests={Number((data as { maxGuests?: number }).maxGuests ?? 6)}
+                    />
+                  </div>
+                ) : null}
 
                 {/* GUEST-079: "Booking for a group?" and "Send me a quote" triggers */}
                 <GuestGroupAndQuoteForms
