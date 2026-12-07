@@ -27,7 +27,7 @@ type SpeechWindow = {
   webkitSpeechRecognition?: new () => SpeechRecognitionLike;
 };
 
-export type VoiceLanguage = "en-IN" | "hi-IN" | "te-IN";
+export type VoiceLanguage = "en-IN" | "hi-IN" | "te-IN" | "ta-IN" | "kn-IN";
 
 export type VoicePersonaKey =
   | "saanvi_warm_in"
@@ -58,6 +58,8 @@ export const VOICE_LANGUAGE_OPTIONS: ReadonlyArray<{ code: VoiceLanguage; label:
   { code: "en-IN", label: "English" },
   { code: "hi-IN", label: "हिंदी" },
   { code: "te-IN", label: "తెలుగు" },
+  { code: "ta-IN", label: "தமிழ்" },
+  { code: "kn-IN", label: "ಕನ್ನಡ" },
 ];
 
 export const VOICE_DISCLOSURE =
@@ -93,6 +95,7 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
   const [slowLookup, setSlowLookup] = useState(false);
   const [listening, setListening] = useState(false);
   const [language, setLanguage] = useState<VoiceLanguage>("en-IN");
+  const [allowedLanguages, setAllowedLanguages] = useState<ReadonlyArray<{ code: VoiceLanguage; label: string }>>(VOICE_LANGUAGE_OPTIONS);
   const [personaKey, setPersonaKey] = useState<string | null>(null);
   const [followUpUrl, setFollowUpUrl] = useState<string | null>(null);
   const [showRating, setShowRating] = useState(false);
@@ -111,10 +114,20 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
       try {
         const res = await fetch(`${getApiBaseUrl()}/api/public/voice/config?surface=guest`, { headers: getApiHeaders() });
         if (!res.ok) return;
-        const body = (await res.json()) as { enabled?: boolean; voicePersonaKey?: string | null };
+        const body = (await res.json()) as { enabled?: boolean; voicePersonaKey?: string | null; allowedLanguages?: string | null };
         if (!cancelled && body?.enabled === true) {
           setEnabled(true);
           if (body.voicePersonaKey) setPersonaKey(body.voicePersonaKey);
+          if (body.allowedLanguages) {
+            const serverLocales = body.allowedLanguages
+              .split(",")
+              .map((s) => s.trim().toLowerCase())
+              .filter(Boolean);
+            const filtered = VOICE_LANGUAGE_OPTIONS.filter((opt) =>
+              serverLocales.includes(opt.code.toLowerCase()) || serverLocales.includes(opt.code.split("-")[0].toLowerCase()),
+            );
+            if (filtered.length > 0) setAllowedLanguages(filtered);
+          }
         }
       } catch {
         /* fail-safe: stay hidden */
@@ -179,13 +192,14 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
         });
         if (controller.signal.aborted) return;
         if (!res.ok) throw new Error(String(res.status));
-        const body = (await res.json()) as { reply?: string; text?: string; followUpUrl?: string | null };
+        const body = (await res.json()) as { reply?: string; text?: string; spokenText?: string | null; followUpUrl?: string | null };
         if (controller.signal.aborted) return;
         const reply = body.reply ?? body.text ?? "";
+        const spokenReply = body.spokenText ?? body.text ?? reply;
         if (reply) {
           setTurns((t) => [...t, { role: "agent", text: reply }]);
           if (typeof window !== "undefined" && window.speechSynthesis && typeof SpeechSynthesisUtterance !== "undefined") {
-            const u = new SpeechSynthesisUtterance(reply);
+            const u = new SpeechSynthesisUtterance(spokenReply);
             u.lang = language;
             const persona = resolveVoicePersona(personaKey);
             if (persona) {
@@ -373,8 +387,8 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
             </div>
           ) : (
             <>
-          <div role="group" aria-label="Voice language" data-testid="voice-language-picker" style={{ display: "flex", gap: 6, marginBottom: 8 }}>
-            {VOICE_LANGUAGE_OPTIONS.map((opt) => {
+          <div role="group" aria-label="Voice language" data-testid="voice-language-picker" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+            {allowedLanguages.map((opt) => {
               const active = language === opt.code;
               return (
                 <button

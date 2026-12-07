@@ -102,6 +102,6 @@ describe("SelfCheckIn ID step a11y", () => {
     expect(screen.getByLabelText("ID number")).toHaveAccessibleName("ID number");
     const idPhoto = screen.getByLabelText(/id photo/i);
     expect(idPhoto).toHaveAccessibleName(/id photo/i);
-    expect(idPhoto).toHaveAccessibleDescription(/JPG, PNG, or PDF/i);
+    expect(idPhoto).toHaveAccessibleDescription(/JPG, PNG, WebP, or PDF/i);
   });
 });

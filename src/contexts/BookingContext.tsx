@@ -37,6 +37,10 @@ export type BookingPriceBreakdown = {
   includeBreakfast?: boolean;
   /** CFB-009 / BNB-009 / BNB-010: Total breakfast extra amount included in finalAmount. */
   breakfastExtraAmount?: number;
+  /** MRP-086: Child charge included in finalAmount and plain summary. */
+  childChargeAmount?: number;
+  childPricingSummary?: string;
+  childPricingConfigured?: boolean;
   /** GUEST-076 / GUEST-077: server-computed RNPL & monthly instalment options. */
   paymentPlans?: PaymentPlanOptions | null;
 };
@@ -125,6 +129,7 @@ type BookingState = {
     includeBreakfast?: boolean;
     hasPets?: boolean;
     listingRatePlanId?: number | null;
+    bunkPreference?: 'Lower' | 'Upper' | 'Any';
   }> | null;
 };
 

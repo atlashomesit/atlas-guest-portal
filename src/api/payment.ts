@@ -9,6 +9,8 @@ export interface CreateOrderPayload {
     checkinDate: string;
     checkoutDate: string;
     guests: number;
+    /** MRP-086: Per-child ages (0-17) for child-tier rate plan pricing on checkout. */
+    childAges?: number[];
     listingRatePlanId?: number | null;
     /** PRICE-016: the travel agent's access code, sent only with a chosen rate plan. */
     agentAccessCode?: string;

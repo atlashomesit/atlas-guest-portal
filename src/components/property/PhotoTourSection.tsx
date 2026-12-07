@@ -6,6 +6,44 @@ export interface PhotoTourSpace {
   photoUrls: string[];
 }
 
+export interface RoomTaggedPhotoLike {
+  url?: string | null;
+  roomTag?: string | null;
+  roomLabel?: string | null;
+  sortOrder?: number | null;
+}
+
+/**
+ * CLU-113: Builds ordered PhotoTourSpace[] from either an explicit photoTour array
+ * or tagged property/listing photos (preserving tag order via sortOrder).
+ * Returns an empty array when nothing is tagged so pages fall back cleanly.
+ */
+export function buildPhotoTourSpaces(
+  existingTour?: PhotoTourSpace[] | null,
+  photos?: RoomTaggedPhotoLike[] | null,
+): PhotoTourSpace[] {
+  if (Array.isArray(existingTour) && existingTour.length > 0) {
+    return existingTour;
+  }
+  if (!Array.isArray(photos) || photos.length === 0) {
+    return [];
+  }
+  const ordered = [...photos].sort((a, b) => (a.sortOrder ?? 9999) - (b.sortOrder ?? 9999));
+  const map = new Map<string, string[]>();
+  for (const p of ordered) {
+    const label = (p?.roomTag ?? p?.roomLabel ?? '').trim();
+    const url = (p?.url ?? '').trim();
+    if (!label || !url) continue;
+    const list = map.get(label) ?? [];
+    if (!list.includes(url)) list.push(url);
+    map.set(label, list);
+  }
+  return Array.from(map.entries()).map(([spaceLabel, photoUrls]) => ({
+    spaceLabel,
+    photoUrls,
+  }));
+}
+
 export interface PhotoTourSectionProps {
   photoTour?: PhotoTourSpace[] | null;
 }

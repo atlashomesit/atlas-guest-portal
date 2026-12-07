@@ -17,6 +17,55 @@ interface FaqEntry {
   a: string;
 }
 
+interface WebsiteChatMessage {
+  id: number;
+  direction: string;
+  senderName?: string | null;
+  body: string;
+  sentAtUtc: string;
+}
+
+const CHAT_URL_SPLIT_REGEX = /(https?:\/\/[^\s]+)/g;
+
+function renderChatBodyWithLinks(text: string) {
+  const parts = text.split(CHAT_URL_SPLIT_REGEX);
+  if (parts.length <= 1) return text;
+  return parts.map((part, idx) => {
+    if (/^https?:\/\//i.test(part)) {
+      const cleaned = part.replace(/[.,;!?]+$/, '');
+      const trailing = part.slice(cleaned.length);
+      return (
+        <span key={idx}>
+          <a
+            href={cleaned}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-cta-primary underline break-all"
+            data-testid="webchat-booking-link"
+          >
+            {cleaned}
+          </a>
+          {trailing}
+        </span>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
+
+function getOrCreateWebsiteSessionId(listingId: string | number | null): string {
+  const storageKey = `atlas_webchat_session_${listingId ?? 'site'}`;
+  try {
+    const existing = typeof window !== 'undefined' ? window.sessionStorage?.getItem(storageKey) : null;
+    if (existing && existing.trim()) return existing.trim();
+    const generated = `sess_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    if (typeof window !== 'undefined') window.sessionStorage?.setItem(storageKey, generated);
+    return generated;
+  } catch {
+    return `sess_${Date.now().toString(36)}`;
+  }
+}
+
 interface GuestAssistantProps {
   /** Numeric listing ID — widget is suppressed when null/NaN. */
   listingId: string | number | null;
@@ -40,7 +89,19 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
   const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
   const [aiReply, setAiReply] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
+  const [sessionId, setSessionId] = useState<string>(() => getOrCreateWebsiteSessionId(listingId));
+  const [visitorName, setVisitorName] = useState('');
+  const [visitorPhone, setVisitorPhone] = useState('');
+  const [visitorEmail, setVisitorEmail] = useState('');
+  const [chatMessages, setChatMessages] = useState<WebsiteChatMessage[]>([]);
+  const [retentionNote, setRetentionNote] = useState<string>(
+    'Your chat messages and contact details are kept for up to 90 days so the host can reply.',
+  );
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setSessionId(getOrCreateWebsiteSessionId(listingId));
+  }, [listingId]);
 
   // TASK-4439: focus trap + focus return (WCAG 2.4.3 / 2.1.2).
   // The floating trigger unmounts while the panel is open, so the trap's own
@@ -129,8 +190,47 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
     return undefined;
   }, [isOpen]);
 
+  const fetchSessionMessages = useCallback(async (sid: string) => {
+    if (!sid) return;
+    try {
+      const urlTenant = typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('tenant')?.trim()
+        : null;
+      const effectiveTenant = tenantSlug || urlTenant || null;
+      const queryParams = new URLSearchParams();
+      if (tenantId != null && !isNaN(Number(tenantId))) {
+        queryParams.set('tenantId', String(tenantId));
+      }
+      const suffix = queryParams.toString() ? `?${queryParams.toString()}` : '';
+      const url = buildApiUrl(`/api/public/chat/session/${encodeURIComponent(sid)}${suffix}`);
+      const res = await fetch(url, { headers: getApiHeaders(effectiveTenant) });
+      if (!res.ok) return;
+      const data = await res.json() as {
+        messages?: WebsiteChatMessage[];
+        retentionNote?: string;
+      };
+      if (Array.isArray(data.messages)) {
+        setChatMessages(data.messages);
+      }
+      if (data.retentionNote) {
+        setRetentionNote(data.retentionNote);
+      }
+    } catch {
+      // Non-blocking poll
+    }
+  }, [tenantSlug, tenantId]);
+
+  useEffect(() => {
+    if (!isOpen || chatMessages.length === 0 || !sessionId) return undefined;
+    const timer = window.setInterval(() => {
+      void fetchSessionMessages(sessionId);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [isOpen, chatMessages.length, sessionId, fetchSessionMessages]);
+
   const handleAskAi = useCallback(async () => {
-    if (!query.trim()) return;
+    const trimmed = query.trim();
+    if (!trimmed) return;
     setAiLoading(true);
     setAiReply(null);
     try {
@@ -146,20 +246,52 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          message: query.trim(),
+          message: trimmed,
           listingId: Number(listingId),
+          sessionId,
+          ...(visitorName.trim() ? { visitorName: visitorName.trim() } : {}),
+          ...(visitorPhone.trim() ? { visitorPhone: visitorPhone.trim() } : {}),
+          ...(visitorEmail.trim() ? { visitorEmail: visitorEmail.trim() } : {}),
           ...(tenantId != null && !isNaN(Number(tenantId)) ? { tenantId: Number(tenantId) } : {}),
         }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json() as { reply?: string };
-      setAiReply(data.reply ?? 'No answer available. Please contact the host directly.');
+      const data = await res.json() as {
+        reply?: string;
+        sessionId?: string;
+        retentionNote?: string;
+      };
+      const replyText = data.reply ?? 'No answer available. Please contact the host directly.';
+      setAiReply(replyText);
+      if (data.retentionNote) setRetentionNote(data.retentionNote);
+      const effectiveSid = data.sessionId || sessionId;
+      if (data.sessionId && data.sessionId !== sessionId) {
+        setSessionId(data.sessionId);
+      }
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now(),
+          direction: 'inbound',
+          senderName: visitorName.trim() || 'You',
+          body: trimmed,
+          sentAtUtc: new Date().toISOString(),
+        },
+        {
+          id: Date.now() + 1,
+          direction: 'outbound',
+          senderName: 'Assistant',
+          body: replyText,
+          sentAtUtc: new Date().toISOString(),
+        },
+      ]);
+      void fetchSessionMessages(effectiveSid);
     } catch {
       setAiReply('Unable to get an AI answer right now. Please contact the host directly.');
     } finally {
       setAiLoading(false);
     }
-  }, [query, listingId, tenantSlug, tenantId]);
+  }, [query, listingId, tenantSlug, tenantId, sessionId, visitorName, visitorPhone, visitorEmail, fetchSessionMessages]);
 
   const handleToggle = useCallback((idx: number) => {
     setExpandedIdx((prev) => (prev === idx ? null : idx));
@@ -322,26 +454,75 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
                     {query.trim() ? 'No matching FAQ found.' : 'No FAQs for this listing yet.'}
                   </p>
                   {query.trim() && (
-                    <>
-                      {!aiReply && !aiLoading && (
+                    <div className="space-y-2 text-left">
+                      <div className="grid grid-cols-1 gap-1.5">
+                        <input
+                          type="text"
+                          value={visitorName}
+                          onChange={(e) => setVisitorName(e.target.value)}
+                          placeholder="Your name (optional)"
+                          aria-label="Your name"
+                          data-testid="webchat-visitor-name"
+                          className="w-full rounded-lg border border-border-subtle bg-bg-subtle px-2.5 py-1.5 text-xs text-text-primary"
+                        />
+                        <input
+                          type="tel"
+                          value={visitorPhone}
+                          onChange={(e) => setVisitorPhone(e.target.value)}
+                          placeholder="Phone for WhatsApp reply (optional)"
+                          aria-label="Your phone"
+                          data-testid="webchat-visitor-phone"
+                          className="w-full rounded-lg border border-border-subtle bg-bg-subtle px-2.5 py-1.5 text-xs text-text-primary"
+                        />
+                        <input
+                          type="email"
+                          value={visitorEmail}
+                          onChange={(e) => setVisitorEmail(e.target.value)}
+                          placeholder="Email for host reply (optional)"
+                          aria-label="Your email"
+                          data-testid="webchat-visitor-email"
+                          className="w-full rounded-lg border border-border-subtle bg-bg-subtle px-2.5 py-1.5 text-xs text-text-primary"
+                        />
+                      </div>
+                      <p className="text-[11px] text-text-muted" data-testid="webchat-retention-note">
+                        {retentionNote}
+                      </p>
+                      {!aiLoading && (
                         <button
                           type="button"
                           onClick={() => void handleAskAi()}
+                          data-testid="webchat-send-btn"
                           className="inline-flex min-h-11 items-center rounded-lg bg-cta-primary px-4 py-3 text-sm font-semibold text-[var(--text-on-cta)] hover:opacity-90 transition"
                         >
-                          Ask AI →
+                          Send to host &amp; AI →
                         </button>
                       )}
                       {aiLoading && (
-                        <p className="text-xs text-text-muted">Getting AI answer…</p>
+                        <p className="text-xs text-text-muted">Sending message…</p>
                       )}
-                      {aiReply && (
+                      {aiReply && chatMessages.length === 0 && (
                         <div className="mt-2 rounded-xl border border-border-subtle bg-bg-subtle p-3 text-left text-sm text-text-secondary">
                           <p className="text-xs font-semibold uppercase tracking-wide text-text-muted mb-1">AI answer</p>
-                          {aiReply}
+                          <p className="break-words">{renderChatBodyWithLinks(aiReply)}</p>
                         </div>
                       )}
-                    </>
+                    </div>
+                  )}
+                  {chatMessages.length > 0 && (
+                    <div className="mt-3 space-y-2 text-left" data-testid="webchat-thread-messages">
+                      {chatMessages.map((msg) => (
+                        <div
+                          key={`${msg.id}-${msg.sentAtUtc}`}
+                          data-testid={`webchat-msg-${msg.direction}`}
+                          className="rounded-xl border border-border-subtle bg-bg-subtle p-2.5 text-sm text-text-secondary"
+                        >
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-text-muted mb-0.5">
+                            {msg.direction === 'inbound' ? (msg.senderName || 'You') : (msg.senderName || 'Host / Assistant')}
+                          </p>
+                          <p className="break-words">{renderChatBodyWithLinks(msg.body)}</p>
+                        </div>
+                      ))}
+                    </div>
                   )}
                 </div>
               )}

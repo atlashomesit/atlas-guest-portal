@@ -3,7 +3,24 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 import fs from "fs";
+import { execSync } from "child_process";
 import { randomBytes } from "crypto";
+
+function resolveGuestBuildSha(): string {
+  const fromEnv = (
+    process.env.VITE_BUILD_SHA ||
+    process.env.CF_PAGES_COMMIT_SHA ||
+    process.env.GITHUB_SHA ||
+    ""
+  ).trim();
+  if (fromEnv) return fromEnv.slice(0, 12);
+  try {
+    return execSync("git rev-parse --short HEAD", { encoding: "utf8" }).trim() || "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+const GUEST_BUILD_SHA = resolveGuestBuildSha();
 import { clampTransformWidth, isAllowedBlobImageUrl } from "./functions/_lib/guestImageProxy";
 
 // Dev-server CSP (below) mirrors production's strict script-src (no 'unsafe-inline' — see
@@ -208,6 +225,9 @@ export default defineConfig(({ command }) => ({
     bootPrefetchScriptPlugin(),
   ],
   envPrefix: ["VITE_", "NEXT_PUBLIC_"],
+  define: {
+    "import.meta.env.VITE_BUILD_SHA": JSON.stringify(GUEST_BUILD_SHA),
+  },
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "./src"),

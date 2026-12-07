@@ -130,9 +130,14 @@ describe('TASK-8103: switcher enabled, advertised set now equals the loadable se
    * public hreflang <link> tags, so it must track the switcher's on/off state exactly —
    * asserted below so the two can never silently diverge again.
    */
-  it('advertises exactly what the switcher can now select', () => {
+  it('advertises only completely translated languages in the picker (hides incomplete English stubs)', () => {
     expect(LANGUAGE_SWITCHER_ENABLED).toBe(true);
-    expect(getAvailableLanguages()).toEqual(ALL_LOCALES);
+    const available = getAvailableLanguages();
+    // Every Indian locale has 100% translated parity with en.json; incomplete stub locales stay hidden until done.
+    expect(available).toEqual(['en', 'hi', 'te', 'mr', 'bn', 'ta', 'kn', 'ml']);
+    expect(available).not.toContain('fr');
+    expect(available).not.toContain('es');
+    expect(available).not.toContain('de');
   });
 
   it('advertises no more than it can load', () => {

@@ -27,7 +27,7 @@ describe("UXD-2026-10-27-01-A preference lookup recovery", () => {
     await settle();
     expect(screen.getByRole("button", { name: "Retry loading preferences" })).toBeEnabled();
     expect(screen.getByRole("alert")).toHaveTextContent("temporarily unavailable");
-    expect(screen.getAllByText("Unavailable", { exact: true })).toHaveLength(3);
+    expect(screen.getAllByText("Unavailable", { exact: true })).toHaveLength(5);
     expect(screen.getAllByRole("checkbox")).toHaveLength(1);
     expect(screen.getByRole("checkbox", { name: "Transactional messages (required)" })).toBeChecked();
     expect(screen.getByRole("checkbox")).toBeDisabled();
@@ -61,8 +61,10 @@ describe("UXD-2026-10-27-01-A preference lookup recovery", () => {
     const save = screen.getByRole("button", { name: "Save preferences" });
     expect(screen.getByRole("heading", { name: "Communication preferences", level: 1 })).toHaveFocus();
     expect(screen.getByRole("checkbox", { name: "Check-in/check-out reminders" })).not.toBeChecked();
-    expect(screen.getByRole("checkbox", { name: /WhatsApp messages/ })).not.toBeChecked();
-    expect(screen.getByRole("checkbox", { name: /Promotional offers/ })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /Post-stay review requests/ })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /WhatsApp promotional offers/ })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /Email promotional offers/ })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /SMS promotional offers/ })).toBeChecked();
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
     expect(reads).toBe(3);
     expect(within(screen.getByTestId("dpdp-consent-purposes")).getByRole("button", { name: "Withdraw" })).toBeEnabled();
@@ -80,7 +82,7 @@ describe("UXD-2026-10-27-01-A preference lookup recovery", () => {
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => String(input).includes("guest-consent") ? response(consent) : pending));
     renderPage();
     await settle();
-    expect(screen.queryByRole("checkbox", { name: /WhatsApp messages/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: /WhatsApp promotional offers/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save preferences" })).not.toBeInTheDocument();
     complete(response(preferences));
     await settle();

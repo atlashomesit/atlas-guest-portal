@@ -1107,7 +1107,7 @@ export default function MarketplaceHomepage() {
     // Listing.Type / Property.Type (RankingScoreService). Do not re-filter with client-side badge heuristics
     // that drop valid server-matched rooms/suites/hotels.
 
-    if (topHostFilter) {
+    if (topHostFeatureEnabled && topHostFilter) {
       result = result.filter((item) => item.topHost === true);
     }
 
@@ -1488,8 +1488,8 @@ export default function MarketplaceHomepage() {
         onToggleFreeCancellation={handleToggleFreeCancellation}
         breakfastIncluded={breakfastIncluded}
         onToggleBreakfastIncluded={handleToggleBreakfastIncluded}
-        showTopHost={topHostFeatureEnabled || topHostFilter}
-        topHost={topHostFilter}
+        showTopHost={topHostFeatureEnabled}
+        topHost={topHostFeatureEnabled && topHostFilter}
         onToggleTopHost={handleToggleTopHost}
         selfCheckIn={selfCheckIn}
         onToggleSelfCheckIn={handleToggleSelfCheckIn}

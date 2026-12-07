@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import YourBookingPage from './YourBookingPage';
 import { _resetTenantResolutionForTests, setMarketplaceMode } from '@/tenant/tenantResolver';
@@ -120,6 +120,22 @@ describe('YourBookingPage', () => {
     await settle();
     const el = screen.getByTestId('your-booking-error');
     expect(el.textContent).not.toMatch(/exception|stack|at \w+\./i);
+    expect(screen.getByTestId('your-booking-retry')).toBeInTheDocument();
+  });
+
+  it('clicking Try again after a transient error re-fetches and renders the booking', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ status: 503, ok: false, json: async () => ({}) } as Response)
+      .mockResolvedValueOnce({ status: 200, ok: true, json: async () => base } as Response);
+    vi.stubGlobal('fetch', fetchMock);
+    renderPage();
+    await settle();
+
+    fireEvent.click(screen.getByTestId('your-booking-retry'));
+    await settle();
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId('your-booking-stay')).toHaveTextContent('Home 302');
   });
 
   it('carries the quiet Powered by Atlas line with the your-booking tag', async () => {
