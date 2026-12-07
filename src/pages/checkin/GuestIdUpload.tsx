@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { prepareIdFile } from '../../utils/idUploadImage';
+import { checkStaticImageQuality } from '../../components/idscan/imageQualityCheck';
 
 export interface GuestIdUploadProps {
   label?: string;
@@ -10,8 +11,8 @@ export interface GuestIdUploadProps {
 }
 
 /**
- * TASK-1039907: Government ID scan upload component with preview thumbnail
- * and validation for file size (< 5MB) and mime types.
+ * TASK-1039907: Government ID scan upload component with preview thumbnail,
+ * image quality checks (blur/glare/resolution), and validation for file size (< 5MB) and mime types.
  */
 export const GuestIdUpload: React.FC<GuestIdUploadProps> = ({
   label = 'Government ID Upload',
@@ -23,6 +24,7 @@ export const GuestIdUpload: React.FC<GuestIdUploadProps> = ({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [qualityWarnings, setQualityWarnings] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -32,22 +34,29 @@ export const GuestIdUpload: React.FC<GuestIdUploadProps> = ({
     const prepared = await prepareIdFile(picked);
     if (!prepared.ok) {
       setValidationError(prepared.error);
+      setQualityWarnings([]);
       onError?.(prepared.error);
       return;
     }
     const file = prepared.file;
 
     setValidationError(null);
+    setQualityWarnings([]);
     setSelectedFile(file);
     onFileSelect?.(file);
 
-    // If image, create thumbnail preview
+    // If image, create thumbnail preview and run static quality check
     if (file.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name)) {
       const reader = new FileReader();
       reader.onload = (evt) => {
         setPreviewUrl(evt.target?.result as string);
       };
       reader.readAsDataURL(file);
+
+      const quality = await checkStaticImageQuality(file);
+      if (!quality.ok && quality.warnings.length > 0) {
+        setQualityWarnings(quality.warnings);
+      }
     } else {
       setPreviewUrl(null);
     }
@@ -57,6 +66,7 @@ export const GuestIdUpload: React.FC<GuestIdUploadProps> = ({
     setSelectedFile(null);
     setPreviewUrl(null);
     setValidationError(null);
+    setQualityWarnings([]);
     onFileSelect?.(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
@@ -135,6 +145,18 @@ export const GuestIdUpload: React.FC<GuestIdUploadProps> = ({
               data-testid="guest-id-file-input"
             />
           </label>
+        </div>
+      )}
+
+      {qualityWarnings.length > 0 && (
+        <div
+          className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800 space-y-1"
+          role="status"
+          data-testid="id-quality-warnings"
+        >
+          {qualityWarnings.map((w, i) => (
+            <p key={i}>⚠ {w}</p>
+          ))}
         </div>
       )}
 

@@ -127,11 +127,26 @@ describe('PayLinkPage (PAY-016)', () => {
     expect(screen.getByTestId('pay-link-unavailable')).toHaveTextContent('contact your host');
   });
 
-  it('an invalid or expired link is a plain sentence, not a blank page', async () => {
+  it('an invalid or expired link is a plain sentence, not a blank page, without a retry button', async () => {
     fetchMock.mockImplementation(() => json(404, { error: 'PAY_LINK_INVALID' }));
     renderPage();
     await settle();
     expect(screen.getByTestId('pay-link-error')).toHaveTextContent('not valid any more');
+    expect(screen.queryByTestId('pay-link-retry')).not.toBeInTheDocument();
+  });
+
+  it('a transient 5xx load error offers a Try again button that re-fetches the payment link', async () => {
+    fetchMock
+      .mockResolvedValueOnce(json(503, { message: 'Service unavailable' }))
+      .mockResolvedValueOnce(json(200, SUMMARY));
+    renderPage();
+    await settle();
+
+    expect(screen.getByTestId('pay-link-error')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('pay-link-retry'));
+    await settle();
+
+    expect(screen.getByTestId('pay-link-summary')).toBeInTheDocument();
   });
 
   it('a refused order start shows the API sentence and stays on the page', async () => {
