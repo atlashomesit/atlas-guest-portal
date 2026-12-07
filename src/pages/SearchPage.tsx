@@ -5,6 +5,8 @@ import { AlertTriangle, Briefcase, CalendarDays, CalendarRange, Wifi } from "luc
 
 import { propertyData } from "../data";
 import { fetchPublicListings, resolveStaticMaxGuests, type PublicListing } from "../api/listingClient";
+import { WaitlistSignupForm } from "../components/availability/WaitlistSignupForm";
+import { getCurrentLanguage } from "../i18n/i18n";
 import { getListingDisplayName } from "../lib/listingDisplayName";
 import { useDailyPricingSummary } from "../hooks/useDailyPricingSummary";
 import { alignPromotionLabelPercent, allInTotalLabel, directSavingsLabel, type DirectPriceDisplay } from "../utils/directBookingPrice";
@@ -479,7 +481,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       // TASK-8296: search must not serve a 60s-stale slice after a host publishes.
       // Force a network fetch so a freshly published listing appears within 5s;
       // the shared cache is still updated so non-search surfaces keep the TTL.
-      const data = await fetchPublicListings(signal, { bypassCache: true });
+      const data = await fetchPublicListings(signal, { bypassCache: true, locale: getCurrentLanguage() });
       let normalized = apiToNormalized(data);
       const allow = getTenantPublicListingIdAllowlist(tenantOverrides);
       if (allow.size > 0) {
@@ -1830,6 +1832,14 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                 <p className="mt-4 text-sm text-text-muted">
                   Need help? <a href={getTelLink()} className="font-semibold underline underline-offset-4">Call {getTenantBrandName()} · {formatDisplayNumber()}</a>
                 </p>
+              )}
+              {!isMarketplaceSearch && checkInParam && checkOutParam && !hasInvalidDates && (
+                <WaitlistSignupForm
+                  checkinDate={checkInParam}
+                  checkoutDate={checkOutParam}
+                  guestsCount={Number(guestsParam) || 2}
+                  roomsRequested={1}
+                />
               )}
             </div>
 

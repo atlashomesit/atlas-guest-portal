@@ -18,6 +18,7 @@ export interface StayServiceRequestItem {
 export interface StayServiceRequestsCardProps {
   bookingId: number | string;
   token?: string | null;
+  hostPhone?: string | null;
   initialRequests?: StayServiceRequestItem[];
 }
 
@@ -47,12 +48,24 @@ function storageKey(bookingId: number | string): string {
   return `atlas_stay_requests_${bookingId}`;
 }
 
+function isSavedServerItem(item: unknown): item is StayServiceRequestItem {
+  if (!item || typeof item !== 'object') return false;
+  const id = String((item as { id?: unknown }).id ?? '').trim();
+  return id.length > 0 && !id.startsWith('local-');
+}
+
 function readStoredRequests(bookingId: number | string): StayServiceRequestItem[] {
   try {
     const raw = localStorage.getItem(storageKey(bookingId));
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    const valid = parsed.filter(isSavedServerItem);
+    // GUEST-136: Purge any earlier fake local- cached items immediately.
+    if (valid.length !== parsed.length) {
+      writeStoredRequests(bookingId, valid);
+    }
+    return valid;
   } catch {
     return [];
   }
@@ -60,24 +73,31 @@ function readStoredRequests(bookingId: number | string): StayServiceRequestItem[
 
 function writeStoredRequests(bookingId: number | string, items: StayServiceRequestItem[]): void {
   try {
-    localStorage.setItem(storageKey(bookingId), JSON.stringify(items));
+    const valid = items.filter(isSavedServerItem);
+    if (valid.length === 0) {
+      localStorage.removeItem(storageKey(bookingId));
+    } else {
+      localStorage.setItem(storageKey(bookingId), JSON.stringify(valid));
+    }
   } catch {
     // Ignore storage quota errors
   }
 }
 
 /**
- * GUEST-102: During-stay caretaker service request tracker.
- * Guests pick a quick item or enter a custom request; it creates a caretaker task
- * and displays live status (Requested -> Assigned -> In Progress -> Completed).
+ * GUEST-102 / GUEST-136: During-stay caretaker service request tracker.
+ * Only server-saved requests (with a real id) are shown as "Requested".
+ * Failed/404/405/501/offline requests never fake success, keep the guest's typed text,
+ * and show the host phone number so the guest can call directly.
  */
 export const StayServiceRequestsCard: React.FC<StayServiceRequestsCardProps> = ({
   bookingId,
   token,
+  hostPhone,
   initialRequests,
 }) => {
   const [requests, setRequests] = useState<StayServiceRequestItem[]>(() =>
-    initialRequests ?? readStoredRequests(bookingId),
+    (initialRequests ?? readStoredRequests(bookingId)).filter(isSavedServerItem),
   );
   const [category, setCategory] = useState<StayIssueCategory>('cleanliness');
   const [title, setTitle] = useState('');
@@ -96,18 +116,24 @@ export const StayServiceRequestsCard: React.FC<StayServiceRequestsCardProps> = (
         if (!res.ok || cancelled) return;
         const data = await res.json().catch(() => null);
         if (Array.isArray(data) && !cancelled) {
-          setRequests(data);
-          writeStoredRequests(bookingId, data);
+          const valid = data.filter(isSavedServerItem);
+          setRequests(valid);
+          writeStoredRequests(bookingId, valid);
         }
       })
       .catch(() => {
-        // Keep local cache when offline or endpoint unavailable
+        // Keep only previously server-verified items when offline
       });
 
     return () => {
       cancelled = true;
     };
   }, [bookingId, token, initialRequests]);
+
+  const callHostMessage = () =>
+    hostPhone?.trim()
+      ? `We could not send this. Please call the host at ${hostPhone.trim()}.`
+      : 'We could not send this. Please call the host.';
 
   const submitRequest = async (reqCategory: StayIssueCategory, reqTitle: string, reqNote?: string) => {
     const trimmedTitle = reqTitle.trim();
@@ -136,40 +162,41 @@ export const StayServiceRequestsCard: React.FC<StayServiceRequestsCardProps> = (
         },
       );
 
-      let created: StayServiceRequestItem;
-      if (res.ok) {
-        const body = await res.json().catch(() => null);
-        created = {
-          id: String(body?.id ?? `req-${Date.now()}`),
-          category: body?.category ?? reqCategory,
-          title: body?.title ?? trimmedTitle,
-          note: body?.note ?? (reqNote?.trim() || undefined),
-          status: (body?.status as StayRequestStatus) || 'requested',
-          createdAtUtc: body?.createdAtUtc ?? new Date().toISOString(),
-        };
-      } else if (res.status === 404 || res.status === 405 || res.status === 501) {
-        created = {
-          id: `local-${Date.now()}`,
-          category: reqCategory,
-          title: trimmedTitle,
-          note: reqNote?.trim() || undefined,
-          status: 'requested',
-          createdAtUtc: new Date().toISOString(),
-        };
-      } else {
+      if (!res.ok) {
+        if (res.status === 404 || res.status === 405 || res.status === 501) {
+          setError(callHostMessage());
+          return;
+        }
         const errBody = await res.json().catch(() => null);
-        throw new Error(errBody?.message || errBody?.error || 'Could not submit your request.');
+        setError(errBody?.message || errBody?.error || callHostMessage());
+        return;
       }
 
+      const body = await res.json().catch(() => null);
+      const savedId = String(body?.id ?? '').trim();
+      if (!savedId || savedId.startsWith('local-')) {
+        setError(callHostMessage());
+        return;
+      }
+
+      const created: StayServiceRequestItem = {
+        id: savedId,
+        category: body?.category ?? reqCategory,
+        title: body?.title ?? trimmedTitle,
+        note: body?.note ?? (reqNote?.trim() || undefined),
+        status: (body?.status as StayRequestStatus) || 'requested',
+        createdAtUtc: body?.createdAtUtc ?? new Date().toISOString(),
+      };
+
       setRequests((prev) => {
-        const next = [created, ...prev];
+        const next = [created, ...prev.filter(isSavedServerItem)];
         writeStoredRequests(bookingId, next);
         return next;
       });
       setTitle('');
       setNote('');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not submit your request.');
+    } catch {
+      setError(callHostMessage());
     } finally {
       setSubmitting(false);
     }
@@ -179,6 +206,8 @@ export const StayServiceRequestsCard: React.FC<StayServiceRequestsCardProps> = (
     e.preventDefault();
     void submitRequest(category, title, note);
   };
+
+  const cleanPhoneHref = hostPhone?.replace(/[^\d+]/g, '') || '';
 
   return (
     <section
@@ -255,9 +284,18 @@ export const StayServiceRequestsCard: React.FC<StayServiceRequestsCardProps> = (
       </form>
 
       {error && (
-        <p className="text-xs text-red-600" role="alert">
-          {error}
-        </p>
+        <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700" role="alert" data-testid="service-request-error">
+          <p>{error}</p>
+          {cleanPhoneHref && (
+            <a
+              href={`tel:${cleanPhoneHref}`}
+              data-testid="service-request-call-host"
+              className="mt-1 inline-block font-semibold underline underline-offset-2 text-red-800"
+            >
+              Call {hostPhone}
+            </a>
+          )}
+        </div>
       )}
 
       {requests.length > 0 && (

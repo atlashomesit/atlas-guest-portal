@@ -43,6 +43,18 @@ export function usePropertyListings(): PropertyListingsState {
   const [usedFallback, setUsedFallback] = useState(false);
   const tenant = getTenantContext();
 
+  const [langVersion, setLangVersion] = useState(0);
+
+  useEffect(() => {
+    const onLangChanged = () => setLangVersion((v) => v + 1);
+    window.addEventListener('i18n-language-changed', onLangChanged);
+    window.addEventListener('storage', onLangChanged);
+    return () => {
+      window.removeEventListener('i18n-language-changed', onLangChanged);
+      window.removeEventListener('storage', onLangChanged);
+    };
+  }, []);
+
   useEffect(() => {
     const load = async () => {
       setIsLoading(true);
@@ -78,7 +90,7 @@ export function usePropertyListings(): PropertyListingsState {
     };
 
     void load();
-  }, [tenant?.slug]);
+  }, [tenant?.slug, langVersion]);
 
   return { homes, listingsById, isLoading, usedFallback };
 }

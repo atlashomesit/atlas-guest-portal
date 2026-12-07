@@ -76,6 +76,19 @@ const Navbar = () => {
   const shellBrandName = isMarketplaceShell ? MARKETPLACE_BRAND_BASELINE : brandName;
   const { booking } = useBooking();
   const { language, changeLanguage, availableLanguages, getLanguageName } = useTranslation();
+  // BNB-091: Respect host's enabledLocales when configured on a direct website
+  const hostEnabledLocales = tenant?.websiteLanguages?.enabledLocales;
+  const displayedLanguages =
+    hostEnabledLocales && hostEnabledLocales.length > 0
+      ? availableLanguages.filter((l) =>
+          hostEnabledLocales.some((hl) => hl.toLowerCase() === l.toLowerCase()),
+        )
+      : availableLanguages;
+  const effectiveLanguages = displayedLanguages.length > 0 ? displayedLanguages : availableLanguages;
+  // BNB-087: Custom extra website pages published by the host
+  const customWebsitePages = !isMarketplaceShell && Array.isArray(tenant?.websitePages)
+    ? tenant.websitePages
+    : [];
 
   const telLink = getTelLink();
 
@@ -227,7 +240,7 @@ const Navbar = () => {
                     className="absolute right-0 top-full z-50 mt-1 min-w-[8rem] rounded-lg border border-border-subtle bg-bg-surface shadow-lg"
                     role="menu"
                   >
-                    {availableLanguages.map((lang) => (
+                    {effectiveLanguages.map((lang) => (
                       <button
                         key={lang}
                         type="button"
@@ -333,6 +346,16 @@ const Navbar = () => {
                 className={navLinkClass}
               >
                 {item.label}
+              </NavLink>
+            ))}
+            {customWebsitePages.map((pg) => (
+              <NavLink
+                key={`custom-page-${pg.slug}`}
+                to={`/p/${encodeURIComponent(pg.slug)}`}
+                className={navLinkClass}
+                data-testid={`navbar-custom-page-${pg.slug}`}
+              >
+                {pg.title}
               </NavLink>
             ))}
             <div className="relative">
@@ -474,6 +497,17 @@ const Navbar = () => {
               className="block py-2"
             >
               {item.label}
+            </NavLink>
+          ))}
+          {customWebsitePages.map((pg) => (
+            <NavLink
+              key={`mobile-custom-page-${pg.slug}`}
+              onClick={closeMobile}
+              to={`/p/${encodeURIComponent(pg.slug)}`}
+              className="block py-2"
+              data-testid={`mobile-custom-page-${pg.slug}`}
+            >
+              {pg.title}
             </NavLink>
           ))}
 
