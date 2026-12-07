@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { settle } from '@/test/settle';
 import RebookingAssistPage from './RebookingAssistPage';
 
-describe('MKT-088: RebookingAssistPage', () => {
+describe('MKT-078: RebookingAssistPage', () => {
   const fetchMock = vi.fn();
 
   beforeEach(() => {
@@ -16,143 +16,89 @@ describe('MKT-088: RebookingAssistPage', () => {
     vi.clearAllMocks();
   });
 
-  it('requires a signed token (?t=) before calling the server for a booking offer and shows contact-host guidance without one', async () => {
-    render(
-      <MemoryRouter initialEntries={['/rebooking-assist/BK-9001?city=Hyderabad&guests=2']}>
-        <Routes>
-          <Route path="/rebooking-assist/:bookingRef" element={<RebookingAssistPage />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-    await settle();
-
-    expect(screen.getByTestId('rebooking-contact-host')).toBeTruthy();
-    expect(screen.queryByTestId('rebooking-request-refund')).toBeNull();
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it('fetches signed offer with ?t=, supports rebook transfer claim and 409 taken-nights error', async () => {
-    fetchMock
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => ({
-          city: 'Hyderabad',
-          checkInDate: '2026-12-10',
-          checkOutDate: '2026-12-12',
-          guests: 2,
-          capturedAmount: 8000,
-          alternatives: [
-            {
-              id: 201,
-              title: 'Banjara Hills Luxury Villa',
-              tenantName: 'Banjara Hills',
-              city: 'Hyderabad',
-              tenantSlug: 'atlas-homes',
-              pricePerNight: 4500,
-              maxGuests: 4,
-            },
-            {
-              id: 202,
-              title: 'Jubilee Courtyard Suite',
-              tenantName: 'Jubilee Hills',
-              city: 'Hyderabad',
-              tenantSlug: 'atlas-homes',
-              pricePerNight: 4000,
-              maxGuests: 3,
-            },
-          ],
-        }),
-      })
-      .mockResolvedValueOnce({
-        ok: false,
-        status: 409,
-        json: async () => ({ error: 'Those nights are no longer available at the selected home.' }),
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => ({
-          action: 'rebook',
-          newBookingId: 5002,
-          transferredAmount: 8000,
-          balanceDifference: 0,
-          reused: false,
-        }),
-      });
-
-    render(
-      <MemoryRouter initialEntries={['/rebooking-assist/BK-9001?t=signed-tok-123']}>
-        <Routes>
-          <Route path="/rebooking-assist/:bookingRef" element={<RebookingAssistPage />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-    await settle();
-
-    expect(String(fetchMock.mock.calls[0][0])).toContain('/marketplace/rebooking-assist/BK-9001?t=signed-tok-123');
-    expect(screen.getByText('Banjara Hills Luxury Villa')).toBeTruthy();
-    expect(screen.getByTestId('rebooking-request-refund')).toBeTruthy();
-
-    // First stay taken -> 409 alert shown
-    fireEvent.click(screen.getByTestId('rebooking-free-201'));
-    await settle();
-    expect(screen.getByTestId('rebooking-claim-error')).toHaveTextContent(/no longer available/i);
-
-    // Second stay succeeds -> payment transferred
-    fireEvent.click(screen.getByTestId('rebooking-free-202'));
-    await settle();
-    expect(screen.getByTestId('rebooking-claim-success')).toHaveTextContent('#5002');
-    const claimCall = fetchMock.mock.calls[2];
-    expect(String(claimCall[0])).toContain('/marketplace/rebooking-assist/BK-9001/claim?t=signed-tok-123');
-    expect(JSON.parse(String((claimCall[1] as RequestInit).body))).toEqual({
-      action: 'rebook',
-      alternativeListingId: 202,
-    });
-  });
-
-  it('requests a full refund with the signed token and displays refund confirmation', async () => {
-    fetchMock
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => ({
-          city: 'Hyderabad',
-          checkInDate: '2026-12-10',
-          checkOutDate: '2026-12-12',
-          capturedAmount: 8000,
-          alternatives: [],
-        }),
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => ({
-          action: 'refund',
-          refundedAmount: 8000,
-          refundReference: 'mkt-refund:1:9001',
-          reused: false,
-        }),
-      });
-
-    render(
-      <MemoryRouter initialEntries={['/rebooking-assist/BK-9001?t=signed-tok-999']}>
-        <Routes>
-          <Route path="/rebooking-assist/:bookingRef" element={<RebookingAssistPage />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-    await settle();
-
-    fireEvent.click(screen.getByTestId('rebooking-request-refund'));
-    await settle();
-    expect(screen.getByTestId('rebooking-claim-success')).toHaveTextContent('mkt-refund:1:9001');
-  });
-
-  it('shows a helpful empty state with browse link when browsing without a bookingRef', async () => {
+  it('fetches and displays similar available alternative stays for a cancelled booking', async () => {
     fetchMock.mockResolvedValueOnce({
       ok: true,
-      status: 200,
+      json: async () => ({
+        listings: [
+          {
+            id: 201,
+            name: 'Banjara Hills Luxury Villa',
+            propertyName: 'Banjara Hills',
+            city: 'Hyderabad',
+            tenantSlug: 'atlas-homes',
+            nightlyRate: 4500,
+            maxGuests: 4,
+            coverImageUrl: 'https://example.com/villa.jpg',
+            rating: 4.8,
+            reviewCount: 24,
+            isInstantBookable: true,
+          },
+          {
+            id: 202,
+            name: 'Jubilee Courtyard Suite',
+            propertyName: 'Jubilee Hills',
+            city: 'Hyderabad',
+            tenantSlug: 'atlas-homes',
+            nightlyRate: 3800,
+            maxGuests: 3,
+            coverImageUrl: 'https://example.com/suite.jpg',
+            rating: 4.6,
+            reviewCount: 12,
+            isInstantBookable: false,
+          },
+        ],
+      }),
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/rebooking-assist/BK-9001?city=Hyderabad&guests=2&checkIn=2026-12-10&checkOut=2026-12-12']}>
+        <Routes>
+          <Route path="/rebooking-assist/:bookingRef" element={<RebookingAssistPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByTestId('rebooking-assist-page')).toBeTruthy();
+    expect(screen.getByText(/BK-9001/i)).toBeTruthy();
+
+    await settle();
+    expect(screen.getByText('Banjara Hills Luxury Villa')).toBeTruthy();
+    expect(screen.getByText('Jubilee Courtyard Suite')).toBeTruthy();
+
+    const [url] = fetchMock.mock.calls[0];
+    expect(String(url)).toContain('/marketplace/rebooking-assist/BK-9001?');
+    expect(String(url)).toContain('city=Hyderabad');
+    expect(String(url)).toContain('checkIn=2026-12-10');
+    expect(String(url)).toContain('guests=2');
+  });
+
+  it('offers no refund or rebook claim, only the contact-your-host message, and never posts', async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ alternatives: [{ id: 201, name: 'Villa', city: 'Hyderabad', nightlyRate: 4500 }] }),
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/rebooking-assist/BK-9001?city=Hyderabad&guests=2&checkIn=2026-12-10&checkOut=2026-12-12']}>
+        <Routes>
+          <Route path="/rebooking-assist/:bookingRef" element={<RebookingAssistPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await settle();
+
+    expect(screen.getByText('To change or refund this booking, please contact your host.')).toBeTruthy();
+    expect(screen.queryByTestId('rebooking-request-refund')).toBeNull();
+    expect(screen.queryByTestId('rebooking-free-201')).toBeNull();
+    expect(screen.getByTestId('rebooking-book-201')).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect((fetchMock.mock.calls[0][1] as RequestInit | undefined)?.method ?? 'GET').toBe('GET');
+  });
+
+  it('shows a helpful empty state with browse link when no alternatives match', async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
       json: async () => ({ listings: [] }),
     });
 
