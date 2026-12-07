@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { buildApiUrl, getApiHeaders } from "../api/client";
-import { Camera, CheckCircle2, KeyRound, Wifi, ShieldCheck, ArrowRight, RotateCcw, AlertTriangle, Settings, Lock } from "lucide-react";
+import { Camera, CheckCircle2, KeyRound, Wifi, ShieldCheck, ArrowRight, RotateCcw, AlertTriangle, Settings, Lock, Upload, ScanLine } from "lucide-react";
+import IdScannerDialog, { type IdScanConfirmed } from "../components/idscan/IdScannerDialog";
+import { scanGuestIdImage } from "../components/idscan/idScanApi";
+import { checkStaticImageQuality } from "../components/idscan/imageQualityCheck";
 
 const KIOSK_KEY_STORAGE = "atlas_kiosk_key";
 
@@ -73,7 +76,16 @@ export default function KioskCheckIn() {
 
   // ID capture state
   const [capturedBlob, setCapturedBlob] = useState<Blob | null>(null);
+  const [capturedBackBlob, setCapturedBackBlob] = useState<Blob | null>(null);
   const [capturedPreview, setCapturedPreview] = useState<string | null>(null);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [qualityWarnings, setQualityWarnings] = useState<string[]>([]);
+  const [ocrScanning, setOcrScanning] = useState(false);
+  const [scannedDocLabel, setScannedDocLabel] = useState<string | null>(null);
+  const [scannedName, setScannedName] = useState<string>("");
+  const [scannedMaskedId, setScannedMaskedId] = useState<string>("");
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
@@ -135,7 +147,14 @@ export default function KioskCheckIn() {
     setDetails(null);
     setCompletion(null);
     setCapturedBlob(null);
+    setCapturedBackBlob(null);
     setCapturedPreview(null);
+    setCameraError(null);
+    setQualityWarnings([]);
+    setScannedDocLabel(null);
+    setScannedName("");
+    setScannedMaskedId("");
+    setScannerOpen(false);
     setHasSignature(false);
     setError(null);
   };
@@ -187,6 +206,11 @@ export default function KioskCheckIn() {
 
   // Camera handling
   const startCamera = async () => {
+    setCameraError(null);
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
+      setCameraError("Camera is not available on this device. Please upload a photo of your ID instead.");
+      return;
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } },
@@ -197,7 +221,7 @@ export default function KioskCheckIn() {
         await videoRef.current.play();
       }
     } catch {
-      // Camera unavailable or denied; user can still continue ID step
+      setCameraError("Camera access was denied or unavailable. Please upload a photo of your ID instead.");
     }
   };
 
@@ -205,6 +229,32 @@ export default function KioskCheckIn() {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
+    }
+  };
+
+  const runQualityCheck = async (file: File) => {
+    const quality = await checkStaticImageQuality(file);
+    setQualityWarnings(quality.ok ? [] : quality.warnings);
+  };
+
+  const runOcrOnCaptured = async () => {
+    if (!capturedBlob || !details?.bookingRef) return;
+    const file = capturedBlob instanceof File ? capturedBlob : new File([capturedBlob], "kiosk-guest-id.jpg", { type: "image/jpeg" });
+    setOcrScanning(true);
+    try {
+      const res = await scanGuestIdImage(file, {
+        bookingRef: details.bookingRef,
+        lastName: lastNameInput.trim() || undefined,
+      });
+      if (res.documentType !== "unknown") {
+        setScannedDocLabel(res.documentType.replace(/_/g, " "));
+        if (res.fullName) setScannedName(res.fullName);
+        if (res.maskedIdNumber) setScannedMaskedId(res.maskedIdNumber);
+      }
+    } catch {
+      // OCR is best-effort; manual/photo-only check-in remains available
+    } finally {
+      setOcrScanning(false);
     }
   };
 
@@ -221,13 +271,41 @@ export default function KioskCheckIn() {
       setCapturedBlob(blob);
       setCapturedPreview(URL.createObjectURL(blob));
       stopCamera();
+      const file = new File([blob], "kiosk-guest-id.jpg", { type: "image/jpeg" });
+      void runQualityCheck(file);
     }, "image/jpeg", 0.9);
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setCapturedBlob(file);
+    setCapturedPreview(URL.createObjectURL(file));
+    stopCamera();
+    void runQualityCheck(file);
+  };
+
+  const handleScannerConfirm = (confirmed: IdScanConfirmed) => {
+    setCapturedBlob(confirmed.front);
+    setCapturedBackBlob(confirmed.back ?? null);
+    setCapturedPreview(URL.createObjectURL(confirmed.front));
+    setScannedDocLabel(confirmed.documentType.replace(/_/g, " "));
+    setScannedName(confirmed.fields.fullName);
+    setScannedMaskedId(confirmed.fields.maskedIdNumber);
+    setScannerOpen(false);
+    stopCamera();
   };
 
   const retakePhoto = () => {
     setCapturedBlob(null);
+    setCapturedBackBlob(null);
     setCapturedPreview(null);
-    startCamera();
+    setQualityWarnings([]);
+    setScannedDocLabel(null);
+    setScannedName("");
+    setScannedMaskedId("");
+    void startCamera();
   };
 
   // Signature handling
@@ -275,10 +353,12 @@ export default function KioskCheckIn() {
   const handleFinalize = async () => {
     if (!details) return;
     const cleanLast = lastNameInput.trim();
+    const refEnc = encodeURIComponent(details.bookingRef);
+    const lastParam = encodeURIComponent(cleanLast);
     setLoading(true);
     setError(null);
     try {
-      // 1. Upload captured ID if present
+      // 1. Upload captured ID (front, and optional back) if present
       if (capturedBlob) {
         const form = new FormData();
         form.append("file", capturedBlob, "kiosk-guest-id.jpg");
@@ -289,7 +369,18 @@ export default function KioskCheckIn() {
           { method: "POST", headers: buildKioskHeaders(), body: form }
         );
         if (!idRes.ok) {
-          throw new Error("ID upload failed");
+          throw new Error("Could not upload your ID photo. Please try again.");
+        }
+      }
+      if (capturedBackBlob) {
+        const backForm = new FormData();
+        backForm.append("file", capturedBackBlob, "kiosk-guest-id-back.jpg");
+        const backRes = await fetch(
+          buildApiUrl(`/api/public/checkin/${refEnc}/id-document?lastName=${lastParam}&kiosk=true&side=back`),
+          { method: "POST", headers: getApiHeaders(), body: backForm }
+        );
+        if (!backRes.ok) {
+          throw new Error("Could not upload the back of your ID. Please try again.");
         }
       }
 
@@ -309,7 +400,7 @@ export default function KioskCheckIn() {
 
       // 3. Accept house rules (409 is expected if booking is already Confirmed/CheckedIn)
       const rulesRes = await fetch(
-        buildApiUrl(`/api/public/checkin/${encodeURIComponent(details.bookingRef)}/accept-house-rules?kiosk=true`),
+        buildApiUrl(`/api/public/checkin/${refEnc}/accept-house-rules?kiosk=true`),
         {
           method: "POST",
           headers: buildKioskHeaders({ "Content-Type": "application/json" }),
@@ -317,12 +408,12 @@ export default function KioskCheckIn() {
         }
       );
       if (!rulesRes.ok && rulesRes.status !== 409) {
-        throw new Error("House rules acceptance failed");
+        throw new Error("Could not record house rules acceptance. Please try again.");
       }
 
       // 4. Mark complete (server moves booking to CheckedIn and evaluates HSL-092 pre-arrival gate)
       const completeRes = await fetch(
-        buildApiUrl(`/api/public/checkin/${encodeURIComponent(details.bookingRef)}/complete?kiosk=true`),
+        buildApiUrl(`/api/public/checkin/${refEnc}/complete?kiosk=true`),
         {
           method: "POST",
           headers: buildKioskHeaders({ "Content-Type": "application/json" }),
@@ -330,14 +421,14 @@ export default function KioskCheckIn() {
         }
       );
       if (!completeRes.ok) {
-        throw new Error("Check-in completion failed");
+        throw new Error("Check-in could not be completed. Please try again or notify the desk.");
       }
 
       const completeData = (await completeRes.json().catch(() => ({}))) as KioskCompleteResponse;
       setCompletion(completeData);
       setStep("pass");
-    } catch {
-      setError("Check-in could not be completed. Please notify the desk.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Check-in could not be completed. Please notify the desk.");
     } finally {
       setLoading(false);
     }
@@ -509,12 +600,60 @@ export default function KioskCheckIn() {
           <div className="w-full max-w-xl bg-slate-800/60 p-6 sm:p-8 rounded-3xl border border-slate-700/60 flex flex-col items-center" data-testid="kiosk-id-scan-screen">
             <h2 className="text-2xl font-bold mb-1">Verify Government ID</h2>
             <p className="text-sm text-slate-400 mb-6 text-center">
-              Please present your Aadhaar, Passport, or Driving License to the kiosk camera.
+              Please present your Aadhaar, Passport, Driving Licence, or Voter ID to the kiosk camera.
             </p>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleFileUpload}
+              className="hidden"
+              data-testid="kiosk-file-upload-input"
+            />
+
+            {cameraError && !capturedPreview && (
+              <div className="w-full mb-4 p-4 rounded-2xl bg-amber-950/70 border border-amber-500/40 text-amber-200 text-sm flex flex-col gap-3" data-testid="kiosk-camera-fallback">
+                <span>{cameraError}</span>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="self-start px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-semibold text-sm inline-flex items-center gap-2"
+                  data-testid="kiosk-upload-fallback-btn"
+                >
+                  <Upload className="w-4 h-4" /> Upload ID Photo
+                </button>
+              </div>
+            )}
 
             {capturedPreview ? (
               <div className="flex flex-col items-center gap-4 w-full">
                 <img src={capturedPreview} alt="Captured ID" className="w-full max-h-72 object-cover rounded-2xl border-2 border-emerald-500/50" />
+                {qualityWarnings.length > 0 && (
+                  <div className="w-full p-3 rounded-xl bg-amber-950/70 border border-amber-500/40 text-amber-200 text-xs" data-testid="kiosk-quality-warning">
+                    {qualityWarnings.join(" ")}
+                  </div>
+                )}
+                {ocrScanning && (
+                  <p className="text-xs text-blue-300" data-testid="kiosk-ocr-scanning">Reading ID details…</p>
+                )}
+                {!ocrScanning && !scannedDocLabel && (
+                  <button
+                    type="button"
+                    onClick={() => void runOcrOnCaptured()}
+                    className="self-start px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-medium text-slate-200 inline-flex items-center gap-1.5"
+                    data-testid="kiosk-read-ocr-btn"
+                  >
+                    <ScanLine className="w-3.5 h-3.5" /> Auto-read ID details
+                  </button>
+                )}
+                {(scannedDocLabel || scannedName || scannedMaskedId) && (
+                  <div className="w-full p-3 rounded-xl bg-slate-900/80 border border-slate-700 text-xs text-slate-200 space-y-1" data-testid="kiosk-ocr-preview">
+                    {scannedDocLabel && <div><span className="text-slate-400">Detected:</span> {scannedDocLabel}</div>}
+                    {scannedName && <div><span className="text-slate-400">Name:</span> {scannedName}</div>}
+                    {scannedMaskedId && <div><span className="text-slate-400">ID:</span> {scannedMaskedId}</div>}
+                  </div>
+                )}
                 <div className="flex gap-4 w-full">
                   <button
                     type="button"
@@ -545,7 +684,7 @@ export default function KioskCheckIn() {
             )}
 
             {!capturedPreview && (
-              <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                 <button
                   type="button"
                   onClick={capturePhoto}
@@ -556,6 +695,22 @@ export default function KioskCheckIn() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => setScannerOpen(true)}
+                  className="px-5 py-4 rounded-xl bg-slate-700 hover:bg-slate-600 font-semibold flex items-center gap-2 text-sm transition"
+                  data-testid="kiosk-guided-scanner-btn"
+                >
+                  <ScanLine className="w-4 h-4" /> Scan Front &amp; Back
+                </button>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="px-5 py-4 rounded-xl bg-slate-700 hover:bg-slate-600 font-semibold flex items-center gap-2 text-sm transition"
+                  data-testid="kiosk-upload-btn"
+                >
+                  <Upload className="w-4 h-4" /> Upload Photo
+                </button>
+                <button
+                  type="button"
                   onClick={() => { stopCamera(); setStep("house-rules"); }}
                   className="px-5 py-4 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm font-semibold transition"
                   data-testid="kiosk-id-skip-btn"
@@ -563,6 +718,16 @@ export default function KioskCheckIn() {
                   ID Verified at Desk →
                 </button>
               </div>
+            )}
+
+            {details && (
+              <IdScannerDialog
+                open={scannerOpen}
+                bookingRef={details.bookingRef}
+                lastName={lastNameInput.trim() || undefined}
+                onClose={() => setScannerOpen(false)}
+                onConfirm={handleScannerConfirm}
+              />
             )}
           </div>
         )}
