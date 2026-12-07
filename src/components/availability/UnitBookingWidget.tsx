@@ -2222,16 +2222,41 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
 
       const anchorEffectiveGuests = dormOverBeds && dormBedsLeft != null ? dormBedsLeft : guests;
       let remainingGroupGuests = dormOverBeds ? Math.max(0, guests - (isParentOfCluster ? 0 : anchorEffectiveGuests)) : 0;
+      const normalizedBunkPref: 'Lower' | 'Upper' | undefined =
+        isDorm && bunkPreference === 'lower'
+          ? 'Lower'
+          : isDorm && bunkPreference === 'upper'
+            ? 'Upper'
+            : undefined;
       const roomsPayload = [
-        ...(isParentOfCluster ? [] : [{ listingId: idNum, guests: anchorEffectiveGuests, includeBreakfast: Boolean(includeBreakfast), hasPets: false, listingRatePlanId: selectedRatePlanId }]),
+        ...(isParentOfCluster
+          ? []
+          : [{
+              listingId: idNum,
+              guests: anchorEffectiveGuests,
+              includeBreakfast: Boolean(includeBreakfast),
+              hasPets: false,
+              listingRatePlanId: selectedRatePlanId,
+              ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
+            }]),
         ...extraRooms.map((r) => {
-          const cap = r.maxGuests || 2;
+          const cap = typeof r.availableBeds === 'number' && Number.isFinite(r.availableBeds)
+            ? Math.max(1, Math.floor(r.availableBeds))
+            : (r.maxGuests || 2);
           if (dormOverBeds) {
             const take = Math.max(1, Math.min(cap, remainingGroupGuests || cap));
             remainingGroupGuests = Math.max(0, remainingGroupGuests - take);
-            return { listingId: r.listingId, guests: take };
+            return {
+              listingId: r.listingId,
+              guests: take,
+              ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
+            };
           }
-          return { listingId: r.listingId, guests: Math.min(cap, guests || 2) };
+          return {
+            listingId: r.listingId,
+            guests: Math.min(cap, guests || 2),
+            ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
+          };
         }),
       ];
       const orderResp = await createMultiRoomOrder(
@@ -2247,6 +2272,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
 
       const nightsCount = Math.max(1, Math.round((dateRange.endDate.getTime() - dateRange.startDate.getTime()) / 86400000));
       updateBooking({
+        bunkPreference: isDorm ? bunkPreference : 'any',
         holdId: orderResp.leadBookingId,
         holdToken: orderResp.holdToken ?? orderResp.bookingToken ?? null,
         holdExpiresAt: orderResp.holdExpiresAtUtc,
@@ -2261,6 +2287,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           listingName: r.listingName,
           guests: r.guests,
           finalAmount: r.finalAmount,
+          ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
         })),
         holdPriceBreakdown: {
           baseAmount: orderResp.rooms.reduce((s, r) => s + r.baseAmount, 0),
@@ -2445,7 +2472,9 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         brandParam === 'marketplace';
 
       // Store the stay draft in context and navigate to the details page. holdId / holdToken / holdExpiresAt stay null.
+      // HSL-090: Persist explicit guest bunk preference from selector state (never from raw URL query params).
       updateBooking({
+        bunkPreference: isDorm ? bunkPreference : 'any',
         holdId: null,
         holdToken: null,
         holdExpiresAt: null,
