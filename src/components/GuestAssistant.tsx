@@ -25,6 +25,34 @@ interface WebsiteChatMessage {
   sentAtUtc: string;
 }
 
+const CHAT_URL_SPLIT_REGEX = /(https?:\/\/[^\s]+)/g;
+
+function renderChatBodyWithLinks(text: string) {
+  const parts = text.split(CHAT_URL_SPLIT_REGEX);
+  if (parts.length <= 1) return text;
+  return parts.map((part, idx) => {
+    if (/^https?:\/\//i.test(part)) {
+      const cleaned = part.replace(/[.,;!?]+$/, '');
+      const trailing = part.slice(cleaned.length);
+      return (
+        <span key={idx}>
+          <a
+            href={cleaned}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-cta-primary underline break-all"
+            data-testid="webchat-booking-link"
+          >
+            {cleaned}
+          </a>
+          {trailing}
+        </span>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
+
 function getOrCreateWebsiteSessionId(listingId: string | number | null): string {
   const storageKey = `atlas_webchat_session_${listingId ?? 'site'}`;
   try {
@@ -475,7 +503,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
                       {aiReply && chatMessages.length === 0 && (
                         <div className="mt-2 rounded-xl border border-border-subtle bg-bg-subtle p-3 text-left text-sm text-text-secondary">
                           <p className="text-xs font-semibold uppercase tracking-wide text-text-muted mb-1">AI answer</p>
-                          {aiReply}
+                          <p className="break-words">{renderChatBodyWithLinks(aiReply)}</p>
                         </div>
                       )}
                     </div>
@@ -491,7 +519,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
                           <p className="text-[11px] font-semibold uppercase tracking-wide text-text-muted mb-0.5">
                             {msg.direction === 'inbound' ? (msg.senderName || 'You') : (msg.senderName || 'Host / Assistant')}
                           </p>
-                          <p>{msg.body}</p>
+                          <p className="break-words">{renderChatBodyWithLinks(msg.body)}</p>
                         </div>
                       ))}
                     </div>
