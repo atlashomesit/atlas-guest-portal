@@ -336,6 +336,9 @@ interface BookingSummary {
   expressCheckoutEnabled?: boolean;
   expressCheckoutItems?: ExpressCheckoutLineItem[] | null;
   expressCheckoutPaidInr?: number | null;
+  /** GUEST-133: staff UPI tipping only rendered when host configured a tip UPI VPA. */
+  staffTipEnabled?: boolean;
+  staffTipAllowedRoles?: Array<"caretaker" | "cook" | "housekeeping" | "team"> | null;
   /** GUEST-076 / GUEST-077: payment plan + monthly instalments. */
   paymentPlan?: string | null;
   balanceDueAtUtc?: string | null;
@@ -2032,25 +2035,29 @@ export default function BookingConfirmationPage() {
             checkoutDateIso={booking.checkoutDateIso ?? summaryDisplayDateToIso(booking.checkoutDate)}
             guidebookCheckoutChecklistText={booking.guidebookCheckoutChecklistText}
             guestReportedCheckoutAtUtc={booking.guestReportedCheckoutAtUtc}
-            balanceDue={Math.max(0, (booking.totalAmount ?? 0) - (booking.amountReceived ?? 0))}
+            balanceDue={booking.balanceDue ?? 0}
             currency={booking.currency}
+            paymentUrl={booking.payLinkToken ? `/pay/${encodeURIComponent(booking.payLinkToken)}` : null}
           />
         )}
 
-        {/* GUEST-102: During-stay caretaker service requests with visible status */}
+        {/* GUEST-102 / GUEST-136: During-stay caretaker service requests with visible status */}
         {!isCancelled && (
           <StayServiceRequestsCard
             bookingId={booking.bookingId ?? bookingId}
             token={token}
+            hostPhone={booking.propertyPhone || null}
           />
         )}
 
-        {/* GUEST-108: Digital UPI tipping for stay staff (caretaker, cook, housekeeping) */}
-        {!isCancelled && (
+        {/* GUEST-108 / GUEST-133: Digital UPI tipping for stay staff — hidden unless tip UPI ID configured */}
+        {!isCancelled && booking.staffTipEnabled && (
           <StaffTipCard
             bookingId={booking.bookingId ?? bookingId}
             token={token}
             propertyName={booking.propertyName}
+            tipEnabled={Boolean(booking.staffTipEnabled)}
+            allowedRoles={booking.staffTipAllowedRoles ?? undefined}
           />
         )}
 
@@ -2350,6 +2357,7 @@ export default function BookingConfirmationPage() {
               token={token}
               currency={booking.currency}
               addOns={unincludedAddOns}
+              nights={booking.nights}
               whatsappDigits={hasWhatsAppContact ? cleanWaPhoneDigits(whatsappDigits) : null}
             />
           ) : null;

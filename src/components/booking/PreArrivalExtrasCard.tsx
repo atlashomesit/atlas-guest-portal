@@ -16,21 +16,45 @@ export interface PreArrivalExtrasCardProps {
   token?: string | null;
   currency: string;
   addOns: PreArrivalAddOn[];
+  nights?: number;
+  guests?: number;
   whatsappDigits?: string | null;
 }
 
 /**
- * GUEST-104: Pre-arrival one-tap paid extras purchase list.
- * Lets guests add paid extras in one tap without leaving the stay page.
+ * Computes the exact extra total matching ListingAddOnPriceResolver.ComputeTotalPrice on the server.
+ */
+export function computePreArrivalExtraTotal(
+  price: number,
+  priceType?: string | null,
+  nights = 1,
+  guests = 1,
+  quantity = 1,
+): number {
+  const safeNights = Math.max(1, nights || 1);
+  const safeGuests = Math.max(1, guests || 1);
+  const safeQty = Math.max(1, quantity || 1);
+  const mult =
+    priceType === 'per_night' ? safeNights : priceType === 'per_guest' ? safeGuests : 1;
+  return Math.round(price * mult * safeQty * 100) / 100;
+}
+
+/**
+ * GUEST-104 / GUEST-124: Pre-arrival one-tap paid extras purchase list.
+ * - Shows the exact computed total matching the server price resolver (including listing OverridePrice).
+ * - Sends a deterministic idempotencyKey so double taps never add an extra twice.
+ * - Never fakes success on 404/405/501.
  */
 export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
   bookingId,
   token,
   currency,
   addOns,
+  nights = 1,
+  guests = 1,
   whatsappDigits,
 }) => {
-  const [purchasedIds, setPurchasedIds] = useState<Record<number, boolean>>({});
+  const [purchasedTotals, setPurchasedTotals] = useState<Record<number, number>>({});
   const [busyId, setBusyId] = useState<number | null>(null);
   const [paymentLinks, setPaymentLinks] = useState<Record<number, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -38,16 +62,18 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
   if (addOns.length === 0) return null;
 
   const formatPriceLabel = (priceType?: string | null): string => {
-    if (priceType === 'per_night') return '/night';
-    if (priceType === 'per_guest') return '/guest';
+    if (priceType === 'per_night') return ` (${Math.max(1, nights)}n)`;
+    if (priceType === 'per_guest') return ` (${Math.max(1, guests)}g)`;
     return '';
   };
 
   const handleOneTapBuy = async (addOn: PreArrivalAddOn) => {
-    if (busyId !== null || purchasedIds[addOn.addOnServiceId]) return;
+    if (busyId !== null || purchasedTotals[addOn.addOnServiceId] !== undefined) return;
     setError(null);
     setBusyId(addOn.addOnServiceId);
 
+    const expectedTotal = computePreArrivalExtraTotal(addOn.price, addOn.priceType, nights, guests, 1);
+    const idempotencyKey = `prearrival-${bookingId}-${addOn.addOnServiceId}-q1`;
     const qs = token ? `?t=${encodeURIComponent(token)}` : '';
     try {
       const res = await fetch(buildApiUrl(`/api/public/bookings/${bookingId}/add-ons${qs}`), {
@@ -59,21 +85,20 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
         body: JSON.stringify({
           addOnServiceId: addOn.addOnServiceId,
           quantity: 1,
+          idempotencyKey,
         }),
       });
 
-      if (res.ok) {
-        const body = await res.json().catch(() => null);
-        setPurchasedIds((prev) => ({ ...prev, [addOn.addOnServiceId]: true }));
-        if (body?.paymentUrl && typeof body.paymentUrl === 'string') {
-          setPaymentLinks((prev) => ({ ...prev, [addOn.addOnServiceId]: body.paymentUrl }));
-        }
-      } else if (res.status === 404 || res.status === 405 || res.status === 501) {
-        // Graceful fallback when endpoint is not yet deployed: mark requested
-        setPurchasedIds((prev) => ({ ...prev, [addOn.addOnServiceId]: true }));
-      } else {
+      if (!res.ok) {
         const errBody = await res.json().catch(() => null);
-        throw new Error(errBody?.message || errBody?.error || 'Could not add extra.');
+        throw new Error(errBody?.message || errBody?.error || 'Could not add this extra right now.');
+      }
+
+      const body = await res.json().catch(() => null);
+      const serverTotal = typeof body?.totalPrice === 'number' ? body.totalPrice : expectedTotal;
+      setPurchasedTotals((prev) => ({ ...prev, [addOn.addOnServiceId]: serverTotal }));
+      if (body?.paymentUrl && typeof body.paymentUrl === 'string') {
+        setPaymentLinks((prev) => ({ ...prev, [addOn.addOnServiceId]: body.paymentUrl }));
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not add extra.');
@@ -82,10 +107,7 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
     }
   };
 
-  const addedTotal = addOns.reduce(
-    (sum, ao) => (purchasedIds[ao.addOnServiceId] ? sum + ao.price : sum),
-    0,
-  );
+  const addedTotal = Object.values(purchasedTotals).reduce((sum, amt) => sum + amt, 0);
 
   return (
     <section
@@ -114,8 +136,9 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
 
       <div className="space-y-2.5">
         {addOns.slice(0, 6).map((addOn) => {
-          const isAdded = Boolean(purchasedIds[addOn.addOnServiceId]);
+          const isAdded = purchasedTotals[addOn.addOnServiceId] !== undefined;
           const isBusy = busyId === addOn.addOnServiceId;
+          const exactTotal = computePreArrivalExtraTotal(addOn.price, addOn.priceType, nights, guests, 1);
           const priceLabel = formatPriceLabel(addOn.priceType);
           const payUrl = paymentLinks[addOn.addOnServiceId];
 
@@ -137,9 +160,10 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
                     href={payUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    data-testid={`extra-pay-${addOn.addOnServiceId}`}
                     className="inline-flex min-h-10 items-center gap-1 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90"
                   >
-                    {translate('bookingWidget.payNow')}
+                    {translate('bookingWidget.payNow')} · {currency}&nbsp;{purchasedTotals[addOn.addOnServiceId] ?? exactTotal}
                   </a>
                 ) : (
                   <button
@@ -161,7 +185,7 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
                     ) : (
                       <>
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                        {translate('extras.add')} · {currency}&nbsp;{addOn.price}
+                        {translate('extras.add')} · {currency}&nbsp;{exactTotal}
                         {priceLabel}
                       </>
                     )}
@@ -180,7 +204,7 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
       )}
 
       {error && (
-        <p className="text-xs text-red-600" role="alert">
+        <p className="text-xs text-red-600" role="alert" data-testid="extras-error">
           {error}
         </p>
       )}
