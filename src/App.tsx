@@ -188,7 +188,17 @@ export function CheckinBookingRefAliasRedirect() {
   return <Navigate to={`/check-in/${encodeURIComponent(bookingRef)}${location.search}`} replace />;
 }
 
-/** Redirects legacy `/property_details/:id`, `/properties/:id`, and `/property/:id` routes to `/homes/:propertySlug/:id`, preserving query and hash (`#reviews`). */
+/** TVOI-067: `/my-booking/:bookingId` redirects to `/booking/:bookingId` preserving query parameters and hash. */
+export function MyBookingAliasRedirect() {
+  const { bookingId } = useParams<{ bookingId: string }>();
+  const location = useLocation();
+  if (!bookingId) {
+    return <Navigate to={`/my-bookings${location.search}`} replace />;
+  }
+  return <Navigate to={`/booking/${encodeURIComponent(bookingId)}${location.search}${location.hash}`} replace />;
+}
+
+/** Redirects legacy `/property_details/:id`, `/properties/:id`, `/property/:id`, and `/listings/:id` routes to `/homes/:propertySlug/:id`, preserving query and hash (`#reviews`). */
 export function LegacyPropertyRedirect() {
   const { id } = useParams();
   const location = useLocation();
@@ -356,8 +366,10 @@ function AppWrapper() {
           <Route path="/property_details/:id" element={withBoundary(<Suspense fallback={<PropertyDetailsLazyFallback />}><LegacyPropertyRedirect /></Suspense>, "property-details-legacy-route")} />
           <Route path="/properties/:id" element={withBoundary(<Suspense fallback={<PropertyDetailsLazyFallback />}><LegacyPropertyRedirect /></Suspense>, "property-details-modern-redirect-route")} />
           <Route path="/property/:id" element={withBoundary(<Suspense fallback={<PropertyDetailsLazyFallback />}><LegacyPropertyRedirect /></Suspense>, "property-details-singular-redirect-route")} />
+          <Route path="/listings/:id" element={withBoundary(<Suspense fallback={<PropertyDetailsLazyFallback />}><LegacyPropertyRedirect /></Suspense>, "property-details-listings-redirect-route")} />
           <Route path="/reserve" element={withBoundary(<Suspense fallback={<LazyFallback />}><Reserve /></Suspense>, "reserve-route")} />
           <Route path="/booking/:bookingId" element={withBoundary(<Suspense fallback={<LazyFallback />}><BookingConfirmationPage /></Suspense>, "booking-confirmation-route")} />
+          <Route path="/my-booking/:bookingId" element={withBoundary(<MyBookingAliasRedirect />, "my-booking-alias-route")} />
           <Route path="/trip-summary/:shareToken" element={withBoundary(<Suspense fallback={<LazyFallback />}><TripSummarySharePage /></Suspense>, "trip-summary-share-route")} />
           {/* ADMIN-166: Shared group-hold room selection & claim page */}
           <Route path="/group/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><GroupHoldBookingPage /></Suspense>, "group-hold-booking-route")} />
