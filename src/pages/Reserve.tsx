@@ -25,6 +25,7 @@ const Reserve = () => {
     : Array.from({ length: Math.max(0, booking.children ?? 0) }, () => 8);
   const [childAges, setChildAges] = useState<number[]>(initialChildAges);
   const [quotedTotal, setQuotedTotal] = useState<number | null>(null);
+  const [childPricingSummary, setChildPricingSummary] = useState<string | null>(null);
   const [bunkPreference, setBunkPreference] = useState<BunkPositionPreference>(booking.bunkPreference ?? 'any');
 
   const hasSelection = Boolean(booking.listingDetailPath?.trim() && booking.checkIn && booking.checkOut);
@@ -60,6 +61,7 @@ const Reserve = () => {
   useEffect(() => {
     if (!hasSelection || !Number.isFinite(resolvedListingId) || resolvedListingId <= 0 || childAges.length === 0) {
       setQuotedTotal(null);
+      setChildPricingSummary(null);
       return;
     }
     const controller = new AbortController();
@@ -76,8 +78,9 @@ const Reserve = () => {
       childAges,
     )
       .then((res) => {
-        if (!controller.signal.aborted && res.finalAmount != null) {
-          setQuotedTotal(res.finalAmount);
+        if (!controller.signal.aborted) {
+          if (res.finalAmount != null) setQuotedTotal(res.finalAmount);
+          setChildPricingSummary(res.childPricingSummary ?? null);
         }
       })
       .catch(() => {
@@ -218,6 +221,11 @@ const Reserve = () => {
             </div>
           )}
 
+          {childPricingSummary && (
+            <p data-testid="reserve-child-pricing-summary" className="text-xs text-text-secondary">
+              {childPricingSummary}
+            </p>
+          )}
           {quotedTotal != null && (
             <p data-testid="reserve-child-quoted-total" className="text-sm font-medium text-text-primary">
               {t('bookingWidget.total')}: ₹{quotedTotal.toLocaleString('en-IN')}

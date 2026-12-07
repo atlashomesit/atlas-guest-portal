@@ -1392,6 +1392,27 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   // Near the ₹7,500 boundary the two bases can pick different slabs, so we fetch the
   // server's real value here and prefer it; the client-derived slab below remains only as
   // a fallback while this request is in flight or if it fails.
+  // MRP-086: Active child ages from BookingContext or ?childAges= URL query param
+  const activeChildAges = useMemo<number[]>(() => {
+    if (Array.isArray(booking.childAges) && booking.childAges.length > 0) {
+      return booking.childAges.filter((a) => Number.isFinite(a) && a >= 0 && a <= 17);
+    }
+    try {
+      const raw = new URLSearchParams(window.location.search).get('childAges');
+      if (raw) {
+        return raw
+          .split(',')
+          .map((s) => Number(s.trim()))
+          .filter((a) => Number.isFinite(a) && a >= 0 && a <= 17)
+          .map((a) => Math.floor(a));
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  }, [booking.childAges]);
+  const activeChildAgesKey = activeChildAges.join(',');
+
   // MRP-002: Fetch active public rate plans for this listing & date range.
   useEffect(() => {
     if (!listingId || String(listingId).trim() === '') {
@@ -1406,6 +1427,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
       guests,
       controller.signal,
       verifiedTenantSlug,
+      activeChildAges.length > 0 ? activeChildAges : null,
     )
       .then((plans) => {
         setPublicRatePlans(plans);
@@ -1422,7 +1444,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
         // Best-effort — keep existing plans or fall back to single-rate flow
       });
     return () => controller.abort();
-  }, [listingId, gstRangeStartIso, gstRangeEndIso, guests, verifiedTenantSlug]);
+  }, [listingId, gstRangeStartIso, gstRangeEndIso, guests, verifiedTenantSlug, activeChildAgesKey]);
 
   useEffect(() => {
     if (!listingId || String(listingId).trim() === '') {
@@ -1444,6 +1466,9 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
       selectedRatePlanId,
       guests,
       verifiedTenantSlug,
+      null,
+      null,
+      activeChildAges.length > 0 ? activeChildAges : null,
     )
       .then((b) => {
         if (controller.signal.aborted) return;
@@ -1460,7 +1485,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
         setQuoteSettledKey(quoteKey);
       });
     return () => controller.abort();
-  }, [listingId, gstRangeStartIso, gstRangeEndIso, selectedRatePlanId, guests, verifiedTenantSlug, quoteKey]);
+  }, [listingId, gstRangeStartIso, gstRangeEndIso, selectedRatePlanId, guests, verifiedTenantSlug, quoteKey, activeChildAgesKey]);
 
   // CLU-038: Multi-room direct website checkout options & selection state.
   const multiRoomTenantAllow = (tenantContext !== undefined ? tenantContext : getTenantContext())?.allowMultiRoomBooking === true;
@@ -2462,6 +2487,15 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             : {}),
           ...(serverGstMatchesSelection && serverPriceBreakdown?.extraGuestFee && serverPriceBreakdown.extraGuestFee > 0
             ? { extraGuestFee: Math.round(serverPriceBreakdown.extraGuestFee) }
+            : {}),
+          ...(serverGstMatchesSelection && serverPriceBreakdown?.childChargeAmount && serverPriceBreakdown.childChargeAmount > 0
+            ? { childChargeAmount: Math.round(serverPriceBreakdown.childChargeAmount) }
+            : {}),
+          ...(serverGstMatchesSelection && serverPriceBreakdown?.childPricingSummary
+            ? { childPricingSummary: serverPriceBreakdown.childPricingSummary }
+            : {}),
+          ...(serverGstMatchesSelection && serverPriceBreakdown?.childPricingConfigured !== undefined
+            ? { childPricingConfigured: serverPriceBreakdown.childPricingConfigured }
             : {}),
           ...(serverGstMatchesSelection && serverPriceBreakdown?.weekendRateAdjustmentAmount && serverPriceBreakdown.weekendRateAdjustmentAmount > 0
             ? { weekendRateAdjustmentAmount: Math.round(serverPriceBreakdown.weekendRateAdjustmentAmount) }
