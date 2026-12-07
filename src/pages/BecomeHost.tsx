@@ -236,6 +236,13 @@ const BecomeHost = () => {
     try { return (new URLSearchParams(window.location.search).get("ref") || "").toUpperCase().slice(0, 32); }
     catch { return ""; }
   });
+  // SALES-136: partner named sub-link code from ?sub= (optional; persisted on TenantSalesAttribution)
+  const [referralSubCode] = useState(() => {
+    try {
+      const raw = new URLSearchParams(window.location.search).get("sub") || "";
+      return raw.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40);
+    } catch { return ""; }
+  });
 
   const [contact, setContact] = useState<ContactInfo>({
     displayName: "",
@@ -431,6 +438,7 @@ const BecomeHost = () => {
         roomCount: property.roomCount,
         airbnbUrl: airbnb.url.trim() || undefined,
         referralCode: referralCode.trim() || undefined,
+        referralSubCode: referralSubCode.trim() || undefined,
       };
 
       const res = await fetch(buildApiUrl("/onboarding/start"), {
