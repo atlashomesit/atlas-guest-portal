@@ -1601,6 +1601,11 @@ const GuestDetailsPage: React.FC = () => {
             checkOut: calendarDay(booking.checkOut),
             guests: booking.guests ?? 2,
             ...(booking.listingRatePlanId != null ? { listingRatePlanId: booking.listingRatePlanId } : {}),
+          ...(booking.bunkPreference === 'lower'
+            ? { bunkPreference: 'Lower' }
+            : booking.bunkPreference === 'upper'
+              ? { bunkPreference: 'Upper' }
+              : {}),
           }),
         });
         if (!qres.ok) { rejectLinkCode(); return; }
@@ -1738,6 +1743,11 @@ const GuestDetailsPage: React.FC = () => {
           ...(includeBreakfast ? { includeBreakfast: true } : {}),
           ...(bringingPet ? { pets: 1, hasPets: true } : {}),
           ...(booking.listingRatePlanId != null ? { listingRatePlanId: booking.listingRatePlanId } : {}),
+          ...(booking.bunkPreference === 'lower'
+            ? { bunkPreference: 'Lower' }
+            : booking.bunkPreference === 'upper'
+              ? { bunkPreference: 'Upper' }
+              : {}),
           ...(gstInvoiceEnabled && companyName.trim() && guestGstin.trim()
             ? { companyName: companyName.trim(), guestGstin: normalizeGstin(guestGstin) }
             : {}),
@@ -1974,6 +1984,11 @@ const GuestDetailsPage: React.FC = () => {
           ...(includeBreakfast ? { includeBreakfast: true } : {}),
           ...(bringingPet ? { pets: 1, hasPets: true } : {}),
           ...(booking.listingRatePlanId != null ? { listingRatePlanId: booking.listingRatePlanId } : {}),
+          ...(booking.bunkPreference === 'lower'
+            ? { bunkPreference: 'Lower' }
+            : booking.bunkPreference === 'upper'
+              ? { bunkPreference: 'Upper' }
+              : {}),
           ...(gstInvoiceEnabled && companyName.trim() && guestGstin.trim()
             ? { companyName: companyName.trim(), guestGstin: normalizeGstin(guestGstin) }
             : {}),
@@ -2059,6 +2074,13 @@ const GuestDetailsPage: React.FC = () => {
                   includeBreakfast: r.includeBreakfast,
                   hasPets: r.hasPets,
                   listingRatePlanId: r.listingRatePlanId,
+                  ...(r.bunkPreference && r.bunkPreference !== 'Any'
+                    ? { bunkPreference: r.bunkPreference }
+                    : booking.bunkPreference === 'lower'
+                      ? { bunkPreference: 'Lower' as const }
+                      : booking.bunkPreference === 'upper'
+                        ? { bunkPreference: 'Upper' as const }
+                        : {}),
                 })),
                 checkinDate: mrCheckIn,
                 checkoutDate: mrCheckOut,

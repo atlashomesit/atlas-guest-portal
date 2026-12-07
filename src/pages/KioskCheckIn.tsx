@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { buildApiUrl, getApiHeaders } from "../api/client";
-import { Camera, CheckCircle2, KeyRound, Wifi, ShieldCheck, ArrowRight, RotateCcw, AlertTriangle } from "lucide-react";
+import { Camera, CheckCircle2, KeyRound, Wifi, ShieldCheck, ArrowRight, RotateCcw, AlertTriangle, Settings, Lock } from "lucide-react";
+
+const KIOSK_KEY_STORAGE = "atlas_kiosk_key";
 
 interface KioskBookingDetails {
   bookingRef: string;
@@ -12,21 +14,60 @@ interface KioskBookingDetails {
   checkinTime: string;
   checkoutTime: string;
   doorCode?: string;
+  bunkLabel?: string | null;
+  accessReleased?: boolean;
+  preArrivalGateActive?: boolean;
+  doorCodeLockedReason?: string | null;
   wifiName?: string;
   wifiPassword?: string;
   houseRulesText?: string;
   emergencyContactPhone?: string;
 }
 
+interface KioskCompleteResponse {
+  message?: string;
+  checkedIn?: boolean;
+  bookingStatus?: string;
+  accessReleased?: boolean;
+  bunkLabel?: string | null;
+  doorCode?: string | null;
+  accessBlockedReason?: string | null;
+}
+
 type KioskStep = "welcome" | "lookup" | "id-scan" | "house-rules" | "pass";
+
+function loadInitialKioskKey(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = params.get("kioskKey")?.trim();
+    if (fromUrl) {
+      window.localStorage.setItem(KIOSK_KEY_STORAGE, fromUrl);
+      // Remove secret key from browser address bar immediately
+      params.delete("kioskKey");
+      const nextSearch = params.toString();
+      const cleanUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
+      window.history.replaceState({}, "", cleanUrl);
+      return fromUrl;
+    }
+    return window.localStorage.getItem(KIOSK_KEY_STORAGE)?.trim() || "";
+  } catch {
+    return "";
+  }
+}
 
 export default function KioskCheckIn() {
   const { bookingRef: routeRef } = useParams<{ bookingRef?: string }>();
+
+  const [kioskKey, setKioskKey] = useState<string>(() => loadInitialKioskKey());
+  const [showKeySetup, setShowKeySetup] = useState<boolean>(false);
+  const [keyDraft, setKeyDraft] = useState<string>("");
 
   const [step, setStep] = useState<KioskStep>(routeRef ? "lookup" : "welcome");
   const [refInput, setRefInput] = useState(routeRef || "");
   const [lastNameInput, setLastNameInput] = useState("");
   const [details, setDetails] = useState<KioskBookingDetails | null>(null);
+  const [completion, setCompletion] = useState<KioskCompleteResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,6 +81,29 @@ export default function KioskCheckIn() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hasSignature, setHasSignature] = useState(false);
   const drawingRef = useRef(false);
+
+  const buildKioskHeaders = (extra?: Record<string, string>): Record<string, string> => {
+    const base = { ...getApiHeaders(), ...(extra ?? {}) };
+    if (kioskKey.trim()) {
+      base["X-Kiosk-Key"] = kioskKey.trim();
+    }
+    return base;
+  };
+
+  const handleSaveKioskKey = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = keyDraft.trim();
+    if (!cleaned) return;
+    try {
+      window.localStorage.setItem(KIOSK_KEY_STORAGE, cleaned);
+    } catch {
+      // ignore storage errors
+    }
+    setKioskKey(cleaned);
+    setKeyDraft("");
+    setShowKeySetup(false);
+    setError(null);
+  };
 
   // Inactivity timeout: Reset to welcome screen after 90 seconds
   const lastActivityRef = useRef<number>(Date.now());
@@ -69,6 +133,7 @@ export default function KioskCheckIn() {
     setRefInput("");
     setLastNameInput("");
     setDetails(null);
+    setCompletion(null);
     setCapturedBlob(null);
     setCapturedPreview(null);
     setHasSignature(false);
@@ -80,8 +145,13 @@ export default function KioskCheckIn() {
     if (e) e.preventDefault();
     const cleanRef = refInput.trim().toUpperCase();
     const cleanLast = lastNameInput.trim();
+    if (!kioskKey.trim()) {
+      setError("This lobby tablet needs a property kiosk key from Settings before guests can check in.");
+      setShowKeySetup(true);
+      return;
+    }
     if (!cleanRef) {
-      setError("Please enter your Booking Reference (e.g. ATLAS-1234).");
+      setError("Please enter your Booking Reference (e.g. ATL-1234).");
       return;
     }
     if (!cleanLast) {
@@ -95,10 +165,10 @@ export default function KioskCheckIn() {
       const url = buildApiUrl(
         `/api/public/checkin/${encodeURIComponent(cleanRef)}?lastName=${encodeURIComponent(cleanLast)}&kiosk=true`
       );
-      const res = await fetch(url, { headers: getApiHeaders() });
+      const res = await fetch(url, { headers: buildKioskHeaders() });
       if (!res.ok) {
         if (res.status === 404) {
-          setError("Booking not found. Please verify your reference or last name.");
+          setError("Booking not found for this property. Please verify your reference, last name, or kiosk key.");
         } else {
           setError("Unable to find reservation. Please contact front desk staff.");
         }
@@ -127,7 +197,7 @@ export default function KioskCheckIn() {
         await videoRef.current.play();
       }
     } catch {
-      // Camera unavailable or denied; user can still see the ID scan screen
+      // Camera unavailable or denied; user can still continue ID step
     }
   };
 
@@ -216,19 +286,33 @@ export default function KioskCheckIn() {
           buildApiUrl(
             `/api/public/checkin/${encodeURIComponent(details.bookingRef)}/id-document?lastName=${encodeURIComponent(cleanLast)}&kiosk=true`
           ),
-          { method: "POST", headers: getApiHeaders(), body: form }
+          { method: "POST", headers: buildKioskHeaders(), body: form }
         );
         if (!idRes.ok) {
           throw new Error("ID upload failed");
         }
       }
 
-      // 2. Accept house rules (409 is expected if booking is already Confirmed/CheckedIn)
+      // 2. Record damage waiver signature so server check-in completion succeeds
+      const waiverForm = new FormData();
+      waiverForm.append("signatureType", "typed");
+      waiverForm.append("typedName", details.guestName?.trim() || cleanLast);
+      const waiverRes = await fetch(
+        buildApiUrl(
+          `/api/public/checkin/${encodeURIComponent(details.bookingRef)}/damage-waiver/sign?lastName=${encodeURIComponent(cleanLast)}&kiosk=true`
+        ),
+        { method: "POST", headers: buildKioskHeaders(), body: waiverForm }
+      );
+      if (!waiverRes.ok) {
+        throw new Error("Waiver signature failed");
+      }
+
+      // 3. Accept house rules (409 is expected if booking is already Confirmed/CheckedIn)
       const rulesRes = await fetch(
         buildApiUrl(`/api/public/checkin/${encodeURIComponent(details.bookingRef)}/accept-house-rules?kiosk=true`),
         {
           method: "POST",
-          headers: { ...getApiHeaders(), "Content-Type": "application/json" },
+          headers: buildKioskHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({ accept: true, lastName: cleanLast }),
         }
       );
@@ -236,19 +320,21 @@ export default function KioskCheckIn() {
         throw new Error("House rules acceptance failed");
       }
 
-      // 3. Mark complete
+      // 4. Mark complete (server moves booking to CheckedIn and evaluates HSL-092 pre-arrival gate)
       const completeRes = await fetch(
         buildApiUrl(`/api/public/checkin/${encodeURIComponent(details.bookingRef)}/complete?kiosk=true`),
         {
           method: "POST",
-          headers: { ...getApiHeaders(), "Content-Type": "application/json" },
-          body: JSON.stringify({ lastName: cleanLast }),
+          headers: buildKioskHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ lastName: cleanLast, houseRulesAccepted: true }),
         }
       );
       if (!completeRes.ok) {
         throw new Error("Check-in completion failed");
       }
 
+      const completeData = (await completeRes.json().catch(() => ({}))) as KioskCompleteResponse;
+      setCompletion(completeData);
       setStep("pass");
     } catch {
       setError("Check-in could not be completed. Please notify the desk.");
@@ -257,33 +343,91 @@ export default function KioskCheckIn() {
     }
   };
 
+  const isTrulyCheckedIn = completion?.checkedIn === true;
+  const accessReleased = completion ? completion.accessReleased !== false : details?.accessReleased !== false;
+  const shownDoorCode = accessReleased ? (completion?.doorCode ?? details?.doorCode ?? "") : "";
+  const shownBunkLabel = accessReleased ? (completion?.bunkLabel ?? details?.bunkLabel ?? null) : null;
+  const blockedReason = !accessReleased
+    ? (completion?.accessBlockedReason || details?.doorCodeLockedReason || "Complete pre-arrival check-in with the front desk to unlock your bunk and door code.")
+    : null;
+
   return (
     <div className="min-h-screen bg-slate-900 text-white flex flex-col font-sans select-none" data-testid="kiosk-container">
       {/* Kiosk Header */}
-      <header className="p-6 border-b border-slate-800 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <ShieldCheck className="w-8 h-8 text-blue-400" />
-          <div>
-            <h1 className="text-xl font-bold tracking-tight">Express Self Check-In Kiosk</h1>
-            <p className="text-xs text-slate-400">Touchscreen Terminal</p>
+      <header className="p-4 sm:p-6 border-b border-slate-800 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-3 min-w-0">
+          <ShieldCheck className="w-8 h-8 text-blue-400 shrink-0" />
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-xl font-bold tracking-tight truncate">Express Self Check-In Kiosk</h1>
+            <p className="text-xs text-slate-400">
+              {kioskKey ? "Property Kiosk Connected" : "Setup Required"}
+            </p>
           </div>
         </div>
-        {step !== "welcome" && (
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={resetKiosk}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium transition"
-            data-testid="kiosk-restart-btn"
+            onClick={() => setShowKeySetup((v) => !v)}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium transition"
+            data-testid="kiosk-key-setup-btn"
           >
-            <RotateCcw className="w-4 h-4" /> Start Over
+            <Settings className="w-4 h-4" />
+            <span className="hidden sm:inline">{kioskKey ? "Kiosk Key" : "Set Key"}</span>
           </button>
-        )}
+          {step !== "welcome" && (
+            <button
+              type="button"
+              onClick={resetKiosk}
+              className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium transition"
+              data-testid="kiosk-restart-btn"
+            >
+              <RotateCcw className="w-4 h-4" /> Start Over
+            </button>
+          )}
+        </div>
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 flex flex-col items-center justify-center p-8 max-w-4xl mx-auto w-full">
+      <main className="flex-1 flex flex-col items-center justify-center p-4 sm:p-8 max-w-4xl mx-auto w-full">
+        {showKeySetup && (
+          <form
+            onSubmit={handleSaveKioskKey}
+            className="w-full max-w-md mb-6 p-5 rounded-2xl bg-slate-800 border border-slate-700 space-y-3"
+            data-testid="kiosk-key-setup-panel"
+          >
+            <div className="text-sm font-semibold text-white">Staff Setup: Property Kiosk Key</div>
+            <p className="text-xs text-slate-400">
+              Generate a kiosk key in Properties → Lobby Kiosk Key and paste it once on this tablet.
+            </p>
+            <input
+              type="password"
+              value={keyDraft}
+              onChange={(e) => setKeyDraft(e.target.value)}
+              placeholder="ak_kiosk_..."
+              className="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+              data-testid="kiosk-key-input"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowKeySetup(false)}
+                className="px-3 py-2 rounded-lg bg-slate-700 text-xs font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold"
+                data-testid="kiosk-key-save-btn"
+              >
+                Save Key on Tablet
+              </button>
+            </div>
+          </form>
+        )}
+
         {error && (
-          <div className="w-full mb-6 p-4 rounded-2xl bg-red-950/80 border border-red-500/50 flex items-center gap-3 text-red-200">
+          <div className="w-full mb-6 p-4 rounded-2xl bg-red-950/80 border border-red-500/50 flex items-center gap-3 text-red-200" data-testid="kiosk-error">
             <AlertTriangle className="w-6 h-6 shrink-0 text-red-400" />
             <span className="text-sm">{error}</span>
           </div>
@@ -295,16 +439,16 @@ export default function KioskCheckIn() {
             <div className="w-24 h-24 rounded-full bg-blue-500/10 border-2 border-blue-500/30 flex items-center justify-center mb-2 animate-pulse">
               <KeyRound className="w-12 h-12 text-blue-400" />
             </div>
-            <h2 className="text-4xl sm:text-5xl font-extrabold tracking-tight">
+            <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight">
               Welcome to Your Stay
             </h2>
-            <p className="text-lg text-slate-400 max-w-lg">
+            <p className="text-base sm:text-lg text-slate-400 max-w-lg">
               Check in, verify your identity, and retrieve your room key code in under 60 seconds.
             </p>
             <button
               type="button"
               onClick={() => setStep("lookup")}
-              className="mt-6 px-10 py-5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-xl font-bold tracking-wide shadow-lg shadow-blue-500/25 flex items-center gap-3 transition-transform active:scale-95"
+              className="mt-6 px-8 sm:px-10 py-5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-lg sm:text-xl font-bold tracking-wide shadow-lg shadow-blue-500/25 flex items-center gap-3 transition-transform active:scale-95"
               data-testid="kiosk-begin-btn"
             >
               Touch to Begin Check-In <ArrowRight className="w-6 h-6" />
@@ -314,9 +458,9 @@ export default function KioskCheckIn() {
 
         {/* STEP 2: LOOKUP RESERVATION */}
         {step === "lookup" && (
-          <div className="w-full max-w-md bg-slate-800/60 p-8 rounded-3xl border border-slate-700/60 backdrop-blur" data-testid="kiosk-lookup-screen">
+          <div className="w-full max-w-md bg-slate-800/60 p-6 sm:p-8 rounded-3xl border border-slate-700/60 backdrop-blur" data-testid="kiosk-lookup-screen">
             <h2 className="text-2xl font-bold mb-2">Find Your Reservation</h2>
-            <p className="text-sm text-slate-400 mb-6">Enter your booking reference or confirmation code.</p>
+            <p className="text-sm text-slate-400 mb-6">Enter your booking reference and last name.</p>
 
             <form onSubmit={handleLookup} className="space-y-4">
               <div>
@@ -327,7 +471,7 @@ export default function KioskCheckIn() {
                   type="text"
                   value={refInput}
                   onChange={(e) => setRefInput(e.target.value.toUpperCase())}
-                  placeholder="e.g. ATLAS-9481"
+                  placeholder="e.g. ATL-9481"
                   className="w-full px-5 py-4 rounded-xl bg-slate-900 border border-slate-700 text-lg font-mono tracking-wider focus:outline-none focus:ring-2 focus:ring-blue-500"
                   autoFocus
                   data-testid="kiosk-ref-input"
@@ -336,13 +480,13 @@ export default function KioskCheckIn() {
 
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
-                  Guest Last Name (Optional)
+                  Guest Last Name
                 </label>
                 <input
                   type="text"
                   value={lastNameInput}
                   onChange={(e) => setLastNameInput(e.target.value)}
-                  placeholder="e.g. Smith"
+                  placeholder="e.g. Sharma"
                   className="w-full px-5 py-4 rounded-xl bg-slate-900 border border-slate-700 text-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   data-testid="kiosk-lastname-input"
                 />
@@ -362,7 +506,7 @@ export default function KioskCheckIn() {
 
         {/* STEP 3: SCAN ID */}
         {step === "id-scan" && (
-          <div className="w-full max-w-xl bg-slate-800/60 p-8 rounded-3xl border border-slate-700/60 flex flex-col items-center" data-testid="kiosk-id-scan-screen">
+          <div className="w-full max-w-xl bg-slate-800/60 p-6 sm:p-8 rounded-3xl border border-slate-700/60 flex flex-col items-center" data-testid="kiosk-id-scan-screen">
             <h2 className="text-2xl font-bold mb-1">Verify Government ID</h2>
             <p className="text-sm text-slate-400 mb-6 text-center">
               Please present your Aadhaar, Passport, or Driving License to the kiosk camera.
@@ -392,7 +536,6 @@ export default function KioskCheckIn() {
             ) : (
               <div className="relative w-full aspect-video bg-black rounded-2xl overflow-hidden border border-slate-700 flex items-center justify-center">
                 <video ref={videoRef} playsInline autoPlay muted className="w-full h-full object-cover" />
-                {/* ID Card Alignment Bounding Box */}
                 <div className="absolute inset-8 border-2 border-dashed border-blue-400/80 rounded-xl pointer-events-none flex items-center justify-center">
                   <span className="text-xs font-medium bg-black/60 px-3 py-1.5 rounded-full text-blue-200">
                     Align ID card inside this box
@@ -402,21 +545,31 @@ export default function KioskCheckIn() {
             )}
 
             {!capturedPreview && (
-              <button
-                type="button"
-                onClick={capturePhoto}
-                className="mt-6 px-8 py-4 rounded-xl bg-blue-600 hover:bg-blue-500 font-bold flex items-center gap-2 text-lg transition active:scale-95"
-                data-testid="kiosk-capture-btn"
-              >
-                <Camera className="w-5 h-5" /> Capture ID Photo
-              </button>
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={capturePhoto}
+                  className="px-6 sm:px-8 py-4 rounded-xl bg-blue-600 hover:bg-blue-500 font-bold flex items-center gap-2 text-base sm:text-lg transition active:scale-95"
+                  data-testid="kiosk-capture-btn"
+                >
+                  <Camera className="w-5 h-5" /> Capture ID Photo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { stopCamera(); setStep("house-rules"); }}
+                  className="px-5 py-4 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm font-semibold transition"
+                  data-testid="kiosk-id-skip-btn"
+                >
+                  ID Verified at Desk →
+                </button>
+              </div>
             )}
           </div>
         )}
 
         {/* STEP 4: HOUSE RULES & SIGNATURE */}
         {step === "house-rules" && (
-          <div className="w-full max-w-xl bg-slate-800/60 p-8 rounded-3xl border border-slate-700/60" data-testid="kiosk-rules-screen">
+          <div className="w-full max-w-xl bg-slate-800/60 p-6 sm:p-8 rounded-3xl border border-slate-700/60" data-testid="kiosk-rules-screen">
             <h2 className="text-2xl font-bold mb-1">House Rules & Terms</h2>
             <p className="text-sm text-slate-400 mb-4">Please review and sign with your finger below.</p>
 
@@ -462,11 +615,13 @@ export default function KioskCheckIn() {
 
         {/* STEP 5: ACCESS PASS / ROOM CODE */}
         {step === "pass" && details && (
-          <div className="w-full max-w-lg bg-slate-800/80 p-8 rounded-3xl border border-emerald-500/40 text-center flex flex-col items-center" data-testid="kiosk-pass-screen">
+          <div className="w-full max-w-lg bg-slate-800/80 p-6 sm:p-8 rounded-3xl border border-emerald-500/40 text-center flex flex-col items-center" data-testid="kiosk-pass-screen">
             <div className="w-16 h-16 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center mb-3 text-emerald-400">
               <CheckCircle2 className="w-10 h-10" />
             </div>
-            <h2 className="text-3xl font-extrabold mb-1">You Are Checked In!</h2>
+            <h2 className="text-2xl sm:text-3xl font-extrabold mb-1" data-testid="kiosk-pass-heading">
+              {isTrulyCheckedIn ? "You Are Checked In!" : "Check-in details received, the desk will confirm"}
+            </h2>
             <p className="text-slate-400 text-sm mb-6">Welcome, {details.guestName || "Guest"}. Enjoy your stay.</p>
 
             <div className="w-full bg-slate-900/90 p-5 rounded-2xl border border-slate-700/80 mb-4 text-left space-y-3">
@@ -475,13 +630,27 @@ export default function KioskCheckIn() {
                 <span className="text-lg font-bold text-white">{details.listingName}</span>
               </div>
 
-              {details.doorCode && (
-                <div className="pt-2 border-t border-slate-800">
+              {!accessReleased && blockedReason && (
+                <div className="pt-2 border-t border-slate-800 text-amber-300 text-xs flex items-start gap-2" data-testid="kiosk-access-blocked">
+                  <Lock className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{blockedReason}</span>
+                </div>
+              )}
+
+              {accessReleased && shownBunkLabel && (
+                <div className="pt-2 border-t border-slate-800" data-testid="kiosk-bunk-label">
+                  <span className="text-xs uppercase tracking-wider text-emerald-400 font-semibold block">Assigned Bunk / Room</span>
+                  <span className="text-lg font-bold text-white block mt-0.5">{shownBunkLabel}</span>
+                </div>
+              )}
+
+              {accessReleased && shownDoorCode && (
+                <div className="pt-2 border-t border-slate-800" data-testid="kiosk-door-code">
                   <span className="text-xs uppercase tracking-wider text-amber-400 font-semibold block flex items-center gap-1.5">
                     <KeyRound className="w-4 h-4" /> Door Lock Access PIN
                   </span>
                   <span className="text-2xl font-mono font-extrabold tracking-widest text-amber-300 block mt-0.5">
-                    {details.doorCode}
+                    {shownDoorCode}
                   </span>
                 </div>
               )}
