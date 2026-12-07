@@ -23,6 +23,7 @@ import { LoadingState } from "../components/LoadingState";
 import ErrorBanner from "../components/ErrorBanner"; // TASK-7195
 import SEO from "../components/SEO"; // TASK-4290
 import GuestGroupAndQuoteForms from "../components/inquiries/GuestGroupAndQuoteForms";
+import { PriceDropAlertControl } from "../components/PriceDropAlertModal";
 import { SupportTriggerSlot } from "../components/support-drawer/SupportTriggerSlot";
 import OptimizedImage from "../components/ui/OptimizedImage";
 import OwnerShareBadge from "../components/OwnerShareBadge"; // TASK-1705
@@ -2332,7 +2333,18 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                         />
                       )}
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {!isMarketplaceSearch && (displayedPrice > 0 || unit.pricePerNight > 0) && (
+                        <PriceDropAlertControl
+                          listingId={unit.numericId}
+                          listingName={unit.title}
+                          nightlyRateInr={displayedPrice > 0 ? displayedPrice : unit.pricePerNight}
+                          maxGuests={unit.maxGuests}
+                          initialCheckIn={checkInParam || undefined}
+                          initialCheckOut={checkOutParam || undefined}
+                          initialGuests={guests}
+                        />
+                      )}
                       {listings.length >= 2 && (() => {
                         const isCompared = compareIds.includes(unit.numericId);
                         const atCap = !isCompared && compareIds.length >= MAX_COMPARE_LISTINGS;

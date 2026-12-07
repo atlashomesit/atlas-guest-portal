@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { normalizeCommunicationPreferences } from "./communicationPreferencesMapping";
 
-describe("normalizeCommunicationPreferences (NOTIF-087)", () => {
-  it("maps canonical and alias preference categories accurately", () => {
+describe("normalizeCommunicationPreferences (NOTIF-087 + NOTIF-143)", () => {
+  it("maps canonical, alias, and per-channel preference categories accurately", () => {
     expect(
       normalizeCommunicationPreferences({
         transactional: true,
@@ -15,6 +15,33 @@ describe("normalizeCommunicationPreferences (NOTIF-087)", () => {
       checkInCheckoutReminders: false,
       postStayReviewRequest: false,
       promotionalOffers: true,
+      marketingWhatsApp: true,
+      marketingEmail: true,
+      marketingSms: true,
+      isErased: false,
+    });
+  });
+
+  it("preserves explicit false per-channel values even when promotionalOffers is true", () => {
+    expect(
+      normalizeCommunicationPreferences({
+        transactional: true,
+        checkInCheckoutReminders: true,
+        postStayReviewRequest: true,
+        promotionalOffers: true,
+        marketingWhatsApp: false,
+        marketingEmail: true,
+        marketingSms: true,
+      }),
+    ).toEqual({
+      transactional: true,
+      checkInCheckoutReminders: true,
+      postStayReviewRequest: true,
+      promotionalOffers: true,
+      marketingWhatsApp: false,
+      marketingEmail: true,
+      marketingSms: true,
+      isErased: false,
     });
   });
 
@@ -31,6 +58,10 @@ describe("normalizeCommunicationPreferences (NOTIF-087)", () => {
       checkInCheckoutReminders: false,
       postStayReviewRequest: false,
       promotionalOffers: false,
+      marketingWhatsApp: false,
+      marketingEmail: false,
+      marketingSms: false,
+      isErased: false,
     });
   });
 });
