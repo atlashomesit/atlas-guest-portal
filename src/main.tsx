@@ -91,7 +91,11 @@ const bootstrapApp = async () => {
   // MKTG-027: creator tracked links open the host site with `?promo=CODE` (often on `/`, not a listing page).
   rememberPromoFromLink()
   initMonitoring()
-  initGuestRumReporter(getApiBaseUrl)
+  initGuestRumReporter(
+    getApiBaseUrl,
+    import.meta.env.VITE_BUILD_SHA as string | undefined,
+    () => getTenantContext()?.slug || getTenantSlug(),
+  )
   initAnalytics()
   window.addEventListener('atlas:cookie-consent-changed', () => {
     initAnalytics()
