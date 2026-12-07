@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Heart, Smartphone, CheckCircle2, ExternalLink } from 'lucide-react';
+import { Heart, Smartphone, ExternalLink } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { translate } from '@/i18n/i18n';
 
@@ -11,7 +12,9 @@ export interface StaffTipRecord {
   amountInr: number;
   note?: string;
   upiUri?: string | null;
-  status: 'initiated' | 'paid' | 'recorded';
+  qrPayload?: string | null;
+  status: 'upi_link_opened' | 'initiated';
+  statusLabel?: string;
   createdAtUtc: string;
 }
 
@@ -19,6 +22,9 @@ export interface StaffTipCardProps {
   bookingId: number | string;
   token?: string | null;
   propertyName?: string | null;
+  /** GUEST-133: When explicitly false, hide card completely (no UPI ID configured). */
+  tipEnabled?: boolean;
+  allowedRoles?: StaffTipRole[];
   initialTips?: StaffTipRecord[];
 }
 
@@ -31,18 +37,34 @@ const STAFF_ROLES: ReadonlyArray<{ id: StaffTipRole; labelKey: string; fallback:
 
 const PRESET_AMOUNTS = [100, 200, 500] as const;
 
+function honestStatusLabel(): string {
+  return 'UPI link opened';
+}
+
 /**
- * GUEST-108: Digital UPI tipping card for stay staff (caretaker, cook, housekeeping).
- * Lets guests thank staff from their phone via UPI and records the tip with the host API.
+ * GUEST-108 / GUEST-133: Digital UPI tipping card for stay staff.
+ * - Hidden completely when the host has not configured a tip UPI ID (fail safe).
+ * - Returns a real upi://pay link and scannable QR straight to the staff UPI ID.
+ * - Never claims "paid" or "received"; status honestly reads "UPI link opened".
  */
 export const StaffTipCard: React.FC<StaffTipCardProps> = ({
   bookingId,
   token,
   propertyName,
+  tipEnabled,
+  allowedRoles: initialAllowedRoles,
   initialTips,
 }) => {
+  const [enabled, setEnabled] = useState<boolean>(tipEnabled ?? true);
+  const [allowedRoles, setAllowedRoles] = useState<StaffTipRole[]>(
+    initialAllowedRoles && initialAllowedRoles.length > 0
+      ? initialAllowedRoles
+      : ['caretaker', 'cook', 'housekeeping', 'team'],
+  );
   const [tips, setTips] = useState<StaffTipRecord[]>(() => initialTips ?? []);
-  const [role, setRole] = useState<StaffTipRole>('caretaker');
+  const [role, setRole] = useState<StaffTipRole>(
+    (initialAllowedRoles && initialAllowedRoles[0]) || 'caretaker',
+  );
   const [amountInput, setAmountInput] = useState<string>('200');
   const [note, setNote] = useState<string>('');
   const [submitting, setSubmitting] = useState(false);
@@ -50,6 +72,10 @@ export const StaffTipCard: React.FC<StaffTipCardProps> = ({
   const [latestTip, setLatestTip] = useState<StaffTipRecord | null>(null);
 
   useEffect(() => {
+    if (tipEnabled === false) {
+      setEnabled(false);
+      return;
+    }
     if (initialTips) return;
     let cancelled = false;
     const qs = token ? `?t=${encodeURIComponent(token)}` : '';
@@ -57,20 +83,47 @@ export const StaffTipCard: React.FC<StaffTipCardProps> = ({
       headers: getApiHeaders(),
     })
       .then(async (res) => {
-        if (!res.ok || cancelled) return;
+        if (cancelled) return;
+        if (res.status === 404 || res.status === 405 || res.status === 501) {
+          setEnabled(false);
+          return;
+        }
+        if (!res.ok) return;
         const data = await res.json().catch(() => null);
-        if (Array.isArray(data) && !cancelled) {
+        if (cancelled || !data) return;
+        if (Array.isArray(data)) {
           setTips(data);
+        } else if (typeof data === 'object') {
+          if (typeof data.enabled === 'boolean') {
+            setEnabled(data.enabled);
+          }
+          if (Array.isArray(data.allowedRoles) && data.allowedRoles.length > 0) {
+            const validRoles = data.allowedRoles.filter((r: string): r is StaffTipRole =>
+              STAFF_ROLES.some((sr) => sr.id === r),
+            );
+            if (validRoles.length > 0) {
+              setAllowedRoles(validRoles);
+              setRole((prev) => (validRoles.includes(prev) ? prev : validRoles[0]));
+            }
+          }
+          if (Array.isArray(data.tips)) {
+            setTips(data.tips);
+          }
         }
       })
       .catch(() => {
-        // Non-blocking: tip history loads when API is available
+        // Non-blocking
       });
 
     return () => {
       cancelled = true;
     };
-  }, [bookingId, token, initialTips]);
+  }, [bookingId, token, initialTips, tipEnabled]);
+
+  if (!enabled) return null;
+
+  const visibleRoles = STAFF_ROLES.filter((sr) => allowedRoles.includes(sr.id));
+  if (visibleRoles.length === 0) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -98,23 +151,32 @@ export const StaffTipCard: React.FC<StaffTipCardProps> = ({
       });
 
       if (res.status === 404 || res.status === 405 || res.status === 501) {
-        setError('Digital UPI staff tipping is not enabled yet for this stay.');
+        setEnabled(false);
         return;
       }
 
       if (!res.ok) {
-        setError('Could not start the UPI tip right now. Please try again.');
+        const errBody = await res.json().catch(() => null);
+        setError(errBody?.message || 'Could not start the UPI tip right now. Please try again.');
         return;
       }
 
       const body = await res.json().catch(() => null);
+      const upiUri = typeof body?.upiUri === 'string' && body.upiUri.startsWith('upi://pay') ? body.upiUri : null;
+      if (!upiUri) {
+        setError('Staff UPI link is not available for this property.');
+        return;
+      }
+
       const created: StaffTipRecord = {
         id: String(body?.id ?? `tip-${Date.now()}`),
         recipientRole: (body?.recipientRole as StaffTipRole) ?? role,
         amountInr: Number(body?.amountInr ?? Math.round(numericAmount)),
         note: body?.note ?? (note.trim() || undefined),
-        upiUri: body?.upiUri ?? null,
-        status: (body?.status as StaffTipRecord['status']) ?? 'initiated',
+        upiUri,
+        qrPayload: body?.qrPayload ?? upiUri,
+        status: 'upi_link_opened',
+        statusLabel: honestStatusLabel(),
         createdAtUtc: body?.createdAtUtc ?? new Date().toISOString(),
       };
 
@@ -149,7 +211,7 @@ export const StaffTipCard: React.FC<StaffTipCardProps> = ({
           <p className="mt-1 text-sm text-slate-600">
             {subtitleText !== 'staffTip.subtitle'
               ? subtitleText
-              : `100% optional — appreciate the caretaker, cook, or housekeeping${propertyName ? ` at ${propertyName}` : ''}.`}
+              : `100% optional — goes directly to the staff UPI ID${propertyName ? ` at ${propertyName}` : ''}. Atlas holds nothing.`}
           </p>
         </div>
       </div>
@@ -160,7 +222,7 @@ export const StaffTipCard: React.FC<StaffTipCardProps> = ({
             Who would you like to thank?
           </span>
           <div className="mt-2 flex flex-wrap gap-2">
-            {STAFF_ROLES.map((item) => {
+            {visibleRoles.map((item) => {
               const translated = translate(item.labelKey);
               const label = translated !== item.labelKey ? translated : item.fallback;
               const selected = role === item.id;
@@ -254,54 +316,65 @@ export const StaffTipCard: React.FC<StaffTipCardProps> = ({
         >
           <Smartphone className="h-4 w-4" aria-hidden="true" />
           {submitting
-            ? 'Preparing UPI tip...'
+            ? 'Preparing UPI link...'
             : submitText !== 'staffTip.submit'
               ? submitText
-              : 'Send UPI tip'}
+              : 'Open UPI tip link'}
         </button>
       </form>
 
-      {latestTip && (
+      {latestTip && latestTip.upiUri && (
         <div
           data-testid="staff-tip-confirmation"
-          className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-900"
+          className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-950 space-y-3"
         >
-          <div className="flex items-center gap-2 font-semibold">
-            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>
-              Tip of ₹{latestTip.amountInr} for {latestTip.recipientRole} is ready
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold">
+              UPI link ready for ₹{latestTip.amountInr} ({latestTip.recipientRole})
+            </span>
+            <span
+              data-testid="staff-tip-status-badge"
+              className="rounded-full bg-amber-200 px-2.5 py-0.5 text-xs font-semibold text-amber-950"
+            >
+              UPI link opened
             </span>
           </div>
-          {latestTip.upiUri && (
+          <p className="text-xs text-amber-900">
+            Complete the payment in your UPI app. Tip goes directly to staff; Atlas does not collect or verify direct UPI tips.
+          </p>
+          <div className="flex flex-col sm:flex-row items-center gap-3">
+            <div className="rounded-lg bg-white p-2 border border-amber-200" data-testid="staff-tip-upi-qr">
+              <QRCodeSVG value={latestTip.qrPayload || latestTip.upiUri} size={120} level="M" includeMargin />
+            </div>
             <a
               data-testid="staff-tip-upi-link"
               href={latestTip.upiUri}
-              className="mt-2 inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
             >
-              <span>Open UPI app to pay ₹{latestTip.amountInr}</span>
+              <span>Open UPI app to tip ₹{latestTip.amountInr}</span>
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
-          )}
+          </div>
         </div>
       )}
 
       {tips.length > 0 && (
         <div className="mt-4 border-t border-slate-100 pt-3">
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            Your tips for this stay
+            Tip links you opened
           </p>
           <ul className="mt-2 space-y-1.5">
             {tips.map((t) => (
               <li
                 key={t.id}
-                className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700"
+                className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700"
               >
                 <span className="capitalize">
                   {t.recipientRole} — ₹{t.amountInr}
                   {t.note ? ` · "${t.note}"` : ''}
                 </span>
-                <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-800">
-                  {t.status}
+                <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-900">
+                  {honestStatusLabel()}
                 </span>
               </li>
             ))}
