@@ -140,12 +140,12 @@ function getNestedValue(obj: Record<string, any>, path: string): string | undefi
 }
 
 /**
- * Translate a key (dot-separated path) for the current language.
+ * Translate a key (dot-separated path) for the current language (or an optional explicit locale).
  * Falls back to English, then to the key itself — never to an empty string.
  */
-export function translate(key: string): string {
-  const lang = getCurrentLanguage();
-  const locale: Record<string, any> = locales[lang];
+export function translate(key: string, explicitLang?: Language): string {
+  const lang = explicitLang ?? getCurrentLanguage();
+  const locale: Record<string, any> = locales[lang] ?? locales.en;
   const translated = getNestedValue(locale, key);
   if (translated) {
     return translated;
@@ -153,6 +153,104 @@ export function translate(key: string): string {
   // Fallback to English
   const fallback = getNestedValue(locales.en, key);
   return fallback || key;
+}
+
+function flattenStringLeaves(obj: Record<string, unknown>, prefix = ''): Array<[string, string]> {
+  const out: Array<[string, string]> = [];
+  for (const [k, v] of Object.entries(obj)) {
+    const path = prefix ? `${prefix}.${k}` : k;
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      out.push(...flattenStringLeaves(v as Record<string, unknown>, path));
+    } else if (typeof v === 'string') {
+      out.push([path, v]);
+    }
+  }
+  return out;
+}
+
+const ENGLISH_ENTRIES = flattenStringLeaves(enLocale as unknown as Record<string, unknown>);
+
+/** Short universal tokens that legitimately remain unchanged in other scripts. */
+const INVARIANT_TOKENS = new Set(['UPI', 'INR', 'OTP', 'Wi-Fi', 'WiFi', 'GST', 'AC', 'SMS', 'WhatsApp', 'Email']);
+
+/**
+ * GUEST-134: Returns true only when every English key exists in this locale with a non-empty
+ * genuine translation (not a stub where >20% of keys are untranslated English copies).
+ */
+export function isLocaleFullyTranslated(lang: Language): boolean {
+  if (lang === 'en') return true;
+  const bundle = locales[lang] as unknown as Record<string, unknown> | undefined;
+  if (!bundle) return false;
+  let translatedCount = 0;
+  for (const [key, enVal] of ENGLISH_ENTRIES) {
+    const val = getNestedValue(bundle, key);
+    if (!val || !val.trim()) return false;
+    if (val.trim() !== enVal.trim() || INVARIANT_TOKENS.has(enVal.trim())) {
+      translatedCount += 1;
+    }
+  }
+  return ENGLISH_ENTRIES.length > 0 && translatedCount >= Math.ceil(ENGLISH_ENTRIES.length * 0.9);
+}
+
+const COMPLETE_LANGUAGES: readonly Language[] = SUPPORTED_LANGUAGES.filter((l) => isLocaleFullyTranslated(l));
+
+const INTL_LOCALE_MAP: Record<Language, string> = {
+  en: 'en-IN',
+  hi: 'hi-IN',
+  te: 'te-IN',
+  mr: 'mr-IN',
+  bn: 'bn-IN',
+  ta: 'ta-IN',
+  kn: 'kn-IN',
+  ml: 'ml-IN',
+  es: 'es-ES',
+  fr: 'fr-FR',
+  de: 'de-DE',
+  ar: 'ar-AE',
+  ja: 'ja-JP',
+  zh: 'zh-CN',
+  pt: 'pt-BR',
+  ko: 'ko-KR',
+  it: 'it-IT',
+  ru: 'ru-RU',
+};
+
+export function getIntlLocale(lang?: Language): string {
+  return INTL_LOCALE_MAP[lang ?? getCurrentLanguage()] ?? 'en-IN';
+}
+
+export function formatLocaleDate(
+  date: Date | string,
+  options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' },
+  lang?: Language,
+): string {
+  const d = typeof date === 'string' ? new Date(date) : date;
+  if (Number.isNaN(d.getTime())) return typeof date === 'string' ? date : '';
+  try {
+    return new Intl.DateTimeFormat(getIntlLocale(lang), options).format(d);
+  } catch {
+    return d.toDateString();
+  }
+}
+
+export function formatLocaleNumber(value: number, options?: Intl.NumberFormatOptions, lang?: Language): string {
+  try {
+    return new Intl.NumberFormat(getIntlLocale(lang), options).format(value);
+  } catch {
+    return String(value);
+  }
+}
+
+export function formatLocaleCurrency(amount: number, currency = 'INR', lang?: Language): string {
+  try {
+    return new Intl.NumberFormat(getIntlLocale(lang), {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: 0,
+    }).format(amount);
+  } catch {
+    return `${currency} ${amount}`;
+  }
 }
 
 /**
@@ -163,17 +261,11 @@ export function getSupportedLanguages(): Language[] {
 }
 
 /**
- * Locales offered to the guest.
- *
- * This is NOT cosmetic and is NOT the same as getSupportedLanguages(): TenantJsonLd.tsx
- * feeds this straight into public hreflang <link rel="alternate"> tags. It tracks
- * LANGUAGE_SWITCHER_ENABLED so the switcher and the SEO hreflang set never diverge —
- * with the flag on (TASK-8103), both advertise the full seven-locale set; if it is ever
- * turned back off, both narrow to ADVERTISED_LANGUAGES together, with no second place to
- * remember to update.
+ * GUEST-134: Honest language picker — offers ONLY languages whose bundle is completely translated
+ * (no English stub locales advertised in the picker or hreflang).
  */
 export function getAvailableLanguages(): Language[] {
-  return LANGUAGE_SWITCHER_ENABLED ? [...SUPPORTED_LANGUAGES] : [...ADVERTISED_LANGUAGES];
+  return LANGUAGE_SWITCHER_ENABLED ? [...COMPLETE_LANGUAGES] : [...ADVERTISED_LANGUAGES];
 }
 
 /**

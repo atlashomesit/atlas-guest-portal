@@ -1,6 +1,16 @@
 // Custom hook for i18n translation in components
 import { useEffect, useState } from 'react';
-import { translate, getCurrentLanguage, setLanguage, Language, getAvailableLanguages, getLanguageName } from '@/i18n/i18n';
+import {
+  translate,
+  getCurrentLanguage,
+  setLanguage,
+  Language,
+  getAvailableLanguages,
+  getLanguageName,
+  formatLocaleDate,
+  formatLocaleNumber,
+  formatLocaleCurrency,
+} from '@/i18n/i18n';
 
 /**
  * Hook to use translations in components
@@ -38,5 +48,8 @@ export function useTranslation() {
     changeLanguage,
     availableLanguages: getAvailableLanguages(),
     getLanguageName,
+    formatDate: (date: Date | string, options?: Intl.DateTimeFormatOptions) => formatLocaleDate(date, options, language),
+    formatNumber: (value: number, options?: Intl.NumberFormatOptions) => formatLocaleNumber(value, options, language),
+    formatCurrency: (amount: number, currency = 'INR') => formatLocaleCurrency(amount, currency, language),
   };
 }
