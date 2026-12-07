@@ -129,6 +129,7 @@ type BookingState = {
     includeBreakfast?: boolean;
     hasPets?: boolean;
     listingRatePlanId?: number | null;
+    bunkPreference?: 'Lower' | 'Upper' | 'Any';
   }> | null;
 };
 

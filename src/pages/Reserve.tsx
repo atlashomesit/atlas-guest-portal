@@ -118,7 +118,9 @@ const Reserve = () => {
     if (booking.checkOut) params.set('checkOut', booking.checkOut);
     if (booking.guests) params.set('guests', String(booking.guests));
     if (childAges.length > 0) params.set('childAges', childAges.join(','));
-    if (isHostelBooking && bunkPreference !== 'any') params.set('bunkPreference', bunkPreference);
+    if (isHostelBooking) {
+      updateBooking({ bunkPreference });
+    }
 
     navigate(appendQuerySuffix(base, params.toString()));
   };
