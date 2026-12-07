@@ -20,6 +20,17 @@ function formatInr(amount: number): string {
   return `₹${Math.round(amount).toLocaleString('en-IN')}`;
 }
 
+/**
+ * HSL-088: Returns the real free bed/guest capacity for a room or dorm option.
+ * Uses `availableBeds` from the server's live availability calculation (never over-proposes `maxGuests` for dorms).
+ */
+export function getRoomFreeCapacity(room: MultiRoomOption): number {
+  if (typeof room.availableBeds === 'number' && Number.isFinite(room.availableBeds)) {
+    return Math.max(0, Math.floor(room.availableBeds));
+  }
+  return Math.max(1, Math.floor(room.maxGuests || 1));
+}
+
 export function computeSuggestedMultiDormSplit(
   rooms: MultiRoomOption[],
   remainingGuests: number,
@@ -27,13 +38,19 @@ export function computeSuggestedMultiDormSplit(
   maxAdditionalRooms: number,
 ): MultiRoomOption[] {
   if (remainingGuests <= 0 || maxAdditionalRooms <= 0) return [];
+  // HSL-088: Fill the cheapest available rooms/dorms first, sized strictly by real free beds.
+  const sorted = [...rooms]
+    .filter((room) => !alreadySelectedIds.has(room.listingId) && getRoomFreeCapacity(room) > 0)
+    .sort((a, b) => (a.nightlyRate - b.nightlyRate) || (a.listingId - b.listingId));
+
   const picked: MultiRoomOption[] = [];
   let left = remainingGuests;
-  for (const room of rooms) {
+  for (const room of sorted) {
     if (left <= 0 || picked.length >= maxAdditionalRooms) break;
-    if (alreadySelectedIds.has(room.listingId)) continue;
+    const freeCap = getRoomFreeCapacity(room);
+    if (freeCap <= 0) continue;
     picked.push(room);
-    left -= Math.max(1, room.maxGuests || 1);
+    left -= freeCap;
   }
   return picked;
 }
@@ -58,10 +75,22 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
   const selectedCount = 1 + selectedExtraRooms.length;
   const atLimit = selectedCount >= maxRooms;
   const combinedTotal = anchorTotal + selectedExtraRooms.reduce((sum, r) => sum + r.totalStayAmount, 0);
-  const extraCapacity = selectedExtraRooms.reduce((sum, r) => sum + (r.maxGuests || 1), 0);
+  const extraCapacity = selectedExtraRooms.reduce((sum, r) => sum + getRoomFreeCapacity(r), 0);
   const remainingGroupGuests = totalGroupGuests && totalGroupGuests > anchorGuests
     ? Math.max(0, totalGroupGuests - anchorGuests - extraCapacity)
     : 0;
+  const maxSelectableExtraRooms = Math.max(0, maxRooms - 1);
+  const totalAvailableCapacity = anchorGuests + (options?.rooms ?? [])
+    .map((r) => getRoomFreeCapacity(r))
+    .sort((a, b) => b - a)
+    .slice(0, maxSelectableExtraRooms)
+    .reduce((sum, c) => sum + c, 0);
+  const groupCannotBeSeated = Boolean(
+    !loading
+    && totalGroupGuests != null
+    && totalGroupGuests > anchorGuests
+    && totalGroupGuests > totalAvailableCapacity,
+  );
 
   return (
     <div
@@ -98,7 +127,18 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
             </div>
             <span className="text-sm font-semibold text-text-primary">{formatInr(anchorTotal)}</span>
           </div>
-          {totalGroupGuests != null && totalGroupGuests > anchorGuests && (
+
+          {groupCannotBeSeated && (
+            <div
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
+              data-testid="multi-room-insufficient-capacity"
+            >
+              Not enough free beds for a group of {totalGroupGuests} on these dates (only {totalAvailableCapacity} total free spots available across open rooms). Please reduce group size or pick different dates.
+            </div>
+          )}
+
+          {totalGroupGuests != null && totalGroupGuests > anchorGuests && !groupCannotBeSeated && (
             <div
               className="rounded-xl border border-border-subtle bg-bg-muted px-3 py-2 text-xs text-text-primary flex items-center justify-between gap-2"
               data-testid="multi-room-group-split-status"
@@ -136,7 +176,9 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
             <div className="space-y-2">
               {options.rooms.map((room) => {
                 const isSelected = selectedExtraRooms.some((r) => r.listingId === room.listingId);
-                const disabled = !isSelected && atLimit;
+                const freeCap = getRoomFreeCapacity(room);
+                const isDormOption = (room.accommodationType ?? '').toLowerCase() === 'hosteldorm';
+                const disabled = (!isSelected && atLimit) || freeCap <= 0;
                 return (
                   <div
                     key={room.listingId}
@@ -146,7 +188,9 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-text-primary truncate">{room.name}</p>
                       <p className="text-xs text-text-secondary">
-                        Up to {room.maxGuests} guest{room.maxGuests === 1 ? '' : 's'} · {formatInr(room.totalStayAmount)} total
+                        {isDormOption
+                          ? `${freeCap} free ${freeCap === 1 ? 'bed' : 'beds'}`
+                          : `Up to ${freeCap} guest${freeCap === 1 ? '' : 's'}`} · {formatInr(room.totalStayAmount)} total
                       </p>
                     </div>
                     <button
@@ -162,7 +206,7 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
                             : 'border border-brand-primary text-brand-primary hover:bg-brand-primary/5'
                       }`}
                     >
-                      {isSelected ? 'Added ✓' : 'Add'}
+                      {isSelected ? 'Added ✓' : freeCap <= 0 ? 'Full' : 'Add'}
                     </button>
                   </div>
                 );
@@ -177,12 +221,16 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
               {selectedCount} {selectedCount === 1 ? 'room' : 'rooms'} · {formatInr(combinedTotal)}
             </div>
             <div className="text-xs text-text-secondary">
-              {selectedCount < 2 ? 'Add at least 1 more room to book together' : 'One payment, separate room confirmations'}
+              {groupCannotBeSeated
+                ? 'Insufficient free beds for this group size'
+                : selectedCount < 2
+                  ? 'Add at least 1 more room to book together'
+                  : 'One payment, separate room confirmations'}
             </div>
           </div>
           <button
             type="button"
-            disabled={selectedCount < 2 || submitting}
+            disabled={selectedCount < 2 || submitting || groupCannotBeSeated || remainingGroupGuests > 0}
             onClick={onBookTogether}
             data-testid="multi-room-book-together"
             className="min-h-[44px] px-4 rounded-xl bg-brand-primary text-white text-sm font-semibold disabled:opacity-50"

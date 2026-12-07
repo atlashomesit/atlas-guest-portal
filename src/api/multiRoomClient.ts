@@ -4,6 +4,8 @@ export interface MultiRoomOption {
   listingId: number;
   name: string;
   maxGuests: number;
+  availableBeds?: number;
+  accommodationType?: string | null;
   nightlyRate: number;
   totalStayAmount: number;
   photoUrl?: string | null;
@@ -24,6 +26,8 @@ export interface MultiRoomSelectionPayload {
   includeBreakfast?: boolean;
   hasPets?: boolean;
   listingRatePlanId?: number | null;
+  bunkPreference?: 'Lower' | 'Upper' | 'Any';
+  dormGenderKind?: 'Mixed' | 'FemaleOnly';
 }
 
 export interface MultiRoomOrderRequestPayload {
