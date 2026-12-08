@@ -34,6 +34,7 @@ import { useTranslation } from "../i18n";
 import { BookingGstDetailsCard } from "../components/booking/BookingGstDetailsCard"; // GUEST-084
 import { CoTravellersCard, type BookingCoTraveller } from "../components/booking/CoTravellersCard"; // GUEST-086
 import { SelfCheckoutCard } from "../components/booking/SelfCheckoutCard"; // GUEST-087 / GUEST-105
+import { GiftCertificateRedeemCard } from "../components/booking/GiftCertificateRedeemCard"; // BNB-085
 import { ArrivalPhotoGuideCard, type ArrivalGuidePhoto } from "../components/booking/ArrivalPhotoGuideCard"; // GUEST-113
 import { InstantRescheduleCard } from "../components/booking/InstantRescheduleCard"; // GUEST-117
 import BunkPinReleaseGateBanner from "../components/booking/BunkPinReleaseGateBanner"; // HSL-058
@@ -336,6 +337,9 @@ interface BookingSummary {
   expressCheckoutEnabled?: boolean;
   expressCheckoutItems?: ExpressCheckoutLineItem[] | null;
   expressCheckoutPaidInr?: number | null;
+  /** GUEST-133: staff UPI tipping only rendered when host configured a tip UPI VPA. */
+  staffTipEnabled?: boolean;
+  staffTipAllowedRoles?: Array<"caretaker" | "cook" | "housekeeping" | "team"> | null;
   /** GUEST-076 / GUEST-077: payment plan + monthly instalments. */
   paymentPlan?: string | null;
   balanceDueAtUtc?: string | null;
@@ -2032,25 +2036,29 @@ export default function BookingConfirmationPage() {
             checkoutDateIso={booking.checkoutDateIso ?? summaryDisplayDateToIso(booking.checkoutDate)}
             guidebookCheckoutChecklistText={booking.guidebookCheckoutChecklistText}
             guestReportedCheckoutAtUtc={booking.guestReportedCheckoutAtUtc}
-            balanceDue={Math.max(0, (booking.totalAmount ?? 0) - (booking.amountReceived ?? 0))}
+            balanceDue={booking.balanceDue ?? 0}
             currency={booking.currency}
+            paymentUrl={booking.payLinkToken ? `/pay/${encodeURIComponent(booking.payLinkToken)}` : null}
           />
         )}
 
-        {/* GUEST-102: During-stay caretaker service requests with visible status */}
+        {/* GUEST-102 / GUEST-136: During-stay caretaker service requests with visible status */}
         {!isCancelled && (
           <StayServiceRequestsCard
             bookingId={booking.bookingId ?? bookingId}
             token={token}
+            hostPhone={booking.propertyPhone || null}
           />
         )}
 
-        {/* GUEST-108: Digital UPI tipping for stay staff (caretaker, cook, housekeeping) */}
-        {!isCancelled && (
+        {/* GUEST-108 / GUEST-133: Digital UPI tipping for stay staff — hidden unless tip UPI ID configured */}
+        {!isCancelled && booking.staffTipEnabled && (
           <StaffTipCard
             bookingId={booking.bookingId ?? bookingId}
             token={token}
             propertyName={booking.propertyName}
+            tipEnabled={Boolean(booking.staffTipEnabled)}
+            allowedRoles={booking.staffTipAllowedRoles ?? undefined}
           />
         )}
 
@@ -2350,10 +2358,20 @@ export default function BookingConfirmationPage() {
               token={token}
               currency={booking.currency}
               addOns={unincludedAddOns}
+              nights={booking.nights}
               whatsappDigits={hasWhatsAppContact ? cleanWaPhoneDigits(whatsappDigits) : null}
             />
           ) : null;
         })()}
+
+        {!isCancelled && (booking.bookingId ?? bookingId) > 0 && (booking.balanceDue ?? 0) > 0 && (
+          <GiftCertificateRedeemCard
+            bookingId={Number(booking.bookingId ?? bookingId)}
+            bookingReference={booking.bookingRef}
+            guestEmail={booking.guestEmail}
+            guestPhone={booking.guestPhone}
+          />
+        )}
 
         {!isCancelled && (booking.bookingId ?? bookingId) > 0 && (
           <PostBookingExtras bookingId={Number(booking.bookingId ?? bookingId)} />

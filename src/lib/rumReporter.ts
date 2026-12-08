@@ -8,6 +8,7 @@ export interface GuestWebVitalPayload {
   portal: 'guest';
   routePath: string;
   buildSha?: string;
+  tenantSlug?: string;
   lcpMs?: number;
   inpMs?: number;
   cls?: number;
@@ -19,11 +20,16 @@ export function buildGuestWebVitalPayload(
   metrics: Partial<Omit<GuestWebVitalPayload, 'portal' | 'routePath'>>,
   routePath: string = typeof window !== 'undefined' ? window.location.pathname : '/',
   buildSha?: string,
+  tenantSlug?: string,
 ): GuestWebVitalPayload {
+  const resolvedSha =
+    (buildSha ?? (import.meta.env.VITE_BUILD_SHA as string | undefined) ?? '').trim() || undefined;
+  const resolvedSlug = (tenantSlug ?? '').trim().toLowerCase() || undefined;
   return {
     portal: 'guest',
     routePath: (routePath || '/').split('?')[0] || '/',
-    buildSha,
+    ...(resolvedSha ? { buildSha: resolvedSha } : {}),
+    ...(resolvedSlug ? { tenantSlug: resolvedSlug } : {}),
     ...metrics,
   };
 }
@@ -44,7 +50,11 @@ export function sendGuestWebVitals(apiBaseUrl: string, payload: GuestWebVitalPay
   }
 }
 
-export function initGuestRumReporter(getApiBase: () => string, buildSha?: string): () => void {
+export function initGuestRumReporter(
+  getApiBase: () => string,
+  buildSha?: string,
+  getTenantSlug?: () => string | undefined | null,
+): () => void {
   if (typeof window === 'undefined' || typeof PerformanceObserver === 'undefined') {
     return () => {};
   }
@@ -65,7 +75,8 @@ export function initGuestRumReporter(getApiBase: () => string, buildSha?: string
       return;
     }
     flushed = true;
-    const payload = buildGuestWebVitalPayload(metrics, window.location.pathname, buildSha);
+    const slug = getTenantSlug?.() ?? undefined;
+    const payload = buildGuestWebVitalPayload(metrics, window.location.pathname, buildSha, slug);
     sendGuestWebVitals(getApiBase(), payload);
   };
 

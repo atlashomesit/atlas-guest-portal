@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { buildApiUrl, getApiHeaders } from '@/api/client';
+import { getTenantContext } from '@/tenant/tenantContext';
+import { getTenantSlug } from '@/tenant/tenantResolver';
 
 interface WebsitePageData {
   id: number;
@@ -16,25 +19,29 @@ export const CustomWebsitePage: React.FC<{ tenantSlug?: string; apiBaseUrl?: str
   const { pageSlug } = useParams<{ pageSlug: string }>();
   const [page, setPage] = useState<WebsitePageData | null>(null);
   const [loading, setLoading] = useState(true);
+  const resolvedSlug = tenantSlug || getTenantContext()?.slug || getTenantSlug() || '';
 
   useEffect(() => {
-    const base = apiBaseUrl.replace(/\/+$/, '');
     const qs = new URLSearchParams();
-    if (tenantSlug) qs.set('tenantSlug', tenantSlug);
+    if (resolvedSlug) qs.set('tenantSlug', resolvedSlug);
     if (pageSlug) qs.set('pageSlug', pageSlug);
 
+    const url = apiBaseUrl
+      ? `${apiBaseUrl.replace(/\/+$/, '')}/api/public/website-pages?${qs.toString()}`
+      : buildApiUrl(`/api/public/website-pages?${qs.toString()}`);
+
     setLoading(true);
-    fetch(`${base}/api/public/website-pages?${qs.toString()}`)
+    fetch(url, { headers: getApiHeaders() })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => setPage(data))
       .finally(() => setLoading(false));
-  }, [tenantSlug, pageSlug, apiBaseUrl]);
+  }, [resolvedSlug, pageSlug, apiBaseUrl]);
 
   if (loading) return <div className="mx-auto max-w-3xl p-8 text-gray-500">Loading page...</div>;
   if (!page) return <div className="mx-auto max-w-3xl p-8 text-gray-600">Page not found.</div>;
 
   return (
-    <article className="mx-auto max-w-3xl px-4 py-10">
+    <article className="mx-auto max-w-3xl px-4 py-10" data-testid="custom-website-page">
       {page.heroPhotoUrl && (
         <img
           src={page.heroPhotoUrl}

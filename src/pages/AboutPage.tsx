@@ -238,8 +238,22 @@ const AboutPage = () => {
           propertyName={brandName}
           heroPhotoUrl={tenant?.heroPhotoUrl ?? tenant?.logoUrl ?? null}
           aboutStory={tenant?.aboutStory ?? tenant?.tagline ?? null}
-          city={tenant?.city}
+          city={tenant?.city ?? tenant?.legalContactPack?.city}
         />
+        {tenant?.websiteAboutPhotoUrls && tenant.websiteAboutPhotoUrls.length > 0 && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="about-saved-photos">
+            {tenant.websiteAboutPhotoUrls.map((url, idx) => (
+              <img
+                key={`${url}-${idx}`}
+                src={url}
+                alt={`${brandName} photo ${idx + 1}`}
+                className="h-48 w-full rounded-2xl object-cover shadow-level1"
+                loading="lazy"
+                decoding="async"
+              />
+            ))}
+          </div>
+        )}
       </section>
 
       <section id="about-promises" tabIndex={-1} className="bg-bg-surface border border-border-subtle rounded-3xl p-8 shadow-level1" data-testid="trust-section">

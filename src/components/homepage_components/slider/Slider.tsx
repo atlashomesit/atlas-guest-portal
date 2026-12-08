@@ -48,15 +48,20 @@ const Slider = () => {
   const heroCity = showAtlasContent
     ? 'Hyderabad'
     : resolveHomesPlace(heroListings, tenant?.legalContactPack?.city);
-  const heroImageUrl = showAtlasContent
-    ? (toTransformedGuestImageUrl(HERO_IMAGE_URL, 1200) ?? '')
-    : '';
+  const savedHeroPhoto = tenant?.heroPhotoUrl?.trim() || '';
+  const savedHeadline = tenant?.websiteWelcomeHeadline?.trim() || '';
+  const savedSubline = tenant?.websiteWelcomeSubline?.trim() || '';
+  const heroImageUrl = savedHeroPhoto
+    ? savedHeroPhoto
+    : showAtlasContent
+      ? (toTransformedGuestImageUrl(HERO_IMAGE_URL, 1200) ?? '')
+      : '';
   const hasHeroPhoto = Boolean(heroImageUrl.trim());
   // TASK-102426: responsive hero — a phone must never download the desktop asset.
   // Previously a single 1200w CSS background-image (no srcset possible, always eager
   // full-res). Now a real <img> over GUEST_IMAGE_SRCSET_WIDTHS through the /img
   // transform proxy (compressed, width-appropriate), eager + fetchpriority high as LCP.
-  const heroImageSrcSet = showAtlasContent ? buildGuestImageSrcSet(HERO_IMAGE_URL) : undefined;
+  const heroImageSrcSet = !savedHeroPhoto && showAtlasContent ? buildGuestImageSrcSet(HERO_IMAGE_URL) : undefined;
   const heroPhotoAriaLabel = showAtlasContent
     ? `A warm, owner-run ${brandName} living room`
     : `Welcome to ${brandName}`;
@@ -84,19 +89,27 @@ const Slider = () => {
       <div className="ahv2-hero-left">
         <span className="ahv2-eyebrow ahv2-hero-eyebrow">{getTenantBrandName()}</span>
 
-        <h1 className="ahv2-hero-h1">
-          Thoughtfully curated{' '}
-          {heroCity ? (
-            <span className="ahv2-city">stays in {heroCity}</span>
+        <h1 className="ahv2-hero-h1" data-testid="hero-headline">
+          {savedHeadline ? (
+            savedHeadline
           ) : (
-            <span className="ahv2-city">stays</span>
+            <>
+              Thoughtfully curated{' '}
+              {heroCity ? (
+                <span className="ahv2-city">stays in {heroCity}</span>
+              ) : (
+                <span className="ahv2-city">stays</span>
+              )}
+            </>
           )}
         </h1>
 
-        <p className="ahv2-hero-sub">
-          {showAtlasContent
-            ? atlasHeroSub
-            : 'Choose your dates and guests to explore available stays.'}
+        <p className="ahv2-hero-sub" data-testid="hero-subline">
+          {savedSubline
+            ? savedSubline
+            : showAtlasContent
+              ? atlasHeroSub
+              : 'Choose your dates and guests to explore available stays.'}
         </p>
 
         {/* Floating search card — the real, functional availability widget */}

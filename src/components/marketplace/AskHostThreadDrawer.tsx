@@ -36,9 +36,16 @@ function readStoredThread(key: string): StoredThread | null {
     const raw = window.localStorage.getItem(key);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as StoredThread;
-    if (parsed && typeof parsed.threadToken === 'string' && Array.isArray(parsed.messages)) {
+    // MKT-090: Never restore fake local-only threads that never reached the server.
+    if (
+      parsed &&
+      typeof parsed.threadToken === 'string' &&
+      !parsed.threadToken.startsWith('local-') &&
+      Array.isArray(parsed.messages)
+    ) {
       return parsed;
     }
+    window.localStorage.removeItem(key);
     return null;
   } catch {
     return null;
@@ -71,6 +78,7 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
   const [messages, setMessages] = useState<InquiryMessage[]>([]);
   const [guestName, setGuestName] = useState('');
   const [guestContact, setGuestContact] = useState('');
+  const [notifyConsent, setNotifyConsent] = useState(true);
   const [question, setQuestion] = useState('');
   const [replyText, setReplyText] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -78,6 +86,7 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
 
   useEffect(() => {
     if (!open) return;
+    setError(null);
     const saved = readStoredThread(key);
     if (saved) {
       setThreadToken(saved.threadToken);
@@ -90,7 +99,7 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
   }, [open, key]);
 
   useEffect(() => {
-    if (!open || !threadToken || threadToken.startsWith('local-')) return;
+    if (!open || !threadToken) return;
     let cancelled = false;
     fetch(buildApiUrl(`/marketplace/inquiries/${encodeURIComponent(threadToken)}`))
       .then((r) => (r.ok ? r.json() : null))
@@ -108,7 +117,7 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
         writeStoredThread(key, { threadToken, guestName, messages: serverMsgs });
       })
       .catch(() => {
-        // Keep local cache if offline
+        // Keep last server-confirmed snapshot if temporarily offline
       });
     return () => {
       cancelled = true;
@@ -147,13 +156,6 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
     setError(null);
     setSubmitting(true);
 
-    const optimisticMsg: InquiryMessage = {
-      id: `msg-${Date.now()}`,
-      sender: 'guest',
-      body: trimmedQuestion,
-      createdAt: new Date().toISOString(),
-    };
-
     try {
       const res = await fetch(buildApiUrl('/marketplace/inquiries'), {
         method: 'POST',
@@ -168,33 +170,47 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
           checkOut: checkOut || undefined,
           guests: guests || undefined,
           question: trimmedQuestion,
+          notifyConsent,
         }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        const token = String(data?.threadToken || `local-${Date.now()}`);
-        const serverMsgs: InquiryMessage[] = Array.isArray(data?.messages)
-          ? data.messages
-          : [optimisticMsg];
-        setThreadToken(token);
-        setMessages(serverMsgs);
-        setQuestion('');
-        writeStoredThread(key, { threadToken: token, guestName: trimmedName, messages: serverMsgs });
-      } else {
-        const fallbackToken = `local-${Date.now()}`;
-        const nextMsgs = [optimisticMsg];
-        setThreadToken(fallbackToken);
-        setMessages(nextMsgs);
-        setQuestion('');
-        writeStoredThread(key, { threadToken: fallbackToken, guestName: trimmedName, messages: nextMsgs });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        setError(
+          typeof errBody?.error === 'string' && errBody.error.trim()
+            ? errBody.error
+            : 'We could not send your question right now. Please try again.',
+        );
+        return;
       }
-    } catch {
-      const fallbackToken = `local-${Date.now()}`;
-      const nextMsgs = [optimisticMsg];
-      setThreadToken(fallbackToken);
-      setMessages(nextMsgs);
+      const data = await res.json();
+      const token = typeof data?.threadToken === 'string' ? data.threadToken.trim() : '';
+      if (!token) {
+        setError('We could not start this message thread. Please try again.');
+        return;
+      }
+      const serverMsgs: InquiryMessage[] = Array.isArray(data?.messages)
+        ? data.messages.map(
+            (m: { id?: string | number; sender?: string; body?: string; createdAt?: string }, idx: number) => ({
+              id: String(m.id ?? idx),
+              sender: m.sender === 'host' ? 'host' : 'guest',
+              body: String(m.body ?? ''),
+              createdAt: m.createdAt ?? new Date().toISOString(),
+            }),
+          )
+        : [
+            {
+              id: '1',
+              sender: 'guest',
+              body: trimmedQuestion,
+              createdAt: new Date().toISOString(),
+            },
+          ];
+      setThreadToken(token);
+      setMessages(serverMsgs);
       setQuestion('');
-      writeStoredThread(key, { threadToken: fallbackToken, guestName: trimmedName, messages: nextMsgs });
+      writeStoredThread(key, { threadToken: token, guestName: trimmedName, messages: serverMsgs });
+    } catch {
+      setError('We could not reach the host right now. Please check your connection and try again.');
     } finally {
       setSubmitting(false);
     }
@@ -207,29 +223,44 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
     setError(null);
     setSubmitting(true);
 
-    const nextMsg: InquiryMessage = {
-      id: `msg-${Date.now()}`,
-      sender: 'guest',
-      body: trimmed,
-      createdAt: new Date().toISOString(),
-    };
-    const nextMsgs = [...messages, nextMsg];
-    setMessages(nextMsgs);
-    setReplyText('');
-    writeStoredThread(key, { threadToken, guestName, messages: nextMsgs });
-
-    if (!threadToken.startsWith('local-')) {
-      try {
-        await fetch(buildApiUrl(`/marketplace/inquiries/${encodeURIComponent(threadToken)}/messages`), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ body: trimmed }),
-        });
-      } catch {
-        // Already persisted locally
+    try {
+      const res = await fetch(buildApiUrl(`/marketplace/inquiries/${encodeURIComponent(threadToken)}/messages`), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ body: trimmed }),
+      });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        setError(
+          typeof errBody?.error === 'string' && errBody.error.trim()
+            ? errBody.error
+            : 'We could not send your follow-up message. Please try again.',
+        );
+        return;
       }
+      const data = await res.json().catch(() => ({}));
+      const savedMsg: InquiryMessage = data?.message
+        ? {
+            id: String(data.message.id ?? Date.now()),
+            sender: data.message.sender === 'host' ? 'host' : 'guest',
+            body: String(data.message.body ?? trimmed),
+            createdAt: data.message.createdAt ?? new Date().toISOString(),
+          }
+        : {
+            id: `msg-${Date.now()}`,
+            sender: 'guest',
+            body: trimmed,
+            createdAt: new Date().toISOString(),
+          };
+      const nextMsgs = [...messages, savedMsg];
+      setMessages(nextMsgs);
+      setReplyText('');
+      writeStoredThread(key, { threadToken, guestName, messages: nextMsgs });
+    } catch {
+      setError('We could not send your follow-up message. Please check your connection and try again.');
+    } finally {
+      setSubmitting(false);
     }
-    setSubmitting(false);
   };
 
   return (
@@ -310,6 +341,17 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
                 />
               </div>
 
+              <label className="flex items-start gap-2 text-xs text-neutral-700 cursor-pointer min-h-[44px] py-1">
+                <input
+                  type="checkbox"
+                  data-testid="ask-host-notify-consent"
+                  checked={notifyConsent}
+                  onChange={(e) => setNotifyConsent(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-neutral-300"
+                />
+                <span>Notify me by email or WhatsApp when the host replies with a link to this thread.</span>
+              </label>
+
               <div>
                 <label htmlFor="ask-host-question" className="mb-1 block text-xs font-semibold text-neutral-800">
                   Your question
@@ -357,6 +399,11 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
                   <p className="whitespace-pre-wrap break-words">{msg.body}</p>
                 </div>
               ))}
+              {error && (
+                <p role="alert" className="text-xs font-medium text-red-600" data-testid="ask-host-error">
+                  {error}
+                </p>
+              )}
             </div>
           )}
         </div>

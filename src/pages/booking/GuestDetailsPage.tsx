@@ -1071,6 +1071,9 @@ const GuestDetailsPage: React.FC = () => {
       ratePlanId,
       guestsCount,
       effectiveTenantSlug,
+      null,
+      booking.pets ?? null,
+      Array.isArray(booking.childAges) && booking.childAges.length > 0 ? booking.childAges : null,
     )
       .then((quote) => {
         if (ac.signal.aborted || !quote) return;
@@ -1091,6 +1094,9 @@ const GuestDetailsPage: React.FC = () => {
             ...(quote.cleaningFee ? { cleaningFee: quote.cleaningFee } : {}),
             ...(quote.petFee ? { petFee: quote.petFee } : {}),
             ...(quote.extraGuestFee ? { extraGuestFee: quote.extraGuestFee } : {}),
+            ...(quote.childChargeAmount ? { childChargeAmount: quote.childChargeAmount } : {}),
+            ...(quote.childPricingSummary ? { childPricingSummary: quote.childPricingSummary } : {}),
+            ...(quote.childPricingConfigured !== undefined ? { childPricingConfigured: quote.childPricingConfigured } : {}),
             ...(quote.weekendRateAdjustmentAmount
               ? { weekendRateAdjustmentAmount: quote.weekendRateAdjustmentAmount }
               : {}),
@@ -1595,6 +1601,11 @@ const GuestDetailsPage: React.FC = () => {
             checkOut: calendarDay(booking.checkOut),
             guests: booking.guests ?? 2,
             ...(booking.listingRatePlanId != null ? { listingRatePlanId: booking.listingRatePlanId } : {}),
+          ...(booking.bunkPreference === 'lower'
+            ? { bunkPreference: 'Lower' }
+            : booking.bunkPreference === 'upper'
+              ? { bunkPreference: 'Upper' }
+              : {}),
           }),
         });
         if (!qres.ok) { rejectLinkCode(); return; }
@@ -1728,9 +1739,15 @@ const GuestDetailsPage: React.FC = () => {
           checkinDate,
           checkoutDate,
           guests: booking.guests ?? 1,
+          ...(Array.isArray(booking.childAges) && booking.childAges.length > 0 ? { childAges: booking.childAges } : {}),
           ...(includeBreakfast ? { includeBreakfast: true } : {}),
           ...(bringingPet ? { pets: 1, hasPets: true } : {}),
           ...(booking.listingRatePlanId != null ? { listingRatePlanId: booking.listingRatePlanId } : {}),
+          ...(booking.bunkPreference === 'lower'
+            ? { bunkPreference: 'Lower' }
+            : booking.bunkPreference === 'upper'
+              ? { bunkPreference: 'Upper' }
+              : {}),
           ...(gstInvoiceEnabled && companyName.trim() && guestGstin.trim()
             ? { companyName: companyName.trim(), guestGstin: normalizeGstin(guestGstin) }
             : {}),
@@ -1963,9 +1980,15 @@ const GuestDetailsPage: React.FC = () => {
           ...(stayPreferenceTags.length > 0 ? { stayPreferenceTags } : {}),
           guestNationality: formData.nationality || 'India',
           selectedAddOns: selectedAddOnsList.length > 0 ? selectedAddOnsList : undefined,
+          ...(Array.isArray(booking.childAges) && booking.childAges.length > 0 ? { childAges: booking.childAges } : {}),
           ...(includeBreakfast ? { includeBreakfast: true } : {}),
           ...(bringingPet ? { pets: 1, hasPets: true } : {}),
           ...(booking.listingRatePlanId != null ? { listingRatePlanId: booking.listingRatePlanId } : {}),
+          ...(booking.bunkPreference === 'lower'
+            ? { bunkPreference: 'Lower' }
+            : booking.bunkPreference === 'upper'
+              ? { bunkPreference: 'Upper' }
+              : {}),
           ...(gstInvoiceEnabled && companyName.trim() && guestGstin.trim()
             ? { companyName: companyName.trim(), guestGstin: normalizeGstin(guestGstin) }
             : {}),
@@ -2051,6 +2074,13 @@ const GuestDetailsPage: React.FC = () => {
                   includeBreakfast: r.includeBreakfast,
                   hasPets: r.hasPets,
                   listingRatePlanId: r.listingRatePlanId,
+                  ...(r.bunkPreference && r.bunkPreference !== 'Any'
+                    ? { bunkPreference: r.bunkPreference }
+                    : booking.bunkPreference === 'lower'
+                      ? { bunkPreference: 'Lower' as const }
+                      : booking.bunkPreference === 'upper'
+                        ? { bunkPreference: 'Upper' as const }
+                        : {}),
                 })),
                 checkinDate: mrCheckIn,
                 checkoutDate: mrCheckOut,
@@ -4115,6 +4145,12 @@ const GuestDetailsPage: React.FC = () => {
                   <FeeInfoTip fee="extraGuest" label={extraGuestFeeRow.label} testId="fee-info-extra-guest" />
                 </span>
                 <span className="num">{displayPrice(extraGuestFeeRow.amount)}</span>
+              </div>
+            )}
+            {(priceBreakdown?.childPricingSummary || (priceBreakdown?.childChargeAmount ?? 0) > 0) && (
+              <div className="gd-price-row" data-testid="price-breakdown-child-charge">
+                <span>{priceBreakdown?.childPricingSummary || 'Child charges'}</span>
+                <span className="num">{displayPrice(priceBreakdown?.childChargeAmount ?? 0)}</span>
               </div>
             )}
             {weekendAdjustmentRow && (

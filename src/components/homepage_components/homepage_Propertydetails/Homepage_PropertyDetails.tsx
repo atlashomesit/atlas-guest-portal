@@ -45,6 +45,7 @@ import { useFocusTrap } from '../../../hooks/useFocusTrap';
 import { useListingHostDescription } from '../../../hooks/useListingHostDescription';
 import { trackEvent } from '../../../utils/analytics';
 import { Button } from '../../ui/Button';
+import { PriceDropAlertControl } from '../../PriceDropAlertModal';
 import Lightbox from '../../ui/Lightbox';
 import { calculateNightlyPrice, inferUnitType } from '../../../utils/pricing';
 import { appendQuerySuffix, buildHomeUnitPath, getPropertySlug } from '../../../utils/navigation';
@@ -114,11 +115,12 @@ import LocalGuideAccordion from './LocalGuideAccordion'; // TASK-102117
 import type { BookingStickySummary } from '@/components/availability/UnitBookingWidget';
 
 const UnitBookingWidget = lazy(() => import('../../availability/UnitBookingWidget'));
+const DayUseBookingCard = lazy(() => import('../../booking/DayUseBookingCard'));
 const AvailabilityCalendar = lazy(() => import('../../AvailabilityCalendar'));
 const GuestAssistant = lazy(() => import('../../GuestAssistant')); // TASK-1728
 const VirtualTourSection = lazy(() => import('../../VirtualTourSection')); // Task 37
 const ReviewSummary = lazy(() => import('../../ReviewSummary')); // TASK-4404
-import PhotoTourSection, { type PhotoTourSpace } from '../../property/PhotoTourSection'; // MKT-083
+import PhotoTourSection, { buildPhotoTourSpaces, type PhotoTourSpace, type RoomTaggedPhotoLike } from '../../property/PhotoTourSection'; // MKT-083 / CLU-113
 import ReviewSubcategoryBars, { type ReviewSubcategoryScores } from '../../property/ReviewSubcategoryBars'; // MKT-084
 
 interface PropertyAmenity {
@@ -2697,14 +2699,20 @@ useEffect(() => {
                         </div>
                       </div>
 
+                      {/* CLU-113 / MKT-083: Room-by-room Photo Tour renders on host websites even when a listing has 0 reviews yet */}
+                      <Suspense fallback={null}>
+                        <PhotoTourSection
+                          photoTour={buildPhotoTourSpaces(
+                            (property as { photoTour?: PhotoTourSpace[] | null } | null)?.photoTour,
+                            (property as { photos?: RoomTaggedPhotoLike[] | null } | null)?.photos,
+                          )}
+                        />
+                      </Suspense>
+
                       {ppMergedReviews.length > 0 ? (
                         <>
                           {/* TASK-4404: review summary (sentiment + top keywords) — same id source as the reviews fetch */}
                           <Suspense fallback={null}>
-                            {/* MKT-083: Room-by-room Photo Tour when tagged spaces are available */}
-                            <PhotoTourSection
-                              photoTour={(property as { photoTour?: PhotoTourSpace[] | null } | null)?.photoTour}
-                            />
                             {/* MKT-084: 6-category guest review subcategory score bars (>= 4★ visible reviews) */}
                             <ReviewSubcategoryBars
                               scores={(property as { reviewSubcategories?: ReviewSubcategoryScores | null } | null)?.reviewSubcategories}
@@ -3154,6 +3162,12 @@ useEffect(() => {
                         onStickySummaryChange={setStickyBookingSummary}
                         tenantContext={effectiveTenantCtx}
                       />
+                      {resolvedListingId != null && (
+                        <DayUseBookingCard
+                          listingId={resolvedListingId}
+                          listingName={getListingDisplayName(data.id ?? data.listingId, data.property_name) || 'This property'}
+                        />
+                      )}
                     </Suspense>
 
                   </>
@@ -3229,6 +3243,18 @@ useEffect(() => {
                     )}
                   </div>
                 )}
+
+                {/* NOTIF-142: Price-drop alert control directly on the listing page where guests look at dates */}
+                {(resolvedListingId ?? data.listingId ?? data.id) ? (
+                  <div className="mt-3" data-testid="listing-price-drop-alert-slot">
+                    <PriceDropAlertControl
+                      listingId={Number(resolvedListingId ?? data.listingId ?? data.id)}
+                      listingName={getListingDisplayName(data.id ?? data.listingId, data.property_name) || 'This stay'}
+                      nightlyRateInr={ppStickyNightly && ppStickyNightly > 0 ? ppStickyNightly : Number((data as { pricePerNight?: number; baseNightlyRate?: number }).pricePerNight ?? (data as { baseNightlyRate?: number }).baseNightlyRate ?? 0)}
+                      maxGuests={Number((data as { maxGuests?: number }).maxGuests ?? 6)}
+                    />
+                  </div>
+                ) : null}
 
                 {/* GUEST-079: "Booking for a group?" and "Send me a quote" triggers */}
                 <GuestGroupAndQuoteForms

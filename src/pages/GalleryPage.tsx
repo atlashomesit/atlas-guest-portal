@@ -160,10 +160,11 @@ const GalleryPage = () => {
   const roomTaggedPhotos = useMemo<RoomTaggedPhoto[]>(() => {
     const out: RoomTaggedPhoto[] = [];
     for (const property of properties) {
-      const rawPhotos = (property as { photos?: Array<{ id?: string | number; url?: string; caption?: string; roomTag?: string | null; roomLabel?: string | null; roomBedSummary?: string | null; bedSetupLabel?: string | null }> }).photos;
+      const rawPhotos = (property as { photos?: Array<{ id?: string | number; url?: string; caption?: string; roomTag?: string | null; roomLabel?: string | null; roomBedSummary?: string | null; bedSetupLabel?: string | null; sortOrder?: number | null }> }).photos;
       if (!Array.isArray(rawPhotos)) continue;
-      for (let i = 0; i < rawPhotos.length; i++) {
-        const p = rawPhotos[i];
+      const orderedPhotos = [...rawPhotos].sort((a, b) => (a.sortOrder ?? 9999) - (b.sortOrder ?? 9999));
+      for (let i = 0; i < orderedPhotos.length; i++) {
+        const p = orderedPhotos[i];
         const roomLabel = (p.roomTag ?? p.roomLabel ?? "").trim();
         const url = p.url ? sanitizeGuestImageUrl(p.url) : null;
         if (!roomLabel || !url) continue;

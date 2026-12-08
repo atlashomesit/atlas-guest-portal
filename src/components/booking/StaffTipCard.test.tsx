@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { settle } from '@/test/settle';
 import { StaffTipCard } from './StaffTipCard';
 
-describe('StaffTipCard (GUEST-108)', () => {
+describe('StaffTipCard (GUEST-108 / GUEST-133)', () => {
   const originalFetch = global.fetch;
 
   beforeEach(() => {
@@ -14,8 +14,21 @@ describe('StaffTipCard (GUEST-108)', () => {
     global.fetch = originalFetch;
   });
 
-  it('renders staff role options, preset UPI tip amounts, and submits a tip to the API', async () => {
-    const fetchMock = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+  it('hides the card completely when no tip UPI ID is set (server returns enabled=false)', async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve({ enabled: false, allowedRoles: [], tips: [] }),
+    }) as unknown as typeof fetch;
+
+    render(<StaffTipCard bookingId={42} token="tok-abc" propertyName="Villa Breeze" />);
+    await settle();
+
+    expect(screen.queryByTestId('staff-tip-card')).toBeNull();
+  });
+
+  it('renders allowed roles, builds real UPI link & QR, and shows honest status "UPI link opened"', async () => {
+    const fetchMock = vi.fn().mockImplementation((_url: string, init?: RequestInit) => {
       if (init?.method === 'POST') {
         return Promise.resolve({
           ok: true,
@@ -23,30 +36,39 @@ describe('StaffTipCard (GUEST-108)', () => {
           json: () =>
             Promise.resolve({
               id: 'tip-101',
-              recipientRole: 'caretaker',
+              recipientRole: 'cook',
               amountInr: 200,
               note: 'Great hospitality!',
-              upiUri: 'upi://pay?pa=host@upi&pn=Atlas&am=200&cu=INR',
-              status: 'initiated',
-              createdAtUtc: '2026-12-02T10:00:00Z',
+              upiUri: 'upi://pay?pa=chef%40okhdfcbank&pn=Villa%20Breeze&am=200.00&cu=INR&tn=Staff%20Tip',
+              qrPayload: 'upi://pay?pa=chef%40okhdfcbank&pn=Villa%20Breeze&am=200.00&cu=INR&tn=Staff%20Tip',
+              status: 'upi_link_opened',
+              statusLabel: 'UPI link opened',
+              createdAtUtc: '2026-12-07T10:00:00Z',
             }),
         });
       }
       return Promise.resolve({
         ok: true,
         status: 200,
-        json: () => Promise.resolve([]),
+        json: () =>
+          Promise.resolve({
+            enabled: true,
+            allowedRoles: ['caretaker', 'cook'],
+            tips: [],
+          }),
       });
     });
     global.fetch = fetchMock as unknown as typeof fetch;
 
     render(<StaffTipCard bookingId={42} token="tok-abc" propertyName="Villa Breeze" />);
+    await settle();
 
     expect(screen.getByTestId('staff-tip-card')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /caretaker/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /cook/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /housekeeping/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /housekeeping/i })).toBeNull();
 
+    fireEvent.click(screen.getByRole('button', { name: /cook/i }));
     fireEvent.click(screen.getByRole('button', { name: '₹200' }));
     fireEvent.change(screen.getByPlaceholderText(/thank you note/i), {
       target: { value: 'Great hospitality!' },
@@ -56,59 +78,34 @@ describe('StaffTipCard (GUEST-108)', () => {
     await settle();
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining('/api/public/bookings/42/staff-tips?t=tok-abc'),
-      expect.objectContaining({
-        method: 'POST',
-      }),
+      expect.objectContaining({ method: 'POST' }),
     );
 
     expect(screen.getByTestId('staff-tip-upi-link')).toHaveAttribute(
       'href',
-      'upi://pay?pa=host@upi&pn=Atlas&am=200&cu=INR',
+      'upi://pay?pa=chef%40okhdfcbank&pn=Villa%20Breeze&am=200.00&cu=INR&tn=Staff%20Tip',
     );
+    expect(screen.getByTestId('staff-tip-upi-qr')).toBeInTheDocument();
+    expect(screen.getByTestId('staff-tip-status-badge')).toHaveTextContent('UPI link opened');
+    expect(screen.getByTestId('staff-tip-confirmation').textContent).not.toMatch(/\b(paid|received)\b/i);
   });
 
   it('validates minimum custom tip amount before calling the API', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
-      json: () => Promise.resolve([]),
+      json: () => Promise.resolve({ enabled: true, allowedRoles: ['caretaker'], tips: [] }),
     });
     global.fetch = fetchMock as unknown as typeof fetch;
 
     render(<StaffTipCard bookingId={42} token="tok-abc" />);
+    await settle();
 
     const customInput = screen.getByLabelText(/custom amount/i);
     fireEvent.change(customInput, { target: { value: '0' } });
     fireEvent.click(screen.getByTestId('staff-tip-submit'));
 
     expect(screen.getByRole('alert')).toBeInTheDocument();
-    // Only the initial GET was called, no POST
     expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
-
-  it('shows an honest unavailable notice if the server endpoint is not yet enabled (404)', async () => {
-    const fetchMock = vi.fn().mockImplementation((_url: string, init?: RequestInit) => {
-      if (init?.method === 'POST') {
-        return Promise.resolve({
-          ok: false,
-          status: 404,
-          json: () => Promise.resolve({}),
-        });
-      }
-      return Promise.resolve({
-        ok: false,
-        status: 404,
-        json: () => Promise.resolve({}),
-      });
-    });
-    global.fetch = fetchMock as unknown as typeof fetch;
-
-    render(<StaffTipCard bookingId={42} token="tok-abc" />);
-
-    fireEvent.click(screen.getByRole('button', { name: '₹100' }));
-    fireEvent.click(screen.getByTestId('staff-tip-submit'));
-
-    await settle();
-    expect(screen.getByRole('alert')).toHaveTextContent(/not enabled yet/i);
   });
 });

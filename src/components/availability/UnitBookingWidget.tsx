@@ -1392,6 +1392,27 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   // Near the ₹7,500 boundary the two bases can pick different slabs, so we fetch the
   // server's real value here and prefer it; the client-derived slab below remains only as
   // a fallback while this request is in flight or if it fails.
+  // MRP-086: Active child ages from BookingContext or ?childAges= URL query param
+  const activeChildAges = useMemo<number[]>(() => {
+    if (Array.isArray(booking.childAges) && booking.childAges.length > 0) {
+      return booking.childAges.filter((a) => Number.isFinite(a) && a >= 0 && a <= 17);
+    }
+    try {
+      const raw = new URLSearchParams(window.location.search).get('childAges');
+      if (raw) {
+        return raw
+          .split(',')
+          .map((s) => Number(s.trim()))
+          .filter((a) => Number.isFinite(a) && a >= 0 && a <= 17)
+          .map((a) => Math.floor(a));
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  }, [booking.childAges]);
+  const activeChildAgesKey = activeChildAges.join(',');
+
   // MRP-002: Fetch active public rate plans for this listing & date range.
   useEffect(() => {
     if (!listingId || String(listingId).trim() === '') {
@@ -1406,6 +1427,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
       guests,
       controller.signal,
       verifiedTenantSlug,
+      activeChildAges.length > 0 ? activeChildAges : null,
     )
       .then((plans) => {
         setPublicRatePlans(plans);
@@ -1422,7 +1444,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
         // Best-effort — keep existing plans or fall back to single-rate flow
       });
     return () => controller.abort();
-  }, [listingId, gstRangeStartIso, gstRangeEndIso, guests, verifiedTenantSlug]);
+  }, [listingId, gstRangeStartIso, gstRangeEndIso, guests, verifiedTenantSlug, activeChildAgesKey]);
 
   useEffect(() => {
     if (!listingId || String(listingId).trim() === '') {
@@ -1444,6 +1466,9 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
       selectedRatePlanId,
       guests,
       verifiedTenantSlug,
+      null,
+      null,
+      activeChildAges.length > 0 ? activeChildAges : null,
     )
       .then((b) => {
         if (controller.signal.aborted) return;
@@ -1460,7 +1485,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
         setQuoteSettledKey(quoteKey);
       });
     return () => controller.abort();
-  }, [listingId, gstRangeStartIso, gstRangeEndIso, selectedRatePlanId, guests, verifiedTenantSlug, quoteKey]);
+  }, [listingId, gstRangeStartIso, gstRangeEndIso, selectedRatePlanId, guests, verifiedTenantSlug, quoteKey, activeChildAgesKey]);
 
   // CLU-038: Multi-room direct website checkout options & selection state.
   const multiRoomTenantAllow = (tenantContext !== undefined ? tenantContext : getTenantContext())?.allowMultiRoomBooking === true;
@@ -2197,16 +2222,41 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
 
       const anchorEffectiveGuests = dormOverBeds && dormBedsLeft != null ? dormBedsLeft : guests;
       let remainingGroupGuests = dormOverBeds ? Math.max(0, guests - (isParentOfCluster ? 0 : anchorEffectiveGuests)) : 0;
+      const normalizedBunkPref: 'Lower' | 'Upper' | undefined =
+        isDorm && bunkPreference === 'lower'
+          ? 'Lower'
+          : isDorm && bunkPreference === 'upper'
+            ? 'Upper'
+            : undefined;
       const roomsPayload = [
-        ...(isParentOfCluster ? [] : [{ listingId: idNum, guests: anchorEffectiveGuests, includeBreakfast: Boolean(includeBreakfast), hasPets: false, listingRatePlanId: selectedRatePlanId }]),
+        ...(isParentOfCluster
+          ? []
+          : [{
+              listingId: idNum,
+              guests: anchorEffectiveGuests,
+              includeBreakfast: Boolean(includeBreakfast),
+              hasPets: false,
+              listingRatePlanId: selectedRatePlanId,
+              ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
+            }]),
         ...extraRooms.map((r) => {
-          const cap = r.maxGuests || 2;
+          const cap = typeof r.availableBeds === 'number' && Number.isFinite(r.availableBeds)
+            ? Math.max(1, Math.floor(r.availableBeds))
+            : (r.maxGuests || 2);
           if (dormOverBeds) {
             const take = Math.max(1, Math.min(cap, remainingGroupGuests || cap));
             remainingGroupGuests = Math.max(0, remainingGroupGuests - take);
-            return { listingId: r.listingId, guests: take };
+            return {
+              listingId: r.listingId,
+              guests: take,
+              ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
+            };
           }
-          return { listingId: r.listingId, guests: Math.min(cap, guests || 2) };
+          return {
+            listingId: r.listingId,
+            guests: Math.min(cap, guests || 2),
+            ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
+          };
         }),
       ];
       const orderResp = await createMultiRoomOrder(
@@ -2222,6 +2272,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
 
       const nightsCount = Math.max(1, Math.round((dateRange.endDate.getTime() - dateRange.startDate.getTime()) / 86400000));
       updateBooking({
+        bunkPreference: isDorm ? bunkPreference : 'any',
         holdId: orderResp.leadBookingId,
         holdToken: orderResp.holdToken ?? orderResp.bookingToken ?? null,
         holdExpiresAt: orderResp.holdExpiresAtUtc,
@@ -2236,6 +2287,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           listingName: r.listingName,
           guests: r.guests,
           finalAmount: r.finalAmount,
+          ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
         })),
         holdPriceBreakdown: {
           baseAmount: orderResp.rooms.reduce((s, r) => s + r.baseAmount, 0),
@@ -2420,7 +2472,9 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         brandParam === 'marketplace';
 
       // Store the stay draft in context and navigate to the details page. holdId / holdToken / holdExpiresAt stay null.
+      // HSL-090: Persist explicit guest bunk preference from selector state (never from raw URL query params).
       updateBooking({
+        bunkPreference: isDorm ? bunkPreference : 'any',
         holdId: null,
         holdToken: null,
         holdExpiresAt: null,
@@ -2462,6 +2516,15 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             : {}),
           ...(serverGstMatchesSelection && serverPriceBreakdown?.extraGuestFee && serverPriceBreakdown.extraGuestFee > 0
             ? { extraGuestFee: Math.round(serverPriceBreakdown.extraGuestFee) }
+            : {}),
+          ...(serverGstMatchesSelection && serverPriceBreakdown?.childChargeAmount && serverPriceBreakdown.childChargeAmount > 0
+            ? { childChargeAmount: Math.round(serverPriceBreakdown.childChargeAmount) }
+            : {}),
+          ...(serverGstMatchesSelection && serverPriceBreakdown?.childPricingSummary
+            ? { childPricingSummary: serverPriceBreakdown.childPricingSummary }
+            : {}),
+          ...(serverGstMatchesSelection && serverPriceBreakdown?.childPricingConfigured !== undefined
+            ? { childPricingConfigured: serverPriceBreakdown.childPricingConfigured }
             : {}),
           ...(serverGstMatchesSelection && serverPriceBreakdown?.weekendRateAdjustmentAmount && serverPriceBreakdown.weekendRateAdjustmentAmount > 0
             ? { weekendRateAdjustmentAmount: Math.round(serverPriceBreakdown.weekendRateAdjustmentAmount) }
