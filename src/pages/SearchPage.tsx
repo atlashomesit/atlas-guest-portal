@@ -2352,7 +2352,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                           maxGuests={unit.maxGuests}
                           initialCheckIn={checkInParam || undefined}
                           initialCheckOut={checkOutParam || undefined}
-                          initialGuests={guests}
+                          initialGuests={guests ?? undefined}
                         />
                       )}
                       {listings.length >= 2 && (() => {

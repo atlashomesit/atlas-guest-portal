@@ -232,6 +232,7 @@ interface BookingSummary {
   guestId?: number;
   guestName: string;
   guestPhone?: string;
+  guestEmail?: string;
   /** GUEST-085: Actual staying guest when booked on someone else's behalf. */
   stayingGuestName?: string | null;
   stayingGuestPhone?: string | null;
