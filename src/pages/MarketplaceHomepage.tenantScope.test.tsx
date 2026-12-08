@@ -82,17 +82,21 @@ describe('TASK-1040503 & TASK-1040510 — Tenant-scoped Atlastays Marketplace ro
     );
 
     await waitFor(() => {
-      expect(screen.getAllByTestId('marketplace-card')).toHaveLength(1);
+      const cards = screen.getAllByTestId('marketplace-card');
+      expect(cards).toHaveLength(1);
+      expect(cards[0].textContent).toContain('Bot Villa Host');
+      expect(cards[0].textContent).toContain('Goa');
     });
 
-    expect(screen.getByText('Bot Retreat')).toBeInTheDocument();
-    expect(screen.queryByText('Competing Host Home')).toBeNull();
+    expect(screen.queryByText(/Competing Host Home/i)).toBeNull();
+    expect(screen.queryByText(/Atlas Homes/i)).toBeNull();
 
     const listingsCall = fetchUrls.find((u) => u.includes('/marketplace/listings'));
     expect(listingsCall).toContain('tenant=qa-bot-ddbb80');
 
-    const cardLink = screen.getByRole('link', { name: 'Bot Retreat' });
-    const href = cardLink.getAttribute('href') ?? '';
+    const cardLink = screen.getAllByTestId('marketplace-card')[0].querySelector('a');
+    expect(cardLink).not.toBeNull();
+    const href = cardLink?.getAttribute('href') ?? '';
     expect(href).toContain('tenant=qa-bot-ddbb80');
     expect(href).toContain('scope=tenant');
     expect(href).toContain('brand=atlastays');
