@@ -1642,6 +1642,147 @@ export default function MarketplaceHomepage() {
           </button>
         </div>
 
+        {/* MKT-094 / MKT-103: Landmark proximity quick-filter */}
+        <div
+          className="mt-3 flex flex-wrap items-center gap-2"
+          data-testid="marketplace-filter-landmarks"
+        >
+          <span className="text-xs font-semibold text-text-muted">Near landmark:</span>
+          {(
+            [
+              { label: 'Baga Beach', lat: 15.5553, lng: 73.7517, radiusKm: 15 },
+              { label: 'Anjuna Beach', lat: 15.5736, lng: 73.7407, radiusKm: 15 },
+              { label: 'HITEC City Metro', lat: 17.4486, lng: 78.3832, radiusKm: 15 },
+              { label: 'HYD Airport', lat: 17.2403, lng: 78.4294, radiusKm: 25 },
+              { label: 'BLR Airport', lat: 13.1986, lng: 77.7066, radiusKm: 25 },
+            ] as const
+          ).map((lm) => {
+            const active = nearSearch?.label === lm.label;
+            return (
+              <button
+                key={lm.label}
+                type="button"
+                data-testid={`marketplace-landmark-${lm.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+                aria-pressed={active}
+                onClick={() => {
+                  const next = new URLSearchParams(searchParams);
+                  if (active) {
+                    next.delete('nearLat');
+                    next.delete('nearLng');
+                    next.delete('nearLabel');
+                    next.delete('radiusKm');
+                  } else {
+                    next.set('nearLat', String(lm.lat));
+                    next.set('nearLng', String(lm.lng));
+                    next.set('nearLabel', lm.label);
+                    next.set('radiusKm', String(lm.radiusKm));
+                  }
+                  setSearchParams(next, { replace: true });
+                }}
+                className={`min-h-[44px] rounded-full px-3.5 py-1.5 text-xs font-medium border transition-colors ${
+                  active
+                    ? 'bg-black text-white border-black'
+                    : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'
+                }`}
+              >
+                {lm.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* MKT-099 / MKT-103: Host spoken languages & Guest safety filters */}
+        <div
+          className="mt-3 flex flex-wrap items-center gap-2"
+          data-testid="marketplace-filter-languages"
+        >
+          <span className="text-xs font-semibold text-text-muted">Host languages:</span>
+          {(
+            [
+              { code: 'en', label: 'English' },
+              { code: 'hi', label: 'Hindi' },
+              { code: 'te', label: 'Telugu' },
+              { code: 'ta', label: 'Tamil' },
+              { code: 'kn', label: 'Kannada' },
+            ] as const
+          ).map((lang) => {
+            const selected = (searchParams.get('languages') ?? '')
+              .split(',')
+              .map((s) => s.trim().toLowerCase())
+              .filter(Boolean);
+            const active = selected.includes(lang.code);
+            return (
+              <button
+                key={lang.code}
+                type="button"
+                data-testid={`marketplace-lang-${lang.code}`}
+                aria-pressed={active}
+                onClick={() => {
+                  const nextSet = new Set(selected);
+                  if (active) nextSet.delete(lang.code);
+                  else nextSet.add(lang.code);
+                  const next = new URLSearchParams(searchParams);
+                  if (nextSet.size > 0) next.set('languages', Array.from(nextSet).join(','));
+                  else next.delete('languages');
+                  setSearchParams(next, { replace: true });
+                }}
+                className={`min-h-[44px] rounded-full px-3.5 py-1.5 text-xs font-medium border transition-colors ${
+                  active
+                    ? 'bg-black text-white border-black'
+                    : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'
+                }`}
+              >
+                {lang.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          className="mt-3 flex flex-wrap items-center gap-2"
+          data-testid="marketplace-filter-safety"
+        >
+          <span className="text-xs font-semibold text-text-muted">Guest safety:</span>
+          {(
+            [
+              { code: 'smoke_alarm', label: 'Smoke alarm' },
+              { code: 'co_alarm', label: 'CO alarm' },
+              { code: 'fire_extinguisher', label: 'Fire extinguisher' },
+              { code: 'first_aid_kit', label: 'First-aid kit' },
+            ] as const
+          ).map((item) => {
+            const selected = (searchParams.get('safety') ?? '')
+              .split(',')
+              .map((s) => s.trim().toLowerCase())
+              .filter(Boolean);
+            const active = selected.includes(item.code);
+            return (
+              <button
+                key={item.code}
+                type="button"
+                data-testid={`marketplace-safety-${item.code}`}
+                aria-pressed={active}
+                onClick={() => {
+                  const nextSet = new Set(selected);
+                  if (active) nextSet.delete(item.code);
+                  else nextSet.add(item.code);
+                  const next = new URLSearchParams(searchParams);
+                  if (nextSet.size > 0) next.set('safety', Array.from(nextSet).join(','));
+                  else next.delete('safety');
+                  setSearchParams(next, { replace: true });
+                }}
+                className={`min-h-[44px] rounded-full px-3.5 py-1.5 text-xs font-medium border transition-colors ${
+                  active
+                    ? 'bg-black text-white border-black'
+                    : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+
             </div>
           </div>
         </details>
