@@ -15,6 +15,7 @@ import { prepareIdFile } from "../utils/idUploadImage";
 import IdScannerDialog, { type IdScanConfirmed } from "../components/idscan/IdScannerDialog";
 import { CopyableInfoRow, WifiScanToConnect } from "@/components/stay/StayAccessCopy"; // GUEST-039
 import { fetchSignedInGuestProfile, type VerifiedIdSummary } from "@/api/guestAuthProfileClient"; // GUEST-099
+import { CustomCheckInQuestions, type CustomCheckInQuestion } from "../components/booking/CustomCheckInQuestions"; // GUEST-137
 import { useTranslation } from "../i18n";
 
 interface CheckinDetails {
@@ -71,6 +72,9 @@ interface CheckinDetails {
   isHostelDorm?: boolean;
   bedsBooked?: number | null;
   occupantIdUploadedSlots?: number[] | null;
+  /** GUEST-128 / GUEST-137: Host-configured custom check-in questions & saved answers. */
+  customCheckInQuestions?: CustomCheckInQuestion[] | null;
+  customCheckInAnswers?: Array<{ questionId: string; value: string }> | null;
 }
 
 /**
@@ -341,6 +345,8 @@ export default function SelfCheckIn() {
   const [govtIdNumber, setGovtIdNumber] = useState("");
   const [rulesAccepted, setRulesAccepted] = useState(false);
   const [alreadySigned, setAlreadySigned] = useState(false);
+  const [customQuestions, setCustomQuestions] = useState<CustomCheckInQuestion[]>([]);
+  const [customAnswers, setCustomAnswers] = useState<Record<string, string>>({});
   // TASK-1975
   const [waiverPdfUrl, setWaiverPdfUrl] = useState<string | null>(null);
   const [waiverAlreadySigned, setWaiverAlreadySigned] = useState(false);
@@ -1077,9 +1083,42 @@ export default function SelfCheckIn() {
 
   const proceedFromHouseRules = async () => {
     if (!details) return;
+    if (customQuestions.length > 0) {
+      const missingRequired = customQuestions.find(
+        (q) => q.required && !(customAnswers[q.id] ?? "").trim()
+      );
+      if (missingRequired) {
+        setError(`Please answer "${missingRequired.label}".`);
+        return;
+      }
+    }
     setBusy(true);
     setError("");
     try {
+      if (customQuestions.length > 0 && details.bookingId) {
+        const answersPayload = customQuestions
+          .map((q) => ({ questionId: q.id, value: (customAnswers[q.id] ?? "").trim() }))
+          .filter((a) => a.value.length > 0);
+        if (answersPayload.length > 0) {
+          const qQs = token
+            ? `?token=${encodeURIComponent(token)}`
+            : `?bookingRef=${encodeURIComponent(bookingRef.trim())}&lastName=${encodeURIComponent(lastName.trim())}`;
+          const ansRes = await fetch(
+            buildApiUrl(`/api/public/bookings/${details.bookingId}/checkin-questions${qQs}`),
+            {
+              method: "POST",
+              headers: { ...getApiHeaders(), "Content-Type": "application/json" },
+              body: JSON.stringify({ answers: answersPayload }),
+            }
+          );
+          if (!ansRes.ok) {
+            const ansErr = (await ansRes.json().catch(() => null)) as { error?: string; message?: string } | null;
+            setError(ansErr?.error || ansErr?.message || "Could not save your check-in answers. Please try again.");
+            setBusy(false);
+            return;
+          }
+        }
+      }
       const url = buildApiUrl(
         `/api/public/checkin/${encodeURIComponent(bookingRef.trim())}/damage-waiver?lastName=${encodeURIComponent(lastName.trim())}${tokenQuery}`
       );
@@ -1141,6 +1180,38 @@ export default function SelfCheckIn() {
   const applyVerifiedDetails = (data: CheckinDetails) => {
     setDetails(data);
     setAlreadySigned(!!data.houseRulesSignedAt);
+    const initialQs = Array.isArray(data.customCheckInQuestions) ? data.customCheckInQuestions : [];
+    setCustomQuestions(initialQs);
+    if (Array.isArray(data.customCheckInAnswers)) {
+      const initialAns: Record<string, string> = {};
+      for (const a of data.customCheckInAnswers) {
+        if (a?.questionId) initialAns[a.questionId] = a.value ?? "";
+      }
+      setCustomAnswers(initialAns);
+    } else {
+      setCustomAnswers({});
+    }
+    if (data.bookingId && data.customCheckInQuestions === undefined && token) {
+      void fetch(
+        buildApiUrl(`/api/public/bookings/${data.bookingId}/checkin-questions?token=${encodeURIComponent(token)}`),
+        { headers: getApiHeaders() }
+      )
+        .then((r) => (r.ok ? r.json() : null))
+        .then((payload: { questions?: CustomCheckInQuestion[]; answers?: Array<{ questionId: string; value: string }> } | null) => {
+          if (!payload) return;
+          if (Array.isArray(payload.questions) && payload.questions.length > 0) {
+            setCustomQuestions(payload.questions);
+          }
+          if (Array.isArray(payload.answers)) {
+            const mapped: Record<string, string> = {};
+            for (const a of payload.answers) {
+              if (a?.questionId) mapped[a.questionId] = a.value ?? "";
+            }
+            setCustomAnswers((prev) => ({ ...mapped, ...prev }));
+          }
+        })
+        .catch(() => {});
+    }
     const countStr = data.guestCount ? String(data.guestCount) : (guestCount || "1");
     setGuestCount(countStr);
     const initialCount = parseInt(countStr, 10) || 1;
@@ -2628,6 +2699,16 @@ export default function SelfCheckIn() {
                   I have read and agree to the house rules
                 </span>
               </label>
+            )}
+
+            {customQuestions.length > 0 && (
+              <div className="mb-5">
+                <CustomCheckInQuestions
+                  questions={customQuestions}
+                  answers={customAnswers}
+                  onChange={(qId, value) => setCustomAnswers((prev) => ({ ...prev, [qId]: value }))}
+                />
+              </div>
             )}
 
             {error && (
