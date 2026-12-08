@@ -841,6 +841,10 @@ export default function MarketplaceHomepage() {
       const v = searchParams.get(k);
       if (v != null && v !== '') p.set(k, v);
     }
+    const scopedTenant = searchParams.get('tenant')?.trim();
+    if (scopedTenant && scopedTenant.toLowerCase() !== 'marketplace') {
+      p.set('scope', 'tenant');
+    }
     return p.toString();
   }, [searchParams]);
   // TASK-4413 / MKT-016 / MKT-071: price-range control synced with ?minPrice=&maxPrice=
@@ -910,9 +914,15 @@ export default function MarketplaceHomepage() {
     return { lat, lng, label, radiusKm };
   }, [searchParams]);
 
+  const scopedTenantSlug = useMemo(() => {
+    const raw = searchParams.get('tenant')?.trim() || '';
+    return raw && raw.toLowerCase() !== 'marketplace' ? raw : '';
+  }, [searchParams]);
+
   const serverAmenityCodes = useMemo(() => serverAmenityCodesFor(selectedAmenity), [selectedAmenity]);
   const filterQuery = useMemo(() => {
     const p = new URLSearchParams();
+    if (scopedTenantSlug) p.set('tenant', scopedTenantSlug);
     if (category !== 'all') p.set('category', category);
     // TASK-1040280: user-typed 'Search by city' input takes precedence over stale URL ?city= / ?destination=
     const urlCity = searchParams.get('city') || searchParams.get('destination');
@@ -976,7 +986,7 @@ export default function MarketplaceHomepage() {
     if (polygonParam) p.set('polygon', polygonParam);
     if (sortBy !== 'recommended') p.set('sort', sortBy);
     return p.toString();
-  }, [category, query, searchParams, minPrice, maxPrice, serverAmenityCodes, freeCancellation, breakfastIncluded, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, selectedTheme, gstInvoiceAssured, ecoCertified, mapBounds, sortBy]);
+  }, [scopedTenantSlug, category, query, searchParams, minPrice, maxPrice, serverAmenityCodes, freeCancellation, breakfastIncluded, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, selectedTheme, gstInvoiceAssured, ecoCertified, mapBounds, sortBy]);
 
   const buildPagePath = useCallback(
     (pageNumber: number) => {
@@ -1009,13 +1019,16 @@ export default function MarketplaceHomepage() {
       })
       .then(async (data) => {
         const enriched = await enrichMarketplaceCoverItems(data.items ?? []);
+        const scopedEnriched = scopedTenantSlug
+          ? enriched.filter((x) => x.tenantSlug?.trim().toLowerCase() === scopedTenantSlug.toLowerCase())
+          : enriched;
         if (cancelled) return;
-        setTopHostFeatureEnabled(Boolean(data.topHostEnabled || enriched.some((x) => x.topHost)));
+        setTopHostFeatureEnabled(Boolean(data.topHostEnabled || scopedEnriched.some((x) => x.topHost)));
         setServerPriceHistogram(data.priceHistogram ?? null);
         setServerSplitStays(Array.isArray(data.splitStays) ? data.splitStays : []);
-        setItems(enriched);
+        setItems(scopedEnriched);
         // MKT-079: record marketplace SearchImpression funnel events for shown homes
-        const impressionIds = enriched.map((x) => Number(x.id)).filter((id) => Number.isFinite(id) && id > 0);
+        const impressionIds = scopedEnriched.map((x) => Number(x.id)).filter((id) => Number.isFinite(id) && id > 0);
         if (impressionIds.length > 0) {
           void recordMarketplaceFunnelEvent({
             eventType: 'SearchImpression',
@@ -1027,7 +1040,11 @@ export default function MarketplaceHomepage() {
         // count (not a global one) when a `city` filter is applied - city filtering happens after
         // the page slice server-side - so this correctly yields no "show more" for city searches
         // rather than a button that fetches nothing.
-        setTotal(typeof data.total === 'number' ? data.total : enriched.length);
+        setTotal(
+          scopedTenantSlug
+            ? (scopedEnriched.length !== enriched.length ? scopedEnriched.length : (typeof data.total === 'number' ? data.total : scopedEnriched.length))
+            : (typeof data.total === 'number' ? data.total : scopedEnriched.length),
+        );
       })
       .catch(() => {
         if (!cancelled) {
@@ -1093,6 +1110,12 @@ export default function MarketplaceHomepage() {
 
   const visibleItems = useMemo(() => {
     let result = items;
+
+    // TASK-1040503 / TASK-1040510: Defense-in-depth tenant isolation when marketplace root is opened with ?tenant=<slug>.
+    if (scopedTenantSlug) {
+      const targetSlug = scopedTenantSlug.toLowerCase();
+      result = result.filter((item) => item.tenantSlug?.trim().toLowerCase() === targetSlug);
+    }
 
     // TASK-1039952 / TASK-1039951: get calculated display/quoted price for listing
     const getItemPrice = (item: MarketplaceItem): number => {
@@ -1255,6 +1278,7 @@ export default function MarketplaceHomepage() {
   // forwarding active city/location, checkIn, checkOut, and guests query parameters.
   const propertiesQuery = useMemo(() => {
     const p = new URLSearchParams();
+    if (scopedTenantSlug) p.set('tenant', scopedTenantSlug);
     // TASK-1040072: no pageSize here - fetchAllMarketplacePages adds page + pageSize (server max 100).
     const activeCity =
       query.trim() ||
@@ -1342,6 +1366,7 @@ export default function MarketplaceHomepage() {
     const seen = new Map<number, MapPin>();
     for (const row of marketplaceProperties) {
       if (row.latitude == null || row.longitude == null) continue;
+      if (scopedTenantSlug && row.tenantSlug?.trim().toLowerCase() !== scopedTenantSlug.toLowerCase()) continue;
       if (seen.has(row.propertyId)) continue;
 
       if (activeCityFilter) {
@@ -1408,6 +1433,7 @@ export default function MarketplaceHomepage() {
     searchParams,
     searchSuffix,
     visibleItems,
+    scopedTenantSlug,
   ]);
 
   return (

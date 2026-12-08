@@ -42,14 +42,21 @@ export function buildPropertyDetailBackHref(
   const hasFilters = hasPropertyDetailSearchFilters(searchParams);
 
   if (isMarketplace) {
+    const isTenantScoped = searchParams.get('scope')?.trim().toLowerCase() === 'tenant' && Boolean(searchParams.get('tenant')?.trim());
     if (hasFilters) {
       const cleanParams = new URLSearchParams(searchParams);
-      cleanParams.delete('tenant');
+      if (!isTenantScoped) {
+        cleanParams.delete('tenant');
+      }
       const qs = cleanParams.toString();
       return qs ? `/?${qs}` : '/';
     }
 
     const preserved = new URLSearchParams();
+    if (isTenantScoped) {
+      preserved.set('tenant', searchParams.get('tenant')!.trim());
+      preserved.set('scope', 'tenant');
+    }
     const brand = searchParams.get('brand');
     if (brand && brand.trim() !== '') {
       preserved.set('brand', brand.trim());
