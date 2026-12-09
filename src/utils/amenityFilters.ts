@@ -11,6 +11,10 @@ export const DEFAULT_MARKETPLACE_AMENITY_PILLS: AmenityFilterPillItem[] = [
   { label: 'Pet Friendly', icon: '🐾', categoryKey: 'pet-friendly' },
   { label: 'Beachfront', icon: '🏖️', categoryKey: 'beachfront' },
   { label: 'Mountain View', icon: '🏔️', categoryKey: 'mountain-view' },
+  // MKT-108: server filter familyFriendly=true (host-declared crib / high chair / play area / child-safe space).
+  { label: 'Family friendly', icon: '👶', categoryKey: 'family-friendly' },
+  // MKT-105: server filter accessibility=step_free_entrance (host-declared only).
+  { label: 'Step-free', icon: '♿', categoryKey: 'step-free' },
 ];
 
 /**
@@ -42,6 +46,18 @@ export function serverAmenityCodesFor(selectedAmenity: string | null): string[] 
 export function isPetFriendlyPill(selectedAmenity: string | null): boolean {
   if (!selectedAmenity) return false;
   return selectedAmenity.trim().toLowerCase().replace(/[\s_]+/g, '-') === 'pet-friendly';
+}
+
+/** MKT-108: the Family friendly pill is the server filter `familyFriendly=true`, never a title-text guess. */
+export function isFamilyFriendlyPill(selectedAmenity: string | null): boolean {
+  if (!selectedAmenity) return false;
+  return selectedAmenity.trim().toLowerCase().replace(/[\s_]+/g, '-') === 'family-friendly';
+}
+
+/** MKT-105: the Step-free pill sends `accessibility=step_free_entrance` (host-declared only). Null for other pills. */
+export function serverAccessibilityCodeFor(selectedAmenity: string | null): string | null {
+  if (!selectedAmenity) return null;
+  return selectedAmenity.trim().toLowerCase().replace(/[\s_]+/g, '-') === 'step-free' ? 'step_free_entrance' : null;
 }
 
 export type ListingWithAmenities = {

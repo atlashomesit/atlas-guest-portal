@@ -21,7 +21,12 @@ vi.mock('@/utils/marketplaceListingCover', () => ({
 }));
 
 import MarketplaceHomepage from './MarketplaceHomepage';
-import { isPetFriendlyPill, serverAmenityCodesFor } from '@/utils/amenityFilters';
+import {
+  isFamilyFriendlyPill,
+  isPetFriendlyPill,
+  serverAccessibilityCodeFor,
+  serverAmenityCodesFor,
+} from '@/utils/amenityFilters';
 import { settle } from '../test/settle';
 
 function listing(id: number, title: string, amenityCodes?: string[]) {
@@ -116,6 +121,42 @@ describe('MKT-026 marketplace amenity filter is forwarded to the API', () => {
     // Neither title says "pet": the server's own pet policy decides, so both homes stay.
     expect(screen.getAllByTestId('marketplace-card')).toHaveLength(2);
     expect(screen.getAllByTestId('marketplace-pets-badge')[0]).toHaveTextContent('Pets welcome, no fee');
+  });
+
+  it('MKT-108: Family friendly sends familyFriendly=true (no amenities=) and no title guess', async () => {
+    respond = (u) => u.searchParams.get('familyFriendly') === 'true'
+      ? { items: [listing(1, 'Villa Azure', ['crib'])], total: 1, page: 1, pageSize: 20 }
+      : { items: [listing(1, 'Villa Azure', ['crib']), listing(2, 'Heritage Retreat', ['wifi'])], total: 2, page: 1, pageSize: 20 };
+    renderPage();
+    await settle();
+    fireEvent.click(screen.getByTestId('marketplace-amenity-family-friendly'));
+    await settle();
+    const last = new URL(requests[requests.length - 1]);
+    expect(last.searchParams.get('familyFriendly')).toBe('true');
+    expect(requests.every((r) => !r.includes('amenities='))).toBe(true);
+    expect(screen.getAllByTestId('marketplace-card')).toHaveLength(1);
+  });
+
+  it('MKT-105: Step-free sends accessibility=step_free_entrance and no amenities=', async () => {
+    respond = () => ({ items: [listing(1, 'Villa Azure', ['step_free_entrance'])], total: 1, page: 1, pageSize: 20 });
+    renderPage();
+    await settle();
+    fireEvent.click(screen.getByTestId('marketplace-amenity-step-free'));
+    await settle();
+    const last = new URL(requests[requests.length - 1]);
+    expect(last.searchParams.get('accessibility')).toBe('step_free_entrance');
+    expect(requests.every((r) => !r.includes('amenities='))).toBe(true);
+  });
+});
+
+describe('MKT-105 / MKT-108 pills are recognised as server filters', () => {
+  it('matches the family and step-free pills only', () => {
+    expect(isFamilyFriendlyPill('Family friendly')).toBe(true);
+    expect(isFamilyFriendlyPill('family-friendly')).toBe(true);
+    expect(isFamilyFriendlyPill('Pool')).toBe(false);
+    expect(serverAccessibilityCodeFor('Step-free')).toBe('step_free_entrance');
+    expect(serverAccessibilityCodeFor('Pool')).toBeNull();
+    expect(serverAccessibilityCodeFor(null)).toBeNull();
   });
 });
 

@@ -56,8 +56,10 @@ import {
   hasListingWifi,
   hasListingWorkation,
   hasListingWorkspace,
+  isFamilyFriendlyPill,
   isPetFriendlyPill,
   matchesAmenityFilter,
+  serverAccessibilityCodeFor,
   serverAmenityCodesFor,
 } from '@/utils/amenityFilters';
 import { hasListingSelfCheckIn, resolveAmenityLabel } from '@/utils/amenityCodes';
@@ -926,6 +928,9 @@ export default function MarketplaceHomepage() {
   const serverAmenityCodes = useMemo(() => serverAmenityCodesFor(selectedAmenity), [selectedAmenity]);
   // MKT-104: Pet Friendly is a server filter (petFriendly=true), not a client text guess.
   const serverPetFriendly = useMemo(() => isPetFriendlyPill(selectedAmenity), [selectedAmenity]);
+  // MKT-108 / MKT-105: family and step-free pills are server filters too (familyFriendly=true, accessibility=...).
+  const serverFamilyFriendly = useMemo(() => isFamilyFriendlyPill(selectedAmenity), [selectedAmenity]);
+  const serverAccessibility = useMemo(() => serverAccessibilityCodeFor(selectedAmenity), [selectedAmenity]);
   const filterQuery = useMemo(() => {
     const p = new URLSearchParams();
     if (scopedTenantSlug) p.set('tenant', scopedTenantSlug);
@@ -961,6 +966,8 @@ export default function MarketplaceHomepage() {
     // MKT-026: the server filters on real amenity codes before pagination, so page 2+ is filtered too.
     if (serverAmenityCodes.length > 0) p.set('amenities', serverAmenityCodes.join(','));
     if (serverPetFriendly) p.set('petFriendly', 'true');
+    if (serverFamilyFriendly) p.set('familyFriendly', 'true');
+    if (serverAccessibility) p.set('accessibility', serverAccessibility);
     if (freeCancellation) p.set('freeCancellation', 'true');
     if (breakfastIncluded) p.set('mealPlan', 'breakfast');
     if (topHostFilter) p.set('topHost', 'true');
@@ -993,7 +1000,7 @@ export default function MarketplaceHomepage() {
     if (polygonParam) p.set('polygon', polygonParam);
     if (sortBy !== 'recommended') p.set('sort', sortBy);
     return p.toString();
-  }, [scopedTenantSlug, category, query, searchParams, minPrice, maxPrice, serverAmenityCodes, serverPetFriendly, freeCancellation, breakfastIncluded, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, selectedTheme, gstInvoiceAssured, ecoCertified, mapBounds, sortBy]);
+  }, [scopedTenantSlug, category, query, searchParams, minPrice, maxPrice, serverAmenityCodes, serverPetFriendly, serverFamilyFriendly, serverAccessibility, freeCancellation, breakfastIncluded, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, selectedTheme, gstInvoiceAssured, ecoCertified, mapBounds, sortBy]);
 
   const buildPagePath = useCallback(
     (pageNumber: number) => {
@@ -1223,7 +1230,7 @@ export default function MarketplaceHomepage() {
     }
 
     // MKT-104: the Pet Friendly pill was already filtered by the server (petFriendly=true); a title-text guess would drop real matches.
-    if (selectedAmenity && !serverPetFriendly) {
+    if (selectedAmenity && !serverPetFriendly && !serverFamilyFriendly && !serverAccessibility) {
       // MKT-026: when this pill maps to master codes AND the item carries amenityCodes (a current
       // API), match those exact codes - the same set the server filtered on, so nothing the server
       // returned is dropped and a non-filtering API is still caught. The title/text guess is kept
@@ -1263,7 +1270,7 @@ export default function MarketplaceHomepage() {
 
     // GUEST-033: a 1-2 guest search lists homes sized for them first (stable; no change for 3+ guests).
     return sizedForPartyFirst(result, cardStay.guests);
-  }, [items, category, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, gstInvoiceAssured, ecoCertified, freeCancellation, breakfastIncluded, minPrice, maxPrice, selectedAmenity, serverAmenityCodes, serverPetFriendly, cardStay.guests, sortBy, cardPrices, nearSearch]);
+  }, [items, category, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, gstInvoiceAssured, ecoCertified, freeCancellation, breakfastIncluded, minPrice, maxPrice, selectedAmenity, serverAmenityCodes, serverPetFriendly, serverFamilyFriendly, serverAccessibility, cardStay.guests, sortBy, cardPrices, nearSearch]);
 
   // MKT-072: Paired split stays for >= 4 night searches when exact full-stretch results < 3
   const splitStayPairs = useMemo(() => {
@@ -1313,6 +1320,8 @@ export default function MarketplaceHomepage() {
     if (category !== 'all') p.set('category', category);
     if (serverAmenityCodes.length > 0) p.set('amenities', serverAmenityCodes.join(','));
     if (serverPetFriendly) p.set('petFriendly', 'true');
+    if (serverFamilyFriendly) p.set('familyFriendly', 'true');
+    if (serverAccessibility) p.set('accessibility', serverAccessibility);
     if (freeCancellation) p.set('freeCancellation', 'true');
     if (breakfastIncluded) p.set('mealPlan', 'breakfast');
     if (topHostFilter) p.set('topHost', 'true');
@@ -1335,7 +1344,7 @@ export default function MarketplaceHomepage() {
       p.set('neLng', String(mapBounds.neLng));
     }
     return p.toString();
-  }, [query, searchParams, category, serverAmenityCodes, serverPetFriendly, freeCancellation, breakfastIncluded, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, mapBounds]);
+  }, [query, searchParams, category, serverAmenityCodes, serverPetFriendly, serverFamilyFriendly, serverAccessibility, freeCancellation, breakfastIncluded, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, mapBounds]);
 
   useEffect(() => {
     let cancelled = false;
