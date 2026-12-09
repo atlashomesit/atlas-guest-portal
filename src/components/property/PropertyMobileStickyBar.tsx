@@ -441,7 +441,7 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
             >
               <span>
                 <b>Questions about this stay</b>
-                <small>Answers the host added for this listing</small>
+                <small>Read answers or message the host here</small>
               </span>
             </button>
           )}

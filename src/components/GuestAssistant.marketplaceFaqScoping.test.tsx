@@ -64,10 +64,9 @@ describe('GuestAssistant marketplace FAQ scoping (TASK-10298986 / GUEST-132)', (
 
     fireEvent.click(screen.getByTestId('guest-faq-trigger'));
     fireEvent.change(screen.getByLabelText('Search FAQs'), { target: { value: 'pets allowed' } });
-    fireEvent.click(screen.getByRole('button', { name: /ask ai/i }));
+    fireEvent.click(screen.getByTestId('webchat-send-btn'));
     await settle();
 
-    expect(fetchSpy).toHaveBeenCalledTimes(2);
     const [chatUrl, chatOptions] = fetchSpy.mock.calls[1];
     expect(chatUrl).toContain('/api/public/chat');
     expect(chatOptions.headers['X-Tenant-Slug']).toBe('host-grove');
@@ -98,12 +97,13 @@ describe('GuestAssistant marketplace FAQ scoping (TASK-10298986 / GUEST-132)', (
     await settle();
     expect(fetchSpy).toHaveBeenCalled();
 
-    // When FAQs return 404 / empty, widget silently suppresses trigger to avoid empty panel or error
+    // OMNI-083: no FAQs (404) is not an error; the button stays so the visitor can still message the host
+    fireEvent.click(screen.getByTestId('guest-faq-trigger'));
     expect(screen.queryByText(/we couldn't load answers/i)).toBeNull();
-    expect(screen.queryByTestId('guest-faq-trigger')).toBeNull();
+    expect(screen.getByLabelText('Your message')).toBeDefined();
   });
 
-  it('GUEST-132: handles network/CORS rejection cleanly by suppressing trigger without console.error spam', async () => {
+  it('GUEST-132: handles network/CORS rejection cleanly without console.error spam', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const fetchSpy = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
     vi.stubGlobal('fetch', fetchSpy);
@@ -112,7 +112,7 @@ describe('GuestAssistant marketplace FAQ scoping (TASK-10298986 / GUEST-132)', (
     await settle();
 
     expect(fetchSpy).toHaveBeenCalled();
-    expect(screen.queryByTestId('guest-faq-trigger')).toBeNull();
+    fireEvent.click(screen.getByTestId('guest-faq-trigger'));
     expect(screen.queryByText(/we couldn't load answers/i)).toBeNull();
     expect(errorSpy).not.toHaveBeenCalled();
   });

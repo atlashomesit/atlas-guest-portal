@@ -2,10 +2,11 @@
  * TASK-1728: Guest Assistant FAQ widget v2 (closes TASK-1465)
  * Floating button bottom-left of listing detail page.
  * Renders listing-specific FAQ from GET /listings/{id}/faq with keyword search.
- * Falls back to AI chat (POST /api/public/chat) when no FAQ matches are found.
+ * OMNI-083: every listing also has "Message the host" (POST /api/public/chat), and a visitor who
+ * has written before sees the thread, host replies included, when they come back on this browser.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { X, HelpCircle, ChevronDown, ChevronUp } from 'lucide-react';
+import { X, HelpCircle, MessageCircle, ChevronDown, ChevronUp } from 'lucide-react';
 import { buildApiUrl, getApiHeaders } from '../api/client';
 import { messageFromApiResponse } from '../utils/serverErrorFromResponse';
 import { useFocusTrap } from '../hooks/useFocusTrap';
@@ -53,17 +54,30 @@ function renderChatBodyWithLinks(text: string) {
   });
 }
 
-function getOrCreateWebsiteSessionId(listingId: string | number | null): string {
-  const storageKey = `atlas_webchat_session_${listingId ?? 'site'}`;
+const sessionStorageKey = (listingId: string | number | null) => `atlas_webchat_session_${listingId}`;
+
+/** The id of a chat this browser has already started for the listing, or null. */
+function readWebsiteSessionId(listingId: string | number | null): string | null {
   try {
-    const existing = typeof window !== 'undefined' ? window.sessionStorage?.getItem(storageKey) : null;
-    if (existing && existing.trim()) return existing.trim();
-    const generated = `sess_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-    if (typeof window !== 'undefined') window.sessionStorage?.setItem(storageKey, generated);
-    return generated;
+    return window.localStorage.getItem(sessionStorageKey(listingId))?.trim() || null;
   } catch {
-    return `sess_${Date.now().toString(36)}`;
+    return null;
   }
+}
+
+function storeWebsiteSessionId(listingId: string | number | null, sessionId: string): void {
+  try {
+    window.localStorage.setItem(sessionStorageKey(listingId), sessionId);
+  } catch {
+    // Storage blocked: the chat still works until the page is closed.
+  }
+}
+
+/** Whoever holds this id can read the chat, so it must not be guessable. */
+function newWebsiteSessionId(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  // Browsers without randomUUID (older iOS).
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 interface GuestAssistantProps {
@@ -78,8 +92,13 @@ interface GuestAssistantProps {
 /**
  * GuestAssistant — FAQ panel for listing-specific questions.
  * Positioned bottom-left to avoid conflict with SupportWidget (bottom-right).
+ * Keyed on the listing: another listing is another chat, so nothing from the previous one carries over.
  */
-export default function GuestAssistant({ listingId, tenantSlug, tenantId }: GuestAssistantProps) {
+export default function GuestAssistant(props: GuestAssistantProps) {
+  return <ListingAssistant key={String(props.listingId)} {...props} />;
+}
+
+function ListingAssistant({ listingId, tenantSlug, tenantId }: GuestAssistantProps) {
   const [isOpen, setIsOpen] = useState(false);
   const bookingContentVisible = useBookingContentVisible();
   const [faqs, setFaqs] = useState<FaqEntry[]>([]);
@@ -87,9 +106,11 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
   const [loading, setLoading] = useState(false);
   const [fetchErrorMessage, setFetchErrorMessage] = useState<string | null>(null);
   const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
-  const [aiReply, setAiReply] = useState<string | null>(null);
-  const [aiLoading, setAiLoading] = useState(false);
-  const [sessionId, setSessionId] = useState<string>(() => getOrCreateWebsiteSessionId(listingId));
+  /** What the visitor typed as a message; null = nothing typed yet, so a search with no match is offered. */
+  const [draft, setDraft] = useState<string | null>(null);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [sessionId, setSessionId] = useState<string | null>(() => readWebsiteSessionId(listingId));
   const [visitorName, setVisitorName] = useState('');
   const [visitorPhone, setVisitorPhone] = useState('');
   const [visitorEmail, setVisitorEmail] = useState('');
@@ -98,10 +119,6 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
     'Your chat messages and contact details are kept for up to 90 days so the host can reply.',
   );
   const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    setSessionId(getOrCreateWebsiteSessionId(listingId));
-  }, [listingId]);
 
   // TASK-4439: focus trap + focus return (WCAG 2.4.3 / 2.1.2).
   // The floating trigger unmounts while the panel is open, so the trap's own
@@ -185,7 +202,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
     } else {
       setQuery('');
       setExpandedIdx(null);
-      setAiReply(null);
+      setSendError(null);
     }
     return undefined;
   }, [isOpen]);
@@ -209,7 +226,8 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
         messages?: WebsiteChatMessage[];
         retentionNote?: string;
       };
-      if (Array.isArray(data.messages)) {
+      // An empty answer never wipes what is already on screen.
+      if (Array.isArray(data.messages) && data.messages.length > 0) {
         setChatMessages(data.messages);
       }
       if (data.retentionNote) {
@@ -221,24 +239,38 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
   }, [tenantSlug, tenantId]);
 
   useEffect(() => {
-    if (!isOpen || chatMessages.length === 0 || !sessionId) return undefined;
+    if (!isOpen || !sessionId) return undefined;
+    void fetchSessionMessages(sessionId);
     const timer = window.setInterval(() => {
       void fetchSessionMessages(sessionId);
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [isOpen, chatMessages.length, sessionId, fetchSessionMessages]);
+  }, [isOpen, sessionId, fetchSessionMessages]);
 
-  const handleAskAi = useCallback(async () => {
-    const trimmed = query.trim();
+  const filtered = useMemo(() => {
+    const q = query.toLowerCase().trim();
+    if (!q) return faqs;
+    return faqs.filter(
+      (e) => e.q.toLowerCase().includes(q) || e.a.toLowerCase().includes(q),
+    );
+  }, [faqs, query]);
+
+  const messageText = draft ?? (query.trim() && filtered.length === 0 ? query : '');
+
+  const handleSend = useCallback(async () => {
+    const trimmed = messageText.trim();
     if (!trimmed) return;
-    setAiLoading(true);
-    setAiReply(null);
+    setSending(true);
+    setSendError(null);
     try {
       const urlTenant = typeof window !== 'undefined'
         ? new URLSearchParams(window.location.search).get('tenant')?.trim()
         : null;
       const effectiveTenant = tenantSlug || urlTenant || null;
       const url = buildApiUrl('/api/public/chat');
+      // Kept before the call: if only the reply is lost, the message is still found next time.
+      const sid = readWebsiteSessionId(listingId) ?? sessionId ?? newWebsiteSessionId();
+      storeWebsiteSessionId(listingId, sid);
       const res = await fetch(url, {
         method: 'POST',
         headers: {
@@ -248,7 +280,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
         body: JSON.stringify({
           message: trimmed,
           listingId: Number(listingId),
-          sessionId,
+          sessionId: sid,
           ...(visitorName.trim() ? { visitorName: visitorName.trim() } : {}),
           ...(visitorPhone.trim() ? { visitorPhone: visitorPhone.trim() } : {}),
           ...(visitorEmail.trim() ? { visitorEmail: visitorEmail.trim() } : {}),
@@ -262,12 +294,11 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
         retentionNote?: string;
       };
       const replyText = data.reply ?? 'No answer available. Please contact the host directly.';
-      setAiReply(replyText);
+      const effectiveSid = data.sessionId || sid;
+      storeWebsiteSessionId(listingId, effectiveSid);
       if (data.retentionNote) setRetentionNote(data.retentionNote);
-      const effectiveSid = data.sessionId || sessionId;
-      if (data.sessionId && data.sessionId !== sessionId) {
-        setSessionId(data.sessionId);
-      }
+      setSessionId(effectiveSid);
+      setDraft('');
       setChatMessages((prev) => [
         ...prev,
         {
@@ -287,52 +318,41 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
       ]);
       void fetchSessionMessages(effectiveSid);
     } catch {
-      setAiReply('Unable to get an AI answer right now. Please contact the host directly.');
+      setSendError('Your message could not be sent. Please try again, or contact the host directly.');
     } finally {
-      setAiLoading(false);
+      setSending(false);
     }
-  }, [query, listingId, tenantSlug, tenantId, sessionId, visitorName, visitorPhone, visitorEmail, fetchSessionMessages]);
+  }, [messageText, listingId, tenantSlug, tenantId, sessionId, visitorName, visitorPhone, visitorEmail, fetchSessionMessages]);
 
   const handleToggle = useCallback((idx: number) => {
     setExpandedIdx((prev) => (prev === idx ? null : idx));
   }, []);
 
-  // Reset any prior AI reply when the query actually changes — must NOT run during
-  // render (a set-state-during-render inside the useMemo below triggered React's
-  // "cannot update a component while rendering" warning and dropped the reply). (TASK-4461)
+  // A new search offers itself as the message again once the last one has been sent.
   useEffect(() => {
-    setAiReply(null);
+    setDraft((d) => (d === '' ? null : d));
   }, [query]);
 
-  const filtered = useMemo(() => {
-    const q = query.toLowerCase().trim();
-    if (!q) return faqs;
-    return faqs.filter(
-      (e) => e.q.toLowerCase().includes(q) || e.a.toLowerCase().includes(q),
-    );
-  }, [faqs, query]);
-
-  // The phone sticky bar hides this floating trigger; its Chat chooser offers the panel instead,
-  // but only while the listing has FAQs (same condition that renders the trigger), and opens it
-  // through OPEN_LISTING_FAQ_EVENT.
-  const hasFaqs = faqs.length > 0;
+  // The phone sticky bar hides this floating trigger; its Chat chooser offers the panel instead
+  // (on every listing) and opens it through OPEN_LISTING_FAQ_EVENT.
+  const hasListing = !!listingId && !isNaN(Number(listingId));
   useEffect(() => {
-    if (!hasFaqs) return undefined;
+    if (!hasListing) return undefined;
     document.body.setAttribute(LISTING_FAQ_BODY_ATTR, 'true');
     return () => document.body.removeAttribute(LISTING_FAQ_BODY_ATTR);
-  }, [hasFaqs]);
+  }, [hasListing]);
   useEffect(() => {
-    if (!hasFaqs) return undefined;
+    if (!hasListing) return undefined;
     const openFromChooser = () => setIsOpen(true);
     window.addEventListener(OPEN_LISTING_FAQ_EVENT, openFromChooser);
     return () => window.removeEventListener(OPEN_LISTING_FAQ_EVENT, openFromChooser);
-  }, [hasFaqs]);
+  }, [hasListing]);
 
   // Don't render if no valid listing
-  if (!listingId || isNaN(Number(listingId))) return null;
+  if (!hasListing) return null;
 
-  // Don't render trigger if no FAQs and panel is closed (avoids empty panel or broken error trigger)
-  if (!loading && !isOpen && faqs.length === 0) return null;
+  const hasFaqs = faqs.length > 0;
+  const TriggerIcon = hasFaqs ? HelpCircle : MessageCircle;
 
   return (
     <>
@@ -343,7 +363,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
           type="button"
           onClick={() => setIsOpen(true)}
           data-testid="guest-faq-trigger"
-          aria-label="FAQs — View frequently asked questions"
+          aria-label={hasFaqs ? 'FAQs — View frequently asked questions' : 'Message host'}
           className={[
             'fixed left-4 z-[var(--z-floating)]',
             // On mobile clear the reserve bar (~56 px); on md+ use standard 20 px gap
@@ -357,9 +377,9 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
           ].join(' ')}
         >
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--cta-primary)_12%,transparent)] text-accent-primary">
-            <HelpCircle size={16} aria-hidden="true" />
+            <TriggerIcon size={16} aria-hidden="true" />
           </span>
-          <span className="hidden sm:block">FAQs</span>
+          <span className="hidden sm:block">{hasFaqs ? 'FAQs' : 'Message host'}</span>
         </button>
       )}
 
@@ -378,7 +398,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
             ref={panelRef}
             role="dialog"
             aria-modal="true"
-            aria-label="Listing FAQ"
+            aria-label={hasFaqs ? 'Listing FAQ' : 'Message the host'}
             className={[
               'fixed bottom-0 left-0 right-0 z-[calc(var(--z-modal)+2)]',
               'flex flex-col bg-bg-surface',
@@ -392,13 +412,11 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
             <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-3 border-b border-border-subtle">
               <div className="min-w-0">
                 <h2 className="text-base font-semibold text-text-primary leading-tight">
-                  Questions &amp; Answers
+                  {hasFaqs ? 'Questions & Answers' : 'Message the host'}
                 </h2>
-                {!loading && (
+                {!loading && hasFaqs && (
                   <p className="text-xs text-text-muted mt-0.5">
-                    {faqs.length === 0
-                      ? 'No FAQs available'
-                      : `${faqs.length} FAQ${faqs.length !== 1 ? 's' : ''} for this listing`}
+                    {`${faqs.length} FAQ${faqs.length !== 1 ? 's' : ''} for this listing`}
                   </p>
                 )}
               </div>
@@ -406,7 +424,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
                 type="button"
                 className="flex-shrink-0 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-text-muted hover:bg-bg-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-cta-primary"
                 onClick={() => setIsOpen(false)}
-                aria-label="Close FAQ panel"
+                aria-label={hasFaqs ? 'Close FAQ panel' : 'Close message panel'}
               >
                 <X size={16} aria-hidden="true" />
               </button>
@@ -448,83 +466,8 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
                 <p className="py-8 text-center text-sm text-text-muted">{fetchErrorMessage}</p>
               )}
 
-              {!loading && !fetchErrorMessage && filtered.length === 0 && (
-                <div className="py-6 px-1 text-center">
-                  <p className="text-sm text-text-muted mb-3">
-                    {query.trim() ? 'No matching FAQ found.' : 'No FAQs for this listing yet.'}
-                  </p>
-                  {query.trim() && (
-                    <div className="space-y-2 text-left">
-                      <div className="grid grid-cols-1 gap-1.5">
-                        <input
-                          type="text"
-                          value={visitorName}
-                          onChange={(e) => setVisitorName(e.target.value)}
-                          placeholder="Your name (optional)"
-                          aria-label="Your name"
-                          data-testid="webchat-visitor-name"
-                          className="w-full rounded-lg border border-border-subtle bg-bg-subtle px-2.5 py-1.5 text-xs text-text-primary"
-                        />
-                        <input
-                          type="tel"
-                          value={visitorPhone}
-                          onChange={(e) => setVisitorPhone(e.target.value)}
-                          placeholder="Phone for WhatsApp reply (optional)"
-                          aria-label="Your phone"
-                          data-testid="webchat-visitor-phone"
-                          className="w-full rounded-lg border border-border-subtle bg-bg-subtle px-2.5 py-1.5 text-xs text-text-primary"
-                        />
-                        <input
-                          type="email"
-                          value={visitorEmail}
-                          onChange={(e) => setVisitorEmail(e.target.value)}
-                          placeholder="Email for host reply (optional)"
-                          aria-label="Your email"
-                          data-testid="webchat-visitor-email"
-                          className="w-full rounded-lg border border-border-subtle bg-bg-subtle px-2.5 py-1.5 text-xs text-text-primary"
-                        />
-                      </div>
-                      <p className="text-[11px] text-text-muted" data-testid="webchat-retention-note">
-                        {retentionNote}
-                      </p>
-                      {!aiLoading && (
-                        <button
-                          type="button"
-                          onClick={() => void handleAskAi()}
-                          data-testid="webchat-send-btn"
-                          className="inline-flex min-h-11 items-center rounded-lg bg-cta-primary px-4 py-3 text-sm font-semibold text-[var(--text-on-cta)] hover:opacity-90 transition"
-                        >
-                          Send to host &amp; AI →
-                        </button>
-                      )}
-                      {aiLoading && (
-                        <p className="text-xs text-text-muted">Sending message…</p>
-                      )}
-                      {aiReply && chatMessages.length === 0 && (
-                        <div className="mt-2 rounded-xl border border-border-subtle bg-bg-subtle p-3 text-left text-sm text-text-secondary">
-                          <p className="text-xs font-semibold uppercase tracking-wide text-text-muted mb-1">AI answer</p>
-                          <p className="break-words">{renderChatBodyWithLinks(aiReply)}</p>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                  {chatMessages.length > 0 && (
-                    <div className="mt-3 space-y-2 text-left" data-testid="webchat-thread-messages">
-                      {chatMessages.map((msg) => (
-                        <div
-                          key={`${msg.id}-${msg.sentAtUtc}`}
-                          data-testid={`webchat-msg-${msg.direction}`}
-                          className="rounded-xl border border-border-subtle bg-bg-subtle p-2.5 text-sm text-text-secondary"
-                        >
-                          <p className="text-[11px] font-semibold uppercase tracking-wide text-text-muted mb-0.5">
-                            {msg.direction === 'inbound' ? (msg.senderName || 'You') : (msg.senderName || 'Host / Assistant')}
-                          </p>
-                          <p className="break-words">{renderChatBodyWithLinks(msg.body)}</p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+              {!loading && !fetchErrorMessage && hasFaqs && filtered.length === 0 && (
+                <p className="py-4 text-center text-sm text-text-muted">No matching FAQ found.</p>
               )}
 
               {!loading &&
@@ -563,12 +506,88 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
                     )}
                   </div>
                 ))}
+
+              <section aria-label="Message the host" className="space-y-2 pt-2" data-testid="webchat-message-host">
+                {hasFaqs && <h3 className="text-sm font-semibold text-text-primary">Message the host</h3>}
+                {chatMessages.length > 0 && (
+                  <div className="space-y-2" data-testid="webchat-thread-messages">
+                    {chatMessages.map((msg) => (
+                      <div
+                        key={`${msg.id}-${msg.sentAtUtc}`}
+                        data-testid={`webchat-msg-${msg.direction}`}
+                        className="rounded-xl border border-border-subtle bg-bg-subtle p-2.5 text-sm text-text-secondary"
+                      >
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-text-muted mb-0.5">
+                          {msg.direction === 'inbound' ? (msg.senderName || 'You') : (msg.senderName || 'Host / Assistant')}
+                        </p>
+                        <p className="break-words">{renderChatBodyWithLinks(msg.body)}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <textarea
+                  value={messageText}
+                  onChange={(e) => setDraft(e.target.value)}
+                  rows={2}
+                  maxLength={2000}
+                  placeholder="Write your message…"
+                  aria-label="Your message"
+                  className="w-full rounded-lg border border-border-subtle bg-bg-subtle px-2.5 py-1.5 text-base md:text-sm text-text-primary"
+                />
+                <div className="grid grid-cols-1 gap-1.5">
+                  <input
+                    type="text"
+                    value={visitorName}
+                    onChange={(e) => setVisitorName(e.target.value)}
+                    placeholder="Your name (optional)"
+                    aria-label="Your name"
+                    data-testid="webchat-visitor-name"
+                    className="w-full rounded-lg border border-border-subtle bg-bg-subtle px-2.5 py-1.5 text-xs text-text-primary"
+                  />
+                  <input
+                    type="tel"
+                    value={visitorPhone}
+                    onChange={(e) => setVisitorPhone(e.target.value)}
+                    placeholder="Phone for WhatsApp reply (optional)"
+                    aria-label="Your phone"
+                    data-testid="webchat-visitor-phone"
+                    className="w-full rounded-lg border border-border-subtle bg-bg-subtle px-2.5 py-1.5 text-xs text-text-primary"
+                  />
+                  <input
+                    type="email"
+                    value={visitorEmail}
+                    onChange={(e) => setVisitorEmail(e.target.value)}
+                    placeholder="Email for host reply (optional)"
+                    aria-label="Your email"
+                    data-testid="webchat-visitor-email"
+                    className="w-full rounded-lg border border-border-subtle bg-bg-subtle px-2.5 py-1.5 text-xs text-text-primary"
+                  />
+                </div>
+                <p className="text-[11px] text-text-muted" data-testid="webchat-retention-note">
+                  {retentionNote}
+                </p>
+                {!sending && (
+                  <button
+                    type="button"
+                    onClick={() => void handleSend()}
+                    disabled={!messageText.trim()}
+                    data-testid="webchat-send-btn"
+                    className="inline-flex min-h-11 items-center rounded-lg bg-cta-primary px-4 py-3 text-sm font-semibold text-[var(--text-on-cta)] hover:opacity-90 transition disabled:opacity-50"
+                  >
+                    Send to host &amp; AI →
+                  </button>
+                )}
+                {sending && <p className="text-xs text-text-muted">Sending message…</p>}
+                {sendError && (
+                  <p role="alert" className="text-sm text-text-secondary">{sendError}</p>
+                )}
+              </section>
             </div>
 
             {/* Footer */}
             <div className="px-4 py-2 border-t border-border-subtle bg-bg-subtle rounded-b-2xl md:rounded-b-2xl">
               <p className="text-xs text-text-muted text-center">
-                Keyword search · AI answers available
+                {hasFaqs ? 'Keyword search · AI answers available' : 'AI answers available'}
               </p>
             </div>
           </div>
