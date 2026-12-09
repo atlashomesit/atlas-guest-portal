@@ -17,6 +17,7 @@ import { CopyableInfoRow, WifiScanToConnect } from "@/components/stay/StayAccess
 import { fetchSignedInGuestProfile, type VerifiedIdSummary } from "@/api/guestAuthProfileClient"; // GUEST-099
 import { CustomCheckInQuestions, type CustomCheckInQuestion } from "../components/booking/CustomCheckInQuestions"; // GUEST-137
 import { useTranslation } from "../i18n";
+import CompanionIdCheckIn from "../components/booking/CompanionIdCheckIn"; // GUEST-137
 
 interface CheckinDetails {
   /** BNB-009: lets the page reach the booking-link-token guest endpoints (meal preferences). */
@@ -314,7 +315,22 @@ export interface RoomUpgradeOffer {
   status: string;
 }
 
+/**
+ * GUEST-137: a companion's private link `/check-in/{id}?guestToken=` (no `t` / `token`) shows ONLY the companion's own ID form:
+ * no booking lookup, no lead-booker data.
+ */
 export default function SelfCheckIn() {
+  const { bookingRef } = useParams<{ bookingRef: string }>();
+  const [searchParams] = useSearchParams();
+  const guestToken = (searchParams.get("guestToken") ?? "").trim();
+  const bookingToken = (searchParams.get("t") ?? searchParams.get("token") ?? "").trim();
+  if (guestToken && !bookingToken && bookingRef) {
+    return <CompanionIdCheckIn bookingId={bookingRef} guestToken={guestToken} />;
+  }
+  return <SelfCheckInBooking />;
+}
+
+function SelfCheckInBooking() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const brandName = getTenantBrandName();

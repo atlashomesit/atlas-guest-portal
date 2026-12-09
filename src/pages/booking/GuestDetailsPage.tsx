@@ -1983,7 +1983,7 @@ const GuestDetailsPage: React.FC = () => {
           name: formData.name.trim(),
           email: formData.email.trim(),
           phone: e164Phone,
-          marketingWhatsAppOptIn: whatsappOptIn,
+          marketingWhatsAppOptIn: marketingOptIn,
         },
         referralCode: referralCode.trim() || undefined,
         promoCode: promoCode.trim() || undefined,
@@ -2104,7 +2104,7 @@ const GuestDetailsPage: React.FC = () => {
                   name: formData.name.trim(),
                   email: formData.email.trim(),
                   phone: e164Phone,
-                  marketingWhatsAppOptIn: whatsappOptIn,
+                  marketingWhatsAppOptIn: marketingOptIn,
                 },
                 guestConsentAccepted: consentAccepted,
                 guestPurposeConsents: {
