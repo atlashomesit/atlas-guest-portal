@@ -153,4 +153,23 @@ describe('Homepage_PropertyDetails - MKT-113: similar homes on the marketplace',
     expect(cards[0].getAttribute('href')).toContain('tenant=hill-host');
     expect(cards[0].getAttribute('href')).not.toContain('/450');
   });
+
+  it('a host own website never calls /marketplace/listings and uses the host similar list', async () => {
+    _setListingTenantContextForTests('atlas', {
+      slug: 'atlas',
+      name: 'Atlas Homes',
+      brandName: 'Atlas Homes',
+      bookingMode: 'ONLINE',
+      paymentProvider: 'RAZORPAY',
+      whatsappBookingPhone: '9502244053',
+    });
+
+    render(renderPage('/homes/comfort-cove/450?tenant=atlas'));
+    await settle();
+    await settle();
+
+    const marketplaceCalls = fetchSpy.mock.calls.map((c) => String(c[0])).filter((u) => u.includes('/marketplace/listings'));
+    expect(marketplaceCalls).toHaveLength(0);
+    expect(mockFetchSimilarListings).toHaveBeenCalled();
+  });
 });
