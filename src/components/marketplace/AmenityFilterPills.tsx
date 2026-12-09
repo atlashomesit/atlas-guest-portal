@@ -1,4 +1,9 @@
-import { DEFAULT_MARKETPLACE_AMENITY_PILLS, type AmenityFilterPillItem } from '@/utils/amenityFilters';
+import {
+  DEFAULT_MARKETPLACE_AMENITY_PILLS,
+  parseSelectedAmenities,
+  toggleSelectedAmenity,
+  type AmenityFilterPillItem,
+} from '@/utils/amenityFilters';
 
 export type PaymentTimingFilter = 'pay_at_property' | 'partial_advance' | 'no_full_prepayment';
 
@@ -61,6 +66,7 @@ export default function AmenityFilterPills({
   ecoCertified = false,
   onToggleEcoCertified,
 }: AmenityFilterPillsProps) {
+  const selectedList = parseSelectedAmenities(selectedAmenity);
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="marketplace-amenities-pills">
       <span className="text-xs font-semibold text-text-muted uppercase tracking-wider mr-1">Amenities:</span>
@@ -259,7 +265,7 @@ export default function AmenityFilterPills({
         </button>
       )}
       {pills.map(({ label, icon }) => {
-        const isSelected = selectedAmenity === label;
+        const isSelected = selectedList.some((l) => l.toLowerCase() === label.toLowerCase());
         return (
           <button
             key={label}
@@ -270,7 +276,8 @@ export default function AmenityFilterPills({
                 ? 'bg-black text-white border-black'
                 : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'
             }`}
-            onClick={() => onSelectAmenity(selectedAmenity === label ? null : label)}
+            aria-pressed={isSelected}
+            onClick={() => onSelectAmenity(toggleSelectedAmenity(selectedAmenity, label))}
           >
             <span aria-hidden="true">{icon}</span>
             <span>{label}</span>

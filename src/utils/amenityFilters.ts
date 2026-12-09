@@ -15,6 +15,11 @@ export const DEFAULT_MARKETPLACE_AMENITY_PILLS: AmenityFilterPillItem[] = [
   { label: 'Family friendly', icon: '👶', categoryKey: 'family-friendly' },
   // MKT-105: server filter accessibility=step_free_entrance (host-declared only).
   { label: 'Step-free', icon: '♿', categoryKey: 'step-free' },
+  // MKT-114: several pills can be on together; the server ANDs the groups (OR inside a group).
+  { label: 'AC', icon: '❄️', categoryKey: 'ac' },
+  { label: 'Parking', icon: '🅿️', categoryKey: 'parking' },
+  { label: 'Kitchen', icon: '🍳', categoryKey: 'kitchen' },
+  { label: 'Wi-Fi', icon: '📶', categoryKey: 'wi-fi' },
 ];
 
 /**
@@ -27,7 +32,45 @@ export const AMENITY_PILL_SERVER_CODES: Record<string, string[]> = {
   pool: ['swimming_pool', 'pool_private'],
   beachfront: ['beach_access', 'waterfront'],
   'mountain-view': ['mountain_view'],
+  // MKT-114
+  ac: ['ac'],
+  parking: ['parking_free', 'parking_paid'],
+  kitchen: ['kitchen_full', 'kitchen_partial', 'kitchenette'],
+  'wi-fi': ['wifi', 'high_speed_wifi'],
 };
+
+/** MKT-114: the selected pills live in one string (URL `?amenities=AC,Parking`); split it into labels. */
+export function parseSelectedAmenities(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of raw.split(',')) {
+    const label = part.trim();
+    if (!label || seen.has(label.toLowerCase())) continue;
+    seen.add(label.toLowerCase());
+    out.push(label);
+  }
+  return out;
+}
+
+/** MKT-114: toggle one pill label in the selected list; returns the joined string or null when empty. */
+export function toggleSelectedAmenity(raw: string | null | undefined, label: string): string | null {
+  const list = parseSelectedAmenities(raw);
+  const idx = list.findIndex((l) => l.toLowerCase() === label.toLowerCase());
+  if (idx >= 0) list.splice(idx, 1);
+  else list.push(label);
+  return list.length > 0 ? list.join(',') : null;
+}
+
+/** MKT-114: one code list per selected pill that has server codes (a home needs one code from EVERY group). */
+export function serverAmenityGroupsFor(selected: string[]): string[][] {
+  return selected.map((l) => serverAmenityCodesFor(l)).filter((codes) => codes.length > 0);
+}
+
+/** MKT-114: `amenityGroups` query value: groups split by `;`, codes by `,`. Empty string when none. */
+export function amenityGroupsQueryValue(groups: string[][]): string {
+  return groups.map((g) => g.join(',')).join(';');
+}
 
 /** Server amenity codes for the selected pill label (e.g. "Mountain View") or direct master code (e.g. "mountain_view"). */
 export function serverAmenityCodesFor(selectedAmenity: string | null): string[] {
