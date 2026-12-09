@@ -70,16 +70,29 @@ const newSessionId = (): string =>
     ? crypto.randomUUID()
     : `s-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
-export function pickIndianVoice(lang: VoiceLanguage = "en-IN"): SpeechSynthesisVoice | undefined {
+const FEMALE_VOICE_NAME = /\bfemale\b|neerja|heera|swara|shruti|pallavi|sapna|veena|lekha|kalpana|aditi|raveena/i;
+const MALE_VOICE_NAME = /\bmale\b|prabhat|ravi|hemant|madhur|mohan|valluvar|gagan|rishi/i;
+
+/**
+ * TVOI-105: among the same language candidates as before, prefer a voice whose name matches the persona gender.
+ * With no gender match the result is exactly the previous pick.
+ */
+export function pickIndianVoice(lang: VoiceLanguage = "en-IN", gender?: "female" | "male"): SpeechSynthesisVoice | undefined {
   const voices = window.speechSynthesis?.getVoices?.() ?? [];
   const lower = lang.toLowerCase();
   const prefix = lower.split("-")[0];
-  return (
-    voices.find((v) => v.lang?.toLowerCase() === lower) ??
-    voices.find((v) => v.lang?.toLowerCase().startsWith(`${prefix}-`)) ??
-    voices.find((v) => v.lang?.toLowerCase() === "en-in") ??
-    voices.find((v) => v.lang?.toLowerCase().startsWith("en-in"))
-  );
+  const candidates = [
+    ...voices.filter((v) => v.lang?.toLowerCase() === lower),
+    ...voices.filter((v) => v.lang?.toLowerCase().startsWith(`${prefix}-`)),
+    ...voices.filter((v) => v.lang?.toLowerCase() === "en-in"),
+    ...voices.filter((v) => v.lang?.toLowerCase().startsWith("en-in")),
+  ];
+  if (gender) {
+    const pattern = gender === "male" ? MALE_VOICE_NAME : FEMALE_VOICE_NAME;
+    const genderMatch = candidates.find((v) => pattern.test(v.name ?? ""));
+    if (genderMatch) return genderMatch;
+  }
+  return candidates[0];
 }
 
 export interface TalkToUsVoiceWidgetProps {
@@ -170,6 +183,11 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
 
   useEffect(() => stopAudio, [stopAudio]);
 
+  // TVOI-105: Chrome loads the voice list lazily; ask once when the panel opens so the first reply has the list.
+  useEffect(() => {
+    if (open) window.speechSynthesis?.getVoices?.();
+  }, [open]);
+
   const send = useCallback(
     async (raw: string) => {
       const transcript = raw.trim();
@@ -206,8 +224,10 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
               u.rate = persona.rate;
               u.pitch = persona.pitch;
             }
-            const v = pickIndianVoice(language);
+            const v = pickIndianVoice(language, persona?.preferredGender);
             if (v) u.voice = v;
+            // TVOI-105: a male persona on a device with no male voice is spoken deeper.
+            if (persona?.preferredGender === "male" && !(v?.name && MALE_VOICE_NAME.test(v.name))) u.pitch = 0.7;
             window.speechSynthesis.speak(u);
           }
         }
