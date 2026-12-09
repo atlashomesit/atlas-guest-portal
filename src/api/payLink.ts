@@ -29,6 +29,9 @@ export interface PayLinkSummary {
   upgradeTitle?: string | null;
   upgradeHoldLapsed?: boolean;
   checkInReturnUrl?: string | null;
+  /** PAY-087: the host's own logo (https) and accent colour; absent keeps the default look. */
+  hostLogoUrl?: string | null;
+  brandColor?: string | null;
   /** PAY-049: custom link expiry timestamp (ISO-8601 UTC) and partial/installment payment fields. */
   expiresAtUtc?: string | null;
   isExpired?: boolean;
