@@ -60,6 +60,7 @@ import { amenityCodeMatchesCategory, resolveAmenityLabel } from "../utils/amenit
 import {
   ACCESSIBILITY_CHIP_KEYS,
   ACCESSIBILITY_CHIP_LABELS,
+  DORM_BUNK_LABELS,
   getAccessibilityDeclarations,
 } from "../utils/amenityCodes";
 import { estimateStayNights, formatEstTotalInclGst } from "../utils/guestPriceEstimate";
@@ -1150,7 +1151,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     for (const a of selectedAmenities) {
       if (!a) continue;
       // TASK-10086: accessibility chip keys render their guest-facing labels.
-      const chipLabel = ACCESSIBILITY_CHIP_LABELS[a] ?? a;
+      const chipLabel = ACCESSIBILITY_CHIP_LABELS[a] ?? DORM_BUNK_LABELS[a] ?? a;
       chips.push({
         key: `amenity:${a}`,
         label: chipLabel,
@@ -1593,6 +1594,28 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               </button>
             ))}
           </div>
+
+          {listings.some((u) => isHostelDormType(u.accommodationType)) && (
+            <div className="search-filters__chips" data-testid="search-dorm-bunk-filters">
+              <span className="search-filters__chip-label">Dorm bunk</span>
+              {Object.entries(DORM_BUNK_LABELS).map(([code, label]) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => toggleAmenity(code)}
+                  data-testid={`search-filter-dorm-${code}`}
+                  aria-pressed={selectedAmenities.includes(code)}
+                  className={`rounded-full px-3 py-1.5 text-sm font-medium min-h-9 ${
+                    selectedAmenities.includes(code)
+                      ? "bg-cta-primary text-[var(--text-on-cta)] border border-cta-primary"
+                      : "bg-bg-muted border border-border-subtle text-text-primary hover:border-cta-primary"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="search-filters__chips" data-testid="search-accessibility-filters">
             <span className="search-filters__chip-label">Accessibility needs</span>
@@ -2230,6 +2253,18 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                     </ul>
                   ) : (
                     null
+                  )}
+
+                  {isHostel && Object.entries(DORM_BUNK_LABELS).some(([code]) => hasAmenity(unit, code)) && (
+                    <ul className="flex flex-wrap gap-1 mb-2" data-testid="dorm-bunk-pills">
+                      {Object.entries(DORM_BUNK_LABELS)
+                        .filter(([code]) => hasAmenity(unit, code))
+                        .map(([code, label]) => (
+                          <li key={code} className="rounded-md border border-border-subtle bg-bg-muted px-2 py-0.5 text-xs text-text-primary">
+                            {label}
+                          </li>
+                        ))}
+                    </ul>
                   )}
 
                   <div className="search-card__foot">
