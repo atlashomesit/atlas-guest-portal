@@ -89,6 +89,9 @@ export default function PayLinkPage() {
 
   const [summary, setSummary] = useState<PayLinkSummary | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  /** A 5xx or network failure on load is worth one more try from the guest; a bad link (404) is not. */
+  const [loadErrorTransient, setLoadErrorTransient] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [upi, setUpi] = useState<{ order: UpiOrder; raw: PayLinkOrder } | null>(null);
@@ -111,10 +114,18 @@ export default function PayLinkPage() {
         }
       })
       .catch((e: unknown) => {
-        if (!cancelled) setLoadError(e instanceof Error ? e.message : 'We could not load this payment page.');
+        if (cancelled) return;
+        setLoadError(e instanceof Error ? e.message : 'We could not load this payment page.');
+        setLoadErrorTransient(e instanceof PayLinkError && e.status >= 500);
       });
     return () => { cancelled = true; };
-  }, [token, instalmentId]);
+  }, [token, instalmentId, loadAttempt]);
+
+  const retryLoad = useCallback(() => {
+    setLoadError(null);
+    setLoadErrorTransient(false);
+    setLoadAttempt((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     if (!summary?.expiresAtUtc || summary.alreadyPaid || summary.upgradeHoldLapsed) return;
@@ -264,7 +275,17 @@ export default function PayLinkPage() {
 
       {loadError && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-800" role="alert" data-testid="pay-link-error">
-          {loadError}
+          <p>{loadError}</p>
+          {loadErrorTransient && (
+            <button
+              type="button"
+              onClick={retryLoad}
+              className="mt-3 w-full rounded-lg border border-red-800 px-4 py-2 text-base font-semibold text-red-800"
+              data-testid="pay-link-retry"
+            >
+              Try again
+            </button>
+          )}
         </div>
       )}
 
