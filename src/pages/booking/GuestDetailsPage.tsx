@@ -107,6 +107,7 @@ import { isMarketplaceHostname, isMarketplaceMode } from '@/tenant/tenantResolve
 import { isProviderNotConfiguredError } from '@/components/availability/unitBookingPaymentOrderErrors';
 import { isPricingNotConfiguredError, pricingNotConfiguredMessage } from '@/utils/pricingNotConfigured';
 import { ADS_MEASUREMENT_CONSENT_SEGMENTS, resolveAdsMeasurementWho } from '@/content/consent/adsMeasurementConsent';
+import { readVoiceCallId } from '@/utils/voiceCallAttribution';
 import { recordMarketplaceFunnelEvent } from '@/api/marketplaceFunnel';
 
 /** TASK-5183: fire-and-forget hard-delete of PaymentPending draft when checkout is abandoned. */
@@ -1987,6 +1988,7 @@ const GuestDetailsPage: React.FC = () => {
         },
         referralCode: referralCode.trim() || undefined,
         promoCode: promoCode.trim() || undefined,
+        voiceCallId: readVoiceCallId() ?? undefined,
         bookingDraft: {
           notes: formData.notes.trim().slice(0, 500) || undefined,
           ...(stayPreferenceTags.length > 0 ? { stayPreferenceTags } : {}),

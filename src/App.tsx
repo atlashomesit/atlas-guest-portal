@@ -1,4 +1,5 @@
 import React, { Suspense, useEffect, useState } from "react"
+import { captureVoiceCallId } from "./utils/voiceCallAttribution"
 import { BrowserRouter as Router, Routes, Route, useLocation, matchPath, Navigate, useParams } from "react-router-dom"
 import './App.css'
 import Navbar from "./components/commonComponents/navbar/Navbar"
@@ -225,6 +226,11 @@ function AppWrapper() {
   const location = useLocation();
   const [, setLanguageVersion] = useState(0);
   const [tenantSearchEmpty, setTenantSearchEmpty] = useState(false);
+
+  // TVOI-114: remember the website voice call that sent the guest here (kept for this tab only).
+  useEffect(() => {
+    captureVoiceCallId(location.search)
+  }, [location.search])
 
   // TASK-4018: Listen for language changes across the app
   useEffect(() => {
