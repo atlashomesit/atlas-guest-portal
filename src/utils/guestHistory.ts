@@ -131,12 +131,18 @@ export function toggleFavorite(listingId: number): boolean {
   return next.includes(listingId);
 }
 
+/** MKT-115: the account endpoints need the signed-in guest's own token (api headers carry only the tenant). */
+function guestAuthHeaders(): Record<string, string> {
+  const token = getCachedGuestAuthState()?.token;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 /** TASK-4515: sync favorite listing IDs to authenticated guest account. */
 async function syncFavoritesToServer(favoriteIds: number[]): Promise<void> {
   try {
     const response = await fetch(buildApiUrl("/api/saved-listings/account"), {
       method: "POST",
-      headers: { "Content-Type": "application/json", ...getApiHeaders() },
+      headers: { "Content-Type": "application/json", ...getApiHeaders(), ...guestAuthHeaders() },
       body: JSON.stringify({ favoriteListingIds: favoriteIds }),
     });
     if (!response.ok) {
@@ -149,7 +155,6 @@ async function syncFavoritesToServer(favoriteIds: number[]): Promise<void> {
 
 /**
  * TASK-4515: load favorite listing IDs from server if guest is authenticated (merge server + local).
- * Not yet wired into a call site (e.g. GuestAuthProvider login/hydration) — follow-on work.
  */
 export async function loadFavoritesIfAuthenticated(): Promise<void> {
   if (favoritesSynced || !getCachedGuestAuthState()?.isAuthenticated) return;
@@ -157,7 +162,7 @@ export async function loadFavoritesIfAuthenticated(): Promise<void> {
 
   try {
     const response = await fetch(buildApiUrl("/api/saved-listings/account"), {
-      headers: getApiHeaders(),
+      headers: { ...getApiHeaders(), ...guestAuthHeaders() },
     });
     if (response.ok) {
       const data = await response.json();
@@ -169,6 +174,10 @@ export async function loadFavoritesIfAuthenticated(): Promise<void> {
         window.dispatchEvent(new CustomEvent("atlas-favorites-changed"));
       } catch {
         /* non-browser */
+      }
+      // MKT-115: push the merged list back when this device knew homes the account did not.
+      if (merged.length > serverFavorites.length) {
+        await syncFavoritesToServer(merged.slice(0, 200));
       }
     }
   } catch (err) {
@@ -291,6 +300,7 @@ export function resetRecentlyViewedOnLogout(): void {
     /* ignore */
   }
   recentlyViewedSynced = false;
+  favoritesSynced = false; // MKT-115: the next sign-in loads that guest's saved homes
   try {
     window.dispatchEvent(new CustomEvent("atlas-recently-viewed-changed"));
   } catch {

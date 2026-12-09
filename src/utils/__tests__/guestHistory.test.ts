@@ -8,6 +8,7 @@ import {
   removeRecentlyViewed,
   clearRecentlyViewed,
   loadRecentlyViewedIfAuthenticated,
+  loadFavoritesIfAuthenticated,
   resetRecentlyViewedOnLogout,
   _resetRecentlyViewedSyncedForTesting,
   type GuestListingHistoryItem,
@@ -21,7 +22,7 @@ vi.mock('@/storage/guestAuthStorage', () => ({
 
 vi.mock('../api/client', () => ({
   buildApiUrl: (path: string) => `https://api.test${path}`,
-  getApiHeaders: () => ({ Authorization: 'Bearer test-token' }),
+  getApiHeaders: () => ({ 'X-Tenant-Slug': 'test' }),
 }));
 
 describe('GUEST-009: recently viewed listings cross-device sync', () => {
@@ -291,5 +292,34 @@ describe('GUEST-009: recently viewed listings cross-device sync', () => {
     const user2Viewed = getRecentlyViewed();
     expect(user2Viewed.map((x) => x.listingId)).toContain(202);
     expect(user2Viewed.map((x) => x.listingId)).not.toContain(201);
+  });
+});
+
+describe('MKT-115: saved homes follow the signed-in guest', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    _resetRecentlyViewedSyncedForTesting();
+    resetRecentlyViewedOnLogout();
+    vi.restoreAllMocks();
+    mockAuthState = { isAuthenticated: true, token: 'jwt-fav', email: 'g@example.com', guestId: 7 };
+  });
+
+  it('sends the guest token, merges, and pushes the merged list when longer than the server list', async () => {
+    localStorage.setItem('atlas_favorites_v1', JSON.stringify([3]));
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, init });
+      return { ok: true, statusText: 'OK', json: async () => ({ favoriteListingIds: [1, 2] }) } as Response;
+    }));
+
+    await loadFavoritesIfAuthenticated();
+
+    expect(calls[0].url).toContain('/api/saved-listings/account');
+    expect((calls[0].init?.headers as Record<string, string>).Authorization).toBe('Bearer jwt-fav');
+    const push = calls.find((c) => c.init?.method === 'POST');
+    expect(push).toBeDefined();
+    expect((push!.init?.headers as Record<string, string>).Authorization).toBe('Bearer jwt-fav');
+    expect(JSON.parse(String(push!.init?.body)).favoriteListingIds.sort()).toEqual([1, 2, 3]);
+    vi.unstubAllGlobals();
   });
 });
