@@ -2749,7 +2749,7 @@ useEffect(() => {
                             <ReviewSubcategoryBars
                               scores={(property as { reviewSubcategories?: ReviewSubcategoryScores | null } | null)?.reviewSubcategories}
                             />
-                            <ReviewSummary listingId={Number(resolvedListingId ?? NaN)} />
+                            <ReviewSummary listingId={Number(resolvedListingId ?? NaN)} showGuestsLove />
                           </Suspense>
                           {/* TASK-102112: star filter pills + Most Recent / Highest Rated sort (instant, client-side) */}
                           <ReviewFilterSortControls
