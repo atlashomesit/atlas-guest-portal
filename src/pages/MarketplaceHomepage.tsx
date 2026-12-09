@@ -60,6 +60,8 @@ import {
   isPetFriendlyPill,
   matchesAmenityFilter,
   serverAccessibilityCodeFor,
+  serverAccessibilityCodesFor,
+  ACCESSIBILITY_BADGE_LABELS,
   serverAmenityCodesFor,
   parseSelectedAmenities,
   serverAmenityGroupsFor,
@@ -937,7 +939,7 @@ export default function MarketplaceHomepage() {
   // MKT-108 / MKT-105: family and step-free pills are server filters too (familyFriendly=true, accessibility=...).
   const serverFamilyFriendly = useMemo(() => selectedAmenities.some((a) => isFamilyFriendlyPill(a)), [selectedAmenities]);
   const serverAccessibility = useMemo(
-    () => selectedAmenities.map((a) => serverAccessibilityCodeFor(a)).find((c) => c != null) ?? null,
+    () => serverAccessibilityCodesFor(selectedAmenities).join(',') || null,
     [selectedAmenities],
   );
   const filterQuery = useMemo(() => {
@@ -2273,14 +2275,17 @@ export default function MarketplaceHomepage() {
                               👶 Family &amp; kids
                             </span>
                           )}
-                          {/* MKT-105: only the host-declared step-free entrance code, never inferred. */}
-                          {item.amenityCodes?.some((c) => String(c).toLowerCase() === 'step_free_entrance') && (
-                            <span
-                              className="inline-flex items-center gap-1 rounded-md bg-violet-50 border border-violet-200 px-2 py-0.5 text-xs font-medium text-violet-700"
-                              data-testid="marketplace-stepfree-badge"
-                            >
-                              ♿ Step-free entrance
-                            </span>
+                          {/* MKT-105: only host-declared accessibility codes, never inferred. */}
+                          {Object.entries(ACCESSIBILITY_BADGE_LABELS).map(([code, label]) =>
+                            item.amenityCodes?.some((c) => String(c).toLowerCase() === code) ? (
+                              <span
+                                key={code}
+                                className="inline-flex items-center gap-1 rounded-md bg-violet-50 border border-violet-200 px-2 py-0.5 text-xs font-medium text-violet-700"
+                                data-testid={code === 'step_free_entrance' ? 'marketplace-stepfree-badge' : `marketplace-access-badge-${code}`}
+                              >
+                                ♿ {label}
+                              </span>
+                            ) : null,
                           )}
                         </div>
                         {isHostel && (

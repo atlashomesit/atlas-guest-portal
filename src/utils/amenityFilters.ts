@@ -15,6 +15,9 @@ export const DEFAULT_MARKETPLACE_AMENITY_PILLS: AmenityFilterPillItem[] = [
   { label: 'Family friendly', icon: '👶', categoryKey: 'family-friendly' },
   // MKT-105: server filter accessibility=step_free_entrance (host-declared only).
   { label: 'Step-free', icon: '♿', categoryKey: 'step-free' },
+  // MKT-105: more host-declared accessibility pills; several together are ANDed by the server.
+  { label: 'Ground floor', icon: '🚪', categoryKey: 'ground-floor' },
+  { label: 'Wheelchair accessible', icon: '♿', categoryKey: 'wheelchair-accessible' },
   // MKT-114: several pills can be on together; the server ANDs the groups (OR inside a group).
   { label: 'AC', icon: '❄️', categoryKey: 'ac' },
   { label: 'Parking', icon: '🅿️', categoryKey: 'parking' },
@@ -97,11 +100,30 @@ export function isFamilyFriendlyPill(selectedAmenity: string | null): boolean {
   return selectedAmenity.trim().toLowerCase().replace(/[\s_]+/g, '-') === 'family-friendly';
 }
 
-/** MKT-105: the Step-free pill sends `accessibility=step_free_entrance` (host-declared only). Null for other pills. */
+/** MKT-105: accessibility pills -> the host-declared AmenityMaster code the server filter matches. */
+const ACCESSIBILITY_PILL_CODES: Record<string, string> = {
+  'step-free': 'step_free_entrance',
+  'ground-floor': 'ground_floor',
+  'wheelchair-accessible': 'wheelchair_accessible',
+};
+
+/** MKT-105: the accessibility pills send `accessibility=<code>[,<code>]` (host-declared only). Null for other pills. */
 export function serverAccessibilityCodeFor(selectedAmenity: string | null): string | null {
   if (!selectedAmenity) return null;
-  return selectedAmenity.trim().toLowerCase().replace(/[\s_]+/g, '-') === 'step-free' ? 'step_free_entrance' : null;
+  return ACCESSIBILITY_PILL_CODES[selectedAmenity.trim().toLowerCase().replace(/[\s_]+/g, '-')] ?? null;
 }
+
+/** MKT-105: every accessibility code selected across pills, de-duplicated, for the comma-joined `accessibility` param. */
+export function serverAccessibilityCodesFor(selectedAmenities: (string | null)[]): string[] {
+  return Array.from(new Set(selectedAmenities.map((a) => serverAccessibilityCodeFor(a)).filter((c): c is string => c != null)));
+}
+
+/** MKT-105: card badges for the declared accessibility codes of a listing (never inferred). */
+export const ACCESSIBILITY_BADGE_LABELS: Record<string, string> = {
+  step_free_entrance: 'Step-free entrance',
+  ground_floor: 'Ground floor',
+  wheelchair_accessible: 'Wheelchair accessible',
+};
 
 export type ListingWithAmenities = {
   title?: string | null;

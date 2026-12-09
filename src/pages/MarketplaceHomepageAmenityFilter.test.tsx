@@ -25,6 +25,7 @@ import {
   isFamilyFriendlyPill,
   isPetFriendlyPill,
   serverAccessibilityCodeFor,
+  serverAccessibilityCodesFor,
   serverAmenityCodesFor,
 } from '@/utils/amenityFilters';
 import { settle } from '../test/settle';
@@ -157,6 +158,31 @@ describe('MKT-026 marketplace amenity filter is forwarded to the API', () => {
     const last = new URL(requests[requests.length - 1]);
     expect(last.searchParams.get('accessibility')).toBe('step_free_entrance');
     expect(requests.every((r) => !r.includes('amenities='))).toBe(true);
+  });
+});
+
+describe('MKT-105 multi accessibility pills', () => {
+  it('sends several host-declared codes comma-joined and shows only declared badges', async () => {
+    respond = () => ({
+      items: [listing(1, 'Villa Azure', ['ground_floor', 'wheelchair_accessible'])],
+      total: 1, page: 1, pageSize: 20,
+    });
+    renderPage();
+    await settle();
+    fireEvent.click(screen.getByTestId('marketplace-amenity-ground-floor'));
+    await settle();
+    fireEvent.click(screen.getByTestId('marketplace-amenity-wheelchair-accessible'));
+    await settle();
+    const last = new URL(requests[requests.length - 1]);
+    expect(last.searchParams.get('accessibility')).toBe('ground_floor,wheelchair_accessible');
+    expect(requests.every((r) => !r.includes('amenities='))).toBe(true);
+    expect(screen.getAllByTestId('marketplace-access-badge-ground_floor')).toHaveLength(1);
+    expect(screen.getAllByTestId('marketplace-access-badge-wheelchair_accessible')).toHaveLength(1);
+    expect(screen.queryByTestId('marketplace-stepfree-badge')).toBeNull();
+  });
+
+  it('maps pills to codes and de-duplicates', () => {
+    expect(serverAccessibilityCodesFor(['Step-free', 'Ground floor', 'Pool', 'Step-free'])).toEqual(['step_free_entrance', 'ground_floor']);
   });
 });
 
