@@ -82,6 +82,8 @@ describe("PriceDropAlertControl — GUEST-088 price-drop alert toggle & opt-in m
     fireEvent.click(screen.getByTestId("price-alert-submit-btn"));
     await settle();
 
-    expect(screen.getByTestId("price-alert-toggle-202").textContent).toContain("Tracking price");
+    // NOTIF-155: a failed save shows an error and stores nothing, so it never says "Tracking price".
+    expect(screen.getByText("Could not set the alert, please try again")).toBeTruthy();
+    expect(screen.getByTestId("price-alert-toggle-202").textContent).not.toContain("Tracking price");
   });
 });
