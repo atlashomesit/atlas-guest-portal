@@ -132,30 +132,138 @@ describe('GuestAssistant OMNI-068 persistent website chat & host replies', () =>
     expect(screen.getByTestId('webchat-send-btn')).toBeDisabled();
     expect(sessionGets(fetchMock)).toHaveLength(0);
     expect(window.localStorage.getItem('atlas_webchat_session_42')).toBeNull();
+    expect(window.sessionStorage.getItem('atlas_webchat_session_42')).toBeNull();
   });
 
-  it('OMNI-083: shows the host reply to a visitor who comes back later on the same browser', async () => {
+  it('OMNI-083: keeping the chat is OFF by default: it stays in this tab only, never in localStorage', async () => {
     const { fetchMock, say } = stubChat();
     const first = render(<GuestAssistant listingId={42} />);
     await settle();
-    await openAndSend('Is there a cot for a baby?');
+    fireEvent.click(screen.getByTestId('guest-faq-trigger'));
+    await settle();
+    expect(screen.getByTestId('webchat-keep-on-device')).not.toBeChecked();
+    fireEvent.change(screen.getByLabelText('Your message'), { target: { value: 'Is there a cot for a baby?' } });
+    fireEvent.click(screen.getByTestId('webchat-send-btn'));
+    await settle();
 
     const sent = JSON.parse(String(fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')?.[1]?.body));
     expect(sent.sessionId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-/);
-    expect(window.localStorage.getItem('atlas_webchat_session_42')).toBe(`web:${sent.sessionId}`);
+    expect(window.sessionStorage.getItem('atlas_webchat_session_42')).toBe(`web:${sent.sessionId}`);
+    expect(window.localStorage.getItem('atlas_webchat_session_42')).toBeNull();
     expect(screen.getByTestId('webchat-retention-note')).toHaveTextContent('Kept 90 days.');
     expect(screen.getByLabelText('Your message')).toHaveValue('');
 
+    // Same tab, page loaded again: the thread is back.
     first.unmount();
-    window.sessionStorage.clear();
     say('outbound', 'Host', 'Yes, we can put one in the room.');
+    const again = render(<GuestAssistant listingId={42} />);
+    await settle();
+    fireEvent.click(screen.getByTestId('guest-faq-trigger'));
+    await settle();
+    expect(screen.getByTestId('webchat-thread-messages')).toHaveTextContent('Yes, we can put one in the room.');
 
+    // A new browser session (tab closed, or the next person): nothing is found.
+    again.unmount();
+    window.sessionStorage.clear();
     render(<GuestAssistant listingId={42} />);
     await settle();
     fireEvent.click(screen.getByTestId('guest-faq-trigger'));
     await settle();
+    expect(screen.queryByTestId('webchat-thread-messages')).not.toBeInTheDocument();
+  });
 
-    expect(screen.getByTestId('webchat-thread-messages')).toHaveTextContent('Yes, we can put one in the room.');
+  it('OMNI-083: ticking "keep on this device" saves it in localStorage with a saved-at time, and the thread returns', async () => {
+    const { say } = stubChat();
+    const first = render(<GuestAssistant listingId={42} />);
+    await settle();
+    fireEvent.click(screen.getByTestId('guest-faq-trigger'));
+    await settle();
+    fireEvent.click(screen.getByTestId('webchat-keep-on-device'));
+    fireEvent.change(screen.getByLabelText('Your message'), { target: { value: 'Parking?' } });
+    fireEvent.click(screen.getByTestId('webchat-send-btn'));
+    await settle();
+
+    const kept = JSON.parse(String(window.localStorage.getItem('atlas_webchat_session_42')));
+    expect(kept.id).toMatch(/^web:[0-9a-f]{8}-/);
+    expect(Math.abs(Date.now() - kept.savedAt)).toBeLessThan(60_000);
+    expect(window.sessionStorage.getItem('atlas_webchat_session_42')).toBeNull();
+
+    first.unmount();
+    window.sessionStorage.clear();
+    say('outbound', 'Host', 'Free on site.');
+    render(<GuestAssistant listingId={42} />);
+    await settle();
+    fireEvent.click(screen.getByTestId('guest-faq-trigger'));
+    await settle();
+    expect(screen.getByTestId('webchat-thread-messages')).toHaveTextContent('Free on site.');
+    expect(screen.getByTestId('webchat-keep-on-device')).toBeChecked();
+  });
+
+  it('OMNI-083: a chat kept for more than 14 days is forgotten, and un-ticking moves it back to this tab only', async () => {
+    const { fetchMock, say } = stubChat();
+    say('inbound', 'Karan', 'Old question');
+    window.localStorage.setItem(
+      'atlas_webchat_session_42',
+      JSON.stringify({ id: 'web:old', savedAt: Date.now() - 15 * 24 * 60 * 60 * 1000 }),
+    );
+    const view = render(<GuestAssistant listingId={42} />);
+    await settle();
+    fireEvent.click(screen.getByTestId('guest-faq-trigger'));
+    await settle();
+    expect(sessionGets(fetchMock)).toHaveLength(0);
+    expect(screen.queryByTestId('webchat-thread-messages')).not.toBeInTheDocument();
+    expect(window.localStorage.getItem('atlas_webchat_session_42')).toBeNull();
+    view.unmount();
+
+    window.localStorage.setItem('atlas_webchat_session_42', JSON.stringify({ id: 'web:fresh', savedAt: Date.now() - 13 * 24 * 60 * 60 * 1000 }));
+    render(<GuestAssistant listingId={42} />);
+    await settle();
+    fireEvent.click(screen.getByTestId('guest-faq-trigger'));
+    await settle();
+    expect(screen.getByTestId('webchat-thread-messages')).toHaveTextContent('Old question');
+    fireEvent.click(screen.getByTestId('webchat-keep-on-device'));
+    expect(window.localStorage.getItem('atlas_webchat_session_42')).toBeNull();
+    expect(window.sessionStorage.getItem('atlas_webchat_session_42')).toBe('web:fresh');
+  });
+
+  it('OMNI-083: "Not you? Start a new chat" forgets the stored chat, messages, name, phone and email, and the next message gets a new id', async () => {
+    const { fetchMock } = stubChat();
+    render(<GuestAssistant listingId={42} />);
+    await settle();
+    fireEvent.click(screen.getByTestId('guest-faq-trigger'));
+    await settle();
+    expect(screen.queryByTestId('webchat-new-chat-btn')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('webchat-keep-on-device'));
+    fireEvent.change(screen.getByTestId('webchat-visitor-name'), { target: { value: 'Karan' } });
+    fireEvent.change(screen.getByTestId('webchat-visitor-phone'), { target: { value: '+919876500001' } });
+    fireEvent.change(screen.getByTestId('webchat-visitor-email'), { target: { value: 'karan@visitor.in' } });
+    fireEvent.change(screen.getByLabelText('Your message'), { target: { value: 'First chat' } });
+    fireEvent.click(screen.getByTestId('webchat-send-btn'));
+    await settle();
+    const firstId = JSON.parse(String(fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')?.[1]?.body)).sessionId;
+    expect(screen.getByTestId('webchat-thread-messages')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('webchat-new-chat-btn'));
+    await settle();
+
+    expect(window.localStorage.getItem('atlas_webchat_session_42')).toBeNull();
+    expect(window.sessionStorage.getItem('atlas_webchat_session_42')).toBeNull();
+    expect(screen.queryByTestId('webchat-thread-messages')).not.toBeInTheDocument();
+    expect(screen.getByTestId('webchat-visitor-name')).toHaveValue('');
+    expect(screen.getByTestId('webchat-visitor-phone')).toHaveValue('');
+    expect(screen.getByTestId('webchat-visitor-email')).toHaveValue('');
+    expect(screen.getByLabelText('Your message')).toHaveValue('');
+    expect(screen.getByTestId('webchat-keep-on-device')).not.toBeChecked();
+    expect(screen.queryByTestId('webchat-new-chat-btn')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Your message'), { target: { value: 'Second person' } });
+    fireEvent.click(screen.getByTestId('webchat-send-btn'));
+    await settle();
+    const posts = fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST').map(([, init]) => JSON.parse(String(init?.body)));
+    expect(posts[1].sessionId).not.toBe(firstId);
+    expect(posts[1].visitorName).toBeUndefined();
+    expect(posts[1].visitorPhone).toBeUndefined();
+    expect(posts[1].visitorEmail).toBeUndefined();
   });
 
   it('OMNI-083: keeps polling while open, and never carries one listing\'s chat over to another', async () => {

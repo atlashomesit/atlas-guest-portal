@@ -67,6 +67,8 @@ describe('GuestAssistant marketplace FAQ scoping (TASK-10298986 / GUEST-132)', (
     fireEvent.click(screen.getByTestId('webchat-send-btn'));
     await settle();
 
+    // OMNI-083: exactly the FAQ read, the message, and one read of the thread that the new chat id starts.
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
     const [chatUrl, chatOptions] = fetchSpy.mock.calls[1];
     expect(chatUrl).toContain('/api/public/chat');
     expect(chatOptions.headers['X-Tenant-Slug']).toBe('host-grove');

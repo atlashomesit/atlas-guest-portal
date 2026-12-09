@@ -56,20 +56,80 @@ function renderChatBodyWithLinks(text: string) {
 
 const sessionStorageKey = (listingId: string | number | null) => `atlas_webchat_session_${listingId}`;
 
-/** The id of a chat this browser has already started for the listing, or null. */
-function readWebsiteSessionId(listingId: string | number | null): string | null {
+/** A chat kept on this device (localStorage) is forgotten after this long. */
+const KEEP_ON_DEVICE_DAYS = 14;
+const KEEP_ON_DEVICE_MS = KEEP_ON_DEVICE_DAYS * 24 * 60 * 60 * 1000;
+
+interface StoredWebsiteChat {
+  id: string;
+  /** When it was first kept on this device (ms). The 14 days count from here. */
+  savedAt: number;
+}
+
+function readKeptChat(key: string): StoredWebsiteChat | null {
   try {
-    return window.localStorage.getItem(sessionStorageKey(listingId))?.trim() || null;
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw) as Partial<StoredWebsiteChat>;
+      const age = typeof parsed.savedAt === 'number' ? Date.now() - parsed.savedAt : -1;
+      if (typeof parsed.id === 'string' && parsed.id.trim() && age >= 0 && age < KEEP_ON_DEVICE_MS) {
+        return { id: parsed.id.trim(), savedAt: parsed.savedAt as number };
+      }
+    } catch {
+      // Not ours: dropped below.
+    }
+    window.localStorage.removeItem(key);
   } catch {
-    return null;
+    // Storage blocked.
+  }
+  return null;
+}
+
+/**
+ * The chat this browser has started for the listing. By default it lives in sessionStorage (this tab, gone when it
+ * closes). Only when the visitor ticked "keep this chat on this device" is it in localStorage, for 14 days.
+ */
+function readWebsiteSession(listingId: string | number | null): { id: string; keep: boolean } | null {
+  const key = sessionStorageKey(listingId);
+  try {
+    const id = window.sessionStorage.getItem(key)?.trim();
+    if (id) return { id, keep: false };
+  } catch {
+    // Storage blocked.
+  }
+  const kept = readKeptChat(key);
+  return kept ? { id: kept.id, keep: true } : null;
+}
+
+function storeWebsiteSession(listingId: string | number | null, id: string, keep: boolean): void {
+  const key = sessionStorageKey(listingId);
+  try {
+    if (keep) {
+      const before = readKeptChat(key);
+      const record: StoredWebsiteChat = { id, savedAt: before?.id === id ? before.savedAt : Date.now() };
+      window.localStorage.setItem(key, JSON.stringify(record));
+      window.sessionStorage.removeItem(key);
+    } else {
+      window.sessionStorage.setItem(key, id);
+      window.localStorage.removeItem(key);
+    }
+  } catch {
+    // Storage blocked: the chat still works until the page is closed.
   }
 }
 
-function storeWebsiteSessionId(listingId: string | number | null, sessionId: string): void {
+function clearWebsiteSession(listingId: string | number | null): void {
+  const key = sessionStorageKey(listingId);
   try {
-    window.localStorage.setItem(sessionStorageKey(listingId), sessionId);
+    window.sessionStorage.removeItem(key);
   } catch {
-    // Storage blocked: the chat still works until the page is closed.
+    // Storage blocked.
+  }
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // Storage blocked.
   }
 }
 
@@ -110,7 +170,13 @@ function ListingAssistant({ listingId, tenantSlug, tenantId }: GuestAssistantPro
   const [draft, setDraft] = useState<string | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const [sessionId, setSessionId] = useState<string | null>(() => readWebsiteSessionId(listingId));
+  const [stored] = useState(() => readWebsiteSession(listingId));
+  const [sessionId, setSessionId] = useState<string | null>(stored?.id ?? null);
+  /** "Keep this chat on this device": off unless the visitor ticks it (or a kept chat was found). */
+  const [keepOnDevice, setKeepOnDevice] = useState<boolean>(stored?.keep ?? false);
+  // Answers that arrive after "Start a new chat" belong to the old chat and are dropped.
+  const sessionIdRef = useRef<string | null>(stored?.id ?? null);
+  const chatEpochRef = useRef(0);
   const [visitorName, setVisitorName] = useState('');
   const [visitorPhone, setVisitorPhone] = useState('');
   const [visitorEmail, setVisitorEmail] = useState('');
@@ -221,7 +287,7 @@ function ListingAssistant({ listingId, tenantSlug, tenantId }: GuestAssistantPro
       const suffix = queryParams.toString() ? `?${queryParams.toString()}` : '';
       const url = buildApiUrl(`/api/public/chat/session/${encodeURIComponent(sid)}${suffix}`);
       const res = await fetch(url, { headers: getApiHeaders(effectiveTenant) });
-      if (!res.ok) return;
+      if (!res.ok || sessionIdRef.current !== sid) return;
       const data = await res.json() as {
         messages?: WebsiteChatMessage[];
         retentionNote?: string;
@@ -269,8 +335,10 @@ function ListingAssistant({ listingId, tenantSlug, tenantId }: GuestAssistantPro
       const effectiveTenant = tenantSlug || urlTenant || null;
       const url = buildApiUrl('/api/public/chat');
       // Kept before the call: if only the reply is lost, the message is still found next time.
-      const sid = readWebsiteSessionId(listingId) ?? sessionId ?? newWebsiteSessionId();
-      storeWebsiteSessionId(listingId, sid);
+      const epoch = chatEpochRef.current;
+      const sid = sessionIdRef.current ?? newWebsiteSessionId();
+      sessionIdRef.current = sid;
+      storeWebsiteSession(listingId, sid, keepOnDevice);
       const res = await fetch(url, {
         method: 'POST',
         headers: {
@@ -294,8 +362,11 @@ function ListingAssistant({ listingId, tenantSlug, tenantId }: GuestAssistantPro
         retentionNote?: string;
       };
       const replyText = data.reply ?? 'No answer available. Please contact the host directly.';
+      // "Start a new chat" was pressed while this was on its way: nothing of it comes back.
+      if (chatEpochRef.current !== epoch) return;
       const effectiveSid = data.sessionId || sid;
-      storeWebsiteSessionId(listingId, effectiveSid);
+      sessionIdRef.current = effectiveSid;
+      storeWebsiteSession(listingId, effectiveSid, keepOnDevice);
       if (data.retentionNote) setRetentionNote(data.retentionNote);
       setSessionId(effectiveSid);
       setDraft('');
@@ -316,13 +387,35 @@ function ListingAssistant({ listingId, tenantSlug, tenantId }: GuestAssistantPro
           sentAtUtc: new Date().toISOString(),
         },
       ]);
-      void fetchSessionMessages(effectiveSid);
+      // A new id is fetched by the polling effect; an unchanged one needs asking again.
+      if (effectiveSid === sessionId) void fetchSessionMessages(effectiveSid);
     } catch {
       setSendError('Your message could not be sent. Please try again, or contact the host directly.');
     } finally {
       setSending(false);
     }
-  }, [messageText, listingId, tenantSlug, tenantId, sessionId, visitorName, visitorPhone, visitorEmail, fetchSessionMessages]);
+  }, [messageText, listingId, tenantSlug, tenantId, sessionId, keepOnDevice, visitorName, visitorPhone, visitorEmail, fetchSessionMessages]);
+
+  const handleKeepChange = useCallback((keep: boolean) => {
+    setKeepOnDevice(keep);
+    if (sessionIdRef.current) storeWebsiteSession(listingId, sessionIdRef.current, keep);
+  }, [listingId]);
+
+  /** "Not you?": forgets this chat on this device, and everything typed, so the next chat is a fresh one. */
+  const handleStartNewChat = useCallback(() => {
+    chatEpochRef.current += 1;
+    clearWebsiteSession(listingId);
+    sessionIdRef.current = null;
+    setSessionId(null);
+    setKeepOnDevice(false);
+    setChatMessages([]);
+    setVisitorName('');
+    setVisitorPhone('');
+    setVisitorEmail('');
+    setDraft(null);
+    setSendError(null);
+    setSending(false);
+  }, [listingId]);
 
   const handleToggle = useCallback((idx: number) => {
     setExpandedIdx((prev) => (prev === idx ? null : idx));
@@ -525,6 +618,16 @@ function ListingAssistant({ listingId, tenantSlug, tenantId }: GuestAssistantPro
                     ))}
                   </div>
                 )}
+                {(sessionId || chatMessages.length > 0 || visitorName || visitorPhone || visitorEmail) && (
+                  <button
+                    type="button"
+                    onClick={handleStartNewChat}
+                    data-testid="webchat-new-chat-btn"
+                    className="inline-flex min-h-11 items-center text-sm font-semibold text-cta-primary underline"
+                  >
+                    Not you? Start a new chat
+                  </button>
+                )}
                 <textarea
                   value={messageText}
                   onChange={(e) => setDraft(e.target.value)}
@@ -566,6 +669,19 @@ function ListingAssistant({ listingId, tenantSlug, tenantId }: GuestAssistantPro
                 <p className="text-[11px] text-text-muted" data-testid="webchat-retention-note">
                   {retentionNote}
                 </p>
+                <label className="flex items-start gap-2 text-xs text-text-secondary">
+                  <input
+                    type="checkbox"
+                    checked={keepOnDevice}
+                    onChange={(e) => handleKeepChange(e.target.checked)}
+                    data-testid="webchat-keep-on-device"
+                    className="mt-0.5 h-4 w-4"
+                  />
+                  <span>
+                    Keep this chat on this device for {KEEP_ON_DEVICE_DAYS} days
+                    <span className="block text-[11px] text-text-muted">Leave this off on a shared or public computer.</span>
+                  </span>
+                </label>
                 {!sending && (
                   <button
                     type="button"
