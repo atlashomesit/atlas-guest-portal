@@ -43,6 +43,7 @@ import { CompanionArrivalHub } from "../components/booking/CompanionArrivalHub";
 import { StayServiceRequestsCard } from "../components/booking/StayServiceRequestsCard"; // GUEST-102
 import { StaffTipCard } from "../components/booking/StaffTipCard"; // GUEST-108
 import { PreArrivalExtrasCard } from "../components/booking/PreArrivalExtrasCard"; // GUEST-104
+import { PreArrivalChecklistBar } from "../components/booking/PreArrivalChecklistBar"; // GUEST-139
 import { PostBookingExtras } from "../components/booking/PostBookingExtras";
 import { LuggageRequestCard } from "../components/booking/LuggageRequestCard";
 import { PrivateGuestCheckInLinksCard, type PrivateCheckInGuestLink } from "../components/booking/PrivateGuestCheckInLinksCard";
@@ -275,6 +276,10 @@ interface BookingSummary {
   onlinePaymentEnabled?: boolean;
   /** TASK-1888: server-computed; show pre-arrival checklist when true. */
   preArrivalBriefingVisible?: boolean;
+  /** GUEST-139: server flags for the pre-arrival checklist bar. */
+  hasIdDocument?: boolean;
+  hasArrivalTime?: boolean;
+  houseRulesPending?: boolean;
   /** GUEST-005: server owns the near-checkout timing policy; absent means hidden. */
   checkoutBriefingVisible?: boolean;
   hoursUntilCheckin?: number;
@@ -1342,6 +1347,20 @@ export default function BookingConfirmationPage() {
           <div className="rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-700">
             This booking has been cancelled. If you have questions, please contact us at the number below.
           </div>
+        )}
+
+        {/* GUEST-139: what is still open before arrival, one tap each. */}
+        {!isCancelled && (
+          <PreArrivalChecklistBar
+            status={booking.status}
+            isOtaBooking={booking.isOtaBooking}
+            hasIdDocument={booking.hasIdDocument}
+            hasArrivalTime={booking.hasArrivalTime}
+            houseRulesPending={booking.houseRulesPending}
+            balanceDue={booking.balanceDue}
+            checkinPath={hubCheckinPath || undefined}
+            payPath={booking.payLinkToken ? `/pay/${encodeURIComponent(booking.payLinkToken)}` : null}
+          />
         )}
 
         {/* PAY-009: live refund status with the bank reference Razorpay sent (never an invented one). */}
