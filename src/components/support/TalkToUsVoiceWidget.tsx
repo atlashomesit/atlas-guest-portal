@@ -210,21 +210,25 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
         });
         if (controller.signal.aborted) return;
         if (!res.ok) throw new Error(String(res.status));
-        const body = (await res.json()) as { reply?: string; text?: string; spokenText?: string | null; followUpUrl?: string | null };
+        const body = (await res.json()) as { reply?: string; text?: string; spokenText?: string | null; followUpUrl?: string | null; language?: string | null };
         if (controller.signal.aborted) return;
         const reply = body.reply ?? body.text ?? "";
         const spokenReply = body.spokenText ?? body.text ?? reply;
+        // TVOI-094: the caller switched language mid-call; speak this reply and listen next in that language.
+        const replyLanguage =
+          allowedLanguages.find((o) => body.language && o.code.startsWith(`${body.language}-`))?.code ?? language;
+        if (replyLanguage !== language) setLanguage(replyLanguage);
         if (reply) {
           setTurns((t) => [...t, { role: "agent", text: reply }]);
           if (typeof window !== "undefined" && window.speechSynthesis && typeof SpeechSynthesisUtterance !== "undefined") {
             const u = new SpeechSynthesisUtterance(spokenReply);
-            u.lang = language;
+            u.lang = replyLanguage;
             const persona = resolveVoicePersona(personaKey);
             if (persona) {
               u.rate = persona.rate;
               u.pitch = persona.pitch;
             }
-            const v = pickIndianVoice(language, persona?.preferredGender);
+            const v = pickIndianVoice(replyLanguage, persona?.preferredGender);
             if (v) u.voice = v;
             // TVOI-105: a male persona on a device with no male voice is spoken deeper.
             if (persona?.preferredGender === "male" && !(v?.name && MALE_VOICE_NAME.test(v.name))) u.pitch = 0.7;
@@ -247,7 +251,7 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
         }
       }
     },
-    [listingId, language, personaKey, interruptPlaybackAndPending],
+    [listingId, language, allowedLanguages, personaKey, interruptPlaybackAndPending],
   );
 
   const startListening = useCallback(() => {
