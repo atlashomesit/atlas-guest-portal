@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams, Link } from "react-router-dom";
 import SEO from "../components/SEO";
 import { buildApiUrl, getApiHeaders } from "../api/client";
@@ -133,6 +133,22 @@ export default function ReviewSubmitPage() {
   const [photoUrls, setPhotoUrls] = useState<string[]>([]);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
+
+  // REV-139: tell the server the guest opened their own review link (stops the reminder). The server records it
+  // only for the signed token in that link; send it once per page open and never show a failure.
+  const clickSentRef = useRef(false);
+  useEffect(() => {
+    if (!bookingId || !token || clickSentRef.current) return;
+    clickSentRef.current = true;
+    try {
+      fetch(buildApiUrl(`/api/public/reviews/invite-click/${bookingId}?t=${encodeURIComponent(token)}`), {
+        method: "POST",
+        headers: { Accept: "application/json", ...getApiHeaders() },
+      }).catch(() => undefined);
+    } catch {
+      /* ignore: tracking must never affect the review form */
+    }
+  }, [bookingId, token]);
 
   useEffect(() => {
     if (!bookingId || !token) {
