@@ -120,7 +120,9 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
 
     const resolvedGuests = clampMin(guests, 1);
     setSubmitting(true);
+    // NOTIF-155: store nothing unless the server saved the alert, so "Tracking price" is only shown for a real alert.
     let serverId = `local-${listingId}-${Date.now()}`;
+    let savedBaselineInr = baselineTotalInr;
     try {
       const res = await fetch(buildApiUrl("/api/public/price-alerts"), {
         method: "POST",
@@ -136,12 +138,24 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
           marketingOptInConsent: true,
         }),
       });
-      if (res.ok) {
-        const data = (await res.json().catch(() => null)) as { id?: string | number } | null;
-        if (data?.id != null) serverId = String(data.id);
+      if (!res.ok) {
+        setSubmitting(false);
+        setError("Could not set the alert, please try again");
+        return;
       }
+      const data = (await res.json().catch(() => null)) as { id?: string | number; baselineTotalInr?: number } | null;
+      if (data?.id == null) {
+        setSubmitting(false);
+        setError("Could not set the alert, please try again");
+        return;
+      }
+      serverId = String(data.id);
+      // The server's price for these dates is the baseline the drop is measured from.
+      if (typeof data.baselineTotalInr === "number" && data.baselineTotalInr > 0) savedBaselineInr = Math.round(data.baselineTotalInr);
     } catch {
-      // Fall back to local persistence when API is unavailable
+      setSubmitting(false);
+      setError("Could not set the alert, please try again");
+      return;
     } finally {
       setSubmitting(false);
     }
@@ -153,7 +167,7 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
       checkIn,
       checkOut,
       guests: resolvedGuests,
-      baselineTotalInr,
+      baselineTotalInr: savedBaselineInr,
       channel,
       email: channel === "email" ? email.trim() : undefined,
       phone: channel === "whatsapp" ? phone.trim() : undefined,
