@@ -181,6 +181,16 @@ describe('MKT-105 multi accessibility pills', () => {
     expect(screen.queryByTestId('marketplace-stepfree-badge')).toBeNull();
   });
 
+  it('MKT-105: Wide doorways pill sends accessibility=wide_doorways and badges declared homes', async () => {
+    respond = () => ({ items: [listing(1, 'Villa Azure', ['wide_doorways'])], total: 1, page: 1, pageSize: 20 });
+    renderPage();
+    await settle();
+    fireEvent.click(screen.getByTestId('marketplace-amenity-wide-doorways'));
+    await settle();
+    expect(new URL(requests[requests.length - 1]).searchParams.get('accessibility')).toBe('wide_doorways');
+    expect(screen.getAllByTestId('marketplace-access-badge-wide_doorways')).toHaveLength(1);
+  });
+
   it('maps pills to codes and de-duplicates', () => {
     expect(serverAccessibilityCodesFor(['Step-free', 'Ground floor', 'Pool', 'Step-free'])).toEqual(['step_free_entrance', 'ground_floor']);
   });

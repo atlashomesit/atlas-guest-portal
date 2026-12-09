@@ -18,6 +18,7 @@ export const DEFAULT_MARKETPLACE_AMENITY_PILLS: AmenityFilterPillItem[] = [
   // MKT-105: more host-declared accessibility pills; several together are ANDed by the server.
   { label: 'Ground floor', icon: '🚪', categoryKey: 'ground-floor' },
   { label: 'Wheelchair accessible', icon: '♿', categoryKey: 'wheelchair-accessible' },
+  { label: 'Wide doorways', icon: '↔️', categoryKey: 'wide-doorways' },
   // MKT-114: several pills can be on together; the server ANDs the groups (OR inside a group).
   { label: 'AC', icon: '❄️', categoryKey: 'ac' },
   { label: 'Parking', icon: '🅿️', categoryKey: 'parking' },
@@ -105,6 +106,7 @@ const ACCESSIBILITY_PILL_CODES: Record<string, string> = {
   'step-free': 'step_free_entrance',
   'ground-floor': 'ground_floor',
   'wheelchair-accessible': 'wheelchair_accessible',
+  'wide-doorways': 'wide_doorways',
 };
 
 /** MKT-105: the accessibility pills send `accessibility=<code>[,<code>]` (host-declared only). Null for other pills. */
@@ -123,6 +125,7 @@ export const ACCESSIBILITY_BADGE_LABELS: Record<string, string> = {
   step_free_entrance: 'Step-free entrance',
   ground_floor: 'Ground floor',
   wheelchair_accessible: 'Wheelchair accessible',
+  wide_doorways: 'Wide doorways',
 };
 
 export type ListingWithAmenities = {
