@@ -327,6 +327,8 @@ interface BookingSummary {
   /** HSL-102: why the door code is held back (hostel check-in gate); null when shown or nothing to hold. */
   doorCodeLockedReason?: string | null;
   doorCodeLabel?: string | null;
+  /** GUEST-138: not_applicable | preparing | ready; the server only sets the last two on check-in day. */
+  roomReadinessStatus?: "not_applicable" | "preparing" | "ready" | null;
   /** TASK-2071: ISO 639-1 language code from guest profile. Null defaults to "en". */
   preferredLanguage?: string | null;
   // TASK-4510: Digital Guest Guidebook
@@ -653,6 +655,7 @@ export default function BookingConfirmationPage() {
             doorCode: b.doorCode,
             doorCodeLockedReason: b.doorCodeLockedReason,
             doorCodeLabel: b.doorCodeLabel,
+            roomReadinessStatus: b.roomReadinessStatus,
             guidebookAppliancesText: b.guidebookAppliancesText,
             guidebookWifiTroubleshootingText: b.guidebookWifiTroubleshootingText,
             guidebookTrashParkingText: b.guidebookTrashParkingText,
@@ -1671,6 +1674,21 @@ export default function BookingConfirmationPage() {
                     <p>{booking.checkinInstructions}</p>
                   )}
                 </div>
+              </div>
+            )}
+            {(booking.roomReadinessStatus === "ready" || booking.roomReadinessStatus === "preparing") && (
+              <div
+                data-testid="room-readiness-badge"
+                data-status={booking.roomReadinessStatus}
+                className={`rounded-xl border p-3 text-sm font-medium ${
+                  booking.roomReadinessStatus === "ready"
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                    : "border-amber-200 bg-amber-50 text-amber-800"
+                }`}
+              >
+                {booking.roomReadinessStatus === "ready"
+                  ? "Your room is ready."
+                  : "We are getting your room ready."}
               </div>
             )}
             {!booking.doorCode && booking.doorCodeLockedReason && (
