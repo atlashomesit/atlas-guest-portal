@@ -317,6 +317,8 @@ interface BookingSummary {
     }>;
   } | null;
   doorCode?: string | null;
+  /** HSL-102: why the door code is held back (hostel check-in gate); null when shown or nothing to hold. */
+  doorCodeLockedReason?: string | null;
   doorCodeLabel?: string | null;
   /** TASK-2071: ISO 639-1 language code from guest profile. Null defaults to "en". */
   preferredLanguage?: string | null;
@@ -641,6 +643,7 @@ export default function BookingConfirmationPage() {
             wifiPassword: b.wifiPassword,
             doorCodeVisible: b.doorCodeVisible,
             doorCode: b.doorCode,
+            doorCodeLockedReason: b.doorCodeLockedReason,
             doorCodeLabel: b.doorCodeLabel,
             guidebookAppliancesText: b.guidebookAppliancesText,
             guidebookWifiTroubleshootingText: b.guidebookWifiTroubleshootingText,
@@ -1646,6 +1649,14 @@ export default function BookingConfirmationPage() {
                     <p>{booking.checkinInstructions}</p>
                   )}
                 </div>
+              </div>
+            )}
+            {!booking.doorCode && booking.doorCodeLockedReason && (
+              <div
+                data-testid="door-code-locked"
+                className="rounded-xl border border-border-subtle bg-bg-surface p-4 text-sm text-text-secondary"
+              >
+                {booking.doorCodeLockedReason}
               </div>
             )}
             {hubCheckinPath && (
