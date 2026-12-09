@@ -21,7 +21,7 @@ vi.mock('@/utils/marketplaceListingCover', () => ({
 }));
 
 import MarketplaceHomepage from './MarketplaceHomepage';
-import { serverAmenityCodesFor } from '@/utils/amenityFilters';
+import { isPetFriendlyPill, serverAmenityCodesFor } from '@/utils/amenityFilters';
 import { settle } from '../test/settle';
 
 function listing(id: number, title: string, amenityCodes?: string[]) {
@@ -101,16 +101,29 @@ describe('MKT-026 marketplace amenity filter is forwarded to the API', () => {
     expect(screen.getByText('Pool House')).toBeInTheDocument();
   });
 
-  it('does not send the parameter for Pet Friendly (no master code) and still filters client-side', async () => {
-    respond = () => ({
-      items: [listing(1, 'Pet Paradise', ['wifi']), listing(2, 'Heritage Retreat', ['wifi'])],
-      total: 2, page: 1, pageSize: 20,
-    });
+  it('MKT-104: Pet Friendly sends petFriendly=true (no amenities=) and shows the server result without a title guess', async () => {
+    const pets = (id: number, title: string) => ({ ...listing(id, title, ['wifi']), petsAllowed: true, petRuleSummary: 'Pets welcome, no fee' });
+    respond = (u) => u.searchParams.get('petFriendly') === 'true'
+      ? { items: [pets(1, 'Villa Azure'), pets(2, 'Heritage Retreat')], total: 2, page: 1, pageSize: 20 }
+      : { items: [listing(1, 'Villa Azure', ['wifi']), listing(2, 'Heritage Retreat', ['wifi'])], total: 2, page: 1, pageSize: 20 };
     renderPage();
     await settle();
     fireEvent.click(screen.getByTestId('marketplace-amenity-pet-friendly'));
     await settle();
+    const last = new URL(requests[requests.length - 1]);
+    expect(last.searchParams.get('petFriendly')).toBe('true');
     expect(requests.every((r) => !r.includes('amenities='))).toBe(true);
-    expect(screen.getAllByTestId('marketplace-card')).toHaveLength(1);
+    // Neither title says "pet": the server's own pet policy decides, so both homes stay.
+    expect(screen.getAllByTestId('marketplace-card')).toHaveLength(2);
+    expect(screen.getAllByTestId('marketplace-pets-badge')[0]).toHaveTextContent('Pets welcome, no fee');
+  });
+});
+
+describe('MKT-104 pet pill is recognised as the server pet filter', () => {
+  it('matches the pill label and key only', () => {
+    expect(isPetFriendlyPill('Pet Friendly')).toBe(true);
+    expect(isPetFriendlyPill('pet-friendly')).toBe(true);
+    expect(isPetFriendlyPill('Pool')).toBe(false);
+    expect(isPetFriendlyPill(null)).toBe(false);
   });
 });

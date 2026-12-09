@@ -56,6 +56,7 @@ import {
   hasListingWifi,
   hasListingWorkation,
   hasListingWorkspace,
+  isPetFriendlyPill,
   matchesAmenityFilter,
   serverAmenityCodesFor,
 } from '@/utils/amenityFilters';
@@ -125,6 +126,9 @@ type MarketplaceItem = {
   isInstantBookable?: boolean;
   // TASK-10298932: Amenity filtering support
   amenityCodes?: string[];
+  // MKT-104: the host's own pet rule from house rules (absent on an older API).
+  petsAllowed?: boolean;
+  petRuleSummary?: string | null;
   amenities?: (string | { code?: string; name?: string; title?: string })[];
   description?: string;
   propertyType?: string | null;
@@ -920,6 +924,8 @@ export default function MarketplaceHomepage() {
   }, [searchParams]);
 
   const serverAmenityCodes = useMemo(() => serverAmenityCodesFor(selectedAmenity), [selectedAmenity]);
+  // MKT-104: Pet Friendly is a server filter (petFriendly=true), not a client text guess.
+  const serverPetFriendly = useMemo(() => isPetFriendlyPill(selectedAmenity), [selectedAmenity]);
   const filterQuery = useMemo(() => {
     const p = new URLSearchParams();
     if (scopedTenantSlug) p.set('tenant', scopedTenantSlug);
@@ -954,6 +960,7 @@ export default function MarketplaceHomepage() {
     if (maxPrice != null) p.set('maxPrice', String(maxPrice));
     // MKT-026: the server filters on real amenity codes before pagination, so page 2+ is filtered too.
     if (serverAmenityCodes.length > 0) p.set('amenities', serverAmenityCodes.join(','));
+    if (serverPetFriendly) p.set('petFriendly', 'true');
     if (freeCancellation) p.set('freeCancellation', 'true');
     if (breakfastIncluded) p.set('mealPlan', 'breakfast');
     if (topHostFilter) p.set('topHost', 'true');
@@ -986,7 +993,7 @@ export default function MarketplaceHomepage() {
     if (polygonParam) p.set('polygon', polygonParam);
     if (sortBy !== 'recommended') p.set('sort', sortBy);
     return p.toString();
-  }, [scopedTenantSlug, category, query, searchParams, minPrice, maxPrice, serverAmenityCodes, freeCancellation, breakfastIncluded, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, selectedTheme, gstInvoiceAssured, ecoCertified, mapBounds, sortBy]);
+  }, [scopedTenantSlug, category, query, searchParams, minPrice, maxPrice, serverAmenityCodes, serverPetFriendly, freeCancellation, breakfastIncluded, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, selectedTheme, gstInvoiceAssured, ecoCertified, mapBounds, sortBy]);
 
   const buildPagePath = useCallback(
     (pageNumber: number) => {
@@ -1215,7 +1222,8 @@ export default function MarketplaceHomepage() {
       });
     }
 
-    if (selectedAmenity) {
+    // MKT-104: the Pet Friendly pill was already filtered by the server (petFriendly=true); a title-text guess would drop real matches.
+    if (selectedAmenity && !serverPetFriendly) {
       // MKT-026: when this pill maps to master codes AND the item carries amenityCodes (a current
       // API), match those exact codes - the same set the server filtered on, so nothing the server
       // returned is dropped and a non-filtering API is still caught. The title/text guess is kept
@@ -1255,7 +1263,7 @@ export default function MarketplaceHomepage() {
 
     // GUEST-033: a 1-2 guest search lists homes sized for them first (stable; no change for 3+ guests).
     return sizedForPartyFirst(result, cardStay.guests);
-  }, [items, category, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, gstInvoiceAssured, ecoCertified, freeCancellation, breakfastIncluded, minPrice, maxPrice, selectedAmenity, serverAmenityCodes, cardStay.guests, sortBy, cardPrices, nearSearch]);
+  }, [items, category, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, gstInvoiceAssured, ecoCertified, freeCancellation, breakfastIncluded, minPrice, maxPrice, selectedAmenity, serverAmenityCodes, serverPetFriendly, cardStay.guests, sortBy, cardPrices, nearSearch]);
 
   // MKT-072: Paired split stays for >= 4 night searches when exact full-stretch results < 3
   const splitStayPairs = useMemo(() => {
@@ -1304,6 +1312,7 @@ export default function MarketplaceHomepage() {
     if (guests) p.set('guests', guests);
     if (category !== 'all') p.set('category', category);
     if (serverAmenityCodes.length > 0) p.set('amenities', serverAmenityCodes.join(','));
+    if (serverPetFriendly) p.set('petFriendly', 'true');
     if (freeCancellation) p.set('freeCancellation', 'true');
     if (breakfastIncluded) p.set('mealPlan', 'breakfast');
     if (topHostFilter) p.set('topHost', 'true');
@@ -1326,7 +1335,7 @@ export default function MarketplaceHomepage() {
       p.set('neLng', String(mapBounds.neLng));
     }
     return p.toString();
-  }, [query, searchParams, category, serverAmenityCodes, freeCancellation, breakfastIncluded, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, mapBounds]);
+  }, [query, searchParams, category, serverAmenityCodes, serverPetFriendly, freeCancellation, breakfastIncluded, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, mapBounds]);
 
   useEffect(() => {
     let cancelled = false;
@@ -2225,6 +2234,15 @@ export default function MarketplaceHomepage() {
                               {chip}
                             </span>
                           ))}
+                          {item.petsAllowed === true && (
+                            <span
+                              className="inline-flex items-center gap-1 rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-medium text-emerald-700"
+                              data-testid="marketplace-pets-badge"
+                              title={item.petRuleSummary ?? undefined}
+                            >
+                              🐾 {item.petRuleSummary ?? 'Pets welcome'}
+                            </span>
+                          )}
                         </div>
                         {isHostel && (
                           <span

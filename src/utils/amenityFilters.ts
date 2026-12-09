@@ -35,6 +35,15 @@ export function serverAmenityCodesFor(selectedAmenity: string | null): string[] 
   return [];
 }
 
+/**
+ * MKT-104: the Pet Friendly pill is a server filter (`petFriendly=true`, the host's own house-rule pet policy),
+ * so it is not also matched by title text on the client.
+ */
+export function isPetFriendlyPill(selectedAmenity: string | null): boolean {
+  if (!selectedAmenity) return false;
+  return selectedAmenity.trim().toLowerCase().replace(/[\s_]+/g, '-') === 'pet-friendly';
+}
+
 export type ListingWithAmenities = {
   title?: string | null;
   slug?: string | null;
