@@ -2264,6 +2264,24 @@ export default function MarketplaceHomepage() {
                               🐾 {item.petRuleSummary ?? 'Pets welcome'}
                             </span>
                           )}
+                          {/* MKT-108: host-declared family amenities only (never inferred). */}
+                          {item.amenityCodes?.some((c) => ['crib', 'high_chair', 'kids_play_area', 'child_safe_space'].includes(String(c).toLowerCase())) && (
+                            <span
+                              className="inline-flex items-center gap-1 rounded-md bg-sky-50 border border-sky-200 px-2 py-0.5 text-xs font-medium text-sky-700"
+                              data-testid="marketplace-family-badge"
+                            >
+                              👶 Family &amp; kids
+                            </span>
+                          )}
+                          {/* MKT-105: only the host-declared step-free entrance code, never inferred. */}
+                          {item.amenityCodes?.some((c) => String(c).toLowerCase() === 'step_free_entrance') && (
+                            <span
+                              className="inline-flex items-center gap-1 rounded-md bg-violet-50 border border-violet-200 px-2 py-0.5 text-xs font-medium text-violet-700"
+                              data-testid="marketplace-stepfree-badge"
+                            >
+                              ♿ Step-free entrance
+                            </span>
+                          )}
                         </div>
                         {isHostel && (
                           <span

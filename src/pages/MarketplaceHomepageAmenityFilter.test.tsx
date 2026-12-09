@@ -123,6 +123,17 @@ describe('MKT-026 marketplace amenity filter is forwarded to the API', () => {
     expect(screen.getAllByTestId('marketplace-pets-badge')[0]).toHaveTextContent('Pets welcome, no fee');
   });
 
+  it('MKT-105/108: cards show Family & kids and Step-free badges only from host-declared amenityCodes', async () => {
+    respond = () => ({
+      items: [listing(1, 'Villa Azure', ['crib', 'step_free_entrance']), listing(2, 'Heritage Retreat', ['wifi'])],
+      total: 2, page: 1, pageSize: 20,
+    });
+    renderPage();
+    await settle();
+    expect(screen.getAllByTestId('marketplace-family-badge')).toHaveLength(1);
+    expect(screen.getAllByTestId('marketplace-stepfree-badge')).toHaveLength(1);
+  });
+
   it('MKT-108: Family friendly sends familyFriendly=true (no amenities=) and no title guess', async () => {
     respond = (u) => u.searchParams.get('familyFriendly') === 'true'
       ? { items: [listing(1, 'Villa Azure', ['crib'])], total: 1, page: 1, pageSize: 20 }
