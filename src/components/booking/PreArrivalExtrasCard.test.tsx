@@ -41,6 +41,7 @@ describe('GUEST-104 / GUEST-124: PreArrivalExtrasCard', () => {
     expect(screen.getByTestId('extra-buy-10').textContent).toContain('2700');
 
     fireEvent.click(screen.getByTestId('extra-buy-10'));
+    fireEvent.click(screen.getByTestId('extra-confirm-yes-10'));
     await settle();
 
     expect(screen.getByTestId('extras-added-total').textContent).toContain('INR 2700');
@@ -51,6 +52,44 @@ describe('GUEST-104 / GUEST-124: PreArrivalExtrasCard', () => {
     expect(String(postCall[0])).toContain('/api/public/bookings/55/add-ons?t=tok-55');
     const body = JSON.parse(String(postCall[1].body));
     expect(body.idempotencyKey).toBe('prearrival-55-10-q1');
+  });
+
+  it('GUEST-143: prices a per-guest extra for every guest and sends nothing until the guest says Yes, add', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: 902, unitPrice: 200, totalPrice: 600 }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <PreArrivalExtrasCard
+        bookingId={57}
+        token="tok-57"
+        currency="INR"
+        nights={2}
+        guests={3}
+        addOns={[{ addOnServiceId: 20, name: 'Breakfast', price: 200, priceType: 'per_guest' }]}
+      />,
+    );
+
+    expect(screen.getByTestId('extra-buy-20').textContent).toContain('600');
+    expect(screen.getByTestId('extra-per-guest-line-20').textContent).toBe('INR 200 x 3 guests = INR 600');
+
+    fireEvent.click(screen.getByTestId('extra-buy-20'));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByTestId('extra-confirm-20').textContent).toContain('Breakfast: INR 600. Add this extra to your bill?');
+
+    fireEvent.click(screen.getByTestId('extra-confirm-cancel-20'));
+    expect(screen.queryByTestId('extra-confirm-20')).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId('extra-buy-20'));
+    fireEvent.click(screen.getByTestId('extra-confirm-yes-20'));
+    await settle();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('extras-added-total').textContent).toContain('INR 600');
   });
 
   it('does not fake success when server refuses an unoffered extra (404) or cancelled booking (409)', async () => {
@@ -73,6 +112,7 @@ describe('GUEST-104 / GUEST-124: PreArrivalExtrasCard', () => {
     );
 
     fireEvent.click(screen.getByTestId('extra-buy-99'));
+    fireEvent.click(screen.getByTestId('extra-confirm-yes-99'));
     await settle();
 
     expect(screen.queryByTestId('extras-added-total')).toBeNull();
