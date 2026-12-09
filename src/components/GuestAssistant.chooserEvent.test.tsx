@@ -23,7 +23,7 @@ describe('GuestAssistant reachable from the phone sticky bar (TOP10 review fix)'
     document.body.removeAttribute(LISTING_FAQ_BODY_ATTR);
   });
 
-  it('advertises the listing FAQs on <body> only while it has FAQs, and clears it on unmount', async () => {
+  it('advertises the listing panel on <body> and clears it on unmount', async () => {
     stubFaqs([{ q: 'Is parking free?', a: 'Yes.' }]);
     const { unmount } = render(<GuestAssistant listingId={42} />);
     await settle();
@@ -32,15 +32,16 @@ describe('GuestAssistant reachable from the phone sticky bar (TOP10 review fix)'
     expect(document.body).not.toHaveAttribute(LISTING_FAQ_BODY_ATTR);
   });
 
-  it('does not advertise (and ignores the open event) when the listing has no FAQs', async () => {
+  it('OMNI-083: still advertises and opens for a listing with no FAQs (a visitor can always message the host)', async () => {
     stubFaqs([]);
     render(<GuestAssistant listingId={42} />);
     await settle();
-    expect(document.body).not.toHaveAttribute(LISTING_FAQ_BODY_ATTR);
+    expect(document.body).toHaveAttribute(LISTING_FAQ_BODY_ATTR, 'true');
     act(() => {
       window.dispatchEvent(new CustomEvent(OPEN_LISTING_FAQ_EVENT));
     });
-    expect(screen.queryByRole('dialog', { name: /listing faq/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /listing faq/i })).toBeInTheDocument();
+    expect(screen.getByTestId('webchat-message')).toBeInTheDocument();
   });
 
   it('opens the listing FAQ panel when the sticky bar chooser asks for it', async () => {
