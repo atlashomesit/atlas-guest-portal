@@ -107,6 +107,7 @@ import { isMarketplaceHostname, isMarketplaceMode } from '@/tenant/tenantResolve
 import { isProviderNotConfiguredError } from '@/components/availability/unitBookingPaymentOrderErrors';
 import { isPricingNotConfiguredError, pricingNotConfiguredMessage } from '@/utils/pricingNotConfigured';
 import { ADS_MEASUREMENT_CONSENT_SEGMENTS, resolveAdsMeasurementWho } from '@/content/consent/adsMeasurementConsent';
+import { recordMarketplaceFunnelEvent } from '@/api/marketplaceFunnel';
 
 /** TASK-5183: fire-and-forget hard-delete of PaymentPending draft when checkout is abandoned. */
 function abandonPaymentPendingCheckout(
@@ -552,6 +553,17 @@ const GuestDetailsPage: React.FC = () => {
   const holdExpiresAt = booking.holdExpiresAt;
   const holdListingId = booking.holdListingId;
   const priceBreakdown = booking.holdPriceBreakdown;
+
+  // MKT-109: checkout details is the real "started a booking" step on the marketplace funnel.
+  // Recorded once per listing id per mounted page.
+  const funnelBookingStartedIdsRef = useRef<Set<number>>(new Set());
+  useEffect(() => {
+    const id = holdListingId != null ? Number(holdListingId) : NaN;
+    if (!Number.isFinite(id) || id <= 0) return;
+    if (funnelBookingStartedIdsRef.current.has(id)) return;
+    funnelBookingStartedIdsRef.current.add(id);
+    void recordMarketplaceFunnelEvent({ eventType: 'BookingStarted', listingId: id });
+  }, [holdListingId]);
 
   // TASK-102017: derive effective tenant slug from BookingContext hold state or URL search params
   const effectiveTenantSlug = booking.holdTenantSlug || (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tenant') : null);

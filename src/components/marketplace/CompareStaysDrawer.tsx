@@ -206,7 +206,11 @@ export const CompareStaysDrawer: React.FC<CompareStaysDrawerProps> = ({
                       <th className="py-3 pr-3 text-xs font-semibold text-text-muted">Meals</th>
                       {items.map((item) => (
                         <td key={item.id} className="px-3 py-3 text-text-body">
-                          {item.breakfastIncluded ? 'Breakfast included' : 'Room only'}
+                          {item.breakfastIncluded === true
+                            ? 'Breakfast included'
+                            : item.breakfastIncluded === false
+                              ? 'Room only'
+                              : 'Not stated'}
                         </td>
                       ))}
                     </tr>
@@ -214,7 +218,7 @@ export const CompareStaysDrawer: React.FC<CompareStaysDrawerProps> = ({
                       <th className="py-3 pr-3 text-xs font-semibold text-text-muted">Cancellation</th>
                       {items.map((item) => (
                         <td key={item.id} className="px-3 py-3 text-text-body">
-                          {item.cancellationLabel || 'Standard'}
+                          {item.cancellationLabel || 'Not stated'}
                         </td>
                       ))}
                     </tr>
@@ -222,7 +226,7 @@ export const CompareStaysDrawer: React.FC<CompareStaysDrawerProps> = ({
                       <th className="py-3 pr-3 text-xs font-semibold text-text-muted">Amenities</th>
                       {items.map((item) => (
                         <td key={item.id} className="px-3 py-3 text-text-body">
-                          {item.amenities && item.amenities.length > 0 ? item.amenities.join(', ') : 'Standard essentials'}
+                          {item.amenities && item.amenities.length > 0 ? item.amenities.join(', ') : 'Not stated'}
                         </td>
                       ))}
                     </tr>
