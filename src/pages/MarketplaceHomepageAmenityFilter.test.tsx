@@ -86,7 +86,7 @@ describe('MKT-026 marketplace amenity filter is forwarded to the API', () => {
     await settle();
 
     const last = new URL(requests[requests.length - 1]);
-    expect(last.searchParams.get('amenities')).toBe('swimming_pool,pool_private');
+    expect(last.searchParams.get('amenityGroups')).toBe('swimming_pool,pool_private');
     expect(last.searchParams.get('page')).toBe('1');
     // Pre-fix the client text-guess dropped "Villa Azure" (no 'pool' in the title).
     expect(screen.getAllByTestId('marketplace-card')).toHaveLength(1);
