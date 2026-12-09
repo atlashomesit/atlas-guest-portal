@@ -1,4 +1,5 @@
 import { isDataSaverPreferred } from './DataSaverBanner';
+import { fetchListingById } from '@/api/listingClient';
 
 // PERF-126: speculatively prefetch the property pages a guest is likely to tap next.
 // Browsers that support the Speculation Rules API fetch the listed same-origin URLs at
@@ -48,4 +49,29 @@ export function installSpeculationRules(
   script.textContent = buildSpeculationRules(urls);
   if (!existing) doc.head.appendChild(script);
   return true;
+}
+
+export const LISTING_API_PREFETCH_MAX = 3;
+
+// PERF-126 (API half): warm the shared dedupedJsonFetch cache with the listing detail GET for the
+// first few visible cards, so the property page's own fetchListingById joins an in-flight or fresh
+// response. Never under Save-Data / 2g. Failures are swallowed (best-effort).
+export function prefetchListingDetails(
+  ids: Array<number | string>,
+  nav: SpeculationNavigatorLike | null | undefined = typeof navigator !== 'undefined'
+    ? (navigator as unknown as SpeculationNavigatorLike)
+    : null,
+  fetcher: (id: number | string) => Promise<unknown> = (id) => fetchListingById(id),
+): number {
+  if (isDataSaverPreferred(nav)) return 0;
+  const unique = Array.from(new Set(ids.filter((i) => i !== null && i !== undefined && `${i}` !== '')))
+    .slice(0, LISTING_API_PREFETCH_MAX);
+  for (const id of unique) {
+    try {
+      void Promise.resolve(fetcher(id)).catch(() => undefined);
+    } catch {
+      // best-effort
+    }
+  }
+  return unique.length;
 }

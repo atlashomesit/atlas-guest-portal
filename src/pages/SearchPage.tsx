@@ -17,7 +17,7 @@ import { parseDate } from "../utils/formatting";
 import { toCalendarISO } from "../utils/date";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { buildHomeUnitPath, getPropertySlug } from "../utils/navigation";
-import { installSpeculationRules } from "../perf/speculationRules";
+import { installSpeculationRules, prefetchListingDetails } from "../perf/speculationRules";
 import { getTenantContext } from "../tenant/tenantContext";
 import { getTenantBrandName } from "../tenant/displayBrand";
 import { getTenantOverrides, getTenantPublicListingIdAllowlist, getUnitNoun, shouldHideAtlasBranding, getTenantListingAddress } from "../tenant/tenantOverrides";
@@ -1211,6 +1211,10 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
   useEffect(() => {
     installSpeculationRules(speculativePaths ? speculativePaths.split("|") : []);
   }, [speculativePaths]);
+  const speculativeIds = visibleUnits.slice(0, 3).map((u) => u.numericId).join("|");
+  useEffect(() => {
+    if (speculativeIds) prefetchListingDetails(speculativeIds.split("|").map(Number));
+  }, [speculativeIds]);
   const dateAvailCheckFailed =
     !isMarketplaceSearch && explicitDateSearch && !dateAvailLoading && dateAvailableIds === null && !hasInvalidDates;
   const showTonightProbeBanner = availableNow && tonightProbeLoading;

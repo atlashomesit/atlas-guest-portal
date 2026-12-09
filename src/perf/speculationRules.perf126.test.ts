@@ -1,6 +1,7 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   installSpeculationRules,
+  prefetchListingDetails,
   buildSpeculationRules,
   SPECULATION_RULES_SCRIPT_ID,
   SPECULATION_RULES_MAX_URLS,
@@ -48,5 +49,23 @@ describe('PERF-126 speculation rules for property cards', () => {
   it('does not inject when there are no usable same-origin URLs', () => {
     expect(installSpeculationRules(['https://other.example/a'], { connection: {} }, document)).toBe(false);
     expect(document.getElementById(SPECULATION_RULES_SCRIPT_ID)).toBeNull();
+  });
+});
+
+describe('PERF-126 listing API prefetch', () => {
+  it('prefetches at most 3 unique ids when Save-Data is off', () => {
+    const calls: Array<number | string> = [];
+    const n = prefetchListingDetails([1, 1, 2, 3, 4], { connection: { saveData: false } }, async (id) => { calls.push(id); });
+    expect(n).toBe(3);
+    expect(calls).toEqual([1, 2, 3]);
+  });
+  it('does nothing under Save-Data or 2g', () => {
+    const f = vi.fn(async () => undefined);
+    expect(prefetchListingDetails([1, 2], { connection: { saveData: true } }, f)).toBe(0);
+    expect(prefetchListingDetails([1, 2], { connection: { effectiveType: '2g' } }, f)).toBe(0);
+    expect(f).not.toHaveBeenCalled();
+  });
+  it('swallows fetch failures', () => {
+    expect(() => prefetchListingDetails([1], null, () => Promise.reject(new Error('x')))).not.toThrow();
   });
 });
