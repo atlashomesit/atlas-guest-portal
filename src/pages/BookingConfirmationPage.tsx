@@ -242,6 +242,8 @@ interface BookingSummary {
   checkinDate: string;
   checkoutDate: string;
   nights: number;
+  /** GUEST-143: guest count the server multiplies per-guest extras by. */
+  guestsPlanned?: number;
   status: string;
   propertyAddress: string;
   propertyPhone: string;
@@ -628,6 +630,7 @@ export default function BookingConfirmationPage() {
             checkinDateIso: b.checkinDateIso,
             checkoutDateIso: b.checkoutDateIso,
             nights: b.nights,
+            guestsPlanned: b.guestsPlanned,
             status: b.status,
             propertyAddress: b.propertyAddress,
             propertyPhone: b.propertyPhone,
@@ -2360,6 +2363,7 @@ export default function BookingConfirmationPage() {
               currency={booking.currency}
               addOns={unincludedAddOns}
               nights={booking.nights}
+              guests={booking.guestsPlanned}
               whatsappDigits={hasWhatsAppContact ? cleanWaPhoneDigits(whatsappDigits) : null}
             />
           ) : null;

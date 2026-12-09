@@ -58,6 +58,8 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
   const [busyId, setBusyId] = useState<number | null>(null);
   const [paymentLinks, setPaymentLinks] = useState<Record<number, string>>({});
   const [error, setError] = useState<string | null>(null);
+  // GUEST-143: the first tap only asks; the extra is added from "Yes, add".
+  const [confirmingId, setConfirmingId] = useState<number | null>(null);
 
   if (addOns.length === 0) return null;
 
@@ -67,8 +69,12 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
     return '';
   };
 
+  const perGuestLine = (addOn: PreArrivalAddOn, total: number): string =>
+    `${currency} ${addOn.price} x ${Math.max(1, guests)} ${translate('extras.perGuestLine')} = ${currency} ${total}`;
+
   const handleOneTapBuy = async (addOn: PreArrivalAddOn) => {
     if (busyId !== null || purchasedTotals[addOn.addOnServiceId] !== undefined) return;
+    setConfirmingId(null);
     setError(null);
     setBusyId(addOn.addOnServiceId);
 
@@ -145,7 +151,7 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
           return (
             <div
               key={addOn.addOnServiceId}
-              className="flex items-center justify-between gap-3 bg-bg-surface rounded-xl border border-border-subtle px-4 py-3"
+              className="flex flex-wrap items-center justify-between gap-3 bg-bg-surface rounded-xl border border-border-subtle px-4 py-3"
             >
               <div className="min-w-0">
                 <p className="text-sm font-medium text-text-primary">{addOn.name}</p>
@@ -169,7 +175,7 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
                   <button
                     type="button"
                     disabled={isAdded || isBusy}
-                    onClick={() => void handleOneTapBuy(addOn)}
+                    onClick={() => setConfirmingId(addOn.addOnServiceId)}
                     data-testid={`extra-buy-${addOn.addOnServiceId}`}
                     className={`inline-flex min-h-10 items-center gap-1 rounded-lg px-3.5 py-2 text-xs font-semibold transition-opacity ${
                       isAdded
@@ -186,12 +192,41 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
                       <>
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                         {translate('extras.add')} · {currency}&nbsp;{exactTotal}
-                        {priceLabel}
+                        {addOn.priceType === 'per_guest' ? '' : priceLabel}
                       </>
                     )}
                   </button>
                 )}
               </div>
+              {addOn.priceType === 'per_guest' && !isAdded && !payUrl && (
+                <p className="basis-full text-xs text-text-secondary" data-testid={`extra-per-guest-line-${addOn.addOnServiceId}`}>
+                  {perGuestLine(addOn, exactTotal)}
+                </p>
+              )}
+              {confirmingId === addOn.addOnServiceId && !isAdded && !payUrl && (
+                <div className="basis-full flex flex-wrap items-center gap-2" data-testid={`extra-confirm-${addOn.addOnServiceId}`} role="group">
+                  <p className="text-xs font-medium text-text-primary">
+                    {`${addOn.name}: ${currency} ${exactTotal}. ${translate('extras.confirmAdd')}`}
+                  </p>
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => void handleOneTapBuy(addOn)}
+                    data-testid={`extra-confirm-yes-${addOn.addOnServiceId}`}
+                    className="inline-flex min-h-10 items-center rounded-lg bg-brand-primary px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                  >
+                    {translate('extras.confirmYes')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingId(null)}
+                    data-testid={`extra-confirm-cancel-${addOn.addOnServiceId}`}
+                    className="inline-flex min-h-10 items-center rounded-lg border border-border-subtle px-3.5 py-2 text-xs font-semibold text-text-primary"
+                  >
+                    {translate('extras.confirmCancel')}
+                  </button>
+                </div>
+              )}
             </div>
           );
         })}
