@@ -17,6 +17,7 @@ import { parseDate } from "../utils/formatting";
 import { toCalendarISO } from "../utils/date";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { buildHomeUnitPath, getPropertySlug } from "../utils/navigation";
+import { installSpeculationRules } from "../perf/speculationRules";
 import { getTenantContext } from "../tenant/tenantContext";
 import { getTenantBrandName } from "../tenant/displayBrand";
 import { getTenantOverrides, getTenantPublicListingIdAllowlist, getUnitNoun, shouldHideAtlasBranding, getTenantListingAddress } from "../tenant/tenantOverrides";
@@ -1205,6 +1206,11 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
 
   const visibleUnits = sortedUnits.slice(0, visibleCount);
   const hasMore = visibleCount < sortedUnits.length;
+  // PERF-126: prefetch the first visible property pages (never under Save-Data / 2g).
+  const speculativePaths = visibleUnits.slice(0, 6).map((u) => u.canonicalPath).join("|");
+  useEffect(() => {
+    installSpeculationRules(speculativePaths ? speculativePaths.split("|") : []);
+  }, [speculativePaths]);
   const dateAvailCheckFailed =
     !isMarketplaceSearch && explicitDateSearch && !dateAvailLoading && dateAvailableIds === null && !hasInvalidDates;
   const showTonightProbeBanner = availableNow && tonightProbeLoading;
