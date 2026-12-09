@@ -554,6 +554,34 @@ function isoFromUrlDateParam(value: string | null): string | undefined {
     }
 }
 
+// MKT-113: on the Atlastays marketplace, similar stays are the other homes in the same city from ANY host
+// (not just the current host's), and the current home is left out. Each row keeps its own tenantSlug.
+async function fetchMarketplaceSimilarByCity(listingId: number, city: string, signal: AbortSignal): Promise<unknown[]> {
+    const cityName = city.trim();
+    if (!cityName) return [];
+    const res = await fetch(buildApiUrl(`/marketplace/listings?city=${encodeURIComponent(cityName)}&pageSize=24`), {
+        headers: { Accept: 'application/json', ...getApiHeaders() },
+        signal,
+    });
+    if (!res.ok) return [];
+    const json = (await res.json()) as { items?: Array<Record<string, any>> } | null;
+    const rows = json && Array.isArray(json.items) ? json.items : [];
+    return rows
+        .filter((it) => Number(it?.id) > 0 && Number(it.id) !== listingId)
+        .map((it) => ({
+            id: it.id,
+            name: it.displayName || it.title,
+            propertyName: it.title,
+            coverPhotoUrl: it.coverImageUrl,
+            city: it.city,
+            maxGuests: it.maxGuests,
+            pricePerNight: it.pricePerNight,
+            rating: it.rating,
+            reviewCount: it.reviewCount,
+            tenantSlug: it.tenantSlug,
+        }));
+}
+
 const PropertyDetails = () => {
     const [askHostOpen, setAskHostOpen] = useState(false);
     const location = useLocation();
@@ -1477,13 +1505,17 @@ useEffect(() => {
 
 }, [data?.id, data?.property_name, data?.listingId, data?.property_img, data?.property_location, data?.property_price, isBrandAtlastaysParam, listingId, propertySlug, resolvedListingId, setProperty, tenantSlugFromUrl, updateBooking]);
 
-    // Similar listings: GET /listings/{id}/similar
+    // Similar listings: GET /listings/{id}/similar (host site). On the Atlastays marketplace the homes come
+    // from every host in the same city (MKT-113), so a one-home host still shows similar stays.
     useEffect(() => {
         const lid = Number(resolvedListingId ?? data?.listingId ?? listingId);
         if (!Number.isFinite(lid) || lid <= 0) return;
         const ac = new AbortController();
         setSimilarFromApi({ loading: true, items: [] });
-        fetchSimilarListings(lid, 6, ac.signal)
+        const request: Promise<unknown[]> = isMarketplaceSurface
+            ? fetchMarketplaceSimilarByCity(lid, typeof data?.city === 'string' ? data.city : '', ac.signal)
+            : fetchSimilarListings(lid, 6, ac.signal);
+        request
             .then((j) => {
                 if (ac.signal.aborted) return;
                 setSimilarFromApi({ loading: false, items: Array.isArray(j) ? j : [] });
@@ -1492,7 +1524,7 @@ useEffect(() => {
                 if (!ac.signal.aborted) setSimilarFromApi(null);
             });
         return () => ac.abort();
-    }, [resolvedListingId, data?.listingId, listingId]);
+    }, [resolvedListingId, data?.listingId, data?.city, listingId, isMarketplaceSurface]);
 
     // TASK-2118: prefetch removed. UnitBookingWidget + AvailabilityCalendar each fetch
     // /availability-calendar on mount; an additional prefetch here pushed the listing
@@ -3028,7 +3060,9 @@ useEffect(() => {
                           const img = rawImg ? toTransformedGuestImageUrl(rawImg, 480) : undefined;
                           const imgSrcSet = rawImg ? buildGuestImageSrcSet(rawImg, GUEST_IMAGE_SRCSET_WIDTHS) : undefined;
                           const basePath = buildHomeUnitPath(getPropertySlug({ name: it.propertyName, property_name: it.propertyName }), id);
-                          const path = buildSimilarStayHref(basePath, tenantSlugFromUrl, searchParams);
+                          // MKT-113: a marketplace card for another host's home links to that host's tenant.
+                          const cardTenantSlug = isMarketplaceSurface && typeof it.tenantSlug === 'string' && it.tenantSlug.trim() ? it.tenantSlug.trim() : tenantSlugFromUrl;
+                          const path = buildSimilarStayHref(basePath, cardTenantSlug, searchParams);
                           const meta = extractSimilarStayMeta(it);
                           return (
                             <Link
