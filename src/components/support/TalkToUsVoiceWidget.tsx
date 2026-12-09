@@ -70,16 +70,22 @@ const newSessionId = (): string =>
     ? crypto.randomUUID()
     : `s-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
-export function pickIndianVoice(lang: VoiceLanguage = "en-IN"): SpeechSynthesisVoice | undefined {
+const FEMALE_VOICE_NAME = /\bfemale\b|neerja|heera|swara|shruti|pallavi|sapna|veena|lekha|kalpana|aditi|raveena/i;
+const MALE_VOICE_NAME = /\bmale\b|prabhat|ravi|hemant|madhur|mohan|valluvar|gagan|rishi/i;
+
+export function pickIndianVoice(lang: VoiceLanguage = "en-IN", gender?: "female" | "male"): SpeechSynthesisVoice | undefined {
   const voices = window.speechSynthesis?.getVoices?.() ?? [];
   const lower = lang.toLowerCase();
   const prefix = lower.split("-")[0];
-  return (
-    voices.find((v) => v.lang?.toLowerCase() === lower) ??
-    voices.find((v) => v.lang?.toLowerCase().startsWith(`${prefix}-`)) ??
-    voices.find((v) => v.lang?.toLowerCase() === "en-in") ??
-    voices.find((v) => v.lang?.toLowerCase().startsWith("en-in"))
-  );
+  const candidates = [
+    ...voices.filter((v) => v.lang?.toLowerCase() === lower),
+    ...voices.filter((v) => v.lang?.toLowerCase().startsWith(`${prefix}-`)),
+    ...voices.filter((v) => v.lang?.toLowerCase() === "en-in"),
+    ...voices.filter((v) => v.lang?.toLowerCase().startsWith("en-in")),
+  ];
+  const genderPattern = gender === "male" ? MALE_VOICE_NAME : gender === "female" ? FEMALE_VOICE_NAME : null;
+  const genderMatch = genderPattern ? candidates.find((v) => genderPattern.test(v.name ?? "")) : undefined;
+  return genderMatch ?? candidates[0];
 }
 
 export interface TalkToUsVoiceWidgetProps {
@@ -137,6 +143,10 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (open) window.speechSynthesis?.getVoices?.();
+  }, [open]);
 
   const interruptPlaybackAndPending = useCallback(() => {
     window.speechSynthesis?.cancel?.();
@@ -206,8 +216,9 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
               u.rate = persona.rate;
               u.pitch = persona.pitch;
             }
-            const v = pickIndianVoice(language);
+            const v = pickIndianVoice(language, persona?.preferredGender);
             if (v) u.voice = v;
+            if (v && persona?.preferredGender === "male" && !MALE_VOICE_NAME.test(v.name ?? "")) u.pitch = 0.7;
             window.speechSynthesis.speak(u);
           }
         }
