@@ -2729,6 +2729,13 @@ const GuestDetailsPage: React.FC = () => {
           setOrderError(`${ruleSentence}. Pick different dates to continue. No payment was taken.`);
           setOrderErrorHeading("These dates can't be booked as chosen.");
           setOrderErrorIs409(true);
+        } else if (status === 409 && apiCode === 'UNIT_UNAVAILABLE') {
+          // BNB-105: another guest claimed the picked room first. The dates are still free, so drop the pick: the next Pay tap books any room.
+          updateBooking({ assignedUnitLabel: null });
+          currentAttemptIdempotencyKeyRef.current = null;
+          setOrderError('Tap Pay again and we will pick a room for you, or go back and choose another. No payment was taken.');
+          setOrderErrorHeading('That room has just been taken.');
+          setOrderErrorIs409(true);
         } else if (status === 409) {
           // TASK-4537: Distinguish the guest's OWN confirmed booking from an availability race.
           // If the message mentions "confirmed booking" or "already exists", this is likely
