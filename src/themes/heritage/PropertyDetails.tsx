@@ -56,6 +56,7 @@ import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useListingHostDescription } from '@/hooks/useListingHostDescription';
 import { getStandardStayTimes } from '@/content/faqHighlights';
 import { formatCurrency } from '@/utils/formatting';
+import { dedupeLocationCity } from '@/utils/mobileLayoutPolish';
 import { describeIncludedGuests, pickIncludedGuestFacts, readIncludedGuestFields, type IncludedGuestFields } from '@/utils/includedGuests';
 import {
   describeCancellationPolicy,
@@ -1993,7 +1994,7 @@ useEffect(() => {
                   {(data.propertyAddress || data.property_address || data.property_location) && (
                     <>
                       <span data-testid="property-street-address">
-                        {String(data.propertyAddress || data.property_address || data.property_location).trim()}
+                        {dedupeLocationCity(String(data.propertyAddress || data.property_address || data.property_location).trim())}
                       </span>
                       <span className="pp-submeta-sep" aria-hidden="true">·</span>
                     </>
@@ -2184,7 +2185,7 @@ useEffect(() => {
                   {(data.propertyAddress || data.property_address || data.property_location) && (
                     <span className="pp-v2-loc-chip">
                       <PpV2PinIcon size={12} />
-                      {String(data.propertyAddress || data.property_address || data.property_location).trim()}
+                      {dedupeLocationCity(String(data.propertyAddress || data.property_address || data.property_location).trim())}
                     </span>
                   )}
                 </div>

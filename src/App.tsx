@@ -256,10 +256,9 @@ function AppWrapper() {
     Boolean(matchPath(pattern, location.pathname))
   );
   const shouldHideFooter = isEmbedRoute || isQrMenuRoute || isReviewQrRoute || isKioskRoute;
-  // Classic tenant home owns the inline consent region immediately after its search.
-  // Other themes/routes keep the global consent banner; no tenant resolution changes.
-  const inlineHomeConsent = location.pathname === '/' && getCurrentLayoutThemeId() === 'classic'
-    && !(isMarketplaceMode() && isAtlastaysMarketplaceSurface());
+  // GUEST-149: classic tenant home no longer inlines the DPDP card in the hero (it pushed room cards
+  // below the fold at 393px). The slim floating bottom bar is used on every route, including `/`.
+  const inlineHomeConsent = false;
   // MKT-055: keep SupportWidget in normal flow on marketplace discovery routes so it never overlaps cards or guide text at 393px.
   const isMarketplaceDiscoveryRoute =
     location.pathname === '/' ||
