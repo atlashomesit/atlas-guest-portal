@@ -21,6 +21,7 @@ import {
   REFUND_CANCELLATION_REQUEST_DISCLOSURE,
 } from "../config/refundPolicyTimelines";
 import { useGuestBookingQrToken } from "../hooks/useGuestBookingQrToken";
+import ArrivalPassCard from "../components/booking/ArrivalPassCard"; // GUEST-140
 import { formatCurrency } from "../utils/formatting";
 import { DormGenderAckLine } from "../components/hostel/DormGenderAckLine";
 import { resolveBookingPlanTerms } from "../utils/bookingPlanTerms";
@@ -1790,6 +1791,8 @@ export default function BookingConfirmationPage() {
             </div>
           </section>
         )}
+
+        {!isCancelled && token && bookingId && <ArrivalPassCard bookingId={bookingId} linkToken={token} />}
 
         {/* TASK-1476: QR check-in code — guests can scan on arrival to confirm identity
             TASK-4437: only show QR once the rotating qrToken is available; show loading state until then */}
