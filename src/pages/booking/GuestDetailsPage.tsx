@@ -78,6 +78,7 @@ import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useStickyBarOffset } from '@/hooks/useStickyBarOffset';
 import { FeeInfoTip } from '@/components/ui/FeeInfoTip';
 import BookDirectPerks from '@/components/trust/BookDirectPerks';
+import DirectBookingTrustCallout from '@/components/booking/DirectBookingTrustCallout';
 import CancellationMilestoneTimeline from '@/components/booking/CancellationMilestoneTimeline';
 import PricingTierDisplay from '@/components/pricing/PricingTierDisplay';
 import { fetchListingById } from '@/api/listingClient';
@@ -4276,6 +4277,19 @@ const GuestDetailsPage: React.FC = () => {
               </small>
             </div>
           </div>
+
+          {!isMarketplaceCheckout && checkoutPriceKnown && displayTotal > 0 && (
+            <div style={{ marginTop: 10 }}>
+              <DirectBookingTrustCallout
+                allInTotalLabel={displayPrice(displayTotal)}
+                directDiscountLabel={
+                  discountRow && discountRow.amount > 0
+                    ? `${discountRow.label} — saves ${displayPrice(discountRow.amount)} on this stay`
+                    : null
+                }
+              />
+            </div>
+          )}
 
           {/* PAY-006 / TASK-1039977: Refundable security deposit breakdown line in aside */}
           {depositRequired && (
