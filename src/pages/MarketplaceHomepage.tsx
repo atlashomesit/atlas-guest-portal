@@ -113,6 +113,8 @@ type MarketplaceItem = {
   isGstRegistered?: boolean;
   /** MKT-086: Opt-in eco-certified / sustainability flag */
   isEcoCertified?: boolean;
+  /** MKT-107: set only on a dealsOnly search, from a real quote. */
+  dealLabel?: string | null;
   /** MKT-082: Host-declared thematic stay tags */
   themeTags?: string[] | null;
   // TASK-10089: source-aware review provenance from GET /marketplace/listings.
@@ -561,6 +563,8 @@ export default function MarketplaceHomepage() {
   const [gstInvoiceAssured, setGstInvoiceAssured] = useState<boolean>(
     () => searchParams.get('gstInvoiceAssured') === 'true',
   );
+  // MKT-107: Special deals filter synced with ?dealsOnly=true (the server decides what is a deal).
+  const [dealsOnly, setDealsOnly] = useState<boolean>(() => searchParams.get('dealsOnly') === 'true');
   // MKT-086: Eco-certified filter synced with ?ecoCertified=true
   const [ecoCertified, setEcoCertified] = useState<boolean>(
     () => searchParams.get('ecoCertified') === 'true',
@@ -598,6 +602,7 @@ export default function MarketplaceHomepage() {
     setSelectedTheme(searchParams.get('theme')?.trim() || null);
     setGstInvoiceAssured(searchParams.get('gstInvoiceAssured') === 'true');
     setEcoCertified(searchParams.get('ecoCertified') === 'true');
+    setDealsOnly(searchParams.get('dealsOnly') === 'true');
     setWorkation(searchParams.get('workation') === 'true');
     setCouplesWelcome(searchParams.get('couplesWelcome') === 'true');
     setLocalIdAccepted(searchParams.get('localIdAccepted') === 'true');
@@ -705,7 +710,8 @@ export default function MarketplaceHomepage() {
         | 'couplesWelcome'
         | 'localIdAccepted'
         | 'gstInvoiceAssured'
-        | 'ecoCertified',
+        | 'ecoCertified'
+        | 'dealsOnly',
       currentVal: boolean,
     ) => {
       const nextVal = !currentVal;
@@ -717,6 +723,7 @@ export default function MarketplaceHomepage() {
       if (key === 'localIdAccepted') setLocalIdAccepted(nextVal);
       if (key === 'gstInvoiceAssured') setGstInvoiceAssured(nextVal);
       if (key === 'ecoCertified') setEcoCertified(nextVal);
+      if (key === 'dealsOnly') setDealsOnly(nextVal);
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev);
         if (nextVal) next.set(key, 'true');
@@ -997,6 +1004,7 @@ export default function MarketplaceHomepage() {
     if (selectedTheme) p.set('theme', selectedTheme);
     if (gstInvoiceAssured) p.set('gstInvoiceAssured', 'true');
     if (ecoCertified) p.set('ecoCertified', 'true');
+    if (dealsOnly) p.set('dealsOnly', 'true');
     if (mapBounds) {
       p.set('swLat', String(mapBounds.swLat));
       p.set('swLng', String(mapBounds.swLng));
@@ -1011,7 +1019,7 @@ export default function MarketplaceHomepage() {
     if (polygonParam) p.set('polygon', polygonParam);
     if (sortBy !== 'recommended') p.set('sort', sortBy);
     return p.toString();
-  }, [scopedTenantSlug, category, query, searchParams, minPrice, maxPrice, serverAmenityGroupsParam, serverPetFriendly, serverFamilyFriendly, serverAccessibility, freeCancellation, breakfastIncluded, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, selectedTheme, gstInvoiceAssured, ecoCertified, mapBounds, sortBy]);
+  }, [scopedTenantSlug, category, query, searchParams, minPrice, maxPrice, serverAmenityGroupsParam, serverPetFriendly, serverFamilyFriendly, serverAccessibility, freeCancellation, breakfastIncluded, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, selectedTheme, gstInvoiceAssured, ecoCertified, dealsOnly, mapBounds, sortBy]);
 
   const buildPagePath = useCallback(
     (pageNumber: number) => {
@@ -1565,6 +1573,8 @@ export default function MarketplaceHomepage() {
         onToggleGstInvoiceAssured={() => handleToggleBooleanParam('gstInvoiceAssured', gstInvoiceAssured)}
         ecoCertified={ecoCertified}
         onToggleEcoCertified={() => handleToggleBooleanParam('ecoCertified', ecoCertified)}
+        dealsOnly={dealsOnly}
+        onToggleDealsOnly={() => handleToggleBooleanParam('dealsOnly', dealsOnly)}
       />
 
         <PriceRangeHistogram
@@ -2184,6 +2194,12 @@ export default function MarketplaceHomepage() {
                       {item.paymentTiming === 'pay_at_property'
                         ? 'Pay at property'
                         : `Reserve with ${item.advanceDepositPercent}% advance`}
+                    </span>
+                  )}
+
+                  {item.dealLabel && (
+                    <span data-testid={`marketplace-deal-badge-${item.id}`} className="inline-block self-start rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-800">
+                      {item.dealLabel}
                     </span>
                   )}
 

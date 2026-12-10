@@ -36,6 +36,9 @@ export type AmenityFilterPillsProps = {
   /** MKT-086: Eco-certified / sustainability filter pill */
   ecoCertified?: boolean;
   onToggleEcoCertified?: () => void;
+  /** MKT-107 */
+  dealsOnly?: boolean;
+  onToggleDealsOnly?: () => void;
 };
 
 export default function AmenityFilterPills({
@@ -65,6 +68,8 @@ export default function AmenityFilterPills({
   onToggleGstInvoiceAssured,
   ecoCertified = false,
   onToggleEcoCertified,
+  dealsOnly = false,
+  onToggleDealsOnly,
 }: AmenityFilterPillsProps) {
   const selectedList = parseSelectedAmenities(selectedAmenity);
   return (
@@ -246,6 +251,21 @@ export default function AmenityFilterPills({
         >
           <span aria-hidden="true">🧾</span>
           <span>GST invoice assured</span>
+        </button>
+      )}
+      {onToggleDealsOnly && (
+        <button
+          type="button"
+          data-testid="marketplace-filter-deals"
+          aria-pressed={dealsOnly}
+          className={`min-h-[44px] rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors border flex items-center gap-1.5 ${
+            dealsOnly
+              ? 'bg-rose-900 text-white border-rose-900'
+              : 'bg-rose-50 text-rose-900 border-rose-200 hover:border-rose-400'
+          }`}
+          onClick={onToggleDealsOnly}
+        >
+          <span>Special deals</span>
         </button>
       )}
       {onToggleEcoCertified && (
