@@ -930,6 +930,12 @@ export default function BookingConfirmationPage() {
       ? buildApiUrl(`/api/guest/bookings/${bookingId}/voucher?t=${encodeURIComponent(token)}`)
       : "";
 
+  // PAY-090: money is shown to the booking holder only, never on a companion's share link.
+  const receiptUrl =
+    bookingId && token && !searchParams.get("ct")
+      ? buildApiUrl(`/api/guest/bookings/${bookingId}/payment-receipt.pdf?t=${encodeURIComponent(token)}`)
+      : "";
+
   if (error || !booking) {
     const computedErrorPayload: ApiErrorEnvelope = errorPayload ?? {
       code: "SERVER_ERROR",
@@ -1897,6 +1903,17 @@ export default function BookingConfirmationPage() {
                 >
                   Download voucher (PDF, ~80 KB)
                 </a>
+                {receiptUrl && (
+                  <a
+                    href={receiptUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="download-payment-receipt-btn"
+                    className="flex items-center justify-center rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3.5 hover:bg-brand-primary/5 transition-colors"
+                  >
+                    Download receipt PDF
+                  </a>
+                )}
               </div>
             )}
           </div>
