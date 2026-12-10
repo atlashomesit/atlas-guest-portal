@@ -439,6 +439,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   // TASK-1039690: per-date minStayArrival overrides from GET /api/public/listings/{id}/availability-calendar
   // when GapNightDirectMinStay is enabled for the tenant.
   const [perDateMinStayMap, setPerDateMinStayMap] = useState<Map<string, number>>(new Map());
+  const [dayHintMap, setDayHintMap] = useState<Map<string, string>>(new Map());
   // TASK-7491 (Rate Sync Authority opt-out): per-date `bookable` flag from GET
   // /api/pricing/availability-rates. `false` = fail-closed — no usable inbound rate for that
   // date (beyond the carry-forward cap, or none at all) — never render a price or allow
@@ -1051,7 +1052,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
         }
         const data = await response.json() as unknown;
         const entries = Array.isArray(data)
-          ? (data as Array<{ date?: string; status?: string; minStayArrival?: number | null }>)
+          ? (data as Array<{ date?: string; status?: string; minStayArrival?: number | null; closedToArrival?: boolean; closedToDeparture?: boolean }>)
           : [];
         
         if (!isActive) return;
@@ -1060,6 +1061,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
         const newBlockedDates = new Set<string>();
         const newDateStatusMap = new Map<string, ListingCalendarDayStatus>();
         const newPerDateMinStayMap = new Map<string, number>();
+        const newDayHintMap = new Map<string, string>();
         
         entries.forEach((item) => {
           const dateStr = item?.date;
@@ -1097,6 +1099,13 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
             newPerDateMinStayMap.set(itemISO, Math.max(1, Math.floor(item.minStayArrival)));
           }
 
+          const hints = [
+            item?.closedToArrival ? 'No check-in on this day' : '',
+            item?.closedToDeparture ? 'No check-out on this day' : '',
+            (item?.minStayArrival ?? 0) > 1 ? `${Math.floor(item.minStayArrival!)} nights minimum if you check in on this day` : '',
+          ].filter(Boolean);
+          if (hints.length > 0) newDayHintMap.set(itemISO, hints.join('. '));
+
           // Update blockedSet for backward compatibility with existing logic
           // Booked, Blocked and Hold dates should be in blockedSet (all are non-selectable). Turnover is bookable.
           const isBlocked =
@@ -1111,6 +1120,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
         setBlockedSet(newBlockedDates);
         setDateStatusMap(newDateStatusMap);
         setPerDateMinStayMap(newPerDateMinStayMap);
+        setDayHintMap(newDayHintMap);
         // TASK-4830: a successful load means the maps are authoritative again — clear any
         // prior failure so Reserve is re-enabled (or correctly gated by real blocked dates).
         setAvailabilityFailed(false);
@@ -2870,6 +2880,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             maxDate={maxBookingDate}
             disabledDay={disabledDay}
             dateStatusMap={dateStatusMap}
+            dayHints={dayHintMap}
             calendarDailyPrices={calendarDailyPrices}
             fallbackPrice={effectiveDailyPricing?.actualPrice ?? null}
             pricingLoading={calendarPricingLoading}
