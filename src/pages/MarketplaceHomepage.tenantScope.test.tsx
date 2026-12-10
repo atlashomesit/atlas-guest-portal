@@ -1,6 +1,7 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { settle } from '@/test/settle';
 import MarketplaceHomepage from './MarketplaceHomepage';
 import { buildPropertyDetailBackHref } from '@/utils/marketplaceBackHref';
 import { _resetTenantResolutionForTests } from '@/tenant/tenantResolver';
@@ -81,12 +82,11 @@ describe('TASK-1040503 & TASK-1040510 — Tenant-scoped Atlastays Marketplace ro
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
-      const cards = screen.getAllByTestId('marketplace-card');
-      expect(cards).toHaveLength(1);
-      expect(cards[0].textContent).toContain('Bot Villa Host');
-      expect(cards[0].textContent).toContain('Goa');
-    });
+    await settle();
+    const cards = screen.getAllByTestId('marketplace-card');
+    expect(cards).toHaveLength(1);
+    expect(cards[0].textContent).toContain('Bot Villa Host');
+    expect(cards[0].textContent).toContain('Goa');
 
     expect(screen.queryByText(/Competing Host Home/i)).toBeNull();
     expect(screen.queryByText(/Atlas Homes/i)).toBeNull();

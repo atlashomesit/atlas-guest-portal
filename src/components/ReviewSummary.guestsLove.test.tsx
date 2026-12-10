@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { settle } from '@/test/settle';
 import ReviewSummary, { _clearReviewSummaryCacheForTests } from './ReviewSummary';
 
 const summary = (guestsLove: string | null) => ({
@@ -16,13 +17,15 @@ describe('REV-134 What guests love most', () => {
   it('shows the card on the detail page', async () => {
     stub(summary('Guests often mention the cleanliness.'));
     render(<ReviewSummary listingId={9} showGuestsLove />);
-    expect(await screen.findByTestId('guests-love-card')).toHaveTextContent('Guests often mention the cleanliness.');
+    await settle();
+    expect(screen.getByTestId('guests-love-card')).toHaveTextContent('Guests often mention the cleanliness.');
   });
 
   it('omits the card when nothing qualifies', async () => {
     stub(summary(null));
     render(<ReviewSummary listingId={9} showGuestsLove />);
-    expect(await screen.findByText('clean')).toBeInTheDocument();
+    await settle();
+    expect(screen.getByText('clean')).toBeInTheDocument();
     expect(screen.queryByTestId('guests-love-card')).toBeNull();
   });
 });

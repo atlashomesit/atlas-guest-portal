@@ -3,6 +3,7 @@ import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { getTenantContext } from '@/tenant/tenantContext';
 import { getTenantSlug } from '@/tenant/tenantResolver';
 import { getCurrentLanguage } from '@/i18n/i18n';
+import { clampMin, toEditableInt } from '@/utils/numericInput';
 
 export interface WaitlistSignupFormProps {
   listingId?: number | null;
@@ -28,7 +29,7 @@ export const WaitlistSignupForm: React.FC<WaitlistSignupFormProps> = ({
   const [guestName, setGuestName] = useState('');
   const [guestPhone, setGuestPhone] = useState('');
   const [guestEmail, setGuestEmail] = useState('');
-  const [rooms, setRooms] = useState(Math.max(1, initialRooms));
+  const [rooms, setRooms] = useState<number | ''>(Math.max(1, initialRooms));
   const [consentAccepted, setConsentAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +64,7 @@ export const WaitlistSignupForm: React.FC<WaitlistSignupFormProps> = ({
           checkinDate,
           checkoutDate,
           guestsCount: Math.max(1, guestsCount),
-          roomsRequested: Math.max(1, rooms),
+          roomsRequested: Math.min(10, clampMin(rooms, 1)),
           guestName: guestName.trim(),
           guestPhone: guestPhone.trim() || null,
           guestEmail: guestEmail.trim() || null,
@@ -150,7 +151,8 @@ export const WaitlistSignupForm: React.FC<WaitlistSignupFormProps> = ({
             min={1}
             max={10}
             value={rooms}
-            onChange={(e) => setRooms(Math.max(1, Number(e.target.value) || 1))}
+            onChange={(e) => setRooms(toEditableInt(e.target.value))}
+            onBlur={() => setRooms(Math.min(10, clampMin(rooms, 1)))}
             className="mt-1 min-h-[44px] w-full rounded-xl border border-border-subtle px-3 py-2 text-sm"
           />
         </div>

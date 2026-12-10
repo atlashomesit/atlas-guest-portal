@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { settle } from "@/test/settle";
 import InStayPulsePrompt from "./InStayPulsePrompt";
 
 describe("REV-136 InStayPulsePrompt", () => {
@@ -9,9 +10,11 @@ describe("REV-136 InStayPulsePrompt", () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ canSubmit: true }) });
     vi.stubGlobal("fetch", fetchMock);
     render(<InStayPulsePrompt token="tk" />);
-    fireEvent.click(await screen.findByRole("button", { name: "2 of 5" }));
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "2 of 5" }));
     fireEvent.click(screen.getByRole("button", { name: "Send to host" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Your host can see this");
+    await settle();
+    expect(screen.getByRole("status")).toHaveTextContent("Your host can see this");
     expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ rating: 2, comment: "" });
   });
 

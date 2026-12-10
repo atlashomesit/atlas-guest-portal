@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { settle } from "@/test/settle";
 import DayUseBookingCard from "./DayUseBookingCard";
 
 describe("DayUseBookingCard (HTL-103)", () => {
@@ -21,7 +22,8 @@ describe("DayUseBookingCard (HTL-103)", () => {
     );
 
     const { container } = render(<DayUseBookingCard listingId={40} initialDate="2026-12-22" />);
-    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
+    await settle();
+    expect(globalThis.fetch).toHaveBeenCalled();
     expect(container.querySelector('[data-testid="guest-day-use-booking-card"]')).toBeNull();
   });
 
@@ -67,23 +69,23 @@ describe("DayUseBookingCard (HTL-103)", () => {
       />,
     );
 
-    expect(await screen.findByTestId("guest-day-use-slot-11")).toHaveTextContent("11:00–14:00");
+    await settle();
+    expect(screen.getByTestId("guest-day-use-slot-11")).toHaveTextContent("11:00–14:00");
     expect(screen.getByText(/unpaid holds expire automatically after 10 minutes/i)).toBeInTheDocument();
 
     fireEvent.change(screen.getByTestId("guest-day-use-name"), { target: { value: "Ananya" } });
     fireEvent.change(screen.getByTestId("guest-day-use-phone"), { target: { value: "+919900011223" } });
     fireEvent.click(screen.getByTestId("guest-day-use-pay-btn"));
+    await settle();
 
-    await waitFor(() => {
-      expect(fetchSpy).toHaveBeenLastCalledWith(
-        expect.stringContaining("/api/public/bookings/day-use"),
-        expect.objectContaining({
-          method: "POST",
-          body: expect.stringContaining('"listingId":40'),
-        }),
-      );
-    });
+    expect(fetchSpy).toHaveBeenLastCalledWith(
+      expect.stringContaining("/api/public/bookings/day-use"),
+      expect.objectContaining({
+        method: "POST",
+        body: expect.stringContaining('"listingId":40'),
+      }),
+    );
     expect(onNavigateToPay).toHaveBeenCalledWith("/pay/tok-dayuse-777");
-    expect(await screen.findByTestId("guest-day-use-pending")).toHaveTextContent(/10 minutes/);
+    expect(screen.getByTestId("guest-day-use-pending")).toHaveTextContent(/10 minutes/);
   });
 });

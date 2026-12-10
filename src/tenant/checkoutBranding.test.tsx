@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { renderHook, waitFor, cleanup } from '@testing-library/react';
+import { renderHook, cleanup } from '@testing-library/react';
+import { settle } from '@/test/settle';
 import { contrastSafeAccent, useCheckoutBranding, useCheckoutLogo } from './checkoutBranding';
 
 describe('PAY-087 checkout branding override', () => {
@@ -22,12 +23,14 @@ describe('PAY-087 checkout branding override', () => {
     const logo = renderHook(() => useCheckoutLogo());
     const page = renderHook(() => useCheckoutBranding());
 
-    await waitFor(() => expect(page.result.current).toBe('#0e7490'));
+    await settle();
+    expect(page.result.current).toBe('#0e7490');
     expect(logo.result.current).toBe('https://cdn.example.com/c.png');
     expect(document.documentElement.style.getPropertyValue('--brand-primary')).toBe('#0e7490');
 
     page.unmount();
     expect(document.documentElement.style.getPropertyValue('--brand-primary')).toBe('#111111');
-    await waitFor(() => expect(logo.result.current).toBeNull());
+    await settle();
+    expect(logo.result.current).toBeNull();
   });
 });

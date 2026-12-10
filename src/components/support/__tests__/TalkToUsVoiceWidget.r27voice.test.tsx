@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
+import { settle } from "@/test/settle";
 import TalkToUsVoiceWidget, { pickIndianVoice } from "../TalkToUsVoiceWidget";
 
 vi.mock("@/runtime-config", () => ({
@@ -73,17 +74,17 @@ describe("TVOI-105: Talk to us picks a voice that matches the persona gender", (
     vi.stubGlobal("fetch", fetchMock);
 
     render(<TalkToUsVoiceWidget />);
+    await settle();
 
-    const openBtn = await screen.findByRole("button", { name: /talk to us/i });
+    const openBtn = screen.getByRole("button", { name: /talk to us/i });
     fireEvent.click(openBtn);
 
     const input = screen.getByLabelText("Type your question");
     fireEvent.change(input, { target: { value: "hello" } });
     fireEvent.submit(input.closest("form")!);
+    await settle();
 
-    await waitFor(() => {
-      expect(screen.getByTestId("voice-turn-agent")).toHaveTextContent("Hello, how can I help?");
-    });
+    expect(screen.getByTestId("voice-turn-agent")).toHaveTextContent("Hello, how can I help?");
     expect(spoken.length).toBe(1);
     expect(spoken[0].voiceName).toBe("Microsoft Heera - English (India)");
     expect(spoken[0].pitch).toBe(0.7);

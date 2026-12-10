@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { settle } from '@/test/settle';
 import MarketplaceHomepage from './MarketplaceHomepage';
 import { _resetTenantResolutionForTests } from '@/tenant/tenantResolver';
 
@@ -47,23 +48,21 @@ describe('MKT-103 — Landmark proximity, spoken languages, and safety filters i
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
-      expect(fetchUrls.some((u) => u.includes('/marketplace/listings'))).toBe(true);
-    });
+    await settle();
+    expect(fetchUrls.some((u) => u.includes('/marketplace/listings'))).toBe(true);
 
     fireEvent.click(screen.getByTestId('marketplace-landmark-baga-beach'));
     fireEvent.click(screen.getByTestId('marketplace-lang-hi'));
     fireEvent.click(screen.getByTestId('marketplace-safety-smoke_alarm'));
+    await settle();
 
-    await waitFor(() => {
-      const matching = fetchUrls.find(
-        (u) =>
-          u.includes('/marketplace/listings') &&
-          u.includes('nearLat=15.5553') &&
-          u.includes('languages=hi') &&
-          u.includes('safety=smoke_alarm'),
-      );
-      expect(matching).toBeTruthy();
-    });
+    const matching = fetchUrls.find(
+      (u) =>
+        u.includes('/marketplace/listings') &&
+        u.includes('nearLat=15.5553') &&
+        u.includes('languages=hi') &&
+        u.includes('safety=smoke_alarm'),
+    );
+    expect(matching).toBeTruthy();
   });
 });

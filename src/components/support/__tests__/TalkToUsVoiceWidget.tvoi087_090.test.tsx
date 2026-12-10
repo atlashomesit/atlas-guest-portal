@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
+import { settle } from "@/test/settle";
 import TalkToUsVoiceWidget from "../TalkToUsVoiceWidget";
 
 vi.mock("@/runtime-config", () => ({
@@ -59,8 +60,9 @@ describe("TVOI-087 & TVOI-090: TalkToUsVoiceWidget speaks pronunciation-adjusted
     vi.stubGlobal("fetch", fetchMock);
 
     render(<TalkToUsVoiceWidget />);
+    await settle();
 
-    const openBtn = await screen.findByRole("button", { name: /talk to us/i });
+    const openBtn = screen.getByRole("button", { name: /talk to us/i });
     fireEvent.click(openBtn);
 
     expect(screen.getByTestId("voice-lang-ta-IN")).toBeInTheDocument();
@@ -70,10 +72,9 @@ describe("TVOI-087 & TVOI-090: TalkToUsVoiceWidget speaks pronunciation-adjusted
     const input = screen.getByLabelText("Type your question");
     fireEvent.change(input, { target: { value: "வணக்கம்" } });
     fireEvent.submit(input.closest("form")!);
+    await settle();
 
-    await waitFor(() => {
-      expect(screen.getByTestId("voice-turn-agent")).toHaveTextContent("Welcome to Kudremukh Mist Retreat!");
-    });
+    expect(screen.getByTestId("voice-turn-agent")).toHaveTextContent("Welcome to Kudremukh Mist Retreat!");
     expect(spokenUtterances.length).toBe(1);
     expect(spokenUtterances[0].text).toBe("Welcome to Koo-dray-mook Mist Retreat!");
     expect(spokenUtterances[0].lang).toBe("ta-IN");

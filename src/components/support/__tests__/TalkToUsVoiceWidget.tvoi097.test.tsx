@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
+import { render, screen, fireEvent, act } from "@testing-library/react";
+import { settle } from "@/test/settle";
 import TalkToUsVoiceWidget, { UNCLEAR_TURN } from "../TalkToUsVoiceWidget";
 
 vi.mock("@/runtime-config", () => ({ getApiBaseUrl: () => "http://localhost:5120" }));
@@ -36,11 +37,13 @@ describe("TVOI-097: silent mic attempts reach the poor-audio fallback", () => {
     );
 
     render(<TalkToUsVoiceWidget />);
-    fireEvent.click(await screen.findByRole("button", { name: /talk to us/i }));
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: /talk to us/i }));
     for (const reply of ["Say it again?", "Chat on WhatsApp instead?"]) {
       fireEvent.click(screen.getByTestId("voice-mic"));
       act(() => recs[recs.length - 1].onerror?.({ error: "no-speech" }));
-      await waitFor(() => expect(screen.getByText(reply)).toBeTruthy());
+      await settle();
+      expect(screen.getByText(reply)).toBeTruthy();
     }
 
     expect(sent).toEqual([UNCLEAR_TURN, UNCLEAR_TURN]);
