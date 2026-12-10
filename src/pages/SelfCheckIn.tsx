@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { buildApiUrl, getApiHeaders } from "../api/client";
+import LateArrivalPanel, { type LateArrivalInfo } from "../components/booking/LateArrivalPanel";
 import SEO from "../components/SEO";
 import ArrivalDetailsEditor, { type ArrivalDetailsDraft } from "../components/ArrivalDetailsEditor";
 import { getTenantBrandName } from "../tenant/displayBrand";
@@ -30,6 +31,7 @@ interface CheckinDetails {
   checkinTime: string;
   checkoutTime: string;
   checkinInstructions: string;
+  lateArrival?: LateArrivalInfo | null;
   wifiName: string;
   wifiPassword: string;
   houseRulesText: string;
@@ -1792,6 +1794,10 @@ function SelfCheckInBooking() {
                 className="w-full rounded-lg border border-border-subtle px-4 py-2.5 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-brand-primary"
               />
 
+              {details.lateArrival && (
+                <LateArrivalPanel info={details.lateArrival} arrivalTime={arrivalTime} bookingRef={bookingRef.trim()} lastName={lastName.trim()} token={token} />
+              )}
+
               <label htmlFor="checkin-guest-count" className="block text-sm font-medium text-text-primary mb-1">
                 Number of guests *
               </label>
@@ -2821,6 +2827,10 @@ function SelfCheckInBooking() {
               >
                 <span>✓ Form C details submitted for FRRO reporting</span>
               </div>
+            )}
+
+            {details.lateArrival && (
+              <LateArrivalPanel info={details.lateArrival} arrivalTime={arrivalTime} bookingRef={bookingRef.trim()} lastName={lastName.trim()} token={token} />
             )}
 
             <div className="rounded-xl bg-bg-page border border-border-subtle p-4 text-left text-sm mb-6">
