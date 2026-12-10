@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import SEO from "../components/SEO";
 import PoweredByAtlasLink from "../components/PoweredByAtlasLink";
+import InStayPulsePrompt from "../components/InStayPulsePrompt";
 import { fetchYourBooking, yourBookingReceiptUrl, type YourBookingData, type YourBookingResult } from "../api/yourBookingClient";
 import { parseStructuredHouseRules } from "../utils/houseRules";
 import { getPoweredBySlug } from "../tenant/poweredByAtlas";
@@ -134,6 +135,8 @@ export default function YourBookingPage() {
             <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 shadow-level1">
               <Stay data={data} t={t} />
             </div>
+
+            <InStayPulsePrompt token={token ?? ""} />
 
             <Section id="receipt" title={data.receipt.title}>
               <dl className="text-sm">
