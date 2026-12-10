@@ -940,6 +940,7 @@ const GuestDetailsPage: React.FC = () => {
   // left the API with an unverifiable consent record. Default is now false; the
   // guest must explicitly check the box to opt in.
   const [whatsappOptIn, setWhatsappOptIn] = useState(false);
+  const [saveUpiConsent, setSaveUpiConsent] = useState(false);
   const [marketingOptIn, setMarketingOptIn] = useState(false);
   // TASK-1039907 (Meta CAPI): optional, UNticked, never persisted. Sent only when ticked (see guestPurposeConsents below).
   const [adsMeasurementOptIn, setAdsMeasurementOptIn] = useState(false);
@@ -2370,6 +2371,7 @@ const GuestDetailsPage: React.FC = () => {
                       razorpayOrderId: res.razorpay_order_id,
                       razorpayPaymentId: res.razorpay_payment_id,
                       razorpaySignature: res.razorpay_signature,
+                      ...(saveUpiConsent ? { saveUpiConsent: true } : {}),
                       guestInfo: {
                         name: formData.name.trim(),
                         email: formData.email.trim(),
@@ -2392,7 +2394,11 @@ const GuestDetailsPage: React.FC = () => {
                     }
                     if (verifyRes?.data?.success) {
                       const vpa = typeof verifyRes.data.lastUpiVpa === 'string' ? verifyRes.data.lastUpiVpa.trim() : '';
-                      if (vpa) { try { localStorage.setItem(LAST_UPI_VPA_KEY, vpa); } catch { /* ignore */ } }
+                      // PAY-073: the UPI ID is remembered (here and by the host) only with the guest's tick.
+                      try {
+                        if (!saveUpiConsent) localStorage.removeItem(LAST_UPI_VPA_KEY);
+                        else if (vpa) localStorage.setItem(LAST_UPI_VPA_KEY, vpa);
+                      } catch { /* ignore */ }
                       try {
                         localStorage.setItem('atlas_guest_email', formData.email.trim());
                         if (formData.name.trim()) localStorage.setItem('atlas_guest_name', formData.name.trim());
@@ -3847,6 +3853,12 @@ const GuestDetailsPage: React.FC = () => {
                 <input id="gd-whatsapp-consent" type="checkbox" checked={whatsappOptIn} onChange={(e) => setWhatsappOptIn(e.target.checked)} data-testid="guest-booking-whatsapp-consent" />
                 <label htmlFor="gd-whatsapp-consent" className="gd-consent-body">Send my booking updates on <b>WhatsApp</b> — confirmations, directions, host messages.{' '}
                   <span style={{ color: 'var(--gd-faint)' }}>(Optional — requires your explicit consent.)</span>
+                </label>
+              </div>
+              <div className={`gd-consent-row${saveUpiConsent ? ' checked' : ''}`} data-testid="guest-booking-save-upi-row">
+                <input id="gd-save-upi" type="checkbox" checked={saveUpiConsent} onChange={(e) => setSaveUpiConsent(e.target.checked)} data-testid="guest-booking-save-upi" />
+                <label htmlFor="gd-save-upi" className="gd-consent-body">Save my UPI ID for faster future stays.{' '}
+                  <span style={{ color: 'var(--gd-faint)' }}>(Optional — only if you pay by UPI.)</span>
                 </label>
               </div>
               <div className={`gd-consent-row${marketingOptIn ? ' checked' : ''}`} data-testid="guest-booking-marketing-consent-row">
