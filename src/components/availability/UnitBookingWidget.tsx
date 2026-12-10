@@ -1994,6 +1994,13 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       ? Math.round(serverPriceBreakdown.cleaningFee)
       : 0;
 
+  const planFeeLineAmount =
+    serverGstMatchesSelection && serverPriceBreakdown?.ratePlanMandatoryFee && serverPriceBreakdown.ratePlanMandatoryFee > 0
+      ? Math.round(serverPriceBreakdown.ratePlanMandatoryFee)
+      : 0;
+  const planFeeLabel =
+    (serverPriceBreakdown?.ratePlanMandatoryFeeLabel?.trim() || "Plan fee") as string;
+
   // CFB-009 / BNB-009 / BNB-010: Breakfast as a paid extra on Room-Only (EP) direct bookings.
   const selectedMealCode = (selectedRatePlan?.mealPlanCode ?? '').trim().toUpperCase();
   const isRoomOnlyRatePlan =
@@ -2019,7 +2026,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
   // TASK-7428: when online payment is off, never fold a server FinalAmount that still includes the gateway fee.
   const breakdownFinalTotal = Math.max(
     1,
-    taxableBase + breakdownConvenienceFee + touristTaxLineAmount + cleaningFeeLineAmount + breakfastExtraLineAmount,
+    taxableBase + breakdownConvenienceFee + touristTaxLineAmount + cleaningFeeLineAmount + planFeeLineAmount + breakfastExtraLineAmount,
   );
 
   const effectiveServerFinalAmount =
@@ -3439,6 +3446,13 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           )}
 
           {/* CFB-006 / CLU-016: Cleaning fee shown honestly as its own line item on the first screen before payment. */}
+          {planFeeLineAmount > 0 && (
+            <div className="lv-price-row" data-testid="mrp-098-plan-fee-row">
+              <span>{planFeeLabel}</span>
+              <span className="lv-num">{displayPrice(planFeeLineAmount)}</span>
+            </div>
+          )}
+
           {cleaningFeeLineAmount > 0 && (
             <div className="lv-price-row" data-testid="bw-bd-cleaning-fee-row">
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
