@@ -75,7 +75,6 @@ const ProfilePage = React.lazy(() => import("./pages/ProfilePage"))
 const MyBookingsPage = React.lazy(() => import("./pages/MyBookingsPage"))
 const FavoritesPage = React.lazy(() => import("./pages/FavoritesPage"))
 const RecentlyViewedPage = React.lazy(() => import("./pages/RecentlyViewedPage"))
-const MarketplaceHostProfilePage = React.lazy(() => import("./pages/MarketplaceHostProfilePage")) // MKT-121
 const MarketplaceInquiryThreadPage = React.lazy(() => import("./pages/MarketplaceInquiryThreadPage")) // MKT-110
 const CookieConsentBanner = React.lazy(() => import("./components/CookieConsentBanner"))
 const PageNotFound = React.lazy(() => import("./pages/pagenotfound/PageNotFound"))
@@ -432,8 +431,6 @@ function AppWrapper() {
           <Route path="/saved" element={withBoundary(<Navigate to="/favorites" replace />, "saved-alias-route")} />
           {/* MKT-110: reply-alert link target — MUST be before /:shortCode */}
           <Route path="/marketplace/inquiries/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><MarketplaceInquiryThreadPage /></Suspense>, "marketplace-inquiry-thread-route")} />
-          {/* MKT-121: public host profile — MUST be before /:shortCode */}
-          <Route path="/host/:slug" element={withBoundary(<Suspense fallback={<LazyFallback />}><MarketplaceHostProfilePage /></Suspense>, "marketplace-host-profile-route")} />
           <Route path="/recent" element={withBoundary(<Suspense fallback={<LazyFallback />}><RecentlyViewedPage /></Suspense>, "recent-route")} />
           <Route path="/become-a-host" element={withBoundary(<Suspense fallback={<LazyFallback />}><BecomeHost /></Suspense>, "become-host-route")} />
           <Route path="/property_LocationDetails/:id" element={withBoundary(<Suspense fallback={<LazyFallback />}><Homepage_LocationDetails /></Suspense>, "location-details-route")} />
