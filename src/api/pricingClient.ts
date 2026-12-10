@@ -2,6 +2,7 @@ import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { messageFromApiResponse } from '@/utils/serverErrorFromResponse';
 import { getAgentCode } from '@/lib/agentCode';
 import { PricingNotConfiguredError, pricingNotConfiguredMessage } from '@/utils/pricingNotConfigured';
+import { filterPlansForCollection } from "../utils/curatedCollection";
 
 export type PricingBreakdown = {
   baseAmount?: number;
@@ -359,7 +360,7 @@ export async function fetchPublicListingRatePlans(
   const raw = (await response.json()) as Array<Record<string, unknown>>;
   if (!Array.isArray(raw)) return [];
 
-  return raw.map((r) => {
+  const plans = raw.map((r): PublicListingRatePlanDto => {
     const totalStayRaw = r.totalStayRate ?? r.TotalStayRate ?? r.totalStayAmount ?? r.TotalStayAmount;
     const cancelPolicyRaw = r.cancellationPolicy ?? r.CancellationPolicy;
     const cancelSummaryRaw = r.cancellationSummary ?? r.CancellationSummary;
@@ -398,6 +399,8 @@ export async function fetchPublicListingRatePlans(
       package: mapRatePlanPackageDto(r.package ?? r.Package),
     };
   });
+  // BNB-104: a curated link shows only its meal plans.
+  return filterPlansForCollection(Number(listingId), plans);
 }
 
 /**

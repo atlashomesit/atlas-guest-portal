@@ -35,6 +35,7 @@ import LongStayCalculator from "../components/LongStayCalculator"; // TASK-1739
 import { filterGuestImageUrls, sanitizeGuestImageUrl } from "../utils/guestImageUrl";
 import { compareAtlasHomesBuildingOrder } from "../utils/atlasHomesBuildingOrder";
 import { buildApiUrl, getApiHeaders } from "../api/client";
+import { useCuratedCollection } from "../utils/curatedCollection"; // BNB-104
 import { isMarketplaceMode } from "../tenant/tenantResolver";
 import AirbnbSearchBar from "../components/marketplace/airbnbSearch/AirbnbSearchBar";
 import { enrichMarketplaceCoverItems } from "../utils/marketplaceListingCover";
@@ -628,7 +629,11 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
 
   const onlyApiListings = overrides.onlyApiListings === true;
   const estimateNights = useMemo(() => estimateStayNights(checkIn, checkOut), [checkIn, checkOut]);
-  const listings = useMemo(() => {
+  // BNB-104: ?collection=<slug> narrows this host's rooms to a shortlist; an unknown slug shows every room.
+  const collectionSlug = isMarketplaceSearch ? null : searchParams.get("collection");
+  const { collection, loading: collectionLoading, notFound: collectionNotFound } = useCuratedCollection(collectionSlug);
+
+  const allListings = useMemo(() => {
     if (imageSearchListings !== null) {
       return imageSearchListings;
     }
@@ -647,6 +652,23 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     }
     return buildStaticListings(tenantAllowedIds);
   }, [apiListings, imageSearchListings, isMarketplaceSearch, tenantAllowedIds, onlyApiListings, isLoading]);
+  const listings = useMemo(() => {
+    if (collectionLoading) return [];
+    if (!collection) return allListings;
+    return allListings.filter((unit) => collection.listingIds.includes(unit.numericId));
+  }, [allListings, collection, collectionLoading]);
+
+  // BNB-104: the host's suggested dates apply only when the link carries none of its own.
+  useEffect(() => {
+    if (!collection?.defaultCheckIn || !collection.defaultCheckOut) return;
+    if (searchParams.get("checkIn") || searchParams.get("checkin")) return;
+    if (collection.defaultCheckIn < new Date().toISOString().slice(0, 10)) return;
+    const next = new URLSearchParams(searchParams);
+    next.set("checkIn", collection.defaultCheckIn);
+    next.set("checkOut", collection.defaultCheckOut);
+    setSearchParams(next, { replace: true });
+  }, [collection, searchParams, setSearchParams]);
+
   const showingSampleListings =
     !onlyApiListings && apiListings === null && !isLoading && listings.length > 0;
 
@@ -1288,6 +1310,16 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
 
         <header className="space-y-2">
           <p className="text-sm font-semibold uppercase tracking-wide text-text-muted">Search results</p>
+          {collection && (
+            <p className="text-base font-semibold text-text-primary break-words" data-testid="search-collection-title">
+              {collection.title}
+            </p>
+          )}
+          {collectionNotFound && (
+            <p className="text-sm text-text-secondary" role="status" data-testid="search-collection-missing">
+              That shortlist is no longer available, so every room is shown.
+            </p>
+          )}
           <h1 className="text-3xl font-bold text-text-primary sm:text-4xl" data-testid="search-results-h1">
             {isMarketplaceSearch && destinationParam
               ? `Stays in ${destinationParam}`
