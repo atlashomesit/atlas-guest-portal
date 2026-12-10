@@ -15,7 +15,7 @@ export function tryChunkRecoveryReload(
   reload: () => void = () => window.location.reload(),
   now: number = Date.now(),
 ): boolean {
-  let last = 0;
+  let last: number;
   try {
     last = Number(storage?.getItem(CHUNK_RELOAD_STORAGE_KEY)) || 0;
   } catch {

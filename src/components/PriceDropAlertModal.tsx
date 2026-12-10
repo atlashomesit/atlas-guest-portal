@@ -121,7 +121,7 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
     const resolvedGuests = clampMin(guests, 1);
     setSubmitting(true);
     // NOTIF-155: store nothing unless the server saved the alert, so "Tracking price" is only shown for a real alert.
-    let serverId = `local-${listingId}-${Date.now()}`;
+    let serverId: string;
     let savedBaselineInr = baselineTotalInr;
     try {
       const res = await fetch(buildApiUrl("/api/public/price-alerts"), {

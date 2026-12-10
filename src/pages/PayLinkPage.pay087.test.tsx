@@ -3,7 +3,7 @@
  * PAY-087: host branding on the pay page `/pay/:token`. A UPI host's guest gets the one-tap UPI intent + QR and "I have paid" (which only tells the host);
  * a Razorpay host's guest is sent to Razorpay checkout for the API's amount; a paid-up, unavailable or invalid link says so in words.
  */
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -17,11 +17,6 @@ const SUMMARY = {
   bookingId: 77, propertyName: 'Hill Stay Villa', listingName: 'Garden Room', checkIn: '2026-11-10', checkOut: '2026-11-12', nights: 2,
   guestFirstName: 'Asha', hostName: 'Hill Stay', amountDueInr: 5000, currency: 'INR', mode: 'UPI_DEEPLINK', alreadyPaid: false,
   upiVpa: 'host@upi', payeeName: 'Hill Stay Homestay',
-};
-const UPI_ORDER = {
-  mode: 'UPI_DEEPLINK', bookingId: 77, amountInr: 5000, paymentUrl: null,
-  upiUri: 'upi://pay?pa=host%40upi&pn=Hill%20Stay&am=5000.00&cu=INR', upiVpa: 'host@upi', payeeName: 'Hill Stay Homestay',
-  qrCodeUrl: 'data:image/svg+xml;base64,AAAA', txnRef: 'ATL-77-12345', bookingToken: 'tok123',
 };
 
 const json = (status: number, body: unknown) => Promise.resolve({ ok: status >= 200 && status < 300, status, json: () => Promise.resolve(body) } as Response);
@@ -50,8 +45,6 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
-
-const calls = () => fetchMock.mock.calls.map((c) => [String(c[0]), (c[1] as RequestInit | undefined)?.method ?? 'GET'] as const);
 
 describe('PayLinkPage host branding (PAY-087)', () => {
   it('shows the host logo and paints the pay button in the host colour with readable text', async () => {

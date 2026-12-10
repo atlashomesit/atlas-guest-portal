@@ -1,5 +1,6 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { settle } from "@/test/settle";
 import ArrivalPassCard from "./ArrivalPassCard";
 
 const reply = (body: unknown) => vi.fn().mockResolvedValue({ ok: true, json: async () => body });
@@ -13,7 +14,8 @@ describe("ArrivalPassCard (GUEST-140)", () => {
   it("renders the QR pass when the server issues one", async () => {
     vi.stubGlobal("fetch", reply({ available: true, passToken: "abc.def", expiresAtUtc: "2999-01-01T00:00:00Z" }));
     render(<ArrivalPassCard bookingId={7} linkToken="nonce" />);
-    expect(await screen.findByTestId("arrival-pass-card")).toBeTruthy();
+    await settle();
+    expect(screen.getByTestId("arrival-pass-card")).toBeTruthy();
     expect(screen.getByLabelText("Express check-in pass QR code")).toBeTruthy();
   });
 
@@ -21,7 +23,8 @@ describe("ArrivalPassCard (GUEST-140)", () => {
     const fetchMock = reply({ available: false });
     vi.stubGlobal("fetch", fetchMock);
     render(<ArrivalPassCard bookingId={7} linkToken="nonce" />);
-    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await settle();
+    expect(fetchMock).toHaveBeenCalled();
     expect(screen.queryByTestId("arrival-pass-card")).toBeNull();
   });
 
@@ -29,6 +32,7 @@ describe("ArrivalPassCard (GUEST-140)", () => {
     window.localStorage.setItem("atlas.arrivalPass.7", JSON.stringify({ passToken: "abc.def", expiresAtUtc: "2999-01-01T00:00:00Z" }));
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
     render(<ArrivalPassCard bookingId={7} linkToken="nonce" />);
-    expect(await screen.findByTestId("arrival-pass-card")).toBeTruthy();
+    await settle();
+    expect(screen.getByTestId("arrival-pass-card")).toBeTruthy();
   });
 });

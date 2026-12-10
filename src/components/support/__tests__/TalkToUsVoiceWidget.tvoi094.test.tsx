@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
+import { settle } from "@/test/settle";
 import TalkToUsVoiceWidget from "../TalkToUsVoiceWidget";
 
 vi.mock("@/runtime-config", () => ({ getApiBaseUrl: () => "http://localhost:5120" }));
@@ -38,15 +39,18 @@ describe("TVOI-094: the widget follows the caller's language mid-call", () => {
       }),
     );
     render(<TalkToUsVoiceWidget />);
-    fireEvent.click(await screen.findByRole("button", { name: /talk to us/i }));
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: /talk to us/i }));
     const input = screen.getByLabelText("Type your question");
 
     fireEvent.change(input, { target: { value: "कितना है" } });
     fireEvent.submit(input.closest("form")!);
-    await waitFor(() => expect(spoken).toEqual(["hi-IN"]));
+    await settle();
+    expect(spoken).toEqual(["hi-IN"]);
 
     fireEvent.change(input, { target: { value: "और बताइए" } });
     fireEvent.submit(input.closest("form")!);
-    await waitFor(() => expect(sent).toEqual(["en-IN", "hi-IN"]));
+    await settle();
+    expect(sent).toEqual(["en-IN", "hi-IN"]);
   });
 });

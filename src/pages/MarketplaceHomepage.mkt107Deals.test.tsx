@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { settle } from '@/test/settle';
 import MarketplaceHomepage from './MarketplaceHomepage';
 import { _resetTenantResolutionForTests } from '@/tenant/tenantResolver';
 
@@ -28,11 +29,13 @@ describe('MKT-107 Special deals', () => {
         <MarketplaceHomepage />
       </MemoryRouter>,
     );
-    await waitFor(() => expect(urls.some((u) => u.includes('/marketplace/listings'))).toBe(true));
+    await settle();
+    expect(urls.some((u) => u.includes('/marketplace/listings'))).toBe(true);
     expect(urls.some((u) => u.includes('dealsOnly'))).toBe(false);
 
     fireEvent.click(screen.getByTestId('marketplace-filter-deals'));
+    await settle();
 
-    await waitFor(() => expect(urls.some((u) => u.includes('dealsOnly=true'))).toBe(true));
+    expect(urls.some((u) => u.includes('dealsOnly=true'))).toBe(true);
   });
 });
