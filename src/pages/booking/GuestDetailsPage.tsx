@@ -1111,6 +1111,9 @@ const GuestDetailsPage: React.FC = () => {
             touristTaxAmount: quote.touristTaxAmount,
             ...(quote.cleaningFee ? { cleaningFee: quote.cleaningFee } : {}),
             ...(quote.petFee ? { petFee: quote.petFee } : {}),
+            ...(quote.ratePlanMandatoryFee
+              ? { ratePlanMandatoryFee: quote.ratePlanMandatoryFee, ratePlanMandatoryFeeLabel: quote.ratePlanMandatoryFeeLabel }
+              : {}),
             ...(quote.extraGuestFee ? { extraGuestFee: quote.extraGuestFee } : {}),
             ...(quote.childChargeAmount ? { childChargeAmount: quote.childChargeAmount } : {}),
             ...(quote.childPricingSummary ? { childPricingSummary: quote.childPricingSummary } : {}),
@@ -1187,6 +1190,7 @@ const GuestDetailsPage: React.FC = () => {
   );
   // GUEST-049: honor itemized cleaning fee from server/hold breakdown when present
   const cleaningFeeAmount = Math.max(0, Math.round(Number(priceBreakdown?.cleaningFee) || 0));
+  const planFeeAmount = Math.max(0, Math.round(Number(priceBreakdown?.ratePlanMandatoryFee) || 0));
   // CFB-009 / BNB-009 / BNB-010: honor breakfast extra when guest opted in on Room-Only booking
   const includeBreakfast = Boolean(priceBreakdown?.includeBreakfast);
   const breakfastExtraAmount = Math.max(0, Math.round(Number(priceBreakdown?.breakfastExtraAmount) || 0));
@@ -1258,6 +1262,7 @@ const GuestDetailsPage: React.FC = () => {
   } = resolveCheckoutChargeReconciliation({
     baseAmount,
     cleaningFeeAmount,
+    planFeeAmount,
     breakfastExtraAmount,
     petFeeAmount,
     extraGuestFeeAmount,
@@ -4157,6 +4162,12 @@ const GuestDetailsPage: React.FC = () => {
               </div>
               <span className="num">{displayPrice(effectiveBaseAmount)}</span>
             </div>
+            {planFeeAmount > 0 && (
+              <div className="gd-price-row" data-testid="plan-fee-row">
+                <span>{priceBreakdown?.ratePlanMandatoryFeeLabel?.trim() || 'Plan fee'}</span>
+                <span className="num">{displayPrice(planFeeAmount)}</span>
+              </div>
+            )}
             {cleaningFeeAmount > 0 && (
               <div className="gd-price-row" data-testid="cleaning-fee-row">
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>

@@ -484,6 +484,9 @@ export function mapGuestPriceBreakdown(raw: Record<string, unknown>): GuestPrice
 
   const cleaningFee = num('cleaningFee', 'CleaningFee');
   const petFee = num('petFee', 'PetFee');
+  // MRP-098: the rate plan's own mandatory fee.
+  const ratePlanMandatoryFee = num('ratePlanMandatoryFee', 'RatePlanMandatoryFee');
+  const planFeeLabelRaw = raw.ratePlanMandatoryFeeLabel ?? raw.RatePlanMandatoryFeeLabel;
   const extraGuestFee = num('extraGuestFee', 'ExtraGuestFee');
   const weekendRateAdjustmentAmount = num('weekendRateAdjustmentAmount', 'WeekendRateAdjustmentAmount');
   const breakfastPricePerPerson = num('breakfastPricePerPerson', 'BreakfastPricePerPerson');
@@ -538,6 +541,9 @@ export function mapGuestPriceBreakdown(raw: Record<string, unknown>): GuestPrice
     ...(priceLine ? { priceLine } : {}),
     ...(cleaningFee > 0 ? { cleaningFee } : {}),
     ...(petFee > 0 ? { petFee } : {}),
+    ...(ratePlanMandatoryFee > 0
+      ? { ratePlanMandatoryFee, ratePlanMandatoryFeeLabel: typeof planFeeLabelRaw === 'string' ? planFeeLabelRaw : null }
+      : {}),
     ...(extraGuestFee > 0 ? { extraGuestFee } : {}),
     ...(weekendRateAdjustmentAmount > 0 ? { weekendRateAdjustmentAmount } : {}),
     ...(breakfastPricePerPerson > 0 ? { breakfastPricePerPerson } : {}),

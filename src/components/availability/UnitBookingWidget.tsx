@@ -2523,6 +2523,9 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           currency: 'INR',
           touristTaxAmount: touristTaxLineAmount,
           ...(cleaningFeeLineAmount > 0 ? { cleaningFee: cleaningFeeLineAmount } : {}),
+          ...(planFeeLineAmount > 0
+            ? { ratePlanMandatoryFee: planFeeLineAmount, ratePlanMandatoryFeeLabel: planFeeLabel }
+            : {}),
           ...(breakfastPricePerPerson > 0 ? { breakfastPricePerPerson } : {}),
           ...(includeBreakfast && breakfastExtraLineAmount > 0
             ? { includeBreakfast: true, breakfastExtraAmount: breakfastExtraLineAmount }
