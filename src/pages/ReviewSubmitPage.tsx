@@ -7,6 +7,7 @@ import { buildHomeUnitPath, getPropertySlug } from "../utils/navigation";
 import { messageFromApiResponse } from "../utils/serverErrorFromResponse";
 import { getTenantBrandName } from "../tenant/displayBrand";
 import { resolveReviewLinkParams } from "./reviewLinkParams";
+import CustomReviewQuestions, { type CustomAnswer, type CustomQuestion } from "../components/CustomReviewQuestions";
 
 interface ReviewEligibility {
   bookingId: number;
@@ -17,6 +18,7 @@ interface ReviewEligibility {
   checkedOut: boolean;
   alreadyReviewed: boolean;
   checkoutDate: string;
+  questions?: CustomQuestion[];
 }
 
 interface ReviewFunnelConfig {
@@ -131,6 +133,7 @@ export default function ReviewSubmitPage() {
   const [subHover, setSubHover] = useState<Record<SubKey, number>>(emptySubRatings);
   /** TASK-1890: URLs from POST /api/reviews/upload-photo (max 3). */
   const [photoUrls, setPhotoUrls] = useState<string[]>([]);
+  const [customAnswers, setCustomAnswers] = useState<Record<string, CustomAnswer>>({});
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
 
@@ -278,6 +281,7 @@ export default function ReviewSubmitPage() {
             communication: subRatings.communication,
           },
           ...(photoUrls.length > 0 ? { photoUrls } : {}),
+          ...(Object.keys(customAnswers).length > 0 ? { answers: Object.values(customAnswers) } : {}),
         }),
       });
 
@@ -550,6 +554,8 @@ export default function ReviewSubmitPage() {
               </p>
             ) : null}
           </div>
+
+          <CustomReviewQuestions questions={eligibility?.questions ?? []} answers={customAnswers} onChange={setCustomAnswers} />
 
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-3">
             <p className="text-sm font-medium text-text-primary">Photos <span className="text-text-muted font-normal">(optional, max 3)</span></p>
