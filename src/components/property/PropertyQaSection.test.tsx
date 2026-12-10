@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
+import { settle } from "../../test/settle";
 import PropertyQaSection from "./PropertyQaSection";
 
 describe("PropertyQaSection GUEST-146", () => {
@@ -11,6 +12,7 @@ describe("PropertyQaSection GUEST-146", () => {
       }),
     );
     render(<PropertyQaSection listingId={42} />);
-    await waitFor(() => expect(screen.getByText("Parking?")).toBeInTheDocument());
+    await settle();
+    expect(screen.getByText("Parking?")).toBeInTheDocument();
   });
 });
