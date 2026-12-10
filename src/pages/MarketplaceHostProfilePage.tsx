@@ -10,6 +10,7 @@ type HostListing = {
   city?: string;
   maxGuests?: number;
   slug?: string;
+  coverImageUrl?: string | null;
   isLocationVerified?: boolean;
 };
 
@@ -96,6 +97,9 @@ export default function MarketplaceHostProfilePage() {
             const href = l.tenantSlug && l.slug ? `/homes/${l.slug}?tenant=${l.tenantSlug}&brand=atlastays` : `/homes/${l.slug ?? l.id}?brand=atlastays`;
             return (
               <li key={l.id} className="rounded-xl border border-border-subtle p-4">
+                {l.coverImageUrl && (
+                  <img src={l.coverImageUrl} alt="" loading="lazy" className="mb-3 aspect-video w-full rounded-lg object-cover" />
+                )}
                 <Link to={href} className="font-medium text-text-primary">
                   {l.title ?? `Listing ${l.id}`}
                 </Link>
