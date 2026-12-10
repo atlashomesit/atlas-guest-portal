@@ -27,6 +27,7 @@ import { DormGenderAckLine } from "../components/hostel/DormGenderAckLine";
 import { resolveBookingPlanTerms } from "../utils/bookingPlanTerms";
 import GuestMessageThread from "../components/messaging/GuestMessageThread";
 import GuestGuidebook from "../components/GuestGuidebook"; // TASK-4510
+import AddToHomeScreenCard from "../components/booking/AddToHomeScreenCard";
 import GuestDietarySelector, { type GuestMealPreferences } from "../components/bnb/GuestDietarySelector"; // BNB-002 / BNB-009
 import RefundStatusTracker, { type GuestRefund } from "../components/booking/RefundStatusTracker"; // PAY-009
 import StayExtensionCard from "../components/booking/StayExtensionCard"; // GUEST-089
@@ -2174,6 +2175,8 @@ export default function BookingConfirmationPage() {
             mealPreferences={booking.mealPreferences ?? null}
           />
         )}
+
+        {!isCancelled && <AddToHomeScreenCard />}
 
         {/* TASK-4510: Digital Guest Guidebook — host-authored content sections */}
         {!isCancelled && (
