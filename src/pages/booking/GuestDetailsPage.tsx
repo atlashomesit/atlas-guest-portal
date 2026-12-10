@@ -1807,6 +1807,8 @@ const GuestDetailsPage: React.FC = () => {
     amountInr: number;
     bookingId: number;
     bookingToken: string | null;
+    /** PAY-076: the card gateway is down and this is the host's backup UPI. */
+    isRailFallback?: boolean;
   } | null>(null);
   const [upiReportBusy, setUpiReportBusy] = useState(false);
   const [upiReportError, setUpiReportError] = useState<string | null>(null);
@@ -2267,7 +2269,13 @@ const GuestDetailsPage: React.FC = () => {
             checkoutSettledRef.current = true;
             currentAttemptIdempotencyKeyRef.current = null;
             setUpiReportError(null);
-            setUpiCheckout({ order: upiOrder, amountInr: Number(respAmountInr), bookingId, bookingToken });
+            setUpiCheckout({
+              order: upiOrder,
+              amountInr: Number(respAmountInr),
+              bookingId,
+              bookingToken,
+              isRailFallback: (responseData as { isRailFallback?: boolean }).isRailFallback === true,
+            });
             track('payment_init', holdListingId ? Number(holdListingId) : 0);
             setIsSubmitting(false);
             return;
@@ -3880,6 +3888,11 @@ const GuestDetailsPage: React.FC = () => {
             </div>
 
             {/* PAY-010: UPI_QR / UPI_DEEPLINK host — pay by UPI link / QR, then "I have paid" (host confirms). */}
+            {upiCheckout?.isRailFallback && (
+              <p role="status" className="gd-input-help" data-testid="guest-booking-rail-fallback">
+                Card payment is not working right now. Your dates are still held: please pay by UPI below.
+              </p>
+            )}
             {upiCheckout && (
               <UpiPaymentPanel
                 order={upiCheckout.order}
