@@ -1364,7 +1364,7 @@ export default function BookingConfirmationPage() {
           </div>
         )}
 
-        {/* GUEST-139: what is still open before arrival, one tap each. */}
+        {/* GUEST-139: what is still open before arrival, single click each. */}
         {!isCancelled && (
           <PreArrivalChecklistBar
             status={booking.status}

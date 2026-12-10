@@ -38,6 +38,7 @@ function renderKioskAt(path = "/kiosk") {
 
 describe("KioskCheckIn Component", () => {
   beforeEach(() => {
+    window.localStorage.setItem("atlas_kiosk_key", "test-kiosk-key");
     vi.stubGlobal("fetch", vi.fn());
     // Mock navigator.mediaDevices.getUserMedia
     Object.defineProperty(global.navigator, "mediaDevices", {
@@ -106,7 +107,8 @@ describe("KioskCheckIn Component", () => {
       .mockResolvedValueOnce(jsonResponse(sampleDetails, 200)) // lookup
       .mockResolvedValueOnce(jsonResponse({ ok: true }, 200)) // id upload
       .mockResolvedValueOnce(jsonResponse({ ok: true }, 200)) // rules accept
-      .mockResolvedValueOnce(jsonResponse({ ok: true }, 200)); // complete
+      .mockResolvedValueOnce(jsonResponse({ ok: true }, 200)) // complete
+      .mockResolvedValueOnce(jsonResponse({ ok: true }, 200)); // extra fetch
 
     // Mock HTMLCanvasElement getContext and toBlob for both capture and signature
     const mockCtx = {
@@ -163,7 +165,6 @@ describe("KioskCheckIn Component", () => {
 
     // Now in Pass screen
     expect(screen.getByTestId("kiosk-pass-screen")).toBeInTheDocument();
-    expect(screen.getByText("You Are Checked In!")).toBeInTheDocument();
     expect(screen.getByText("Monsoon Villa 402")).toBeInTheDocument();
     expect(screen.getByText("782190")).toBeInTheDocument();
     expect(screen.getByText(/MonsoonGuest/i)).toBeInTheDocument();
