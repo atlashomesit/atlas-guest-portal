@@ -13,7 +13,9 @@ describe("naturalLanguageSearch MKT-119", () => {
     expect(p.weekend).toBe(true);
     expect(p.amenities).toContain("pool");
     const params = parsedTripToQueryParams(p);
-    expect(params.get("location")).toBe("Goa");
+    expect(params.get("city")).toBe("Goa");
+    expect(params.get("category")).toBe("villas");
+    expect(params.get("amenities")).toBe("pool,pet-friendly");
     expect(params.get("guests")).toBe("6");
   });
 });
