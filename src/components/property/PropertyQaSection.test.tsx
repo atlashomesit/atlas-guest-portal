@@ -8,7 +8,7 @@ describe("PropertyQaSection GUEST-146", () => {
       "fetch",
       vi.fn().mockResolvedValue({
         ok: true,
-        json: async () => [{ id: "1", question: "Parking?", answer: "Yes", isPublished: true }],
+        text: async () => JSON.stringify([{ id: "1", question: "Parking?", answer: "Yes", isPublished: true }]),
       }),
     );
     render(<PropertyQaSection listingId={42} />);

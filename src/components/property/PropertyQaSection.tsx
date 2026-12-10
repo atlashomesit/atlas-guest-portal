@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import { buildApiUrl } from "../../api/client";
+import { api, getApiHeaders } from "../../api/client";
 
 export type PropertyQaItem = {
   id: string;
@@ -26,13 +26,12 @@ export default function PropertyQaSection({
     let cancelled = false;
     (async () => {
       try {
-        const headers: Record<string, string> = { Accept: "application/json" };
-        if (tenantSlug) headers["X-Tenant-Slug"] = tenantSlug;
-        const res = await fetch(buildApiUrl(`/api/public/listings/${listingId}/qa`), { headers });
-        if (res.ok) {
-          const data = (await res.json()) as PropertyQaItem[];
-          if (!cancelled) setItems(data);
-        }
+        const res = await api.get<PropertyQaItem[]>(`/api/public/listings/${listingId}/qa`, {
+          headers: getApiHeaders(tenantSlug),
+        });
+        if (!cancelled && Array.isArray(res.data)) setItems(res.data);
+      } catch {
+        // The Q&A list is optional; the listing page must still render without it.
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -59,22 +58,13 @@ export default function PropertyQaSection({
     setSubmitting(true);
     setMessage(null);
     try {
-      const headers: Record<string, string> = {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-      };
-      if (tenantSlug) headers["X-Tenant-Slug"] = tenantSlug;
-      const res = await fetch(buildApiUrl(`/api/public/listings/${listingId}/qa`), {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ question }),
+      await api.post(`/api/public/listings/${listingId}/qa`, { question }, {
+        headers: getApiHeaders(tenantSlug),
       });
-      if (res.status === 201) {
-        setQ("");
-        setMessage("Thanks — the host will answer before it appears here.");
-      } else {
-        setMessage("Could not send your question. Avoid phone numbers or emails.");
-      }
+      setQ("");
+      setMessage("Thanks. The host will answer before it appears here.");
+    } catch {
+      setMessage("Could not send your question. Avoid phone numbers or emails.");
     } finally {
       setSubmitting(false);
     }
