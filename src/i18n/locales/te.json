@@ -25,18 +25,180 @@
     "title": "మీ బుకింగ్ పూర్తి చేయండి",
     "guestDetails": "అతిథి వివరాలు",
     "confirmBooking": "బుకింగ్ నిర్ధారించండి",
-    "priceSummary": "ధర వివరాలు"
+    "priceSummary": "ధర వివరాలు",
+    "fullName": "పూర్తి పేరు",
+    "emailAddress": "ఇమెయిల్ చిరునామా",
+    "phoneNumber": "ఫోన్ నంబర్",
+    "specialRequests": "ప్రత్యేక అభ్యర్థనలు",
+    "payNow": "ఇప్పుడే చెల్లించండి",
+    "reserveNowPayLater": "ఇప్పుడే బుక్ చేయండి, తర్వాత చెల్లించండి",
+    "payDepositToday": "ఈరోజు డిపాజిట్ చెల్లించండి",
+    "balanceDueLater": "చెక్-ఇన్ ముందు మిగిలిన మొత్తం చెల్లించాలి",
+    "promoCode": "ప్రోమో కోడ్",
+    "applyPromo": "వర్తింపజేయండి",
+    "taxesAndFees": "పన్నులు & రుసుములు",
+    "totalAmount": "మొత్తం సొమ్ము",
+    "instantConfirmation": "తక్షణ నిర్ధారణ",
+    "securePayment": "సురక్షిత చెల్లింపు"
   },
   "stayPage": {
     "arrivalHub": "మీ బస మరియు రాక కేంద్రం",
     "checkInInstructions": "చెక్-ఇన్ సూచనలు",
     "extendStay": "మీ బసను పొడిగించండి",
-    "needHelp": "సహాయం కావాలా?"
+    "needHelp": "సహాయం కావాలా?",
+    "bookingConfirmed": "బుకింగ్ నిర్ధారించబడింది",
+    "bookingReference": "బుకింగ్ రిఫరెన్స్",
+    "checkInTime": "చెక్-ఇన్ సమయం",
+    "checkOutTime": "చెక్-అవుట్ సమయం",
+    "wifiDetails": "వై-ఫై వివరాలు",
+    "networkName": "నెట్‌వర్క్ పేరు",
+    "password": "పాస్‌వర్డ్",
+    "directions": "దిశలను పొందండి",
+    "houseRules": "ఇంటి నియమాలు",
+    "contactHost": "హోస్ట్‌ను సంప్రదించండి",
+    "downloadInvoice": "ఇన్‌వాయిస్ డౌన్‌లోడ్ చేయండి",
+    "cancelBooking": "బుకింగ్ రద్దు చేయండి",
+    "modifyDates": "తేదీలను మార్చండి",
+    "arrivalGuide": "రాక మార్గదర్శి",
+    "doorCode": "తలుపు యాక్సెస్ కోడ్",
+    "viewBooking": "బుకింగ్ చూడండి"
   },
   "common": {
     "loading": "లోడ్ చేస్తోంది...",
     "error": "ఏదో తప్పు జరిగింది",
     "language": "భాష",
-    "close": "మూసివేయండి"
+    "close": "మూసివేయండి",
+    "save": "సేవ్ చేయండి",
+    "cancel": "రద్దు చేయండి",
+    "back": "వెనుకకు",
+    "next": "తదుపరి"
+  },
+  "companion": {
+    "badge": "సహ-ప్రయాణికుల రాక హబ్",
+    "welcome": "స్వాగతం",
+    "hostChatTitle": "హోస్ట్‌తో చాట్ చేయండి",
+    "linkRevokedTitle": "ఈ సహ-ప్రయాణికుల లింక్ ఇకపై అందుబాటులో లేదు",
+    "linkRevokedBody": "కొత్త రాక లింక్‌ను పంచుకోమని ప్రధాన అతిథిని అడగండి.",
+    "addTraveller": "సహ-ప్రయాణికుడిని జోడించండి",
+    "shareArrivalLink": "రాక లింక్‌ను షేర్ చేయండి",
+    "copyLink": "లింక్ కాపీ చేయండి",
+    "linkCopied": "లింక్ కాపీ చేయబడింది",
+    "messageHost": "హోస్ట్‌కు సందేశం పంపండి"
+  },
+  "serviceRequests": {
+    "title": "బస సమయంలో ఏదైనా కావాలా?",
+    "subtitle": "కేర్‌టేకర్‌కు నేరుగా అభ్యర్థన పంపి, స్థితిని ఇక్కడ చూడండి.",
+    "placeholder": "ఉదా - అదనపు టవల్స్, త్రాగునీరు, గీజర్ మరమ్మతు",
+    "submit": "అభ్యర్థన పంపండి"
+  },
+  "extras": {
+    "title": "మీ బసను మరింత మెరుగుపరచండి",
+    "subtitle": "ఒకే ట్యాప్‌లో మీ బుకింగ్‌కు అదనపు సేవలను జోడించండి.",
+    "add": "జోడించు",
+    "added": "జోడించబడింది",
+    "addedTotal": "జోడించిన అదనపు సేవలు",
+    "whatsappFallbackHint": "ప్రత్యేక సమయాలను మీ హోస్ట్ వాట్సాప్లో కూడా నిర్ధారిస్తారు.",
+    "confirmAdd": "దీన్ని మీ బిల్లులో జోడించాలా?",
+    "confirmYes": "అవును, జోడించండి",
+    "confirmCancel": "రద్దు చేయండి",
+    "perGuestLine": "అతిథులు",
+    "earlyCheckIn": "ముందస్తు చెక్-ఇన్",
+    "lateCheckOut": "ఆలస్యంగా చెక్-అవుట్",
+    "airportPickup": "విమానాశ్రయ పికప్",
+    "breakfast": "అల్పాహారం",
+    "addExtra": "అదనపు జోడించండి",
+    "addedToStay": "మీ బసకు జోడించబడింది"
+  },
+  "selfCheckout": {
+    "title": "ఈరోజు చెక్-అవుట్ చేస్తున్నారా?",
+    "subtitle": "మీరు బయలుదేరినప్పుడు ఒకే ట్యాప్‌లో హోస్ట్ మరియు క్లీనర్‌కు తెలియజేయండి.",
+    "confirmedTitle": "మీరు చెక్-అవుట్ చేశారు - శుభ ప్రయాణం!",
+    "confirmedBody": "మేము మీ హోస్ట్ మరియు హౌస్‌కీపింగ్ బృందానికి తెలియజేశాము.",
+    "cleanerNotified": "హౌస్‌కీపింగ్‌కు తెలియజేయబడింది",
+    "balanceDue": "చెల్లించాల్సిన బకాయి",
+    "settleBalance": "బకాయి చెల్లించండి"
+  },
+  "nav": {
+    "home": "హోమ్",
+    "search": "వెతకండి",
+    "favorites": "సేవ్ చేసిన స్టేలు",
+    "myBookings": "నా బుకింగ్స్",
+    "profile": "ప్రొఫైల్",
+    "signIn": "సైన్ ఇన్",
+    "signOut": "సైన్ అవుట్"
+  },
+  "staffTip": {
+    "title": "స్టే బృందానికి టిప్ ఇచ్చి ధన్యవాదాలు చెప్పండి",
+    "subtitle": "కేర్‌టేకర్, కుక్ లేదా హౌస్‌కీపింగ్‌ను అభినందించడానికి ఐచ్ఛిక మార్గం.",
+    "roleCaretaker": "కేర్‌టేకర్",
+    "roleCook": "కుక్",
+    "roleHousekeeping": "హౌస్‌కీపింగ్",
+    "roleTeam": "మొత్తం బృందం",
+    "submit": "టిప్ పంపండి",
+    "historyTitle": "ఈ స్టే కోసం మీ టిప్స్"
+  },
+  "favorites": {
+    "title": "సేవ్ చేసిన స్టేలు",
+    "emptyTitle": "ఇంకా సేవ్ చేసిన స్టేలు లేవు",
+    "emptyBody": "ఇక్కడ సేవ్ చేయడానికి ఏదైనా ఇంటిపై హృదయం నొక్కండి.",
+    "shareWishlist": "విష్‌లిస్ట్ షేర్ చేయండి",
+    "compareStays": "స్టేలను పోల్చండి",
+    "priceDropAlert": "ధర ట్రాక్ చేయండి"
+  },
+  "profile": {
+    "title": "మీ ప్రొఫైల్",
+    "fullName": "పూర్తి పేరు",
+    "email": "ఇమెయిల్ చిరునామా",
+    "phone": "ఫోన్ నంబర్",
+    "companyName": "కంపెనీ పేరు",
+    "saveChanges": "మార్పులను సేవ్ చేయండి",
+    "savedSuccess": "ప్రొఫైల్ సేవ్ చేయబడింది"
+  },
+  "selfCheckIn": {
+    "title": "ఆన్‌లైన్ చెక్-ఇన్",
+    "subtitle": "సులభమైన ప్రవేశం కోసం రాకముందే మీ వివరాలను పంచుకోండి.",
+    "uploadId": "ప్రభుత్వ గుర్తింపు కార్డును అప్‌లోడ్ చేయండి",
+    "arrivalTime": "అంచనా రాక సమయం",
+    "stayPreferences": "స్టే ప్రాధాన్యతలు",
+    "completeCheckIn": "సెల్ఫ్ చెక్-ఇన్ పూర్తి చేయండి",
+    "completedBadge": "చెక్-ఇన్ పూర్తయింది",
+    "estimatedArrival": "అంచనా రాక సమయం",
+    "idVerified": "గుర్తింపు ధృవీకరించబడింది",
+    "digitalSignature": "డిజిటల్ సంతకం",
+    "agreeHouseRules": "నేను ఇంటి నియమాలకు అంగీకరిస్తున్నాను",
+    "checkInComplete": "మీ చెక్-ఇన్ పూర్తయింది!",
+    "numberOfGuests": "అతిథుల సంఖ్య"
+  },
+  "footer": {
+    "aboutUs": "మా గురించి",
+    "contactHost": "హోస్ట్‌ను సంప్రదించండి",
+    "privacyPolicy": "గోప్యతా విధానం",
+    "termsOfService": "సేవా నిబంధనలు",
+    "cancellationPolicy": "రద్దు విధానం",
+    "helpCenter": "సహాయ కేంద్రం"
+  },
+  "cancellation": {
+    "freeCancellation": "ఉచిత రద్దు",
+    "flexible": "సరళమైన",
+    "moderate": "మధ్యస్థం",
+    "strict": "కఠినమైన",
+    "requestCancel": "బుకింగ్ రద్దు చేయండి",
+    "refundStatus": "రిఫండ్ స్థితి"
+  },
+  "guidebook": {
+    "title": "డిజిటల్ గైడ్‌బుక్",
+    "wifiDetails": "వై-ఫై వివరాలు",
+    "doorCode": "ప్రవేశ కోడ్",
+    "directions": "దిశలు",
+    "localSpots": "ఆహారం మరియు స్థానిక ప్రదేశాలు",
+    "downloadGuide": "ఆఫ్‌లైన్ గైడ్‌బుక్ డౌన్‌లోడ్ చేయండి",
+    "emergencyContact": "అత్యవసర సంప్రదింపు"
+  },
+  "reviews": {
+    "title": "అతిథి సమీక్షలు",
+    "writeReview": "సమీక్ష రాయండి",
+    "verifiedStay": "ధృవీకరించబడిన స్టే",
+    "cleanliness": "శుభ్రత",
+    "hospitality": "ఆతిథ్యం"
   }
 }

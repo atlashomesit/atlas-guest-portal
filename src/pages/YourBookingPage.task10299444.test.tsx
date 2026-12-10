@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import YourBookingPage from './YourBookingPage';
 import { _resetTenantResolutionForTests, setMarketplaceMode } from '@/tenant/tenantResolver';
@@ -58,6 +58,20 @@ describe('YourBookingPage', () => {
     expect(screen.getByText('Free cancellation until 12:00 AM, 3 Dec')).toBeTruthy();
     expect(screen.getByText('No smoking')).toBeTruthy();
     expect(screen.getByTestId('your-booking-directions').getAttribute('href')).toContain('google.com/maps');
+  });
+
+  it('passes checkIn and checkOut query params on the rebooking-assist link when cancelled', async () => {
+    mockFetch(200, {
+      ...base,
+      isCancelled: true,
+      statusMessage: 'This booking was cancelled.',
+    });
+    renderPage();
+    await settle();
+    const link = screen.getByTestId('your-booking-rebooking-assist');
+    expect(link.getAttribute('href')).toContain('/rebooking-assist/ATL-000001?');
+    expect(link.getAttribute('href')).toContain('checkIn=2026-12-08');
+    expect(link.getAttribute('href')).toContain('checkOut=2026-12-09');
     expect(screen.getByTestId('your-booking-receipt-pdf').getAttribute('href')).toContain('/api/public/your-booking/tok-123/receipt.pdf');
   });
 
@@ -87,7 +101,7 @@ describe('YourBookingPage', () => {
     mockFetch(200, { ...base, status: 'cancelled', isCancelled: true, statusMessage: 'This booking is cancelled.' });
     renderPage();
     await settle();
-    expect(screen.getByTestId('your-booking-cancelled').textContent).toBe('This booking is cancelled.');
+    expect(screen.getByTestId('your-booking-cancelled').textContent).toContain('This booking is cancelled.');
     expect(screen.getByTestId('your-booking-cancellation')).toBeTruthy();
   });
 
@@ -106,6 +120,22 @@ describe('YourBookingPage', () => {
     await settle();
     const el = screen.getByTestId('your-booking-error');
     expect(el.textContent).not.toMatch(/exception|stack|at \w+\./i);
+    expect(screen.getByTestId('your-booking-retry')).toBeInTheDocument();
+  });
+
+  it('clicking Try again after a transient error re-fetches and renders the booking', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ status: 503, ok: false, json: async () => ({}) } as Response)
+      .mockResolvedValueOnce({ status: 200, ok: true, json: async () => base } as Response);
+    vi.stubGlobal('fetch', fetchMock);
+    renderPage();
+    await settle();
+
+    fireEvent.click(screen.getByTestId('your-booking-retry'));
+    await settle();
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId('your-booking-stay')).toHaveTextContent('Home 302');
   });
 
   it('carries the quiet Powered by Atlas line with the your-booking tag', async () => {

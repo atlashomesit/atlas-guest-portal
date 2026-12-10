@@ -140,17 +140,55 @@ export async function submitGroupInquiry(
 }
 
 export async function submitQuoteLead(
-  payload: QuoteLeadSubmission,
+  payload: QuoteLeadSubmission & { guests?: number; ratePlanId?: number; channel?: 'email' | 'whatsapp' },
   tenantSlug?: string | null,
 ): Promise<InquirySubmitOutcome> {
   const slug = tenantSlug ?? getTenantContext()?.slug ?? undefined;
+  const headers = {
+    ...getApiHeaders(slug),
+    'Content-Type': 'application/json',
+  };
+
+  // GUEST-114: Prefer authoritative saved-quote link endpoint when dates are present, falling back to /api/leads.
+  if (payload.checkIn && payload.checkOut) {
+    try {
+      const channel = payload.channel ?? (payload.email?.trim() ? 'email' : 'whatsapp');
+      const quoteRes = await fetch(buildApiUrl('/api/public/quotes/send'), {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          listingId: payload.listingId,
+          checkIn: payload.checkIn,
+          checkOut: payload.checkOut,
+          guests: payload.guests ?? 2,
+          ratePlanId: payload.ratePlanId,
+          channel,
+          email: payload.email?.trim() || undefined,
+          phone: payload.phone.trim() || undefined,
+          guestName: payload.guestName.trim(),
+        }),
+      });
+      if (quoteRes.ok) {
+        return {
+          ok: true,
+          message:
+            channel === 'email'
+              ? 'Your saved quote link has been sent to your email.'
+              : 'Your saved quote link has been sent on WhatsApp.',
+        };
+      }
+      if (quoteRes.status !== 404 && quoteRes.status !== 405) {
+        return { ok: false, message: await parseErrorMessage(quoteRes) };
+      }
+    } catch {
+      // Fall through to /api/leads if saved-quote endpoint is unavailable
+    }
+  }
+
   try {
     const response = await fetch(buildApiUrl('/api/leads'), {
       method: 'POST',
-      headers: {
-        ...getApiHeaders(slug),
-        'Content-Type': 'application/json',
-      },
+      headers,
       body: JSON.stringify({
         listingId: payload.listingId,
         guestName: payload.guestName.trim(),

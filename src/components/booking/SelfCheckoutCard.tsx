@@ -1,6 +1,8 @@
-import React, { useMemo, useState } from 'react';
-import { LogOut, CheckCircle2, Star } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { LogOut, CheckCircle2, Star, CreditCard, Sparkles, RefreshCw, AlertTriangle } from 'lucide-react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
+import { toISODate } from '@/utils/dateRange';
+import { translate } from '@/i18n/i18n';
 
 const DEFAULT_CHECKOUT_ITEMS = [
   'Keys returned or left as instructed',
@@ -12,8 +14,7 @@ const DEFAULT_CHECKOUT_ITEMS = [
  * Returns YYYY-MM-DD in Asia/Kolkata (IST) for the given Date.
  */
 export function getIstDateIso(now: Date = new Date()): string {
-  const istMs = now.getTime() + 5.5 * 60 * 60 * 1000;
-  return new Date(istMs).toISOString().slice(0, 10);
+  return toISODate(now);
 }
 
 /**
@@ -42,11 +43,18 @@ export interface SelfCheckoutCardProps {
   checkoutDateIso?: string | null;
   guidebookCheckoutChecklistText?: string | null;
   guestReportedCheckoutAtUtc?: string | null;
+  /** Server-computed balance due (GuestBalance.For -> OTA-prepaid is always 0). */
+  balanceDue?: number;
+  currency?: string;
+  paymentUrl?: string | null;
   now?: Date;
 }
 
 /**
- * GUEST-087: Departure-day "I have checked out" self-checkout card with checklist & quick 1-5 star rating.
+ * GUEST-087 / GUEST-105 / GUEST-135: Departure-day "I have checked out" self-checkout card.
+ * - Shows server-computed balance (OTA-prepaid = 0).
+ * - Opening the payment link NEVER marks the balance settled; only a server re-check confirming balanceDue <= 0 does.
+ * - Checkout is never blocked by an unpaid balance; it completes honestly and notifies the host in the inbox.
  */
 export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
   bookingId,
@@ -55,6 +63,9 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
   checkoutDateIso,
   guidebookCheckoutChecklistText,
   guestReportedCheckoutAtUtc,
+  balanceDue = 0,
+  currency = 'INR',
+  paymentUrl,
   now,
 }) => {
   const items = useMemo(
@@ -65,8 +76,18 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
   const [rating, setRating] = useState<number>(0);
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [checkingPayment, setCheckingPayment] = useState(false);
+  const [currentBalance, setCurrentBalance] = useState<number>(Math.max(0, balanceDue));
+  const [paymentLinkOpened, setPaymentLinkOpened] = useState(false);
+  const [balanceDueAtCheckout, setBalanceDueAtCheckout] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
   const [checkedOutAt, setCheckedOutAt] = useState<string | null>(guestReportedCheckoutAtUtc ?? null);
+
+  useEffect(() => {
+    setCurrentBalance(Math.max(0, balanceDue));
+  }, [balanceDue]);
+
+  const balanceSettled = currentBalance <= 0;
 
   const normalizedStatus = (status || '').toLowerCase();
   const eligibleStatus = normalizedStatus === 'confirmed' || normalizedStatus === 'checkedin' || normalizedStatus === 'checked_in';
@@ -76,6 +97,41 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
 
   const toggleItem = (idx: number) => {
     setChecked((prev) => ({ ...prev, [idx]: !prev[idx] }));
+  };
+
+  const handleOpenPayLink = () => {
+    setError(null);
+    if (paymentUrl) {
+      window.open(paymentUrl, '_blank', 'noopener,noreferrer');
+      // GUEST-135: Opening the link MUST NOT mark the balance settled.
+      setPaymentLinkOpened(true);
+    } else {
+      setError('Online balance payment link is not available. You can still check out and settle with your host.');
+    }
+  };
+
+  const handleRefreshPaymentStatus = async () => {
+    if (checkingPayment) return;
+    setError(null);
+    setCheckingPayment(true);
+    try {
+      const qs = token ? `?t=${encodeURIComponent(token)}` : '';
+      const res = await fetch(buildApiUrl(`/api/public/bookings/${bookingId}${qs}`), {
+        headers: getApiHeaders(),
+      });
+      if (!res.ok) {
+        setError('Could not verify payment status yet. Please try again.');
+        return;
+      }
+      const data = await res.json().catch(() => null);
+      if (data && typeof data.balanceDue === 'number') {
+        setCurrentBalance(Math.max(0, data.balanceDue));
+      }
+    } catch {
+      setError('Could not reach the server to verify payment status.');
+    } finally {
+      setCheckingPayment(false);
+    }
   };
 
   const handleConfirmCheckout = async () => {
@@ -92,9 +148,11 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
+          completedChecklistItems: checkedItems,
           checkedItems,
           rating: rating > 0 ? rating : undefined,
           note: note.trim() || undefined,
+          notifyHousekeeping: true,
         }),
       });
       if (!res.ok) {
@@ -102,6 +160,9 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
         throw new Error(errBody?.message || errBody?.error || 'Could not record checkout. Please try again.');
       }
       const data = await res.json().catch(() => null);
+      const serverBalance = typeof data?.balanceDue === 'number' ? Math.max(0, data.balanceDue) : currentBalance;
+      setCurrentBalance(serverBalance);
+      setBalanceDueAtCheckout(data?.balanceDueAtCheckout ? serverBalance : 0);
       setCheckedOutAt(data?.guestReportedCheckoutAtUtc || new Date().toISOString());
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not record checkout.');
@@ -118,27 +179,99 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
     >
       <div className="flex items-center gap-2">
         <LogOut className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
-        <h2 className="text-sm font-semibold text-text-primary">Heading out today?</h2>
+        <h2 className="text-sm font-semibold text-text-primary">{translate('selfCheckout.title')}</h2>
       </div>
 
       {checkedOutAt ? (
         <div
-          className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900"
+          className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900"
           data-testid="self-checkout-confirmed"
         >
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-          <div>
-            <p className="font-semibold">You&apos;ve checked out — safe travels!</p>
-            <p className="text-emerald-800 mt-0.5">
-              We&apos;ve notified your host and housekeeping team so they can prepare the space.
-            </p>
+          <div className="flex items-start gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="space-y-1">
+              <p className="font-semibold">{translate('selfCheckout.confirmedTitle')}</p>
+              <p className="text-emerald-800">{translate('selfCheckout.confirmedBody')}</p>
+              <span
+                className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-900"
+                data-testid="housekeeping-notified-badge"
+              >
+                <Sparkles className="w-3 h-3" aria-hidden="true" />
+                {translate('selfCheckout.cleanerNotified')}
+              </span>
+            </div>
           </div>
+          {balanceDueAtCheckout > 0 && (
+            <div
+              data-testid="self-checkout-unpaid-notice"
+              className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-amber-950"
+            >
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+              <p>
+                Balance due at checkout: <strong>{currency} {balanceDueAtCheckout}</strong>. Your host has been alerted to arrange settlement.
+              </p>
+            </div>
+          )}
         </div>
       ) : (
         <>
           <p className="text-xs text-text-secondary">
-            Let your host know in one tap when you&apos;ve vacated the property.
+            {translate('selfCheckout.subtitle')}
           </p>
+
+          {!balanceSettled && (
+            <div
+              className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5"
+              data-testid="self-checkout-balance-banner"
+            >
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div className="text-xs text-amber-950">
+                  <p className="font-semibold">{translate('selfCheckout.balanceDue')}</p>
+                  <p className="text-amber-800" data-testid="self-checkout-balance-amount">
+                    {currency} {currentBalance}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={handleOpenPayLink}
+                    data-testid="self-checkout-settle-btn"
+                    className="shrink-0 inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
+                  >
+                    <CreditCard className="w-3.5 h-3.5" aria-hidden="true" />
+                    {translate('selfCheckout.settleBalance')}
+                  </button>
+                  {paymentLinkOpened && (
+                    <button
+                      type="button"
+                      disabled={checkingPayment}
+                      onClick={() => void handleRefreshPaymentStatus()}
+                      data-testid="self-checkout-refresh-balance"
+                      className="shrink-0 inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-semibold text-amber-950 hover:bg-amber-100 disabled:opacity-50"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                      {checkingPayment ? 'Checking…' : 'Check payment status'}
+                    </button>
+                  )}
+                </div>
+              </div>
+              {paymentLinkOpened && (
+                <p className="text-[11px] text-amber-900" data-testid="self-checkout-payment-pending-note">
+                  Payment link opened. Balance stays due until payment is confirmed — or you can check out now and settle with your host.
+                </p>
+              )}
+            </div>
+          )}
+
+          {balanceSettled && paymentLinkOpened && (
+            <div
+              data-testid="self-checkout-balance-settled-badge"
+              className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900"
+            >
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+              Balance settled
+            </div>
+          )}
 
           <div className="space-y-2" data-testid="self-checkout-checklist">
             {items.map((item, idx) => (

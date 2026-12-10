@@ -39,7 +39,10 @@ function flattenKeys(obj: Record<string, unknown>, prefix = ''): string[] {
 }
 
 const ENGLISH_KEYS = flattenKeys(enLocale as unknown as Record<string, unknown>);
-const ALL_LOCALES: Language[] = ['en', 'hi', 'te', 'mr', 'bn', 'ta', 'kn', 'ml'];
+const ALL_LOCALES: Language[] = [
+  'en', 'hi', 'te', 'mr', 'bn', 'ta', 'kn', 'ml',
+  'es', 'fr', 'de', 'ar', 'ja', 'zh', 'pt', 'ko', 'it', 'ru',
+];
 
 let savedLanguage: string | null = null;
 
@@ -127,9 +130,14 @@ describe('TASK-8103: switcher enabled, advertised set now equals the loadable se
    * public hreflang <link> tags, so it must track the switcher's on/off state exactly —
    * asserted below so the two can never silently diverge again.
    */
-  it('advertises exactly what the switcher can now select', () => {
+  it('advertises only completely translated languages in the picker (hides incomplete English stubs)', () => {
     expect(LANGUAGE_SWITCHER_ENABLED).toBe(true);
-    expect(getAvailableLanguages()).toEqual(ALL_LOCALES);
+    const available = getAvailableLanguages();
+    // Every Indian locale has 100% translated parity with en.json; incomplete stub locales stay hidden until done.
+    expect(available).toEqual(['en', 'hi', 'te', 'mr', 'bn', 'ta', 'kn', 'ml']);
+    expect(available).not.toContain('fr');
+    expect(available).not.toContain('es');
+    expect(available).not.toContain('de');
   });
 
   it('advertises no more than it can load', () => {
@@ -188,10 +196,23 @@ describe('TASK-8103: script/glyph coverage — endonyms and translated strings u
           );
         }
       }
-      // GUEST-094: every Indian locale must have full core key parity with en.json (zero 1-key stubs).
+      // GUEST-094 / GUEST-110: every Indian locale must have full core key parity with en.json (>= 100 keys across booking & stay pages).
+      expect(ENGLISH_KEYS.length).toBeGreaterThanOrEqual(100);
       expect(realTranslationCount).toBe(ENGLISH_KEYS.length);
     },
   );
+
+  it('GUEST-123: translates > 150 phrases across booking and stay pages in all 8 locales', () => {
+    expect(ENGLISH_KEYS.length).toBeGreaterThanOrEqual(160);
+    for (const locale of ALL_LOCALES) {
+      if (locale === 'en') continue;
+      for (const key of ENGLISH_KEYS) {
+        const val = translate(key, locale);
+        expect(val, `${locale} missing or empty for ${key}`).toBeTruthy();
+        expect(val, `${locale} returned raw key for ${key}`).not.toBe(key);
+      }
+    }
+  });
 });
 
 function getEnglishValue(key: string): string {

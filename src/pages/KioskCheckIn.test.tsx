@@ -92,6 +92,7 @@ describe("KioskCheckIn Component", () => {
 
     const input = screen.getByTestId("kiosk-ref-input");
     fireEvent.change(input, { target: { value: "INVALID-REF" } });
+    fireEvent.change(screen.getByTestId("kiosk-lastname-input"), { target: { value: "Patel" } });
 
     fireEvent.click(screen.getByTestId("kiosk-lookup-submit"));
     await settle();
@@ -124,6 +125,7 @@ describe("KioskCheckIn Component", () => {
 
     renderKioskAt("/kiosk/ATL-9988");
 
+    fireEvent.change(screen.getByTestId("kiosk-lastname-input"), { target: { value: "Patel" } });
     // Submit lookup
     fireEvent.click(screen.getByTestId("kiosk-lookup-submit"));
     await settle();

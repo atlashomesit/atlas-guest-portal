@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams, Link } from "react-router-dom";
 import SEO from "../components/SEO";
 import { buildApiUrl, getApiHeaders } from "../api/client";
@@ -7,6 +7,7 @@ import { buildHomeUnitPath, getPropertySlug } from "../utils/navigation";
 import { messageFromApiResponse } from "../utils/serverErrorFromResponse";
 import { getTenantBrandName } from "../tenant/displayBrand";
 import { resolveReviewLinkParams } from "./reviewLinkParams";
+import CustomReviewQuestions, { type CustomAnswer, type CustomQuestion } from "../components/CustomReviewQuestions";
 
 interface ReviewEligibility {
   bookingId: number;
@@ -17,6 +18,7 @@ interface ReviewEligibility {
   checkedOut: boolean;
   alreadyReviewed: boolean;
   checkoutDate: string;
+  questions?: CustomQuestion[];
 }
 
 interface ReviewFunnelConfig {
@@ -131,8 +133,25 @@ export default function ReviewSubmitPage() {
   const [subHover, setSubHover] = useState<Record<SubKey, number>>(emptySubRatings);
   /** TASK-1890: URLs from POST /api/reviews/upload-photo (max 3). */
   const [photoUrls, setPhotoUrls] = useState<string[]>([]);
+  const [customAnswers, setCustomAnswers] = useState<Record<string, CustomAnswer>>({});
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
+
+  // REV-139: tell the server the guest opened their own review link (stops the reminder). The server records it
+  // only for the signed token in that link; send it once per page open and never show a failure.
+  const clickSentRef = useRef(false);
+  useEffect(() => {
+    if (!bookingId || !token || clickSentRef.current) return;
+    clickSentRef.current = true;
+    try {
+      fetch(buildApiUrl(`/api/public/reviews/invite-click/${bookingId}?t=${encodeURIComponent(token)}`), {
+        method: "POST",
+        headers: { Accept: "application/json", ...getApiHeaders() },
+      }).catch(() => undefined);
+    } catch {
+      /* ignore: tracking must never affect the review form */
+    }
+  }, [bookingId, token]);
 
   useEffect(() => {
     if (!bookingId || !token) {
@@ -262,6 +281,7 @@ export default function ReviewSubmitPage() {
             communication: subRatings.communication,
           },
           ...(photoUrls.length > 0 ? { photoUrls } : {}),
+          ...(Object.keys(customAnswers).length > 0 ? { answers: Object.values(customAnswers) } : {}),
         }),
       });
 
@@ -534,6 +554,8 @@ export default function ReviewSubmitPage() {
               </p>
             ) : null}
           </div>
+
+          <CustomReviewQuestions questions={eligibility?.questions ?? []} answers={customAnswers} onChange={setCustomAnswers} />
 
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-3">
             <p className="text-sm font-medium text-text-primary">Photos <span className="text-text-muted font-normal">(optional, max 3)</span></p>

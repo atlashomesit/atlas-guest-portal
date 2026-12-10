@@ -256,7 +256,7 @@ describe("Navbar CTA", () => {
     );
   });
 
-  it("TASK-8103: language switcher offers all 7 locales, each with a non-empty native name", () => {
+  it("TASK-8103: language switcher offers all 18 locales, each with a non-empty native name", () => {
     renderNavbar();
 
     const toggle = screen.getByRole("button", { name: /change language/i });
@@ -264,9 +264,12 @@ describe("Navbar CTA", () => {
 
     const menu = screen.getByRole("menu");
     const items = screen.getAllByRole("menuitem");
-    expect(items).toHaveLength(7);
+    expect(items).toHaveLength(18);
 
-    const expectedNames = ["English", "हिन्दी", "తెలుగు", "मराठी", "বাংলা", "தமிழ்", "ಕನ್ನಡ"];
+    const expectedNames = [
+      "English", "हिन्दी", "తెలుగు", "मराठी", "বাংলা", "தமிழ்", "ಕನ್ನಡ", "മലയാളം",
+      "Español", "Français", "Deutsch", "العربية", "日本語", "中文", "Português", "한국어", "Italiano", "Русский",
+    ];
     for (const name of expectedNames) {
       expect(menu).toHaveTextContent(name);
     }
@@ -425,4 +428,77 @@ it('does not let a marketplace preview query replace a white-label tenant identi
   const home = screen.getByRole('link', { name: 'Fixture Stays — home' });
   expect(home.querySelector('img')).toHaveAttribute('src', '/tenant-fixture.svg');
   expect(screen.queryByRole('link', { name: 'Atlastays — home' })).toBeNull();
+});
+
+describe('TASK-1040483: marketplace navbar preserves brand=atlastays across all internal links', () => {
+  it('preserves brand=atlastays on utility, Saved, Trips menu, Account menu, and mobile menu links', () => {
+    vi.mocked(getTenantContext).mockReturnValue({
+      name: 'Atlas Homes',
+      slug: 'atlas',
+      isMarketplaceRoot: true,
+    });
+    vi.mocked(getTenantOverrides).mockReturnValue({});
+
+    renderNavbar(['/?brand=atlastays']);
+
+    // Utility bar: List your property preserves brand=atlastays
+    expect(screen.getByTestId('navbar-list-property')).toHaveAttribute('href', '/become-a-host?brand=atlastays');
+
+    // Desktop Saved link
+    expect(screen.getByTestId('navbar-saved-link')).toHaveAttribute('href', '/favorites?brand=atlastays');
+
+    // Desktop Trips dropdown
+    fireEvent.click(screen.getByTestId('navbar-trips-menu'));
+    const tripsMenuItems = screen.getAllByRole('menuitem');
+    expect(tripsMenuItems.map((el) => el.getAttribute('href'))).toEqual([
+      '/search?brand=atlastays',
+      '/my-bookings?brand=atlastays',
+      '/recent?brand=atlastays',
+      '/profile?brand=atlastays',
+    ]);
+    fireEvent.click(screen.getByTestId('navbar-trips-menu'));
+
+    // Desktop Account dropdown
+    fireEvent.click(screen.getByTestId('navbar-account-menu-trigger'));
+    const accountMenu = screen.getByTestId('navbar-account-menu');
+    const accountHrefs = Array.from(accountMenu.querySelectorAll('a[href]')).map((a) => a.getAttribute('href'));
+    expect(accountHrefs).toEqual([
+      '/search?brand=atlastays',
+      '/my-bookings?brand=atlastays',
+      '/recent?brand=atlastays',
+      '/profile?brand=atlastays',
+      '/favorites?brand=atlastays',
+      '/contact?brand=atlastays',
+    ]);
+
+    // Mobile menu
+    fireEvent.click(screen.getByRole('button', { name: /toggle navigation/i }));
+    const mobilePanel = document.getElementById('mobile-menu-panel')!;
+    const mobileInternalHrefs = Array.from(mobilePanel.querySelectorAll('a[href]'))
+      .map((a) => a.getAttribute('href') ?? '')
+      .filter((href) => href.startsWith('/'));
+    expect(mobileInternalHrefs.length).toBeGreaterThanOrEqual(7);
+    expect(mobileInternalHrefs.filter((href) => !href.includes('brand=atlastays'))).toEqual([]);
+    expect(screen.getByTestId('navbar-saved-link-mobile')).toHaveAttribute('href', '/favorites?brand=atlastays');
+  });
+
+  it('leaves internal navbar links free of brand=atlastays on single-tenant storefronts', () => {
+    vi.mocked(getTenantContext).mockReturnValue({
+      name: 'Stay by CF',
+      slug: 'staybycf',
+      isMarketplaceRoot: false,
+    });
+    vi.mocked(getTenantOverrides).mockReturnValue({});
+
+    renderNavbar(['/']);
+
+    expect(screen.getByTestId('navbar-saved-link')).toHaveAttribute('href', '/favorites');
+    fireEvent.click(screen.getByTestId('navbar-trips-menu'));
+    expect(screen.getAllByRole('menuitem').map((el) => el.getAttribute('href'))).toEqual([
+      '/search',
+      '/my-bookings',
+      '/recent',
+      '/profile',
+    ]);
+  });
 });

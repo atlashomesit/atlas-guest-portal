@@ -65,6 +65,8 @@ const Navbar = () => {
     location.search.includes('brand=atlastays') ||
     (typeof window !== 'undefined' && (window.location?.search ?? '').includes('brand=atlastays')) ||
     isMarketplaceMode();
+  const navCtx = { marketplace: isMarketplaceBrand, search: location.search };
+  const navTo = (to: string) => resolveNavTo({ label: to, to }, navCtx);
   const hasTenantIdentity = tenant && !tenant.isMarketplaceRoot && (
     tenant.guestCommsBrandingMode === 'Neutral' || tenant.legalContactPack?.isCustomDomain ||
     !['atlas', 'marketplace', 'marketplace-root'].includes(tenant.slug)
@@ -74,6 +76,19 @@ const Navbar = () => {
   const shellBrandName = isMarketplaceShell ? MARKETPLACE_BRAND_BASELINE : brandName;
   const { booking } = useBooking();
   const { language, changeLanguage, availableLanguages, getLanguageName } = useTranslation();
+  // BNB-091: Respect host's enabledLocales when configured on a direct website
+  const hostEnabledLocales = tenant?.websiteLanguages?.enabledLocales;
+  const displayedLanguages =
+    hostEnabledLocales && hostEnabledLocales.length > 0
+      ? availableLanguages.filter((l) =>
+          hostEnabledLocales.some((hl) => hl.toLowerCase() === l.toLowerCase()),
+        )
+      : availableLanguages;
+  const effectiveLanguages = displayedLanguages.length > 0 ? displayedLanguages : availableLanguages;
+  // BNB-087: Custom extra website pages published by the host
+  const customWebsitePages = !isMarketplaceShell && Array.isArray(tenant?.websitePages)
+    ? tenant.websitePages
+    : [];
 
   const telLink = getTelLink();
 
@@ -129,7 +144,7 @@ const Navbar = () => {
       pets: booking.pets ?? undefined,
     };
 
-    const searchDestination = isMarketplaceBrand && ctaNav.to === '/search' ? '/search?brand=atlastays' : ctaNav.to;
+    const searchDestination = resolveNavTo(ctaNav, navCtx);
     const destination = isPropertyDetailsRoute ? `${location.pathname}#${bookingTarget}` : searchDestination;
 
     trackEvent(
@@ -189,9 +204,9 @@ const Navbar = () => {
           <div className="util-bar-left">
             {showHostAcquisition ? (
               <>
-                <a href="/become-a-host" data-testid="navbar-list-property">
+                <Link to={navTo('/become-a-host')} data-testid="navbar-list-property">
                   List your property
-                </a>
+                </Link>
                 <a
                   href={getAdminPortalLoginUrl()}
                   rel="noopener noreferrer"
@@ -225,7 +240,7 @@ const Navbar = () => {
                     className="absolute right-0 top-full z-50 mt-1 min-w-[8rem] rounded-lg border border-border-subtle bg-bg-surface shadow-lg"
                     role="menu"
                   >
-                    {availableLanguages.map((lang) => (
+                    {effectiveLanguages.map((lang) => (
                       <button
                         key={lang}
                         type="button"
@@ -333,6 +348,16 @@ const Navbar = () => {
                 {item.label}
               </NavLink>
             ))}
+            {customWebsitePages.map((pg) => (
+              <NavLink
+                key={`custom-page-${pg.slug}`}
+                to={`/p/${encodeURIComponent(pg.slug)}`}
+                className={navLinkClass}
+                data-testid={`navbar-custom-page-${pg.slug}`}
+              >
+                {pg.title}
+              </NavLink>
+            ))}
             <div className="relative">
               <button
                 type="button"
@@ -353,7 +378,7 @@ const Navbar = () => {
                   {tripsMenuNav.map((item) => (
                     <Link
                       key={item.to}
-                      to={item.to === '/search' && isMarketplaceBrand ? '/search?brand=atlastays' : item.to}
+                      to={resolveNavTo(item, navCtx)}
                       role="menuitem"
                       className="block px-4 py-2 text-sm text-text-primary hover:bg-brand-primary/10"
                       onClick={() => setTripsMenuOpen(false)}
@@ -370,7 +395,7 @@ const Navbar = () => {
         {/* RIGHT - Desktop: Saved badge + account menu + Book Now (DESIGN-009) */}
         <div className="hidden lg:flex items-center gap-4">
           <NavLink
-            to="/favorites"
+            to={navTo('/favorites')}
             className={navLinkClass}
             data-testid="navbar-saved-link"
           >
@@ -410,7 +435,7 @@ const Navbar = () => {
                 {tripsMenuNav.map((item) => (
                   <Link
                     key={item.to}
-                    to={item.to === '/search' && isMarketplaceBrand ? '/search?brand=atlastays' : item.to}
+                    to={resolveNavTo(item, navCtx)}
                     role="menuitem"
                     className="block px-4 py-2 text-sm text-text-primary hover:bg-brand-primary/10"
                     onClick={() => setAccountMenuOpen(false)}
@@ -419,7 +444,7 @@ const Navbar = () => {
                   </Link>
                 ))}
                 <Link
-                  to="/favorites"
+                  to={navTo('/favorites')}
                   role="menuitem"
                   className="block px-4 py-2 text-sm text-text-primary hover:bg-brand-primary/10"
                   onClick={() => setAccountMenuOpen(false)}
@@ -427,7 +452,7 @@ const Navbar = () => {
                   Wishlists
                 </Link>
                 <Link
-                  to="/contact"
+                  to={navTo('/contact')}
                   role="menuitem"
                   className="block px-4 py-2 text-sm text-text-primary hover:bg-brand-primary/10"
                   onClick={() => setAccountMenuOpen(false)}
@@ -474,6 +499,17 @@ const Navbar = () => {
               {item.label}
             </NavLink>
           ))}
+          {customWebsitePages.map((pg) => (
+            <NavLink
+              key={`mobile-custom-page-${pg.slug}`}
+              onClick={closeMobile}
+              to={`/p/${encodeURIComponent(pg.slug)}`}
+              className="block py-2"
+              data-testid={`mobile-custom-page-${pg.slug}`}
+            >
+              {pg.title}
+            </NavLink>
+          ))}
 
           {/* MOBILE ACTIONS — account links grouped (DESIGN-009 / TASK-7088) */}
           <div className="mt-2 flex flex-col gap-3">
@@ -505,7 +541,7 @@ const Navbar = () => {
               <NavLink
                 key={item.to}
                 onClick={closeMobile}
-                to={item.to === '/search' && isMarketplaceBrand ? '/search?brand=atlastays' : item.to}
+                to={resolveNavTo(item, navCtx)}
                 className="block py-2 pl-2 font-semibold"
                 data-testid={item.to === '/search' ? 'navbar-search-pill-mobile' : undefined}
               >
@@ -513,7 +549,7 @@ const Navbar = () => {
               </NavLink>
             ))}
             <NavLink
-              to="/favorites"
+              to={navTo('/favorites')}
               onClick={closeMobile}
               className="block py-2 pl-2 font-semibold"
               data-testid="navbar-saved-link-mobile"

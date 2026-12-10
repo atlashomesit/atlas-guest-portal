@@ -6,6 +6,7 @@ import SEO from "@/components/SEO";
 import { LoadingState } from "@/components/LoadingState";
 import { getTenantBrandName } from "@/tenant/displayBrand";
 import { messageFromApiResponse } from "@/utils/serverErrorFromResponse";
+import { normalizeCommunicationPreferences } from "@/utils/communicationPreferencesMapping";
 
 type PurposeRow = {
   purpose: string;
@@ -43,6 +44,20 @@ export default function CommunicationPreferences() {
     checkInCheckoutReminders: true,
     postStayReviewRequest: true,
     promotionalOffers: false,
+    marketingWhatsApp: false,
+    marketingEmail: false,
+    marketingSms: false,
+    isErased: false,
+  });
+  const [initialChannels, setInitialChannels] = React.useState({
+    marketingWhatsApp: false,
+    marketingEmail: false,
+    marketingSms: false,
+  });
+  const [touchedChannels, setTouchedChannels] = React.useState({
+    marketingWhatsApp: false,
+    marketingEmail: false,
+    marketingSms: false,
   });
 
   React.useEffect(() => {
@@ -60,11 +75,17 @@ export default function CommunicationPreferences() {
       })
       .then((data) => {
         if (cancelled) return;
-        setForm({
-          transactional: !!data.transactional,
-          checkInCheckoutReminders: !!data.checkInCheckoutReminders,
-          postStayReviewRequest: !!data.postStayReviewRequest,
-          promotionalOffers: !!data.promotionalOffers,
+        const normalized = normalizeCommunicationPreferences(data as Record<string, unknown>);
+        setForm({ ...normalized, isErased: Boolean(normalized.isErased) });
+        setInitialChannels({
+          marketingWhatsApp: normalized.marketingWhatsApp,
+          marketingEmail: normalized.marketingEmail,
+          marketingSms: normalized.marketingSms,
+        });
+        setTouchedChannels({
+          marketingWhatsApp: false,
+          marketingEmail: false,
+          marketingSms: false,
         });
         setLoadedToken(guestToken);
       })
@@ -122,12 +143,40 @@ export default function CommunicationPreferences() {
     setError(null);
     setSaved(false);
     try {
+      const payload: Record<string, unknown> = {
+        transactional: form.transactional,
+        checkInCheckoutReminders: form.checkInCheckoutReminders,
+        postStayReviewRequest: form.postStayReviewRequest,
+        promotionalOffers: form.marketingWhatsApp || form.marketingEmail || form.marketingSms,
+      };
+      // NOTIF-143: send each marketing channel ONLY when explicitly switched on/off on this page
+      // so a STOP / unsubscribe / erasure stop on another channel is never reversed by saving.
+      if (touchedChannels.marketingWhatsApp) {
+        payload.marketingWhatsApp = form.marketingWhatsApp;
+      }
+      if (touchedChannels.marketingEmail) {
+        payload.marketingEmail = form.marketingEmail;
+      }
+      if (touchedChannels.marketingSms) {
+        payload.marketingSms = form.marketingSms;
+      }
+
       const res = await fetch(buildApiUrl(`/api/public/communication-preferences/preferences/${encodeURIComponent(guestToken)}`), {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json", ...getApiHeaders() },
-        body: JSON.stringify(form),
+        body: JSON.stringify(payload),
       });
       if (!res.ok) throw new Error(await messageFromApiResponse(res));
+      setInitialChannels({
+        marketingWhatsApp: form.marketingWhatsApp,
+        marketingEmail: form.marketingEmail,
+        marketingSms: form.marketingSms,
+      });
+      setTouchedChannels({
+        marketingWhatsApp: false,
+        marketingEmail: false,
+        marketingSms: false,
+      });
       setSaved(true);
     } catch (e: unknown) {
       console.error("Communication preferences save failed:", e);
@@ -220,29 +269,95 @@ export default function CommunicationPreferences() {
                   checked={form.postStayReviewRequest}
                   onChange={(e) => setForm((f) => ({ ...f, postStayReviewRequest: e.target.checked }))}
                   className="h-5 w-5 min-h-[24px] min-w-[24px] shrink-0 accent-[color:var(--cta-primary)] mt-0.5"
-                  data-testid="whatsapp-messages-toggle"
+                  data-testid="review-request-toggle"
                 /> : <span className="text-[11px] min-w-[68px] font-semibold text-text-muted">Unavailable</span>}
                 <span>
-                  WhatsApp messages
+                  Post-stay review requests
                   <span className="block text-text-muted text-xs mt-0.5 leading-snug">
-                    Post-stay review requests and promotional offers on WhatsApp. Turn off to stop all marketing WhatsApp from {brandName}.
+                    Invitations to review your stay after check-out. Changing this does not change your promotional marketing settings.
                   </span>
                 </span>
               </label>
-              <label className="flex items-start gap-3 min-h-11 cursor-pointer text-sm text-text-secondary py-1 -my-1">
-                {preferencesLoaded ? <input
-                  type="checkbox"
-                  checked={form.promotionalOffers}
-                  onChange={(e) => setForm((f) => ({ ...f, promotionalOffers: e.target.checked }))}
-                  className="h-5 w-5 min-h-[24px] min-w-[24px] shrink-0 accent-[color:var(--cta-primary)] mt-0.5"
-                /> : <span className="text-[11px] min-w-[68px] font-semibold text-text-muted">Unavailable</span>}
-                <span>
-                  Promotional offers (email &amp; SMS)
-                  <span className="block text-text-muted text-xs mt-0.5 leading-snug">
-                    Deals and seasonal offers by email and SMS. WhatsApp marketing is controlled by the WhatsApp toggle above.
+
+              <div className="pt-2 border-t border-border-subtle space-y-3" data-testid="marketing-channels-group">
+                <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                  Promotional offers by channel
+                </p>
+                {form.isErased && (
+                  <p className="text-xs text-text-muted">
+                    Marketing channels are permanently stopped after data erasure and cannot be turned back on.
+                  </p>
+                )}
+
+                <label className="flex items-start gap-3 min-h-11 cursor-pointer text-sm text-text-secondary py-1 -my-1">
+                  {preferencesLoaded ? <input
+                    type="checkbox"
+                    disabled={form.isErased}
+                    checked={form.marketingWhatsApp}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      setForm((f) => ({ ...f, marketingWhatsApp: next, promotionalOffers: next || f.marketingEmail || f.marketingSms }));
+                      setTouchedChannels((t) => ({ ...t, marketingWhatsApp: true }));
+                    }}
+                    className="h-5 w-5 min-h-[24px] min-w-[24px] shrink-0 accent-[color:var(--cta-primary)] mt-0.5"
+                    data-testid="marketing-whatsapp-toggle"
+                  /> : <span className="text-[11px] min-w-[68px] font-semibold text-text-muted">Unavailable</span>}
+                  <span>
+                    WhatsApp promotional offers
+                    <span className="block text-text-muted text-xs mt-0.5 leading-snug">
+                      {!initialChannels.marketingWhatsApp
+                        ? `Stopped (for example via STOP or unsubscribe). Turn this switch on only if you explicitly want promotional WhatsApp messages from ${brandName} again.`
+                        : `Deals and seasonal offers on WhatsApp from ${brandName}.`}
+                    </span>
                   </span>
-                </span>
-              </label>
+                </label>
+
+                <label className="flex items-start gap-3 min-h-11 cursor-pointer text-sm text-text-secondary py-1 -my-1">
+                  {preferencesLoaded ? <input
+                    type="checkbox"
+                    disabled={form.isErased}
+                    checked={form.marketingEmail}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      setForm((f) => ({ ...f, marketingEmail: next, promotionalOffers: f.marketingWhatsApp || next || f.marketingSms }));
+                      setTouchedChannels((t) => ({ ...t, marketingEmail: true }));
+                    }}
+                    className="h-5 w-5 min-h-[24px] min-w-[24px] shrink-0 accent-[color:var(--cta-primary)] mt-0.5"
+                    data-testid="marketing-email-toggle"
+                  /> : <span className="text-[11px] min-w-[68px] font-semibold text-text-muted">Unavailable</span>}
+                  <span>
+                    Email promotional offers
+                    <span className="block text-text-muted text-xs mt-0.5 leading-snug">
+                      {!initialChannels.marketingEmail
+                        ? `Stopped. Turn this switch on only if you explicitly want promotional emails from ${brandName} again.`
+                        : `Deals and seasonal offers by email from ${brandName}.`}
+                    </span>
+                  </span>
+                </label>
+
+                <label className="flex items-start gap-3 min-h-11 cursor-pointer text-sm text-text-secondary py-1 -my-1">
+                  {preferencesLoaded ? <input
+                    type="checkbox"
+                    disabled={form.isErased}
+                    checked={form.marketingSms}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      setForm((f) => ({ ...f, marketingSms: next, promotionalOffers: f.marketingWhatsApp || f.marketingEmail || next }));
+                      setTouchedChannels((t) => ({ ...t, marketingSms: true }));
+                    }}
+                    className="h-5 w-5 min-h-[24px] min-w-[24px] shrink-0 accent-[color:var(--cta-primary)] mt-0.5"
+                    data-testid="marketing-sms-toggle"
+                  /> : <span className="text-[11px] min-w-[68px] font-semibold text-text-muted">Unavailable</span>}
+                  <span>
+                    SMS promotional offers
+                    <span className="block text-text-muted text-xs mt-0.5 leading-snug">
+                      {!initialChannels.marketingSms
+                        ? `Stopped. Turn this switch on only if you explicitly want promotional SMS from ${brandName} again.`
+                        : `Deals and seasonal offers by SMS from ${brandName}.`}
+                    </span>
+                  </span>
+                </label>
+              </div>
               {preferencesLoaded ? <button
                 onClick={onSave}
                 disabled={loading}

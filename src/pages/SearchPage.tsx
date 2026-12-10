@@ -5,6 +5,8 @@ import { AlertTriangle, Briefcase, CalendarDays, CalendarRange, Wifi } from "luc
 
 import { propertyData } from "../data";
 import { fetchPublicListings, resolveStaticMaxGuests, type PublicListing } from "../api/listingClient";
+import { WaitlistSignupForm } from "../components/availability/WaitlistSignupForm";
+import { getCurrentLanguage } from "../i18n/i18n";
 import { getListingDisplayName } from "../lib/listingDisplayName";
 import { useDailyPricingSummary } from "../hooks/useDailyPricingSummary";
 import { alignPromotionLabelPercent, allInTotalLabel, directSavingsLabel, type DirectPriceDisplay } from "../utils/directBookingPrice";
@@ -15,14 +17,16 @@ import { parseDate } from "../utils/formatting";
 import { toCalendarISO } from "../utils/date";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { buildHomeUnitPath, getPropertySlug } from "../utils/navigation";
+import { installSpeculationRules, prefetchListingDetails } from "../perf/speculationRules";
 import { getTenantContext } from "../tenant/tenantContext";
 import { getTenantBrandName } from "../tenant/displayBrand";
 import { getTenantOverrides, getTenantPublicListingIdAllowlist, getUnitNoun, shouldHideAtlasBranding, getTenantListingAddress } from "../tenant/tenantOverrides";
-import { dedupeAddressSegments, resolveEffectiveListingAddress } from "../utils/listingAddress";
+import { resolveEffectiveListingAddress } from "../utils/listingAddress";
 import { LoadingState } from "../components/LoadingState";
 import ErrorBanner from "../components/ErrorBanner"; // TASK-7195
 import SEO from "../components/SEO"; // TASK-4290
 import GuestGroupAndQuoteForms from "../components/inquiries/GuestGroupAndQuoteForms";
+import { PriceDropAlertControl } from "../components/PriceDropAlertModal";
 import { SupportTriggerSlot } from "../components/support-drawer/SupportTriggerSlot";
 import OptimizedImage from "../components/ui/OptimizedImage";
 import OwnerShareBadge from "../components/OwnerShareBadge"; // TASK-1705
@@ -56,19 +60,21 @@ import { amenityCodeMatchesCategory, resolveAmenityLabel } from "../utils/amenit
 import {
   ACCESSIBILITY_CHIP_KEYS,
   ACCESSIBILITY_CHIP_LABELS,
+  DORM_BUNK_LABELS,
   getAccessibilityDeclarations,
 } from "../utils/amenityCodes";
 import { estimateStayNights, formatEstTotalInclGst } from "../utils/guestPriceEstimate";
 import { isHostelDormType } from "../utils/dormListing";
 import { CONTACT, formatDisplayNumber, getTelLink } from "../config/contact";
 import { getPropertyDesignImage } from "../config/branding";
+import { dedupeLocationCity, MOBILE_393_CLASSNAMES } from "../utils/mobileLayoutPolish";
 import "./search-page.css";
 
 const SearchResultsMap = lazy(() => import("../components/search/SearchResultsMap"));
 
 const ITEMS_PER_PAGE = 12;
 const MAP_MARKER_CAP = 100;
-const MAX_GUESTS_FILTER = 16;
+import { MAX_GUESTS as MAX_GUESTS_FILTER } from "../components/marketplace/airbnbSearch/AirbnbSearchBar";
 
 /**
  * The marketplace search bar sends adults/children and a derived `guests`; the filter reads
@@ -163,7 +169,7 @@ function buildStaticListings(allowedIds?: Set<number>): NormalizedListing[] {
         id: `${propertySlug}-${id}`,
         numericId: id,
         title: getListingDisplayName(id, property.property_name),
-        location: property.property_location ?? "",
+        location: dedupeLocationCity(property.property_location ?? ""),
         pricePerNight: property.property_price ?? 0,
         maxGuests: resolveStaticMaxGuests(property as Record<string, unknown>) ?? property.maxCapacity ?? 4,
         imageUrl:
@@ -214,7 +220,7 @@ function apiToNormalized(listings: PublicListing[]): NormalizedListing[] {
         id: `api-${l.id}`,
         numericId: l.id,
         title: getListingDisplayName(l.id, l.name || l.propertyName, l.displayName),
-        location: unitAddress,
+        location: dedupeLocationCity(unitAddress),
         pricePerNight: l.baseNightlyRate ?? 0,
         maxGuests: l.maxGuests,
         imageUrl:
@@ -477,7 +483,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       // TASK-8296: search must not serve a 60s-stale slice after a host publishes.
       // Force a network fetch so a freshly published listing appears within 5s;
       // the shared cache is still updated so non-search surfaces keep the TTL.
-      const data = await fetchPublicListings(signal, { bypassCache: true });
+      const data = await fetchPublicListings(signal, { bypassCache: true, locale: getCurrentLanguage() });
       let normalized = apiToNormalized(data);
       const allow = getTenantPublicListingIdAllowlist(tenantOverrides);
       if (allow.size > 0) {
@@ -1145,7 +1151,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     for (const a of selectedAmenities) {
       if (!a) continue;
       // TASK-10086: accessibility chip keys render their guest-facing labels.
-      const chipLabel = ACCESSIBILITY_CHIP_LABELS[a] ?? a;
+      const chipLabel = ACCESSIBILITY_CHIP_LABELS[a] ?? DORM_BUNK_LABELS[a] ?? a;
       chips.push({
         key: `amenity:${a}`,
         label: chipLabel,
@@ -1201,6 +1207,15 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
 
   const visibleUnits = sortedUnits.slice(0, visibleCount);
   const hasMore = visibleCount < sortedUnits.length;
+  // PERF-126: prefetch the first visible property pages (never under Save-Data / 2g).
+  const speculativePaths = visibleUnits.slice(0, 6).map((u) => u.canonicalPath).join("|");
+  useEffect(() => {
+    installSpeculationRules(speculativePaths ? speculativePaths.split("|") : []);
+  }, [speculativePaths]);
+  const speculativeIds = visibleUnits.slice(0, 3).map((u) => u.numericId).join("|");
+  useEffect(() => {
+    if (speculativeIds) prefetchListingDetails(speculativeIds.split("|").map(Number));
+  }, [speculativeIds]);
   const dateAvailCheckFailed =
     !isMarketplaceSearch && explicitDateSearch && !dateAvailLoading && dateAvailableIds === null && !hasInvalidDates;
   const showTonightProbeBanner = availableNow && tonightProbeLoading;
@@ -1262,9 +1277,9 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       {/* TASK-4290: give /search a real document title instead of the bare "Atlas" default. */}
       <SEO
         title={`Search stays | ${getTenantBrandName()}`}
-        description={`Search available homes and rooms and compare nightly rates on ${getTenantBrandName()}.`}
+        description={`Search available homes and rooms and compare nightly rates on ${isMarketplaceSearch ? "Atlastays" : getTenantBrandName()}.`}
       />
-      <div className="search-page__shell">
+      <div className={`search-page__shell ${MOBILE_393_CLASSNAMES.pageContainer}`}>
         {isMarketplaceSearch ? (
           <div className="sticky top-[var(--nav-height)] z-30 bg-bg-muted py-2 md:static md:bg-transparent md:p-0">
             <AirbnbSearchBar />
@@ -1278,6 +1293,8 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               ? `Stays in ${destinationParam}`
               : checkIn && checkOut
               ? `${filteredUnits.length} ${filteredUnits.length === 1 ? "home" : "homes"}${dateAvailConfirmed ? " for your dates" : dateAvailLoading ? " — checking availability" : ""}`
+              : isMarketplaceSearch
+              ? "Atlastays"
               : getTenantBrandName()}
           </h1>
           <p className="max-w-3xl text-base text-text-body">
@@ -1578,6 +1595,28 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
             ))}
           </div>
 
+          {listings.some((u) => isHostelDormType(u.accommodationType)) && (
+            <div className="search-filters__chips" data-testid="search-dorm-bunk-filters">
+              <span className="search-filters__chip-label">Dorm bunk</span>
+              {Object.entries(DORM_BUNK_LABELS).map(([code, label]) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => toggleAmenity(code)}
+                  data-testid={`search-filter-dorm-${code}`}
+                  aria-pressed={selectedAmenities.includes(code)}
+                  className={`rounded-full px-3 py-1.5 text-sm font-medium min-h-9 ${
+                    selectedAmenities.includes(code)
+                      ? "bg-cta-primary text-[var(--text-on-cta)] border border-cta-primary"
+                      : "bg-bg-muted border border-border-subtle text-text-primary hover:border-cta-primary"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="search-filters__chips" data-testid="search-accessibility-filters">
             <span className="search-filters__chip-label">Accessibility needs</span>
             {ACCESSIBILITY_CHIP_KEYS.map((key) => (
@@ -1827,6 +1866,14 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                   Need help? <a href={getTelLink()} className="font-semibold underline underline-offset-4">Call {getTenantBrandName()} · {formatDisplayNumber()}</a>
                 </p>
               )}
+              {!isMarketplaceSearch && checkInParam && checkOutParam && !hasInvalidDates && (
+                <WaitlistSignupForm
+                  checkinDate={checkInParam}
+                  checkoutDate={checkOutParam}
+                  guestsCount={Number(guestsParam) || 2}
+                  roomsRequested={1}
+                />
+              )}
             </div>
 
             {emptyStateSuggestions.length > 0 && (
@@ -1854,7 +1901,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                       </div>
                       <div className="flex flex-1 flex-col gap-2 p-4">
                         <h4 className="line-clamp-2 text-base font-semibold text-text-primary">{unit.title}</h4>
-                        <p className="text-sm text-text-muted">{dedupeAddressSegments(unit.location)}</p>
+                        <p className="text-sm text-text-muted">{unit.location}</p>
                         {(() => {
                           const stayQuote = stayDisplayFor(unit.numericId);
                           const suggestBreakdown = getDailyListingPricing(unit.numericId);
@@ -2141,7 +2188,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                         </span>
                       )}
                     </div>
-                    <span className="search-card__loc" title={unit.location}>{dedupeAddressSegments(unit.location)}</span>
+                    <span className="search-card__loc" title={unit.location}>{unit.location}</span>
                   </div>
 
                   <div className="flex flex-wrap gap-1.5">
@@ -2206,6 +2253,18 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                     </ul>
                   ) : (
                     null
+                  )}
+
+                  {isHostel && Object.entries(DORM_BUNK_LABELS).some(([code]) => hasAmenity(unit, code)) && (
+                    <ul className="flex flex-wrap gap-1 mb-2" data-testid="dorm-bunk-pills">
+                      {Object.entries(DORM_BUNK_LABELS)
+                        .filter(([code]) => hasAmenity(unit, code))
+                        .map(([code, label]) => (
+                          <li key={code} className="rounded-md border border-border-subtle bg-bg-muted px-2 py-0.5 text-xs text-text-primary">
+                            {label}
+                          </li>
+                        ))}
+                    </ul>
                   )}
 
                   <div className="search-card__foot">
@@ -2329,7 +2388,18 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                         />
                       )}
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {!isMarketplaceSearch && (displayedPrice > 0 || unit.pricePerNight > 0) && (
+                        <PriceDropAlertControl
+                          listingId={unit.numericId}
+                          listingName={unit.title}
+                          nightlyRateInr={displayedPrice > 0 ? displayedPrice : unit.pricePerNight}
+                          maxGuests={unit.maxGuests}
+                          initialCheckIn={checkInParam || undefined}
+                          initialCheckOut={checkOutParam || undefined}
+                          initialGuests={guests ?? undefined}
+                        />
+                      )}
                       {listings.length >= 2 && (() => {
                         const isCompared = compareIds.includes(unit.numericId);
                         const atCap = !isCompared && compareIds.length >= MAX_COMPARE_LISTINGS;
@@ -2389,24 +2459,30 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
             .map((u): CompareListingItem => {
               const q = stayDisplayFor(u.numericId);
               const allInTotalLabel = q
-                ? `${formatDisplayCurrency(q.totalAmount)} total`
+                ? `${formatDisplayCurrency(q.total)} total`
                 : 'Pick dates for price';
               const nightlyRateLabel = q
                 ? `${formatDisplayCurrency(q.realNightly)} / night`
                 : u.pricePerNight > 0
                   ? `${formatDisplayCurrency(u.pricePerNight)} / night`
                   : undefined;
+              const uExt = u as NormalizedListing & {
+                bedrooms?: number;
+                bathrooms?: number;
+                breakfastIncluded?: boolean;
+                cancellationTier?: string;
+              };
               const bedParts: string[] = [];
-              if (u.bedrooms && u.bedrooms > 0) bedParts.push(`${u.bedrooms} ${u.bedrooms === 1 ? 'bedroom' : 'bedrooms'}`);
-              if (u.bathrooms && u.bathrooms > 0) bedParts.push(`${u.bathrooms} ${u.bathrooms === 1 ? 'bath' : 'baths'}`);
+              if (uExt.bedrooms && uExt.bedrooms > 0) bedParts.push(`${uExt.bedrooms} ${uExt.bedrooms === 1 ? 'bedroom' : 'bedrooms'}`);
+              if (uExt.bathrooms && uExt.bathrooms > 0) bedParts.push(`${uExt.bathrooms} ${uExt.bathrooms === 1 ? 'bath' : 'baths'}`);
               const bedLayoutLabel = bedParts.length > 0 ? bedParts.join(' · ') : `Sleeps ${u.maxGuests}`;
               const amenities = u.amenities
                 .map((a) => (a.amenities_icon ? resolveAmenityLabel(a.amenities_icon.trim()) : null))
                 .filter((x): x is string => Boolean(x))
                 .slice(0, 5);
-              const mealPlansLabel = u.breakfastIncluded ? 'Breakfast included (CP)' : 'Room only (EP)';
-              const cancellationLabel = u.cancellationTier
-                ? u.cancellationTier.charAt(0).toUpperCase() + u.cancellationTier.slice(1)
+              const mealPlansLabel = uExt.breakfastIncluded ? 'Breakfast included (CP)' : 'Room only (EP)';
+              const cancellationLabel = uExt.cancellationTier
+                ? uExt.cancellationTier.charAt(0).toUpperCase() + uExt.cancellationTier.slice(1)
                 : 'Standard';
               return {
                 id: u.numericId,

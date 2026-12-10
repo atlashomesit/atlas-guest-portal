@@ -30,8 +30,9 @@ import {
 } from "../components/marketplace/CollaborativeTripWishlistBoard";
 import SharedWishlistBoard from "../components/favorites/SharedWishlistBoard"; // GUEST-091
 import { createTripWishlist, toggleListingInTripWishlist } from "../utils/tripWishlists";
+import { resolveAmenityLabel } from "@/utils/amenityCodes";
 
-type FavoriteListing = PublicListing & { tenantSlug?: string };
+type FavoriteListing = PublicListing & { tenantSlug?: string } & MarketplaceCompareFacts;
 
 interface MarketplaceFavoriteItem {
   id: number;
@@ -42,6 +43,47 @@ interface MarketplaceFavoriteItem {
   pricePerNight?: number;
   maxGuests?: number;
   coverImageUrl?: string | null;
+  // MKT-112: the facts the compare drawer shows for each saved home.
+  rating?: number | null;
+  reviewCount?: number | null;
+  amenityCodes?: string[];
+  hasBreakfastIncluded?: boolean;
+  hasFreeCancellation?: boolean;
+  freeCancellationWindowHours?: number | null;
+  cancellationPolicyTier?: string | null;
+}
+
+type MarketplaceCompareFacts = Partial<
+  Pick<
+    MarketplaceFavoriteItem,
+    | "rating"
+    | "reviewCount"
+    | "amenityCodes"
+    | "hasBreakfastIncluded"
+    | "hasFreeCancellation"
+    | "freeCancellationWindowHours"
+    | "cancellationPolicyTier"
+  >
+>;
+
+function marketplaceCompareFacts(item: MarketplaceFavoriteItem): MarketplaceCompareFacts {
+  return {
+    rating: item.rating,
+    reviewCount: item.reviewCount,
+    amenityCodes: Array.isArray(item.amenityCodes) ? item.amenityCodes : undefined,
+    hasBreakfastIncluded: item.hasBreakfastIncluded,
+    hasFreeCancellation: item.hasFreeCancellation,
+    freeCancellationWindowHours: item.freeCancellationWindowHours,
+    cancellationPolicyTier: item.cancellationPolicyTier,
+  };
+}
+
+function compareCancellationLabel(f: FavoriteListing): string | undefined {
+  if (f.hasFreeCancellation) {
+    const hours = f.freeCancellationWindowHours;
+    return typeof hours === "number" && hours > 0 ? `Free cancellation up to ${hours} hours before` : "Free cancellation";
+  }
+  return f.cancellationPolicyTier || undefined;
 }
 
 export default function FavoritesPage() {
@@ -140,7 +182,8 @@ export default function FavoritesPage() {
         const merged: FavoriteListing[] = baseList.map((row) => {
           const mkt = mktById.get(row.id);
           const slug = typeof mkt?.tenantSlug === "string" && mkt.tenantSlug.trim() ? mkt.tenantSlug.trim() : row.tenantSlug;
-          return slug ? { ...row, tenantSlug: slug } : row;
+          const facts = mkt ? marketplaceCompareFacts(mkt) : {};
+          return slug ? { ...row, ...facts, tenantSlug: slug } : { ...row, ...facts };
         });
         const existingIds = new Set(merged.map((r) => r.id));
         for (const item of mktItems) {
@@ -154,6 +197,7 @@ export default function FavoritesPage() {
             maxGuests: typeof item.maxGuests === "number" ? item.maxGuests : 0,
             coverPhotoUrl: item.coverImageUrl ?? undefined,
             tenantSlug: typeof item.tenantSlug === "string" && item.tenantSlug.trim() ? item.tenantSlug.trim() : undefined,
+            ...marketplaceCompareFacts(item),
           });
           existingIds.add(item.id);
         }
@@ -314,7 +358,7 @@ export default function FavoritesPage() {
                 l.id,
                 {
                   id: l.id,
-                  name: l.name,
+                  name: l.name ?? "",
                   href: listingPath(l),
                   priceLabel: l.baseNightlyRate ? `${formatDisplayCurrency(l.baseNightlyRate)} / night` : undefined,
                 },
@@ -338,7 +382,7 @@ export default function FavoritesPage() {
                 l.id,
                 {
                   id: l.id,
-                  title: l.name,
+                  title: l.name ?? "",
                   city: undefined,
                   tenantSlug: l.tenantSlug,
                   pricePerNight: l.baseNightlyRate ?? undefined,
@@ -349,7 +393,7 @@ export default function FavoritesPage() {
           )
         }
         formatMoney={formatDisplayCurrency}
-        processingFeePercent={processingFeePercent}
+        processingFeePercent={processingFeePercent ?? undefined}
       />
 
       {loading ? (
@@ -518,7 +562,14 @@ export default function FavoritesPage() {
                       : "Pick dates for price",
                   nightlyRateLabel: price > 0 ? `${formatDisplayCurrency(price)} / night` : undefined,
                   maxGuests: f.maxGuests,
-                  cancellationLabel: "Standard",
+                  rating: f.rating ?? null,
+                  reviewCount: f.reviewCount ?? null,
+                  breakfastIncluded: f.hasBreakfastIncluded,
+                  amenities: (f.amenityCodes ?? [])
+                    .map((code) => resolveAmenityLabel(code))
+                    .filter((label): label is string => Boolean(label))
+                    .slice(0, 8),
+                  cancellationLabel: compareCancellationLabel(f),
                   href: listingPath(f),
                 };
               })}

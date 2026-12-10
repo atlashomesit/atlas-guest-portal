@@ -1,4 +1,5 @@
 import React, { Suspense, useEffect, useState } from "react"
+import { captureVoiceCallId } from "./utils/voiceCallAttribution"
 import { BrowserRouter as Router, Routes, Route, useLocation, matchPath, Navigate, useParams } from "react-router-dom"
 import './App.css'
 import Navbar from "./components/commonComponents/navbar/Navbar"
@@ -74,6 +75,7 @@ const ProfilePage = React.lazy(() => import("./pages/ProfilePage"))
 const MyBookingsPage = React.lazy(() => import("./pages/MyBookingsPage"))
 const FavoritesPage = React.lazy(() => import("./pages/FavoritesPage"))
 const RecentlyViewedPage = React.lazy(() => import("./pages/RecentlyViewedPage"))
+const MarketplaceInquiryThreadPage = React.lazy(() => import("./pages/MarketplaceInquiryThreadPage")) // MKT-110
 const CookieConsentBanner = React.lazy(() => import("./components/CookieConsentBanner"))
 const PageNotFound = React.lazy(() => import("./pages/pagenotfound/PageNotFound"))
 const AtlasOnlyCityLanding = React.lazy(() => import("./pages/AtlasOnlyCityLanding"))
@@ -91,6 +93,18 @@ const QrMenuPage = React.lazy(() => import("./pages/QrMenuPage"))
 const ReviewQrPage = React.lazy(() => import("./pages/ReviewQrPage"))
 // ADMIN-166: Guest-facing held-rooms claim & checkout page (`/group/:token`)
 const GroupHoldBookingPage = React.lazy(() => import("./pages/GroupHoldBookingPage"))
+// HSL-084: Hostel dorm group allotment pickup page (`/group-pickup/:code`)
+const GroupPickupPage = React.lazy(() => import("./pages/GroupPickupPage"))
+// CHN-084: Unified multi-property chain availability & starting-price search page
+const ChainSearchPage = React.lazy(() => import("./pages/ChainSearchPage"))
+// POS-153: Cross-device Customer-Facing Display (CFD) with live bill & scannable UPI QR
+const PosCustomerDisplayGuestPage = React.lazy(() => import("./pages/PosCustomerDisplayGuestPage"))
+// MKT-078: Rebooking Assist — similar available stays after host cancellation or stay disruption
+const RebookingAssistPage = React.lazy(() => import("./pages/RebookingAssistPage"))
+// BNB-060: Plain-text llms.txt / AI-readable overview page
+const LlmsTxtPage = React.lazy(() => import("./pages/LlmsTxtPage"))
+const GiftCertificatesPage = React.lazy(() => import("./pages/GiftCertificatesPage"))
+const CustomWebsitePage = React.lazy(() => import("./pages/CustomWebsitePage"))
 
 function LazyFallback() {
   // TASK-7822: 50vh left the site footer in the first desktop viewport. Home then
@@ -115,13 +129,30 @@ function LazyFallback() {
   )
 }
 
-function PropertyDetailsLazyFallback() {
+export function PropertyDetailsLazyFallback() {
   return (
-    <div className="min-h-screen flex items-center justify-center">
-      <div className="text-center max-w-xl px-4">
-        <h1 className="text-2xl font-semibold text-text-primary mb-4">Home Not Found</h1>
-        <div className="text-text-muted">
-          Loading property details...
+    <div
+      role="status"
+      aria-live="polite"
+      aria-label="Loading property details"
+      data-testid="property-details-lazy-fallback"
+      className="min-h-screen bg-bg-primary px-4 py-8"
+    >
+      <div className="mx-auto max-w-6xl space-y-6 animate-pulse">
+        <div className="h-7 w-2/3 max-w-md rounded-lg bg-bg-muted" />
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="h-64 rounded-2xl bg-bg-muted md:col-span-2 md:h-80" />
+          <div className="hidden gap-3 md:grid md:grid-rows-2">
+            <div className="rounded-2xl bg-bg-muted" />
+            <div className="rounded-2xl bg-bg-muted" />
+          </div>
+        </div>
+        <div className="flex items-center justify-center gap-3 pt-4 text-sm text-text-muted">
+          <span
+            aria-hidden="true"
+            className="inline-block h-5 w-5 rounded-full border-2 border-border-subtle border-t-cta-primary animate-spin"
+          />
+          <span>Loading property details...</span>
         </div>
       </div>
     </div>
@@ -159,7 +190,17 @@ export function CheckinBookingRefAliasRedirect() {
   return <Navigate to={`/check-in/${encodeURIComponent(bookingRef)}${location.search}`} replace />;
 }
 
-/** Redirects legacy `/property_details/:id`, `/properties/:id`, and `/property/:id` routes to `/homes/:propertySlug/:id`, preserving query and hash (`#reviews`). */
+/** TVOI-067: `/my-booking/:bookingId` redirects to `/booking/:bookingId` preserving query parameters and hash. */
+export function MyBookingAliasRedirect() {
+  const { bookingId } = useParams<{ bookingId: string }>();
+  const location = useLocation();
+  if (!bookingId) {
+    return <Navigate to={`/my-bookings${location.search}`} replace />;
+  }
+  return <Navigate to={`/booking/${encodeURIComponent(bookingId)}${location.search}${location.hash}`} replace />;
+}
+
+/** Redirects legacy `/property_details/:id`, `/properties/:id`, `/property/:id`, and `/listings/:id` routes to `/homes/:propertySlug/:id`, preserving query and hash (`#reviews`). */
 export function LegacyPropertyRedirect() {
   const { id } = useParams();
   const location = useLocation();
@@ -185,6 +226,11 @@ function AppWrapper() {
   const location = useLocation();
   const [, setLanguageVersion] = useState(0);
   const [tenantSearchEmpty, setTenantSearchEmpty] = useState(false);
+
+  // TVOI-114: remember the website voice call that sent the guest here (kept for this tab only).
+  useEffect(() => {
+    captureVoiceCallId(location.search)
+  }, [location.search])
 
   // TASK-4018: Listen for language changes across the app
   useEffect(() => {
@@ -327,11 +373,18 @@ function AppWrapper() {
           <Route path="/property_details/:id" element={withBoundary(<Suspense fallback={<PropertyDetailsLazyFallback />}><LegacyPropertyRedirect /></Suspense>, "property-details-legacy-route")} />
           <Route path="/properties/:id" element={withBoundary(<Suspense fallback={<PropertyDetailsLazyFallback />}><LegacyPropertyRedirect /></Suspense>, "property-details-modern-redirect-route")} />
           <Route path="/property/:id" element={withBoundary(<Suspense fallback={<PropertyDetailsLazyFallback />}><LegacyPropertyRedirect /></Suspense>, "property-details-singular-redirect-route")} />
+          <Route path="/listings/:id" element={withBoundary(<Suspense fallback={<PropertyDetailsLazyFallback />}><LegacyPropertyRedirect /></Suspense>, "property-details-listings-redirect-route")} />
           <Route path="/reserve" element={withBoundary(<Suspense fallback={<LazyFallback />}><Reserve /></Suspense>, "reserve-route")} />
           <Route path="/booking/:bookingId" element={withBoundary(<Suspense fallback={<LazyFallback />}><BookingConfirmationPage /></Suspense>, "booking-confirmation-route")} />
+          <Route path="/my-booking/:bookingId" element={withBoundary(<MyBookingAliasRedirect />, "my-booking-alias-route")} />
           <Route path="/trip-summary/:shareToken" element={withBoundary(<Suspense fallback={<LazyFallback />}><TripSummarySharePage /></Suspense>, "trip-summary-share-route")} />
           {/* ADMIN-166: Shared group-hold room selection & claim page */}
           <Route path="/group/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><GroupHoldBookingPage /></Suspense>, "group-hold-booking-route")} />
+          {/* HSL-084: Hostel dorm group allotment pickup page */}
+          <Route path="/group-pickup/:code" element={withBoundary(<Suspense fallback={<LazyFallback />}><GroupPickupPage /></Suspense>, "group-pickup-route")} />
+          {/* CHN-084: Unified multi-property chain availability & starting-price search */}
+          <Route path="/chain-search" element={withBoundary(<Suspense fallback={<LazyFallback />}><ChainSearchPage /></Suspense>, "chain-search-route")} />
+          <Route path="/hotels" element={withBoundary(<Suspense fallback={<LazyFallback />}><ChainSearchPage /></Suspense>, "chain-hotels-search-route")} />
           {/* TASK-10299239: security-deposit hold page, reached from the pre-arrival message; authorised by the same booking-link token (?t=). */}
           <Route path="/booking/:bookingId/deposit" element={withBoundary(<Suspense fallback={<LazyFallback />}><SecurityDepositPage /></Suspense>, "security-deposit-route")} />
           <Route path="/check-in/:bookingRef" element={withBoundary(<Suspense fallback={<LazyFallback />}><SelfCheckIn /></Suspense>, "self-checkin-route")} />
@@ -350,6 +403,15 @@ function AppWrapper() {
           <Route path="/pay/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><PayLinkPage /></Suspense>, "pay-link-route")} />
           <Route path="/house-rules/:bookingRef" element={withBoundary(<Suspense fallback={<LazyFallback />}><HouseRulesAcceptPage /></Suspense>, "house-rules-accept-route")} />
           <Route path="/your-booking/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><YourBookingPage /></Suspense>, "your-booking-route")} />
+          <Route path="/rebooking-assist/:bookingRef" element={withBoundary(<Suspense fallback={<LazyFallback />}><RebookingAssistPage /></Suspense>, "rebooking-assist-ref-route")} />
+          <Route path="/rebooking-assist" element={withBoundary(<Suspense fallback={<LazyFallback />}><RebookingAssistPage /></Suspense>, "rebooking-assist-route")} />
+          {/* BNB-060: Plain-text AI-readable overview (/llms.txt and /ai-info) */}
+          <Route path="/llms.txt" element={withBoundary(<Suspense fallback={<LazyFallback />}><LlmsTxtPage /></Suspense>, "llms-txt-route")} />
+          {/* BNB-071: Public online gift certificate purchase */}
+          <Route path="/gift-certificates" element={withBoundary(<Suspense fallback={<LazyFallback />}><GiftCertificatesPage /></Suspense>, "gift-certificates-route")} />
+          {/* BNB-073: Host-authored custom website pages */}
+          <Route path="/p/:slug" element={withBoundary(<Suspense fallback={<LazyFallback />}><CustomWebsitePage /></Suspense>, "custom-website-page-route")} />
+          <Route path="/ai-info" element={withBoundary(<Suspense fallback={<LazyFallback />}><LlmsTxtPage /></Suspense>, "ai-info-route")} />
           <Route path="/review/:bookingId" element={withBoundary(<Suspense fallback={<LazyFallback />}><ReviewSubmitPage /></Suspense>, "review-submit-route")} />
           <Route path="/communication-preferences" element={withBoundary(<Suspense fallback={<LazyFallback />}><CommunicationPreferences /></Suspense>, "communication-preferences-route")} />
           <Route path="/preferences/:guestToken" element={withBoundary(<Suspense fallback={<LazyFallback />}><CommunicationPreferences /></Suspense>, "communication-preferences-token-route")} />
@@ -361,10 +423,15 @@ function AppWrapper() {
           {/* TASK-8093: embeddable widget iframe — must be before /:shortCode catch-all, no navbar/footer */}
           <Route path="/embed/:embedKey/reviews" element={withBoundary(<Suspense fallback={<LazyFallback />}><ReviewsWidgetEmbedPage /></Suspense>, "embed-reviews-widget-route")} />
           <Route path="/embed/:embedKey" element={withBoundary(<Suspense fallback={<LazyFallback />}><EmbedPage /></Suspense>, "embed-widget-route")} />
+          {/* POS-153: cross-device Customer-Facing Display (CFD) — must be before /:shortCode catch-all */}
+          <Route path="/pos/display" element={withBoundary(<Suspense fallback={<LazyFallback />}><PosCustomerDisplayGuestPage /></Suspense>, "pos-cfd-pair-route")} />
+          <Route path="/pos/display/:pairCode" element={withBoundary(<Suspense fallback={<LazyFallback />}><PosCustomerDisplayGuestPage /></Suspense>, "pos-cfd-live-route")} />
           <Route path="/login" element={withBoundary(<Suspense fallback={<LazyFallback />}><GuestLoginPage /></Suspense>, "guest-login-route")} />
           <Route path="/favorites" element={withBoundary(<Suspense fallback={<LazyFallback />}><FavoritesPage /></Suspense>, "favorites-route")} />
           <Route path="/wishlists/:shareToken" element={withBoundary(<Suspense fallback={<LazyFallback />}><FavoritesPage /></Suspense>, "wishlists-route")} />
           <Route path="/saved" element={withBoundary(<Navigate to="/favorites" replace />, "saved-alias-route")} />
+          {/* MKT-110: reply-alert link target — MUST be before /:shortCode */}
+          <Route path="/marketplace/inquiries/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><MarketplaceInquiryThreadPage /></Suspense>, "marketplace-inquiry-thread-route")} />
           <Route path="/recent" element={withBoundary(<Suspense fallback={<LazyFallback />}><RecentlyViewedPage /></Suspense>, "recent-route")} />
           <Route path="/become-a-host" element={withBoundary(<Suspense fallback={<LazyFallback />}><BecomeHost /></Suspense>, "become-host-route")} />
           <Route path="/property_LocationDetails/:id" element={withBoundary(<Suspense fallback={<LazyFallback />}><Homepage_LocationDetails /></Suspense>, "location-details-route")} />

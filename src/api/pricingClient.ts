@@ -147,6 +147,11 @@ export type GuestPriceBreakdown = {
   includeBreakfast?: boolean;
   /** CFB-009 / BNB-009 / BNB-010: Breakfast extra amount included in finalAmount (BreakfastPricePerPerson * guests * nights). */
   breakfastExtraAmount?: number;
+  /** MRP-086: Child charge included in finalAmount (INR) and plain-language summary. */
+  childChargeAmount?: number;
+  childPricingSummary?: string;
+  childPricingConfigured?: boolean;
+  childAges?: number[];
   /** GUEST-076 / GUEST-077: server-computed RNPL & monthly instalment options. */
   paymentPlans?: PaymentPlanOptions | null;
 };
@@ -244,6 +249,14 @@ export type PublicListingRatePlanDto = {
   agentName?: string | null;
   /** MRP-041: Stay package details when this rate plan is sold as a package on the website. */
   package?: RatePlanPackageDto | null;
+  /** MRP-086: Child pricing breakdown returned when childAges are supplied. */
+  childPricing?: {
+    freeCount: number;
+    payingCount: number;
+    adultRatedCount: number;
+    childChargeInr: number;
+    summaryLine: string;
+  } | null;
 };
 
 export type RatePlanPackageInclusionDto = {
@@ -318,11 +331,19 @@ export async function fetchPublicListingRatePlans(
   guests?: number | null,
   signal?: AbortSignal,
   tenantSlug?: string | null,
+  childAges?: number[] | null,
 ): Promise<PublicListingRatePlanDto[]> {
   const url = new URL(buildApiUrl(`/api/listings/${Number(listingId)}/rate-plans/public`));
   if (checkIn) url.searchParams.set('checkIn', checkIn);
   if (checkOut) url.searchParams.set('checkOut', checkOut);
   if (guests != null && guests > 0) url.searchParams.set('guests', String(guests));
+  if (Array.isArray(childAges) && childAges.length > 0) {
+    for (const age of childAges) {
+      if (Number.isFinite(age) && age >= 0 && age <= 17) {
+        url.searchParams.append('childAges', String(Math.floor(age)));
+      }
+    }
+  }
   // PRICE-016: the agent's link code unlocks the agent-only rate; absent for every ordinary guest.
   const agentCode = getAgentCode();
   if (agentCode) url.searchParams.set('agentCode', agentCode);
@@ -392,6 +413,7 @@ export async function fetchGuestPriceBreakdown(
   tenantSlug?: string | null,
   includeBreakfast?: boolean | null,
   pets?: number | null,
+  childAges?: number[] | null,
 ): Promise<GuestPriceBreakdown> {
   const url = new URL(buildApiUrl(GUEST_BREAKDOWN_ENDPOINT));
   url.searchParams.set('listingId', String(listingId));
@@ -411,6 +433,14 @@ export async function fetchGuestPriceBreakdown(
   }
   if (pets != null && Number.isFinite(pets) && pets > 0) {
     url.searchParams.set('pets', String(Math.floor(pets)));
+  }
+  if (Array.isArray(childAges) && childAges.length > 0) {
+    const validAges = childAges
+      .filter((age) => Number.isFinite(age) && age >= 0 && age <= 17)
+      .map((age) => Math.floor(age));
+    if (validAges.length > 0) {
+      url.searchParams.set('childAges', validAges.join(','));
+    }
   }
 
   const response = await fetch(url.toString(), { signal, headers: getApiHeaders(tenantSlug) });
@@ -477,6 +507,17 @@ export function mapGuestPriceBreakdown(raw: Record<string, unknown>): GuestPrice
   const promotionDiscountAmount = num('promotionDiscountAmount', 'PromotionDiscountAmount');
   const promotionDiscountPercent = num('promotionDiscountPercent', 'PromotionDiscountPercent');
 
+  const childChargeAmount = num('childChargeAmount', 'ChildChargeAmount');
+  const childSummaryRaw = raw.childPricingSummary ?? raw.ChildPricingSummary;
+  const childPricingSummary =
+    typeof childSummaryRaw === 'string' && childSummaryRaw.trim() !== '' ? childSummaryRaw.trim() : undefined;
+  const childConfiguredRaw = raw.childPricingConfigured ?? raw.ChildPricingConfigured;
+  const childPricingConfigured = typeof childConfiguredRaw === 'boolean' ? childConfiguredRaw : undefined;
+  const rawChildAges = raw.childAges ?? raw.ChildAges;
+  const childAges = Array.isArray(rawChildAges)
+    ? rawChildAges.map((x) => Number(x)).filter((n) => Number.isFinite(n) && n >= 0 && n <= 17)
+    : undefined;
+
   return {
     baseAmount: num('baseAmount', 'BaseAmount'),
     discountAmount: num('discountAmount', 'DiscountAmount'),
@@ -504,6 +545,10 @@ export function mapGuestPriceBreakdown(raw: Record<string, unknown>): GuestPrice
     ...(appliedPromotionLabel ? { appliedPromotionLabel } : {}),
     ...(promotionDiscountAmount > 0 ? { promotionDiscountAmount } : {}),
     ...(promotionDiscountPercent > 0 ? { promotionDiscountPercent } : {}),
+    ...(childChargeAmount > 0 ? { childChargeAmount } : {}),
+    ...(childPricingSummary ? { childPricingSummary } : {}),
+    ...(childPricingConfigured !== undefined ? { childPricingConfigured } : {}),
+    ...(childAges && childAges.length > 0 ? { childAges } : {}),
     paymentPlans: mapPaymentPlans(raw.paymentPlans ?? raw.PaymentPlans),
   };
 }

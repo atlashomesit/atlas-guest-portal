@@ -1,4 +1,9 @@
-import { DEFAULT_MARKETPLACE_AMENITY_PILLS, type AmenityFilterPillItem } from '@/utils/amenityFilters';
+import {
+  DEFAULT_MARKETPLACE_AMENITY_PILLS,
+  parseSelectedAmenities,
+  toggleSelectedAmenity,
+  type AmenityFilterPillItem,
+} from '@/utils/amenityFilters';
 
 export type PaymentTimingFilter = 'pay_at_property' | 'partial_advance' | 'no_full_prepayment';
 
@@ -25,6 +30,15 @@ export type AmenityFilterPillsProps = {
   onToggleCouplesWelcome?: () => void;
   paymentTiming?: PaymentTimingFilter | null;
   onSelectPaymentTiming?: (value: PaymentTimingFilter | null) => void;
+  /** MKT-085: GST-invoice-assured filter pill */
+  gstInvoiceAssured?: boolean;
+  onToggleGstInvoiceAssured?: () => void;
+  /** MKT-086: Eco-certified / sustainability filter pill */
+  ecoCertified?: boolean;
+  onToggleEcoCertified?: () => void;
+  /** MKT-107 */
+  dealsOnly?: boolean;
+  onToggleDealsOnly?: () => void;
 };
 
 export default function AmenityFilterPills({
@@ -50,7 +64,14 @@ export default function AmenityFilterPills({
   onToggleCouplesWelcome,
   paymentTiming = null,
   onSelectPaymentTiming,
+  gstInvoiceAssured = false,
+  onToggleGstInvoiceAssured,
+  ecoCertified = false,
+  onToggleEcoCertified,
+  dealsOnly = false,
+  onToggleDealsOnly,
 }: AmenityFilterPillsProps) {
+  const selectedList = parseSelectedAmenities(selectedAmenity);
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="marketplace-amenities-pills">
       <span className="text-xs font-semibold text-text-muted uppercase tracking-wider mr-1">Amenities:</span>
@@ -216,8 +237,55 @@ export default function AmenityFilterPills({
           </button>
         </>
       )}
+      {onToggleGstInvoiceAssured && (
+        <button
+          type="button"
+          data-testid="marketplace-filter-gst-invoice-assured"
+          aria-pressed={gstInvoiceAssured}
+          className={`min-h-[44px] rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors border flex items-center gap-1.5 ${
+            gstInvoiceAssured
+              ? 'bg-black text-white border-black'
+              : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'
+          }`}
+          onClick={onToggleGstInvoiceAssured}
+        >
+          <span aria-hidden="true">🧾</span>
+          <span>GST invoice assured</span>
+        </button>
+      )}
+      {onToggleDealsOnly && (
+        <button
+          type="button"
+          data-testid="marketplace-filter-deals"
+          aria-pressed={dealsOnly}
+          className={`min-h-[44px] rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors border flex items-center gap-1.5 ${
+            dealsOnly
+              ? 'bg-rose-900 text-white border-rose-900'
+              : 'bg-rose-50 text-rose-900 border-rose-200 hover:border-rose-400'
+          }`}
+          onClick={onToggleDealsOnly}
+        >
+          <span>Special deals</span>
+        </button>
+      )}
+      {onToggleEcoCertified && (
+        <button
+          type="button"
+          data-testid="marketplace-filter-eco-certified"
+          aria-pressed={ecoCertified}
+          className={`min-h-[44px] rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors border flex items-center gap-1.5 ${
+            ecoCertified
+              ? 'bg-emerald-900 text-white border-emerald-900'
+              : 'bg-emerald-50 text-emerald-900 border-emerald-200 hover:border-emerald-400'
+          }`}
+          onClick={onToggleEcoCertified}
+        >
+          <span aria-hidden="true">🌿</span>
+          <span>Eco-certified</span>
+        </button>
+      )}
       {pills.map(({ label, icon }) => {
-        const isSelected = selectedAmenity === label;
+        const isSelected = selectedList.some((l) => l.toLowerCase() === label.toLowerCase());
         return (
           <button
             key={label}
@@ -228,7 +296,8 @@ export default function AmenityFilterPills({
                 ? 'bg-black text-white border-black'
                 : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'
             }`}
-            onClick={() => onSelectAmenity(selectedAmenity === label ? null : label)}
+            aria-pressed={isSelected}
+            onClick={() => onSelectAmenity(toggleSelectedAmenity(selectedAmenity, label))}
           >
             <span aria-hidden="true">{icon}</span>
             <span>{label}</span>

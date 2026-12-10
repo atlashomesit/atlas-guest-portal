@@ -3,6 +3,9 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import AmenityFilterPills from './AmenityFilterPills';
 import {
   matchesAmenityFilter,
+  parseSelectedAmenities,
+  serverAmenityGroupsFor,
+  amenityGroupsQueryValue,
   type ListingWithAmenities,
 } from '@/utils/amenityFilters';
 
@@ -38,6 +41,28 @@ describe('TASK-10298932 AmenityFilterPills component', () => {
 
     fireEvent.click(clearBtn);
     expect(onSelect).toHaveBeenCalledWith(null);
+  });
+});
+
+describe('MKT-114 multi-select amenity pills', () => {
+  it('adds a second pill to the selection instead of replacing the first', () => {
+    const onSelect = vi.fn();
+    render(<AmenityFilterPills selectedAmenity="AC" onSelectAmenity={onSelect} />);
+    expect(screen.getByTestId('marketplace-amenity-ac')).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByTestId('marketplace-amenity-parking'));
+    expect(onSelect).toHaveBeenCalledWith('AC,Parking');
+  });
+
+  it('removes one pill and keeps the other', () => {
+    const onSelect = vi.fn();
+    render(<AmenityFilterPills selectedAmenity="AC,Parking" onSelectAmenity={onSelect} />);
+    fireEvent.click(screen.getByTestId('marketplace-amenity-ac'));
+    expect(onSelect).toHaveBeenCalledWith('Parking');
+  });
+
+  it('builds amenityGroups with OR inside a group and ; between groups', () => {
+    const groups = serverAmenityGroupsFor(parseSelectedAmenities('AC,Parking,Pet Friendly'));
+    expect(amenityGroupsQueryValue(groups)).toBe('ac;parking_free,parking_paid');
   });
 });
 

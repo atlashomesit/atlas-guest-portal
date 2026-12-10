@@ -19,6 +19,7 @@ import { feeAmount, paymentFeeCopy } from "../../utils/paymentFeeCopy";
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -106,6 +107,8 @@ import { isMarketplaceHostname, isMarketplaceMode } from '@/tenant/tenantResolve
 import { isProviderNotConfiguredError } from '@/components/availability/unitBookingPaymentOrderErrors';
 import { isPricingNotConfiguredError, pricingNotConfiguredMessage } from '@/utils/pricingNotConfigured';
 import { ADS_MEASUREMENT_CONSENT_SEGMENTS, resolveAdsMeasurementWho } from '@/content/consent/adsMeasurementConsent';
+import { readVoiceCallId } from '@/utils/voiceCallAttribution';
+import { recordMarketplaceFunnelEvent } from '@/api/marketplaceFunnel';
 
 /** TASK-5183: fire-and-forget hard-delete of PaymentPending draft when checkout is abandoned. */
 function abandonPaymentPendingCheckout(
@@ -324,14 +327,17 @@ function scrollFieldIntoView(e: React.FocusEvent<HTMLElement>) {
   }
 }
 
-function loadRazorpayScript(onSuccess: () => void, onError: (msg: string) => void) {
-  if (window.Razorpay) { onSuccess(); return; }
+function loadRazorpayScript(onSuccess: () => void, onError: (msg: string) => void): () => void {
+  if (window.Razorpay) { onSuccess(); return () => {}; }
 
-  let timeoutId: NodeJS.Timeout | null = null;
+  let timeoutId: ReturnType<typeof setTimeout> | null = null;
   let alreadyFired = false;
 
   const cleanup = () => {
-    if (timeoutId) clearTimeout(timeoutId);
+    if (timeoutId) {
+      clearTimeout(timeoutId);
+      timeoutId = null;
+    }
   };
 
   const handleSuccess = () => {
@@ -365,6 +371,24 @@ function loadRazorpayScript(onSuccess: () => void, onError: (msg: string) => voi
   timeoutId = setTimeout(() => {
     handleError('Razorpay script loading timed out. Please check your connection and try again.');
   }, 10000);
+
+  return () => {
+    alreadyFired = true;
+    cleanup();
+    script.onload = null;
+    script.onerror = null;
+  };
+}
+
+const GD_STYLE_ELEMENT_ID = 'atlas-gd-styles';
+
+function ensureGdStylesInjected(): void {
+  if (typeof document === 'undefined') return;
+  if (document.getElementById(GD_STYLE_ELEMENT_ID)) return;
+  const style = document.createElement('style');
+  style.id = GD_STYLE_ELEMENT_ID;
+  style.textContent = gdStyles;
+  document.head.appendChild(style);
 }
 
 // ── GuestDetailsPage ─────────────────────────────────────────────────────────
@@ -493,16 +517,35 @@ const GuestDetailsPage: React.FC = () => {
     setHoldHydrationDone(true);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- mount-only rehydrate
 
+  useLayoutEffect(() => {
+    ensureGdStylesInjected();
+  }, []);
+
   // TASK-102391: warm the Razorpay SDK on mount so Pay opens instantly. Razorpay
   // renders an in-page iframe modal (never a popup window), so iOS popup blockers
   // do not apply — the real mobile failure mode is first-tap script-fetch latency
   // reading as "nothing happens". No-op callbacks: a failed preload simply falls
   // back to loading on Pay click via the existing path below.
   useEffect(() => {
-    loadRazorpayScript(
+    return loadRazorpayScript(
       () => {},
       () => {},
     );
+  }, []);
+
+  const activeTimersRef = useRef<{
+    intervals: Set<number>;
+    timeouts: Set<number>;
+  }>({ intervals: new Set(), timeouts: new Set() });
+
+  useEffect(() => {
+    const timers = activeTimersRef.current;
+    return () => {
+      for (const id of timers.intervals) window.clearInterval(id);
+      timers.intervals.clear();
+      for (const id of timers.timeouts) window.clearTimeout(id);
+      timers.timeouts.clear();
+    };
   }, []);
 
   // ── Hold state from context ──────────────────────────────────────────────
@@ -511,6 +554,17 @@ const GuestDetailsPage: React.FC = () => {
   const holdExpiresAt = booking.holdExpiresAt;
   const holdListingId = booking.holdListingId;
   const priceBreakdown = booking.holdPriceBreakdown;
+
+  // MKT-109: checkout details is the real "started a booking" step on the marketplace funnel.
+  // Recorded once per listing id per mounted page.
+  const funnelBookingStartedIdsRef = useRef<Set<number>>(new Set());
+  useEffect(() => {
+    const id = holdListingId != null ? Number(holdListingId) : NaN;
+    if (!Number.isFinite(id) || id <= 0) return;
+    if (funnelBookingStartedIdsRef.current.has(id)) return;
+    funnelBookingStartedIdsRef.current.add(id);
+    void recordMarketplaceFunnelEvent({ eventType: 'BookingStarted', listingId: id });
+  }, [holdListingId]);
 
   // TASK-102017: derive effective tenant slug from BookingContext hold state or URL search params
   const effectiveTenantSlug = booking.holdTenantSlug || (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tenant') : null);
@@ -1030,6 +1084,9 @@ const GuestDetailsPage: React.FC = () => {
       ratePlanId,
       guestsCount,
       effectiveTenantSlug,
+      null,
+      booking.pets ?? null,
+      Array.isArray(booking.childAges) && booking.childAges.length > 0 ? booking.childAges : null,
     )
       .then((quote) => {
         if (ac.signal.aborted || !quote) return;
@@ -1050,6 +1107,9 @@ const GuestDetailsPage: React.FC = () => {
             ...(quote.cleaningFee ? { cleaningFee: quote.cleaningFee } : {}),
             ...(quote.petFee ? { petFee: quote.petFee } : {}),
             ...(quote.extraGuestFee ? { extraGuestFee: quote.extraGuestFee } : {}),
+            ...(quote.childChargeAmount ? { childChargeAmount: quote.childChargeAmount } : {}),
+            ...(quote.childPricingSummary ? { childPricingSummary: quote.childPricingSummary } : {}),
+            ...(quote.childPricingConfigured !== undefined ? { childPricingConfigured: quote.childPricingConfigured } : {}),
             ...(quote.weekendRateAdjustmentAmount
               ? { weekendRateAdjustmentAmount: quote.weekendRateAdjustmentAmount }
               : {}),
@@ -1137,7 +1197,7 @@ const GuestDetailsPage: React.FC = () => {
   const extraGuestFeeAmount = Math.max(0, Math.round(Number(priceBreakdown?.extraGuestFee) || 0));
   const weekendRateAdjustmentAmount = Math.max(0, Math.round(Number(priceBreakdown?.weekendRateAdjustmentAmount) || 0));
 
-  const displayPrice = (n: number) => formatCurrency(n, { maximumFractionDigits: 0 });
+  const displayPrice = useCallback((n: number) => formatCurrency(n, { maximumFractionDigits: 0 }), []);
 
   // TASK-4831: prefer the server-authoritative hold `finalAmount` (base − discount + GST + convenience
   // fee — the same figure the listing widget shows and RazorpayPaymentService charges) over a client-side
@@ -1240,12 +1300,24 @@ const GuestDetailsPage: React.FC = () => {
       : null;
 
   // ── Check-in/out display ─────────────────────────────────────────────────
-  const checkInDisplay = booking.checkIn
-    ? formatDateInTimezone(new Date(booking.checkIn), 'Asia/Kolkata')
-    : '—';
-  const checkOutDisplay = booking.checkOut
-    ? formatDateInTimezone(new Date(booking.checkOut), 'Asia/Kolkata')
-    : '—';
+  const checkInDisplay = useMemo(
+    () => (booking.checkIn ? formatDateInTimezone(new Date(booking.checkIn), 'Asia/Kolkata') : '—'),
+    [booking.checkIn],
+  );
+  const checkOutDisplay = useMemo(
+    () => (booking.checkOut ? formatDateInTimezone(new Date(booking.checkOut), 'Asia/Kolkata') : '—'),
+    [booking.checkOut],
+  );
+  const feeCopyStr = useMemo(
+    () =>
+      paymentFeeCopy(
+        priceBreakdown?.paymentFeeDisplay ?? {
+          percent: null,
+          amount: priceBreakdown?.convenienceFeeAmount,
+        },
+      ),
+    [priceBreakdown?.paymentFeeDisplay, priceBreakdown?.convenienceFeeAmount],
+  );
   // propertyName: prefer booking.propertyName (set by BookingContext), fallback to deriving from slug,
   // and map raw Atlas SKUs ("atlas101", "atlas501 ph") to their guest-facing display name ("Studio 101").
   const effectivePropertySlug = propertySlug ?? booking.holdPropertySlug ?? '';
@@ -1334,6 +1406,7 @@ const GuestDetailsPage: React.FC = () => {
     amountPaise: number;
     bookingToken: string | null;
     idempotencyKey: string; // TASK-4536: stable key for retry/resume deduplication
+    orderData?: Record<string, unknown>;
   } | null>(null);
   const serverTotalWarnRef = useRef<HTMLDivElement>(null);
 
@@ -1541,6 +1614,11 @@ const GuestDetailsPage: React.FC = () => {
             checkOut: calendarDay(booking.checkOut),
             guests: booking.guests ?? 2,
             ...(booking.listingRatePlanId != null ? { listingRatePlanId: booking.listingRatePlanId } : {}),
+          ...(booking.bunkPreference === 'lower'
+            ? { bunkPreference: 'Lower' }
+            : booking.bunkPreference === 'upper'
+              ? { bunkPreference: 'Upper' }
+              : {}),
           }),
         });
         if (!qres.ok) { rejectLinkCode(); return; }
@@ -1674,9 +1752,15 @@ const GuestDetailsPage: React.FC = () => {
           checkinDate,
           checkoutDate,
           guests: booking.guests ?? 1,
+          ...(Array.isArray(booking.childAges) && booking.childAges.length > 0 ? { childAges: booking.childAges } : {}),
           ...(includeBreakfast ? { includeBreakfast: true } : {}),
           ...(bringingPet ? { pets: 1, hasPets: true } : {}),
           ...(booking.listingRatePlanId != null ? { listingRatePlanId: booking.listingRatePlanId } : {}),
+          ...(booking.bunkPreference === 'lower'
+            ? { bunkPreference: 'Lower' }
+            : booking.bunkPreference === 'upper'
+              ? { bunkPreference: 'Upper' }
+              : {}),
           ...(gstInvoiceEnabled && companyName.trim() && guestGstin.trim()
             ? { companyName: companyName.trim(), guestGstin: normalizeGstin(guestGstin) }
             : {}),
@@ -1692,7 +1776,7 @@ const GuestDetailsPage: React.FC = () => {
           ...(isInstagramLinkCheckout ? { channel: 'instagram_link', bookingSource: 'instagram_link' } : {}),
         },
         ...(isMarketplaceCheckout ? { channel: 'marketplace', bookingSource: 'marketplace' } : {}),
-        currency: 'INR',
+        currency: currency || 'INR',
         // GuestInfo absent => init-hold mode on the API (it creates the hold; no Razorpay order yet).
         guestConsentAccepted: false,
       },
@@ -1880,7 +1964,7 @@ const GuestDetailsPage: React.FC = () => {
         holdId: activeHoldId,
         // TASK-4354: prove ownership of the hold — server rejects a guessed holdId without this token.
         holdToken: activeHoldToken ?? undefined,
-        currency: 'INR',
+        currency: currency || 'INR',
         ...(isMarketplaceCheckout ? { channel: 'marketplace', bookingSource: 'marketplace' } : {}),
         guestConsentAccepted: consentAccepted,
         // FOUNDER RULED 2026-10-19: the server re-checks this when the listing has house rules.
@@ -1900,18 +1984,25 @@ const GuestDetailsPage: React.FC = () => {
           name: formData.name.trim(),
           email: formData.email.trim(),
           phone: e164Phone,
-          marketingWhatsAppOptIn: whatsappOptIn,
+          marketingWhatsAppOptIn: marketingOptIn,
         },
         referralCode: referralCode.trim() || undefined,
         promoCode: promoCode.trim() || undefined,
+        voiceCallId: readVoiceCallId() ?? undefined,
         bookingDraft: {
           notes: formData.notes.trim().slice(0, 500) || undefined,
           ...(stayPreferenceTags.length > 0 ? { stayPreferenceTags } : {}),
           guestNationality: formData.nationality || 'India',
           selectedAddOns: selectedAddOnsList.length > 0 ? selectedAddOnsList : undefined,
+          ...(Array.isArray(booking.childAges) && booking.childAges.length > 0 ? { childAges: booking.childAges } : {}),
           ...(includeBreakfast ? { includeBreakfast: true } : {}),
           ...(bringingPet ? { pets: 1, hasPets: true } : {}),
           ...(booking.listingRatePlanId != null ? { listingRatePlanId: booking.listingRatePlanId } : {}),
+          ...(booking.bunkPreference === 'lower'
+            ? { bunkPreference: 'Lower' }
+            : booking.bunkPreference === 'upper'
+              ? { bunkPreference: 'Upper' }
+              : {}),
           ...(gstInvoiceEnabled && companyName.trim() && guestGstin.trim()
             ? { companyName: companyName.trim(), guestGstin: normalizeGstin(guestGstin) }
             : {}),
@@ -1963,12 +2054,14 @@ const GuestDetailsPage: React.FC = () => {
         let amountPaise: number;
         let bookingToken: string | null = null;
         let idempotencyKey: string;
+        let orderData: Record<string, unknown> | undefined;
 
         const pendingLaunch = pendingRazorpayLaunchRef.current;
         if (pendingLaunch) {
           pendingRazorpayLaunchRef.current = null;
           setServerTotalConfirmRequired(false);
           ({ keyId, orderId, bookingId, amountPaise, bookingToken, idempotencyKey } = pendingLaunch);
+          orderData = pendingLaunch.orderData;
           currentAttemptIdempotencyKeyRef.current = idempotencyKey;
           pendingBookingTokenRef.current = bookingToken;
           pendingBookingIdRef.current = bookingId; // TASK-8219: available to the pagehide/unmount abandon guard
@@ -1995,10 +2088,17 @@ const GuestDetailsPage: React.FC = () => {
                   includeBreakfast: r.includeBreakfast,
                   hasPets: r.hasPets,
                   listingRatePlanId: r.listingRatePlanId,
+                  ...(r.bunkPreference && r.bunkPreference !== 'Any'
+                    ? { bunkPreference: r.bunkPreference }
+                    : booking.bunkPreference === 'lower'
+                      ? { bunkPreference: 'Lower' as const }
+                      : booking.bunkPreference === 'upper'
+                        ? { bunkPreference: 'Upper' as const }
+                        : {}),
                 })),
                 checkinDate: mrCheckIn,
                 checkoutDate: mrCheckOut,
-                currency: 'INR',
+                currency: currency || 'INR',
                 ...(isMarketplaceCheckout ? { channel: 'marketplace', bookingSource: 'marketplace' } : {}),
                 holdGroupReference: holdIsLive ? booking.holdGroupReference! : undefined,
                 holdToken: holdIsLive ? (activeHoldToken ?? undefined) : undefined,
@@ -2006,7 +2106,7 @@ const GuestDetailsPage: React.FC = () => {
                   name: formData.name.trim(),
                   email: formData.email.trim(),
                   phone: e164Phone,
-                  marketingWhatsAppOptIn: whatsappOptIn,
+                  marketingWhatsAppOptIn: marketingOptIn,
                 },
                 guestConsentAccepted: consentAccepted,
                 guestPurposeConsents: {
@@ -2037,6 +2137,7 @@ const GuestDetailsPage: React.FC = () => {
             });
             responseData = response.data;
           }
+          orderData = responseData as Record<string, unknown> | undefined;
 
           const {
             keyId: respKeyId,
@@ -2179,6 +2280,7 @@ const GuestDetailsPage: React.FC = () => {
               amountPaise,
               bookingToken,
               idempotencyKey, // TASK-4536: stash the idempotency key so retries reuse it
+              orderData,
             };
             setServerTotalConfirmRequired(true);
             setIsSubmitting(false);
@@ -2230,11 +2332,15 @@ const GuestDetailsPage: React.FC = () => {
                 setRazorpayOrderId(null);
               };
 
+              const checkoutCurrency = (typeof rawOrder?.currency === 'string' && rawOrder.currency.trim()) ? rawOrder.currency.trim().toUpperCase() : 'INR';
               const options = {
                 key: keyId,
-                // Razorpay checkout expects the smallest currency unit (paise).
+                // Razorpay checkout expects the smallest currency unit (paise/cents/pence).
                 amount: Number(amountPaise),
-                currency: 'INR',
+                ...(checkoutCurrency !== 'INR' && typeof rawOrder?.amount === 'number' && rawOrder.amount > 0
+                  ? { amount: Math.round(rawOrder.amount * 100) }
+                  : {}),
+                currency: checkoutCurrency,
                 name: getTenantContext()?.displayMerchantName ?? brandName,
                 description: `Booking confirmation`,
                 order_id: orderId,
@@ -2417,16 +2523,25 @@ const GuestDetailsPage: React.FC = () => {
                 setOrderError('Your 10 minutes ended while payment was in progress, so the dates were released. If your payment went through you will get a confirmation. Otherwise tap Pay and we will check the dates again.');
                 setIsSubmitting(false);
               };
-              const expireCheckInterval = setInterval(() => {
+              const clearTimers = () => {
+                window.clearInterval(expireCheckInterval);
+                activeTimersRef.current.intervals.delete(expireCheckInterval);
+              };
+              const expireCheckInterval = window.setInterval(() => {
+                if (paymentCompleted || checkoutSettledRef.current) {
+                  clearTimers();
+                  return;
+                }
                 const remainingMs = new Date(expiresAtIso).getTime() - Date.now();
-                if ((holdExpiredRef.current || remainingMs <= 0) && !paymentCompleted) {
-                  clearInterval(expireCheckInterval);
+                if (holdExpiredRef.current || remainingMs <= 0) {
+                  clearTimers();
                   holdEndedDuringPayment();
                 }
               }, 1000);
+              activeTimersRef.current.intervals.add(expireCheckInterval);
 
               rzp.on('payment.failed', (failRes: unknown) => {
-                clearInterval(expireCheckInterval);
+                clearTimers();
                 paymentCompleted = true;
                 const fr = failRes as { error?: { code?: string; description?: string } };
                 const code = String(fr?.error?.code ?? '');
@@ -2453,7 +2568,7 @@ const GuestDetailsPage: React.FC = () => {
                 setIsSubmitting(false);
               });
               rzp.on('close', () => {
-                clearInterval(expireCheckInterval);
+                clearTimers();
                 handleClose();
               });
 
@@ -2466,10 +2581,15 @@ const GuestDetailsPage: React.FC = () => {
               const windowWatch = createRazorpayWindowWatch(Date.now());
               const openWatchdog = window.setInterval(() => {
                 // `checkoutSettledRef` also flips when the guest leaves the page, so a departed guest never gets a late failure report.
-                if (paymentCompleted || checkoutSettledRef.current) { window.clearInterval(openWatchdog); return; }
+                if (paymentCompleted || checkoutSettledRef.current) {
+                  window.clearInterval(openWatchdog);
+                  activeTimersRef.current.intervals.delete(openWatchdog);
+                  return;
+                }
                 if (!windowWatch.tick(isRazorpayContainerVisible(), Date.now())) return;
                 window.clearInterval(openWatchdog);
-                clearInterval(expireCheckInterval);
+                activeTimersRef.current.intervals.delete(openWatchdog);
+                clearTimers();
                 paymentCompleted = true;
                 track(TerminalCheckoutOutcomeEvents.PaymentFailed, holdListingId ? Number(holdListingId) : 0);
                 reportPaymentFailure(bookingId, bookingToken ?? pendingBookingTokenRef.current, effectiveTenantSlug, {
@@ -2488,6 +2608,7 @@ const GuestDetailsPage: React.FC = () => {
                 setPaymentCancelled(false);
                 setIsSubmitting(false);
               }, 1000);
+              activeTimersRef.current.intervals.add(openWatchdog);
             } catch (err) {
               console.error('[GuestDetailsPage] Razorpay init error:', err);
               setOrderError("Couldn't reach our servers. Your details are saved — check your connection and try again. No payment was taken.");
@@ -2530,7 +2651,12 @@ const GuestDetailsPage: React.FC = () => {
             serverMessage.includes('PAYMENT_PROVIDER_NOT_CONFIGURED')
           ));
 
-        if (isTimeout) {
+        // BNB-048: the API will not take this booking online. Its sentence is the whole answer, shown as it is. The multi-room
+        // client throws a plain Error carrying code and message (no axios response), so both shapes are read.
+        if (apiCode === 'GUEST_BOOKING_NOT_PERMITTED' || axiosErr?.code === 'GUEST_BOOKING_NOT_PERMITTED') {
+          setOrderError(serverMessage || axiosErr.message || 'Please contact the property directly. No payment was taken.');
+          setOrderErrorHeading("This booking can't be made online.");
+        } else if (isTimeout) {
           setOrderError('Payment initialization timed out. Please check your connection and try again.');
         } else if (isProviderNotConfigured) {
           // TASK-10298848: The host cannot take an online payment (PAYMENT_PROVIDER_NOT_CONFIGURED_TENANT):
@@ -2694,7 +2820,11 @@ const GuestDetailsPage: React.FC = () => {
     setConsentError('Please accept the consent to continue.');
     consentRowRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     setConsentFlash(true);
-    window.setTimeout(() => setConsentFlash(false), 1200);
+    const flashTimer = window.setTimeout(() => {
+      activeTimersRef.current.timeouts.delete(flashTimer);
+      setConsentFlash(false);
+    }, 1200);
+    activeTimersRef.current.timeouts.add(flashTimer);
   }, [houseRulesRequired, houseRulesAccepted, dormAckRequired, dormAckAccepted, depositRequired, depositAccepted]);
 
   // TASK-4537: Determine if the error message indicates a charged-but-unconfirmed state
@@ -2806,9 +2936,7 @@ const GuestDetailsPage: React.FC = () => {
   // ── Render ────────────────────────────────────────────────────────────────
   if (!holdHydrationDone) {
     return (
-      <div className="gd-page" aria-busy="true" aria-label="Loading your reservation">
-        <style>{gdStyles}</style>
-      </div>
+      <div className="gd-page" aria-busy="true" aria-label="Loading your reservation" />
     );
   }
 
@@ -2829,7 +2957,6 @@ const GuestDetailsPage: React.FC = () => {
             </button>
           </div>
         </div>
-        <style>{gdStyles}</style>
       </div>
     );
   }
@@ -3799,7 +3926,9 @@ const GuestDetailsPage: React.FC = () => {
                 <IconAlert size={16}/>
                 <div>
                   <b>
-                    {orderError.startsWith('Couldn')
+                    {orderErrorHeading
+                      ? orderErrorHeading
+                      : orderError.startsWith('Couldn')
                       ? 'Payment cancelled — no money taken.'
                       : isChargedUnconfirmed
                         ? 'Payment received — we\'re confirming your booking.'
@@ -3888,7 +4017,7 @@ const GuestDetailsPage: React.FC = () => {
 
           {/* Trust band (mobile only — desktop in aside) */}
           <TrustBand
-            feeCopy={paymentFeeCopy(priceBreakdown?.paymentFeeDisplay ?? { percent: null, amount: priceBreakdown?.convenienceFeeAmount })}
+            feeCopy={feeCopyStr}
             freeCancellationCopy={freeCancellationCopy}
             brandName={brandName}
             whatsappNumber={whatsappNumber}
@@ -4030,6 +4159,12 @@ const GuestDetailsPage: React.FC = () => {
                   <FeeInfoTip fee="extraGuest" label={extraGuestFeeRow.label} testId="fee-info-extra-guest" />
                 </span>
                 <span className="num">{displayPrice(extraGuestFeeRow.amount)}</span>
+              </div>
+            )}
+            {(priceBreakdown?.childPricingSummary || (priceBreakdown?.childChargeAmount ?? 0) > 0) && (
+              <div className="gd-price-row" data-testid="price-breakdown-child-charge">
+                <span>{priceBreakdown?.childPricingSummary || 'Child charges'}</span>
+                <span className="num">{displayPrice(priceBreakdown?.childChargeAmount ?? 0)}</span>
               </div>
             )}
             {weekendAdjustmentRow && (
@@ -4208,10 +4343,10 @@ const GuestDetailsPage: React.FC = () => {
                     && !freeCancellationCopy?.trustMessage
                     && freeCancellationCopy?.applicableGraceHours
                     && ` Free cancellation for ${freeCancellationCopy.applicableGraceHours} hours after you book.`}
-                  {/* TASK-4410: INR charge disclosure for non-INR shoppers */}
+                  {/* PAY-R12-020: Multi-currency checkout disclosure for non-INR shoppers */}
                   {currency !== 'INR' && (
                     <div style={{ marginTop: 8, fontSize: '0.85em', color: '#64748b' }}>
-                      Charged in {formatINR(chargeInr)} — your bank may apply its own conversion fee.
+                      Paying in {currency} (base rate {formatINR(chargeInr)}).
                     </div>
                   )}
                 </div>
@@ -4325,7 +4460,7 @@ const GuestDetailsPage: React.FC = () => {
 
           {/* Trust band (desktop) */}
           <TrustBand
-            feeCopy={paymentFeeCopy(priceBreakdown?.paymentFeeDisplay ?? { percent: null, amount: priceBreakdown?.convenienceFeeAmount })}
+            feeCopy={feeCopyStr}
             freeCancellationCopy={freeCancellationCopy}
             brandName={brandName}
             whatsappNumber={whatsappNumber}
@@ -4404,8 +4539,6 @@ const GuestDetailsPage: React.FC = () => {
           </a>
         )}
       </div>
-
-      <style>{gdStyles}</style>
     </div>
   );
 };
@@ -4418,7 +4551,7 @@ interface TrustBandProps {
   whatsappNumber: string;
   className?: string;
 }
-const TrustBand: React.FC<TrustBandProps> = ({ freeCancellationCopy, brandName, whatsappNumber, className, feeCopy }) => (
+const TrustBand: React.FC<TrustBandProps> = React.memo(({ freeCancellationCopy, brandName, whatsappNumber, className, feeCopy }) => (
   <div className={`gd-trust${className ? ` ${className}` : ''}`}>
     <div className="gd-trust-row">
       <IconCheck size={14}/>
@@ -4484,7 +4617,7 @@ const TrustBand: React.FC<TrustBandProps> = ({ freeCancellationCopy, brandName, 
       );
     })()}
   </div>
-);
+));
 
 // ── SecurityBadges atom (TASK-102074) ──────────────────────────────────────
 // Rendered ONLY while an online payment rail exists (caller gates on hasOnlineRail).
@@ -4493,7 +4626,7 @@ const TrustBand: React.FC<TrustBandProps> = ({ freeCancellationCopy, brandName, 
 interface SecurityBadgesProps {
   className?: string;
 }
-const SecurityBadges: React.FC<SecurityBadgesProps> = ({ className }) => (
+const SecurityBadges: React.FC<SecurityBadgesProps> = React.memo(({ className }) => (
   <div className={`gd-sec${className ? ` ${className}` : ''}`} data-testid="guest-checkout-security-badges">
     <span className="gd-sec-label">Secure checkout</span>
     <div className="gd-sec-row">
@@ -4502,7 +4635,7 @@ const SecurityBadges: React.FC<SecurityBadgesProps> = ({ className }) => (
       <span className="gd-sec-pill"><IconCheck size={12}/> Instant Booking Confirmation</span>
     </div>
   </div>
-);
+));
 
 // ── Inline styles — verbatim .gd-* tokens from bundle styles.css ─────────────
 const gdStyles = `

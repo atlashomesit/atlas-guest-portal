@@ -25,18 +25,180 @@
     "title": "तुमचे बुकिंग पूर्ण करा",
     "guestDetails": "पाहुण्यांचा तपशील",
     "confirmBooking": "बुकिंग निश्चित करा",
-    "priceSummary": "किंमत सारांश"
+    "priceSummary": "किंमत सारांश",
+    "fullName": "पूर्ण नाव",
+    "emailAddress": "ईमेल पत्ता",
+    "phoneNumber": "फोन नंबर",
+    "specialRequests": "विशेष विनंत्या",
+    "payNow": "आता पैसे भरा",
+    "reserveNowPayLater": "आता बुक करा, नंतर पैसे भरा",
+    "payDepositToday": "आज ठेव रक्कम भरा",
+    "balanceDueLater": "चेक-इनपूर्वी उर्वरित रक्कम भरायची आहे",
+    "promoCode": "प्रोमो कोड",
+    "applyPromo": "लागू करा",
+    "taxesAndFees": "कर आणि शुल्क",
+    "totalAmount": "एकूण रक्कम",
+    "instantConfirmation": "त्वरित पुष्टी",
+    "securePayment": "सुरक्षित पेमेंट"
   },
   "stayPage": {
     "arrivalHub": "तुमचा मुक्काम आणि आगमन केंद्र",
     "checkInInstructions": "चेक-इन सूचना",
     "extendStay": "तुमचा मुक्काम वाढवा",
-    "needHelp": "मदत हवी आहे का?"
+    "needHelp": "मदत हवी आहे का?",
+    "bookingConfirmed": "बुकिंगची पुष्टी झाली",
+    "bookingReference": "बुकिंग संदर्भ",
+    "checkInTime": "चेक-इन वेळ",
+    "checkOutTime": "चेक-आउट वेळ",
+    "wifiDetails": "वाय-फाय तपशील",
+    "networkName": "नेटवर्कचे नाव",
+    "password": "पासवर्ड",
+    "directions": "दिशा मिळवा",
+    "houseRules": "घराचे नियम",
+    "contactHost": "यजमानांशी संपर्क साधा",
+    "downloadInvoice": "बिल डाउनलोड करा",
+    "cancelBooking": "बुकिंग रद्द करा",
+    "modifyDates": "तारखा बदला",
+    "arrivalGuide": "आगमन मार्गदर्शक",
+    "doorCode": "दरवाजा एक्सेस कोड",
+    "viewBooking": "बुकिंग पहा"
   },
   "common": {
     "loading": "लोड होत आहे...",
     "error": "काहीतरी चूक झाली",
     "language": "भाषा",
-    "close": "बंद करा"
+    "close": "बंद करा",
+    "save": "जतन करा",
+    "cancel": "रद्द करा",
+    "back": "मागे",
+    "next": "पुढे"
+  },
+  "companion": {
+    "badge": "सह-प्रवासी आगमन हब",
+    "welcome": "स्वागत आहे",
+    "hostChatTitle": "होस्टशी चॅट करा",
+    "linkRevokedTitle": "ही सह-प्रवासी लिंक आता सक्रिय नाही",
+    "linkRevokedBody": "कृपया मुख्य पाहुण्याला नवीन आगमन लिंक शेअर करण्यास सांगा.",
+    "addTraveller": "सहप्रवासी जोडा",
+    "shareArrivalLink": "आगमन लिंक शेअर करा",
+    "copyLink": "लिंक कॉपी करा",
+    "linkCopied": "लिंक कॉपी झाली",
+    "messageHost": "यजमानांना संदेश पाठवा"
+  },
+  "serviceRequests": {
+    "title": "मुक्कामादरम्यान काही हवे आहे का?",
+    "subtitle": "केअरटेकरला थेट विनंती पाठवा आणि स्थिती येथे पहा.",
+    "placeholder": "उदा. जादा टॉवेल, पिण्याचे पाणी, गिझर दुरुस्ती",
+    "submit": "विनंती पाठवा"
+  },
+  "extras": {
+    "title": "तुमचा मुक्काम अधिक चांगला करा",
+    "subtitle": "एका टॅपमध्ये तुमच्या बुकिंगमध्ये अतिरिक्त सेवा जोडा.",
+    "add": "जोडा",
+    "added": "जोडले",
+    "addedTotal": "जोडलेल्या सेवा",
+    "whatsappFallbackHint": "तुमचे होस्ट व्हाट्सअॅपवर वेळेची पुष्टी करतील.",
+    "confirmAdd": "हे तुमच्या बिलात जोडायचे?",
+    "confirmYes": "होय, जोडा",
+    "confirmCancel": "रद्द करा",
+    "perGuestLine": "पाहुणे",
+    "earlyCheckIn": "लवकर चेक-इन",
+    "lateCheckOut": "उशिरा चेक-आउट",
+    "airportPickup": "विमानतळ पिकअप",
+    "breakfast": "नाश्ता",
+    "addExtra": "अतिरिक्त जोडा",
+    "addedToStay": "तुमच्या मुक्कामात जोडले"
+  },
+  "selfCheckout": {
+    "title": "आज चेक-आउट करत आहात का?",
+    "subtitle": "बाहेर पडताना एका टॅपमध्ये होस्ट आणि क्लीनरला कळवा.",
+    "confirmedTitle": "तुम्ही चेक-आउट केले आहे - शुभ प्रवास!",
+    "confirmedBody": "आम्ही तुमच्या होस्ट आणि हाऊसकीपिंग टीमला कळवले आहे.",
+    "cleanerNotified": "हाऊसकीपिंगला कळवले",
+    "balanceDue": "शिल्लक रक्कम देय",
+    "settleBalance": "शिल्लक भरा"
+  },
+  "nav": {
+    "home": "होम",
+    "search": "शोधा",
+    "favorites": "जतन केलेले स्टे",
+    "myBookings": "माझे बुकिंग",
+    "profile": "प्रोफाइल",
+    "signIn": "साइन इन करा",
+    "signOut": "साइन आउट करा"
+  },
+  "staffTip": {
+    "title": "स्टे टीमला टिप देऊन आभार माना",
+    "subtitle": "केअरटेकर, कुक किंवा हाऊसकीपिंगचे कौतुक करण्याचा ऐच्छिक मार्ग.",
+    "roleCaretaker": "केअरटेकर",
+    "roleCook": "कुक",
+    "roleHousekeeping": "हाऊसकीपिंग",
+    "roleTeam": "संपूर्ण टीम",
+    "submit": "टिप पाठवा",
+    "historyTitle": "या स्टेसाठी तुमच्या टिप्स"
+  },
+  "favorites": {
+    "title": "जतन केलेले स्टे",
+    "emptyTitle": "अद्याप कोणतेही जतन केलेले स्टे नाहीत",
+    "emptyBody": "येथे जतन करण्यासाठी कोणत्याही घरावरील हृदय चिन्हावर टॅप करा.",
+    "shareWishlist": "विशलिस्ट शेअर करा",
+    "compareStays": "स्टेची तुलना करा",
+    "priceDropAlert": "किंमत ट्रॅक करा"
+  },
+  "profile": {
+    "title": "तुमचे प्रोफाइल",
+    "fullName": "पूर्ण नाव",
+    "email": "ईमेल पत्ता",
+    "phone": "फोन नंबर",
+    "companyName": "कंपनीचे नाव",
+    "saveChanges": "बदल जतन करा",
+    "savedSuccess": "प्रोफाइल जतन झाले"
+  },
+  "selfCheckIn": {
+    "title": "ऑनलाइन चेक-इन",
+    "subtitle": "सुलभ प्रवेशासाठी आगमनापूर्वी तुमचा तपशील शेअर करा.",
+    "uploadId": "सरकारी ओळखपत्र अपलोड करा",
+    "arrivalTime": "अपेक्षित आगमन वेळ",
+    "stayPreferences": "स्टे प्राधान्ये",
+    "completeCheckIn": "सेल्फ चेक-इन पूर्ण करा",
+    "completedBadge": "चेक-इन पूर्ण झाले",
+    "estimatedArrival": "अंदाजे आगमन वेळ",
+    "idVerified": "ओळखपत्र पडताळले",
+    "digitalSignature": "डिजिटल स्वाक्षरी",
+    "agreeHouseRules": "मला घराचे नियम मान्य आहेत",
+    "checkInComplete": "तुमचे चेक-इन पूर्ण झाले!",
+    "numberOfGuests": "पाहुण्यांची संख्या"
+  },
+  "footer": {
+    "aboutUs": "आमच्याबद्दल",
+    "contactHost": "होस्टशी संपर्क साधा",
+    "privacyPolicy": "गोपनीयता धोरण",
+    "termsOfService": "सेवा अटी",
+    "cancellationPolicy": "रद्द करण्याचे धोरण",
+    "helpCenter": "मदत केंद्र"
+  },
+  "cancellation": {
+    "freeCancellation": "मोफत रद्द करणे",
+    "flexible": "लवचिक",
+    "moderate": "मध्यम",
+    "strict": "कठोर",
+    "requestCancel": "बुकिंग रद्द करा",
+    "refundStatus": "परतावा स्थिती"
+  },
+  "guidebook": {
+    "title": "डिजिटल गाइडबुक",
+    "wifiDetails": "वाय-फाय तपशील",
+    "doorCode": "प्रवेश कोड",
+    "directions": "दिशा-निर्देश",
+    "localSpots": "अन्न आणि स्थानिक ठिकाणे",
+    "downloadGuide": "ऑफलाइन गाइडबुक डाउनलोड करा",
+    "emergencyContact": "आपत्कालीन संपर्क"
+  },
+  "reviews": {
+    "title": "पाहुण्यांची पुनरावलोकने",
+    "writeReview": "पुनरावलोकन लिहा",
+    "verifiedStay": "सत्यापित स्टे",
+    "cleanliness": "स्वच्छता",
+    "hospitality": "आदरातिथ्य"
   }
 }

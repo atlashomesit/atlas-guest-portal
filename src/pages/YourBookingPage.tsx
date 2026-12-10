@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import SEO from "../components/SEO";
 import PoweredByAtlasLink from "../components/PoweredByAtlasLink";
+import InStayPulsePrompt from "../components/InStayPulsePrompt";
 import { fetchYourBooking, yourBookingReceiptUrl, type YourBookingData, type YourBookingResult } from "../api/yourBookingClient";
 import { parseStructuredHouseRules } from "../utils/houseRules";
 import { getPoweredBySlug } from "../tenant/poweredByAtlas";
+import { useTranslation } from "../i18n";
 
 /**
  * TASK-10299444 / TASK-10299437: the ONE "Your booking" page behind the WhatsApp "Your booking" button. Reached by a signed token (the link is the credential),
@@ -27,7 +29,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
   );
 }
 
-function Stay({ data }: { data: YourBookingData }) {
+function Stay({ data, t }: { data: YourBookingData; t: (key: string) => string }) {
   return (
     <div data-testid="your-booking-stay">
       <h1 className="text-2xl font-bold text-text-primary">
@@ -37,14 +39,14 @@ function Stay({ data }: { data: YourBookingData }) {
       {data.guestFirstName ? <p className="text-text-secondary text-sm mt-1">Hi {data.guestFirstName}, this is your booking.</p> : null}
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
         <div>
-          <dt className="text-text-muted">Check-in</dt>
+          <dt className="text-text-muted">{t("searchPage.checkIn")}</dt>
           <dd className="font-semibold text-text-primary">
             {formatDate(data.checkInDate)}
             {data.checkInTime ? `, ${data.checkInTime}` : ""}
           </dd>
         </div>
         <div>
-          <dt className="text-text-muted">Check-out</dt>
+          <dt className="text-text-muted">{t("searchPage.checkOut")}</dt>
           <dd className="font-semibold text-text-primary">
             {formatDate(data.checkOutDate)}
             {data.checkOutTime ? `, ${data.checkOutTime}` : ""}
@@ -56,9 +58,19 @@ function Stay({ data }: { data: YourBookingData }) {
         </div>
       </dl>
       {data.isCancelled && data.statusMessage ? (
-        <p data-testid="your-booking-cancelled" role="status" className="mt-4 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm px-4 py-3">
-          {data.statusMessage}
-        </p>
+        <div data-testid="your-booking-cancelled" role="status" className="mt-4 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm px-4 py-3 space-y-2">
+          <p>{data.statusMessage}</p>
+          <a
+            data-testid="your-booking-rebooking-assist"
+            href={`/rebooking-assist/${encodeURIComponent(data.reference)}?${new URLSearchParams({
+              ...(data.checkInDate ? { checkIn: data.checkInDate } : {}),
+              ...(data.checkOutDate ? { checkOut: data.checkOutDate } : {}),
+            }).toString()}`}
+            className="inline-flex min-h-[44px] items-center rounded-lg bg-red-800 px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90"
+          >
+            Find a similar available stay
+          </a>
+        </div>
       ) : null}
       {data.directionsUrl ? (
         <a
@@ -68,7 +80,7 @@ function Stay({ data }: { data: YourBookingData }) {
           rel="noopener noreferrer"
           className="mt-4 inline-block rounded-lg border border-border-subtle px-4 py-2 text-sm font-semibold text-brand"
         >
-          Directions
+          {t("guidebook.directions")}
         </a>
       ) : null}
     </div>
@@ -77,6 +89,7 @@ function Stay({ data }: { data: YourBookingData }) {
 
 export default function YourBookingPage() {
   const { token } = useParams<{ token: string }>();
+  const { t } = useTranslation();
   const [result, setResult] = useState<YourBookingResult | null>(null);
 
   useEffect(() => {
@@ -120,8 +133,10 @@ export default function YourBookingPage() {
         {data ? (
           <>
             <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 shadow-level1">
-              <Stay data={data} />
+              <Stay data={data} t={t} />
             </div>
+
+            <InStayPulsePrompt token={token ?? ""} />
 
             <Section id="receipt" title={data.receipt.title}>
               <dl className="text-sm">

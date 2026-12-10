@@ -25,18 +25,180 @@
     "title": "আপনার বুকিং সম্পূর্ণ করুন",
     "guestDetails": "অতিথির বিবরণ",
     "confirmBooking": "বুকিং নিশ্চিত করুন",
-    "priceSummary": "মূল্যের সারাংশ"
+    "priceSummary": "মূল্যের সারাংশ",
+    "fullName": "পুরো নাম",
+    "emailAddress": "ইমেল ঠিকানা",
+    "phoneNumber": "ফোন নম্বর",
+    "specialRequests": "বিশেষ অনুরোধ",
+    "payNow": "এখনই পেমেন্ট করুন",
+    "reserveNowPayLater": "এখনই বুক করুন, পরে পেমেন্ট করুন",
+    "payDepositToday": "আজ ডিপোজিট জমা দিন",
+    "balanceDueLater": "চেক-ইনের আগে বাকি টাকা দিতে হবে",
+    "promoCode": "প্রোমো কোড",
+    "applyPromo": "প্রয়োগ করুন",
+    "taxesAndFees": "কর ও ফি",
+    "totalAmount": "মোট পরিমাণ",
+    "instantConfirmation": "তাৎক্ষণিক নিশ্চিতকরণ",
+    "securePayment": "নিরাপদ পেমেন্ট"
   },
   "stayPage": {
     "arrivalHub": "আপনার অবস্থান এবং আগমন কেন্দ্র",
     "checkInInstructions": "চেক-ইন নির্দেশাবলী",
     "extendStay": "আপনার থাকা বাড়ান",
-    "needHelp": "সাহায্য প্রয়োজন?"
+    "needHelp": "সাহায্য প্রয়োজন?",
+    "bookingConfirmed": "বুকিং নিশ্চিত হয়েছে",
+    "bookingReference": "বুকিং রেফারেন্স",
+    "checkInTime": "চেক-ইন সময়",
+    "checkOutTime": "চেক-আউট সময়",
+    "wifiDetails": "ওয়াই-ফাই বিবরণ",
+    "networkName": "নেটওয়ার্কের নাম",
+    "password": "পাসওয়ার্ড",
+    "directions": "দিকনির্দেশ পান",
+    "houseRules": "বাড়ির নিয়ম",
+    "contactHost": "হোস্টের সাথে যোগাযোগ করুন",
+    "downloadInvoice": "ইনভয়েস ডাউনলোড করুন",
+    "cancelBooking": "বুকিং বাতিল করুন",
+    "modifyDates": "তারিখ পরিবর্তন করুন",
+    "arrivalGuide": "আগমন নির্দেশিকা",
+    "doorCode": "দরজার অ্যাক্সেস কোড",
+    "viewBooking": "বুকিং দেখুন"
   },
   "common": {
     "loading": "লোড হচ্ছে...",
     "error": "কিছু ভুল হয়েছে",
     "language": "ভাষা",
-    "close": "বন্ধ করুন"
+    "close": "বন্ধ করুন",
+    "save": "সংরক্ষণ করুন",
+    "cancel": "বাতিল করুন",
+    "back": "পিছনে",
+    "next": "পরবর্তী"
+  },
+  "companion": {
+    "badge": "সহযাত্রী আগমন হাব",
+    "welcome": "স্বাগতম",
+    "hostChatTitle": "হোস্টের সাথে চ্যাট করুন",
+    "linkRevokedTitle": "এই সহযাত্রী লিঙ্কটি আর সক্রিয় নেই",
+    "linkRevokedBody": "অনুগ্রহ করে প্রধান অতিথিকে একটি নতুন আগমন লিঙ্ক শেয়ার করতে বলুন.",
+    "addTraveller": "সহযাত্রী যোগ করুন",
+    "shareArrivalLink": "আগমন লিংক শেয়ার করুন",
+    "copyLink": "লিংক কপি করুন",
+    "linkCopied": "লিংক কপি হয়েছে",
+    "messageHost": "হোস্টকে বার্তা পাঠান"
+  },
+  "serviceRequests": {
+    "title": "থাকার সময় কিছু প্রয়োজন?",
+    "subtitle": "কেয়ারটেকারকে সরাসরি অনুরোধ পাঠান এবং এখানে স্ট্যাটাস দেখুন.",
+    "placeholder": "যেমন - অতিরিক্ত তোয়ালে, পানীয় জল, গিজার মেরামত",
+    "submit": "অনুরোধ পাঠান"
+  },
+  "extras": {
+    "title": "আপনার থাকাকে আরও সুন্দর করুন",
+    "subtitle": "এক ট্যাপে আপনার বুকিংয়ে অতিরিক্ত পরিষেবা যোগ করুন.",
+    "add": "যোগ করুন",
+    "added": "যোগ হয়েছে",
+    "addedTotal": "অতিরিক্ত যোগ হয়েছে",
+    "whatsappFallbackHint": "আপনার হোস্ট হোয়াটসঅ্যাপেও সময় নিশ্চিত করবেন.",
+    "confirmAdd": "এটি আপনার বিলে যোগ করবেন?",
+    "confirmYes": "হ্যাঁ, যোগ করুন",
+    "confirmCancel": "বাতিল করুন",
+    "perGuestLine": "জন অতিথি",
+    "earlyCheckIn": "আগে চেক-ইন",
+    "lateCheckOut": "দেরিতে চেক-আউট",
+    "airportPickup": "বিমানবন্দর পিকআপ",
+    "breakfast": "সকালের নাস্তা",
+    "addExtra": "অতিরিক্ত যোগ করুন",
+    "addedToStay": "আপনার থাকার সাথে যোগ করা হয়েছে"
+  },
+  "selfCheckout": {
+    "title": "আজ কি চেক-আউট করছেন?",
+    "subtitle": "বেরিয়ে যাওয়ার সময় এক ট্যাপে হোস্ট এবং ক্লিনারকে জানান.",
+    "confirmedTitle": "আপনি চেক-আউট করেছেন - শুভ যাত্রা!",
+    "confirmedBody": "আমরা আপনার হোস্ট এবং হাউসকিপিং টিমকে জানিয়ে দিয়েছি.",
+    "cleanerNotified": "হাউসকিপিংকে জানানো হয়েছে",
+    "balanceDue": "বকেয়া পরিমাণ",
+    "settleBalance": "বকেয়া পরিশোধ করুন"
+  },
+  "nav": {
+    "home": "হোম",
+    "search": "খুঁজুন",
+    "favorites": "সংরক্ষিত স্টে",
+    "myBookings": "আমার বুকিং",
+    "profile": "প্রোফাইল",
+    "signIn": "সাইন ইন",
+    "signOut": "সাইন আউট"
+  },
+  "staffTip": {
+    "title": "স্টে টিমকে টিপ দিয়ে ধন্যবাদ জানান",
+    "subtitle": "কেয়ারটেকার, রাঁধুনি বা হাউসকিপিংকে প্রশংসা করার ঐচ্ছিক উপায়.",
+    "roleCaretaker": "কেয়ারটেকার",
+    "roleCook": "রাঁধুনি",
+    "roleHousekeeping": "হাউসকিপিং",
+    "roleTeam": "সম্পূর্ণ টিম",
+    "submit": "টিপ পাঠান",
+    "historyTitle": "এই স্টে-র জন্য আপনার টিপ"
+  },
+  "favorites": {
+    "title": "সংরক্ষিত স্টে",
+    "emptyTitle": "এখনও কোনো সংরক্ষিত স্টে নেই",
+    "emptyBody": "এখানে সংরক্ষণ করতে যেকোনো বাড়ির হৃদয় আইকনে ট্যাপ করুন.",
+    "shareWishlist": "উইশলিস্ট শেয়ার করুন",
+    "compareStays": "স্টে তুলনা করুন",
+    "priceDropAlert": "দাম ট্র্যাক করুন"
+  },
+  "profile": {
+    "title": "আপনার প্রোফাইল",
+    "fullName": "পুরো নাম",
+    "email": "ইমেল ঠিকানা",
+    "phone": "ফোন নম্বর",
+    "companyName": "কোম্পানির নাম",
+    "saveChanges": "পরিবর্তন সংরক্ষণ করুন",
+    "savedSuccess": "প্রোফাইল সংরক্ষিত হয়েছে"
+  },
+  "selfCheckIn": {
+    "title": "অনলাইন চেক-ইন",
+    "subtitle": "সহজ প্রবেশের জন্য আসার আগে আপনার বিবরণ দিন.",
+    "uploadId": "সরকারি পরিচয়পত্র আপলোড করুন",
+    "arrivalTime": "আনুমানিক আসার সময়",
+    "stayPreferences": "থাকার পছন্দ",
+    "completeCheckIn": "সেল্ফ চেক-ইন সম্পূর্ণ করুন",
+    "completedBadge": "চেক-ইন সম্পন্ন",
+    "estimatedArrival": "আনুমানিক আগমনের সময়",
+    "idVerified": "পরিচয়পত্র যাচাই করা হয়েছে",
+    "digitalSignature": "ডিজিটাল স্বাক্ষর",
+    "agreeHouseRules": "আমি বাড়ির নিয়মে সম্মত",
+    "checkInComplete": "আপনার চেক-ইন সম্পন্ন হয়েছে!",
+    "numberOfGuests": "অতিথির সংখ্যা"
+  },
+  "footer": {
+    "aboutUs": "আমাদের সম্পর্কে",
+    "contactHost": "হোস্টের সাথে যোগাযোগ করুন",
+    "privacyPolicy": "গোপনীয়তা নীতি",
+    "termsOfService": "পরিষেবার শর্তাবলী",
+    "cancellationPolicy": "বাতিলকরণ নীতি",
+    "helpCenter": "সহায়তা কেন্দ্র"
+  },
+  "cancellation": {
+    "freeCancellation": "বিনামূল্যে বাতিলকরণ",
+    "flexible": "নমনীয়",
+    "moderate": "মাঝারি",
+    "strict": "কঠোর",
+    "requestCancel": "বুকিং বাতিল করুন",
+    "refundStatus": "রিফান্ড স্থিতি"
+  },
+  "guidebook": {
+    "title": "ডিজিটাল গাইডবুক",
+    "wifiDetails": "ওয়াই-ফাই বিবরণ",
+    "doorCode": "প্রবেশ কোড",
+    "directions": "দিকনির্দেশ",
+    "localSpots": "খাবার ও স্থানীয় জায়গা",
+    "downloadGuide": "অফলাইন গাইডবুক ডাউনলোড করুন",
+    "emergencyContact": "জরুরি যোগাযোগ"
+  },
+  "reviews": {
+    "title": "অতিথি পর্যালোচনা",
+    "writeReview": "পর্যালোচনা লিখুন",
+    "verifiedStay": "যাচাইকৃত স্টে",
+    "cleanliness": "পরিচ্ছন্নতা",
+    "hospitality": "আতিথেয়তা"
   }
 }

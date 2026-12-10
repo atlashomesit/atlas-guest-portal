@@ -32,6 +32,20 @@ function formatInr(amount: number, currency = 'INR'): string {
   }
 }
 
+/** PAY-087: pay-button style in the host's accent colour, with black or white text, whichever contrasts more. */
+export function brandButtonStyle(color?: string | null): { backgroundColor: string; color: string } | undefined {
+  const hex = color?.trim() ?? '';
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex);
+  if (!m) return undefined;
+  const full = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1];
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(full.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return { backgroundColor: hex, color: (luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05) ? '#000000' : '#ffffff' };
+}
+
 function formatExpiryCountdown(msRemaining: number): string {
   const totalSec = Math.max(0, Math.floor(msRemaining / 1000));
   const days = Math.floor(totalSec / 86400);
@@ -75,6 +89,9 @@ export default function PayLinkPage() {
 
   const [summary, setSummary] = useState<PayLinkSummary | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  /** A 5xx or network failure on load is worth one more try from the guest; a bad link (404) is not. */
+  const [loadErrorTransient, setLoadErrorTransient] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [upi, setUpi] = useState<{ order: UpiOrder; raw: PayLinkOrder } | null>(null);
@@ -97,10 +114,18 @@ export default function PayLinkPage() {
         }
       })
       .catch((e: unknown) => {
-        if (!cancelled) setLoadError(e instanceof Error ? e.message : 'We could not load this payment page.');
+        if (cancelled) return;
+        setLoadError(e instanceof Error ? e.message : 'We could not load this payment page.');
+        setLoadErrorTransient(e instanceof PayLinkError && e.status >= 500);
       });
     return () => { cancelled = true; };
-  }, [token, instalmentId]);
+  }, [token, instalmentId, loadAttempt]);
+
+  const retryLoad = useCallback(() => {
+    setLoadError(null);
+    setLoadErrorTransient(false);
+    setLoadAttempt((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     if (!summary?.expiresAtUtc || summary.alreadyPaid || summary.upgradeHoldLapsed) return;
@@ -250,13 +275,31 @@ export default function PayLinkPage() {
 
       {loadError && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-800" role="alert" data-testid="pay-link-error">
-          {loadError}
+          <p>{loadError}</p>
+          {loadErrorTransient && (
+            <button
+              type="button"
+              onClick={retryLoad}
+              className="mt-3 w-full rounded-lg border border-red-800 px-4 py-2 text-base font-semibold text-red-800"
+              data-testid="pay-link-retry"
+            >
+              Try again
+            </button>
+          )}
         </div>
       )}
 
       {summary && (
         <>
           <header className="mb-4">
+            {summary.hostLogoUrl?.startsWith('https://') && (
+              <img
+                src={summary.hostLogoUrl}
+                alt={`${summary.hostName || summary.propertyName} logo`}
+                className="mb-3 h-12 max-w-full object-contain"
+                data-testid="pay-link-host-logo"
+              />
+            )}
             <h1 className="text-xl font-semibold text-stone-900" data-testid="pay-link-title">
               {summary.upgradeTitle
                 ? summary.upgradeTitle
@@ -383,6 +426,7 @@ export default function PayLinkPage() {
               onClick={() => void startPayment()}
               disabled={busy || Boolean(partialValidationError)}
               className="w-full rounded-lg bg-emerald-700 px-4 py-3 text-base font-semibold text-white disabled:opacity-60"
+              style={brandButtonStyle(summary.brandColor)}
               data-testid="pay-link-razorpay-pay"
             >
               {busy ? 'Opening secure checkout…' : `Pay ${formatInr(effectivePayAmount, summary.currency)} securely`}
@@ -395,6 +439,7 @@ export default function PayLinkPage() {
               onClick={() => void startPayment()}
               disabled={busy || Boolean(partialValidationError)}
               className="w-full rounded-lg bg-emerald-700 px-4 py-3 text-base font-semibold text-white disabled:opacity-60"
+              style={brandButtonStyle(summary.brandColor)}
               data-testid="pay-link-upi-start"
             >
               {busy ? 'Getting your UPI payment ready…' : `Pay ${formatInr(effectivePayAmount, summary.currency)} with UPI`}

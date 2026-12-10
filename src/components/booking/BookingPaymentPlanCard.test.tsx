@@ -23,6 +23,25 @@ describe('BookingPaymentPlanCard (GUEST-076 / GUEST-077)', () => {
     expect(btn.getAttribute('href')).toBe('/pay/tok_rnpl_1');
   });
 
+  it('says the guest pays the unpaid balance themselves and nothing is cancelled automatically (MRP-097)', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <BookingPaymentPlanCard
+          paymentPlan="DepositNow"
+          depositPercent={25}
+          amountReceived={2500}
+          balanceDue={7500}
+          balanceDueAtUtc="2026-12-10T10:00:00Z"
+          payLinkToken="tok_rnpl_2"
+          isCancelled={false}
+        />
+      </MemoryRouter>,
+    );
+    const text = container.textContent ?? '';
+    expect(text).toContain('Please pay it yourself by then; nothing is charged automatically. Your host may contact you about an unpaid balance.');
+    expect(text).not.toContain('cancel automatically');
+  });
+
   it('renders Monthly instalments with Pay by UPI link carrying instalmentId', () => {
     render(
       <MemoryRouter>

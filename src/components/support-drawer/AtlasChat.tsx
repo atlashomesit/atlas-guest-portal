@@ -5,7 +5,7 @@ import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { SUPPORT_DRAWER_COPY } from '@/config/supportDrawerCopy';
 
 type ChatReply = { reply?: unknown; source?: unknown; hostPhone?: unknown; whatsappUrl?: unknown };
-type ChatMessage = { question: string; reply: string; source: 'faq' | 'ai' | 'fallback'; whatsappUrl?: string };
+type ChatMessage = { question: string; reply: string; source: 'faq' | 'ai' | 'live_quote' | 'fallback'; whatsappUrl?: string };
 
 // ASK-017: the API only ever sends a digits-only https://wa.me/ link; anything else is ignored (no button).
 const WHATSAPP_URL_PATTERN = /^https:\/\/wa\.me\/\d{6,15}(\?text=\S*)?$/;
@@ -14,6 +14,7 @@ const safeWhatsappUrl = (value: unknown): string | undefined =>
 
 const sourceLabel = (source: ChatMessage['source']) => {
   if (source === 'faq') return SUPPORT_DRAWER_COPY.assistant.faqSource;
+  if (source === 'live_quote') return 'Live availability & price';
   if (source === 'ai') return SUPPORT_DRAWER_COPY.assistant.aiSource;
   return SUPPORT_DRAWER_COPY.assistant.fallbackSource;
 };
@@ -72,8 +73,9 @@ const AtlasChat = ({ listingId, onBack }: { listingId?: string | null; onBack: (
       const data = await response.json() as ChatReply;
       if (controller.signal.aborted) return;
       if (typeof data.reply !== 'string' || !data.reply.trim()) throw new Error('empty reply');
-      const source = data.source === 'faq' || data.source === 'ai' ? data.source : 'fallback';
-      const whatsappUrl = source === 'fallback' ? safeWhatsappUrl(data.whatsappUrl) : undefined;
+      const source: ChatMessage['source'] =
+        data.source === 'faq' || data.source === 'ai' || data.source === 'live_quote' ? data.source : 'fallback';
+      const whatsappUrl = source === 'fallback' || source === 'live_quote' ? safeWhatsappUrl(data.whatsappUrl) : undefined;
       setMessages((previous) => [...previous, { question, reply: data.reply as string, source, whatsappUrl }]);
       setInput((current) => current.trim() === question ? '' : current);
     } catch {

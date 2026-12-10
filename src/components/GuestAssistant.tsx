@@ -17,6 +17,110 @@ interface FaqEntry {
   a: string;
 }
 
+interface WebsiteChatMessage {
+  id: number;
+  direction: string;
+  senderName?: string | null;
+  body: string;
+  sentAtUtc: string;
+}
+
+const CHAT_URL_SPLIT_REGEX = /(https?:\/\/[^\s]+)/g;
+
+function renderChatBodyWithLinks(text: string) {
+  const parts = text.split(CHAT_URL_SPLIT_REGEX);
+  if (parts.length <= 1) return text;
+  return parts.map((part, idx) => {
+    if (/^https?:\/\//i.test(part)) {
+      const cleaned = part.replace(/[.,;!?]+$/, '');
+      const trailing = part.slice(cleaned.length);
+      return (
+        <span key={idx}>
+          <a
+            href={cleaned}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-cta-primary underline break-all"
+            data-testid="webchat-booking-link"
+          >
+            {cleaned}
+          </a>
+          {trailing}
+        </span>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
+
+const KEEP_CHAT_DAYS = 14;
+const KEEP_CHAT_MS = KEEP_CHAT_DAYS * 24 * 60 * 60 * 1000;
+
+function webchatStorageKey(listingId: string | number | null): string {
+  return `atlas_webchat_session_${listingId ?? 'site'}`;
+}
+
+/**
+ * OMNI-083: the visitor's chat id. Default (tick box off) it lives in sessionStorage, this tab only. When the visitor ticks
+ * "Keep this chat on this device", it lives in localStorage as {id, savedAt} for 14 days; an older record is deleted on read.
+ * The id is created only when the visitor first sends (the endpoint needs no login, so a stored id is a key to the chat).
+ */
+function readStoredWebsiteSession(listingId: string | number | null): { id: string; kept: boolean } | null {
+  if (typeof window === 'undefined') return null;
+  const key = webchatStorageKey(listingId);
+  try {
+    const fromSession = window.sessionStorage?.getItem(key);
+    if (fromSession && fromSession.trim()) return { id: fromSession.trim(), kept: false };
+  } catch {
+    // storage unavailable
+  }
+  try {
+    const raw = window.localStorage?.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { id?: string; savedAt?: number };
+    if (!parsed?.id || typeof parsed.savedAt !== 'number' || Date.now() - parsed.savedAt > KEEP_CHAT_MS) {
+      window.localStorage.removeItem(key);
+      return null;
+    }
+    return { id: parsed.id, kept: true };
+  } catch {
+    try { window.localStorage?.removeItem(key); } catch { /* ignore */ }
+    return null;
+  }
+}
+
+function writeStoredWebsiteSession(listingId: string | number | null, id: string, keepOnDevice: boolean): void {
+  if (typeof window === 'undefined') return;
+  const key = webchatStorageKey(listingId);
+  try {
+    if (keepOnDevice) {
+      window.sessionStorage?.removeItem(key);
+      window.localStorage?.setItem(key, JSON.stringify({ id, savedAt: Date.now() }));
+    } else {
+      window.localStorage?.removeItem(key);
+      window.sessionStorage?.setItem(key, id);
+    }
+  } catch {
+    // storage unavailable: the chat still works for this page view
+  }
+}
+
+function clearStoredWebsiteSession(listingId: string | number | null): void {
+  if (typeof window === 'undefined') return;
+  const key = webchatStorageKey(listingId);
+  try { window.sessionStorage?.removeItem(key); } catch { /* ignore */ }
+  try { window.localStorage?.removeItem(key); } catch { /* ignore */ }
+}
+
+function newWebsiteSessionId(): string {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  } catch {
+    // fall through
+  }
+  return `sess_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
 interface GuestAssistantProps {
   /** Numeric listing ID — widget is suppressed when null/NaN. */
   listingId: string | number | null;
@@ -40,7 +144,24 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
   const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
   const [aiReply, setAiReply] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
+  const [sessionId, setSessionId] = useState<string | null>(() => readStoredWebsiteSession(listingId)?.id ?? null);
+  const [keepOnDevice, setKeepOnDevice] = useState<boolean>(() => readStoredWebsiteSession(listingId)?.kept ?? false);
+  const [message, setMessage] = useState('');
+  const [visitorName, setVisitorName] = useState('');
+  const [visitorPhone, setVisitorPhone] = useState('');
+  const [visitorEmail, setVisitorEmail] = useState('');
+  const [chatMessages, setChatMessages] = useState<WebsiteChatMessage[]>([]);
+  const [retentionNote, setRetentionNote] = useState<string>(
+    'Your chat messages and contact details are kept for up to 90 days so the host can reply.',
+  );
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const stored = readStoredWebsiteSession(listingId);
+    setSessionId(stored?.id ?? null);
+    setKeepOnDevice(stored?.kept ?? false);
+    setChatMessages([]);
+  }, [listingId]);
 
   // TASK-4439: focus trap + focus return (WCAG 2.4.3 / 2.1.2).
   // The floating trigger unmounts while the panel is open, so the trap's own
@@ -58,10 +179,12 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
   }, [isOpen]);
 
   // Fetch FAQ entries when listing ID is known
-  // TASK-10298986: In marketplace mode, pass effective tenantSlug and target tenantId
-  // so requests do not fail with 404 due to incompatible tenant scoping.
+  // TASK-10298986 / GUEST-132: In marketplace mode, pass effective tenantSlug via X-Tenant-Slug
+  // and target tenantId via ?tenantId= query param (avoiding the redundant X-Tenant-Id custom header
+  // which triggers unnecessary CORS preflight failures).
   useEffect(() => {
-    if (!listingId || isNaN(Number(listingId))) return;
+    if (!listingId || isNaN(Number(listingId))) return undefined;
+    const controller = new AbortController();
     setLoading(true);
     setFetchErrorMessage(null);
 
@@ -79,10 +202,9 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
 
     const headers: Record<string, string> = {
       ...getApiHeaders(effectiveTenant),
-      ...(tenantId != null && !isNaN(Number(tenantId)) ? { 'X-Tenant-Id': String(tenantId) } : {}),
     };
 
-    fetch(url, { headers })
+    fetch(url, { headers, signal: controller.signal })
       .then(async (r) => {
         if (r.status === 404) {
           // Gracefully treat 404 in marketplace or unconfigured listing as empty FAQ
@@ -91,18 +213,27 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
         if (!r.ok) throw new Error(await messageFromApiResponse(r));
         return r.json() as Promise<unknown>;
       })
-      .then((data: unknown) => setFaqs(Array.isArray(data) ? (data as FaqEntry[]) : []))
-      .catch((err: unknown) => {
-        const is404 = err instanceof Error && err.message.includes('404');
-        if (is404) {
-          setFaqs([]);
-        } else {
-          console.error("Listing FAQ load failed:", err);
-          setFetchErrorMessage("We couldn't load answers right now. Please try again in a moment.");
-          setFaqs([]);
+      .then((data: unknown) => {
+        if (!controller.signal.aborted) {
+          setFaqs(Array.isArray(data) ? (data as FaqEntry[]) : []);
         }
       })
-      .finally(() => setLoading(false));
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return;
+        const is404 = err instanceof Error && err.message.includes('404');
+        const isNetworkError = err instanceof TypeError;
+        setFaqs([]);
+        if (!is404 && !isNetworkError) {
+          setFetchErrorMessage("We couldn't load answers right now. Please try again in a moment.");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      });
+
+    return () => controller.abort();
   }, [listingId, tenantSlug, tenantId]);
 
   // Reset UI state when panel opens/closes
@@ -119,8 +250,50 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
     return undefined;
   }, [isOpen]);
 
+  const fetchSessionMessages = useCallback(async (sid: string) => {
+    if (!sid) return;
+    try {
+      const urlTenant = typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('tenant')?.trim()
+        : null;
+      const effectiveTenant = tenantSlug || urlTenant || null;
+      const queryParams = new URLSearchParams();
+      if (tenantId != null && !isNaN(Number(tenantId))) {
+        queryParams.set('tenantId', String(tenantId));
+      }
+      const suffix = queryParams.toString() ? `?${queryParams.toString()}` : '';
+      const url = buildApiUrl(`/api/public/chat/session/${encodeURIComponent(sid)}${suffix}`);
+      const res = await fetch(url, { headers: getApiHeaders(effectiveTenant) });
+      if (!res.ok) return;
+      const data = await res.json() as {
+        messages?: WebsiteChatMessage[];
+        retentionNote?: string;
+      };
+      if (Array.isArray(data.messages)) {
+        setChatMessages(data.messages);
+      }
+      if (data.retentionNote) {
+        setRetentionNote(data.retentionNote);
+      }
+    } catch {
+      // Non-blocking poll
+    }
+  }, [tenantSlug, tenantId]);
+
+  // OMNI-083: when the visitor comes back, show the earlier messages and the host's replies, then keep polling while open.
+  useEffect(() => {
+    if (!isOpen || !sessionId) return undefined;
+    void fetchSessionMessages(sessionId);
+    const timer = window.setInterval(() => {
+      void fetchSessionMessages(sessionId);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [isOpen, sessionId, fetchSessionMessages]);
+
   const handleAskAi = useCallback(async () => {
-    if (!query.trim()) return;
+    const trimmed = message.trim() || query.trim();
+    if (!trimmed) return;
+    const outgoingSid = sessionId ?? newWebsiteSessionId();
     setAiLoading(true);
     setAiReply(null);
     try {
@@ -134,19 +307,72 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
         headers: {
           ...getApiHeaders(effectiveTenant),
           'Content-Type': 'application/json',
-          ...(tenantId != null && !isNaN(Number(tenantId)) ? { 'X-Tenant-Id': String(tenantId) } : {}),
         },
-        body: JSON.stringify({ message: query.trim(), listingId: Number(listingId) }),
+        body: JSON.stringify({
+          message: trimmed,
+          listingId: Number(listingId),
+          sessionId: outgoingSid,
+          ...(visitorName.trim() ? { visitorName: visitorName.trim() } : {}),
+          ...(visitorPhone.trim() ? { visitorPhone: visitorPhone.trim() } : {}),
+          ...(visitorEmail.trim() ? { visitorEmail: visitorEmail.trim() } : {}),
+          ...(tenantId != null && !isNaN(Number(tenantId)) ? { tenantId: Number(tenantId) } : {}),
+        }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json() as { reply?: string };
-      setAiReply(data.reply ?? 'No answer available. Please contact the host directly.');
+      const data = await res.json() as {
+        reply?: string;
+        sessionId?: string;
+        retentionNote?: string;
+      };
+      const replyText = data.reply ?? 'No answer available. Please contact the host directly.';
+      setAiReply(replyText);
+      if (data.retentionNote) setRetentionNote(data.retentionNote);
+      const effectiveSid = data.sessionId || outgoingSid;
+      setSessionId(effectiveSid);
+      writeStoredWebsiteSession(listingId, effectiveSid, keepOnDevice);
+      setMessage('');
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now(),
+          direction: 'inbound',
+          senderName: visitorName.trim() || 'You',
+          body: trimmed,
+          sentAtUtc: new Date().toISOString(),
+        },
+        {
+          id: Date.now() + 1,
+          direction: 'outbound',
+          senderName: 'Assistant',
+          body: replyText,
+          sentAtUtc: new Date().toISOString(),
+        },
+      ]);
+      void fetchSessionMessages(effectiveSid);
     } catch {
       setAiReply('Unable to get an AI answer right now. Please contact the host directly.');
     } finally {
       setAiLoading(false);
     }
-  }, [query, listingId, tenantSlug, tenantId]);
+  }, [message, query, listingId, tenantSlug, tenantId, sessionId, keepOnDevice, visitorName, visitorPhone, visitorEmail, fetchSessionMessages]);
+
+  const handleKeepToggle = useCallback((checked: boolean) => {
+    setKeepOnDevice(checked);
+    if (sessionId) writeStoredWebsiteSession(listingId, sessionId, checked);
+  }, [listingId, sessionId]);
+
+  // OMNI-083: "Not you?" on a shared browser - forget the chat and the contact details so the next message starts fresh.
+  const handleNewChat = useCallback(() => {
+    clearStoredWebsiteSession(listingId);
+    setSessionId(null);
+    setKeepOnDevice(false);
+    setChatMessages([]);
+    setMessage('');
+    setVisitorName('');
+    setVisitorPhone('');
+    setVisitorEmail('');
+    setAiReply(null);
+  }, [listingId]);
 
   const handleToggle = useCallback((idx: number) => {
     setExpandedIdx((prev) => (prev === idx ? null : idx));
@@ -167,27 +393,23 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
     );
   }, [faqs, query]);
 
-  // The phone sticky bar hides this floating trigger; its Chat chooser offers the panel instead,
-  // but only while the listing has FAQs (same condition that renders the trigger), and opens it
-  // through OPEN_LISTING_FAQ_EVENT.
-  const hasFaqs = faqs.length > 0;
+  // The phone sticky bar hides this floating trigger; its Chat chooser offers the panel instead and opens it through
+  // OPEN_LISTING_FAQ_EVENT. OMNI-083: every listing has the panel now (a visitor can always message the host), FAQs or not.
+  const validListing = !!listingId && !isNaN(Number(listingId));
   useEffect(() => {
-    if (!hasFaqs) return undefined;
+    if (!validListing) return undefined;
     document.body.setAttribute(LISTING_FAQ_BODY_ATTR, 'true');
     return () => document.body.removeAttribute(LISTING_FAQ_BODY_ATTR);
-  }, [hasFaqs]);
+  }, [validListing]);
   useEffect(() => {
-    if (!hasFaqs) return undefined;
+    if (!validListing) return undefined;
     const openFromChooser = () => setIsOpen(true);
     window.addEventListener(OPEN_LISTING_FAQ_EVENT, openFromChooser);
     return () => window.removeEventListener(OPEN_LISTING_FAQ_EVENT, openFromChooser);
-  }, [hasFaqs]);
+  }, [validListing]);
 
   // Don't render if no valid listing
   if (!listingId || isNaN(Number(listingId))) return null;
-
-  // Don't render trigger if no FAQs and not loading (avoids empty panel)
-  if (!loading && !fetchErrorMessage && faqs.length === 0) return null;
 
   return (
     <>
@@ -308,28 +530,6 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
                   <p className="text-sm text-text-muted mb-3">
                     {query.trim() ? 'No matching FAQ found.' : 'No FAQs for this listing yet.'}
                   </p>
-                  {query.trim() && (
-                    <>
-                      {!aiReply && !aiLoading && (
-                        <button
-                          type="button"
-                          onClick={() => void handleAskAi()}
-                          className="inline-flex min-h-11 items-center rounded-lg bg-cta-primary px-4 py-3 text-sm font-semibold text-[var(--text-on-cta)] hover:opacity-90 transition"
-                        >
-                          Ask AI →
-                        </button>
-                      )}
-                      {aiLoading && (
-                        <p className="text-xs text-text-muted">Getting AI answer…</p>
-                      )}
-                      {aiReply && (
-                        <div className="mt-2 rounded-xl border border-border-subtle bg-bg-subtle p-3 text-left text-sm text-text-secondary">
-                          <p className="text-xs font-semibold uppercase tracking-wide text-text-muted mb-1">AI answer</p>
-                          {aiReply}
-                        </div>
-                      )}
-                    </>
-                  )}
                 </div>
               )}
 
@@ -369,6 +569,109 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
                     )}
                   </div>
                 ))}
+
+              {!loading && (
+                <section className="mt-2 border-t border-border-subtle pt-3 space-y-2 text-left" data-testid="webchat-host-section" aria-label="Message the host">
+                  <h3 className="text-sm font-semibold text-text-primary">Message the host</h3>
+                  {chatMessages.length > 0 && (
+                    <div className="space-y-2" data-testid="webchat-thread-messages">
+                      {chatMessages.map((msg) => (
+                        <div
+                          key={`${msg.id}-${msg.sentAtUtc}`}
+                          data-testid={`webchat-msg-${msg.direction}`}
+                          className="rounded-xl border border-border-subtle bg-bg-subtle p-2.5 text-sm text-text-secondary"
+                        >
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-text-muted mb-0.5">
+                            {msg.direction === 'inbound' ? (msg.senderName || 'You') : (msg.senderName || 'Host / Assistant')}
+                          </p>
+                          <p className="break-words">{renderChatBodyWithLinks(msg.body)}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <textarea
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    placeholder="Write your message to the host"
+                    aria-label="Your message to the host"
+                    data-testid="webchat-message"
+                    rows={2}
+                    className="w-full rounded-lg border border-border-subtle bg-bg-subtle px-2.5 py-1.5 text-sm text-text-primary"
+                  />
+<div className="space-y-2 text-left">
+                    <div className="grid grid-cols-1 gap-1.5">
+                      <input
+                        type="text"
+                        value={visitorName}
+                        onChange={(e) => setVisitorName(e.target.value)}
+                        placeholder="Your name (optional)"
+                        aria-label="Your name"
+                        data-testid="webchat-visitor-name"
+                        className="w-full rounded-lg border border-border-subtle bg-bg-subtle px-2.5 py-1.5 text-xs text-text-primary"
+                      />
+                      <input
+                        type="tel"
+                        value={visitorPhone}
+                        onChange={(e) => setVisitorPhone(e.target.value)}
+                        placeholder="Phone for WhatsApp reply (optional)"
+                        aria-label="Your phone"
+                        data-testid="webchat-visitor-phone"
+                        className="w-full rounded-lg border border-border-subtle bg-bg-subtle px-2.5 py-1.5 text-xs text-text-primary"
+                      />
+                      <input
+                        type="email"
+                        value={visitorEmail}
+                        onChange={(e) => setVisitorEmail(e.target.value)}
+                        placeholder="Email for host reply (optional)"
+                        aria-label="Your email"
+                        data-testid="webchat-visitor-email"
+                        className="w-full rounded-lg border border-border-subtle bg-bg-subtle px-2.5 py-1.5 text-xs text-text-primary"
+                      />
+                    </div>
+                    <p className="text-[11px] text-text-muted" data-testid="webchat-retention-note">
+                      {retentionNote}
+                    </p>
+                    {!aiLoading && (
+                      <button
+                        type="button"
+                        onClick={() => void handleAskAi()}
+                        data-testid="webchat-send-btn"
+                        className="inline-flex min-h-11 items-center rounded-lg bg-cta-primary px-4 py-3 text-sm font-semibold text-[var(--text-on-cta)] hover:opacity-90 transition"
+                      >
+                        Send to host &amp; AI →
+                      </button>
+                    )}
+                    {aiLoading && (
+                      <p className="text-xs text-text-muted">Sending message…</p>
+                    )}
+                    {aiReply && chatMessages.length === 0 && (
+                      <div className="mt-2 rounded-xl border border-border-subtle bg-bg-subtle p-3 text-left text-sm text-text-secondary">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-text-muted mb-1">AI answer</p>
+                        <p className="break-words">{renderChatBodyWithLinks(aiReply)}</p>
+                      </div>
+                    )}
+                  </div>
+                  <label className="flex items-center gap-2 text-[11px] text-text-muted">
+                    <input
+                      type="checkbox"
+                      checked={keepOnDevice}
+                      onChange={(e) => handleKeepToggle(e.target.checked)}
+                      data-testid="webchat-keep-device"
+                    />
+                    Keep this chat on this device for {KEEP_CHAT_DAYS} days
+                  </label>
+                  {sessionId && (
+                    <button
+                      type="button"
+                      onClick={handleNewChat}
+                      data-testid="webchat-new-chat"
+                      className="text-[11px] font-medium text-text-muted underline"
+                    >
+                      Not you? Start a new chat
+                    </button>
+                  )}
+                </section>
+              )}
             </div>
 
             {/* Footer */}

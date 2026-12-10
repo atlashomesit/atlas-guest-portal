@@ -16,7 +16,8 @@ import { useListingTenantName } from '@/hooks/useListingTenantName';
 import { isMarketplaceHostname, isMarketplaceMode } from '@/tenant/tenantResolver';
 import { hasOnlinePaymentRail } from '@/tenant/paymentRail';
 import { getTenantListingAddress, getTenantOverrides, shouldHideAtlasBranding } from '@/tenant/tenantOverrides';
-import { dedupeAddressSegments, resolveEffectiveListingAddress } from '@/utils/listingAddress';
+import { resolveEffectiveListingAddress } from '@/utils/listingAddress';
+import { dedupeLocationCity, getHostAvatarInitial } from '@/utils/mobileLayoutPolish';
 import { readDormListingFields, type DormGenderPolicy } from '@/utils/dormListing';
 import { readClusterListingFields } from '@/utils/clusterListing';
 import { getTenantBrandName } from '@/tenant/displayBrand';
@@ -44,6 +45,7 @@ import { useFocusTrap } from '../../../hooks/useFocusTrap';
 import { useListingHostDescription } from '../../../hooks/useListingHostDescription';
 import { trackEvent } from '../../../utils/analytics';
 import { Button } from '../../ui/Button';
+import { PriceDropAlertControl } from '../../PriceDropAlertModal';
 import Lightbox from '../../ui/Lightbox';
 import { calculateNightlyPrice, inferUnitType } from '../../../utils/pricing';
 import { appendQuerySuffix, buildHomeUnitPath, getPropertySlug } from '../../../utils/navigation';
@@ -103,6 +105,9 @@ import { getTodayBreakdownFromListing } from '@/api/pricingClient';
 import PropertyMobileStickyBar from '@/components/property/PropertyMobileStickyBar';
 import ListingWhatsAppFloat, { buildListingWhatsAppUrl } from '@/components/property/ListingWhatsAppFloat';
 import AskHostThreadDrawer from '@/components/marketplace/AskHostThreadDrawer'; // TASK-102116
+import { PropertyNearbyLandmarks, type NearbyLandmarkItem } from '@/components/property/PropertyNearbyLandmarks'; // MKT-098
+import { PropertySafetyAndLanguages, type SafetyDisclosures } from '@/components/property/PropertySafetyAndLanguages'; // MKT-099, MKT-100
+import { recordMarketplaceFunnelEvent } from '@/api/marketplaceFunnel'; // MKT-079
 import HostAboutNote from '@/components/property/HostAboutNote';
 import ReviewFilterSortControls, { applyReviewFilterSort, type ReviewSortKey } from '@/components/property/ReviewFilterSort'; // TASK-102112
 import AccessibilitySection from '@/components/accessibility/AccessibilitySection'; // TASK-10086
@@ -110,10 +115,13 @@ import LocalGuideAccordion from './LocalGuideAccordion'; // TASK-102117
 import type { BookingStickySummary } from '@/components/availability/UnitBookingWidget';
 
 const UnitBookingWidget = lazy(() => import('../../availability/UnitBookingWidget'));
+const DayUseBookingCard = lazy(() => import('../../booking/DayUseBookingCard'));
 const AvailabilityCalendar = lazy(() => import('../../AvailabilityCalendar'));
 const GuestAssistant = lazy(() => import('../../GuestAssistant')); // TASK-1728
 const VirtualTourSection = lazy(() => import('../../VirtualTourSection')); // Task 37
 const ReviewSummary = lazy(() => import('../../ReviewSummary')); // TASK-4404
+import PhotoTourSection, { buildPhotoTourSpaces, type PhotoTourSpace, type RoomTaggedPhotoLike } from '../../property/PhotoTourSection'; // MKT-083 / CLU-113
+import ReviewSubcategoryBars, { type ReviewSubcategoryScores } from '../../property/ReviewSubcategoryBars'; // MKT-084
 
 interface PropertyAmenity {
     amenities_icon: string;
@@ -546,6 +554,34 @@ function isoFromUrlDateParam(value: string | null): string | undefined {
     }
 }
 
+// MKT-113: on the Atlastays marketplace, similar stays are the other homes in the same city from ANY host
+// (not just the current host's), and the current home is left out. Each row keeps its own tenantSlug.
+async function fetchMarketplaceSimilarByCity(listingId: number, city: string, signal: AbortSignal): Promise<unknown[]> {
+    const cityName = city.trim();
+    if (!cityName) return [];
+    const res = await fetch(buildApiUrl(`/marketplace/listings?city=${encodeURIComponent(cityName)}&pageSize=24`), {
+        headers: { Accept: 'application/json', ...getApiHeaders() },
+        signal,
+    });
+    if (!res.ok) return [];
+    const json = (await res.json()) as { items?: Array<Record<string, any>> } | null;
+    const rows = json && Array.isArray(json.items) ? json.items : [];
+    return rows
+        .filter((it) => Number(it?.id) > 0 && Number(it.id) !== listingId)
+        .map((it) => ({
+            id: it.id,
+            name: it.displayName || it.title,
+            propertyName: it.title,
+            coverPhotoUrl: it.coverImageUrl,
+            city: it.city,
+            maxGuests: it.maxGuests,
+            pricePerNight: it.pricePerNight,
+            rating: it.rating,
+            reviewCount: it.reviewCount,
+            tenantSlug: it.tenantSlug,
+        }));
+}
+
 const PropertyDetails = () => {
     const [askHostOpen, setAskHostOpen] = useState(false);
     const location = useLocation();
@@ -628,7 +664,8 @@ const PropertyDetails = () => {
     const [searchParams] = useSearchParams();
     const tenantSlugFromUrl = searchParams.get('tenant')?.trim() || null;
     const isBrandAtlastaysParam = searchParams.get('brand')?.trim().toLowerCase() === 'atlastays';
-    const isMarketplaceHost = Boolean(_getTenantCtx()?.isMarketplaceRoot) || isMarketplaceMode() || isMarketplaceHostname() || isBrandAtlastaysParam || Boolean(tenantSlugFromUrl);
+    const isMarketplaceSurface = isMarketplaceMode() || isMarketplaceHostname() || isBrandAtlastaysParam;
+    const isMarketplaceHost = Boolean(_getTenantCtx()?.isMarketplaceRoot) || isMarketplaceSurface || Boolean(tenantSlugFromUrl);
     const isMarketplaceDetail = isMarketplaceHost;
     const isNonAtlasMarketplaceListing = Boolean(isMarketplaceHost && tenantSlugFromUrl && tenantSlugFromUrl.toLowerCase() !== 'atlas');
     const listingTenantName = useListingTenantName(isMarketplaceDetail ? tenantSlugFromUrl : null);
@@ -842,6 +879,11 @@ const PropertyDetails = () => {
                 }
                 setListingPropertyId(listing.propertyId);
                 setResolvedListingId(listing.id);
+                // MKT-079: record marketplace ListingOpen funnel event
+                const funnelListingId = Number(listing.id);
+                if (Number.isFinite(funnelListingId) && funnelListingId > 0) {
+                    void recordMarketplaceFunnelEvent({ eventType: 'ListingOpen', listingId: funnelListingId });
+                }
                 // TASK-2739-v1: resolveListing hits GET /listings/{id} (detail, unfiltered) which
                 // returns publishStatus even for Draft listings — drive noindex + the booking notice.
                 const psFromResolve = (listing as { publishStatus?: unknown }).publishStatus;
@@ -1083,6 +1125,8 @@ const PropertyDetails = () => {
                         totalCount: nativePayload.totalCount ?? 0,
                         reviews: Array.isArray(nativePayload.reviews) ? nativePayload.reviews : [],
                     });
+                } else if (!ac.signal.aborted) {
+                    setListingReviewsFromApi(null);
                 }
             } catch {
                 if (!ac.signal.aborted) {
@@ -1461,13 +1505,17 @@ useEffect(() => {
 
 }, [data?.id, data?.property_name, data?.listingId, data?.property_img, data?.property_location, data?.property_price, isBrandAtlastaysParam, listingId, propertySlug, resolvedListingId, setProperty, tenantSlugFromUrl, updateBooking]);
 
-    // Similar listings: GET /listings/{id}/similar
+    // Similar listings: GET /listings/{id}/similar (host site). On the Atlastays marketplace the homes come
+    // from every host in the same city (MKT-113), so a one-home host still shows similar stays.
     useEffect(() => {
         const lid = Number(resolvedListingId ?? data?.listingId ?? listingId);
         if (!Number.isFinite(lid) || lid <= 0) return;
         const ac = new AbortController();
         setSimilarFromApi({ loading: true, items: [] });
-        fetchSimilarListings(lid, 6, ac.signal)
+        const request: Promise<unknown[]> = isMarketplaceSurface
+            ? fetchMarketplaceSimilarByCity(lid, typeof data?.city === 'string' ? data.city : '', ac.signal)
+            : fetchSimilarListings(lid, 6, ac.signal);
+        request
             .then((j) => {
                 if (ac.signal.aborted) return;
                 setSimilarFromApi({ loading: false, items: Array.isArray(j) ? j : [] });
@@ -1476,7 +1524,7 @@ useEffect(() => {
                 if (!ac.signal.aborted) setSimilarFromApi(null);
             });
         return () => ac.abort();
-    }, [resolvedListingId, data?.listingId, listingId]);
+    }, [resolvedListingId, data?.listingId, data?.city, listingId, isMarketplaceSurface]);
 
     // TASK-2118: prefetch removed. UnitBookingWidget + AvailabilityCalendar each fetch
     // /availability-calendar on mount; an additional prefetch here pushed the listing
@@ -1667,7 +1715,7 @@ useEffect(() => {
     // way back to search, never the bookable page (no Book or Pay control). The server refuses payment for that host anyway.
     const marketplaceListingUnavailable = useMarketplaceListingUnavailable(
         resolvedListingId ?? data?.listingId ?? null,
-        isMarketplaceDetail,
+        isMarketplaceSurface,
     );
     if (marketplaceListingUnavailable) {
         return (
@@ -1839,7 +1887,7 @@ useEffect(() => {
       : isMarketplaceDetail
         ? (effectiveTenantBrand ? `Listed by ${effectiveTenantBrand}` : 'Your host')
         : (effectiveTenantBrand ? `Listed by ${effectiveTenantBrand}` : `Listed by ${ppBrandName}`);
-    const ppHostInitial = (ppHasRealHost || !effectiveTenantBrand ? ppHostDisplayName : effectiveTenantBrand).charAt(0).toUpperCase();
+    const ppHostInitial = getHostAvatarInitial(ppHostDisplayName);
     // TASK-7428 / MKT-011: shared predicate for "an online gateway will actually charge this guest" —
     // uses effectiveTenantCtx so marketplace listings use the listing host's real bookingMode.
     const ppHasOnlinePayment = hasOnlinePaymentRail(effectiveTenantCtx);
@@ -2054,7 +2102,7 @@ useEffect(() => {
                   {(data.propertyAddress || data.property_address || data.property_location) && (
                     <>
                       <span data-testid="property-street-address">
-                        {dedupeAddressSegments(String(data.propertyAddress || data.property_address || data.property_location))}
+                        {dedupeLocationCity(String(data.propertyAddress || data.property_address || data.property_location))}
                       </span>
                       <span className="pp-submeta-sep" aria-hidden="true">·</span>
                     </>
@@ -2247,7 +2295,7 @@ useEffect(() => {
                   {(data.propertyAddress || data.property_address || data.property_location) && (
                     <span className="pp-v2-loc-chip">
                       <PpV2PinIcon size={12} />
-                      {dedupeAddressSegments(String(data.propertyAddress || data.property_address || data.property_location))}
+                      {dedupeLocationCity(String(data.propertyAddress || data.property_address || data.property_location))}
                     </span>
                   )}
                 </div>
@@ -2333,7 +2381,7 @@ useEffect(() => {
 
                 {/* Host strip + trust panel */}
                 <section className="pp-section" style={{ paddingTop: 28 }} aria-label="About the host">
-                  <MarketplaceHostIdentity marketplace={isMarketplaceDetail && isMarketplaceMode()} listingId={resolvedListingId} />
+                  <MarketplaceHostIdentity marketplace={isMarketplaceSurface} listingId={resolvedListingId} />
                   <div className="pp-host">
                     <div className="pp-host-avatar" aria-hidden="true">{ppHostInitial}</div>
                     <div>
@@ -2582,14 +2630,9 @@ useEffect(() => {
                 {/* Guest Reviews */}
                 {(() => {
                   const api = listingReviewsFromApi;
-                  // TASK-2897: API-only reviews — never static marketing snippets or data.ts ratings.
-                  if (api?.loading) return (
-                    <section className="pp-section" aria-label="Guest reviews">
-                      <div className="pp-section-head"><h2>Guest reviews</h2></div>
-                      <div style={{ height: 120, borderRadius: 16, background: '#f0ddd0' }} />
-                    </section>
-                  );
-                  if (!api || (!api.loading && ppMergedReviews.length <= 0)) return null;
+                  // TASK-2897 / GUEST-132: API-only reviews — never render static marketing snippets
+                  // or an empty beige placeholder box while loading or when 0 >=4★ reviews exist.
+                  if (!api || api.loading || ppMergedReviews.length <= 0) return null;
                   const rating = ppCombinedAverageRating;
                   const count = ppCombinedReviewCount;
                   // TASK-8019: "verified stay(s) / through this platform" only for native Atlas reviews.
@@ -2688,11 +2731,25 @@ useEffect(() => {
                         </div>
                       </div>
 
+                      {/* CLU-113 / MKT-083: Room-by-room Photo Tour renders on host websites even when a listing has 0 reviews yet */}
+                      <Suspense fallback={null}>
+                        <PhotoTourSection
+                          photoTour={buildPhotoTourSpaces(
+                            (property as { photoTour?: PhotoTourSpace[] | null } | null)?.photoTour,
+                            (property as { photos?: RoomTaggedPhotoLike[] | null } | null)?.photos,
+                          )}
+                        />
+                      </Suspense>
+
                       {ppMergedReviews.length > 0 ? (
                         <>
                           {/* TASK-4404: review summary (sentiment + top keywords) — same id source as the reviews fetch */}
                           <Suspense fallback={null}>
-                            <ReviewSummary listingId={Number(resolvedListingId ?? NaN)} />
+                            {/* MKT-084: 6-category guest review subcategory score bars (>= 4★ visible reviews) */}
+                            <ReviewSubcategoryBars
+                              scores={(property as { reviewSubcategories?: ReviewSubcategoryScores | null } | null)?.reviewSubcategories}
+                            />
+                            <ReviewSummary listingId={Number(resolvedListingId ?? NaN)} showGuestsLove />
                           </Suspense>
                           {/* TASK-102112: star filter pills + Most Recent / Highest Rated sort (instant, client-side) */}
                           <ReviewFilterSortControls
@@ -2960,6 +3017,17 @@ useEffect(() => {
                   </div>
                 </section>
 
+                {/* MKT-098: Verified nearby transit & landmark distances */}
+                <PropertyNearbyLandmarks
+                  landmarks={(data as unknown as { nearbyLandmarks?: NearbyLandmarkItem[] | null })?.nearbyLandmarks}
+                />
+
+                {/* MKT-099 & MKT-100: Spoken languages & Guest Safety disclosures */}
+                <PropertySafetyAndLanguages
+                  spokenLanguages={(data as unknown as { spokenLanguages?: string[] | null })?.spokenLanguages}
+                  safetyDisclosures={(data as unknown as { safetyDisclosures?: SafetyDisclosures | null })?.safetyDisclosures}
+                />
+
                 {/* Similar stays */}
                 {(() => {
                   const s = similarFromApi;
@@ -2992,7 +3060,9 @@ useEffect(() => {
                           const img = rawImg ? toTransformedGuestImageUrl(rawImg, 480) : undefined;
                           const imgSrcSet = rawImg ? buildGuestImageSrcSet(rawImg, GUEST_IMAGE_SRCSET_WIDTHS) : undefined;
                           const basePath = buildHomeUnitPath(getPropertySlug({ name: it.propertyName, property_name: it.propertyName }), id);
-                          const path = buildSimilarStayHref(basePath, tenantSlugFromUrl, searchParams);
+                          // MKT-113: a marketplace card for another host's home links to that host's tenant.
+                          const cardTenantSlug = isMarketplaceSurface && typeof it.tenantSlug === 'string' && it.tenantSlug.trim() ? it.tenantSlug.trim() : tenantSlugFromUrl;
+                          const path = buildSimilarStayHref(basePath, cardTenantSlug, searchParams);
                           const meta = extractSimilarStayMeta(it);
                           return (
                             <Link
@@ -3126,6 +3196,12 @@ useEffect(() => {
                         onStickySummaryChange={setStickyBookingSummary}
                         tenantContext={effectiveTenantCtx}
                       />
+                      {resolvedListingId != null && (
+                        <DayUseBookingCard
+                          listingId={resolvedListingId}
+                          listingName={getListingDisplayName(data.id ?? data.listingId, data.property_name) || 'This property'}
+                        />
+                      )}
                     </Suspense>
 
                   </>
@@ -3201,6 +3277,18 @@ useEffect(() => {
                     )}
                   </div>
                 )}
+
+                {/* NOTIF-142: Price-drop alert control directly on the listing page where guests look at dates */}
+                {(resolvedListingId ?? data.listingId ?? data.id) ? (
+                  <div className="mt-3" data-testid="listing-price-drop-alert-slot">
+                    <PriceDropAlertControl
+                      listingId={Number(resolvedListingId ?? data.listingId ?? data.id)}
+                      listingName={getListingDisplayName(data.id ?? data.listingId, data.property_name) || 'This stay'}
+                      nightlyRateInr={ppStickyNightly && ppStickyNightly > 0 ? ppStickyNightly : Number((data as { pricePerNight?: number; baseNightlyRate?: number }).pricePerNight ?? (data as { baseNightlyRate?: number }).baseNightlyRate ?? 0)}
+                      maxGuests={Number((data as { maxGuests?: number }).maxGuests ?? 6)}
+                    />
+                  </div>
+                ) : null}
 
                 {/* GUEST-079: "Booking for a group?" and "Send me a quote" triggers */}
                 <GuestGroupAndQuoteForms

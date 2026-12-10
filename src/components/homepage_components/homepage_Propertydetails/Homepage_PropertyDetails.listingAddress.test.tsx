@@ -81,6 +81,44 @@ describe('Homepage_PropertyDetails listing address resolution', () => {
     vi.clearAllMocks();
   });
 
+  it('GUEST-101: the listing location line never repeats the city', async () => {
+    mockUseTenantListings.mockReturnValue({
+      listings: [],
+      properties: [
+        {
+          id: 103,
+          listingId: 103,
+          property_name: 'Azure Villa',
+          property_address: 'Munnar, Kerala, Munnar',
+          propertyAddress: 'Munnar, Kerala, Munnar',
+          property_location: 'Munnar, Kerala, Munnar',
+          property_img: ['https://cdn.example.com/img1.jpg'],
+          property_amenities: [],
+          property_description: 'Villa with ocean view',
+          property_rating: 4.9,
+          property_reviews: 10,
+          property_price: 2500,
+        },
+      ],
+      state: 'success',
+      refetch: vi.fn(),
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/homes/azure-villa/103']}>
+        <Suspense fallback={<div>Loading...</div>}>
+          <Routes>
+            <Route path="/homes/:propertySlug/:unitSlug" element={<Homepage_PropertyDetails />} />
+          </Routes>
+        </Suspense>
+      </MemoryRouter>,
+    );
+
+    await settle();
+    const addressEl = screen.getByTestId('property-street-address');
+    expect(addressEl.textContent).toBe('Munnar, Kerala');
+  });
+
   it('renders Unit/Listing Address when filled in', async () => {
     mockUseTenantListings.mockReturnValue({
       listings: [],
