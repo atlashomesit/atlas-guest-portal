@@ -306,6 +306,8 @@ interface BookingSummary {
   depositHold?: GuestDepositHold | null;
   /** PAY-010: the guest said they paid the host's UPI link / QR; the host has not confirmed yet. NOT paid. */
   awaitingHostPaymentConfirmation?: boolean;
+  /** PAY-097: the payment is held, not taken, until the host approves; the last moment they can. Absent otherwise. */
+  hostApprovalDeadlineUtc?: string | null;
   /** TASK-1296: guest referral code (e.g. FRIEND42) for the WhatsApp share button. */
   guestReferralCode?: string;
   /** TASK-1490: ISO dates + coordinates for Open-Meteo weather widget. */
@@ -1007,6 +1009,11 @@ export default function BookingConfirmationPage() {
   const whatsappText = encodeURIComponent(`Hi, I have a question about booking #${booking.bookingId}.`);
   const whatsappUrl = hasWhatsAppContact && whatsappDigits ? `https://wa.me/${whatsappDigits}?text=${whatsappText}` : "";
   // GUEST-026: Direct pre-filled WhatsApp link with booking reference and guest name
+  const awaitingApproval = !isCancelled && Boolean(booking.hostApprovalDeadlineUtc);
+  const approvalDeadline = booking.hostApprovalDeadlineUtc
+    ? new Date(/[zZ]|[+-]\d\d:\d\d$/.test(booking.hostApprovalDeadlineUtc) ? booking.hostApprovalDeadlineUtc : `${booking.hostApprovalDeadlineUtc}Z`)
+      .toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })
+    : "";
   const isPendingBooking = booking.status === "Pending";
   const messageHostWhatsappText = encodeURIComponent(
     isPendingBooking
@@ -1307,7 +1314,7 @@ export default function BookingConfirmationPage() {
         <div className="space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-2xl font-bold text-text-primary">Your Booking</h1>
-            <StatusBadge status={booking.status} />
+            <StatusBadge status={awaitingApproval ? "Awaiting approval" : booking.status} />
           </div>
           <p className="text-sm text-text-secondary flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>
@@ -1376,16 +1383,26 @@ export default function BookingConfirmationPage() {
             hasIdDocument={booking.hasIdDocument}
             hasArrivalTime={booking.hasArrivalTime}
             houseRulesPending={booking.houseRulesPending}
-            balanceDue={booking.balanceDue}
+            balanceDue={awaitingApproval ? 0 : booking.balanceDue}
             checkinPath={hubCheckinPath || undefined}
-            payPath={booking.payLinkToken ? `/pay/${encodeURIComponent(booking.payLinkToken)}` : null}
+            payPath={booking.payLinkToken && !awaitingApproval ? `/pay/${encodeURIComponent(booking.payLinkToken)}` : null}
           />
         )}
 
         {/* PAY-009: live refund status with the bank reference Razorpay sent (never an invented one). */}
         <RefundStatusTracker refunds={booking.refunds} currency={booking.currency} />
 
-        <BookingPaymentPlanCard
+        {awaitingApproval && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-1" role="status" data-testid="awaiting-host-approval">
+            <p className="text-sm text-amber-900 font-semibold">Awaiting host approval</p>
+            <p className="text-sm text-amber-800">
+              Your payment is held on your card or bank and has not been taken. The host will confirm your booking by {approvalDeadline}.
+              If they do not, the money comes back to you automatically. No need to pay again.
+            </p>
+          </div>
+        )}
+
+        {!awaitingApproval && <BookingPaymentPlanCard
           currency={booking.currency}
           paymentPlan={booking.paymentPlan}
           balanceDueAtUtc={booking.balanceDueAtUtc}
@@ -1395,7 +1412,7 @@ export default function BookingConfirmationPage() {
           payLinkToken={booking.payLinkToken}
           instalments={booking.instalments}
           isCancelled={isCancelled}
-        />
+        />}
 
         {booking.groupRooms && booking.groupRooms.length > 1 && (
           <section
@@ -1440,7 +1457,7 @@ export default function BookingConfirmationPage() {
           </div>
         )}
 
-        {paymentStatus === "pending" && !booking.awaitingHostPaymentConfirmation && (
+        {paymentStatus === "pending" && !booking.awaitingHostPaymentConfirmation && !awaitingApproval && (
           <div
             className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-1"
             data-testid="payment-polling-status"
@@ -1471,7 +1488,7 @@ export default function BookingConfirmationPage() {
           </div>
         )}
 
-        {paymentStatus === "failed" && (
+        {paymentStatus === "failed" && !awaitingApproval && (
           <div className="rounded-xl border border-red-200 bg-red-50 p-4 space-y-3" data-testid="payment-failed-card">
             <h2 className="text-sm font-semibold text-red-800">Payment failed</h2>
             <p className="text-sm text-red-700">
@@ -2351,7 +2368,7 @@ export default function BookingConfirmationPage() {
         )}
 
         {/* What happens next */}
-        {!isCancelled && (
+        {!isCancelled && !awaitingApproval && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5">
             <h2 className="text-sm font-semibold text-text-primary mb-3">What happens next</h2>
             <div className="space-y-2.5 text-sm text-text-secondary">
