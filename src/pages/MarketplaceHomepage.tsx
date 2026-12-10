@@ -66,7 +66,9 @@ import {
   parseSelectedAmenities,
   serverAmenityGroupsFor,
   amenityGroupsQueryValue,
+  DEFAULT_MARKETPLACE_AMENITY_PILLS,
 } from '@/utils/amenityFilters';
+import AccessibilityFilterCheckboxes from '@/components/marketplace/AccessibilityFilterCheckboxes';
 import { hasListingSelfCheckIn, resolveAmenityLabel } from '@/utils/amenityCodes';
 import { isHostelDormType } from '@/utils/dormListing';
 import { hasOnlinePaymentRail } from '@/tenant/paymentRail';
@@ -408,6 +410,9 @@ function parseMinRatingParam(raw: string | null): number | null {
   if (n > 5.0) return 5.0;
   return Math.round(n * 10) / 10;
 }
+
+// MKT-105: accessibility choices are checkboxes of their own, not amenity pills.
+const AMENITY_ROW_PILLS = DEFAULT_MARKETPLACE_AMENITY_PILLS.filter(({ label }) => !serverAccessibilityCodeFor(label));
 
 function parsePaymentTimingParam(raw: string | null): PaymentTimingFilter | null {
   if (raw === 'pay_at_property' || raw === 'partial_advance' || raw === 'no_full_prepayment') {
@@ -1548,6 +1553,7 @@ export default function MarketplaceHomepage() {
           onChange={(e) => setQuery(e.target.value)}
         />
       <AmenityFilterPills
+        pills={AMENITY_ROW_PILLS}
         selectedAmenity={selectedAmenity}
         onSelectAmenity={handleAmenityChange}
         freeCancellation={freeCancellation}
@@ -1576,6 +1582,7 @@ export default function MarketplaceHomepage() {
         dealsOnly={dealsOnly}
         onToggleDealsOnly={() => handleToggleBooleanParam('dealsOnly', dealsOnly)}
       />
+        <AccessibilityFilterCheckboxes selectedAmenity={selectedAmenity} onSelectAmenity={handleAmenityChange} />
 
         <PriceRangeHistogram
           histogram={effectivePriceHistogram}

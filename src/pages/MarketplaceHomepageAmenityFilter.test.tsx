@@ -189,6 +189,10 @@ describe('MKT-105 multi accessibility pills', () => {
     await settle();
     expect(new URL(requests[requests.length - 1]).searchParams.get('accessibility')).toBe('wide_doorways');
     expect(screen.getAllByTestId('marketplace-access-badge-wide_doorways')).toHaveLength(1);
+    const box = screen.getByTestId('marketplace-amenity-wide-doorways') as HTMLInputElement;
+    expect(box.type).toBe('checkbox');
+    expect(box.checked).toBe(true);
+    expect(screen.getByTestId('marketplace-accessibility-filters').closest('[data-testid="marketplace-secondary-filters"]')).not.toBeNull();
   });
 
   it('maps pills to codes and de-duplicates', () => {
