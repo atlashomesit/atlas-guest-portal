@@ -1,22 +1,22 @@
 import { useSearchParams } from "react-router-dom";
 
-const CHIP_KEYS = ["nl", "pets", "type", "amenities", "weekend"] as const;
+const CHIP_KEYS = ["city", "guests", "category", "amenities", "checkIn"] as const;
 
 export default function NaturalLanguageFilterChips() {
   const [params, setParams] = useSearchParams();
+  // Only after a described-trip search; ordinary filters have their own controls.
+  if (!params.get("nl")) return null;
   const chips = CHIP_KEYS.map((key) => {
     const value = params.get(key);
     if (!value) return null;
     const label =
-      key === "nl"
-        ? value.length > 42
-          ? `${value.slice(0, 42)}…`
-          : value
-        : key === "pets"
-          ? "Pet-friendly"
-          : key === "weekend"
-            ? "This weekend"
-            : `${key}: ${value}`;
+      key === "amenities"
+        ? value.replace(/,/g, ", ")
+        : key === "guests"
+          ? `${value} guests`
+          : key === "checkIn"
+            ? `${value} to ${params.get("checkOut") ?? ""}`
+            : value;
     return { key, label };
   }).filter(Boolean) as Array<{ key: string; label: string }>;
 
@@ -25,6 +25,7 @@ export default function NaturalLanguageFilterChips() {
   function clearKey(key: string) {
     const next = new URLSearchParams(params);
     next.delete(key);
+    if (key === "checkIn") next.delete("checkOut");
     setParams(next, { replace: true });
   }
 

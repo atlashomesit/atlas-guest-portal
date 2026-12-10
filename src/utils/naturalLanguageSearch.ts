@@ -54,14 +54,41 @@ export function parseNaturalLanguageTripSearch(input: string): ParsedTripSearch 
   return result;
 }
 
-export function parsedTripToQueryParams(parsed: ParsedTripSearch): URLSearchParams {
+/** True when the text asks for more than a place, so the plain destination search would lose it. */
+export function isTripDescription(parsed: ParsedTripSearch): boolean {
+  return Boolean(
+    parsed.guests || parsed.petFriendly || parsed.category || parsed.weekend || parsed.amenities.length,
+  );
+}
+
+const CATEGORY_PARAM: Record<string, string> = {
+  villa: "villas",
+  hostel: "hostels",
+  hotel: "hotels",
+  homestay: "homestays",
+};
+
+/** Params the marketplace homepage already filters on. */
+export function parsedTripToQueryParams(parsed: ParsedTripSearch, today: Date = new Date()): URLSearchParams {
   const params = new URLSearchParams();
-  if (parsed.city) params.set("location", parsed.city);
+  params.set("nl", parsed.raw);
+  if (parsed.city) params.set("city", parsed.city);
   if (parsed.guests) params.set("guests", String(parsed.guests));
-  if (parsed.petFriendly) params.set("pets", "1");
-  if (parsed.category) params.set("type", parsed.category);
-  if (parsed.amenities.length) params.set("amenities", parsed.amenities.join(","));
-  if (parsed.weekend) params.set("weekend", "1");
-  if (parsed.raw) params.set("q", parsed.raw);
+  if (parsed.category) params.set("category", CATEGORY_PARAM[parsed.category]);
+  // The homepage's filter pills, comma-joined.
+  const pills = parsed.amenities.map((a) => (a === "wifi" ? "wi-fi" : a));
+  if (parsed.petFriendly) pills.push("pet-friendly");
+  if (pills.length) params.set("amenities", pills.join(","));
+  if (parsed.weekend) {
+    const saturday = new Date(today.getFullYear(), today.getMonth(), today.getDate() + ((6 - today.getDay() + 7) % 7));
+    const sunday = new Date(saturday.getFullYear(), saturday.getMonth(), saturday.getDate() + 1);
+    params.set("checkIn", toIso(saturday));
+    params.set("checkOut", toIso(sunday));
+  }
   return params;
+}
+
+function toIso(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }

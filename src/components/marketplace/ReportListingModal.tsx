@@ -1,4 +1,5 @@
 import { FormEvent, useState } from "react";
+import { createPortal } from "react-dom";
 import { buildApiUrl } from "@/api/client";
 
 const REASONS = [
@@ -43,8 +44,9 @@ export default function ReportListingModal({
     }
   }
 
-  return (
-    <div className="fixed inset-0 z-[var(--z-modal)] flex items-end sm:items-center justify-center bg-black/40 p-4" role="dialog" aria-labelledby="report-listing-title">
+  // Portalled and above the cookie notice and booking bar, which otherwise cover the Submit button.
+  return createPortal(
+    <div style={{ zIndex: 10000 }} className="fixed inset-0 flex items-end sm:items-center justify-center bg-black/40 p-4" role="dialog" aria-labelledby="report-listing-title">
       <form
         onSubmit={submit}
         className="w-full max-w-md rounded-2xl bg-bg-surface p-5 shadow-lg"
@@ -102,6 +104,7 @@ export default function ReportListingModal({
           </button>
         </div>
       </form>
-    </div>
+    </div>,
+    document.body,
   );
 }
