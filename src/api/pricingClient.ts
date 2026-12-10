@@ -126,6 +126,9 @@ export type GuestPriceBreakdown = {
   priceLine?: string;
   /** GUEST-049 / CLU-016: Optional per-stay cleaning fee from PriceBreakdownDto. */
   cleaningFee?: number;
+  /** MRP-098: Mandatory rate-plan fee line from PriceBreakdownDto. */
+  ratePlanMandatoryFee?: number;
+  ratePlanMandatoryFeeLabel?: string | null;
   /** TASK-10299273: Optional per-stay pet fee from PriceBreakdownDto when guest brings a pet. */
   petFee?: number;
   /** GUEST-049: Optional extra-guest occupancy fee when itemized by the API. */

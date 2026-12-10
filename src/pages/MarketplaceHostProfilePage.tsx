@@ -1,0 +1,113 @@
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { buildApiUrl } from "@/api/client";
+import VerifiedLocationBadge from "@/components/marketplace/VerifiedLocationBadge";
+
+type HostListing = {
+  id: number;
+  tenantSlug?: string;
+  title?: string;
+  city?: string;
+  maxGuests?: number;
+  slug?: string;
+  isLocationVerified?: boolean;
+};
+
+type HostProfile = {
+  slug: string;
+  displayName: string;
+  bio?: string | null;
+  hostingSinceYear?: number | null;
+  hostIdentityVerified: boolean;
+  spokenLanguages: string[];
+  averageRating?: number | null;
+  reviewCount: number;
+  listings: HostListing[];
+};
+
+export default function MarketplaceHostProfilePage() {
+  const { slug } = useParams<{ slug: string }>();
+  const [profile, setProfile] = useState<HostProfile | null>(null);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    if (!slug) return;
+    const ac = new AbortController();
+    void fetch(buildApiUrl(`/marketplace/hosts/${encodeURIComponent(slug)}`), { signal: ac.signal })
+      .then(async (res) => {
+        if (!res.ok) throw new Error("missing");
+        return res.json() as Promise<HostProfile>;
+      })
+      .then((data) => {
+        if (!ac.signal.aborted) setProfile(data);
+      })
+      .catch(() => {
+        if (!ac.signal.aborted) setError(true);
+      });
+    return () => ac.abort();
+  }, [slug]);
+
+  if (error) {
+    return (
+      <main className="container mx-auto px-4 py-8 max-w-3xl" data-testid="host-profile-missing">
+        <p className="text-text-secondary">Host profile not found.</p>
+        <Link to="/" className="text-brand-primary underline">
+          Back to stays
+        </Link>
+      </main>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <main className="container mx-auto px-4 py-8 max-w-3xl" data-testid="host-profile-loading">
+        <p className="text-text-muted">Loading host profile…</p>
+      </main>
+    );
+  }
+
+  return (
+    <main className="container mx-auto px-4 py-8 max-w-3xl" data-testid="host-profile-page">
+      <Link to="/" className="text-sm text-brand-primary mb-4 inline-block">
+        ← All stays
+      </Link>
+      <h1 className="text-2xl font-semibold text-text-primary">{profile.displayName}</h1>
+      {profile.hostIdentityVerified && (
+        <p className="text-sm text-emerald-700 mt-1" data-testid="host-kyc-verified">
+          Identity verified
+        </p>
+      )}
+      {profile.hostingSinceYear && (
+        <p className="text-sm text-text-muted mt-1">Hosting since {profile.hostingSinceYear}</p>
+      )}
+      {profile.spokenLanguages.length > 0 && (
+        <p className="text-sm text-text-secondary mt-2">Languages: {profile.spokenLanguages.join(", ")}</p>
+      )}
+      {profile.averageRating != null && profile.reviewCount > 0 && (
+        <p className="text-sm font-medium mt-2">
+          ★ {profile.averageRating.toFixed(1)} · {profile.reviewCount} guest reviews (4★+)
+        </p>
+      )}
+      {profile.bio?.trim() && <p className="text-sm text-text-secondary mt-4 whitespace-pre-wrap">{profile.bio}</p>}
+      <section className="mt-8">
+        <h2 className="text-lg font-semibold mb-3">Stays by this host</h2>
+        <ul className="space-y-3">
+          {profile.listings.map((l) => {
+            const href = l.tenantSlug && l.slug ? `/homes/${l.slug}?tenant=${l.tenantSlug}&brand=atlastays` : `/homes/${l.slug ?? l.id}?brand=atlastays`;
+            return (
+              <li key={l.id} className="rounded-xl border border-border-subtle p-4">
+                <Link to={href} className="font-medium text-text-primary">
+                  {l.title ?? `Listing ${l.id}`}
+                </Link>
+                <p className="text-sm text-text-muted mt-1">
+                  {[l.city, l.maxGuests ? `Up to ${l.maxGuests} guests` : null].filter(Boolean).join(" · ")}
+                </p>
+                <VerifiedLocationBadge verified={l.isLocationVerified} />
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </main>
+  );
+}
