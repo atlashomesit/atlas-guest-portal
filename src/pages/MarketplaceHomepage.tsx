@@ -22,6 +22,8 @@ import { useMarketplaceCardPrices, type MarketplaceCardPrice } from '@/hooks/use
 import { sizedForPartyFirst } from '@/utils/smallParty'; // GUEST-033
 import { allInTotalLabel, directSavingsLabel } from '@/utils/directBookingPrice';
 import AirbnbSearchBar from '@/components/marketplace/airbnbSearch/AirbnbSearchBar';
+import VerifiedLocationBadge from '@/components/marketplace/VerifiedLocationBadge';
+import NaturalLanguageFilterChips from '@/components/marketplace/NaturalLanguageFilterChips';
 import { computeHaversineKm, formatDistanceLabel } from '@/components/marketplace/airbnbSearch/destinationData';
 import ExploreDestinationsStrip from '@/components/marketplace/ExploreDestinationsStrip'; // MKT-034
 import { buildHomeUnitPath, getPropertySlug } from '@/utils/navigation';
@@ -140,6 +142,7 @@ type MarketplaceItem = {
   // MKT-104: the host's own pet rule from house rules (absent on an older API).
   petsAllowed?: boolean;
   petRuleSummary?: string | null;
+  isLocationVerified?: boolean;
   amenities?: (string | { code?: string; name?: string; title?: string })[];
   description?: string;
   propertyType?: string | null;
@@ -1534,6 +1537,7 @@ export default function MarketplaceHomepage() {
 
       <div className="mt-3 sm:mt-8">
         <AirbnbSearchBar preserveFlowPointerTargets compactMobile />
+        <NaturalLanguageFilterChips />
       </div>
 
       <div className="marketplace-controls">
@@ -2280,6 +2284,7 @@ export default function MarketplaceHomepage() {
                               {chip}
                             </span>
                           ))}
+                          <VerifiedLocationBadge verified={item.isLocationVerified} />
                           {item.petsAllowed === true && (
                             <span
                               className="inline-flex items-center gap-1 rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-medium text-emerald-700"
