@@ -15,7 +15,7 @@ type SpeechRecognitionLike = {
   interimResults: boolean;
   continuous: boolean;
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((e?: { error?: string }) => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
@@ -64,6 +64,9 @@ export const VOICE_LANGUAGE_OPTIONS: ReadonlyArray<{ code: VoiceLanguage; label:
 
 export const VOICE_DISCLOSURE =
   "Hi, I'm the AI voice assistant for this property — you can ask for a person or a human callback at any time.";
+
+/** TVOI-097: what a silent mic attempt sends; the API asks to repeat once, then offers WhatsApp. Same text as the server. */
+export const UNCLEAR_TURN = "[unclear audio]";
 
 const newSessionId = (): string =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -195,7 +198,7 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
       interruptPlaybackAndPending();
       const controller = new AbortController();
       inFlightController.current = controller;
-      setTurns((t) => [...t, { role: "guest", text: transcript }]);
+      if (transcript !== UNCLEAR_TURN) setTurns((t) => [...t, { role: "guest", text: transcript }]);
       setDraft("");
       setBusy(true);
       slowTimer.current = setTimeout(() => {
@@ -265,9 +268,12 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
     rec.continuous = false;
     rec.onresult = (e) => {
       const text = e.results?.[0]?.[0]?.transcript ?? "";
-      void send(text);
+      void send(text.trim() ? text : UNCLEAR_TURN);
     };
-    rec.onerror = () => setListening(false); // mic denied: the text box below keeps working
+    rec.onerror = (e) => {
+      setListening(false); // mic denied: the text box below keeps working
+      if (e?.error === "no-speech") void send(UNCLEAR_TURN);
+    };
     rec.onend = () => setListening(false);
     recognition.current = rec;
     setListening(true);
