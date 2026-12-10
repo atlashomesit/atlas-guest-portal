@@ -27,6 +27,8 @@ import { DormGenderAckLine } from "../components/hostel/DormGenderAckLine";
 import { resolveBookingPlanTerms } from "../utils/bookingPlanTerms";
 import GuestMessageThread from "../components/messaging/GuestMessageThread";
 import GuestGuidebook from "../components/GuestGuidebook"; // TASK-4510
+import EmergencySafetyCard, { type SafetyEmergencyData } from "../components/booking/EmergencySafetyCard";
+import type { GuidebookLocalPin } from "../components/GuestGuidebookLocalArea";
 import AddToHomeScreenCard from "../components/booking/AddToHomeScreenCard";
 import GuestDietarySelector, { type GuestMealPreferences } from "../components/bnb/GuestDietarySelector"; // BNB-002 / BNB-009
 import RefundStatusTracker, { type GuestRefund } from "../components/booking/RefundStatusTracker"; // PAY-009
@@ -339,6 +341,8 @@ interface BookingSummary {
   guidebookTrashParkingText?: string | null;
   guidebookCheckoutChecklistText?: string | null;
   guidebookFoodThingsTodoText?: string | null;
+  guidebookLocalAreaPins?: GuidebookLocalPin[] | null;
+  safetyEmergency?: SafetyEmergencyData | null;
   /** HSL-011: when the guest confirmed the dorm gender rule (ISO) and which rule. */
   dormGenderAckAtUtc?: string | null;
   dormGenderAckPolicy?: "FemaleOnly" | "MaleOnly" | null;
@@ -2179,6 +2183,10 @@ export default function BookingConfirmationPage() {
         {!isCancelled && <AddToHomeScreenCard />}
 
         {/* TASK-4510: Digital Guest Guidebook — host-authored content sections */}
+        {!isCancelled && booking.safetyEmergency && (
+          <EmergencySafetyCard data={booking.safetyEmergency} />
+        )}
+
         {!isCancelled && (
           <GuestGuidebook
             appliances={booking.guidebookAppliancesText}
@@ -2186,6 +2194,9 @@ export default function BookingConfirmationPage() {
             trashParking={booking.guidebookTrashParkingText}
             checkoutChecklist={booking.guidebookCheckoutChecklistText}
             foodThingsToDo={booking.guidebookFoodThingsTodoText}
+            localAreaPins={booking.guidebookLocalAreaPins}
+            propertyLatitude={booking.propertyLatitude}
+            propertyLongitude={booking.propertyLongitude}
           />
         )}
 
