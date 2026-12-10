@@ -8,6 +8,7 @@ import {
   getPayLink,
   PayLinkError,
   verifyPayLinkPayment,
+  removeSavedUpi,
   type PayLinkOrder,
   type PayLinkSummary,
   type RazorpayCheckoutResult,
@@ -93,6 +94,7 @@ export default function PayLinkPage() {
   const [loadErrorTransient, setLoadErrorTransient] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [saveUpi, setSaveUpi] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [upi, setUpi] = useState<{ order: UpiOrder; raw: PayLinkOrder } | null>(null);
   const [reporting, setReporting] = useState(false);
@@ -164,7 +166,7 @@ export default function PayLinkPage() {
   const confirmPayment = useCallback(
     async (result: RazorpayCheckoutResult, bookingId: number): Promise<void> => {
       try {
-        const verified = await verifyPayLinkPayment(token, result, instalmentId);
+        const verified = await verifyPayLinkPayment(token, result, instalmentId, saveUpi);
         setUnconfirmed(null);
         const id = verified.bookingId || bookingId;
         const t = verified.bookingToken;
@@ -174,7 +176,7 @@ export default function PayLinkPage() {
         setActionError(e instanceof Error ? e.message : 'We could not confirm your payment, so it is not marked paid. If money was taken, do not pay again - contact your host.');
       }
     },
-    [token, instalmentId, navigate],
+    [token, instalmentId, navigate, saveUpi],
   );
 
   const startPayment = useCallback(async () => {
@@ -204,6 +206,7 @@ export default function PayLinkPage() {
               orderId: order.razorpayOrderId,
               amountPaise: order.amountPaise,
               ...(allowedMethods ? { allowedCheckoutMethods: allowedMethods } : {}),
+              ...(summary?.savedUpiVpa ? { upiVpa: summary.savedUpiVpa } : {}),
             },
             hostName,
             `Booking #${order.bookingId}`,
@@ -228,6 +231,16 @@ export default function PayLinkPage() {
       setBusy(false);
     }
   }, [token, summary, confirmPayment, instalmentId, isLinkExpired, partialValidationError, effectivePayAmount]);
+
+  const forgetSavedUpi = useCallback(async () => {
+    setActionError(null);
+    try {
+      await removeSavedUpi(token);
+      setSummary((s) => (s ? { ...s, savedUpiVpa: null } : s));
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : 'We could not remove your saved UPI ID. Please try again.');
+    }
+  }, [token]);
 
   const checkAgain = useCallback(async () => {
     if (!unconfirmed) return;
@@ -418,6 +431,24 @@ export default function PayLinkPage() {
             <p className="rounded-xl bg-amber-50 p-4 text-amber-900" data-testid="pay-link-unavailable">
               Online payment is not available for this property right now. Please contact your host to pay.
             </p>
+          )}
+
+          {!summary.alreadyPaid && !summary.upgradeHoldLapsed && !isLinkExpired && summary.mode === 'RAZORPAY' && !unconfirmed && (
+            <div className="mb-3 text-sm text-stone-700">
+              {summary.savedUpiVpa ? (
+                <p className="flex flex-wrap items-center gap-2" data-testid="pay-link-saved-upi">
+                  <span className="break-all">Saved UPI ID: {summary.savedUpiVpa}</span>
+                  <button type="button" onClick={() => void forgetSavedUpi()} className="min-h-[44px] font-semibold underline" data-testid="pay-link-saved-upi-remove">
+                    Remove
+                  </button>
+                </p>
+              ) : (
+                <label className="flex min-h-[44px] items-center gap-2">
+                  <input type="checkbox" checked={saveUpi} onChange={(e) => setSaveUpi(e.target.checked)} data-testid="pay-link-save-upi" />
+                  Save my UPI ID for faster future stays
+                </label>
+              )}
+            </div>
           )}
 
           {!summary.alreadyPaid && !summary.upgradeHoldLapsed && !isLinkExpired && summary.mode === 'RAZORPAY' && !unconfirmed && (

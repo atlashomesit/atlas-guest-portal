@@ -228,3 +228,49 @@ describe('verifyPayLinkPayment', () => {
     await expect(verifyPayLinkPayment('tok', CHECKOUT_RESULT)).rejects.toThrow('not marked paid');
   });
 });
+
+describe('PAY-073 saved UPI ID', () => {
+  const checkoutOpens = () => {
+    loadCheckout.mockResolvedValue(undefined);
+    window.Razorpay = vi.fn().mockImplementation(function (this: unknown, options: CheckoutOptions) {
+      opened = options;
+      return { open: () => {}, on: () => {} };
+    }) as unknown as typeof window.Razorpay;
+  };
+
+  it('sends consent only when the box is ticked', async () => {
+    checkoutOpens();
+    fetchMock.mockImplementation((url: string, init?: RequestInit) => {
+      if (url.includes('/order')) return json(200, RZP_ORDER);
+      if (url.includes('/verify')) return json(200, { success: true, bookingId: 77, bookingToken: 't' });
+      return json(200, SUMMARY);
+    });
+    renderPage();
+    const box = await screen.findByTestId('pay-link-save-upi');
+    expect(box).not.toBeChecked();
+    fireEvent.click(box);
+    fireEvent.click(screen.getByTestId('pay-link-razorpay-pay'));
+    await settle();
+    opened!.handler(CHECKOUT_RESULT);
+    await screen.findByTestId('location');
+    const verify = fetchMock.mock.calls.find((c) => String(c[0]).includes('/verify'))!;
+    expect(JSON.parse(String((verify[1] as RequestInit).body)).saveUpiConsent).toBe(true);
+  });
+
+  it('prefills a saved UPI ID and lets the guest remove it', async () => {
+    checkoutOpens();
+    fetchMock.mockImplementation((url: string) => {
+      if (url.includes('/saved-upi')) return json(204, null);
+      if (url.includes('/order')) return json(200, RZP_ORDER);
+      return json(200, { ...SUMMARY, savedUpiVpa: 'meera@okhdfc' });
+    });
+    renderPage();
+    fireEvent.click(await screen.findByTestId('pay-link-razorpay-pay'));
+    await settle();
+    expect((opened as unknown as { prefill?: { vpa: string } }).prefill?.vpa).toBe('meera@okhdfc');
+    opened!.modal.ondismiss();
+    await settle();
+    fireEvent.click(screen.getByTestId('pay-link-saved-upi-remove'));
+    expect(await screen.findByTestId('pay-link-save-upi')).toBeInTheDocument();
+  });
+});
