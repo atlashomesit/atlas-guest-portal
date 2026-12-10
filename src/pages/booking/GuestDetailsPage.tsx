@@ -30,6 +30,7 @@ import { Lock, ShieldCheck } from 'lucide-react';
 import { useBooking, type BookingPriceBreakdown } from '@/contexts/BookingContext';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { buildApiUrl, getApiHeaders, getOrderRequestHeaders } from '@/api/client';
+import { useCheckoutBranding } from '@/tenant/checkoutBranding';
 import { normalizePromoCodeInput } from '@/utils/promoCodeInput';
 import { clearStoredPromo, readLinkPromo } from '@/utils/linkPromo';
 import {
@@ -406,6 +407,8 @@ const normalizeDateParam = (val: string | null): string | null => {
 };
 
 const GuestDetailsPage: React.FC = () => {
+  // PAY-087: checkout-only logo/colour, also used by the Razorpay window below.
+  const checkoutAccent = useCheckoutBranding();
   const navigate = useNavigate();
   const location = useLocation();
   const { propertySlug, unitSlug } = useParams<{ propertySlug: string; unitSlug: string }>();
@@ -2365,7 +2368,7 @@ const GuestDetailsPage: React.FC = () => {
                 ...(checkoutDisplay.upi ? { upi: checkoutDisplay.upi } : {}),
                 ...(checkoutDisplay.method ? { method: checkoutDisplay.method } : {}),
                 config: checkoutDisplay.config,
-                theme: { color: '#b8472f' },
+                theme: { color: checkoutAccent ?? '#b8472f' },
                 modal: { ondismiss: handleClose },
                 handler: async (res: { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }) => {
                   paymentCompleted = true;
@@ -2758,7 +2761,7 @@ const GuestDetailsPage: React.FC = () => {
       }
     },
     [
-      isSubmitting, validateForm, holdId, holdToken, holdExpiresAt, phoneDialCode, formData,
+      isSubmitting, checkoutAccent, validateForm, holdId, holdToken, holdExpiresAt, phoneDialCode, formData,
       availableAddOns, selectedAddOns, referralCode, promoCode, whatsappOptIn, marketingOptIn, adsMeasurementOptIn, consentAccepted,
       houseRulesAccepted, dormAckAccepted, depositRequired, depositAccepted, checkoutInfo, hasDraft, startHoldAtPay,
       holdListingId, updateBooking, navigate, booking.checkIn, booking.checkOut, booking.listingRatePlanId,

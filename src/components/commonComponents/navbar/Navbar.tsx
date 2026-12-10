@@ -7,6 +7,7 @@ import MobileSearchPill from './MobileSearchPill';
 import { primaryNav, ctaNav, tripsMenuNav, resolveNavTo } from '../../../config/navigation';
 import { isWordmarkLogo, resolveGuestLogoUrl } from '../../../config/branding';
 import { getTenantContext } from '../../../tenant/tenantContext';
+import { useCheckoutLogo } from '../../../tenant/checkoutBranding';
 import { MARKETPLACE_BRAND_BASELINE, resolveTenantBrandName } from '../../../tenant/displayBrand';
 import { getTenantOverrides, shouldShowHostAcquisitionCtas } from '../../../tenant/tenantOverrides';
 import { getTenantSlug, isMarketplaceMode, isAtlastaysMarketplaceSurface } from '../../../tenant/tenantResolver';
@@ -41,7 +42,9 @@ const Navbar = () => {
   const overrides = getTenantOverrides(slug);
   // Repo-shipped per-tenant artwork (overrides.logoUrl) wins over the API logo;
   // both fall back to the brand-neutral placeholder for logo-less tenants.
-  const logoSrc = resolveGuestLogoUrl({
+  // PAY-087: on checkout the host's checkout-only logo wins.
+  const checkoutLogo = useCheckoutLogo();
+  const logoSrc = checkoutLogo ?? resolveGuestLogoUrl({
     overrideLogoUrl: overrides.logoUrl,
     tenantLogoUrl: tenant?.logoUrl,
     slug,
