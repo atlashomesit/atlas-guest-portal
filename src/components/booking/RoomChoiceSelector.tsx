@@ -25,7 +25,7 @@ const RoomChoiceSelector: React.FC<Props> = ({ listingId, checkIn, checkOut, ten
     if (!key) return;
     let live = true;
     const url = buildApiUrl(
-      `/api/availability/listing-availability?listingId=${listingId}&startDate=${checkIn}&months=1&checkIn=${checkIn}&checkOut=${checkOut}`,
+      `/availability/listing-availability?listingId=${listingId}&startDate=${checkIn}&months=1&checkIn=${checkIn}&checkOut=${checkOut}`,
     );
     fetch(url, { headers: getApiHeaders(tenantSlug) })
       .then(async (res) => (res.ok ? ((await res.json()) as { unitChoices?: UnitChoice[] | null }) : null))
