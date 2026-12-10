@@ -2622,7 +2622,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       setIsSubmitting(false);
     }
   }, [
-    isSubmitting, isBookingDisabled, availabilityFailed, dateRange, dateStatusMap, blockedSet,
+    pickedRoom, bunkPreference, isSubmitting, isBookingDisabled, availabilityFailed, dateRange, dateStatusMap, blockedSet,
     dateBookabilityMap, today, tenantContext, verifiedTenantSlug,
     listingId, guests, propertySlug, unitSlug, listingName, breakdownPrice, breakdownConvenienceFee,
     breakdownFinalTotal, finalTotal, updateBooking, navigate, showOnlinePaymentProcessing,
