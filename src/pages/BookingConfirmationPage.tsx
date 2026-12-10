@@ -668,6 +668,9 @@ export default function BookingConfirmationPage() {
             guidebookCheckoutChecklistText: b.guidebookCheckoutChecklistText,
             guidebookFoodThingsTodoText: b.guidebookFoodThingsTodoText,
             nearbyLandmarks: b.nearbyLandmarks,
+            // GUEST-144/147: nearby places and the safety card must still be there with no signal.
+            guidebookLocalAreaPins: b.guidebookLocalAreaPins,
+            safetyEmergency: b.safetyEmergency,
             mealPlanCode: b.mealPlanCode,
             cancellationPolicy: b.cancellationPolicy,
             cancellationHeadline: b.cancellationHeadline,

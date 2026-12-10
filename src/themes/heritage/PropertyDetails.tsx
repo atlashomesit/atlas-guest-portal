@@ -115,6 +115,7 @@ import HostAboutNote from '@/components/property/HostAboutNote';
 import ReviewFilterSortControls, { applyReviewFilterSort, type ReviewSortKey } from '@/components/property/ReviewFilterSort'; // TASK-102112
 import AccessibilitySection from '@/components/accessibility/AccessibilitySection'; // TASK-10086
 import LocalGuideAccordion from '@/components/homepage_components/homepage_Propertydetails/LocalGuideAccordion'; // TASK-102117
+import PropertyQaSection from '@/components/property/PropertyQaSection'; // GUEST-146
 import type { BookingStickySummary } from '@/components/availability/UnitBookingWidget';
 
 const UnitBookingWidget = lazy(() => import('@/components/availability/UnitBookingWidget'));
@@ -2978,6 +2979,13 @@ useEffect(() => {
                     the listing's own `property_nearplaces` strings (distances render
                     only when embedded in the source entry; section omitted when empty). */}
                 <LocalGuideAccordion places={data.property_nearplaces} />
+
+                {Number(resolvedListingId ?? data.listingId) > 0 && (
+                    <PropertyQaSection
+                        listingId={Number(resolvedListingId ?? data.listingId)}
+                        tenantSlug={tenantSlugFromUrl ?? undefined}
+                    />
+                )}
 
               </div>
               {/* ===== END LEFT COLUMN ===== */}
