@@ -1624,6 +1624,7 @@ const GuestDetailsPage: React.FC = () => {
             checkOut: calendarDay(booking.checkOut),
             guests: booking.guests ?? 2,
             ...(booking.listingRatePlanId != null ? { listingRatePlanId: booking.listingRatePlanId } : {}),
+          ...(booking.assignedUnitLabel ? { assignedUnitLabel: booking.assignedUnitLabel } : {}),
           ...(booking.bunkPreference === 'lower'
             ? { bunkPreference: 'Lower' }
             : booking.bunkPreference === 'upper'
@@ -1766,6 +1767,7 @@ const GuestDetailsPage: React.FC = () => {
           ...(includeBreakfast ? { includeBreakfast: true } : {}),
           ...(bringingPet ? { pets: 1, hasPets: true } : {}),
           ...(booking.listingRatePlanId != null ? { listingRatePlanId: booking.listingRatePlanId } : {}),
+          ...(booking.assignedUnitLabel ? { assignedUnitLabel: booking.assignedUnitLabel } : {}),
           ...(booking.bunkPreference === 'lower'
             ? { bunkPreference: 'Lower' }
             : booking.bunkPreference === 'upper'

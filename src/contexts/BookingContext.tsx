@@ -100,6 +100,8 @@ type BookingState = {
   holdDormMinAge?: number | null;
   /** HSL-063: guest bunk position preference ('any' | 'lower' | 'upper') for hostel dorm bookings. */
   bunkPreference?: 'any' | 'lower' | 'upper';
+  /** BNB-105: the named room the guest picked on a listing that allows it (session-only). */
+  assignedUnitLabel?: string | null;
   /** TASK-1039977 / PAY-006: Refundable security deposit configured on the listing (session-only). */
   holdSecurityDepositAmount?: number | null;
   /** MRP-002: Selected rate plan ID and display name forwarded from UnitBookingWidget (session-only). */
