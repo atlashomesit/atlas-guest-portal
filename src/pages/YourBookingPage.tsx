@@ -91,6 +91,7 @@ export default function YourBookingPage() {
   const { token } = useParams<{ token: string }>();
   const { t } = useTranslation();
   const [result, setResult] = useState<YourBookingResult | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -105,7 +106,7 @@ export default function YourBookingPage() {
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, attempt]);
 
   const data = result?.kind === "ok" ? result.data : null;
   const chips = data?.otherRules ? parseStructuredHouseRules(data.otherRules.json) : [];
@@ -127,6 +128,14 @@ export default function YourBookingPage() {
           <div data-testid="your-booking-error" role="alert" className="rounded-2xl border border-border-subtle bg-bg-surface p-6 text-center">
             <h1 className="text-xl font-bold text-text-primary mb-2">We could not load your booking just now</h1>
             <p className="text-sm text-text-secondary">Please try again in a moment.</p>
+            <button
+              type="button"
+              data-testid="your-booking-retry"
+              onClick={() => setAttempt((n) => n + 1)}
+              className="mt-4 inline-flex min-h-[44px] items-center rounded-lg border border-border-subtle px-4 py-2 text-sm font-semibold text-brand"
+            >
+              Try again
+            </button>
           </div>
         ) : null}
 

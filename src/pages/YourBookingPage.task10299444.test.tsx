@@ -124,9 +124,10 @@ describe('YourBookingPage', () => {
   });
 
   it('clicking Try again after a transient error re-fetches and renders the booking', async () => {
+    // REV-136: once the booking shows, the page also asks whether to show the in-stay pulse, so count only the booking calls.
     const fetchMock = vi.fn()
       .mockResolvedValueOnce({ status: 503, ok: false, json: async () => ({}) } as Response)
-      .mockResolvedValueOnce({ status: 200, ok: true, json: async () => base } as Response);
+      .mockResolvedValue({ status: 200, ok: true, json: async () => base } as Response);
     vi.stubGlobal('fetch', fetchMock);
     renderPage();
     await settle();
@@ -134,7 +135,7 @@ describe('YourBookingPage', () => {
     fireEvent.click(screen.getByTestId('your-booking-retry'));
     await settle();
 
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/your-booking/tok-123'))).toHaveLength(2);
     expect(screen.getByTestId('your-booking-stay')).toHaveTextContent('Home 302');
   });
 
