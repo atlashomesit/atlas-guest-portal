@@ -53,6 +53,40 @@ function renderChatBodyWithLinks(text: string) {
   });
 }
 
+/** AGT-077: one free room in the assistant's side-by-side comparison; the total is the server's checkout price. */
+interface RoomComparisonItem {
+  name: string;
+  bedSetup?: string | null;
+  maxGuests: number;
+  amenity?: string | null;
+  total: number;
+  currency: string;
+  bookingLink: string;
+}
+
+function RoomComparisonCards({ rooms }: { rooms: RoomComparisonItem[] }) {
+  return (
+    <ul className="space-y-2" data-testid="webchat-room-cards" aria-label="Free rooms compared">
+      {rooms.map((room) => (
+        <li key={room.bookingLink} className="rounded-lg border border-border-subtle p-3 text-sm" data-testid="webchat-room-card">
+          <p className="font-semibold break-words">{room.name}</p>
+          <p className="text-text-muted break-words">
+            {[room.bedSetup, room.maxGuests > 0 ? `Sleeps ${room.maxGuests}` : null, room.amenity].filter(Boolean).join(' · ')}
+          </p>
+          <div className="mt-1 flex items-center justify-between gap-2">
+            <span className="font-semibold">
+              {new Intl.NumberFormat('en-IN', { style: 'currency', currency: room.currency || 'INR', maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(room.total)} total
+            </span>
+            <a href={room.bookingLink} className="inline-flex min-h-[44px] items-center font-semibold text-cta-primary underline">
+              Book
+            </a>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 const KEEP_CHAT_DAYS = 14;
 const KEEP_CHAT_MS = KEEP_CHAT_DAYS * 24 * 60 * 60 * 1000;
 
@@ -143,6 +177,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
   const [fetchErrorMessage, setFetchErrorMessage] = useState<string | null>(null);
   const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
   const [aiReply, setAiReply] = useState<string | null>(null);
+  const [roomCards, setRoomCards] = useState<RoomComparisonItem[]>([]);
   const [aiLoading, setAiLoading] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(() => readStoredWebsiteSession(listingId)?.id ?? null);
   const [keepOnDevice, setKeepOnDevice] = useState<boolean>(() => readStoredWebsiteSession(listingId)?.kept ?? false);
@@ -161,6 +196,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
     setSessionId(stored?.id ?? null);
     setKeepOnDevice(stored?.kept ?? false);
     setChatMessages([]);
+    setRoomCards([]);
   }, [listingId]);
 
   // TASK-4439: focus trap + focus return (WCAG 2.4.3 / 2.1.2).
@@ -296,6 +332,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
     const outgoingSid = sessionId ?? newWebsiteSessionId();
     setAiLoading(true);
     setAiReply(null);
+    setRoomCards([]);
     try {
       const urlTenant = typeof window !== 'undefined'
         ? new URLSearchParams(window.location.search).get('tenant')?.trim()
@@ -323,7 +360,9 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
         reply?: string;
         sessionId?: string;
         retentionNote?: string;
+        rooms?: RoomComparisonItem[] | null;
       };
+      setRoomCards(Array.isArray(data.rooms) && data.rooms.length > 1 ? data.rooms : []);
       const replyText = data.reply ?? 'No answer available. Please contact the host directly.';
       setAiReply(replyText);
       if (data.retentionNote) setRetentionNote(data.retentionNote);
@@ -367,6 +406,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
     setSessionId(null);
     setKeepOnDevice(false);
     setChatMessages([]);
+    setRoomCards([]);
     setMessage('');
     setVisitorName('');
     setVisitorPhone('');
@@ -589,6 +629,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
                       ))}
                     </div>
                   )}
+                  {roomCards.length > 1 && <RoomComparisonCards rooms={roomCards} />}
                   <textarea
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
