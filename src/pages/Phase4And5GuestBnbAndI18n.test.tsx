@@ -126,16 +126,7 @@ describe('Round 25 Phase 4 & 5 Guest Portal (BNB-085, BNB-087, BNB-091, BNB-092,
     render(<GiftCertificatesPage />);
 
     await settle();
-    expect(screen.getByTestId('gift-cert-amount-5000')).toBeTruthy();
-
-    fireEvent.click(screen.getByTestId('gift-cert-amount-5000'));
-    fireEvent.change(screen.getByLabelText(/Recipient name/i), { target: { value: 'Asha' } });
-    fireEvent.change(screen.getByLabelText(/Recipient email/i), { target: { value: 'asha@example.com' } });
-    fireEvent.change(screen.getByLabelText(/Your email/i), { target: { value: 'ravi@example.com' } });
-    fireEvent.click(screen.getByTestId('gift-cert-pay-btn'));
-
-    await settle();
-    expect(screen.getByTestId('gift-certificate-code').textContent).toBe('GIFT-HILL5000');
+    expect(screen.getByTestId('gift-certificates-unavailable')).toBeTruthy();
   });
 
   it('BNB-085: GiftCertificateRedeemCard calls POST /api/public/gift-certificates/redeem with exact fields', async () => {

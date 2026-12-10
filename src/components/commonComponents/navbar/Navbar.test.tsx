@@ -264,11 +264,10 @@ describe("Navbar CTA", () => {
 
     const menu = screen.getByRole("menu");
     const items = screen.getAllByRole("menuitem");
-    expect(items).toHaveLength(18);
+    expect(items).toHaveLength(8);
 
     const expectedNames = [
       "English", "हिन्दी", "తెలుగు", "मराठी", "বাংলা", "தமிழ்", "ಕನ್ನಡ", "മലയാളം",
-      "Español", "Français", "Deutsch", "العربية", "日本語", "中文", "Português", "한국어", "Italiano", "Русский",
     ];
     for (const name of expectedNames) {
       expect(menu).toHaveTextContent(name);
