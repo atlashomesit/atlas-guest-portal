@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { buildApiUrl } from "@/api/client";
+import { buildHomeUnitPath, getPropertySlug } from "@/utils/navigation";
 import VerifiedLocationBadge from "@/components/marketplace/VerifiedLocationBadge";
 
 type HostListing = {
@@ -10,6 +11,7 @@ type HostListing = {
   city?: string;
   maxGuests?: number;
   slug?: string;
+  coverImageUrl?: string | null;
   isLocationVerified?: boolean;
 };
 
@@ -93,9 +95,14 @@ export default function MarketplaceHostProfilePage() {
         <h2 className="text-lg font-semibold mb-3">Stays by this host</h2>
         <ul className="space-y-3">
           {profile.listings.map((l) => {
-            const href = l.tenantSlug && l.slug ? `/homes/${l.slug}?tenant=${l.tenantSlug}&brand=atlastays` : `/homes/${l.slug ?? l.id}?brand=atlastays`;
+            // Same address as the search cards; "/homes/{id}" alone is a legacy route that finds nothing.
+            const path = buildHomeUnitPath(getPropertySlug({ property_name: l.title ?? "" }), l.id);
+            const href = `${path}?tenant=${encodeURIComponent(l.tenantSlug ?? profile.slug)}&brand=atlastays`;
             return (
               <li key={l.id} className="rounded-xl border border-border-subtle p-4">
+                {l.coverImageUrl && (
+                  <img src={l.coverImageUrl} alt="" loading="lazy" className="mb-3 aspect-video w-full rounded-lg object-cover" />
+                )}
                 <Link to={href} className="font-medium text-text-primary">
                   {l.title ?? `Listing ${l.id}`}
                 </Link>

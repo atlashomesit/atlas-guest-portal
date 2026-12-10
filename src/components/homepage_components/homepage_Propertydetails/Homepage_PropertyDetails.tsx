@@ -113,6 +113,8 @@ import ReviewFilterSortControls, { applyReviewFilterSort, type ReviewSortKey } f
 import AccessibilitySection from '@/components/accessibility/AccessibilitySection'; // TASK-10086
 import LocalGuideAccordion from './LocalGuideAccordion'; // TASK-102117
 import PropertyQaSection from '@/components/property/PropertyQaSection'; // GUEST-146
+import PublicReviewsSection from '@/components/reviews/PublicReviewsSection'; // MKT-117
+import { filterReviewsBySearch } from '@/components/reviews/filterReviewsBySearch';
 import type { BookingStickySummary } from '@/components/availability/UnitBookingWidget';
 
 const UnitBookingWidget = lazy(() => import('../../availability/UnitBookingWidget'));
@@ -659,6 +661,8 @@ const PropertyDetails = () => {
         filtering/sorting re-renders the already-fetched cards instantly, no reload. */
     const [reviewStarFilter, setReviewStarFilter] = useState<number | null>(null);
     const [reviewSort, setReviewSort] = useState<ReviewSortKey>('recent');
+    const [reviewKeyword, setReviewKeyword] = useState('');
+    const [reviewTopic, setReviewTopic] = useState<string | null>(null);
     const [stickyBookingSummary, setStickyBookingSummary] = useState<BookingStickySummary | null>(null);
     const unitType = inferUnitType({ id: data?.id, property_name: data?.property_name });
     const { booking, setProperty, updateBooking } = useBooking();
@@ -1945,7 +1949,11 @@ useEffect(() => {
         five: ppMergedReviews.filter((r) => Number(r.rating) === 5).length,
         four: ppMergedReviews.filter((r) => Number(r.rating) === 4).length,
     };
-    const ppFilteredSortedReviews = applyReviewFilterSort(ppMergedReviews, { starFilter: reviewStarFilter, sort: reviewSort });
+    const ppFilteredSortedReviews = filterReviewsBySearch(
+        applyReviewFilterSort(ppMergedReviews, { starFilter: reviewStarFilter, sort: reviewSort }),
+        reviewKeyword,
+        reviewTopic,
+    );
     const ppDisplayedReviews = ppHasApiReviews
         ? (showAllReviews ? ppFilteredSortedReviews : ppFilteredSortedReviews.slice(0, 6))
         : [];
@@ -2760,6 +2768,14 @@ useEffect(() => {
                             onSortChange={setReviewSort}
                             counts={ppReviewFilterCounts}
                           />
+                          {isMarketplaceDetail && (
+                            <PublicReviewsSection
+                              keyword={reviewKeyword}
+                              topic={reviewTopic}
+                              onKeywordChange={(v) => { setReviewKeyword(v); setShowAllReviews(false); }}
+                              onTopicChange={(v) => { setReviewTopic(v); setShowAllReviews(false); }}
+                            />
+                          )}
                           {ppFilteredSortedReviews.length > 0 ? (
                           <>
                           {/* v2: 3-col card layout with quote marks */}
@@ -2915,10 +2931,10 @@ useEffect(() => {
                           </>
                           ) : (
                             <p data-testid="reviews-empty-filter" style={{ fontSize: 14, color: 'var(--text-muted, #6b5a55)', fontStyle: 'italic' }}>
-                              No {reviewStarFilter}-star reviews yet.{' '}
+                              {reviewKeyword.trim() || reviewTopic ? 'No reviews match your search.' : `No ${reviewStarFilter}-star reviews yet.`}{' '}
                               <button
                                 type="button"
-                                onClick={() => setReviewStarFilter(null)}
+                                onClick={() => { setReviewStarFilter(null); setReviewKeyword(''); setReviewTopic(null); }}
                                 className="pp-prose-more"
                                 style={{ display: 'inline' }}
                               >

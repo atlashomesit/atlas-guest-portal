@@ -13,6 +13,7 @@ import { calculateNights, formatNightCount } from '@/utils/dateHelpers';
 import { AirbnbGuestSelector } from './AirbnbGuestSelector';
 import { filterDestinations, POPULAR_DESTINATIONS } from './destinationData';
 import { fetchPublicCities } from '@/api/publicCities';
+import { isTripDescription, parseNaturalLanguageTripSearch, parsedTripToQueryParams } from '@/utils/naturalLanguageSearch';
 import { clearRecentSearches, persistRecentSearch, readRecentSearches } from './recentSearches';
 import type { AirbnbSearchValues, DestinationOption } from './types';
 import { isMarketplaceMode } from '@/tenant/tenantResolver';
@@ -353,6 +354,14 @@ export default function AirbnbSearchBar({
   const handleSearch = (e?: React.FormEvent) => {
     e?.preventDefault();
     closeAllPanels();
+    // MKT-119: a typed trip description becomes real, removable filters.
+    const trip = location.pathname === '/' ? parseNaturalLanguageTripSearch(destinationQuery) : null;
+    if (trip && isTripDescription(trip)) {
+      const p = parsedTripToQueryParams(trip, today);
+      if (isMarketplaceMode()) p.set('brand', searchParams.get('brand')?.trim() || 'atlastays');
+      navigate({ pathname: '/', search: p.toString() });
+      return;
+    }
     const values = validate();
     if (!values) return;
     persistRecentSearch(values);
