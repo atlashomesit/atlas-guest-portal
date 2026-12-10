@@ -1,5 +1,3 @@
-import type { HTMLAttributes, PropsWithChildren } from 'react';
-
 export type DirectBookingTrustCalloutProps = {
   allInTotalLabel: string;
   directDiscountLabel?: string | null;
@@ -14,7 +12,7 @@ export default function DirectBookingTrustCallout({
   directDiscountLabel,
 }: DirectBookingTrustCalloutProps) {
   return (
-    <motionable
+    <div
       className="rounded-xl border border-emerald-200/80 bg-emerald-50/90 px-3 py-2.5 text-left"
       data-testid="direct-booking-trust-callout"
       role="note"
@@ -31,18 +29,6 @@ export default function DirectBookingTrustCallout({
       <p className="mt-1 text-[10px] text-emerald-800/80 leading-snug">
         We never show estimated OTA prices — only your real direct total and any host discount already applied.
       </p>
-    </motionable>
-  );
-}
-
-function motionable({
-  className,
-  children,
-  ...rest
-}: PropsWithChildren<HTMLAttributes<HTMLDivElement>>) {
-  return (
-    <div className={className} {...rest}>
-      {children}
     </div>
   );
 }
