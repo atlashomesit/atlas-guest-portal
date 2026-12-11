@@ -96,6 +96,7 @@ const GuestLoginPage = React.lazy(() => import("./pages/GuestLoginPage"))
 const QrMenuPage = React.lazy(() => import("./pages/QrMenuPage"))
 // REV-046: the page a guest reaches by scanning the host's review QR code (`/rate/:tenantSlug/:code`).
 const ReviewQrPage = React.lazy(() => import("./pages/ReviewQrPage"))
+const GroupPickupPage = React.lazy(() => import("./pages/GroupPickupPage"))
 // ADMIN-166: Guest-facing held-rooms claim & checkout page (`/group/:token`)
 const GroupHoldBookingPage = React.lazy(() => import("./pages/GroupHoldBookingPage"))
 // HSL-084: Hostel dorm group allotment pickup page (`/group-pickup/:code`)
