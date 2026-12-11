@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { buildApiUrl, getApiHeaders } from "@/runtime-config";
+import { buildApiUrl, getApiHeaders } from "@/api/client";
 
 interface CleanerRoomItem {
   listingId: number;

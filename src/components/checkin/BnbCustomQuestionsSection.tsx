@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { buildApiUrl, getApiHeaders } from "@/runtime-config";
+import { buildApiUrl, getApiHeaders } from "@/api/client";
 
 export interface BnbCustomQuestion {
   id: string;
