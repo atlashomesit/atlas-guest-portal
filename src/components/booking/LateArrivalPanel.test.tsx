@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { settle } from '@/test/settle';
 import { afterEach, describe, expect, it, vi } from "vitest";
 import LateArrivalPanel, { isAfterClose } from "./LateArrivalPanel";
 
@@ -31,7 +32,8 @@ describe("LateArrivalPanel (HSL-106)", () => {
     fireEvent.click(screen.getByLabelText(/I agree to quiet hours/));
     fireEvent.click(button);
 
-    expect(await screen.findByText("Ring the side bell")).toBeInTheDocument();
+    await settle();
+    expect(screen.getByText("Ring the side bell")).toBeInTheDocument();
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ estimatedArrivalTime: "23:30", agreeToQuietHours: true });
   });
 });

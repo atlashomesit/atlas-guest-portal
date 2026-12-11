@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { settle } from '@/test/settle';
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ReportListingModal from "./ReportListingModal";
 import VerifiedLocationBadge from "./VerifiedLocationBadge";
@@ -11,7 +12,8 @@ describe("ReportListingModal MKT-118", () => {
     vi.stubGlobal("fetch", fetchMock);
     render(<ReportListingModal listingId={2} open onClose={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: "Submit report" }));
-    await waitFor(() => expect(screen.getByRole("status")).toBeTruthy());
+    await settle();
+    expect(screen.getByRole("status")).toBeTruthy();
     expect(fetchMock.mock.calls[0][0]).toContain("/marketplace/listings/2/report");
     expect(fetchMock.mock.calls[0][1].method).toBe("POST");
   });

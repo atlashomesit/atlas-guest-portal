@@ -14,7 +14,7 @@ import { isGroupHome, isSmallParty, sizedForPartyFirst } from "../utils/smallPar
 import { useMarketplaceCardPrices, type MarketplaceCardPriceItem } from "../hooks/useMarketplaceCardPrices";
 import { hasOnlinePaymentRail } from "../tenant/paymentRail";
 import { parseDate } from "../utils/formatting";
-import { toCalendarISO } from "../utils/date";
+import { toCalendarISO, getIstCalendarDate } from "../utils/date";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { buildHomeUnitPath, getPropertySlug } from "../utils/navigation";
 import { installSpeculationRules, prefetchListingDetails } from "../perf/speculationRules";
@@ -662,7 +662,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
   useEffect(() => {
     if (!collection?.defaultCheckIn || !collection.defaultCheckOut) return;
     if (searchParams.get("checkIn") || searchParams.get("checkin")) return;
-    if (collection.defaultCheckIn < new Date().toISOString().slice(0, 10)) return;
+    if (collection.defaultCheckIn < toCalendarISO(getIstCalendarDate())) return;
     const next = new URLSearchParams(searchParams);
     next.set("checkIn", collection.defaultCheckIn);
     next.set("checkOut", collection.defaultCheckOut);
