@@ -64,7 +64,9 @@ export const QrTableBillAndRepeatPanel: React.FC<Props> = ({
             { headers: getApiHeaders() }
           );
           if (!cancelled && res.ok) {
-            setBill((await res.json()) as TableBillSummary);
+            const data = (await res.json()) as TableBillSummary;
+            // A body that is not a bill must not take the whole menu down.
+            if (Array.isArray(data?.lines)) setBill(data);
           }
         }
         const repeatUrl = buildApiUrl(
@@ -73,7 +75,7 @@ export const QrTableBillAndRepeatPanel: React.FC<Props> = ({
         const rRes = await fetch(repeatUrl, { headers: getApiHeaders() });
         if (!cancelled && rRes.ok) {
           const data = (await rRes.json()) as { items?: RepeatRoundItem[] };
-          setRepeatItems(data.items ?? []);
+          setRepeatItems(Array.isArray(data.items) ? data.items : []);
         }
       } catch {
         // Non-blocking enrichment on guest QR menu
