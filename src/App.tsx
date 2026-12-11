@@ -452,6 +452,7 @@ function AppWrapper() {
           <Route path="/qr-menu/:tenantSlug" element={withBoundary(<Suspense fallback={<LazyFallback />}><QrMenuPage /></Suspense>, "qr-menu-route")} />
           {/* REV-046: review QR page — MUST be before the /:shortCode catch-all, no navbar/footer */}
           <Route path="/rate/:tenantSlug/:code" element={withBoundary(<Suspense fallback={<LazyFallback />}><ReviewQrPage /></Suspense>, "review-qr-route")} />
+          <Route path="/group-pickup/:code" element={withBoundary(<Suspense fallback={<LazyFallback />}><GroupPickupPage /></Suspense>, "group-pickup-route")} />
           {/* TASK-4308: human-readable sitemap page — MUST be before /:shortCode catch-all */}
           <Route path="/sitemap" element={withBoundary(<Suspense fallback={<LazyFallback />}><SitemapPage /></Suspense>, "sitemap-route")} />
           <Route path="/:shortCode" element={withBoundary(<Suspense fallback={<LazyFallback />}><ShortLinkRedirect /></Suspense>, "shortlink-route")} />
