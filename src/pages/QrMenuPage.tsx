@@ -597,6 +597,34 @@ export default function QrMenuPage() {
     setPickerItemId((current) => (current === item.id ? null : item.id));
   };
 
+  // POS-196: sold-out items and kitchen hours are re-read before a repeat goes in the cart. If that read fails the
+  // menu already on screen is used; the order itself is still checked by the server.
+  const handleOrderAgain = async (itemId: number) => {
+    let latest = menu;
+    try {
+      const query = new URLSearchParams();
+      if (roomKeyParam) query.set("rk", roomKeyParam);
+      else if (urlListingId) query.set("room", urlListingId.toString());
+      if (tableCode) query.set("table", tableCode);
+      const res = await fetch(buildApiUrl(`/api/public/qr-menu/${encodeURIComponent(tenantSlug)}?${query.toString()}`), {
+        headers: getApiHeaders(tenantSlug),
+      });
+      if (res.ok) {
+        const data: MenuResponse = await res.json();
+        if (Array.isArray(data?.categories)) {
+          latest = data;
+          setMenu(data);
+        }
+      }
+    } catch {
+      /* keep the menu on screen */
+    }
+    if (!latest || latest.isKitchenOpen === false) return;
+    const found = latest.categories.flatMap((c) => c.items).find((i) => i.id === itemId);
+    // Same path as the menu's own Add button: a priced cart line, or the picker when the item has choices.
+    if (found) handleAddToCart(found);
+  };
+
   const handlePickerAdd = (item: MenuItem, groups: ModifierGroup[], selection: ModifierSelection) => {
     const sugId = pendingSuggestionByItem[item.id] ?? null;
     if (sugId != null) {
@@ -1087,11 +1115,7 @@ export default function QrMenuPage() {
             tenantSlug={menu.tenantSlug}
             tableCode={menu.tableCode}
             isKitchenOpen={menu.isKitchenOpen !== false}
-            onOrderAgain={(rep) => {
-              const found = menu.categories.flatMap((c) => c.items).find((i) => i.id === rep.addOnServiceId);
-              // Same path as the menu's own Add button: a priced cart line, or the picker when the item has choices.
-              if (found) handleAddToCart(found);
-            }}
+            onOrderAgain={(rep) => void handleOrderAgain(rep.addOnServiceId)}
           />
         )}
         {/* POS-011: room link expired / unknown, or room charge paused: say so before the guest fills a cart */}

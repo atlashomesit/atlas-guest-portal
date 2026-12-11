@@ -56,7 +56,7 @@ export const QrTableBillAndRepeatPanel: React.FC<Props> = ({
         if (tableCode) {
           const res = await fetch(
             buildApiUrl(`/api/pos/public/table-bill/${encodeURIComponent(tenantSlug)}/${encodeURIComponent(tableCode)}`),
-            { headers: getApiHeaders() }
+            { headers: getApiHeaders(tenantSlug) }
           );
           if (!cancelled && res.ok) {
             const data = (await res.json()) as TableBillSummary;
@@ -67,7 +67,7 @@ export const QrTableBillAndRepeatPanel: React.FC<Props> = ({
         const repeatUrl = buildApiUrl(
           `/api/pos/public/qr-menu/${encodeURIComponent(tenantSlug)}/repeat-round${tableCode ? `?tableCode=${encodeURIComponent(tableCode)}` : ""}`
         );
-        const rRes = await fetch(repeatUrl, { headers: getApiHeaders() });
+        const rRes = await fetch(repeatUrl, { headers: getApiHeaders(tenantSlug) });
         if (!cancelled && rRes.ok) {
           const data = (await rRes.json()) as { items?: RepeatRoundItem[] };
           setRepeatItems(Array.isArray(data.items) ? data.items : []);
