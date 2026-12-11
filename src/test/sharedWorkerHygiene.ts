@@ -129,6 +129,10 @@ function baseline(): WorkerBaseline {
       });
     }
   }
+  // URL statics: a `defineProperty` without `writable: true` leaves them read-only for the next file in the worker.
+  for (const name of ["createObjectURL", "revokeObjectURL"]) {
+    protoProps.push({ target: g.URL as object, name, descriptor: Object.getOwnPropertyDescriptor(g.URL as object, name) });
+  }
   const created: WorkerBaseline = {
     href: window.location.href,
     props,

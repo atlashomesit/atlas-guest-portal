@@ -1089,17 +1089,8 @@ export default function QrMenuPage() {
             isKitchenOpen={menu.isKitchenOpen !== false}
             onOrderAgain={(rep) => {
               const found = menu.categories.flatMap((c) => c.items).find((i) => i.id === rep.addOnServiceId);
-              if (!found || found.isSoldOut86) return;
-              const lineKey = buildLineKey(found.id, []);
-              setCart((prev) => {
-                const existing = prev[lineKey];
-                return {
-                  ...prev,
-                  [lineKey]: existing
-                    ? { ...existing, qty: existing.qty + 1 }
-                    : { lineKey, item: found, qty: 1, selectedModifiers: [] },
-                };
-              });
+              // Same path as the menu's own Add button: a priced cart line, or the picker when the item has choices.
+              if (found) handleAddToCart(found);
             }}
           />
         )}

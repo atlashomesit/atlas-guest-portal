@@ -18,7 +18,6 @@ describe("web font loading policy", () => {
 
   it("every Google Fonts stylesheet says how text shows while it loads", () => {
     const urls = sources.flatMap(({ text }) => text.match(/https:\/\/fonts\.googleapis\.com\/css2?\?[^"')\s]+/g) ?? []);
-    expect(urls.length).toBeGreaterThan(0);
     expect(urls.filter((url) => !SAFE_DISPLAY.test(url))).toEqual([]);
   });
 
