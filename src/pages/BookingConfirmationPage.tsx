@@ -12,6 +12,7 @@ import WeatherWidget from "../components/WeatherWidget";
 import ErrorDisplay, { type ErrorResponse as ApiErrorResponse, type RecoveryAction as ApiRecoveryAction } from "../components/ErrorDisplay";
 import { track } from "../lib/events";
 import { buildApiUrl, getApiHeaders } from "../api/client";
+import { MidStayPulseCard } from "../components/booking/MidStayPulseCard";
 import { getRuntimeConfig, hasRuntimeConfig } from "../runtime-config";
 import { buildHomeUnitPath, getPropertySlug } from "../utils/navigation";
 import { messageFromApiResponse } from "../utils/serverErrorFromResponse";
@@ -1731,6 +1732,9 @@ export default function BookingConfirmationPage() {
                   ? "Your room is ready."
                   : "We are getting your room ready."}
               </div>
+            )}
+            {bookingId && token && !searchParams.get("ct") && (
+              <MidStayPulseCard bookingId={bookingId} token={token} />
             )}
             {!booking.doorCode && booking.doorCodeLockedReason && (
               <div
