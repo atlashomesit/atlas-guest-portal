@@ -4299,7 +4299,7 @@ const GuestDetailsPage: React.FC = () => {
           </div>
 
           {!isMarketplaceCheckout && checkoutPriceKnown && displayTotal > 0 && (
-            <div style={{ marginTop: 10 }}>
+            <div className="mt-2.5 w-full min-w-0" data-testid="checkout-direct-booking-callout">
               <DirectBookingTrustCallout
                 allInTotalLabel={displayPrice(displayTotal)}
                 directDiscountLabel={

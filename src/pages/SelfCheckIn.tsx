@@ -17,6 +17,7 @@ import IdScannerDialog, { type IdScanConfirmed } from "../components/idscan/IdSc
 import { CopyableInfoRow, WifiScanToConnect } from "@/components/stay/StayAccessCopy"; // GUEST-039
 import { fetchSignedInGuestProfile, type VerifiedIdSummary } from "@/api/guestAuthProfileClient"; // GUEST-099
 import { CustomCheckInQuestions, type CustomCheckInQuestion } from "../components/booking/CustomCheckInQuestions"; // GUEST-137
+import BnbCustomQuestionsSection from "../components/checkin/BnbCustomQuestionsSection"; // BNB-101
 import { useTranslation } from "../i18n";
 import CompanionIdCheckIn from "../components/booking/CompanionIdCheckIn"; // GUEST-137
 
@@ -2732,6 +2733,10 @@ function SelfCheckInBooking() {
                 />
               </div>
             )}
+
+            {details.bookingId && token ? (
+              <BnbCustomQuestionsSection bookingId={details.bookingId} token={token} />
+            ) : null}
 
             {error && (
               <p className="rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 mb-4">{error}</p>

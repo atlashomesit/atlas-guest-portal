@@ -145,24 +145,24 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
       aria-labelledby="cookie-consent-title"
       aria-describedby="cookie-consent-desc"
       data-testid="cookie-consent-banner"
-      className={inline ? "home-privacy-choice" : "fixed inset-x-0 z-[9999] px-3 pb-3 md:px-4 md:pb-6 motion-safe:transition-[bottom] motion-safe:duration-300"}
+      className={inline ? "home-privacy-choice" : "fixed inset-x-0 z-[9999] px-2 pb-2 md:px-4 md:pb-6 motion-safe:transition-[bottom] motion-safe:duration-300"}
       // GUEST-065: on a listing page the phone Reserve bar is fixed to the bottom edge. It publishes its live height here
       // (0px when it is hidden or not shown at this width), and this bar sits on top of it instead of over it.
       style={inline ? undefined : { bottom: `var(${STICKY_BAR_OFFSET_VAR}, 0px)` }}
     >
-      <div className="relative max-w-3xl mx-auto bg-bg-surface border border-border-subtle rounded-2xl shadow-level2 p-3 md:p-6">
+      <div className="relative max-w-3xl mx-auto bg-bg-surface border border-border-subtle rounded-2xl shadow-level2 p-2.5 md:p-6">
         {!inline && (
           <button
             type="button"
             onClick={onDismiss}
             aria-label="Dismiss for now (no choice saved)"
             data-testid="cookie-consent-dismiss"
-            className="absolute right-1 top-1 inline-flex h-11 w-11 items-center justify-center rounded-full text-text-muted hover:text-text-primary"
+            className="absolute right-1 top-1 inline-flex h-10 w-10 items-center justify-center rounded-full text-text-muted hover:text-text-primary"
           >
             <span aria-hidden="true">&times;</span>
           </button>
         )}
-        <div className="flex flex-col md:flex-row md:items-center gap-3 md:gap-4">
+        <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4">
           <div className={inline ? "flex-1 space-y-1" : "flex-1 space-y-1 pr-10"}>
             <h2 id="cookie-consent-title" className={inline ? "text-base md:text-lg font-bold text-text-primary" : "sr-only md:not-sr-only text-base md:text-lg font-bold text-text-primary"}>
               {bannerTitle}

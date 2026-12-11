@@ -21,4 +21,19 @@ describe('DirectBookingTrustCallout (GUEST-145)', () => {
     render(<DirectBookingTrustCallout allInTotalLabel="₹5,000" />);
     expect(screen.queryByTestId('direct-booking-discount-line')).toBeNull();
   });
+
+  it('uses break-words and full width for clean 393px checkout summary layout', () => {
+    render(
+      <div style={{ width: '361px' }}>
+        <DirectBookingTrustCallout
+          allInTotalLabel="₹12,450"
+          directDiscountLabel="Direct booking discount — saves ₹1,245 on this stay"
+        />
+      </div>,
+    );
+    const card = screen.getByTestId('direct-booking-trust-callout');
+    expect(card.className).toContain('w-full');
+    expect(card.className).toContain('min-w-0');
+    expect(card.className).toContain('break-words');
+  });
 });

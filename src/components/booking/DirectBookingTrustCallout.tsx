@@ -13,7 +13,7 @@ export default function DirectBookingTrustCallout({
 }: DirectBookingTrustCalloutProps) {
   return (
     <div
-      className="rounded-xl border border-emerald-200/80 bg-emerald-50/90 px-3 py-2.5 text-left"
+      className="w-full min-w-0 break-words rounded-xl border border-emerald-200/80 bg-emerald-50/90 px-3 py-2.5 text-left"
       data-testid="direct-booking-trust-callout"
       role="note"
     >
