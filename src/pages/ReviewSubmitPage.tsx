@@ -18,6 +18,10 @@ interface ReviewEligibility {
   checkedOut: boolean;
   alreadyReviewed: boolean;
   checkoutDate: string;
+  bookingSource?: string | null;
+  sourceChannel?: string | null;
+  otaPlatformLabel?: string | null;
+  otaReviewUrl?: string | null;
   questions?: CustomQuestion[];
 }
 
@@ -128,6 +132,7 @@ export default function ReviewSubmitPage() {
   const [body, setBody] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [copiedReviewText, setCopiedReviewText] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [subRatings, setSubRatings] = useState<Record<SubKey, number>>(emptySubRatings);
   const [subHover, setSubHover] = useState<Record<SubKey, number>>(emptySubRatings);
@@ -249,6 +254,19 @@ export default function ReviewSubmitPage() {
     funnelConfig?.hasGoogleReviewLink && funnelConfig.googleReviewUrl ? funnelConfig.googleReviewUrl : null;
   const isLowRating = rating >= 1 && rating <= 3;
 
+  const copyReviewTextToClipboard = async (text: string) => {
+    const clean = text.trim();
+    if (!clean) return;
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(clean);
+        setCopiedReviewText(true);
+      }
+    } catch {
+      // Clipboard API may be blocked in some browsers; manual fallback button stays visible.
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (rating === 0) { setSubmitError("Please select a star rating."); return; }
@@ -288,6 +306,11 @@ export default function ReviewSubmitPage() {
       if (res.status === 409) throw new Error("You have already submitted a review for this stay.");
       if (!res.ok) throw new Error(await messageFromApiResponse(res));
 
+      // REV-147: On 4★/5★ submit, auto-copy review text so guest can paste on Google/OTA in 1 tap.
+      // Never auto-copy or promote external links for < 4★ reviews.
+      if (rating >= 4) {
+        void copyReviewTextToClipboard(body);
+      }
       setSubmitted(true);
     } catch (err: unknown) {
       console.error("Review submit failed:", err); // TASK-2896
@@ -376,28 +399,65 @@ export default function ReviewSubmitPage() {
               Prefer to post publicly? Review us on Google
             </a>
           )}
-          {submitted && rating >= 4 && funnelConfig?.hasGoogleReviewLink && funnelConfig.googleReviewUrl && (
-            <div className="w-full text-left rounded-2xl border border-amber-200 bg-amber-50/70 p-5 shadow-sm space-y-3 mt-4">
+          {submitted && rating >= 4 && (eligibility.otaReviewUrl || (funnelConfig?.hasGoogleReviewLink && funnelConfig.googleReviewUrl)) && (
+            <div className="w-full text-left rounded-2xl border border-amber-200 bg-amber-50/70 p-5 shadow-sm space-y-3 mt-4" data-testid="review-success-amplify-card">
               <div className="flex items-center gap-2">
                 <span className="text-xl" aria-hidden="true">⭐</span>
                 <h2 className="text-base font-bold text-text-primary">
-                  Share your experience on Google Maps!
+                  {eligibility.otaReviewUrl
+                    ? `Share your experience on ${eligibility.otaPlatformLabel || "your booking site"}!`
+                    : "Share your experience on Google Maps!"}
                 </h2>
               </div>
               <p className="text-sm text-text-secondary leading-relaxed">
-                Your review helps fellow travelers discover {eligibility.propertyName}. Would you take 10 seconds to share your review on Google?
+                {eligibility.otaReviewUrl
+                  ? `Your review helps fellow travelers discover ${eligibility.propertyName}. Paste your review on ${eligibility.otaPlatformLabel || "Airbnb / Booking.com"} in one tap.`
+                  : `Your review helps fellow travelers discover ${eligibility.propertyName}. Would you take 10 seconds to share your review on Google?`}
               </p>
-              <div className="pt-1">
-                <a
-                  href={funnelConfig.googleReviewUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-testid="review-success-google-cta"
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 transition-colors shadow-sm w-full"
-                >
-                  <span className="text-amber-300">★</span>
-                  <span>Post on Google Reviews</span>
-                </a>
+              {body.trim() && (
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white/80 px-3 py-2">
+                  <span className="text-xs font-medium text-emerald-700" data-testid="review-copied-badge">
+                    {copiedReviewText ? "✓ Review text copied — just paste and submit!" : "Copy your review to paste in one tap"}
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="review-copy-text-btn"
+                    onClick={() => void copyReviewTextToClipboard(body)}
+                    className="shrink-0 rounded-lg border border-amber-300 bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-200 transition-colors"
+                  >
+                    {copiedReviewText ? "Copied" : "Copy review text"}
+                  </button>
+                </div>
+              )}
+              <div className="pt-1 space-y-2">
+                {eligibility.otaReviewUrl && (
+                  <a
+                    href={eligibility.otaReviewUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="review-success-ota-cta"
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 transition-colors shadow-sm w-full"
+                  >
+                    <span className="text-amber-300">★</span>
+                    <span>Share on {eligibility.otaPlatformLabel || "Airbnb / Booking.com"} (takes 5 sec)</span>
+                  </a>
+                )}
+                {funnelConfig?.hasGoogleReviewLink && funnelConfig.googleReviewUrl && (
+                  <a
+                    href={funnelConfig.googleReviewUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="review-success-google-cta"
+                    className={
+                      eligibility.otaReviewUrl
+                        ? "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-blue-600 bg-white px-5 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-50 transition-colors w-full"
+                        : "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 transition-colors shadow-sm w-full"
+                    }
+                  >
+                    <span className={eligibility.otaReviewUrl ? "text-amber-500" : "text-amber-300"}>★</span>
+                    <span>Post on Google Reviews (takes 5 sec)</span>
+                  </a>
+                )}
               </div>
             </div>
           )}
