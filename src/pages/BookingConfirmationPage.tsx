@@ -33,6 +33,7 @@ import AddToHomeScreenCard from "../components/booking/AddToHomeScreenCard";
 import GuestDietarySelector, { type GuestMealPreferences } from "../components/bnb/GuestDietarySelector"; // BNB-002 / BNB-009
 import RefundStatusTracker, { type GuestRefund } from "../components/booking/RefundStatusTracker"; // PAY-009
 import StayExtensionCard from "../components/booking/StayExtensionCard"; // GUEST-089
+import StayModifyCard from "../components/booking/StayModifyCard"; // BNB-103
 import { getAvailableLanguages, getLanguageName, type Language } from "../i18n/i18n"; // GUEST-094
 import { useTranslation } from "../i18n";
 import { BookingGstDetailsCard } from "../components/booking/BookingGstDetailsCard"; // GUEST-084
@@ -1600,6 +1601,14 @@ export default function BookingConfirmationPage() {
               {formatCurrency(booking.totalAmount ?? 0, { currency: booking.currency })}
             </span>
           </div>
+          {token && booking.status === "Confirmed" && booking.isOtaBooking !== true && (
+            <StayModifyCard
+              bookingId={booking.bookingId}
+              token={token}
+              currency={booking.currency || "INR"}
+              onChanged={() => void loadBookingSummary()}
+            />
+          )}
           {canExtendStay && (
             <StayExtensionCard
               bookingId={booking.bookingId}

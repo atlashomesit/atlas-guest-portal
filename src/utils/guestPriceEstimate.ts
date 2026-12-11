@@ -204,6 +204,7 @@ export function discountPlugRow(grossRows: number, netAdjustRows: number, displa
 export type CheckoutChargeReconciliationInput = {
   baseAmount: number;
   cleaningFeeAmount: number;
+  planFeeAmount?: number;
   breakfastExtraAmount?: number;
   petFeeAmount?: number;
   extraGuestFeeAmount?: number;
@@ -282,7 +283,10 @@ export function resolveCheckoutChargeReconciliation(
       grossRowsTotal: 0,
     };
   }
-  const cleaning = Math.max(0, Math.round(Number(input.cleaningFeeAmount) || 0));
+  // MRP-098: the plan fee has its own row, like the cleaning fee.
+  const cleaning =
+    Math.max(0, Math.round(Number(input.cleaningFeeAmount) || 0)) +
+    Math.max(0, Math.round(Number(input.planFeeAmount) || 0));
   const breakfastExtra = Math.max(0, Math.round(Number(input.breakfastExtraAmount) || 0));
   const petFee = Math.max(0, Math.round(Number(input.petFeeAmount) || 0));
   const extraGuest = Math.max(0, Math.round(Number(input.extraGuestFeeAmount ?? input.extraGuestCharge) || 0));

@@ -1111,6 +1111,9 @@ const GuestDetailsPage: React.FC = () => {
             touristTaxAmount: quote.touristTaxAmount,
             ...(quote.cleaningFee ? { cleaningFee: quote.cleaningFee } : {}),
             ...(quote.petFee ? { petFee: quote.petFee } : {}),
+            ...(quote.ratePlanMandatoryFee
+              ? { ratePlanMandatoryFee: quote.ratePlanMandatoryFee, ratePlanMandatoryFeeLabel: quote.ratePlanMandatoryFeeLabel }
+              : {}),
             ...(quote.extraGuestFee ? { extraGuestFee: quote.extraGuestFee } : {}),
             ...(quote.childChargeAmount ? { childChargeAmount: quote.childChargeAmount } : {}),
             ...(quote.childPricingSummary ? { childPricingSummary: quote.childPricingSummary } : {}),
@@ -1187,6 +1190,7 @@ const GuestDetailsPage: React.FC = () => {
   );
   // GUEST-049: honor itemized cleaning fee from server/hold breakdown when present
   const cleaningFeeAmount = Math.max(0, Math.round(Number(priceBreakdown?.cleaningFee) || 0));
+  const planFeeAmount = Math.max(0, Math.round(Number(priceBreakdown?.ratePlanMandatoryFee) || 0));
   // CFB-009 / BNB-009 / BNB-010: honor breakfast extra when guest opted in on Room-Only booking
   const includeBreakfast = Boolean(priceBreakdown?.includeBreakfast);
   const breakfastExtraAmount = Math.max(0, Math.round(Number(priceBreakdown?.breakfastExtraAmount) || 0));
@@ -1258,6 +1262,7 @@ const GuestDetailsPage: React.FC = () => {
   } = resolveCheckoutChargeReconciliation({
     baseAmount,
     cleaningFeeAmount,
+    planFeeAmount,
     breakfastExtraAmount,
     petFeeAmount,
     extraGuestFeeAmount,
@@ -1619,6 +1624,7 @@ const GuestDetailsPage: React.FC = () => {
             checkOut: calendarDay(booking.checkOut),
             guests: booking.guests ?? 2,
             ...(booking.listingRatePlanId != null ? { listingRatePlanId: booking.listingRatePlanId } : {}),
+          ...(booking.assignedUnitLabel ? { assignedUnitLabel: booking.assignedUnitLabel } : {}),
           ...(booking.bunkPreference === 'lower'
             ? { bunkPreference: 'Lower' }
             : booking.bunkPreference === 'upper'
@@ -1761,6 +1767,7 @@ const GuestDetailsPage: React.FC = () => {
           ...(includeBreakfast ? { includeBreakfast: true } : {}),
           ...(bringingPet ? { pets: 1, hasPets: true } : {}),
           ...(booking.listingRatePlanId != null ? { listingRatePlanId: booking.listingRatePlanId } : {}),
+          ...(booking.assignedUnitLabel ? { assignedUnitLabel: booking.assignedUnitLabel } : {}),
           ...(booking.bunkPreference === 'lower'
             ? { bunkPreference: 'Lower' }
             : booking.bunkPreference === 'upper'
@@ -2721,6 +2728,13 @@ const GuestDetailsPage: React.FC = () => {
           const ruleSentence = (serverMessage || 'These dates cannot be booked as chosen').trim().replace(/[.!?]+$/, '');
           setOrderError(`${ruleSentence}. Pick different dates to continue. No payment was taken.`);
           setOrderErrorHeading("These dates can't be booked as chosen.");
+          setOrderErrorIs409(true);
+        } else if (status === 409 && apiCode === 'UNIT_UNAVAILABLE') {
+          // BNB-105: another guest claimed the picked room first. The dates are still free, so drop the pick: the next Pay tap books any room.
+          updateBooking({ assignedUnitLabel: null });
+          currentAttemptIdempotencyKeyRef.current = null;
+          setOrderError('Tap Pay again and we will pick a room for you, or go back and choose another. No payment was taken.');
+          setOrderErrorHeading('That room has just been taken.');
           setOrderErrorIs409(true);
         } else if (status === 409) {
           // TASK-4537: Distinguish the guest's OWN confirmed booking from an availability race.
@@ -4157,6 +4171,12 @@ const GuestDetailsPage: React.FC = () => {
               </div>
               <span className="num">{displayPrice(effectiveBaseAmount)}</span>
             </div>
+            {planFeeAmount > 0 && (
+              <div className="gd-price-row" data-testid="plan-fee-row">
+                <span>{priceBreakdown?.ratePlanMandatoryFeeLabel?.trim() || 'Plan fee'}</span>
+                <span className="num">{displayPrice(planFeeAmount)}</span>
+              </div>
+            )}
             {cleaningFeeAmount > 0 && (
               <div className="gd-price-row" data-testid="cleaning-fee-row">
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>

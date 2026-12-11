@@ -66,6 +66,7 @@ import SisterPropertySpillover from './SisterPropertySpillover';
 import HostelDormBadge from '../hostel/HostelDormBadge';
 import { DormNightlyGenderSchedule, type DormNightGenderSlot } from '../hostel/DormNightlyGenderSchedule';
 import BunkPreferenceSelector, { type BunkPositionPreference } from '../booking/BunkPreferenceSelector';
+import RoomChoiceSelector from '../booking/RoomChoiceSelector';
 import { bedsLeftForNights, isHostelDormType, type DormGenderPolicy } from '@/utils/dormListing';
 import { guestCapacityHint, guestCapacityMismatchMessage } from '@/utils/guestCapacityHint';
 import { track } from '@/lib/events'; // TASK-1480
@@ -629,6 +630,8 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   const resolvedFlexibleGenderSlots = flexibleGenderSlots && flexibleGenderSlots.length > 0 ? flexibleGenderSlots : fetchedFlexibleSlots;
   // HSL-053: lower/upper bunk preference state
   const [bunkPreference, setBunkPreference] = useState<BunkPositionPreference>('any');
+  // BNB-105: the named room the guest picked, when the host lets them.
+  const [pickedRoom, setPickedRoom] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isDorm || !listingId || !dateRange.startDate || !dateRange.endDate || (flexibleGenderSlots && flexibleGenderSlots.length > 0)) {
@@ -2289,6 +2292,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       const nightsCount = Math.max(1, Math.round((dateRange.endDate.getTime() - dateRange.startDate.getTime()) / 86400000));
       updateBooking({
         bunkPreference: isDorm ? bunkPreference : 'any',
+        assignedUnitLabel: null,
         holdId: orderResp.leadBookingId,
         holdToken: orderResp.holdToken ?? orderResp.bookingToken ?? null,
         holdExpiresAt: orderResp.holdExpiresAtUtc,
@@ -2491,6 +2495,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       // HSL-090: Persist explicit guest bunk preference from selector state (never from raw URL query params).
       updateBooking({
         bunkPreference: isDorm ? bunkPreference : 'any',
+        assignedUnitLabel: isDorm ? null : pickedRoom,
         holdId: null,
         holdToken: null,
         holdExpiresAt: null,
@@ -2523,6 +2528,9 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           currency: 'INR',
           touristTaxAmount: touristTaxLineAmount,
           ...(cleaningFeeLineAmount > 0 ? { cleaningFee: cleaningFeeLineAmount } : {}),
+          ...(planFeeLineAmount > 0
+            ? { ratePlanMandatoryFee: planFeeLineAmount, ratePlanMandatoryFeeLabel: planFeeLabel }
+            : {}),
           ...(breakfastPricePerPerson > 0 ? { breakfastPricePerPerson } : {}),
           ...(includeBreakfast && breakfastExtraLineAmount > 0
             ? { includeBreakfast: true, breakfastExtraAmount: breakfastExtraLineAmount }
@@ -2614,7 +2622,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       setIsSubmitting(false);
     }
   }, [
-    isSubmitting, isBookingDisabled, availabilityFailed, dateRange, dateStatusMap, blockedSet,
+    pickedRoom, bunkPreference, isSubmitting, isBookingDisabled, availabilityFailed, dateRange, dateStatusMap, blockedSet,
     dateBookabilityMap, today, tenantContext, verifiedTenantSlug,
     listingId, guests, propertySlug, unitSlug, listingName, breakdownPrice, breakdownConvenienceFee,
     breakdownFinalTotal, finalTotal, updateBooking, navigate, showOnlinePaymentProcessing,
@@ -3072,6 +3080,17 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             value={bunkPreference}
             lowerBunkFeeInr={lowerBunkFeeInr}
             onChange={setBunkPreference}
+          />
+        )}
+        {/* BNB-105: optional room choice */}
+        {!isDorm && listingId != null && (
+          <RoomChoiceSelector
+            listingId={Number(listingId)}
+            checkIn={dateRange.startDate ? toCalendarISO(startOfCalendarDay(dateRange.startDate)) : null}
+            checkOut={dateRange.endDate ? toCalendarISO(startOfCalendarDay(dateRange.endDate)) : null}
+            tenantSlug={verifiedTenantSlug}
+            value={pickedRoom}
+            onChange={setPickedRoom}
           />
         )}
         {publicRatePlans.length > 1 && (
