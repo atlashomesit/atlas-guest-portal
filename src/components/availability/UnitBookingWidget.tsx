@@ -344,10 +344,34 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   const checkoutCellRef = useRef<HTMLButtonElement | null>(null);
   const dateErrorId = useId();
 
-  const [dateRange, setDateRange] = useState<AtlasDateRangePickerValue>({
-    startDate: null,
-    endDate: null,
-  });
+  // GUEST-151: synchronously hydrate ?checkIn=&checkOut=&guests= from BookingContext OR URL query
+  // params on render 0 so the mount effects NEVER fire an undated GET /api/listings/{id}/rate-plans/public
+  // that immediately aborts (net::ERR_ABORTED) once BookingContext hydrates a tick later.
+  const initialHydratedDates = useMemo<AtlasDateRangePickerValue>(() => {
+    const pickIso = (fromCtx: string | null | undefined, param: string): string | null => {
+      if (fromCtx && fromCtx.trim()) return fromCtx.trim();
+      if (typeof window === 'undefined') return null;
+      try {
+        const raw = new URLSearchParams(window.location.search).get(param);
+        return raw && raw.trim() ? raw.trim() : null;
+      } catch {
+        return null;
+      }
+    };
+    const ci = pickIso(booking.checkIn, 'checkIn');
+    const co = pickIso(booking.checkOut, 'checkOut');
+    if (!ci || !co) return { startDate: null, endDate: null };
+    const start = getIstCalendarDate(new Date(ci));
+    const end = getIstCalendarDate(new Date(co));
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end.getTime() <= start.getTime()) {
+      return { startDate: null, endDate: null };
+    }
+    return { startDate: start, endDate: end };
+    // Run only once on mount — subsequent changes go through the booking context effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const [dateRange, setDateRange] = useState<AtlasDateRangePickerValue>(initialHydratedDates);
   const [openCalendar, setOpenCalendar] = useState(false);
   // TASK-10298823: Listing owner tenant slug for marketplace mode / cross-tenant calls
   const verifiedTenantSlug = useMemo(() => {
@@ -417,7 +441,24 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   const [openPackageModal, setOpenPackageModal] = useState<RatePlanPackageDto | null>(null);
   // CFB-009 / BNB-009 / BNB-010: Optional "Add breakfast" toggle on Room-Only (EP) direct bookings.
   const [includeBreakfast, setIncludeBreakfast] = useState(false);
-  const [guests, setGuests] = useState(2);
+  const [guests, setGuests] = useState<number>(() => {
+    const cap = Math.max(1, maxGuests);
+    if (typeof booking.guests === 'number' && booking.guests >= 1) {
+      return Math.min(cap, Math.floor(booking.guests));
+    }
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = new URLSearchParams(window.location.search).get('guests');
+        const parsed = raw ? Number(raw) : NaN;
+        if (Number.isFinite(parsed) && parsed >= 1) {
+          return Math.min(cap, Math.floor(parsed));
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+    return Math.min(cap, 2);
+  });
   const [guestsOverLimit, setGuestsOverLimit] = useState<number | null>(null);
   const [guestsOpen, setGuestsOpen] = useState(false);
 
@@ -932,12 +973,25 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
     const end = getIstCalendarDate(new Date(co));
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return;
     if (end.getTime() <= start.getTime()) return;
+    const setRangeIfChanged = (nextStart: Date, nextEnd: Date) => {
+      setDateRange((prev) => {
+        if (
+          prev.startDate &&
+          prev.endDate &&
+          prev.startDate.getTime() === nextStart.getTime() &&
+          prev.endDate.getTime() === nextEnd.getTime()
+        ) {
+          return prev;
+        }
+        return { startDate: nextStart, endDate: nextEnd };
+      });
+    };
     // TASK-4285: URL-param dates (?checkIn=&checkOut=) bypass the calendar's past-date guard.
     // Reject a past-dated check-in — still hydrate the fields so the guest sees what was
     // requested, but surface an explicit error and let `invalidIstStayRange` keep the Reserve
     // button disabled + the price quote hidden (no wasted quote, no past-dated hold).
     if (start.getTime() < today.getTime()) {
-      setDateRange({ startDate: start, endDate: end });
+      setRangeIfChanged(start, end);
       setDateError('Check-in date must be today or in the future.');
       hasHydratedFromContextRef.current = true;
       hydratedRangeRef.current = { start, end };
@@ -947,7 +1001,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
     const nights = calculateNights(start, end);
     const effectiveHydratedMinStay = getEffectiveMinStayForDate(start);
     if (effectiveHydratedMinStay > 1 && nights < effectiveHydratedMinStay) {
-      setDateRange({ startDate: start, endDate: end });
+      setRangeIfChanged(start, end);
       setDateError(`Minimum stay is ${effectiveHydratedMinStay} nights.`);
       hasHydratedFromContextRef.current = true;
       hydratedRangeRef.current = { start, end };
@@ -958,13 +1012,13 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
     // dateStatusMap can still be empty here — see the hydratedRangeRef re-validation effect
     // below, which catches an overlap that only becomes visible once that fetch settles.
     if (checkInteriorNightOverlapRef.current(start, end)) {
-      setDateRange({ startDate: start, endDate: end });
+      setRangeIfChanged(start, end);
       setDateConflictError('These dates overlap an existing booking or hold.');
       hasHydratedFromContextRef.current = true;
       hydratedRangeRef.current = { start, end };
       return;
     }
-    setDateRange({ startDate: start, endDate: end });
+    setRangeIfChanged(start, end);
     hasHydratedFromContextRef.current = true;
     hydratedRangeRef.current = { start, end };
   }, [booking.checkIn, booking.checkOut, today, listingId, minStayNights, getEffectiveMinStayForDate, setDateConflictError, setDateError]);
@@ -1443,6 +1497,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
       activeChildAges.length > 0 ? activeChildAges : null,
     )
       .then((plans) => {
+        if (controller.signal.aborted) return;
         setPublicRatePlans(plans);
         setSelectedRatePlanId((prev) => {
           if (prev != null && plans.some((p) => p.id === prev)) return prev;
@@ -1450,7 +1505,18 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
           const agentRate = plans.find((p) => p.isAgentRate);
           if (agentRate) return agentRate.id;
           const def = plans.find((p) => p.isDefault) ?? plans[0];
-          return def ? def.id : null;
+          const nextId = def ? def.id : null;
+          // GUEST-151: when auto-selecting the Default plan on initial hydration, the server's
+          // initial quote (ratePlanId=null) ALREADY priced the Default plan. Carry its settled key
+          // forward onto the resolved default ratePlanId so Reserve activates immediately instead
+          // of stalling behind a second sequential breakdown round-trip.
+          if (prev == null && nextId != null && def?.isDefault && gstRangeStartIso && gstRangeEndIso) {
+            const defaultNullKey = `${gstRangeStartIso}|${gstRangeEndIso}||${guests}`;
+            const adoptedKey = `${gstRangeStartIso}|${gstRangeEndIso}|${nextId}|${guests}`;
+            setServerPriceBreakdownKey((k) => (k === defaultNullKey ? adoptedKey : k));
+            setQuoteSettledKey((k) => (k === defaultNullKey ? adoptedKey : k));
+          }
+          return nextId;
         });
       })
       .catch(() => {
@@ -2805,8 +2871,8 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         <ErrorBanner className="mt-2" message="Service temporarily unavailable. Booking will return soon." />
       )}
 
-      {/* Price loading state — shown inline in breakdown when loading */}
-      {dailyPricingLoading && (
+      {/* Price loading state — shown inline in breakdown when loading (hidden once authoritative stay quote settled, GUEST-151) */}
+      {dailyPricingLoading && !(hasSelectedRange && hasAuthoritativeServerQuote) && (
         <p className="text-xs text-text-muted" style={{ marginTop: 4 }}>Loading price…</p>
       )}
 

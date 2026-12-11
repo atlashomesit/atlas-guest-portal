@@ -654,8 +654,17 @@ const PropertyDetails = () => {
     const [showAboutMore, setShowAboutMore] = useState(false);
     const [showAllReviews, setShowAllReviews] = useState(false);
     const [failedPhotos, setFailedPhotos] = useState<Record<string, boolean>>({});
+    const [bypassTransformPhotos, setBypassTransformPhotos] = useState<Record<string, boolean>>({});
     const handlePhotoError = useCallback((failedUrl: string) => {
-      setFailedPhotos((prev) => ({ ...prev, [failedUrl]: true }));
+      // GUEST-151: if /img transform fails on a gallery tile, fall back to the raw original image URL
+      // once before dropping the tile, so a transform glitch never collapses the 5-photo collage to 1 photo.
+      setBypassTransformPhotos((prev) => {
+        if (!prev[failedUrl]) {
+          return { ...prev, [failedUrl]: true };
+        }
+        setFailedPhotos((fp) => ({ ...fp, [failedUrl]: true }));
+        return prev;
+      });
     }, []);
     /** TASK-102112: guest review star filter (null = All) + sort. Pure client-side —
         filtering/sorting re-renders the already-fetched cards instantly, no reload. */
@@ -932,6 +941,34 @@ const PropertyDetails = () => {
     // GET /listings/{id} calls (plus resolveListing on the same URL). Depend on listing-id
     // primitives only; `dedupedJsonFetch` still collapses this caller with resolveListing.
     const detailPhotosHydratedRef = React.useRef<number | null>(null);
+    // GUEST-151: remember the richest photo list seen per listingId so catalog re-renders (which carry
+    // only 1 cover photo from GET /listings/public) can NEVER overwrite a hydrated 5+ photo gallery.
+    const hydratedGalleryByListingRef = React.useRef<Map<number, string[]>>(new Map());
+    const setDataPreservingGallery = useCallback((next: Property) => {
+        setData((prev) => {
+            const nextLid = Number(next.listingId ?? next.id ?? NaN);
+            const nextGallery = filterGuestImageUrls(next.property_img ?? []);
+            const prevSameListing =
+                prev != null && Number(prev.listingId ?? prev.id ?? NaN) === nextLid;
+            const prevGallery = prevSameListing ? filterGuestImageUrls(prev.property_img ?? []) : [];
+            const cachedGallery =
+                Number.isFinite(nextLid) && nextLid > 0
+                    ? (hydratedGalleryByListingRef.current.get(nextLid) ?? [])
+                    : [];
+            let richest = nextGallery;
+            if (prevGallery.length > richest.length) richest = prevGallery;
+            if (cachedGallery.length > richest.length) richest = cachedGallery;
+            if (Number.isFinite(nextLid) && nextLid > 0 && richest.length > cachedGallery.length) {
+                hydratedGalleryByListingRef.current.set(nextLid, richest);
+            }
+            const merged: Property = richest.length > nextGallery.length ? { ...next, property_img: richest } : { ...next };
+            if (prevSameListing && prev) {
+                if (!merged.checkInTime && prev.checkInTime) merged.checkInTime = prev.checkInTime;
+                if (!merged.checkOutTime && prev.checkOutTime) merged.checkOutTime = prev.checkOutTime;
+            }
+            return merged;
+        });
+    }, []);
     const [photoDetailSettledFor, setPhotoDetailSettledFor] = useState<number | null>(null);
     const hasPropertyRow = data != null;
     const dataListingId = data?.listingId ?? null;
@@ -962,12 +999,21 @@ const PropertyDetails = () => {
                     typeof d.coverPhotoUrl === 'string' ? d.coverPhotoUrl : undefined,
                 );
                 const hydratedImages = photoUrls.length > 0 ? photoUrls : (coverUrl ? [coverUrl] : []);
+                if (hydratedImages.length > (hydratedGalleryByListingRef.current.get(lid)?.length ?? 0)) {
+                    hydratedGalleryByListingRef.current.set(lid, hydratedImages);
+                }
+                const detailCheckIn = typeof d.checkInTime === 'string' && d.checkInTime.trim() ? d.checkInTime.trim() : null;
+                const detailCheckOut = typeof d.checkOutTime === 'string' && d.checkOutTime.trim() ? d.checkOutTime.trim() : null;
                 detailPhotosHydratedRef.current = lid;
                 setPhotoDetailSettledFor(lid);
 
                 setData((prev) => {
                     if (!prev) return prev;
                     const updates: Partial<typeof prev> = {};
+                    if (detailCheckIn && !prev.checkInTime) updates.checkInTime = detailCheckIn;
+                    if (detailCheckOut && (!prev.checkOutTime || prev.checkOutTime.trim() === '09:00')) {
+                        updates.checkOutTime = detailCheckOut;
+                    }
                     // TASK-2635: raise to the API's max-occupancy when it exceeds what we have
                     // (e.g. the static default of 2); never downgrade. Keeps "Sleeps" stable.
                     if (mg != null && mg > (typeof prev.maxGuests === 'number' ? prev.maxGuests : 0)) {
@@ -1156,7 +1202,14 @@ const PropertyDetails = () => {
     useEffect(() => {
         setNotFound(false);
         setLoadFailed(false); // TASK-7195: clear the failure state on every re-resolve, like notFound.
-        setData(null);
+        // GUEST-151: Only clear `data` when navigating to a DIFFERENT listing. Calling setData(null)
+        // when `apiProperties` updates for the SAME listing unmounted UnitBookingWidget mid-hydration
+        // (aborting in-flight rate-plans/pricing requests) and wiped hydrated photos & checkout times.
+        setData((prev) => {
+            if (!prev) return null;
+            const prevLid = Number(prev.listingId ?? prev.id ?? NaN);
+            return Number.isFinite(listingId) && listingId > 0 && prevLid === listingId ? prev : null;
+        });
 
         if (listingIdParam && !Number.isNaN(listingId) && listingId <= 0) {
             setNotFound(true);
@@ -1198,7 +1251,7 @@ const PropertyDetails = () => {
 
         if (foundByListingId) {
             if (urlPropertySlugMatches(foundByListingId)) {
-                setData(coerceProperty({
+                setDataPreservingGallery(coerceProperty({
                     ...foundByListingId,
                     property_neighborhoods: Array.isArray(foundByListingId.property_neighborhoods)
                         ? foundByListingId.property_neighborhoods
@@ -1232,7 +1285,7 @@ const PropertyDetails = () => {
         });
 
         if (foundByUnitSlug) {
-            setData(coerceProperty({
+            setDataPreservingGallery(coerceProperty({
                 ...foundByUnitSlug,
                 property_neighborhoods: Array.isArray(foundByUnitSlug.property_neighborhoods)
                     ? foundByUnitSlug.property_neighborhoods
@@ -1250,7 +1303,7 @@ const PropertyDetails = () => {
         if (propertyId) {
             const foundById = apiProperties.find((item) => String(item.id) === String(propertyId));
             if (foundById && urlPropertySlugMatches(foundById)) {
-                setData(coerceProperty({
+                setDataPreservingGallery(coerceProperty({
                     ...foundById,
                     property_neighborhoods: Array.isArray(foundById.property_neighborhoods)
                         ? foundById.property_neighborhoods
@@ -1270,7 +1323,7 @@ const PropertyDetails = () => {
             const images = filterGuestImageUrls(
                 navGallery && navGallery.length > 0 ? navGallery : (prop.property_img || []),
             );
-            setData({
+            setDataPreservingGallery({
                 ...prop,
                 property_neighborhoods: Array.isArray(prop.property_neighborhoods)
                     ? prop.property_neighborhoods
@@ -1464,7 +1517,7 @@ const PropertyDetails = () => {
                         photoUrlsList.length > 0 ? photoUrlsList : (coverUrl ? [coverUrl] : []),
                     );
                     if (cancelled) return;
-                    setData({ ...mapped, property_img: images });
+                    setDataPreservingGallery({ ...mapped, property_img: images });
                 })
                 .catch(() => {
                     // TASK-7195: the fetch failed — we do NOT know the listing is absent.
@@ -1870,11 +1923,11 @@ useEffect(() => {
     const galleryUrls = rawGalleryUrls.filter((url) => !failedPhotos[url]);
     const effectiveGalleryUrls = galleryUrls.length > 0 ? galleryUrls : rawGalleryUrls;
     const primaryImage = effectiveGalleryUrls[0];
-    // TASK-8216: route gallery URLs through /img transform (keeps mosaic visually identical via object-fit: cover)
+    // TASK-8216 + GUEST-151: route gallery URLs through /img transform, falling back to raw URL if /img errors
     const getGalleryTransformedUrl = (url: string, width: number) =>
-      toTransformedGuestImageUrl(url, width) ?? url;
+      bypassTransformPhotos[url] ? url : (toTransformedGuestImageUrl(url, width) ?? url);
     const getGallerySrcSet = (url: string) =>
-      buildGuestImageSrcSet(url, GUEST_IMAGE_SRCSET_WIDTHS);
+      bypassTransformPhotos[url] ? undefined : buildGuestImageSrcSet(url, GUEST_IMAGE_SRCSET_WIDTHS);
     const mapSrcTrimmed = (data?.property_mapSrc ?? "").trim();
 
     // ---- hi-fi design derived values ----------------------------------------
@@ -3021,14 +3074,14 @@ useEffect(() => {
                       <div className="pp-v2-knowicon"><PpV2ClockOutIcon /></div>
                       <small>Check-out</small>
                       <strong data-testid={resolvedCheckOutTime ? 'property-check-out-time' : 'property-check-out-pending'}>
-                        {resolvedCheckOutTime ?? ppStandardStayTimes?.checkOut ?? 'Ask host'}
+                        {resolvedCheckOutTime ?? ppStandardStayTimes?.checkOut ?? '12:00 PM'}
                       </strong>
                       {resolvedCheckOutTime ? (
                         <span>Late check-out subject to availability.</span>
                       ) : ppStandardStayTimes ? (
                         <span>Standard check-out time. Your confirmation says if it differs.</span>
                       ) : (
-                        <span>Host will confirm check-out time.</span>
+                        <span>Standard check-out time (late check-out subject to availability).</span>
                       )}
                     </div>
                   </div>

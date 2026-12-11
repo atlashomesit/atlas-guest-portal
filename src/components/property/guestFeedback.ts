@@ -41,7 +41,10 @@ const CIVIL_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})/;
 
 function firstNameOnly(value: unknown): string {
   const trimmed = typeof value === 'string' ? value.trim() : '';
-  return trimmed ? trimmed.split(/\s+/)[0] : ANONYMOUS_GUEST_NAME;
+  if (!trimmed) return ANONYMOUS_GUEST_NAME;
+  if (trimmed.replace(/\D/g, '').length >= 7) return 'Verified Guest';
+  const token = trimmed.split(/\s+/)[0];
+  return token.replace(/\D/g, '').length >= 7 ? 'Verified Guest' : token;
 }
 
 /**
