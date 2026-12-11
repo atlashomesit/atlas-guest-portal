@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { settle } from '@/test/settle';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import CollectPage from './CollectPage';
@@ -27,14 +28,14 @@ describe('hosted payment pages', () => {
     });
     vi.mocked(collect.createCollectOrder).mockResolvedValue({ mode: 'UPI_QR', amountInr: 9000, receiptNumber: 'PG-1', reference: 'PG-1', upiUri: 'upi://pay?pa=a@b', upiVpa: 'a@b' });
     open('/collect/abc');
-    fireEvent.click(await screen.findByText('Two rooms'));
+    await settle();
+    fireEvent.click(screen.getByText('Two rooms'));
     fireEvent.click(screen.getByTestId('collect-pay'));
     expect(screen.getByText('Enter your name.')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Asha' } });
     fireEvent.change(screen.getByLabelText('Mobile number'), { target: { value: '9876543210' } });
     fireEvent.click(screen.getByTestId('collect-pay'));
-    await waitFor(() =>
-      expect(collect.createCollectOrder).toHaveBeenCalledWith('collect', 'abc', { name: 'Asha', phone: '9876543210', email: null, amountIndex: 1 }),
-    );
+    await settle();
+      expect(collect.createCollectOrder).toHaveBeenCalledWith('collect', 'abc', { name: 'Asha', phone: '9876543210', email: null, amountIndex: 1 });
   });
 });

@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { settle } from '@/test/settle';
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import MarketplaceHostProfilePage from "./MarketplaceHostProfilePage";
@@ -25,7 +26,8 @@ describe("MarketplaceHostProfilePage MKT-121", () => {
         </Routes>
       </MemoryRouter>,
     );
-    const link = await screen.findByRole("link", { name: "Garden Room" });
+    await settle();
+    const link = screen.getByRole("link", { name: "Garden Room" });
     expect(link.getAttribute("href")).toContain("/2?tenant=hill-house&brand=atlastays");
     expect(screen.getByText("We grew up here.")).toBeTruthy();
   });

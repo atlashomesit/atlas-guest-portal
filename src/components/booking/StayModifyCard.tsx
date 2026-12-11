@@ -1,3 +1,4 @@
+import { clampMin, toEditableInt } from "../../utils/numericInput";
 import React, { useEffect, useState } from "react";
 import { buildApiUrl } from "../../api/client";
 import { formatCurrency } from "../../utils/formatting";
@@ -150,7 +151,7 @@ const StayModifyCard: React.FC<Props> = ({ bookingId, token, currency, onChanged
             <label className="block text-xs font-medium text-text-secondary">
               Guests
               <select value={guests} data-testid="modify-stay-guests" className={field}
-                onChange={(e) => edit(() => setGuests(Number(e.target.value)))}>
+                onChange={(e) => edit(() => setGuests(clampMin(toEditableInt(e.target.value), 1)))}>
                 {Array.from({ length: Math.max(options.maxGuests, options.guests) }, (_, i) => i + 1).map((n) => (
                   <option key={n} value={n}>{n}</option>
                 ))}

@@ -1,5 +1,6 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { settle } from '@/test/settle';
 import { afterEach, describe, expect, it, vi } from "vitest";
 import RoomChoiceSelector from "./RoomChoiceSelector";
 
@@ -13,7 +14,8 @@ describe("RoomChoiceSelector (BNB-105)", () => {
     vi.stubGlobal("fetch", fetchMock);
     const onChange = vi.fn();
     render(<RoomChoiceSelector listingId={5} checkIn="2027-01-10" checkOut="2027-01-12" value={null} onChange={onChange} />);
-    fireEvent.click(await screen.findByLabelText(/Attic Suite/));
+    await settle();
+    fireEvent.click(screen.getByLabelText(/Attic Suite/));
     expect(onChange).toHaveBeenCalledWith("Attic Suite");
     expect(String(fetchMock.mock.calls[0][0])).toContain("checkIn=2027-01-10&checkOut=2027-01-12");
   });
@@ -22,7 +24,8 @@ describe("RoomChoiceSelector (BNB-105)", () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(body)))));
     const onChange = vi.fn();
     render(<RoomChoiceSelector listingId={5} checkIn="2027-01-10" checkOut="2027-01-12" value="Veranda Cottage" onChange={onChange} />);
-    await waitFor(() => expect(onChange).toHaveBeenCalledWith(null));
+    await settle();
+    expect(onChange).toHaveBeenCalledWith(null);
   });
 
   it("stays hidden without dates or choices", () => {

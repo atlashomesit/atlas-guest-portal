@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import { settle } from '@/test/settle';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PayBatchPage from './PayBatchPage';
@@ -30,7 +31,8 @@ describe('combined payment page', () => {
       ],
     });
     open('/pay-batch/tok');
-    expect((await screen.findByTestId('pay-batch-total')).textContent).toBe('₹7,000');
+    await settle();
+    expect((screen.getByTestId('pay-batch-total')).textContent).toBe('₹7,000');
     expect(screen.getByTestId('collect-pay').textContent).toBe('Pay ₹7,000');
   });
 });
