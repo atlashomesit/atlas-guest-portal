@@ -1,7 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import GuestGuidebookLocalArea, { type GuidebookLocalPin } from "./GuestGuidebookLocalArea";
 
+export interface GuidebookVideoClipItem {
+  id: number;
+  title: string;
+  category: string;
+  blobUrl: string;
+  mimeType: string;
+}
+
 interface GuestGuidebookProps {
+  listingId?: number;
   appliances?: string | null;
   wifiTroubleshooting?: string | null;
   trashParking?: string | null;
@@ -10,14 +19,15 @@ interface GuestGuidebookProps {
   localAreaPins?: GuidebookLocalPin[] | null;
   propertyLatitude?: number;
   propertyLongitude?: number;
+  videoClips?: GuidebookVideoClipItem[] | null;
 }
 
 /**
- * TASK-4510: Guest-facing digital guidebook — host-authored content shown
- * on booking confirmation page and stay pages. Sections without content
- * are hidden (no empty panels).
+ * TASK-4510 / GUEST-141: Guest-facing digital guidebook — host-authored content
+ * and appliance/check-in how-to video clips shown on booking confirmation and stay pages.
  */
 export default function GuestGuidebook({
+  listingId,
   appliances,
   wifiTroubleshooting,
   trashParking,
@@ -26,8 +36,26 @@ export default function GuestGuidebook({
   localAreaPins,
   propertyLatitude,
   propertyLongitude,
+  videoClips,
 }: GuestGuidebookProps) {
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
+  const [fetchedClips, setFetchedClips] = useState<GuidebookVideoClipItem[]>([]);
+
+  useEffect(() => {
+    if (!listingId || (Array.isArray(videoClips) && videoClips.length > 0)) return;
+    let cancelled = false;
+    fetch(`/api/public/listings/${listingId}/guidebook-videos`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((rows) => {
+        if (!cancelled && Array.isArray(rows)) setFetchedClips(rows);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [listingId, videoClips]);
+
+  const clips = Array.isArray(videoClips) && videoClips.length > 0 ? videoClips : fetchedClips;
 
   // Collect non-empty sections
   const sections = [
@@ -39,7 +67,8 @@ export default function GuestGuidebook({
   ].filter((s) => s.content?.trim());
 
   const hasLocal = Array.isArray(localAreaPins) && localAreaPins.length > 0;
-  if (sections.length === 0 && !hasLocal) return null;
+  const hasVideos = clips.length > 0;
+  if (sections.length === 0 && !hasLocal && !hasVideos) return null;
 
   return (
     <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5" data-testid="guest-guidebook">
@@ -84,6 +113,37 @@ export default function GuestGuidebook({
           </div>
         ))}
       </div>
+      {hasVideos && (
+        <div className="mt-4 space-y-3" data-testid="guidebook-video-clips">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+            🎥 Quick How-To Video Clips
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {clips.map((clip) => (
+              <div
+                key={clip.id}
+                className="rounded-xl border border-border-subtle bg-bg-hover p-3 space-y-2"
+                data-testid={`guidebook-video-${clip.id}`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-medium text-text-primary truncate">{clip.title}</span>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-bg-surface border border-border-subtle text-text-muted shrink-0">
+                    {clip.category}
+                  </span>
+                </div>
+                <video
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="w-full rounded-lg bg-black max-h-56"
+                >
+                  <source src={clip.blobUrl} type={clip.mimeType} />
+                </video>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       {hasLocal && (
         <GuestGuidebookLocalArea
           pins={localAreaPins!}
