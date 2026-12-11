@@ -110,6 +110,7 @@ import { isProviderNotConfiguredError } from '@/components/availability/unitBook
 import { isPricingNotConfiguredError, pricingNotConfiguredMessage } from '@/utils/pricingNotConfigured';
 import { ADS_MEASUREMENT_CONSENT_SEGMENTS, resolveAdsMeasurementWho } from '@/content/consent/adsMeasurementConsent';
 import { readVoiceCallId } from '@/utils/voiceCallAttribution';
+import { captureDirectLeadAttribution, resolveDirectLeadSrc } from '@/utils/directLeadAttribution';
 import { recordMarketplaceFunnelEvent } from '@/api/marketplaceFunnel';
 
 /** TASK-5183: fire-and-forget hard-delete of PaymentPending draft when checkout is abandoned. */
@@ -429,8 +430,8 @@ const GuestDetailsPage: React.FC = () => {
     const rawRatePlanId = sp.get('ratePlanId') || sp.get('listingRatePlanId');
     const rawBrand = sp.get('brand')?.trim().toLowerCase() ?? '';
     const isMarketplaceBrand = rawBrand === 'atlastays' || rawBrand === 'marketplace';
-    // AGT-005 & REV-059: preserve exact attribution src values (ai_receptionist, instagram_link).
-    const rawSrc = sp.get('src');
+    // AGT-005, REV-059 & AGT-1116: preserve exact attribution src values (ai_receptionist, instagram_link) from URL or 24h sessionStorage.
+    const rawSrc = resolveDirectLeadSrc(search);
     const isAiReceptionistSrc = rawSrc === 'ai_receptionist';
     const isInstagramLinkSrc = rawSrc === 'instagram_link';
     return {
@@ -444,6 +445,12 @@ const GuestDetailsPage: React.FC = () => {
       isAiReceptionistSrc,
       isInstagramLinkSrc,
     };
+  }, [location.search]);
+
+  // AGT-1116: capture ?src= and UTM params whenever GuestDetailsPage mounts/navigates.
+  useEffect(() => {
+    const search = location.search || (typeof window !== 'undefined' ? window.location.search : '');
+    captureDirectLeadAttribution(search);
   }, [location.search]);
 
   // TASK-2882 & TASK-10298987: hydrate the stay draft from URL query params (deep link) or sessionStorage

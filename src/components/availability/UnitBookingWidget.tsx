@@ -34,6 +34,7 @@ import { describeIncludedGuests } from '@/utils/includedGuests';
 import { doesRangeIntersectBlocked } from '@/utils/dateRange';
 import { normalizePromoCodeSubmit } from '@/utils/promoCodeInput';
 import { rememberLinkPromo } from '@/utils/linkPromo';
+import { captureDirectLeadAttribution, resolveDirectLeadSrc } from '@/utils/directLeadAttribution';
 import { formatCurrency } from '@/utils/formatting';
 import { isPricingNotConfiguredError } from '@/utils/pricingNotConfigured';
 import { isSmallParty, SMALL_PARTY_HINT_DEFAULT } from '@/utils/smallParty';
@@ -2504,11 +2505,12 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         holdTenantSlug,
         holdListingId: numericListingId,
         holdListingName: listingName ?? null,
-        // AGT-005 & REV-059: preserve exact attribution src values (ai_receptionist, instagram_link) across the hop to checkout.
+        // AGT-005, REV-059 & AGT-1116: preserve exact attribution src values (ai_receptionist, instagram_link) across sibling-room hops and checkout.
         holdBookingChannel: isMarketplaceOrigin
           ? 'marketplace'
           : (() => {
-              const src = new URLSearchParams(currentSearch).get('src');
+              captureDirectLeadAttribution(currentSearch);
+              const src = resolveDirectLeadSrc(currentSearch);
               if (src === 'ai_receptionist' || src === 'instagram_link') return src;
               return null;
             })(),
