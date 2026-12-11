@@ -600,9 +600,12 @@ export default function QrMenuPage() {
     setPickerItemId((current) => (current === item.id ? null : item.id));
   };
 
+  const [orderAgainNotice, setOrderAgainNotice] = useState<string | null>(null);
+
   // POS-196: sold-out items and kitchen hours are re-read before a repeat goes in the cart. If that read fails the
   // menu already on screen is used; the order itself is still checked by the server.
   const handleOrderAgain = async (itemId: number) => {
+    setOrderAgainNotice(null);
     let latest = menu;
     try {
       const query = new URLSearchParams();
@@ -622,10 +625,17 @@ export default function QrMenuPage() {
     } catch {
       /* keep the menu on screen */
     }
-    if (!latest || latest.isKitchenOpen === false) return;
+    if (!latest || latest.isKitchenOpen === false) {
+      setOrderAgainNotice("Kitchen is currently closed. Please order again during kitchen hours.");
+      return;
+    }
     const found = latest.categories.flatMap((c) => c.items).find((i) => i.id === itemId);
+    if (!found || found.isSoldOut86 || found.isAvailableNow === false) {
+      setOrderAgainNotice("That item is currently sold out or outside serving hours.");
+      return;
+    }
     // Same path as the menu's own Add button: a priced cart line, or the picker when the item has choices.
-    if (found) handleAddToCart(found);
+    handleAddToCart(found);
   };
 
   const handlePickerAdd = (item: MenuItem, groups: ModifierGroup[], selection: ModifierSelection) => {
@@ -1114,12 +1124,36 @@ export default function QrMenuPage() {
       {/* Main Container */}
       <main style={{ maxWidth: "680px", margin: "0 auto", padding: "16px" }}>
         {menu && (
-          <QrTableBillAndRepeatPanel
-            tenantSlug={menu.tenantSlug}
-            tableCode={menu.tableCode}
-            isKitchenOpen={menu.isKitchenOpen !== false}
-            onOrderAgain={(rep) => void handleOrderAgain(rep.addOnServiceId)}
-          />
+          <>
+            <QrTableBillAndRepeatPanel
+              tenantSlug={menu.tenantSlug}
+              tenantName={menu.tenantName}
+              tableCode={menu.tableCode}
+              listingId={menu.listingId ?? urlListingId}
+              roomKey={roomKeyParam ?? undefined}
+              verificationCode={verificationCode}
+              isKitchenOpen={menu.isKitchenOpen !== false}
+              onOrderAgain={(rep) => void handleOrderAgain(rep.addOnServiceId)}
+            />
+            {orderAgainNotice && (
+              <div
+                role="alert"
+                data-testid="qr-order-again-blocked-notice"
+                style={{
+                  margin: "8px 0 12px 0",
+                  padding: "10px 12px",
+                  borderRadius: "8px",
+                  backgroundColor: "#fef2f2",
+                  border: "1px solid #fecaca",
+                  color: "#991b1b",
+                  fontSize: "13px",
+                  fontWeight: 600,
+                }}
+              >
+                {orderAgainNotice}
+              </div>
+            )}
+          </>
         )}
         {/* POS-011: room link expired / unknown, or room charge paused: say so before the guest fills a cart */}
         {cartCount === 0 && roomNotice}
