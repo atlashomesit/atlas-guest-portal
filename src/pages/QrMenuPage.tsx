@@ -1116,6 +1116,7 @@ export default function QrMenuPage() {
         {menu && (
           <QrTableBillAndRepeatPanel
             tenantSlug={menu.tenantSlug}
+            tenantName={menu.tenantName}
             tableCode={menu.tableCode}
             isKitchenOpen={menu.isKitchenOpen !== false}
             onOrderAgain={(rep) => void handleOrderAgain(rep.addOnServiceId)}
