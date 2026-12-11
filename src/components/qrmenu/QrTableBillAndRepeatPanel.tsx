@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Receipt, RotateCcw, CheckCircle2, AlertCircle } from "lucide-react";
+import { Receipt, RotateCcw } from "lucide-react";
 import { buildApiUrl, getApiHeaders } from "../../api/client";
 
 export interface TableBillLine {
@@ -37,7 +37,7 @@ interface Props {
 
 /**
  * POS-192 (POS-174) + POS-196:
- * Live running table bill with idempotent online settlement + 1-tap "Order again" repeat-round panel.
+ * Live running table bill (read only: no online payment is wired) + 1-tap "Order again" repeat-round panel.
  */
 export const QrTableBillAndRepeatPanel: React.FC<Props> = ({
   tenantSlug,
@@ -47,11 +47,6 @@ export const QrTableBillAndRepeatPanel: React.FC<Props> = ({
 }) => {
   const [bill, setBill] = useState<TableBillSummary | null>(null);
   const [repeatItems, setRepeatItems] = useState<RepeatRoundItem[]>([]);
-  const [tipInr, setTipInr] = useState<number>(0);
-  const [paying, setPaying] = useState(false);
-  const [paidMessage, setPaidMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
   useEffect(() => {
     if (!tenantSlug) return;
     let cancelled = false;
@@ -83,43 +78,13 @@ export const QrTableBillAndRepeatPanel: React.FC<Props> = ({
     };
 
     void load();
+    // The tab changes as the kitchen and the counter add to it.
+    const timer = window.setInterval(() => void load(), 30_000);
     return () => {
       cancelled = true;
+      window.clearInterval(timer);
     };
   }, [tenantSlug, tableCode]);
-
-  const handlePayTableBill = async () => {
-    if (!bill || !tableCode || bill.balanceDueInr <= 0 || paying) return;
-    setPaying(true);
-    setError(null);
-    try {
-      const idempotencyKey = `qr-bill-${tenantSlug}-${tableCode}-${Date.now()}`;
-      const res = await fetch(
-        buildApiUrl(`/api/pos/public/table-bill/${encodeURIComponent(tenantSlug)}/${encodeURIComponent(tableCode)}/pay`),
-        {
-          method: "POST",
-          headers: { ...getApiHeaders(), "Content-Type": "application/json" },
-          body: JSON.stringify({
-            idempotencyKey,
-            currentBalanceDueInr: bill.balanceDueInr,
-            payAmountInr: bill.balanceDueInr,
-            tipInr,
-          }),
-        }
-      );
-      if (!res.ok) {
-        setError("Could not settle table bill. Please ask your server.");
-        return;
-      }
-      const data = (await res.json()) as { amountPaidInr: number; remainingBalanceInr: number };
-      setBill({ ...bill, paidInr: bill.paidInr + data.amountPaidInr, balanceDueInr: data.remainingBalanceInr });
-      setPaidMessage(`Paid ₹${data.amountPaidInr.toFixed(2)}${tipInr > 0 ? ` (+₹${tipInr} tip)` : ""}`);
-    } catch {
-      setError("Network error while paying table bill.");
-    } finally {
-      setPaying(false);
-    }
-  };
 
   const hasBill = Boolean(bill && (bill.balanceDueInr > 0 || bill.lines.length > 0));
   const hasRepeat = repeatItems.length > 0;
@@ -170,44 +135,17 @@ export const QrTableBillAndRepeatPanel: React.FC<Props> = ({
             </span>
           </div>
 
-          {paidMessage && (
-            <p className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              {paidMessage}
-            </p>
-          )}
-          {error && (
-            <p className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-rose-700">
-              <AlertCircle className="w-3.5 h-3.5" />
-              {error}
-            </p>
-          )}
-
-          {bill.balanceDueInr > 0 && (
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-xs">
-                <span className="text-slate-600">Tip:</span>
-                {[0, 20, 50, 100].map((amt) => (
-                  <button
-                    key={amt}
-                    type="button"
-                    onClick={() => setTipInr(amt)}
-                    className={`rounded-md px-2 py-1 border ${tipInr === amt ? "bg-slate-900 text-white border-slate-900" : "bg-slate-50 text-slate-700 border-slate-200"}`}
-                  >
-                    {amt === 0 ? "No tip" : `₹${amt}`}
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                disabled={paying}
-                onClick={handlePayTableBill}
-                className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-              >
-                {paying ? "Paying..." : `Pay ₹${(bill.balanceDueInr + tipInr).toFixed(2)}`}
-              </button>
-            </div>
-          )}
+          <ul className="mt-2 space-y-1 text-xs text-slate-700">
+            {bill.lines.map((line) => (
+              <li key={line.lineId} className="flex justify-between gap-2">
+                <span>
+                  {line.qty} × {line.itemName}
+                </span>
+                <span>₹{line.lineTotalInr.toFixed(2)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-slate-600">To pay, ask your server or visit the counter.</p>
         </div>
       )}
     </section>

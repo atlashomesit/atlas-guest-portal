@@ -7,14 +7,8 @@ describe("QrTableBillAndRepeatPanel (POS-192 + POS-196)", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders repeat-round items and live table bill and triggers Order again + Pay", async () => {
+  it("renders repeat-round items and live table bill and triggers Order again", async () => {
     const fetchMock = vi.fn(async (url: string) => {
-      if (url.includes("/table-bill/") && url.endsWith("/pay")) {
-        return {
-          ok: true,
-          json: async () => ({ settled: true, idempotentReplay: false, amountPaidInr: 450, tipInr: 50, remainingBalanceInr: 0 }),
-        };
-      }
       if (url.includes("/table-bill/")) {
         return {
           ok: true,
@@ -56,11 +50,8 @@ describe("QrTableBillAndRepeatPanel (POS-192 + POS-196)", () => {
     fireEvent.click(screen.getByText("Cold Brew"));
     expect(onOrderAgain).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByText("₹50"));
-    fireEvent.click(screen.getByText("Pay ₹500.00"));
-
-    await waitFor(() => {
-      expect(screen.getByText(/Paid ₹450.00/)).toBeTruthy();
-    });
+    // No online payment is wired, so the guest is told to pay at the counter instead of being offered a button.
+    expect(screen.getByText("2 × Filter Coffee")).toBeTruthy();
+    expect(screen.queryByText(/^Pay ₹/)).toBeNull();
   });
 });
