@@ -1,5 +1,6 @@
 import React, { Suspense, useEffect, useState } from "react"
 import { captureVoiceCallId } from "./utils/voiceCallAttribution"
+import { captureDirectLeadAttribution } from "./utils/directLeadAttribution"
 import { BrowserRouter as Router, Routes, Route, useLocation, matchPath, Navigate, useParams } from "react-router-dom"
 import './App.css'
 import Navbar from "./components/commonComponents/navbar/Navbar"
@@ -233,9 +234,10 @@ function AppWrapper() {
   const [, setLanguageVersion] = useState(0);
   const [tenantSearchEmpty, setTenantSearchEmpty] = useState(false);
 
-  // TVOI-114: remember the website voice call that sent the guest here (kept for this tab only).
+  // TVOI-114 & AGT-1116: remember voice call and direct lead attribution (?src=ai_receptionist, utm_source, utm_campaign) across room hops.
   useEffect(() => {
     captureVoiceCallId(location.search)
+    captureDirectLeadAttribution(location.search)
   }, [location.search])
 
   // TASK-4018: Listen for language changes across the app
