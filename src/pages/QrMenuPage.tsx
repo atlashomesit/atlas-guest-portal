@@ -30,6 +30,7 @@ import {
   type DietaryFilterKey,
 } from "../components/qrmenu/dietary";
 import QrPayNow from "../components/qrmenu/QrPayNow";
+import QrTableBillAndRepeatPanel from "../components/qrmenu/QrTableBillAndRepeatPanel";
 import { canPayNow } from "../components/qrmenu/payNow";
 import {
   buildLineKey,
@@ -1081,6 +1082,27 @@ export default function QrMenuPage() {
 
       {/* Main Container */}
       <main style={{ maxWidth: "680px", margin: "0 auto", padding: "16px" }}>
+        {menu && (
+          <QrTableBillAndRepeatPanel
+            tenantSlug={menu.tenantSlug}
+            tableCode={menu.tableCode}
+            isKitchenOpen={menu.isKitchenOpen !== false}
+            onOrderAgain={(rep) => {
+              const found = menu.categories.flatMap((c) => c.items).find((i) => i.id === rep.addOnServiceId);
+              if (!found || found.isSoldOut86) return;
+              const lineKey = buildLineKey(found.id, []);
+              setCart((prev) => {
+                const existing = prev[lineKey];
+                return {
+                  ...prev,
+                  [lineKey]: existing
+                    ? { ...existing, qty: existing.qty + 1 }
+                    : { lineKey, item: found, qty: 1, selectedModifiers: [] },
+                };
+              });
+            }}
+          />
+        )}
         {/* POS-011: room link expired / unknown, or room charge paused: say so before the guest fills a cart */}
         {cartCount === 0 && roomNotice}
         {/* Pre-order room verification strip when room is provided and cart is not yet filled */}
