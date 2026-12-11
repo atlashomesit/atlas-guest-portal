@@ -43,4 +43,11 @@ describe('floating cookie banner is compact and dismissible (GUEST-048)', () => 
     expect(screen.queryByTestId('cookie-consent-compact-copy')).toBeNull();
     expect(screen.getByRole('region', { name: 'Your privacy choice' })).toHaveTextContent('Under India');
   });
+
+  it('uses compact mobile spacing (px-2 pb-2) so 393px home and listing screens stay unobstructed (GUEST-149)', () => {
+    render(<MemoryRouter><CookieConsentBanner /></MemoryRouter>);
+    const dialog = screen.getByRole('dialog', { name: 'Your privacy choice' });
+    expect(dialog.className).toContain('px-2');
+    expect(dialog.className).toContain('pb-2');
+  });
 });
