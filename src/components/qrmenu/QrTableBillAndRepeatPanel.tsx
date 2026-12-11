@@ -39,6 +39,9 @@ interface Props {
   tenantSlug: string;
   tenantName?: string;
   tableCode?: string;
+  listingId?: number;
+  roomKey?: string;
+  verificationCode?: string;
   isKitchenOpen?: boolean;
   onOrderAgain: (item: RepeatRoundItem) => void;
 }
@@ -46,12 +49,15 @@ interface Props {
 /**
  * POS-192 (POS-174) + POS-196:
  * Live running table bill (online payment wired via verified Razorpay QrPayNow when payable orders exist)
- * + 1-tap "Order again" repeat-round panel.
+ * + 1-tap "Order again" repeat-round panel for both dining tables and verified room QR stays.
  */
 export const QrTableBillAndRepeatPanel: React.FC<Props> = ({
   tenantSlug,
   tenantName,
   tableCode,
+  listingId,
+  roomKey,
+  verificationCode,
   isKitchenOpen = true,
   onOrderAgain,
 }) => {
@@ -72,8 +78,17 @@ export const QrTableBillAndRepeatPanel: React.FC<Props> = ({
           if (Array.isArray(data?.lines)) setBill(data);
         }
       }
+      const repeatQuery = new URLSearchParams();
+      if (tableCode) repeatQuery.set("tableCode", tableCode);
+      else {
+        if (roomKey) repeatQuery.set("rk", roomKey);
+        if (listingId) repeatQuery.set("listingId", String(listingId));
+        const trimmedCode = (verificationCode ?? "").trim();
+        if (trimmedCode.length >= 4) repeatQuery.set("verificationCode", trimmedCode);
+      }
+      const qs = repeatQuery.toString();
       const repeatUrl = buildApiUrl(
-        `/api/pos/public/qr-menu/${encodeURIComponent(tenantSlug)}/repeat-round${tableCode ? `?tableCode=${encodeURIComponent(tableCode)}` : ""}`
+        `/api/pos/public/qr-menu/${encodeURIComponent(tenantSlug)}/repeat-round${qs ? `?${qs}` : ""}`
       );
       const rRes = await fetch(repeatUrl, { headers: getApiHeaders(tenantSlug) });
       if (rRes.ok) {
@@ -83,7 +98,7 @@ export const QrTableBillAndRepeatPanel: React.FC<Props> = ({
     } catch {
       // Non-blocking enrichment on guest QR menu
     }
-  }, [tenantSlug, tableCode]);
+  }, [tenantSlug, tableCode, listingId, roomKey, verificationCode]);
 
   useEffect(() => {
     void load();
