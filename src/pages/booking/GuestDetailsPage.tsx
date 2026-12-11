@@ -862,6 +862,8 @@ const GuestDetailsPage: React.FC = () => {
   // HSL-011: a women-only / men-only dorm (policy straight from the listing API, carried by Reserve or resolved on
   // direct/deep-link checkout) needs a required tick before Pay. It gates the Pay button and is sent as
   // `dormGenderAcknowledged`; the API stores it with the listing's policy.
+  const [primaryGuestAgeInput, setPrimaryGuestAgeInput] = useState<string>('');
+  const [partySizeConfirmed, setPartySizeConfirmed] = useState<boolean>(false);
   const [listingDormGenderPolicy, setListingDormGenderPolicy] = useState<DormGenderPolicy | null>(null);
   const effectiveDormGenderPolicy = booking.holdDormGenderPolicy ?? listingDormGenderPolicy ?? null;
   const dormAckRequired = dormNeedsGenderAcknowledgement(effectiveDormGenderPolicy);
@@ -1986,6 +1988,8 @@ const GuestDetailsPage: React.FC = () => {
         // HSL-011: the dorm gender-rule tick. The API requires it (400 DORM_GENDER_ACK_REQUIRED) on women-only / men-only dorms,
         // stores it with the policy it read from the listing, and ignores it everywhere else.
         dormGenderAcknowledged: dormAckAccepted,
+        primaryGuestAge: primaryGuestAgeInput ? Number(primaryGuestAgeInput) : undefined,
+        partySizeConfirmed,
         guestPurposeConsents: {
           booking_contact: consentAccepted,
           transactional_whatsapp: whatsappOptIn,
@@ -2131,6 +2135,8 @@ const GuestDetailsPage: React.FC = () => {
                 },
                 houseRulesAccepted,
                 dormGenderAcknowledged: dormAckRequired ? dormAckAccepted : false,
+                primaryGuestAge: primaryGuestAgeInput ? Number(primaryGuestAgeInput) : undefined,
+                partySizeConfirmed,
                 securityDepositAccepted: depositRequired ? depositAccepted : false,
                 notes: formData.notes.trim().slice(0, 500) || undefined,
                 guestNationality: formData.nationality || 'India',
@@ -3735,6 +3741,49 @@ const GuestDetailsPage: React.FC = () => {
                 error={dormAgeAckError}
               />
             </div>
+
+            {/* CLU-132: Villa minimum primary-guest age & party-size suitability confirmation */}
+            {((checkoutInfo as unknown as { minimumPrimaryGuestAge?: number | null })?.minimumPrimaryGuestAge ||
+              (checkoutInfo as unknown as { requirePartySizeConfirmation?: boolean })?.requirePartySizeConfirmation) && (
+              <div
+                data-testid="clu132-party-rules-section"
+                style={{
+                  border: '1px solid #cbd5e1',
+                  borderRadius: 10,
+                  padding: 12,
+                  marginBottom: 12,
+                  background: '#f8fafc',
+                }}
+              >
+                {(checkoutInfo as unknown as { minimumPrimaryGuestAge?: number | null })?.minimumPrimaryGuestAge && (
+                  <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, marginBottom: 8 }}>
+                    <span>
+                      Primary guest age (minimum {(checkoutInfo as unknown as { minimumPrimaryGuestAge?: number }).minimumPrimaryGuestAge}+ required)
+                    </span>
+                    <input
+                      type="number"
+                      min={18}
+                      max={120}
+                      value={primaryGuestAgeInput}
+                      onChange={(e) => setPrimaryGuestAgeInput(e.target.value)}
+                      data-testid="primary-guest-age-input"
+                      style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid #94a3b8', maxWidth: 140 }}
+                    />
+                  </label>
+                )}
+                {(checkoutInfo as unknown as { requirePartySizeConfirmation?: boolean })?.requirePartySizeConfirmation && (
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                    <input
+                      type="checkbox"
+                      checked={partySizeConfirmed}
+                      onChange={(e) => setPartySizeConfirmed(e.target.checked)}
+                      data-testid="party-size-confirm-checkbox"
+                    />
+                    <span>I confirm our group meets this villa&apos;s party-size and suitability rules.</span>
+                  </label>
+                )}
+              </div>
+            )}
 
             {/* FOUNDER RULED 2026-10-19: the host's own house rules, with a REQUIRED "I accept" tick before Pay.
                 Renders nothing when the host wrote no rules (a listing with no rules never blocks a booking). */}
