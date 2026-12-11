@@ -89,6 +89,7 @@ const CityVanityRedirect = React.lazy(() => import("./components/CityVanityRedir
 const GuestDetailsPage = React.lazy(() => import("./pages/booking/GuestDetailsPage"))
 // TASK-8093: Embeddable booking widget (iframe entry)
 const EmbedPage = React.lazy(() => import("./pages/EmbedPage"))
+const ClusterEmbedPage = React.lazy(() => import("./pages/ClusterEmbedPage"))
 const ReviewsWidgetEmbedPage = React.lazy(() => import("./pages/ReviewsWidgetEmbedPage"))
 // TASK-4017: Guest OTP login
 const GuestLoginPage = React.lazy(() => import("./pages/GuestLoginPage"))
@@ -248,8 +249,8 @@ function AppWrapper() {
   }, []);
 
   const hideNavbarRoutes = ['/property_LocationDetails/:id'];
-  // TASK-8093: embed widget runs inside an iframe on a host's own site — no Atlas chrome.
-  const isEmbedRoute = Boolean(matchPath('/embed/:embedKey', location.pathname) || matchPath('/embed/:embedKey/reviews', location.pathname));
+  // TASK-8093 / CLU-131: embed widget runs inside an iframe on a host's own site — no Atlas chrome.
+  const isEmbedRoute = Boolean(matchPath('/embed/:embedKey', location.pathname) || matchPath('/embed/:embedKey/reviews', location.pathname) || matchPath('/embed/cluster/:clusterId', location.pathname));
   const isQrMenuRoute = Boolean(matchPath('/qr-menu/:tenantSlug', location.pathname));
   // REV-046: the review QR page is a standalone, one-screen page (no navbar, footer, support widget or cookie banner).
   const isReviewQrRoute = Boolean(matchPath('/rate/:tenantSlug/:code', location.pathname));
@@ -427,7 +428,8 @@ function AppWrapper() {
           <Route path="/my-bookings" element={withBoundary(<Suspense fallback={<LazyFallback />}><MyBookingsPage /></Suspense>, "my-bookings-route")} />
           {/* TASK-4283: /bookings used to hit the catch-all "Link not found" — alias it to /my-bookings. */}
           <Route path="/bookings" element={withBoundary(<Navigate to="/my-bookings" replace />, "bookings-alias-route")} />
-          {/* TASK-8093: embeddable widget iframe — must be before /:shortCode catch-all, no navbar/footer */}
+          {/* TASK-8093 / CLU-131: embeddable widget iframe — must be before /:shortCode catch-all, no navbar/footer */}
+          <Route path="/embed/cluster/:clusterId" element={withBoundary(<Suspense fallback={<LazyFallback />}><ClusterEmbedPage /></Suspense>, "embed-cluster-widget-route")} />
           <Route path="/embed/:embedKey/reviews" element={withBoundary(<Suspense fallback={<LazyFallback />}><ReviewsWidgetEmbedPage /></Suspense>, "embed-reviews-widget-route")} />
           <Route path="/embed/:embedKey" element={withBoundary(<Suspense fallback={<LazyFallback />}><EmbedPage /></Suspense>, "embed-widget-route")} />
           {/* POS-153: cross-device Customer-Facing Display (CFD) — must be before /:shortCode catch-all */}
