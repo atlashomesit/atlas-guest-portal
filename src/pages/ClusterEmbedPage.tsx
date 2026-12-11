@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { api } from "../lib/api";
+import { buildApiUrl } from "@/api/client";
 
 interface ClusterEmbedUnit {
   listingId: number;
@@ -43,12 +43,16 @@ export default function ClusterEmbedPage() {
     let live = true;
     setLoading(true);
     setError(null);
-    api
-      .get<ClusterEmbedData>(`/api/public/embed/cluster/${encodeURIComponent(clusterId)}`, {
-        params: { checkIn, checkOut },
-      })
+    const url = buildApiUrl(
+      `/api/public/embed/cluster/${encodeURIComponent(clusterId)}?checkIn=${encodeURIComponent(checkIn)}&checkOut=${encodeURIComponent(checkOut)}`,
+    );
+    fetch(url)
       .then((res) => {
-        if (live) setData(res.data);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json() as Promise<ClusterEmbedData>;
+      })
+      .then((payload) => {
+        if (live) setData(payload);
       })
       .catch(() => {
         if (live) setError("Unable to load cluster availability for these dates.");

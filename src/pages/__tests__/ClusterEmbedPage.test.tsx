@@ -1,49 +1,53 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import ClusterEmbedPage from "../ClusterEmbedPage";
-import { api } from "../../lib/api";
 
-vi.mock("../../lib/api", () => ({
-  api: {
-    get: vi.fn(),
-  },
+vi.mock("@/api/client", () => ({
+  buildApiUrl: (path: string) => path,
 }));
 
 describe("CLU-131 ClusterEmbedPage", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(api.get).mockResolvedValue({
-      data: {
-        clusterId: 10,
-        clusterName: "Sunset Villa Cluster",
-        checkInDate: "2026-12-20",
-        checkOutDate: "2026-12-22",
-        nights: 2,
-        wholeVilla: {
-          listingId: 100,
-          name: "Whole Sunset Villa",
-          clusterRole: "PARENT",
-          maxGuests: 8,
-          nightlyRateInr: 15000,
-          totalPriceInr: 30000,
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          clusterId: 10,
+          clusterName: "Sunset Villa Cluster",
+          checkInDate: "2026-12-20",
+          checkOutDate: "2026-12-22",
           nights: 2,
-          isAvailable: false,
-        },
-        childRooms: [
-          {
-            listingId: 101,
-            name: "Master Suite",
-            clusterRole: "CHILD",
-            maxGuests: 2,
-            nightlyRateInr: 5000,
-            totalPriceInr: 10000,
+          wholeVilla: {
+            listingId: 100,
+            name: "Whole Sunset Villa",
+            clusterRole: "PARENT",
+            maxGuests: 8,
+            nightlyRateInr: 15000,
+            totalPriceInr: 30000,
             nights: 2,
-            isAvailable: true,
+            isAvailable: false,
           },
-        ],
-      },
-    } as never);
+          childRooms: [
+            {
+              listingId: 101,
+              name: "Master Suite",
+              clusterRole: "CHILD",
+              maxGuests: 2,
+              nightlyRateInr: 5000,
+              totalPriceInr: 10000,
+              nights: 2,
+              isAvailable: true,
+            },
+          ],
+        }),
+      }),
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it("renders coupled Whole Villa and Child room availability with exact price parity", async () => {
