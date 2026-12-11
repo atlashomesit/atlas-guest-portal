@@ -174,6 +174,7 @@ export default function ReviewQrPage() {
   const [posting, setPosting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [sent, setSent] = useState<SentState | null>(null);
+  const [copiedNote, setCopiedNote] = useState(false);
 
   // One id per page load, reused for every POST (see the header comment).
   const submissionIdRef = useRef<string | null>(null);
@@ -382,12 +383,28 @@ export default function ReviewQrPage() {
     await submitAndFinish(() => ({ kind: "low" }));
   };
 
+  const copyNoteToClipboard = async (text: string) => {
+    const clean = text.trim();
+    if (!clean) return;
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(clean);
+        setCopiedNote(true);
+      }
+    } catch {
+      // Clipboard blocked; fallback copy button remains visible.
+    }
+  };
+
   const handlePostNote = async (event: FormEvent) => {
     event.preventDefault();
     if (posting) return;
     if (!note.trim()) {
       setMessage("Please write a short note first.");
       return;
+    }
+    if (rating >= 4) {
+      void copyNoteToClipboard(note);
     }
     await submitAndFinish((result) => ({ kind: "note", showsOnWebsite: result.showsOnWebsite !== false }));
   };
@@ -452,7 +469,7 @@ export default function ReviewQrPage() {
       data-testid="review-qr-google-cta"
       className="flex min-h-14 w-full items-center justify-center rounded-2xl bg-blue-600 px-5 py-4 text-lg font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
     >
-      <span>Post on Google</span>
+      <span>Post on Google (takes 5 sec)</span>
       <span className="sr-only"> (opens in a new tab)</span>
     </a>
   ) : null;
@@ -578,6 +595,21 @@ export default function ReviewQrPage() {
             ? "Thanks! Your note will appear on our website."
             : "Thanks! The owner has your note."}
       </p>
+      {sent.kind === "note" && note.trim() && googleUrl ? (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-left">
+          <span className="text-xs font-medium text-emerald-700" data-testid="review-qr-copied-badge">
+            {copiedNote ? "✓ Review copied — just paste on Google!" : "Copy your review text for Google"}
+          </span>
+          <button
+            type="button"
+            data-testid="review-qr-copy-btn"
+            onClick={() => void copyNoteToClipboard(note)}
+            className="shrink-0 rounded-lg border border-amber-300 bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-200 transition-colors"
+          >
+            {copiedNote ? "Copied" : "Copy review text"}
+          </button>
+        </div>
+      ) : null}
       {sent.kind === "low" ? googleSecondaryLink : googleCta}
     </section>
   ) : null;
