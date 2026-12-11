@@ -115,7 +115,7 @@ export default function PropertyQaSection({
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex min-h-[44px] items-center rounded-xl bg-brand-primary px-4 text-sm font-medium text-white disabled:opacity-60"
+          className="inline-flex min-h-[44px] items-center rounded-xl bg-[var(--text-primary)] px-4 text-sm font-medium text-[var(--bg-primary)] disabled:opacity-60"
         >
           {submitting ? "Sending…" : "Submit question"}
         </button>
