@@ -1,4 +1,5 @@
 import React, { Suspense, useEffect, useState } from "react"
+import { captureVoiceCallId } from "./utils/voiceCallAttribution"
 import { BrowserRouter as Router, Routes, Route, useLocation, matchPath, Navigate, useParams } from "react-router-dom"
 import './App.css'
 import Navbar from "./components/commonComponents/navbar/Navbar"
@@ -67,6 +68,8 @@ const LobbyCheckinLinkPage = React.lazy(() => import("./pages/LobbyCheckinLinkPa
 const HouseRulesAcceptPage = React.lazy(() => import("./pages/HouseRulesAcceptPage")) // TASK-guest-automation-phase3
 const YourBookingPage = React.lazy(() => import("./pages/YourBookingPage")) // TASK-10299444
 const PayLinkPage = React.lazy(() => import("./pages/PayLinkPage")) // PAY-016
+const CollectPage = React.lazy(() => import("./pages/CollectPage")) // PAY-100
+const PayBatchPage = React.lazy(() => import("./pages/PayBatchPage")) // PAY-101
 const ReviewSubmitPage = React.lazy(() => import("./pages/ReviewSubmitPage"))
 const CommunicationPreferences = React.lazy(() => import("./pages/CommunicationPreferences"))
 const MyDataPage = React.lazy(() => import("./pages/MyDataPage"))
@@ -74,6 +77,8 @@ const ProfilePage = React.lazy(() => import("./pages/ProfilePage"))
 const MyBookingsPage = React.lazy(() => import("./pages/MyBookingsPage"))
 const FavoritesPage = React.lazy(() => import("./pages/FavoritesPage"))
 const RecentlyViewedPage = React.lazy(() => import("./pages/RecentlyViewedPage"))
+const MarketplaceHostProfilePage = React.lazy(() => import("./pages/MarketplaceHostProfilePage")) // MKT-121
+const MarketplaceInquiryThreadPage = React.lazy(() => import("./pages/MarketplaceInquiryThreadPage")) // MKT-110
 const CookieConsentBanner = React.lazy(() => import("./components/CookieConsentBanner"))
 const PageNotFound = React.lazy(() => import("./pages/pagenotfound/PageNotFound"))
 const AtlasOnlyCityLanding = React.lazy(() => import("./pages/AtlasOnlyCityLanding"))
@@ -225,6 +230,11 @@ function AppWrapper() {
   const [, setLanguageVersion] = useState(0);
   const [tenantSearchEmpty, setTenantSearchEmpty] = useState(false);
 
+  // TVOI-114: remember the website voice call that sent the guest here (kept for this tab only).
+  useEffect(() => {
+    captureVoiceCallId(location.search)
+  }, [location.search])
+
   // TASK-4018: Listen for language changes across the app
   useEffect(() => {
     const handleLanguageChange = () => {
@@ -249,10 +259,9 @@ function AppWrapper() {
     Boolean(matchPath(pattern, location.pathname))
   );
   const shouldHideFooter = isEmbedRoute || isQrMenuRoute || isReviewQrRoute || isKioskRoute;
-  // Classic tenant home owns the inline consent region immediately after its search.
-  // Other themes/routes keep the global consent banner; no tenant resolution changes.
-  const inlineHomeConsent = location.pathname === '/' && getCurrentLayoutThemeId() === 'classic'
-    && !(isMarketplaceMode() && isAtlastaysMarketplaceSurface());
+  // GUEST-149: classic tenant home no longer inlines the DPDP card in the hero (it pushed room cards
+  // below the fold at 393px). The slim floating bottom bar is used on every route, including `/`.
+  const inlineHomeConsent = false;
   // MKT-055: keep SupportWidget in normal flow on marketplace discovery routes so it never overlaps cards or guide text at 393px.
   const isMarketplaceDiscoveryRoute =
     location.pathname === '/' ||
@@ -394,6 +403,8 @@ function AppWrapper() {
           <Route path="/guest/portal" element={withBoundary(<GuestPortalAliasRedirect />, "guest-portal-alias-route")} />
           <Route path="/portal" element={withBoundary(<GuestPortalAliasRedirect />, "portal-alias-route")} />
           <Route path="/pay/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><PayLinkPage /></Suspense>, "pay-link-route")} />
+          <Route path="/collect/:slug" element={withBoundary(<Suspense fallback={<LazyFallback />}><CollectPage /></Suspense>, "collect-route")} />
+          <Route path="/pay-batch/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><PayBatchPage /></Suspense>, "pay-batch-route")} />
           <Route path="/house-rules/:bookingRef" element={withBoundary(<Suspense fallback={<LazyFallback />}><HouseRulesAcceptPage /></Suspense>, "house-rules-accept-route")} />
           <Route path="/your-booking/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><YourBookingPage /></Suspense>, "your-booking-route")} />
           <Route path="/rebooking-assist/:bookingRef" element={withBoundary(<Suspense fallback={<LazyFallback />}><RebookingAssistPage /></Suspense>, "rebooking-assist-ref-route")} />
@@ -423,6 +434,10 @@ function AppWrapper() {
           <Route path="/favorites" element={withBoundary(<Suspense fallback={<LazyFallback />}><FavoritesPage /></Suspense>, "favorites-route")} />
           <Route path="/wishlists/:shareToken" element={withBoundary(<Suspense fallback={<LazyFallback />}><FavoritesPage /></Suspense>, "wishlists-route")} />
           <Route path="/saved" element={withBoundary(<Navigate to="/favorites" replace />, "saved-alias-route")} />
+          {/* MKT-110: reply-alert link target — MUST be before /:shortCode */}
+          <Route path="/marketplace/inquiries/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><MarketplaceInquiryThreadPage /></Suspense>, "marketplace-inquiry-thread-route")} />
+          {/* MKT-121: public host profile — MUST be before /:shortCode */}
+          <Route path="/host/:slug" element={withBoundary(<Suspense fallback={<LazyFallback />}><MarketplaceHostProfilePage /></Suspense>, "marketplace-host-profile-route")} />
           <Route path="/recent" element={withBoundary(<Suspense fallback={<LazyFallback />}><RecentlyViewedPage /></Suspense>, "recent-route")} />
           <Route path="/become-a-host" element={withBoundary(<Suspense fallback={<LazyFallback />}><BecomeHost /></Suspense>, "become-host-route")} />
           <Route path="/property_LocationDetails/:id" element={withBoundary(<Suspense fallback={<LazyFallback />}><Homepage_LocationDetails /></Suspense>, "location-details-route")} />

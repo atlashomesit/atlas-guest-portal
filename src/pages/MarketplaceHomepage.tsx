@@ -22,6 +22,8 @@ import { useMarketplaceCardPrices, type MarketplaceCardPrice } from '@/hooks/use
 import { sizedForPartyFirst } from '@/utils/smallParty'; // GUEST-033
 import { allInTotalLabel, directSavingsLabel } from '@/utils/directBookingPrice';
 import AirbnbSearchBar from '@/components/marketplace/airbnbSearch/AirbnbSearchBar';
+import VerifiedLocationBadge from '@/components/marketplace/VerifiedLocationBadge';
+import NaturalLanguageFilterChips from '@/components/marketplace/NaturalLanguageFilterChips';
 import { computeHaversineKm, formatDistanceLabel } from '@/components/marketplace/airbnbSearch/destinationData';
 import ExploreDestinationsStrip from '@/components/marketplace/ExploreDestinationsStrip'; // MKT-034
 import { buildHomeUnitPath, getPropertySlug } from '@/utils/navigation';
@@ -56,9 +58,19 @@ import {
   hasListingWifi,
   hasListingWorkation,
   hasListingWorkspace,
+  isFamilyFriendlyPill,
+  isPetFriendlyPill,
   matchesAmenityFilter,
+  serverAccessibilityCodeFor,
+  serverAccessibilityCodesFor,
+  ACCESSIBILITY_BADGE_LABELS,
   serverAmenityCodesFor,
+  parseSelectedAmenities,
+  serverAmenityGroupsFor,
+  amenityGroupsQueryValue,
+  DEFAULT_MARKETPLACE_AMENITY_PILLS,
 } from '@/utils/amenityFilters';
+import AccessibilityFilterCheckboxes from '@/components/marketplace/AccessibilityFilterCheckboxes';
 import { hasListingSelfCheckIn, resolveAmenityLabel } from '@/utils/amenityCodes';
 import { isHostelDormType } from '@/utils/dormListing';
 import { hasOnlinePaymentRail } from '@/tenant/paymentRail';
@@ -105,6 +117,8 @@ type MarketplaceItem = {
   isGstRegistered?: boolean;
   /** MKT-086: Opt-in eco-certified / sustainability flag */
   isEcoCertified?: boolean;
+  /** MKT-107: set only on a dealsOnly search, from a real quote. */
+  dealLabel?: string | null;
   /** MKT-082: Host-declared thematic stay tags */
   themeTags?: string[] | null;
   // TASK-10089: source-aware review provenance from GET /marketplace/listings.
@@ -125,6 +139,10 @@ type MarketplaceItem = {
   isInstantBookable?: boolean;
   // TASK-10298932: Amenity filtering support
   amenityCodes?: string[];
+  // MKT-104: the host's own pet rule from house rules (absent on an older API).
+  petsAllowed?: boolean;
+  petRuleSummary?: string | null;
+  isLocationVerified?: boolean;
   amenities?: (string | { code?: string; name?: string; title?: string })[];
   description?: string;
   propertyType?: string | null;
@@ -396,6 +414,9 @@ function parseMinRatingParam(raw: string | null): number | null {
   return Math.round(n * 10) / 10;
 }
 
+// MKT-105: accessibility choices are checkboxes of their own, not amenity pills.
+const AMENITY_ROW_PILLS = DEFAULT_MARKETPLACE_AMENITY_PILLS.filter(({ label }) => !serverAccessibilityCodeFor(label));
+
 function parsePaymentTimingParam(raw: string | null): PaymentTimingFilter | null {
   if (raw === 'pay_at_property' || raw === 'partial_advance' || raw === 'no_full_prepayment') {
     return raw;
@@ -550,6 +571,8 @@ export default function MarketplaceHomepage() {
   const [gstInvoiceAssured, setGstInvoiceAssured] = useState<boolean>(
     () => searchParams.get('gstInvoiceAssured') === 'true',
   );
+  // MKT-107: Special deals filter synced with ?dealsOnly=true (the server decides what is a deal).
+  const [dealsOnly, setDealsOnly] = useState<boolean>(() => searchParams.get('dealsOnly') === 'true');
   // MKT-086: Eco-certified filter synced with ?ecoCertified=true
   const [ecoCertified, setEcoCertified] = useState<boolean>(
     () => searchParams.get('ecoCertified') === 'true',
@@ -587,6 +610,7 @@ export default function MarketplaceHomepage() {
     setSelectedTheme(searchParams.get('theme')?.trim() || null);
     setGstInvoiceAssured(searchParams.get('gstInvoiceAssured') === 'true');
     setEcoCertified(searchParams.get('ecoCertified') === 'true');
+    setDealsOnly(searchParams.get('dealsOnly') === 'true');
     setWorkation(searchParams.get('workation') === 'true');
     setCouplesWelcome(searchParams.get('couplesWelcome') === 'true');
     setLocalIdAccepted(searchParams.get('localIdAccepted') === 'true');
@@ -694,7 +718,8 @@ export default function MarketplaceHomepage() {
         | 'couplesWelcome'
         | 'localIdAccepted'
         | 'gstInvoiceAssured'
-        | 'ecoCertified',
+        | 'ecoCertified'
+        | 'dealsOnly',
       currentVal: boolean,
     ) => {
       const nextVal = !currentVal;
@@ -706,6 +731,7 @@ export default function MarketplaceHomepage() {
       if (key === 'localIdAccepted') setLocalIdAccepted(nextVal);
       if (key === 'gstInvoiceAssured') setGstInvoiceAssured(nextVal);
       if (key === 'ecoCertified') setEcoCertified(nextVal);
+      if (key === 'dealsOnly') setDealsOnly(nextVal);
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev);
         if (nextVal) next.set(key, 'true');
@@ -841,6 +867,10 @@ export default function MarketplaceHomepage() {
       const v = searchParams.get(k);
       if (v != null && v !== '') p.set(k, v);
     }
+    const scopedTenant = searchParams.get('tenant')?.trim();
+    if (scopedTenant && scopedTenant.toLowerCase() !== 'marketplace') {
+      p.set('scope', 'tenant');
+    }
     return p.toString();
   }, [searchParams]);
   // TASK-4413 / MKT-016 / MKT-071: price-range control synced with ?minPrice=&maxPrice=
@@ -910,9 +940,26 @@ export default function MarketplaceHomepage() {
     return { lat, lng, label, radiusKm };
   }, [searchParams]);
 
-  const serverAmenityCodes = useMemo(() => serverAmenityCodesFor(selectedAmenity), [selectedAmenity]);
+  const scopedTenantSlug = useMemo(() => {
+    const raw = searchParams.get('tenant')?.trim() || '';
+    return raw && raw.toLowerCase() !== 'marketplace' ? raw : '';
+  }, [searchParams]);
+
+  // MKT-114: several pills at once; `selectedAmenity` holds them comma-joined (also the `?amenities=` URL value).
+  const selectedAmenities = useMemo(() => parseSelectedAmenities(selectedAmenity), [selectedAmenity]);
+  const serverAmenityGroups = useMemo(() => serverAmenityGroupsFor(selectedAmenities), [selectedAmenities]);
+  const serverAmenityGroupsParam = useMemo(() => amenityGroupsQueryValue(serverAmenityGroups), [serverAmenityGroups]);
+  // MKT-104: Pet Friendly is a server filter (petFriendly=true), not a client text guess.
+  const serverPetFriendly = useMemo(() => selectedAmenities.some((a) => isPetFriendlyPill(a)), [selectedAmenities]);
+  // MKT-108 / MKT-105: family and step-free pills are server filters too (familyFriendly=true, accessibility=...).
+  const serverFamilyFriendly = useMemo(() => selectedAmenities.some((a) => isFamilyFriendlyPill(a)), [selectedAmenities]);
+  const serverAccessibility = useMemo(
+    () => serverAccessibilityCodesFor(selectedAmenities).join(',') || null,
+    [selectedAmenities],
+  );
   const filterQuery = useMemo(() => {
     const p = new URLSearchParams();
+    if (scopedTenantSlug) p.set('tenant', scopedTenantSlug);
     if (category !== 'all') p.set('category', category);
     // TASK-1040280: user-typed 'Search by city' input takes precedence over stale URL ?city= / ?destination=
     const urlCity = searchParams.get('city') || searchParams.get('destination');
@@ -943,7 +990,10 @@ export default function MarketplaceHomepage() {
     if (minPrice != null) p.set('minPrice', String(minPrice));
     if (maxPrice != null) p.set('maxPrice', String(maxPrice));
     // MKT-026: the server filters on real amenity codes before pagination, so page 2+ is filtered too.
-    if (serverAmenityCodes.length > 0) p.set('amenities', serverAmenityCodes.join(','));
+    if (serverAmenityGroupsParam) p.set('amenityGroups', serverAmenityGroupsParam);
+    if (serverPetFriendly) p.set('petFriendly', 'true');
+    if (serverFamilyFriendly) p.set('familyFriendly', 'true');
+    if (serverAccessibility) p.set('accessibility', serverAccessibility);
     if (freeCancellation) p.set('freeCancellation', 'true');
     if (breakfastIncluded) p.set('mealPlan', 'breakfast');
     if (topHostFilter) p.set('topHost', 'true');
@@ -962,6 +1012,7 @@ export default function MarketplaceHomepage() {
     if (selectedTheme) p.set('theme', selectedTheme);
     if (gstInvoiceAssured) p.set('gstInvoiceAssured', 'true');
     if (ecoCertified) p.set('ecoCertified', 'true');
+    if (dealsOnly) p.set('dealsOnly', 'true');
     if (mapBounds) {
       p.set('swLat', String(mapBounds.swLat));
       p.set('swLng', String(mapBounds.swLng));
@@ -976,7 +1027,7 @@ export default function MarketplaceHomepage() {
     if (polygonParam) p.set('polygon', polygonParam);
     if (sortBy !== 'recommended') p.set('sort', sortBy);
     return p.toString();
-  }, [category, query, searchParams, minPrice, maxPrice, serverAmenityCodes, freeCancellation, breakfastIncluded, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, selectedTheme, gstInvoiceAssured, ecoCertified, mapBounds, sortBy]);
+  }, [scopedTenantSlug, category, query, searchParams, minPrice, maxPrice, serverAmenityGroupsParam, serverPetFriendly, serverFamilyFriendly, serverAccessibility, freeCancellation, breakfastIncluded, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, selectedTheme, gstInvoiceAssured, ecoCertified, dealsOnly, mapBounds, sortBy]);
 
   const buildPagePath = useCallback(
     (pageNumber: number) => {
@@ -1009,13 +1060,16 @@ export default function MarketplaceHomepage() {
       })
       .then(async (data) => {
         const enriched = await enrichMarketplaceCoverItems(data.items ?? []);
+        const scopedEnriched = scopedTenantSlug
+          ? enriched.filter((x) => x.tenantSlug?.trim().toLowerCase() === scopedTenantSlug.toLowerCase())
+          : enriched;
         if (cancelled) return;
-        setTopHostFeatureEnabled(Boolean(data.topHostEnabled || enriched.some((x) => x.topHost)));
+        setTopHostFeatureEnabled(Boolean(data.topHostEnabled || scopedEnriched.some((x) => x.topHost)));
         setServerPriceHistogram(data.priceHistogram ?? null);
         setServerSplitStays(Array.isArray(data.splitStays) ? data.splitStays : []);
-        setItems(enriched);
+        setItems(scopedEnriched);
         // MKT-079: record marketplace SearchImpression funnel events for shown homes
-        const impressionIds = enriched.map((x) => Number(x.id)).filter((id) => Number.isFinite(id) && id > 0);
+        const impressionIds = scopedEnriched.map((x) => Number(x.id)).filter((id) => Number.isFinite(id) && id > 0);
         if (impressionIds.length > 0) {
           void recordMarketplaceFunnelEvent({
             eventType: 'SearchImpression',
@@ -1027,7 +1081,11 @@ export default function MarketplaceHomepage() {
         // count (not a global one) when a `city` filter is applied - city filtering happens after
         // the page slice server-side - so this correctly yields no "show more" for city searches
         // rather than a button that fetches nothing.
-        setTotal(typeof data.total === 'number' ? data.total : enriched.length);
+        setTotal(
+          scopedTenantSlug
+            ? (scopedEnriched.length !== enriched.length ? scopedEnriched.length : (typeof data.total === 'number' ? data.total : scopedEnriched.length))
+            : (typeof data.total === 'number' ? data.total : scopedEnriched.length),
+        );
       })
       .catch(() => {
         if (!cancelled) {
@@ -1093,6 +1151,12 @@ export default function MarketplaceHomepage() {
 
   const visibleItems = useMemo(() => {
     let result = items;
+
+    // TASK-1040503 / TASK-1040510: Defense-in-depth tenant isolation when marketplace root is opened with ?tenant=<slug>.
+    if (scopedTenantSlug) {
+      const targetSlug = scopedTenantSlug.toLowerCase();
+      result = result.filter((item) => item.tenantSlug?.trim().toLowerCase() === targetSlug);
+    }
 
     // TASK-1039952 / TASK-1039951: get calculated display/quoted price for listing
     const getItemPrice = (item: MarketplaceItem): number => {
@@ -1192,16 +1256,20 @@ export default function MarketplaceHomepage() {
       });
     }
 
-    if (selectedAmenity) {
-      // MKT-026: when this pill maps to master codes AND the item carries amenityCodes (a current
-      // API), match those exact codes - the same set the server filtered on, so nothing the server
-      // returned is dropped and a non-filtering API is still caught. The title/text guess is kept
-      // only for an older API (no amenityCodes) or a client-only pill (Pet Friendly).
-      result = result.filter((item) =>
-        serverAmenityCodes.length > 0 && Array.isArray(item.amenityCodes)
-          ? item.amenityCodes.some((c) => typeof c === 'string' && serverAmenityCodes.includes(c.trim().toLowerCase()))
-          : matchesAmenityFilter(item, selectedAmenity),
-      );
+    // MKT-104: the Pet Friendly pill was already filtered by the server (petFriendly=true); a title-text guess would drop real matches.
+    if (selectedAmenities.length > 0) {
+      // MKT-114: every selected pill must match (AND). Pills the server already filters on as flags stay out of the
+      // client match. Pills with master codes match those exact codes (same set the server used) when the item has
+      // amenityCodes; otherwise the older text guess applies.
+      for (const label of selectedAmenities) {
+        if (isPetFriendlyPill(label) || isFamilyFriendlyPill(label) || serverAccessibilityCodeFor(label)) continue;
+        const codes = serverAmenityCodesFor(label);
+        result = result.filter((item) =>
+          codes.length > 0 && Array.isArray(item.amenityCodes)
+            ? item.amenityCodes.some((c) => typeof c === 'string' && codes.includes(c.trim().toLowerCase()))
+            : matchesAmenityFilter(item, label),
+        );
+      }
     }
 
     if (sortBy === 'price_asc') {
@@ -1232,7 +1300,7 @@ export default function MarketplaceHomepage() {
 
     // GUEST-033: a 1-2 guest search lists homes sized for them first (stable; no change for 3+ guests).
     return sizedForPartyFirst(result, cardStay.guests);
-  }, [items, category, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, gstInvoiceAssured, ecoCertified, freeCancellation, breakfastIncluded, minPrice, maxPrice, selectedAmenity, serverAmenityCodes, cardStay.guests, sortBy, cardPrices, nearSearch]);
+  }, [items, category, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, gstInvoiceAssured, ecoCertified, freeCancellation, breakfastIncluded, minPrice, maxPrice, selectedAmenity, selectedAmenities, serverPetFriendly, serverFamilyFriendly, serverAccessibility, cardStay.guests, sortBy, cardPrices, nearSearch]);
 
   // MKT-072: Paired split stays for >= 4 night searches when exact full-stretch results < 3
   const splitStayPairs = useMemo(() => {
@@ -1255,6 +1323,7 @@ export default function MarketplaceHomepage() {
   // forwarding active city/location, checkIn, checkOut, and guests query parameters.
   const propertiesQuery = useMemo(() => {
     const p = new URLSearchParams();
+    if (scopedTenantSlug) p.set('tenant', scopedTenantSlug);
     // TASK-1040072: no pageSize here - fetchAllMarketplacePages adds page + pageSize (server max 100).
     const activeCity =
       query.trim() ||
@@ -1279,7 +1348,10 @@ export default function MarketplaceHomepage() {
     const guests = searchParams.get('guests');
     if (guests) p.set('guests', guests);
     if (category !== 'all') p.set('category', category);
-    if (serverAmenityCodes.length > 0) p.set('amenities', serverAmenityCodes.join(','));
+    if (serverAmenityGroupsParam) p.set('amenityGroups', serverAmenityGroupsParam);
+    if (serverPetFriendly) p.set('petFriendly', 'true');
+    if (serverFamilyFriendly) p.set('familyFriendly', 'true');
+    if (serverAccessibility) p.set('accessibility', serverAccessibility);
     if (freeCancellation) p.set('freeCancellation', 'true');
     if (breakfastIncluded) p.set('mealPlan', 'breakfast');
     if (topHostFilter) p.set('topHost', 'true');
@@ -1302,7 +1374,7 @@ export default function MarketplaceHomepage() {
       p.set('neLng', String(mapBounds.neLng));
     }
     return p.toString();
-  }, [query, searchParams, category, serverAmenityCodes, freeCancellation, breakfastIncluded, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, mapBounds]);
+  }, [query, searchParams, category, serverAmenityGroupsParam, serverPetFriendly, serverFamilyFriendly, serverAccessibility, freeCancellation, breakfastIncluded, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, mapBounds]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1342,6 +1414,7 @@ export default function MarketplaceHomepage() {
     const seen = new Map<number, MapPin>();
     for (const row of marketplaceProperties) {
       if (row.latitude == null || row.longitude == null) continue;
+      if (scopedTenantSlug && row.tenantSlug?.trim().toLowerCase() !== scopedTenantSlug.toLowerCase()) continue;
       if (seen.has(row.propertyId)) continue;
 
       if (activeCityFilter) {
@@ -1408,6 +1481,7 @@ export default function MarketplaceHomepage() {
     searchParams,
     searchSuffix,
     visibleItems,
+    scopedTenantSlug,
   ]);
 
   return (
@@ -1463,6 +1537,7 @@ export default function MarketplaceHomepage() {
 
       <div className="mt-3 sm:mt-8">
         <AirbnbSearchBar preserveFlowPointerTargets compactMobile />
+        <NaturalLanguageFilterChips />
       </div>
 
       <div className="marketplace-controls">
@@ -1482,6 +1557,7 @@ export default function MarketplaceHomepage() {
           onChange={(e) => setQuery(e.target.value)}
         />
       <AmenityFilterPills
+        pills={AMENITY_ROW_PILLS}
         selectedAmenity={selectedAmenity}
         onSelectAmenity={handleAmenityChange}
         freeCancellation={freeCancellation}
@@ -1507,7 +1583,10 @@ export default function MarketplaceHomepage() {
         onToggleGstInvoiceAssured={() => handleToggleBooleanParam('gstInvoiceAssured', gstInvoiceAssured)}
         ecoCertified={ecoCertified}
         onToggleEcoCertified={() => handleToggleBooleanParam('ecoCertified', ecoCertified)}
+        dealsOnly={dealsOnly}
+        onToggleDealsOnly={() => handleToggleBooleanParam('dealsOnly', dealsOnly)}
       />
+        <AccessibilityFilterCheckboxes selectedAmenity={selectedAmenity} onSelectAmenity={handleAmenityChange} />
 
         <PriceRangeHistogram
           histogram={effectivePriceHistogram}
@@ -1614,6 +1693,147 @@ export default function MarketplaceHomepage() {
           >
             Smoking allowed
           </button>
+        </div>
+
+        {/* MKT-094 / MKT-103: Landmark proximity quick-filter */}
+        <div
+          className="mt-3 flex flex-wrap items-center gap-2"
+          data-testid="marketplace-filter-landmarks"
+        >
+          <span className="text-xs font-semibold text-text-muted">Near landmark:</span>
+          {(
+            [
+              { label: 'Baga Beach', lat: 15.5553, lng: 73.7517, radiusKm: 15 },
+              { label: 'Anjuna Beach', lat: 15.5736, lng: 73.7407, radiusKm: 15 },
+              { label: 'HITEC City Metro', lat: 17.4486, lng: 78.3832, radiusKm: 15 },
+              { label: 'HYD Airport', lat: 17.2403, lng: 78.4294, radiusKm: 25 },
+              { label: 'BLR Airport', lat: 13.1986, lng: 77.7066, radiusKm: 25 },
+            ] as const
+          ).map((lm) => {
+            const active = nearSearch?.label === lm.label;
+            return (
+              <button
+                key={lm.label}
+                type="button"
+                data-testid={`marketplace-landmark-${lm.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+                aria-pressed={active}
+                onClick={() => {
+                  const next = new URLSearchParams(searchParams);
+                  if (active) {
+                    next.delete('nearLat');
+                    next.delete('nearLng');
+                    next.delete('nearLabel');
+                    next.delete('radiusKm');
+                  } else {
+                    next.set('nearLat', String(lm.lat));
+                    next.set('nearLng', String(lm.lng));
+                    next.set('nearLabel', lm.label);
+                    next.set('radiusKm', String(lm.radiusKm));
+                  }
+                  setSearchParams(next, { replace: true });
+                }}
+                className={`min-h-[44px] rounded-full px-3.5 py-1.5 text-xs font-medium border transition-colors ${
+                  active
+                    ? 'bg-black text-white border-black'
+                    : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'
+                }`}
+              >
+                {lm.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* MKT-099 / MKT-103: Host spoken languages & Guest safety filters */}
+        <div
+          className="mt-3 flex flex-wrap items-center gap-2"
+          data-testid="marketplace-filter-languages"
+        >
+          <span className="text-xs font-semibold text-text-muted">Host languages:</span>
+          {(
+            [
+              { code: 'en', label: 'English' },
+              { code: 'hi', label: 'Hindi' },
+              { code: 'te', label: 'Telugu' },
+              { code: 'ta', label: 'Tamil' },
+              { code: 'kn', label: 'Kannada' },
+            ] as const
+          ).map((lang) => {
+            const selected = (searchParams.get('languages') ?? '')
+              .split(',')
+              .map((s) => s.trim().toLowerCase())
+              .filter(Boolean);
+            const active = selected.includes(lang.code);
+            return (
+              <button
+                key={lang.code}
+                type="button"
+                data-testid={`marketplace-lang-${lang.code}`}
+                aria-pressed={active}
+                onClick={() => {
+                  const nextSet = new Set(selected);
+                  if (active) nextSet.delete(lang.code);
+                  else nextSet.add(lang.code);
+                  const next = new URLSearchParams(searchParams);
+                  if (nextSet.size > 0) next.set('languages', Array.from(nextSet).join(','));
+                  else next.delete('languages');
+                  setSearchParams(next, { replace: true });
+                }}
+                className={`min-h-[44px] rounded-full px-3.5 py-1.5 text-xs font-medium border transition-colors ${
+                  active
+                    ? 'bg-black text-white border-black'
+                    : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'
+                }`}
+              >
+                {lang.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          className="mt-3 flex flex-wrap items-center gap-2"
+          data-testid="marketplace-filter-safety"
+        >
+          <span className="text-xs font-semibold text-text-muted">Guest safety:</span>
+          {(
+            [
+              { code: 'smoke_alarm', label: 'Smoke alarm' },
+              { code: 'co_alarm', label: 'CO alarm' },
+              { code: 'fire_extinguisher', label: 'Fire extinguisher' },
+              { code: 'first_aid_kit', label: 'First-aid kit' },
+            ] as const
+          ).map((item) => {
+            const selected = (searchParams.get('safety') ?? '')
+              .split(',')
+              .map((s) => s.trim().toLowerCase())
+              .filter(Boolean);
+            const active = selected.includes(item.code);
+            return (
+              <button
+                key={item.code}
+                type="button"
+                data-testid={`marketplace-safety-${item.code}`}
+                aria-pressed={active}
+                onClick={() => {
+                  const nextSet = new Set(selected);
+                  if (active) nextSet.delete(item.code);
+                  else nextSet.add(item.code);
+                  const next = new URLSearchParams(searchParams);
+                  if (nextSet.size > 0) next.set('safety', Array.from(nextSet).join(','));
+                  else next.delete('safety');
+                  setSearchParams(next, { replace: true });
+                }}
+                className={`min-h-[44px] rounded-full px-3.5 py-1.5 text-xs font-medium border transition-colors ${
+                  active
+                    ? 'bg-black text-white border-black'
+                    : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
         </div>
 
             </div>
@@ -1988,6 +2208,12 @@ export default function MarketplaceHomepage() {
                     </span>
                   )}
 
+                  {item.dealLabel && (
+                    <span data-testid={`marketplace-deal-badge-${item.id}`} className="inline-block self-start rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-800">
+                      {item.dealLabel}
+                    </span>
+                  )}
+
                   {/* TASK-4511 / MKT-086: Trust signal & eco-certified badges */}
                   {(item.hasVerifiedPhotos || item.isGstRegistered || item.isEcoCertified) && (
                     <div className="flex flex-wrap gap-1">
@@ -2058,6 +2284,37 @@ export default function MarketplaceHomepage() {
                               {chip}
                             </span>
                           ))}
+                          <VerifiedLocationBadge verified={item.isLocationVerified} />
+                          {item.petsAllowed === true && (
+                            <span
+                              className="inline-flex items-center gap-1 rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-medium text-emerald-700"
+                              data-testid="marketplace-pets-badge"
+                              title={item.petRuleSummary ?? undefined}
+                            >
+                              🐾 {item.petRuleSummary ?? 'Pets welcome'}
+                            </span>
+                          )}
+                          {/* MKT-108: host-declared family amenities only (never inferred). */}
+                          {item.amenityCodes?.some((c) => ['crib', 'high_chair', 'kids_play_area', 'child_safe_space'].includes(String(c).toLowerCase())) && (
+                            <span
+                              className="inline-flex items-center gap-1 rounded-md bg-sky-50 border border-sky-200 px-2 py-0.5 text-xs font-medium text-sky-700"
+                              data-testid="marketplace-family-badge"
+                            >
+                              👶 Family &amp; kids
+                            </span>
+                          )}
+                          {/* MKT-105: only host-declared accessibility codes, never inferred. */}
+                          {Object.entries(ACCESSIBILITY_BADGE_LABELS).map(([code, label]) =>
+                            item.amenityCodes?.some((c) => String(c).toLowerCase() === code) ? (
+                              <span
+                                key={code}
+                                className="inline-flex items-center gap-1 rounded-md bg-violet-50 border border-violet-200 px-2 py-0.5 text-xs font-medium text-violet-700"
+                                data-testid={code === 'step_free_entrance' ? 'marketplace-stepfree-badge' : `marketplace-access-badge-${code}`}
+                              >
+                                ♿ {label}
+                              </span>
+                            ) : null,
+                          )}
                         </div>
                         {isHostel && (
                           <span

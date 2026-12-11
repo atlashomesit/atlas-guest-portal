@@ -74,6 +74,8 @@ export interface AtlasBookingCalendarProps {
    * phone, so a message that only lives under the dates is never seen; the sheet says it itself.
    */
   notice?: string | null;
+  /** MRP-082: plain-words stay rule per ISO date (no check-in, no check-out, minimum nights). Shown as a tooltip and under the grid. */
+  dayHints?: Map<string, string>;
 }
 
 // ---------------------------------------------------------------------------
@@ -192,6 +194,7 @@ interface DayCellProps {
   // Keyboard navigation
   tabIndex: number;
   onKeyDown?: (e: React.KeyboardEvent<HTMLButtonElement>) => void;
+  hint?: string;
 }
 
 const DayCell: React.FC<DayCellProps> = ({
@@ -205,6 +208,7 @@ const DayCell: React.FC<DayCellProps> = ({
   dowIndex,
   tabIndex,
   onKeyDown,
+  hint,
 }) => {
   const { checkIn, checkOut } = range;
 
@@ -262,7 +266,7 @@ const DayCell: React.FC<DayCellProps> = ({
     if (!blocked) setHover(date);
   };
 
-  const ariaLabel = `${format(date, 'd MMMM')}${info.price != null && info.state !== 'past' ? ', ' + formatINR(info.price) : ''}`;
+  const ariaLabel = `${format(date, 'd MMMM')}${info.price != null && info.state !== 'past' ? ', ' + formatINR(info.price) : ''}${hint ? ', ' + hint : ''}`;
 
   return (
     <div className="bc-cell-wrap" onMouseEnter={handleMouseEnter}>
@@ -291,6 +295,7 @@ const DayCell: React.FC<DayCellProps> = ({
         onClick={handleClick}
         onKeyDown={onKeyDown}
         aria-label={ariaLabel}
+        title={hint}
         role="gridcell"
         tabIndex={tabIndex}
         aria-selected={isStart || isEnd}
@@ -324,6 +329,7 @@ interface MonthProps {
   pricingLoading: boolean;
   focusedDate: Date | null;
   onKeyDown: (date: Date, e: React.KeyboardEvent<HTMLButtonElement>) => void;
+  dayHints?: Map<string, string>;
 }
 
 const MonthGrid: React.FC<MonthProps> = ({
@@ -341,6 +347,7 @@ const MonthGrid: React.FC<MonthProps> = ({
   pricingLoading,
   focusedDate,
   onKeyDown,
+  dayHints,
 }) => {
   const dim = daysInMonth(year, month);
   const offset = startOfMonthOffset(year, month);
@@ -427,6 +434,7 @@ const MonthGrid: React.FC<MonthProps> = ({
               dowIndex={i % 7}
               tabIndex={focusedDate && isSameDay(date, focusedDate) ? 0 : -1}
               onKeyDown={(e) => onKeyDown(date, e)}
+              hint={state === 'past' || state === 'unavailable' ? undefined : dayHints?.get(iso)}
             />
           );
         })}
@@ -457,6 +465,7 @@ export const AtlasBookingCalendar: React.FC<AtlasBookingCalendarProps> = ({
   shownDate,
   onShownDateChange,
   notice,
+  dayHints,
 }) => {
   const [hover, setHover] = useState<Date | null>(null);
   const [activePreset, setActivePreset] = useState<string | null>(null);
@@ -871,6 +880,7 @@ export const AtlasBookingCalendar: React.FC<AtlasBookingCalendarProps> = ({
               pricingLoading={pricingLoading}
               focusedDate={focusedDate}
               onKeyDown={handleGridKeyDown}
+              dayHints={dayHints}
             />
             <MonthGrid
               year={m2.year}
@@ -887,9 +897,21 @@ export const AtlasBookingCalendar: React.FC<AtlasBookingCalendarProps> = ({
               pricingLoading={pricingLoading}
               focusedDate={focusedDate}
               onKeyDown={handleGridKeyDown}
+              dayHints={dayHints}
             />
           </div>
         </div>
+
+        {(() => {
+          // MRP-082: a phone has no hover, so the rule of the picked (or hovered) day is also written out.
+          const hintDate = hover ?? value.startDate;
+          const hint = hintDate ? dayHints?.get(toCalendarISO(hintDate)) : undefined;
+          return hintDate && hint ? (
+            <p className="bc-day-hint" data-testid="booking-calendar-day-hint" style={{ margin: '0 0 8px', fontSize: 13, lineHeight: 1.4 }}>
+              {format(hintDate, 'd MMMM')}: {hint}
+            </p>
+          ) : null;
+        })()}
 
         {/* Legend */}
         <div className="bc-legend">

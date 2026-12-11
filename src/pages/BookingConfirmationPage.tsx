@@ -21,14 +21,19 @@ import {
   REFUND_CANCELLATION_REQUEST_DISCLOSURE,
 } from "../config/refundPolicyTimelines";
 import { useGuestBookingQrToken } from "../hooks/useGuestBookingQrToken";
+import ArrivalPassCard from "../components/booking/ArrivalPassCard"; // GUEST-140
 import { formatCurrency } from "../utils/formatting";
 import { DormGenderAckLine } from "../components/hostel/DormGenderAckLine";
 import { resolveBookingPlanTerms } from "../utils/bookingPlanTerms";
 import GuestMessageThread from "../components/messaging/GuestMessageThread";
 import GuestGuidebook from "../components/GuestGuidebook"; // TASK-4510
+import EmergencySafetyCard, { type SafetyEmergencyData } from "../components/booking/EmergencySafetyCard";
+import type { GuidebookLocalPin } from "../components/GuestGuidebookLocalArea";
+import AddToHomeScreenCard from "../components/booking/AddToHomeScreenCard";
 import GuestDietarySelector, { type GuestMealPreferences } from "../components/bnb/GuestDietarySelector"; // BNB-002 / BNB-009
 import RefundStatusTracker, { type GuestRefund } from "../components/booking/RefundStatusTracker"; // PAY-009
 import StayExtensionCard from "../components/booking/StayExtensionCard"; // GUEST-089
+import StayModifyCard from "../components/booking/StayModifyCard"; // BNB-103
 import { getAvailableLanguages, getLanguageName, type Language } from "../i18n/i18n"; // GUEST-094
 import { useTranslation } from "../i18n";
 import { BookingGstDetailsCard } from "../components/booking/BookingGstDetailsCard"; // GUEST-084
@@ -43,6 +48,7 @@ import { CompanionArrivalHub } from "../components/booking/CompanionArrivalHub";
 import { StayServiceRequestsCard } from "../components/booking/StayServiceRequestsCard"; // GUEST-102
 import { StaffTipCard } from "../components/booking/StaffTipCard"; // GUEST-108
 import { PreArrivalExtrasCard } from "../components/booking/PreArrivalExtrasCard"; // GUEST-104
+import { PreArrivalChecklistBar } from "../components/booking/PreArrivalChecklistBar"; // GUEST-139
 import { PostBookingExtras } from "../components/booking/PostBookingExtras";
 import { LuggageRequestCard } from "../components/booking/LuggageRequestCard";
 import { PrivateGuestCheckInLinksCard, type PrivateCheckInGuestLink } from "../components/booking/PrivateGuestCheckInLinksCard";
@@ -232,6 +238,7 @@ interface BookingSummary {
   guestId?: number;
   guestName: string;
   guestPhone?: string;
+  guestEmail?: string;
   /** GUEST-085: Actual staying guest when booked on someone else's behalf. */
   stayingGuestName?: string | null;
   stayingGuestPhone?: string | null;
@@ -241,6 +248,8 @@ interface BookingSummary {
   checkinDate: string;
   checkoutDate: string;
   nights: number;
+  /** GUEST-143: guest count the server multiplies per-guest extras by. */
+  guestsPlanned?: number;
   status: string;
   propertyAddress: string;
   propertyPhone: string;
@@ -272,6 +281,10 @@ interface BookingSummary {
   onlinePaymentEnabled?: boolean;
   /** TASK-1888: server-computed; show pre-arrival checklist when true. */
   preArrivalBriefingVisible?: boolean;
+  /** GUEST-139: server flags for the pre-arrival checklist bar. */
+  hasIdDocument?: boolean;
+  hasArrivalTime?: boolean;
+  houseRulesPending?: boolean;
   /** GUEST-005: server owns the near-checkout timing policy; absent means hidden. */
   checkoutBriefingVisible?: boolean;
   hoursUntilCheckin?: number;
@@ -293,6 +306,8 @@ interface BookingSummary {
   depositHold?: GuestDepositHold | null;
   /** PAY-010: the guest said they paid the host's UPI link / QR; the host has not confirmed yet. NOT paid. */
   awaitingHostPaymentConfirmation?: boolean;
+  /** PAY-097: the payment is held, not taken, until the host approves; the last moment they can. Absent otherwise. */
+  hostApprovalDeadlineUtc?: string | null;
   /** TASK-1296: guest referral code (e.g. FRIEND42) for the WhatsApp share button. */
   guestReferralCode?: string;
   /** TASK-1490: ISO dates + coordinates for Open-Meteo weather widget. */
@@ -316,7 +331,11 @@ interface BookingSummary {
     }>;
   } | null;
   doorCode?: string | null;
+  /** HSL-102: why the door code is held back (hostel check-in gate); null when shown or nothing to hold. */
+  doorCodeLockedReason?: string | null;
   doorCodeLabel?: string | null;
+  /** GUEST-138: not_applicable | preparing | ready; the server only sets the last two on check-in day. */
+  roomReadinessStatus?: "not_applicable" | "preparing" | "ready" | null;
   /** TASK-2071: ISO 639-1 language code from guest profile. Null defaults to "en". */
   preferredLanguage?: string | null;
   // TASK-4510: Digital Guest Guidebook
@@ -325,6 +344,8 @@ interface BookingSummary {
   guidebookTrashParkingText?: string | null;
   guidebookCheckoutChecklistText?: string | null;
   guidebookFoodThingsTodoText?: string | null;
+  guidebookLocalAreaPins?: GuidebookLocalPin[] | null;
+  safetyEmergency?: SafetyEmergencyData | null;
   /** HSL-011: when the guest confirmed the dorm gender rule (ISO) and which rule. */
   dormGenderAckAtUtc?: string | null;
   dormGenderAckPolicy?: "FemaleOnly" | "MaleOnly" | null;
@@ -627,6 +648,7 @@ export default function BookingConfirmationPage() {
             checkinDateIso: b.checkinDateIso,
             checkoutDateIso: b.checkoutDateIso,
             nights: b.nights,
+            guestsPlanned: b.guestsPlanned,
             status: b.status,
             propertyAddress: b.propertyAddress,
             propertyPhone: b.propertyPhone,
@@ -640,13 +662,18 @@ export default function BookingConfirmationPage() {
             wifiPassword: b.wifiPassword,
             doorCodeVisible: b.doorCodeVisible,
             doorCode: b.doorCode,
+            doorCodeLockedReason: b.doorCodeLockedReason,
             doorCodeLabel: b.doorCodeLabel,
+            roomReadinessStatus: b.roomReadinessStatus,
             guidebookAppliancesText: b.guidebookAppliancesText,
             guidebookWifiTroubleshootingText: b.guidebookWifiTroubleshootingText,
             guidebookTrashParkingText: b.guidebookTrashParkingText,
             guidebookCheckoutChecklistText: b.guidebookCheckoutChecklistText,
             guidebookFoodThingsTodoText: b.guidebookFoodThingsTodoText,
             nearbyLandmarks: b.nearbyLandmarks,
+            // GUEST-144/147: nearby places and the safety card must still be there with no signal.
+            guidebookLocalAreaPins: b.guidebookLocalAreaPins,
+            safetyEmergency: b.safetyEmergency,
             mealPlanCode: b.mealPlanCode,
             cancellationPolicy: b.cancellationPolicy,
             cancellationHeadline: b.cancellationHeadline,
@@ -914,6 +941,12 @@ export default function BookingConfirmationPage() {
       ? buildApiUrl(`/api/guest/bookings/${bookingId}/voucher?t=${encodeURIComponent(token)}`)
       : "";
 
+  // PAY-090: money is shown to the booking holder only, never on a companion's share link.
+  const receiptUrl =
+    bookingId && token && !searchParams.get("ct")
+      ? buildApiUrl(`/api/guest/bookings/${bookingId}/payment-receipt.pdf?t=${encodeURIComponent(token)}`)
+      : "";
+
   if (error || !booking) {
     const computedErrorPayload: ApiErrorEnvelope = errorPayload ?? {
       code: "SERVER_ERROR",
@@ -976,6 +1009,11 @@ export default function BookingConfirmationPage() {
   const whatsappText = encodeURIComponent(`Hi, I have a question about booking #${booking.bookingId}.`);
   const whatsappUrl = hasWhatsAppContact && whatsappDigits ? `https://wa.me/${whatsappDigits}?text=${whatsappText}` : "";
   // GUEST-026: Direct pre-filled WhatsApp link with booking reference and guest name
+  const awaitingApproval = !isCancelled && Boolean(booking.hostApprovalDeadlineUtc);
+  const approvalDeadline = booking.hostApprovalDeadlineUtc
+    ? new Date(/[zZ]|[+-]\d\d:\d\d$/.test(booking.hostApprovalDeadlineUtc) ? booking.hostApprovalDeadlineUtc : `${booking.hostApprovalDeadlineUtc}Z`)
+      .toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })
+    : "";
   const isPendingBooking = booking.status === "Pending";
   const messageHostWhatsappText = encodeURIComponent(
     isPendingBooking
@@ -1276,7 +1314,7 @@ export default function BookingConfirmationPage() {
         <div className="space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-2xl font-bold text-text-primary">Your Booking</h1>
-            <StatusBadge status={booking.status} />
+            <StatusBadge status={awaitingApproval ? "Awaiting approval" : booking.status} />
           </div>
           <p className="text-sm text-text-secondary flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>
@@ -1337,10 +1375,34 @@ export default function BookingConfirmationPage() {
           </div>
         )}
 
+        {/* GUEST-139: what is still open before arrival, single click each. */}
+        {!isCancelled && (
+          <PreArrivalChecklistBar
+            status={booking.status}
+            isOtaBooking={booking.isOtaBooking}
+            hasIdDocument={booking.hasIdDocument}
+            hasArrivalTime={booking.hasArrivalTime}
+            houseRulesPending={booking.houseRulesPending}
+            balanceDue={awaitingApproval ? 0 : booking.balanceDue}
+            checkinPath={hubCheckinPath || undefined}
+            payPath={booking.payLinkToken && !awaitingApproval ? `/pay/${encodeURIComponent(booking.payLinkToken)}` : null}
+          />
+        )}
+
         {/* PAY-009: live refund status with the bank reference Razorpay sent (never an invented one). */}
         <RefundStatusTracker refunds={booking.refunds} currency={booking.currency} />
 
-        <BookingPaymentPlanCard
+        {awaitingApproval && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-1" role="status" data-testid="awaiting-host-approval">
+            <p className="text-sm text-amber-900 font-semibold">Awaiting host approval</p>
+            <p className="text-sm text-amber-800">
+              Your payment is held on your card or bank and has not been taken. The host will confirm your booking by {approvalDeadline}.
+              If they do not, the money comes back to you automatically. No need to pay again.
+            </p>
+          </div>
+        )}
+
+        {!awaitingApproval && <BookingPaymentPlanCard
           currency={booking.currency}
           paymentPlan={booking.paymentPlan}
           balanceDueAtUtc={booking.balanceDueAtUtc}
@@ -1350,7 +1412,7 @@ export default function BookingConfirmationPage() {
           payLinkToken={booking.payLinkToken}
           instalments={booking.instalments}
           isCancelled={isCancelled}
-        />
+        />}
 
         {booking.groupRooms && booking.groupRooms.length > 1 && (
           <section
@@ -1395,7 +1457,7 @@ export default function BookingConfirmationPage() {
           </div>
         )}
 
-        {paymentStatus === "pending" && !booking.awaitingHostPaymentConfirmation && (
+        {paymentStatus === "pending" && !booking.awaitingHostPaymentConfirmation && !awaitingApproval && (
           <div
             className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-1"
             data-testid="payment-polling-status"
@@ -1426,7 +1488,7 @@ export default function BookingConfirmationPage() {
           </div>
         )}
 
-        {paymentStatus === "failed" && (
+        {paymentStatus === "failed" && !awaitingApproval && (
           <div className="rounded-xl border border-red-200 bg-red-50 p-4 space-y-3" data-testid="payment-failed-card">
             <h2 className="text-sm font-semibold text-red-800">Payment failed</h2>
             <p className="text-sm text-red-700">
@@ -1556,6 +1618,14 @@ export default function BookingConfirmationPage() {
               {formatCurrency(booking.totalAmount ?? 0, { currency: booking.currency })}
             </span>
           </div>
+          {token && booking.status === "Confirmed" && booking.isOtaBooking !== true && (
+            <StayModifyCard
+              bookingId={booking.bookingId}
+              token={token}
+              currency={booking.currency || "INR"}
+              onChanged={() => void loadBookingSummary()}
+            />
+          )}
           {canExtendStay && (
             <StayExtensionCard
               bookingId={booking.bookingId}
@@ -1645,6 +1715,29 @@ export default function BookingConfirmationPage() {
                     <p>{booking.checkinInstructions}</p>
                   )}
                 </div>
+              </div>
+            )}
+            {(booking.roomReadinessStatus === "ready" || booking.roomReadinessStatus === "preparing") && (
+              <div
+                data-testid="room-readiness-badge"
+                data-status={booking.roomReadinessStatus}
+                className={`rounded-xl border p-3 text-sm font-medium ${
+                  booking.roomReadinessStatus === "ready"
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                    : "border-amber-200 bg-amber-50 text-amber-800"
+                }`}
+              >
+                {booking.roomReadinessStatus === "ready"
+                  ? "Your room is ready."
+                  : "We are getting your room ready."}
+              </div>
+            )}
+            {!booking.doorCode && booking.doorCodeLockedReason && (
+              <div
+                data-testid="door-code-locked"
+                className="rounded-xl border border-border-subtle bg-bg-surface p-4 text-sm text-text-secondary"
+              >
+                {booking.doorCodeLockedReason}
               </div>
             )}
             {hubCheckinPath && (
@@ -1738,6 +1831,8 @@ export default function BookingConfirmationPage() {
             </div>
           </section>
         )}
+
+        {!isCancelled && token && bookingId && <ArrivalPassCard bookingId={bookingId} linkToken={token} />}
 
         {/* TASK-1476: QR check-in code — guests can scan on arrival to confirm identity
             TASK-4437: only show QR once the rotating qrToken is available; show loading state until then */}
@@ -1842,6 +1937,17 @@ export default function BookingConfirmationPage() {
                 >
                   Download voucher (PDF, ~80 KB)
                 </a>
+                {receiptUrl && (
+                  <a
+                    href={receiptUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="download-payment-receipt-btn"
+                    className="flex items-center justify-center rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3.5 hover:bg-brand-primary/5 transition-colors"
+                  >
+                    Download receipt PDF
+                  </a>
+                )}
               </div>
             )}
           </div>
@@ -2103,7 +2209,13 @@ export default function BookingConfirmationPage() {
           />
         )}
 
+        {!isCancelled && <AddToHomeScreenCard />}
+
         {/* TASK-4510: Digital Guest Guidebook — host-authored content sections */}
+        {!isCancelled && booking.safetyEmergency && (
+          <EmergencySafetyCard data={booking.safetyEmergency} />
+        )}
+
         {!isCancelled && (
           <GuestGuidebook
             appliances={booking.guidebookAppliancesText}
@@ -2111,6 +2223,9 @@ export default function BookingConfirmationPage() {
             trashParking={booking.guidebookTrashParkingText}
             checkoutChecklist={booking.guidebookCheckoutChecklistText}
             foodThingsToDo={booking.guidebookFoodThingsTodoText}
+            localAreaPins={booking.guidebookLocalAreaPins}
+            propertyLatitude={booking.propertyLatitude}
+            propertyLongitude={booking.propertyLongitude}
           />
         )}
 
@@ -2253,7 +2368,7 @@ export default function BookingConfirmationPage() {
         )}
 
         {/* What happens next */}
-        {!isCancelled && (
+        {!isCancelled && !awaitingApproval && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5">
             <h2 className="text-sm font-semibold text-text-primary mb-3">What happens next</h2>
             <div className="space-y-2.5 text-sm text-text-secondary">
@@ -2359,6 +2474,7 @@ export default function BookingConfirmationPage() {
               currency={booking.currency}
               addOns={unincludedAddOns}
               nights={booking.nights}
+              guests={booking.guestsPlanned}
               whatsappDigits={hasWhatsAppContact ? cleanWaPhoneDigits(whatsappDigits) : null}
             />
           ) : null;

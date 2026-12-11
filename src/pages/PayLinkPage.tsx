@@ -8,6 +8,7 @@ import {
   getPayLink,
   PayLinkError,
   verifyPayLinkPayment,
+  removeSavedUpi,
   type PayLinkOrder,
   type PayLinkSummary,
   type RazorpayCheckoutResult,
@@ -15,6 +16,9 @@ import {
 import { openPayLinkCheckout, PayLinkCheckoutError } from '../utils/payLinkCheckout';
 import { reportUpiPaid } from '../api/payment';
 import { isUpiProvider, type UpiOrder } from '../utils/upiCheckout';
+import { brandButtonStyle } from '../utils/brandButtonStyle';
+
+export { brandButtonStyle };
 
 /**
  * PAY-016: the first-party pay page a host shares as `/pay/:token` (walk-in payment, deposit, balance). It shows the stay, the host and the amount, then:
@@ -75,7 +79,11 @@ export default function PayLinkPage() {
 
   const [summary, setSummary] = useState<PayLinkSummary | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  /** A 5xx or network failure on load is worth one more try from the guest; a bad link (404) is not. */
+  const [loadErrorTransient, setLoadErrorTransient] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [saveUpi, setSaveUpi] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [upi, setUpi] = useState<{ order: UpiOrder; raw: PayLinkOrder } | null>(null);
   const [reporting, setReporting] = useState(false);
@@ -97,10 +105,18 @@ export default function PayLinkPage() {
         }
       })
       .catch((e: unknown) => {
-        if (!cancelled) setLoadError(e instanceof Error ? e.message : 'We could not load this payment page.');
+        if (cancelled) return;
+        setLoadError(e instanceof Error ? e.message : 'We could not load this payment page.');
+        setLoadErrorTransient(e instanceof PayLinkError && e.status >= 500);
       });
     return () => { cancelled = true; };
-  }, [token, instalmentId]);
+  }, [token, instalmentId, loadAttempt]);
+
+  const retryLoad = useCallback(() => {
+    setLoadError(null);
+    setLoadErrorTransient(false);
+    setLoadAttempt((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     if (!summary?.expiresAtUtc || summary.alreadyPaid || summary.upgradeHoldLapsed) return;
@@ -139,7 +155,7 @@ export default function PayLinkPage() {
   const confirmPayment = useCallback(
     async (result: RazorpayCheckoutResult, bookingId: number): Promise<void> => {
       try {
-        const verified = await verifyPayLinkPayment(token, result, instalmentId);
+        const verified = await verifyPayLinkPayment(token, result, instalmentId, saveUpi);
         setUnconfirmed(null);
         const id = verified.bookingId || bookingId;
         const t = verified.bookingToken;
@@ -149,7 +165,7 @@ export default function PayLinkPage() {
         setActionError(e instanceof Error ? e.message : 'We could not confirm your payment, so it is not marked paid. If money was taken, do not pay again - contact your host.');
       }
     },
-    [token, instalmentId, navigate],
+    [token, instalmentId, navigate, saveUpi],
   );
 
   const startPayment = useCallback(async () => {
@@ -179,6 +195,7 @@ export default function PayLinkPage() {
               orderId: order.razorpayOrderId,
               amountPaise: order.amountPaise,
               ...(allowedMethods ? { allowedCheckoutMethods: allowedMethods } : {}),
+              ...(summary?.savedUpiVpa ? { upiVpa: summary.savedUpiVpa } : {}),
             },
             hostName,
             `Booking #${order.bookingId}`,
@@ -203,6 +220,16 @@ export default function PayLinkPage() {
       setBusy(false);
     }
   }, [token, summary, confirmPayment, instalmentId, isLinkExpired, partialValidationError, effectivePayAmount]);
+
+  const forgetSavedUpi = useCallback(async () => {
+    setActionError(null);
+    try {
+      await removeSavedUpi(token);
+      setSummary((s) => (s ? { ...s, savedUpiVpa: null } : s));
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : 'We could not remove your saved UPI ID. Please try again.');
+    }
+  }, [token]);
 
   const checkAgain = useCallback(async () => {
     if (!unconfirmed) return;
@@ -250,13 +277,31 @@ export default function PayLinkPage() {
 
       {loadError && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-800" role="alert" data-testid="pay-link-error">
-          {loadError}
+          <p>{loadError}</p>
+          {loadErrorTransient && (
+            <button
+              type="button"
+              onClick={retryLoad}
+              className="mt-3 w-full rounded-lg border border-red-800 px-4 py-2 text-base font-semibold text-red-800"
+              data-testid="pay-link-retry"
+            >
+              Try again
+            </button>
+          )}
         </div>
       )}
 
       {summary && (
         <>
           <header className="mb-4">
+            {summary.hostLogoUrl?.startsWith('https://') && (
+              <img
+                src={summary.hostLogoUrl}
+                alt={`${summary.hostName || summary.propertyName} logo`}
+                className="mb-3 h-12 max-w-full object-contain"
+                data-testid="pay-link-host-logo"
+              />
+            )}
             <h1 className="text-xl font-semibold text-stone-900" data-testid="pay-link-title">
               {summary.upgradeTitle
                 ? summary.upgradeTitle
@@ -378,11 +423,30 @@ export default function PayLinkPage() {
           )}
 
           {!summary.alreadyPaid && !summary.upgradeHoldLapsed && !isLinkExpired && summary.mode === 'RAZORPAY' && !unconfirmed && (
+            <div className="mb-3 text-sm text-stone-700">
+              {summary.savedUpiVpa ? (
+                <p className="flex flex-wrap items-center gap-2" data-testid="pay-link-saved-upi">
+                  <span className="break-all">Saved UPI ID: {summary.savedUpiVpa}</span>
+                  <button type="button" onClick={() => void forgetSavedUpi()} className="min-h-[44px] font-semibold underline" data-testid="pay-link-saved-upi-remove">
+                    Remove
+                  </button>
+                </p>
+              ) : (
+                <label className="flex min-h-[44px] items-center gap-2">
+                  <input type="checkbox" checked={saveUpi} onChange={(e) => setSaveUpi(e.target.checked)} data-testid="pay-link-save-upi" />
+                  Save my UPI ID for faster future stays
+                </label>
+              )}
+            </div>
+          )}
+
+          {!summary.alreadyPaid && !summary.upgradeHoldLapsed && !isLinkExpired && summary.mode === 'RAZORPAY' && !unconfirmed && (
             <button
               type="button"
               onClick={() => void startPayment()}
               disabled={busy || Boolean(partialValidationError)}
               className="w-full rounded-lg bg-emerald-700 px-4 py-3 text-base font-semibold text-white disabled:opacity-60"
+              style={brandButtonStyle(summary.brandColor)}
               data-testid="pay-link-razorpay-pay"
             >
               {busy ? 'Opening secure checkout…' : `Pay ${formatInr(effectivePayAmount, summary.currency)} securely`}
@@ -395,6 +459,7 @@ export default function PayLinkPage() {
               onClick={() => void startPayment()}
               disabled={busy || Boolean(partialValidationError)}
               className="w-full rounded-lg bg-emerald-700 px-4 py-3 text-base font-semibold text-white disabled:opacity-60"
+              style={brandButtonStyle(summary.brandColor)}
               data-testid="pay-link-upi-start"
             >
               {busy ? 'Getting your UPI payment ready…' : `Pay ${formatInr(effectivePayAmount, summary.currency)} with UPI`}

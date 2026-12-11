@@ -17,7 +17,7 @@ import { isMarketplaceHostname, isMarketplaceMode } from '@/tenant/tenantResolve
 import { hasOnlinePaymentRail } from '@/tenant/paymentRail';
 import { getTenantListingAddress, getTenantOverrides, shouldHideAtlasBranding } from '@/tenant/tenantOverrides';
 import { resolveEffectiveListingAddress } from '@/utils/listingAddress';
-import { getHostAvatarInitial } from '@/utils/mobileLayoutPolish';
+import { dedupeLocationCity, getHostAvatarInitial } from '@/utils/mobileLayoutPolish';
 import { readDormListingFields, type DormGenderPolicy } from '@/utils/dormListing';
 import { readClusterListingFields } from '@/utils/clusterListing';
 import { getTenantBrandName } from '@/tenant/displayBrand';
@@ -112,6 +112,9 @@ import HostAboutNote from '@/components/property/HostAboutNote';
 import ReviewFilterSortControls, { applyReviewFilterSort, type ReviewSortKey } from '@/components/property/ReviewFilterSort'; // TASK-102112
 import AccessibilitySection from '@/components/accessibility/AccessibilitySection'; // TASK-10086
 import LocalGuideAccordion from './LocalGuideAccordion'; // TASK-102117
+import PropertyQaSection from '@/components/property/PropertyQaSection'; // GUEST-146
+import PublicReviewsSection from '@/components/reviews/PublicReviewsSection'; // MKT-117
+import { filterReviewsBySearch } from '@/components/reviews/filterReviewsBySearch';
 import type { BookingStickySummary } from '@/components/availability/UnitBookingWidget';
 
 const UnitBookingWidget = lazy(() => import('../../availability/UnitBookingWidget'));
@@ -554,6 +557,34 @@ function isoFromUrlDateParam(value: string | null): string | undefined {
     }
 }
 
+// MKT-113: on the Atlastays marketplace, similar stays are the other homes in the same city from ANY host
+// (not just the current host's), and the current home is left out. Each row keeps its own tenantSlug.
+async function fetchMarketplaceSimilarByCity(listingId: number, city: string, signal: AbortSignal): Promise<unknown[]> {
+    const cityName = city.trim();
+    if (!cityName) return [];
+    const res = await fetch(buildApiUrl(`/marketplace/listings?city=${encodeURIComponent(cityName)}&pageSize=24`), {
+        headers: { Accept: 'application/json', ...getApiHeaders() },
+        signal,
+    });
+    if (!res.ok) return [];
+    const json = (await res.json()) as { items?: Array<Record<string, any>> } | null;
+    const rows = json && Array.isArray(json.items) ? json.items : [];
+    return rows
+        .filter((it) => Number(it?.id) > 0 && Number(it.id) !== listingId)
+        .map((it) => ({
+            id: it.id,
+            name: it.displayName || it.title,
+            propertyName: it.title,
+            coverPhotoUrl: it.coverImageUrl,
+            city: it.city,
+            maxGuests: it.maxGuests,
+            pricePerNight: it.pricePerNight,
+            rating: it.rating,
+            reviewCount: it.reviewCount,
+            tenantSlug: it.tenantSlug,
+        }));
+}
+
 const PropertyDetails = () => {
     const [askHostOpen, setAskHostOpen] = useState(false);
     const location = useLocation();
@@ -630,6 +661,8 @@ const PropertyDetails = () => {
         filtering/sorting re-renders the already-fetched cards instantly, no reload. */
     const [reviewStarFilter, setReviewStarFilter] = useState<number | null>(null);
     const [reviewSort, setReviewSort] = useState<ReviewSortKey>('recent');
+    const [reviewKeyword, setReviewKeyword] = useState('');
+    const [reviewTopic, setReviewTopic] = useState<string | null>(null);
     const [stickyBookingSummary, setStickyBookingSummary] = useState<BookingStickySummary | null>(null);
     const unitType = inferUnitType({ id: data?.id, property_name: data?.property_name });
     const { booking, setProperty, updateBooking } = useBooking();
@@ -1477,13 +1510,17 @@ useEffect(() => {
 
 }, [data?.id, data?.property_name, data?.listingId, data?.property_img, data?.property_location, data?.property_price, isBrandAtlastaysParam, listingId, propertySlug, resolvedListingId, setProperty, tenantSlugFromUrl, updateBooking]);
 
-    // Similar listings: GET /listings/{id}/similar
+    // Similar listings: GET /listings/{id}/similar (host site). On the Atlastays marketplace the homes come
+    // from every host in the same city (MKT-113), so a one-home host still shows similar stays.
     useEffect(() => {
         const lid = Number(resolvedListingId ?? data?.listingId ?? listingId);
         if (!Number.isFinite(lid) || lid <= 0) return;
         const ac = new AbortController();
         setSimilarFromApi({ loading: true, items: [] });
-        fetchSimilarListings(lid, 6, ac.signal)
+        const request: Promise<unknown[]> = isMarketplaceSurface
+            ? fetchMarketplaceSimilarByCity(lid, typeof data?.city === 'string' ? data.city : '', ac.signal)
+            : fetchSimilarListings(lid, 6, ac.signal);
+        request
             .then((j) => {
                 if (ac.signal.aborted) return;
                 setSimilarFromApi({ loading: false, items: Array.isArray(j) ? j : [] });
@@ -1492,7 +1529,7 @@ useEffect(() => {
                 if (!ac.signal.aborted) setSimilarFromApi(null);
             });
         return () => ac.abort();
-    }, [resolvedListingId, data?.listingId, listingId]);
+    }, [resolvedListingId, data?.listingId, data?.city, listingId, isMarketplaceSurface]);
 
     // TASK-2118: prefetch removed. UnitBookingWidget + AvailabilityCalendar each fetch
     // /availability-calendar on mount; an additional prefetch here pushed the listing
@@ -1912,7 +1949,11 @@ useEffect(() => {
         five: ppMergedReviews.filter((r) => Number(r.rating) === 5).length,
         four: ppMergedReviews.filter((r) => Number(r.rating) === 4).length,
     };
-    const ppFilteredSortedReviews = applyReviewFilterSort(ppMergedReviews, { starFilter: reviewStarFilter, sort: reviewSort });
+    const ppFilteredSortedReviews = filterReviewsBySearch(
+        applyReviewFilterSort(ppMergedReviews, { starFilter: reviewStarFilter, sort: reviewSort }),
+        reviewKeyword,
+        reviewTopic,
+    );
     const ppDisplayedReviews = ppHasApiReviews
         ? (showAllReviews ? ppFilteredSortedReviews : ppFilteredSortedReviews.slice(0, 6))
         : [];
@@ -2070,7 +2111,7 @@ useEffect(() => {
                   {(data.propertyAddress || data.property_address || data.property_location) && (
                     <>
                       <span data-testid="property-street-address">
-                        {String(data.propertyAddress || data.property_address || data.property_location).trim()}
+                        {dedupeLocationCity(String(data.propertyAddress || data.property_address || data.property_location))}
                       </span>
                       <span className="pp-submeta-sep" aria-hidden="true">·</span>
                     </>
@@ -2263,7 +2304,7 @@ useEffect(() => {
                   {(data.propertyAddress || data.property_address || data.property_location) && (
                     <span className="pp-v2-loc-chip">
                       <PpV2PinIcon size={12} />
-                      {String(data.propertyAddress || data.property_address || data.property_location).trim()}
+                      {dedupeLocationCity(String(data.propertyAddress || data.property_address || data.property_location))}
                     </span>
                   )}
                 </div>
@@ -2349,7 +2390,7 @@ useEffect(() => {
 
                 {/* Host strip + trust panel */}
                 <section className="pp-section" style={{ paddingTop: 28 }} aria-label="About the host">
-                  <MarketplaceHostIdentity marketplace={isMarketplaceSurface} listingId={resolvedListingId} />
+                  <MarketplaceHostIdentity marketplace={isMarketplaceSurface} listingId={resolvedListingId} hostSlug={tenantSlugFromUrl} />
                   <div className="pp-host">
                     <div className="pp-host-avatar" aria-hidden="true">{ppHostInitial}</div>
                     <div>
@@ -2717,7 +2758,7 @@ useEffect(() => {
                             <ReviewSubcategoryBars
                               scores={(property as { reviewSubcategories?: ReviewSubcategoryScores | null } | null)?.reviewSubcategories}
                             />
-                            <ReviewSummary listingId={Number(resolvedListingId ?? NaN)} />
+                            <ReviewSummary listingId={Number(resolvedListingId ?? NaN)} showGuestsLove />
                           </Suspense>
                           {/* TASK-102112: star filter pills + Most Recent / Highest Rated sort (instant, client-side) */}
                           <ReviewFilterSortControls
@@ -2727,6 +2768,14 @@ useEffect(() => {
                             onSortChange={setReviewSort}
                             counts={ppReviewFilterCounts}
                           />
+                          {isMarketplaceDetail && (
+                            <PublicReviewsSection
+                              keyword={reviewKeyword}
+                              topic={reviewTopic}
+                              onKeywordChange={(v) => { setReviewKeyword(v); setShowAllReviews(false); }}
+                              onTopicChange={(v) => { setReviewTopic(v); setShowAllReviews(false); }}
+                            />
+                          )}
                           {ppFilteredSortedReviews.length > 0 ? (
                           <>
                           {/* v2: 3-col card layout with quote marks */}
@@ -2882,10 +2931,10 @@ useEffect(() => {
                           </>
                           ) : (
                             <p data-testid="reviews-empty-filter" style={{ fontSize: 14, color: 'var(--text-muted, #6b5a55)', fontStyle: 'italic' }}>
-                              No {reviewStarFilter}-star reviews yet.{' '}
+                              {reviewKeyword.trim() || reviewTopic ? 'No reviews match your search.' : `No ${reviewStarFilter}-star reviews yet.`}{' '}
                               <button
                                 type="button"
-                                onClick={() => setReviewStarFilter(null)}
+                                onClick={() => { setReviewStarFilter(null); setReviewKeyword(''); setReviewTopic(null); }}
                                 className="pp-prose-more"
                                 style={{ display: 'inline' }}
                               >
@@ -3028,7 +3077,9 @@ useEffect(() => {
                           const img = rawImg ? toTransformedGuestImageUrl(rawImg, 480) : undefined;
                           const imgSrcSet = rawImg ? buildGuestImageSrcSet(rawImg, GUEST_IMAGE_SRCSET_WIDTHS) : undefined;
                           const basePath = buildHomeUnitPath(getPropertySlug({ name: it.propertyName, property_name: it.propertyName }), id);
-                          const path = buildSimilarStayHref(basePath, tenantSlugFromUrl, searchParams);
+                          // MKT-113: a marketplace card for another host's home links to that host's tenant.
+                          const cardTenantSlug = isMarketplaceSurface && typeof it.tenantSlug === 'string' && it.tenantSlug.trim() ? it.tenantSlug.trim() : tenantSlugFromUrl;
+                          const path = buildSimilarStayHref(basePath, cardTenantSlug, searchParams);
                           const meta = extractSimilarStayMeta(it);
                           return (
                             <Link
@@ -3084,6 +3135,13 @@ useEffect(() => {
                     the listing's own `property_nearplaces` strings (distances render
                     only when embedded in the source entry; section omitted when empty). */}
                 <LocalGuideAccordion places={data.property_nearplaces} />
+
+                {Number(resolvedListingId ?? data.listingId) > 0 && (
+                    <PropertyQaSection
+                        listingId={Number(resolvedListingId ?? data.listingId)}
+                        tenantSlug={tenantSlugFromUrl ?? undefined}
+                    />
+                )}
 
               </div>
               {/* ===== END LEFT COLUMN ===== */}

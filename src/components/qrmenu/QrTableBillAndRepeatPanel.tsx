@@ -1,0 +1,155 @@
+import React, { useEffect, useState } from "react";
+import { Receipt, RotateCcw } from "lucide-react";
+import { buildApiUrl, getApiHeaders } from "../../api/client";
+
+export interface TableBillLine {
+  lineId: number;
+  itemName: string;
+  qty: number;
+  unitPriceInr: number;
+  lineTotalInr: number;
+}
+
+export interface TableBillSummary {
+  tenantSlug: string;
+  tableCode: string;
+  subtotalInr: number;
+  taxInr: number;
+  paidInr: number;
+  balanceDueInr: number;
+  lines: TableBillLine[];
+}
+
+export interface RepeatRoundItem {
+  addOnServiceId: number;
+  itemName: string;
+  unitPriceInr: number;
+  lastQty: number;
+  isAvailable: boolean;
+}
+
+interface Props {
+  tenantSlug: string;
+  tableCode?: string;
+  isKitchenOpen?: boolean;
+  onOrderAgain: (item: RepeatRoundItem) => void;
+}
+
+/**
+ * POS-192 (POS-174) + POS-196:
+ * Live running table bill (read only: no online payment is wired) + 1-tap "Order again" repeat-round panel.
+ */
+export const QrTableBillAndRepeatPanel: React.FC<Props> = ({
+  tenantSlug,
+  tableCode,
+  isKitchenOpen = true,
+  onOrderAgain,
+}) => {
+  const [bill, setBill] = useState<TableBillSummary | null>(null);
+  const [repeatItems, setRepeatItems] = useState<RepeatRoundItem[]>([]);
+  useEffect(() => {
+    if (!tenantSlug) return;
+    let cancelled = false;
+
+    const load = async () => {
+      try {
+        if (tableCode) {
+          const res = await fetch(
+            buildApiUrl(`/api/pos/public/table-bill/${encodeURIComponent(tenantSlug)}/${encodeURIComponent(tableCode)}`),
+            { headers: getApiHeaders(tenantSlug) }
+          );
+          if (!cancelled && res.ok) {
+            const data = (await res.json()) as TableBillSummary;
+            // A body that is not a bill must not take the whole menu down.
+            if (Array.isArray(data?.lines)) setBill(data);
+          }
+        }
+        const repeatUrl = buildApiUrl(
+          `/api/pos/public/qr-menu/${encodeURIComponent(tenantSlug)}/repeat-round${tableCode ? `?tableCode=${encodeURIComponent(tableCode)}` : ""}`
+        );
+        const rRes = await fetch(repeatUrl, { headers: getApiHeaders(tenantSlug) });
+        if (!cancelled && rRes.ok) {
+          const data = (await rRes.json()) as { items?: RepeatRoundItem[] };
+          setRepeatItems(Array.isArray(data.items) ? data.items : []);
+        }
+      } catch {
+        // Non-blocking enrichment on guest QR menu
+      }
+    };
+
+    void load();
+    // The tab changes as the kitchen and the counter add to it.
+    const timer = window.setInterval(() => void load(), 30_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [tenantSlug, tableCode]);
+
+  const hasBill = Boolean(bill && (bill.balanceDueInr > 0 || bill.lines.length > 0));
+  const hasRepeat = repeatItems.length > 0;
+  if (!hasBill && !hasRepeat) return null;
+
+  return (
+    <section
+      data-testid="qr-table-bill-repeat-panel"
+      className="mx-auto max-w-2xl px-4 pt-3 pb-1 space-y-3"
+    >
+      {hasRepeat && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-900">
+              <RotateCcw className="w-4 h-4" />
+              Order again
+            </span>
+            {!isKitchenOpen && (
+              <span className="text-xs text-rose-700 font-medium">Kitchen closed</span>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {repeatItems.map((item) => (
+              <button
+                key={`${item.addOnServiceId}-${item.itemName}`}
+                type="button"
+                disabled={!item.isAvailable || !isKitchenOpen}
+                onClick={() => onOrderAgain(item)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 hover:bg-amber-100 disabled:opacity-50"
+              >
+                <span>{item.itemName}</span>
+                <span className="text-slate-500">₹{item.unitPriceInr}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {hasBill && bill && (
+        <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+              <Receipt className="w-4 h-4 text-emerald-600" />
+              Live Table Bill ({bill.tableCode})
+            </span>
+            <span className="text-sm font-bold text-slate-900">
+              Due ₹{bill.balanceDueInr.toFixed(2)}
+            </span>
+          </div>
+
+          <ul className="mt-2 space-y-1 text-xs text-slate-700">
+            {bill.lines.map((line) => (
+              <li key={line.lineId} className="flex justify-between gap-2">
+                <span>
+                  {line.qty} × {line.itemName}
+                </span>
+                <span>₹{line.lineTotalInr.toFixed(2)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-slate-600">To pay, ask your server or visit the counter.</p>
+        </div>
+      )}
+    </section>
+  );
+};
+
+export default QrTableBillAndRepeatPanel;

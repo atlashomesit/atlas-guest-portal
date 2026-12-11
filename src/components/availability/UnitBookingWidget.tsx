@@ -66,6 +66,7 @@ import SisterPropertySpillover from './SisterPropertySpillover';
 import HostelDormBadge from '../hostel/HostelDormBadge';
 import { DormNightlyGenderSchedule, type DormNightGenderSlot } from '../hostel/DormNightlyGenderSchedule';
 import BunkPreferenceSelector, { type BunkPositionPreference } from '../booking/BunkPreferenceSelector';
+import RoomChoiceSelector from '../booking/RoomChoiceSelector';
 import { bedsLeftForNights, isHostelDormType, type DormGenderPolicy } from '@/utils/dormListing';
 import { guestCapacityHint, guestCapacityMismatchMessage } from '@/utils/guestCapacityHint';
 import { track } from '@/lib/events'; // TASK-1480
@@ -73,8 +74,7 @@ import { trackEvent } from '@/utils/analytics';
 import { hasOnlinePaymentRail } from '@/tenant/paymentRail';
 import { getTenantContext, type TenantInfo } from '@/tenant/tenantContext';
 import { isMarketplaceHostname, isMarketplaceMode } from '@/tenant/tenantResolver';
-import {
-} from '@/utils/directBookingPromo';
+import DirectBookingTrustCallout from '@/components/booking/DirectBookingTrustCallout';
 
 declare global {
   interface Window {
@@ -439,6 +439,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   // TASK-1039690: per-date minStayArrival overrides from GET /api/public/listings/{id}/availability-calendar
   // when GapNightDirectMinStay is enabled for the tenant.
   const [perDateMinStayMap, setPerDateMinStayMap] = useState<Map<string, number>>(new Map());
+  const [dayHintMap, setDayHintMap] = useState<Map<string, string>>(new Map());
   // TASK-7491 (Rate Sync Authority opt-out): per-date `bookable` flag from GET
   // /api/pricing/availability-rates. `false` = fail-closed — no usable inbound rate for that
   // date (beyond the carry-forward cap, or none at all) — never render a price or allow
@@ -629,6 +630,8 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   const resolvedFlexibleGenderSlots = flexibleGenderSlots && flexibleGenderSlots.length > 0 ? flexibleGenderSlots : fetchedFlexibleSlots;
   // HSL-053: lower/upper bunk preference state
   const [bunkPreference, setBunkPreference] = useState<BunkPositionPreference>('any');
+  // BNB-105: the named room the guest picked, when the host lets them.
+  const [pickedRoom, setPickedRoom] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isDorm || !listingId || !dateRange.startDate || !dateRange.endDate || (flexibleGenderSlots && flexibleGenderSlots.length > 0)) {
@@ -1051,7 +1054,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
         }
         const data = await response.json() as unknown;
         const entries = Array.isArray(data)
-          ? (data as Array<{ date?: string; status?: string; minStayArrival?: number | null }>)
+          ? (data as Array<{ date?: string; status?: string; minStayArrival?: number | null; closedToArrival?: boolean; closedToDeparture?: boolean }>)
           : [];
         
         if (!isActive) return;
@@ -1060,6 +1063,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
         const newBlockedDates = new Set<string>();
         const newDateStatusMap = new Map<string, ListingCalendarDayStatus>();
         const newPerDateMinStayMap = new Map<string, number>();
+        const newDayHintMap = new Map<string, string>();
         
         entries.forEach((item) => {
           const dateStr = item?.date;
@@ -1097,6 +1101,13 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
             newPerDateMinStayMap.set(itemISO, Math.max(1, Math.floor(item.minStayArrival)));
           }
 
+          const hints = [
+            item?.closedToArrival ? 'No check-in on this day' : '',
+            item?.closedToDeparture ? 'No check-out on this day' : '',
+            (item?.minStayArrival ?? 0) > 1 ? `${Math.floor(item.minStayArrival!)} nights minimum if you check in on this day` : '',
+          ].filter(Boolean);
+          if (hints.length > 0) newDayHintMap.set(itemISO, hints.join('. '));
+
           // Update blockedSet for backward compatibility with existing logic
           // Booked, Blocked and Hold dates should be in blockedSet (all are non-selectable). Turnover is bookable.
           const isBlocked =
@@ -1111,6 +1122,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
         setBlockedSet(newBlockedDates);
         setDateStatusMap(newDateStatusMap);
         setPerDateMinStayMap(newPerDateMinStayMap);
+        setDayHintMap(newDayHintMap);
         // TASK-4830: a successful load means the maps are authoritative again — clear any
         // prior failure so Reserve is re-enabled (or correctly gated by real blocked dates).
         setAvailabilityFailed(false);
@@ -1985,6 +1997,13 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       ? Math.round(serverPriceBreakdown.cleaningFee)
       : 0;
 
+  const planFeeLineAmount =
+    serverGstMatchesSelection && serverPriceBreakdown?.ratePlanMandatoryFee && serverPriceBreakdown.ratePlanMandatoryFee > 0
+      ? Math.round(serverPriceBreakdown.ratePlanMandatoryFee)
+      : 0;
+  const planFeeLabel =
+    (serverPriceBreakdown?.ratePlanMandatoryFeeLabel?.trim() || "Plan fee") as string;
+
   // CFB-009 / BNB-009 / BNB-010: Breakfast as a paid extra on Room-Only (EP) direct bookings.
   const selectedMealCode = (selectedRatePlan?.mealPlanCode ?? '').trim().toUpperCase();
   const isRoomOnlyRatePlan =
@@ -2010,7 +2029,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
   // TASK-7428: when online payment is off, never fold a server FinalAmount that still includes the gateway fee.
   const breakdownFinalTotal = Math.max(
     1,
-    taxableBase + breakdownConvenienceFee + touristTaxLineAmount + cleaningFeeLineAmount + breakfastExtraLineAmount,
+    taxableBase + breakdownConvenienceFee + touristTaxLineAmount + cleaningFeeLineAmount + planFeeLineAmount + breakfastExtraLineAmount,
   );
 
   const effectiveServerFinalAmount =
@@ -2273,6 +2292,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       const nightsCount = Math.max(1, Math.round((dateRange.endDate.getTime() - dateRange.startDate.getTime()) / 86400000));
       updateBooking({
         bunkPreference: isDorm ? bunkPreference : 'any',
+        assignedUnitLabel: null,
         holdId: orderResp.leadBookingId,
         holdToken: orderResp.holdToken ?? orderResp.bookingToken ?? null,
         holdExpiresAt: orderResp.holdExpiresAtUtc,
@@ -2475,6 +2495,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       // HSL-090: Persist explicit guest bunk preference from selector state (never from raw URL query params).
       updateBooking({
         bunkPreference: isDorm ? bunkPreference : 'any',
+        assignedUnitLabel: isDorm ? null : pickedRoom,
         holdId: null,
         holdToken: null,
         holdExpiresAt: null,
@@ -2507,6 +2528,9 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           currency: 'INR',
           touristTaxAmount: touristTaxLineAmount,
           ...(cleaningFeeLineAmount > 0 ? { cleaningFee: cleaningFeeLineAmount } : {}),
+          ...(planFeeLineAmount > 0
+            ? { ratePlanMandatoryFee: planFeeLineAmount, ratePlanMandatoryFeeLabel: planFeeLabel }
+            : {}),
           ...(breakfastPricePerPerson > 0 ? { breakfastPricePerPerson } : {}),
           ...(includeBreakfast && breakfastExtraLineAmount > 0
             ? { includeBreakfast: true, breakfastExtraAmount: breakfastExtraLineAmount }
@@ -2598,7 +2622,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       setIsSubmitting(false);
     }
   }, [
-    isSubmitting, isBookingDisabled, availabilityFailed, dateRange, dateStatusMap, blockedSet,
+    pickedRoom, bunkPreference, isSubmitting, isBookingDisabled, availabilityFailed, dateRange, dateStatusMap, blockedSet,
     dateBookabilityMap, today, tenantContext, verifiedTenantSlug,
     listingId, guests, propertySlug, unitSlug, listingName, breakdownPrice, breakdownConvenienceFee,
     breakdownFinalTotal, finalTotal, updateBooking, navigate, showOnlinePaymentProcessing,
@@ -2870,6 +2894,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             maxDate={maxBookingDate}
             disabledDay={disabledDay}
             dateStatusMap={dateStatusMap}
+            dayHints={dayHintMap}
             calendarDailyPrices={calendarDailyPrices}
             fallbackPrice={effectiveDailyPricing?.actualPrice ?? null}
             pricingLoading={calendarPricingLoading}
@@ -2905,7 +2930,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             <div>
               <small style={{ display: 'block', fontSize: '9.5px', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted, #6b5a55)', marginBottom: 4 }}>{isDorm ? 'Beds' : 'Guests'}</small>{' '}
               <span className="lv-guest-val">
-                {isDorm ? `${guests} ${guests === 1 ? 'bed' : 'beds'}` : `${guests} ${guests === 1 ? 'adult' : 'adults'}`}
+                {isDorm ? `${guests} ${guests === 1 ? 'bed' : 'beds'}` : `${guests} ${guests === 1 ? 'guest' : 'guests'}`}
               </span>
               {guests >= effectiveMaxGuests && (
                 <small style={{ display: 'block', fontSize: '10px', color: 'var(--text-muted, #6b5a55)', marginTop: 2 }}>
@@ -3055,6 +3080,17 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             value={bunkPreference}
             lowerBunkFeeInr={lowerBunkFeeInr}
             onChange={setBunkPreference}
+          />
+        )}
+        {/* BNB-105: optional room choice */}
+        {!isDorm && listingId != null && (
+          <RoomChoiceSelector
+            listingId={Number(listingId)}
+            checkIn={dateRange.startDate ? toCalendarISO(startOfCalendarDay(dateRange.startDate)) : null}
+            checkOut={dateRange.endDate ? toCalendarISO(startOfCalendarDay(dateRange.endDate)) : null}
+            tenantSlug={verifiedTenantSlug}
+            value={pickedRoom}
+            onChange={setPickedRoom}
           />
         )}
         {publicRatePlans.length > 1 && (
@@ -3429,6 +3465,13 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           )}
 
           {/* CFB-006 / CLU-016: Cleaning fee shown honestly as its own line item on the first screen before payment. */}
+          {planFeeLineAmount > 0 && (
+            <div className="lv-price-row" data-testid="mrp-098-plan-fee-row">
+              <span>{planFeeLabel}</span>
+              <span className="lv-num">{displayPrice(planFeeLineAmount)}</span>
+            </div>
+          )}
+
           {cleaningFeeLineAmount > 0 && (
             <div className="lv-price-row" data-testid="bw-bd-cleaning-fee-row">
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
@@ -3513,6 +3556,18 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             <span>Total</span>
             <span className="lv-num">{displayPrice(isNaN(finalTotal) ? 0 : Math.max(1, finalTotal))}</span>
           </div>
+          {!isMarketplaceMode() && priceDetails.nights > 0 && !Number.isNaN(finalTotal) && finalTotal > 0 && (
+            <div style={{ marginTop: 8 }}>
+              <DirectBookingTrustCallout
+                allInTotalLabel={displayPrice(Math.max(1, finalTotal))}
+                directDiscountLabel={
+                  directDiscountAmount > 0
+                    ? `Host direct discount saves ${displayPrice(directDiscountAmount)} on this stay`
+                    : null
+                }
+              />
+            </div>
+          )}
           {/* HSL-011: the all-in Total above divided by the beds, so a group sees what ONE bed costs them. */}
           {isDorm && guests >= 1 && !isNaN(finalTotal) && finalTotal > 0 && (
             <p className="text-xs" data-testid="dorm-per-bed-total" style={{ margin: '4px 0 0', color: 'var(--text-muted, #6b5a55)' }}>

@@ -353,7 +353,7 @@
   .search-card { display: grid; grid-template-columns: 34% minmax(0, 1fr); }
   .search-card__media { height: 100%; min-height: 200px; }
   .search-card__body { padding: 12px; gap: 6px; }
-  .search-card__foot { gap: 8px; padding-top: 6px; }
+  .search-card__foot { grid-template-columns: 1fr; gap: 8px; padding-top: 6px; }
   .search-card__price-amt { font-size: 20px; }
   .search-card__cta { padding-inline: 12px; }
 }

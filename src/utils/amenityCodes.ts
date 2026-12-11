@@ -42,6 +42,12 @@ const AMENITY_CATEGORY_SYNONYMS: Record<string, string[]> = {
   'step-free-entrance': ['stepfreeentrance'],
   'lift-access': ['elevator'],
   'accessible-parking': ['accessibleparking'],
+  // HSL-083: dorm bunk codes, exact match only (host-declared).
+  privacy_curtain: ['privacycurtain'],
+  reading_light: ['readinglight'],
+  bunk_power_socket: ['bunkpowersocket'],
+  under_bed_locker: ['underbedlocker'],
+  ensuite_bathroom: ['ensuitebathroom'],
   // MKT-063: self check-in codes
   'self-checkin': ['selfcheckin', 'smartlock', 'keypad', 'lockbox', 'frontdesk24h'],
 };
@@ -93,6 +99,15 @@ export const ACCESSIBILITY_FEATURE_CODES = [
 ] as const;
 
 export type AccessibilityFeatureCode = (typeof ACCESSIBILITY_FEATURE_CODES)[number];
+
+/** HSL-083: host-declared dorm bunk codes -> guest-facing labels (search chips and card pills). */
+export const DORM_BUNK_LABELS: Record<string, string> = {
+  ensuite_bathroom: 'En-suite',
+  privacy_curtain: 'Privacy curtain',
+  under_bed_locker: 'Locker',
+  reading_light: 'Reading light',
+  bunk_power_socket: 'Power socket',
+};
 
 /** Exact unknown-state copy for listing detail when no accessibility data is declared. */
 export const ACCESSIBILITY_UNKNOWN_COPY = 'Not specified \u2014 ask host';

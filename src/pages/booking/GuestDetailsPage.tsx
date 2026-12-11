@@ -30,6 +30,7 @@ import { Lock, ShieldCheck } from 'lucide-react';
 import { useBooking, type BookingPriceBreakdown } from '@/contexts/BookingContext';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { buildApiUrl, getApiHeaders, getOrderRequestHeaders } from '@/api/client';
+import { useCheckoutBranding } from '@/tenant/checkoutBranding';
 import { normalizePromoCodeInput } from '@/utils/promoCodeInput';
 import { clearStoredPromo, readLinkPromo } from '@/utils/linkPromo';
 import {
@@ -77,6 +78,7 @@ import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useStickyBarOffset } from '@/hooks/useStickyBarOffset';
 import { FeeInfoTip } from '@/components/ui/FeeInfoTip';
 import BookDirectPerks from '@/components/trust/BookDirectPerks';
+import DirectBookingTrustCallout from '@/components/booking/DirectBookingTrustCallout';
 import CancellationMilestoneTimeline from '@/components/booking/CancellationMilestoneTimeline';
 import PricingTierDisplay from '@/components/pricing/PricingTierDisplay';
 import { fetchListingById } from '@/api/listingClient';
@@ -107,6 +109,8 @@ import { isMarketplaceHostname, isMarketplaceMode } from '@/tenant/tenantResolve
 import { isProviderNotConfiguredError } from '@/components/availability/unitBookingPaymentOrderErrors';
 import { isPricingNotConfiguredError, pricingNotConfiguredMessage } from '@/utils/pricingNotConfigured';
 import { ADS_MEASUREMENT_CONSENT_SEGMENTS, resolveAdsMeasurementWho } from '@/content/consent/adsMeasurementConsent';
+import { readVoiceCallId } from '@/utils/voiceCallAttribution';
+import { recordMarketplaceFunnelEvent } from '@/api/marketplaceFunnel';
 
 /** TASK-5183: fire-and-forget hard-delete of PaymentPending draft when checkout is abandoned. */
 function abandonPaymentPendingCheckout(
@@ -404,6 +408,8 @@ const normalizeDateParam = (val: string | null): string | null => {
 };
 
 const GuestDetailsPage: React.FC = () => {
+  // PAY-087: checkout-only logo/colour, also used by the Razorpay window below.
+  const checkoutAccent = useCheckoutBranding();
   const navigate = useNavigate();
   const location = useLocation();
   const { propertySlug, unitSlug } = useParams<{ propertySlug: string; unitSlug: string }>();
@@ -552,6 +558,17 @@ const GuestDetailsPage: React.FC = () => {
   const holdExpiresAt = booking.holdExpiresAt;
   const holdListingId = booking.holdListingId;
   const priceBreakdown = booking.holdPriceBreakdown;
+
+  // MKT-109: checkout details is the real "started a booking" step on the marketplace funnel.
+  // Recorded once per listing id per mounted page.
+  const funnelBookingStartedIdsRef = useRef<Set<number>>(new Set());
+  useEffect(() => {
+    const id = holdListingId != null ? Number(holdListingId) : NaN;
+    if (!Number.isFinite(id) || id <= 0) return;
+    if (funnelBookingStartedIdsRef.current.has(id)) return;
+    funnelBookingStartedIdsRef.current.add(id);
+    void recordMarketplaceFunnelEvent({ eventType: 'BookingStarted', listingId: id });
+  }, [holdListingId]);
 
   // TASK-102017: derive effective tenant slug from BookingContext hold state or URL search params
   const effectiveTenantSlug = booking.holdTenantSlug || (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tenant') : null);
@@ -927,6 +944,7 @@ const GuestDetailsPage: React.FC = () => {
   // left the API with an unverifiable consent record. Default is now false; the
   // guest must explicitly check the box to opt in.
   const [whatsappOptIn, setWhatsappOptIn] = useState(false);
+  const [saveUpiConsent, setSaveUpiConsent] = useState(false);
   const [marketingOptIn, setMarketingOptIn] = useState(false);
   // TASK-1039907 (Meta CAPI): optional, UNticked, never persisted. Sent only when ticked (see guestPurposeConsents below).
   const [adsMeasurementOptIn, setAdsMeasurementOptIn] = useState(false);
@@ -1093,6 +1111,9 @@ const GuestDetailsPage: React.FC = () => {
             touristTaxAmount: quote.touristTaxAmount,
             ...(quote.cleaningFee ? { cleaningFee: quote.cleaningFee } : {}),
             ...(quote.petFee ? { petFee: quote.petFee } : {}),
+            ...(quote.ratePlanMandatoryFee
+              ? { ratePlanMandatoryFee: quote.ratePlanMandatoryFee, ratePlanMandatoryFeeLabel: quote.ratePlanMandatoryFeeLabel }
+              : {}),
             ...(quote.extraGuestFee ? { extraGuestFee: quote.extraGuestFee } : {}),
             ...(quote.childChargeAmount ? { childChargeAmount: quote.childChargeAmount } : {}),
             ...(quote.childPricingSummary ? { childPricingSummary: quote.childPricingSummary } : {}),
@@ -1169,6 +1190,7 @@ const GuestDetailsPage: React.FC = () => {
   );
   // GUEST-049: honor itemized cleaning fee from server/hold breakdown when present
   const cleaningFeeAmount = Math.max(0, Math.round(Number(priceBreakdown?.cleaningFee) || 0));
+  const planFeeAmount = Math.max(0, Math.round(Number(priceBreakdown?.ratePlanMandatoryFee) || 0));
   // CFB-009 / BNB-009 / BNB-010: honor breakfast extra when guest opted in on Room-Only booking
   const includeBreakfast = Boolean(priceBreakdown?.includeBreakfast);
   const breakfastExtraAmount = Math.max(0, Math.round(Number(priceBreakdown?.breakfastExtraAmount) || 0));
@@ -1240,6 +1262,7 @@ const GuestDetailsPage: React.FC = () => {
   } = resolveCheckoutChargeReconciliation({
     baseAmount,
     cleaningFeeAmount,
+    planFeeAmount,
     breakfastExtraAmount,
     petFeeAmount,
     extraGuestFeeAmount,
@@ -1601,6 +1624,7 @@ const GuestDetailsPage: React.FC = () => {
             checkOut: calendarDay(booking.checkOut),
             guests: booking.guests ?? 2,
             ...(booking.listingRatePlanId != null ? { listingRatePlanId: booking.listingRatePlanId } : {}),
+          ...(booking.assignedUnitLabel ? { assignedUnitLabel: booking.assignedUnitLabel } : {}),
           ...(booking.bunkPreference === 'lower'
             ? { bunkPreference: 'Lower' }
             : booking.bunkPreference === 'upper'
@@ -1743,6 +1767,7 @@ const GuestDetailsPage: React.FC = () => {
           ...(includeBreakfast ? { includeBreakfast: true } : {}),
           ...(bringingPet ? { pets: 1, hasPets: true } : {}),
           ...(booking.listingRatePlanId != null ? { listingRatePlanId: booking.listingRatePlanId } : {}),
+          ...(booking.assignedUnitLabel ? { assignedUnitLabel: booking.assignedUnitLabel } : {}),
           ...(booking.bunkPreference === 'lower'
             ? { bunkPreference: 'Lower' }
             : booking.bunkPreference === 'upper'
@@ -1793,6 +1818,8 @@ const GuestDetailsPage: React.FC = () => {
     amountInr: number;
     bookingId: number;
     bookingToken: string | null;
+    /** PAY-076: the card gateway is down and this is the host's backup UPI. */
+    isRailFallback?: boolean;
   } | null>(null);
   const [upiReportBusy, setUpiReportBusy] = useState(false);
   const [upiReportError, setUpiReportError] = useState<string | null>(null);
@@ -1971,10 +1998,11 @@ const GuestDetailsPage: React.FC = () => {
           name: formData.name.trim(),
           email: formData.email.trim(),
           phone: e164Phone,
-          marketingWhatsAppOptIn: whatsappOptIn,
+          marketingWhatsAppOptIn: marketingOptIn,
         },
         referralCode: referralCode.trim() || undefined,
         promoCode: promoCode.trim() || undefined,
+        voiceCallId: readVoiceCallId() ?? undefined,
         bookingDraft: {
           notes: formData.notes.trim().slice(0, 500) || undefined,
           ...(stayPreferenceTags.length > 0 ? { stayPreferenceTags } : {}),
@@ -2092,7 +2120,7 @@ const GuestDetailsPage: React.FC = () => {
                   name: formData.name.trim(),
                   email: formData.email.trim(),
                   phone: e164Phone,
-                  marketingWhatsAppOptIn: whatsappOptIn,
+                  marketingWhatsAppOptIn: marketingOptIn,
                 },
                 guestConsentAccepted: consentAccepted,
                 guestPurposeConsents: {
@@ -2252,7 +2280,13 @@ const GuestDetailsPage: React.FC = () => {
             checkoutSettledRef.current = true;
             currentAttemptIdempotencyKeyRef.current = null;
             setUpiReportError(null);
-            setUpiCheckout({ order: upiOrder, amountInr: Number(respAmountInr), bookingId, bookingToken });
+            setUpiCheckout({
+              order: upiOrder,
+              amountInr: Number(respAmountInr),
+              bookingId,
+              bookingToken,
+              isRailFallback: (responseData as { isRailFallback?: boolean }).isRailFallback === true,
+            });
             track('payment_init', holdListingId ? Number(holdListingId) : 0);
             setIsSubmitting(false);
             return;
@@ -2342,7 +2376,7 @@ const GuestDetailsPage: React.FC = () => {
                 ...(checkoutDisplay.upi ? { upi: checkoutDisplay.upi } : {}),
                 ...(checkoutDisplay.method ? { method: checkoutDisplay.method } : {}),
                 config: checkoutDisplay.config,
-                theme: { color: '#b8472f' },
+                theme: { color: checkoutAccent ?? '#b8472f' },
                 modal: { ondismiss: handleClose },
                 handler: async (res: { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }) => {
                   paymentCompleted = true;
@@ -2356,6 +2390,7 @@ const GuestDetailsPage: React.FC = () => {
                       razorpayOrderId: res.razorpay_order_id,
                       razorpayPaymentId: res.razorpay_payment_id,
                       razorpaySignature: res.razorpay_signature,
+                      ...(saveUpiConsent ? { saveUpiConsent: true } : {}),
                       guestInfo: {
                         name: formData.name.trim(),
                         email: formData.email.trim(),
@@ -2378,7 +2413,11 @@ const GuestDetailsPage: React.FC = () => {
                     }
                     if (verifyRes?.data?.success) {
                       const vpa = typeof verifyRes.data.lastUpiVpa === 'string' ? verifyRes.data.lastUpiVpa.trim() : '';
-                      if (vpa) { try { localStorage.setItem(LAST_UPI_VPA_KEY, vpa); } catch { /* ignore */ } }
+                      // PAY-073: the UPI ID is remembered (here and by the host) only with the guest's tick.
+                      try {
+                        if (!saveUpiConsent) localStorage.removeItem(LAST_UPI_VPA_KEY);
+                        else if (vpa) localStorage.setItem(LAST_UPI_VPA_KEY, vpa);
+                      } catch { /* ignore */ }
                       try {
                         localStorage.setItem('atlas_guest_email', formData.email.trim());
                         if (formData.name.trim()) localStorage.setItem('atlas_guest_name', formData.name.trim());
@@ -2690,6 +2729,13 @@ const GuestDetailsPage: React.FC = () => {
           setOrderError(`${ruleSentence}. Pick different dates to continue. No payment was taken.`);
           setOrderErrorHeading("These dates can't be booked as chosen.");
           setOrderErrorIs409(true);
+        } else if (status === 409 && apiCode === 'UNIT_UNAVAILABLE') {
+          // BNB-105: another guest claimed the picked room first. The dates are still free, so drop the pick: the next Pay tap books any room.
+          updateBooking({ assignedUnitLabel: null });
+          currentAttemptIdempotencyKeyRef.current = null;
+          setOrderError('Tap Pay again and we will pick a room for you, or go back and choose another. No payment was taken.');
+          setOrderErrorHeading('That room has just been taken.');
+          setOrderErrorIs409(true);
         } else if (status === 409) {
           // TASK-4537: Distinguish the guest's OWN confirmed booking from an availability race.
           // If the message mentions "confirmed booking" or "already exists", this is likely
@@ -2730,7 +2776,7 @@ const GuestDetailsPage: React.FC = () => {
       }
     },
     [
-      isSubmitting, validateForm, holdId, holdToken, holdExpiresAt, phoneDialCode, formData,
+      isSubmitting, checkoutAccent, validateForm, holdId, holdToken, holdExpiresAt, phoneDialCode, formData,
       availableAddOns, selectedAddOns, referralCode, promoCode, whatsappOptIn, marketingOptIn, adsMeasurementOptIn, consentAccepted,
       houseRulesAccepted, dormAckAccepted, depositRequired, depositAccepted, checkoutInfo, hasDraft, startHoldAtPay,
       holdListingId, updateBooking, navigate, booking.checkIn, booking.checkOut, booking.listingRatePlanId,
@@ -3835,6 +3881,12 @@ const GuestDetailsPage: React.FC = () => {
                   <span style={{ color: 'var(--gd-faint)' }}>(Optional — requires your explicit consent.)</span>
                 </label>
               </div>
+              <div className={`gd-consent-row${saveUpiConsent ? ' checked' : ''}`} data-testid="guest-booking-save-upi-row">
+                <input id="gd-save-upi" type="checkbox" checked={saveUpiConsent} onChange={(e) => setSaveUpiConsent(e.target.checked)} data-testid="guest-booking-save-upi" />
+                <label htmlFor="gd-save-upi" className="gd-consent-body">Save my UPI ID for faster future stays.{' '}
+                  <span style={{ color: 'var(--gd-faint)' }}>(Optional — only if you pay by UPI.)</span>
+                </label>
+              </div>
               <div className={`gd-consent-row${marketingOptIn ? ' checked' : ''}`} data-testid="guest-booking-marketing-consent-row">
                 <input id="gd-marketing-consent" type="checkbox" checked={marketingOptIn} onChange={(e) => setMarketingOptIn(e.target.checked)} data-testid="guest-booking-marketing-consent" />
                 <label htmlFor="gd-marketing-consent" className="gd-consent-body">Send me promotional offers and deals from <b>{consentEntityName}</b>.{' '}
@@ -3854,6 +3906,11 @@ const GuestDetailsPage: React.FC = () => {
             </div>
 
             {/* PAY-010: UPI_QR / UPI_DEEPLINK host — pay by UPI link / QR, then "I have paid" (host confirms). */}
+            {upiCheckout?.isRailFallback && (
+              <p role="status" className="gd-input-help" data-testid="guest-booking-rail-fallback">
+                Card payment is not working right now. Your dates are still held: please pay by UPI below.
+              </p>
+            )}
             {upiCheckout && (
               <UpiPaymentPanel
                 order={upiCheckout.order}
@@ -4114,6 +4171,12 @@ const GuestDetailsPage: React.FC = () => {
               </div>
               <span className="num">{displayPrice(effectiveBaseAmount)}</span>
             </div>
+            {planFeeAmount > 0 && (
+              <div className="gd-price-row" data-testid="plan-fee-row">
+                <span>{priceBreakdown?.ratePlanMandatoryFeeLabel?.trim() || 'Plan fee'}</span>
+                <span className="num">{displayPrice(planFeeAmount)}</span>
+              </div>
+            )}
             {cleaningFeeAmount > 0 && (
               <div className="gd-price-row" data-testid="cleaning-fee-row">
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
@@ -4234,6 +4297,19 @@ const GuestDetailsPage: React.FC = () => {
               </small>
             </div>
           </div>
+
+          {!isMarketplaceCheckout && checkoutPriceKnown && displayTotal > 0 && (
+            <div style={{ marginTop: 10 }}>
+              <DirectBookingTrustCallout
+                allInTotalLabel={displayPrice(displayTotal)}
+                directDiscountLabel={
+                  discountRow && discountRow.amount > 0
+                    ? `${discountRow.label} — saves ${displayPrice(discountRow.amount)} on this stay`
+                    : null
+                }
+              />
+            </div>
+          )}
 
           {/* PAY-006 / TASK-1039977: Refundable security deposit breakdown line in aside */}
           {depositRequired && (

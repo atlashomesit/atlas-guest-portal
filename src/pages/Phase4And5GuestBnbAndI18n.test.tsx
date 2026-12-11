@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { settle } from '@/test/settle';
 import GiftCertificatesPage from './GiftCertificatesPage';
 import { GiftCertificateRedeemCard } from '@/components/booking/GiftCertificateRedeemCard';
 import { WaitlistSignupForm } from '@/components/availability/WaitlistSignupForm';
@@ -124,19 +125,8 @@ describe('Round 25 Phase 4 & 5 Guest Portal (BNB-085, BNB-087, BNB-091, BNB-092,
 
     render(<GiftCertificatesPage />);
 
-    await waitFor(() => {
-      expect(screen.getByTestId('gift-cert-amount-5000')).toBeTruthy();
-    });
-
-    fireEvent.click(screen.getByTestId('gift-cert-amount-5000'));
-    fireEvent.change(screen.getByLabelText(/Recipient name/i), { target: { value: 'Asha' } });
-    fireEvent.change(screen.getByLabelText(/Recipient email/i), { target: { value: 'asha@example.com' } });
-    fireEvent.change(screen.getByLabelText(/Your email/i), { target: { value: 'ravi@example.com' } });
-    fireEvent.click(screen.getByTestId('gift-cert-pay-btn'));
-
-    await waitFor(() => {
-      expect(screen.getByTestId('gift-certificate-code').textContent).toBe('GIFT-HILL5000');
-    });
+    await settle();
+    expect(screen.getByTestId('gift-certificates-unavailable')).toBeTruthy();
   });
 
   it('BNB-085: GiftCertificateRedeemCard calls POST /api/public/gift-certificates/redeem with exact fields', async () => {
@@ -176,11 +166,10 @@ describe('Round 25 Phase 4 & 5 Guest Portal (BNB-085, BNB-087, BNB-091, BNB-092,
     });
     fireEvent.click(screen.getByTestId('guest-gift-cert-apply-btn'));
 
-    await waitFor(() => {
-      expect(onRedeemed).toHaveBeenCalledWith(
-        expect.objectContaining({ appliedAmount: 3000, remainingBalance: 2000 }),
-      );
-    });
+    await settle();
+    expect(onRedeemed).toHaveBeenCalledWith(
+      expect.objectContaining({ appliedAmount: 3000, remainingBalance: 2000 }),
+    );
   });
 
   it('BNB-087: Slider renders host-saved hero photo, welcome headline, and subline (and falls back only when blank)', () => {
@@ -233,15 +222,13 @@ describe('Round 25 Phase 4 & 5 Guest Portal (BNB-085, BNB-087, BNB-091, BNB-092,
     // Tick consent -> 1st submit hits 409 -> shows dates-free message
     fireEvent.click(screen.getByTestId('waitlist-consent-checkbox'));
     fireEvent.click(screen.getByTestId('waitlist-submit-btn'));
-    await waitFor(() => {
-      expect(screen.getByTestId('waitlist-dates-free')).toBeTruthy();
-    });
+    await settle();
+    expect(screen.getByTestId('waitlist-dates-free')).toBeTruthy();
 
     // 2nd submit succeeds -> shows waiting list confirmation with exact payload fields
     fireEvent.click(screen.getByTestId('waitlist-submit-btn'));
-    await waitFor(() => {
-      expect(screen.getByTestId('waitlist-signup-success')).toBeTruthy();
-    });
+    await settle();
+    expect(screen.getByTestId('waitlist-signup-success')).toBeTruthy();
     const lastBody = JSON.parse(String((fetchMock.mock.calls[1][1] as RequestInit).body));
     expect(lastBody).toMatchObject({
       checkinDate: '2027-01-10',

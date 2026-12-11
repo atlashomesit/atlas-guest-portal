@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { settle } from '@/test/settle';
 import MultiRoomDrawer, {
   computeSuggestedMultiDormSplit,
   getRoomFreeCapacity,
@@ -160,13 +161,15 @@ describe('Round 25 Batch 3 & CLU-113 Guest Portal Contracts', () => {
     fireEvent.change(screen.getByTestId('kiosk-lastname-input'), { target: { value: 'Sharma' } });
     fireEvent.click(screen.getByTestId('kiosk-lookup-submit'));
 
-    await screen.findByTestId('kiosk-id-scan-screen');
+    await settle();
+    screen.getByTestId('kiosk-id-scan-screen');
     // Verify X-Kiosk-Key header was sent on lookup
     const firstCallHeaders = (fetchMock.mock.calls[0]?.[1]?.headers ?? {}) as Record<string, string>;
     expect(firstCallHeaders['X-Kiosk-Key']).toBe('ak_kiosk_test_secret_123');
 
     fireEvent.click(screen.getByTestId('kiosk-id-skip-btn'));
-    await screen.findByTestId('kiosk-rules-screen');
+    await settle();
+    screen.getByTestId('kiosk-rules-screen');
 
     const pad = screen.getByTestId('kiosk-signature-pad');
     (pad as unknown as { setPointerCapture: () => void }).setPointerCapture = vi.fn();
@@ -176,7 +179,8 @@ describe('Round 25 Batch 3 & CLU-113 Guest Portal Contracts', () => {
 
     fireEvent.click(screen.getByTestId('kiosk-rules-confirm-btn'));
 
-    await waitFor(() => expect(screen.getByTestId('kiosk-pass-screen')).toBeInTheDocument());
+    await settle();
+    expect(screen.getByTestId('kiosk-pass-screen')).toBeInTheDocument();
     // Truthful heading when checkedIn is false
     expect(screen.getByTestId('kiosk-pass-heading')).toHaveTextContent('Check-in details received, the desk will confirm');
     // Pre-arrival gate withholds door code & bunk and explains why

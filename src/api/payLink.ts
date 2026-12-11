@@ -29,6 +29,9 @@ export interface PayLinkSummary {
   upgradeTitle?: string | null;
   upgradeHoldLapsed?: boolean;
   checkInReturnUrl?: string | null;
+  /** PAY-087: the host's own logo (https) and accent colour; absent keeps the default look. */
+  hostLogoUrl?: string | null;
+  brandColor?: string | null;
   /** PAY-049: custom link expiry timestamp (ISO-8601 UTC) and partial/installment payment fields. */
   expiresAtUtc?: string | null;
   isExpired?: boolean;
@@ -42,6 +45,8 @@ export interface PayLinkSummary {
   /** PAY-054: per-property allowed checkout payment methods. */
   allowedCheckoutMethods?: AllowedCheckoutMethods | null;
   allowedPaymentMethods?: AllowedCheckoutMethods | null;
+  /** PAY-073: the UPI ID this guest asked this host to keep. */
+  savedUpiVpa?: string | null;
 }
 
 export interface PayLinkOrder {
@@ -115,6 +120,12 @@ export async function createPayLinkOrder(
   return res.json() as Promise<PayLinkOrder>;
 }
 
+/** PAY-073: forget the saved UPI ID. */
+export async function removeSavedUpi(token: string): Promise<void> {
+  const res = await fetch(buildApiUrl(`${base(token)}/saved-upi`), { method: 'DELETE', headers: getApiHeaders() });
+  if (!res.ok) throw await readError(res, 'We could not remove your saved UPI ID. Please try again.');
+}
+
 /** What Razorpay Checkout hands back after the guest pays. None of it is trusted until the API has verified it. */
 export interface RazorpayCheckoutResult {
   razorpay_order_id: string;
@@ -133,7 +144,12 @@ export interface PayLinkVerifyResult {
  * POST verify. Resolves only when the API verified the signature, read the payment back from Razorpay and recorded it. Any refusal throws a PayLinkError with a
  * plain sentence from the API (the booking stays unpaid); a network failure says so and tells the guest not to pay twice.
  */
-export async function verifyPayLinkPayment(token: string, result: RazorpayCheckoutResult, instalmentId?: number | null): Promise<PayLinkVerifyResult> {
+export async function verifyPayLinkPayment(
+  token: string,
+  result: RazorpayCheckoutResult,
+  instalmentId?: number | null,
+  saveUpiConsent = false,
+): Promise<PayLinkVerifyResult> {
   let res: Response;
   try {
     res = await fetch(buildApiUrl(withInstalment(`${base(token)}/verify`, instalmentId)), {
@@ -143,6 +159,7 @@ export async function verifyPayLinkPayment(token: string, result: RazorpayChecko
         razorpayOrderId: result.razorpay_order_id,
         razorpayPaymentId: result.razorpay_payment_id,
         razorpaySignature: result.razorpay_signature,
+        ...(saveUpiConsent ? { saveUpiConsent: true } : {}),
       }),
     });
   } catch {

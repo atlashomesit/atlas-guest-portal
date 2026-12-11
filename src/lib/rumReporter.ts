@@ -14,6 +14,18 @@ export interface GuestWebVitalPayload {
   cls?: number;
   fcpMs?: number;
   ttfbMs?: number;
+  thirdPartyScripts?: { url: string; transferSize: number; durationMs: number }[];
+}
+
+/** PERF-149: scripts served by someone else (analytics, pixels, payment and chat widgets). Query strings are dropped. */
+export function collectThirdPartyScripts(pageHost: string = window.location.hostname, limit = 10) {
+  if (typeof performance === 'undefined' || typeof performance.getEntriesByType !== 'function') return [];
+  const firstParty = (host: string) => host === pageHost || /(^|\.)atlas(pms|homestays)\.(in|com)$/.test(host);
+  return (performance.getEntriesByType('resource') as PerformanceResourceTiming[])
+    .filter((e) => e.initiatorType === 'script' && !firstParty(new URL(e.name, `https://${pageHost}`).hostname))
+    .map((e) => ({ url: e.name.split('?')[0].split('#')[0], transferSize: e.transferSize ?? 0, durationMs: Math.round(e.duration) }))
+    .sort((a, b) => b.durationMs - a.durationMs)
+    .slice(0, limit);
 }
 
 export function buildGuestWebVitalPayload(
@@ -76,7 +88,13 @@ export function initGuestRumReporter(
     }
     flushed = true;
     const slug = getTenantSlug?.() ?? undefined;
-    const payload = buildGuestWebVitalPayload(metrics, window.location.pathname, buildSha, slug);
+    const thirdPartyScripts = collectThirdPartyScripts();
+    const payload = buildGuestWebVitalPayload(
+      thirdPartyScripts.length ? { ...metrics, thirdPartyScripts } : metrics,
+      window.location.pathname,
+      buildSha,
+      slug,
+    );
     sendGuestWebVitals(getApiBase(), payload);
   };
 

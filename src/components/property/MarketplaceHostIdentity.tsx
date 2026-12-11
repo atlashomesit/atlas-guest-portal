@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import ReportListingModal from '@/components/marketplace/ReportListingModal';
+import VerifiedLocationBadge from '@/components/marketplace/VerifiedLocationBadge';
 import { buildApiUrl } from '@/api/client';
 import { isMarketplaceMode } from '@/tenant/tenantResolver';
 import HostIdentityLabel from './HostIdentityLabel';
@@ -8,21 +11,26 @@ import { TopHostBadge, type TopHostStatsDto } from '@/components/marketplace/Top
 export default function MarketplaceHostIdentity({
   listingId,
   marketplace = isMarketplaceMode(),
+  hostSlug,
 }: {
   listingId: number | string | null | undefined;
   marketplace?: boolean;
+  /** MKT-121: tenant slug for the public host profile link. */
+  hostSlug?: string | null;
 }) {
   const id = typeof listingId === 'string' && /^\d+$/.test(listingId) ? Number(listingId) : listingId;
   if (!marketplace || typeof id !== 'number' || !Number.isSafeInteger(id) || id < 1) return null;
-  return <IdentityRead key={id} listingId={id} />;
+  return <IdentityRead key={id} listingId={id} hostSlug={hostSlug} />;
 }
 
-function IdentityRead({ listingId }: { listingId: number }) {
+function IdentityRead({ listingId, hostSlug }: { listingId: number; hostSlug?: string | null }) {
+  const [reportOpen, setReportOpen] = useState(false);
   const [result, setResult] = useState<{
     id: number;
     verified: boolean;
     topHost: boolean;
     topHostStats: TopHostStatsDto | null;
+    locationVerified: boolean;
   } | null>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -34,6 +42,7 @@ function IdentityRead({ listingId }: { listingId: number }) {
           hostIdentityVerified?: unknown;
           topHost?: unknown;
           topHostStats?: TopHostStatsDto | null;
+          isLocationVerified?: unknown;
         }>;
       })
       .then(data => {
@@ -43,6 +52,7 @@ function IdentityRead({ listingId }: { listingId: number }) {
             verified: data.listingId === listingId && data.hostIdentityVerified === true,
             topHost: data.listingId === listingId && data.topHost === true,
             topHostStats: data.topHostStats ?? null,
+            locationVerified: data.listingId === listingId && data.isLocationVerified === true,
           });
         }
       })
@@ -54,6 +64,27 @@ function IdentityRead({ listingId }: { listingId: number }) {
     <div className="flex flex-col gap-2">
       {isSame && result?.topHost && <TopHostBadge stats={result.topHostStats} />}
       <HostIdentityLabel marketplace verified={isSame && result?.verified === true} explain />
+      <VerifiedLocationBadge verified={isSame && result?.locationVerified === true} />
+      <div className="flex flex-wrap items-center gap-x-4">
+        {hostSlug && (
+          <Link
+            to={`/host/${encodeURIComponent(hostSlug)}`}
+            className="inline-flex min-h-[44px] items-center text-sm font-medium underline"
+            data-testid="host-profile-link"
+          >
+            About this host
+          </Link>
+        )}
+        <button
+          type="button"
+          className="min-h-[44px] text-sm text-text-muted underline"
+          onClick={() => setReportOpen(true)}
+          data-testid="report-listing-button"
+        >
+          Report this listing
+        </button>
+      </div>
+      <ReportListingModal listingId={listingId} open={reportOpen} onClose={() => setReportOpen(false)} />
     </div>
   );
 }

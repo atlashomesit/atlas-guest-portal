@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { settle } from "@/test/settle";
 import ExpressMobileCheckoutCard from "./ExpressMobileCheckoutCard";
 
 describe("ExpressMobileCheckoutCard (HTL-100)", () => {
@@ -66,17 +67,16 @@ describe("ExpressMobileCheckoutCard (HTL-100)", () => {
 
     fireEvent.change(screen.getByTestId("express-checkout-departure-time"), { target: { value: "10:45" } });
     fireEvent.click(screen.getByTestId("express-checkout-submit-btn"));
+    await settle();
 
-    await waitFor(() => {
-      expect(fetchSpy).toHaveBeenCalledWith(
-        expect.stringContaining("/api/public/bookings/401/guest-checkout?t=tok-401"),
-        expect.objectContaining({
-          method: "POST",
-          body: JSON.stringify({ departureTime: "10:45" }),
-        }),
-      );
-    });
+    expect(fetchSpy).toHaveBeenCalledWith(
+      expect.stringContaining("/api/public/bookings/401/guest-checkout?t=tok-401"),
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ departureTime: "10:45" }),
+      }),
+    );
     expect(onCheckedOut).toHaveBeenCalled();
-    expect(await screen.findByText(/Checked out online/i)).toBeInTheDocument();
+    expect(screen.getByText(/Checked out online/i)).toBeInTheDocument();
   });
 });

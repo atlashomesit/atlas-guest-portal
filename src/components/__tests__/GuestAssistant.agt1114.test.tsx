@@ -2,8 +2,9 @@
  * @vitest-environment jsdom
  */
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { settle } from '@/test/settle';
 import GuestAssistant from '../GuestAssistant';
 
 describe('AGT-1114: GuestAssistant live multi-night quote reply renders clickable booking link', () => {
@@ -40,24 +41,25 @@ describe('AGT-1114: GuestAssistant live multi-night quote reply renders clickabl
     });
 
     render(<GuestAssistant listingId={11} tenantSlug="lazy-leaf" tenantId={1} />);
+    await settle();
 
-    const trigger = await screen.findByTestId('guest-faq-trigger');
+    const trigger = screen.getByTestId('guest-faq-trigger');
     fireEvent.click(trigger);
+    await settle();
 
-    const searchInput = await screen.findByLabelText('Search FAQs');
+    const searchInput = screen.getByLabelText('Search FAQs');
     fireEvent.change(searchInput, { target: { value: 'Price for 3 nights from 15 Dec to 18 Dec for 2 guests?' } });
 
-    const sendBtn = await screen.findByTestId('webchat-send-btn');
+    const sendBtn = screen.getByTestId('webchat-send-btn');
     fireEvent.click(sendBtn);
+    await settle();
 
-    await waitFor(() => {
-      const link = screen.getByTestId('webchat-booking-link');
-      expect(link).toHaveAttribute(
-        'href',
-        'https://lazy-leaf.atlaspms.in/homes/lazy-leaf/11?checkIn=2026-12-15&checkOut=2026-12-18&guests=2',
-      );
-      expect(screen.getByText(/Available for 3 nights \(15 Dec–18 Dec\)/)).toBeInTheDocument();
-    });
+    const link = screen.getByTestId('webchat-booking-link');
+    expect(link).toHaveAttribute(
+      'href',
+      'https://lazy-leaf.atlaspms.in/homes/lazy-leaf/11?checkIn=2026-12-15&checkOut=2026-12-18&guests=2',
+    );
+    expect(screen.getByText(/Available for 3 nights \(15 Dec–18 Dec\)/)).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalled();
   });
 });

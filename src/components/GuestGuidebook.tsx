@@ -1,4 +1,5 @@
 import { useState } from "react";
+import GuestGuidebookLocalArea, { type GuidebookLocalPin } from "./GuestGuidebookLocalArea";
 
 interface GuestGuidebookProps {
   appliances?: string | null;
@@ -6,6 +7,9 @@ interface GuestGuidebookProps {
   trashParking?: string | null;
   checkoutChecklist?: string | null;
   foodThingsToDo?: string | null;
+  localAreaPins?: GuidebookLocalPin[] | null;
+  propertyLatitude?: number;
+  propertyLongitude?: number;
 }
 
 /**
@@ -19,6 +23,9 @@ export default function GuestGuidebook({
   trashParking,
   checkoutChecklist,
   foodThingsToDo,
+  localAreaPins,
+  propertyLatitude,
+  propertyLongitude,
 }: GuestGuidebookProps) {
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
 
@@ -31,8 +38,8 @@ export default function GuestGuidebook({
     { id: "food", title: "Local recommendations", emoji: "🍽️", content: foodThingsToDo },
   ].filter((s) => s.content?.trim());
 
-  // Hide entire guidebook if no sections
-  if (sections.length === 0) return null;
+  const hasLocal = Array.isArray(localAreaPins) && localAreaPins.length > 0;
+  if (sections.length === 0 && !hasLocal) return null;
 
   return (
     <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5" data-testid="guest-guidebook">
@@ -77,6 +84,13 @@ export default function GuestGuidebook({
           </div>
         ))}
       </div>
+      {hasLocal && (
+        <GuestGuidebookLocalArea
+          pins={localAreaPins!}
+          propertyLatitude={propertyLatitude}
+          propertyLongitude={propertyLongitude}
+        />
+      )}
     </div>
   );
 }

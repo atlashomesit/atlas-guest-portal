@@ -199,7 +199,13 @@ function bootPrefetchScriptPlugin() {
 
 const GUEST_PROXY_RULES = {
   "/tenants": { target: BACKEND_TARGET, changeOrigin: true, secure: false },
-  "/listings": { target: BACKEND_TARGET, changeOrigin: true, secure: false },
+  "/listings": {
+    target: BACKEND_TARGET,
+    changeOrigin: true,
+    secure: false,
+    bypass: (req: { headers?: { accept?: string } }) =>
+      req.headers?.accept?.includes("text/html") ? "/index.html" : undefined,
+  },
   "/availability": { target: BACKEND_TARGET, changeOrigin: true, secure: false },
   "/bookings": { target: BACKEND_TARGET, changeOrigin: true, secure: false },
   "/api": { target: BACKEND_TARGET, changeOrigin: true, secure: false },

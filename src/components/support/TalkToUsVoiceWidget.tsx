@@ -15,7 +15,7 @@ type SpeechRecognitionLike = {
   interimResults: boolean;
   continuous: boolean;
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((e?: { error?: string }) => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
@@ -65,21 +65,37 @@ export const VOICE_LANGUAGE_OPTIONS: ReadonlyArray<{ code: VoiceLanguage; label:
 export const VOICE_DISCLOSURE =
   "Hi, I'm the AI voice assistant for this property — you can ask for a person or a human callback at any time.";
 
+/** TVOI-097: what a silent mic attempt sends; the API asks to repeat once, then offers WhatsApp. Same text as the server. */
+export const UNCLEAR_TURN = "[unclear audio]";
+
 const newSessionId = (): string =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
     : `s-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
-export function pickIndianVoice(lang: VoiceLanguage = "en-IN"): SpeechSynthesisVoice | undefined {
+const FEMALE_VOICE_NAME = /\bfemale\b|neerja|heera|swara|shruti|pallavi|sapna|veena|lekha|kalpana|aditi|raveena/i;
+const MALE_VOICE_NAME = /\bmale\b|prabhat|ravi|hemant|madhur|mohan|valluvar|gagan|rishi/i;
+
+/**
+ * TVOI-105: among the same language candidates as before, prefer a voice whose name matches the persona gender.
+ * With no gender match the result is exactly the previous pick.
+ */
+export function pickIndianVoice(lang: VoiceLanguage = "en-IN", gender?: "female" | "male"): SpeechSynthesisVoice | undefined {
   const voices = window.speechSynthesis?.getVoices?.() ?? [];
   const lower = lang.toLowerCase();
   const prefix = lower.split("-")[0];
-  return (
-    voices.find((v) => v.lang?.toLowerCase() === lower) ??
-    voices.find((v) => v.lang?.toLowerCase().startsWith(`${prefix}-`)) ??
-    voices.find((v) => v.lang?.toLowerCase() === "en-in") ??
-    voices.find((v) => v.lang?.toLowerCase().startsWith("en-in"))
-  );
+  const candidates = [
+    ...voices.filter((v) => v.lang?.toLowerCase() === lower),
+    ...voices.filter((v) => v.lang?.toLowerCase().startsWith(`${prefix}-`)),
+    ...voices.filter((v) => v.lang?.toLowerCase() === "en-in"),
+    ...voices.filter((v) => v.lang?.toLowerCase().startsWith("en-in")),
+  ];
+  if (gender) {
+    const pattern = gender === "male" ? MALE_VOICE_NAME : FEMALE_VOICE_NAME;
+    const genderMatch = candidates.find((v) => pattern.test(v.name ?? ""));
+    if (genderMatch) return genderMatch;
+  }
+  return candidates[0];
 }
 
 export interface TalkToUsVoiceWidgetProps {
@@ -170,6 +186,11 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
 
   useEffect(() => stopAudio, [stopAudio]);
 
+  // TVOI-105: Chrome loads the voice list lazily; ask once when the panel opens so the first reply has the list.
+  useEffect(() => {
+    if (open) window.speechSynthesis?.getVoices?.();
+  }, [open]);
+
   const send = useCallback(
     async (raw: string) => {
       const transcript = raw.trim();
@@ -177,7 +198,7 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
       interruptPlaybackAndPending();
       const controller = new AbortController();
       inFlightController.current = controller;
-      setTurns((t) => [...t, { role: "guest", text: transcript }]);
+      if (transcript !== UNCLEAR_TURN) setTurns((t) => [...t, { role: "guest", text: transcript }]);
       setDraft("");
       setBusy(true);
       slowTimer.current = setTimeout(() => {
@@ -192,22 +213,28 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
         });
         if (controller.signal.aborted) return;
         if (!res.ok) throw new Error(String(res.status));
-        const body = (await res.json()) as { reply?: string; text?: string; spokenText?: string | null; followUpUrl?: string | null };
+        const body = (await res.json()) as { reply?: string; text?: string; spokenText?: string | null; followUpUrl?: string | null; language?: string | null };
         if (controller.signal.aborted) return;
         const reply = body.reply ?? body.text ?? "";
         const spokenReply = body.spokenText ?? body.text ?? reply;
+        // TVOI-094: the caller switched language mid-call; speak this reply and listen next in that language.
+        const replyLanguage =
+          allowedLanguages.find((o) => body.language && o.code.startsWith(`${body.language}-`))?.code ?? language;
+        if (replyLanguage !== language) setLanguage(replyLanguage);
         if (reply) {
           setTurns((t) => [...t, { role: "agent", text: reply }]);
           if (typeof window !== "undefined" && window.speechSynthesis && typeof SpeechSynthesisUtterance !== "undefined") {
             const u = new SpeechSynthesisUtterance(spokenReply);
-            u.lang = language;
+            u.lang = replyLanguage;
             const persona = resolveVoicePersona(personaKey);
             if (persona) {
               u.rate = persona.rate;
               u.pitch = persona.pitch;
             }
-            const v = pickIndianVoice(language);
+            const v = pickIndianVoice(replyLanguage, persona?.preferredGender);
             if (v) u.voice = v;
+            // TVOI-105: a male persona on a device with no male voice is spoken deeper.
+            if (persona?.preferredGender === "male" && !(v?.name && MALE_VOICE_NAME.test(v.name))) u.pitch = 0.7;
             window.speechSynthesis.speak(u);
           }
         }
@@ -227,7 +254,7 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
         }
       }
     },
-    [listingId, language, personaKey, interruptPlaybackAndPending],
+    [listingId, language, allowedLanguages, personaKey, interruptPlaybackAndPending],
   );
 
   const startListening = useCallback(() => {
@@ -241,9 +268,12 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
     rec.continuous = false;
     rec.onresult = (e) => {
       const text = e.results?.[0]?.[0]?.transcript ?? "";
-      void send(text);
+      void send(text.trim() ? text : UNCLEAR_TURN);
     };
-    rec.onerror = () => setListening(false); // mic denied: the text box below keeps working
+    rec.onerror = (e) => {
+      setListening(false); // mic denied: the text box below keeps working
+      if (e?.error === "no-speech") void send(UNCLEAR_TURN);
+    };
     rec.onend = () => setListening(false);
     recognition.current = rec;
     setListening(true);

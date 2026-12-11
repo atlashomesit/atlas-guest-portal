@@ -6,6 +6,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 import ApiConfigGuard from './components/ApiConfigGuard'
 import { initMonitoring } from './lib/monitoring'
 import { initGuestRumReporter } from './lib/rumReporter'
+import { installChunkLoadRecovery } from './lib/chunkLoadRecovery'
 import { rememberAgentCodeFromLink } from './lib/agentCode'
 import { rememberPromoFromLink } from './utils/linkPromo'
 import { initAnalytics, initTenantAnalytics } from './utils/analytics'
@@ -50,7 +51,10 @@ window.addEventListener("unhandledrejection", (event) => {
 }, true);
 
   const rootEl = document.getElementById('root')!
-  const root = createRoot(rootEl)
+  // PERF-124: a stale-release lazy chunk reloads the tab once (60s cooldown) instead of stranding the guest mid-booking.
+installChunkLoadRecovery()
+
+const root = createRoot(rootEl)
 
   // TASK-7839: keep the inlined HTML boot shell visible until tenant/config resolve.
   // Rendering ConfigLoadingScreen here used to wipe the shell and delay FCP until JS.

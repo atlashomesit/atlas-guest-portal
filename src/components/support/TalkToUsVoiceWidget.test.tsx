@@ -131,7 +131,8 @@ describe("TalkToUsVoiceWidget", () => {
     const speak = vi.fn();
     Object.defineProperty(window, "speechSynthesis", {
       configurable: true,
-      value: { cancel, speak, getVoices: () => [] },
+      // TVOI-105: with a male voice on the device the persona's own pitch applies.
+      value: { cancel, speak, getVoices: () => [{ lang: "en-IN", name: "Microsoft Prabhat" }] },
     });
     class FakeUtterance {
       text: string;
@@ -157,6 +158,38 @@ describe("TalkToUsVoiceWidget", () => {
     expect(speak).toHaveBeenCalledTimes(1);
     expect(speak.mock.calls[0][0].rate).toBe(1.05);
     expect(speak.mock.calls[0][0].pitch).toBe(0.92);
+  });
+
+  it("speaks a male persona deeper when the device has no male voice (TVOI-105)", async () => {
+    const speak = vi.fn();
+    Object.defineProperty(window, "speechSynthesis", {
+      configurable: true,
+      value: { cancel, speak, getVoices: () => [] },
+    });
+    class FakeUtterance {
+      text: string;
+      lang = "";
+      voice: unknown = null;
+      rate = 1;
+      pitch = 1;
+      constructor(t: string) {
+        this.text = t;
+      }
+    }
+    vi.stubGlobal("SpeechSynthesisUtterance", FakeUtterance);
+    fetchMock
+      .mockResolvedValueOnce(res(true, { enabled: true, voicePersonaKey: "arjun_concise_in" }))
+      .mockResolvedValueOnce(res(true, { reply: "Welcome!" }));
+
+    render(<TalkToUsVoiceWidget />);
+    await settle();
+    fireEvent.click(screen.getByText("Talk to us"));
+    fireEvent.change(screen.getByLabelText("Type your question"), { target: { value: "Hello" } });
+    fireEvent.click(screen.getByText("Send"));
+    await settle();
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect(speak.mock.calls[0][0].rate).toBe(1.05);
+    expect(speak.mock.calls[0][0].pitch).toBe(0.7);
   });
 
   it("cancels active speechSynthesis and aborts in-flight turn on barge-in (TVOI-032)", async () => {

@@ -86,7 +86,7 @@ export const BookingPaymentPlanCard: React.FC<BookingPaymentPlanCardProps> = ({
                 })}{" "}
                 IST
               </strong>
-              . Bookings with unpaid balances cancel automatically after the deadline.
+              . Please pay it yourself by then; nothing is charged automatically. Your host may contact you about an unpaid balance.
             </p>
           )}
           {!isCancelled && balanceDue > 0 && payLinkToken && (

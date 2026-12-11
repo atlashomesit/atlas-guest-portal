@@ -56,6 +56,7 @@ import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useListingHostDescription } from '@/hooks/useListingHostDescription';
 import { getStandardStayTimes } from '@/content/faqHighlights';
 import { formatCurrency } from '@/utils/formatting';
+import { dedupeLocationCity } from '@/utils/mobileLayoutPolish';
 import { describeIncludedGuests, pickIncludedGuestFacts, readIncludedGuestFields, type IncludedGuestFields } from '@/utils/includedGuests';
 import {
   describeCancellationPolicy,
@@ -114,6 +115,7 @@ import HostAboutNote from '@/components/property/HostAboutNote';
 import ReviewFilterSortControls, { applyReviewFilterSort, type ReviewSortKey } from '@/components/property/ReviewFilterSort'; // TASK-102112
 import AccessibilitySection from '@/components/accessibility/AccessibilitySection'; // TASK-10086
 import LocalGuideAccordion from '@/components/homepage_components/homepage_Propertydetails/LocalGuideAccordion'; // TASK-102117
+import PropertyQaSection from '@/components/property/PropertyQaSection'; // GUEST-146
 import type { BookingStickySummary } from '@/components/availability/UnitBookingWidget';
 
 const UnitBookingWidget = lazy(() => import('@/components/availability/UnitBookingWidget'));
@@ -1993,7 +1995,7 @@ useEffect(() => {
                   {(data.propertyAddress || data.property_address || data.property_location) && (
                     <>
                       <span data-testid="property-street-address">
-                        {String(data.propertyAddress || data.property_address || data.property_location).trim()}
+                        {dedupeLocationCity(String(data.propertyAddress || data.property_address || data.property_location).trim())}
                       </span>
                       <span className="pp-submeta-sep" aria-hidden="true">·</span>
                     </>
@@ -2184,7 +2186,7 @@ useEffect(() => {
                   {(data.propertyAddress || data.property_address || data.property_location) && (
                     <span className="pp-v2-loc-chip">
                       <PpV2PinIcon size={12} />
-                      {String(data.propertyAddress || data.property_address || data.property_location).trim()}
+                      {dedupeLocationCity(String(data.propertyAddress || data.property_address || data.property_location).trim())}
                     </span>
                   )}
                 </div>
@@ -2977,6 +2979,13 @@ useEffect(() => {
                     the listing's own `property_nearplaces` strings (distances render
                     only when embedded in the source entry; section omitted when empty). */}
                 <LocalGuideAccordion places={data.property_nearplaces} />
+
+                {Number(resolvedListingId ?? data.listingId) > 0 && (
+                    <PropertyQaSection
+                        listingId={Number(resolvedListingId ?? data.listingId)}
+                        tenantSlug={tenantSlugFromUrl ?? undefined}
+                    />
+                )}
 
               </div>
               {/* ===== END LEFT COLUMN ===== */}
