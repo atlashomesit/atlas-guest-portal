@@ -115,6 +115,9 @@ export interface MenuResponse {
   isKitchenOpen?: boolean;
   kitchenHoursSummary?: string | null;
   nextOpenLabel?: string | null;
+  /** POS-185: live closing countdown and last-order cut-off minutes. */
+  kitchenClosesInMinutes?: number | null;
+  lastOrderCutoffMinutes?: number;
 }
 
 export interface MenuSuggestionOffer {
@@ -1427,6 +1430,37 @@ export default function QrMenuPage() {
                 </div>
               )}
             </div>
+          </div>
+        )}
+
+        {/* POS-185: Live kitchen closing countdown within 30 minutes of cut-off */}
+        {menu?.isKitchenOpen !== false &&
+          typeof menu?.kitchenClosesInMinutes === "number" &&
+          menu.kitchenClosesInMinutes > 0 &&
+          menu.kitchenClosesInMinutes <= 30 && (
+          <div
+            role="status"
+            data-testid="qr-kitchen-closing-countdown"
+            style={{
+              backgroundColor: "#fffbeb",
+              border: "1px solid #f59e0b",
+              color: "#92400e",
+              borderRadius: "12px",
+              padding: "10px 14px",
+              marginBottom: "14px",
+              display: "flex",
+              alignItems: "center",
+              gap: "10px",
+              fontSize: "13px",
+              fontWeight: 600,
+              lineHeight: "1.4",
+            }}
+          >
+            <Clock size={16} style={{ flexShrink: 0 }} />
+            <span>
+              Kitchen closes in {menu.kitchenClosesInMinutes} {menu.kitchenClosesInMinutes === 1 ? "min" : "mins"}
+              {menu.lastOrderCutoffMinutes ? ` (last order ${menu.lastOrderCutoffMinutes} mins before close)` : ""}
+            </span>
           </div>
         )}
 
