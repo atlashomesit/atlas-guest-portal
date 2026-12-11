@@ -25,8 +25,8 @@ describe("index.html boot shell (TASK-7839 / TASK-7822)", () => {
   });
 
   it("loads webfonts with display=optional so desktop heading swap cannot CLS", () => {
-    expect(html).toContain("display=optional");
-    expect(html).not.toContain("display=swap");
+    expect(html).toContain("font-display: optional");
+    expect(html).not.toContain("font-display: swap");
   });
 });
 
