@@ -80,6 +80,7 @@ const RecentlyViewedPage = React.lazy(() => import("./pages/RecentlyViewedPage")
 const MarketplaceHostProfilePage = React.lazy(() => import("./pages/MarketplaceHostProfilePage")) // MKT-121
 const MarketplaceInquiryThreadPage = React.lazy(() => import("./pages/MarketplaceInquiryThreadPage")) // MKT-110
 const CookieConsentBanner = React.lazy(() => import("./components/CookieConsentBanner"))
+const CleanerRoomListPage = React.lazy(() => import("./pages/CleanerRoomListPage"))
 const PageNotFound = React.lazy(() => import("./pages/pagenotfound/PageNotFound"))
 const AtlasOnlyCityLanding = React.lazy(() => import("./pages/AtlasOnlyCityLanding"))
 const DestinationsPage = React.lazy(() => import("./pages/DestinationsPage"))
@@ -399,6 +400,8 @@ function AppWrapper() {
           {/* GUEST-052: Unhyphenated /checkin aliases preserving query params (?t=...) */}
           <Route path="/checkin/:bookingRef" element={withBoundary(<CheckinBookingRefAliasRedirect />, "self-checkin-alias-ref-route")} />
           <Route path="/checkin" element={withBoundary(<CheckinAliasRedirect />, "self-checkin-alias-route")} />
+          {/* BNB-102: Scoped single-day tokenized cleaner room list (zero PII/money) */}
+          <Route path="/cleaner/:token" element={withBoundary(<CleanerRoomListPage />, "cleaner-room-list-route")} />
           {/* GUEST-043: /guest/portal and /portal aliases routing to /my-bookings (authenticated) or /check-in (unauthenticated) */}
           <Route path="/guest/portal" element={withBoundary(<GuestPortalAliasRedirect />, "guest-portal-alias-route")} />
           <Route path="/portal" element={withBoundary(<GuestPortalAliasRedirect />, "portal-alias-route")} />
