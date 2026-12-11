@@ -40,6 +40,7 @@ const Homepage_PropertyDetails = React.lazy(() => loadLayoutTheme(getCurrentLayo
 const GalleryPage = React.lazy(() => loadLayoutTheme(getCurrentLayoutThemeId()).then((mod) => ({ default: mod.Gallery })))
 const AboutPage = React.lazy(() => loadLayoutTheme(getCurrentLayoutThemeId()).then((mod) => ({ default: mod.About })))
 const Homepage_LocationDetails = React.lazy(() => import("./components/homepage_components/homepage_locationsdetails/Homepage_LocationDetails"))
+const ClusterQuotePage = React.lazy(() => import("./pages/ClusterQuotePage"))
 const Policies = React.lazy(() => import("./pages/Policies"))
 const Terms = React.lazy(() => import("./pages/Terms"))
 const PrivacyPage = React.lazy(() => import("./pages/PrivacyPage"))
@@ -367,6 +368,7 @@ function AppWrapper() {
               and the category listing otherwise. The old shadowed /blog/:slug route is gone. */}
           <Route path="/blog/:category" element={withBoundary(<Suspense fallback={<LazyFallback />}><BlogCategory /></Suspense>, "blog-category-route")} />
           <Route path="/blog/:category/:slug" element={withBoundary(<Suspense fallback={<LazyFallback />}><BlogPostPage /></Suspense>, "blog-post-route")} />
+          <Route path="/quote/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><ClusterQuotePage /></Suspense>, "cluster-quote-route")} />
           <Route path="/policies" element={withBoundary(<Suspense fallback={<LazyFallback />}><Policies /></Suspense>, "policies-route")} />
           <Route path="/privacy" element={withBoundary(<Suspense fallback={<LazyFallback />}><PrivacyPage /></Suspense>, "privacy-route")} />
           <Route path="/privacy-policy" element={withBoundary(<Navigate to="/privacy" replace />, "privacy-policy-redirect-route")} />
