@@ -86,11 +86,15 @@ export const GroupPickupPage: React.FC = () => {
       const data = (await res.json()) as GroupPickupConfirmation;
       setConfirmation(data);
       if (info) {
+        const nextRemaining = Math.max(0, data.remainingBeds);
         setInfo({
           ...info,
-          remainingBeds: data.remainingBeds,
+          remainingBeds: nextRemaining,
           bedsPickedUp: info.bedsPickedUp + (data.bedsBooked ?? beds),
         });
+        if (nextRemaining > 0) {
+          setBeds((prev) => Math.min(prev, nextRemaining));
+        }
       }
     } catch {
       setError("Could not claim beds from this allotment.");
@@ -102,9 +106,15 @@ export const GroupPickupPage: React.FC = () => {
   const isClosed = Boolean(
     info && (info.isClosed || info.allotmentStatus === "Released" || info.remainingBeds <= 0)
   );
+  const rawDiffDays = info
+    ? Math.round((new Date(info.checkOut).getTime() - new Date(info.checkIn).getTime()) / 86400000)
+    : 1;
   const nights =
-    info?.nights ??
-    (info ? Math.max(1, Math.round((new Date(info.checkOut).getTime() - new Date(info.checkIn).getTime()) / 86400000)) : 1);
+    typeof info?.nights === "number" && Number.isFinite(info.nights) && info.nights >= 1
+      ? Math.floor(info.nights)
+      : Number.isFinite(rawDiffDays) && rawDiffDays >= 1
+        ? rawDiffDays
+        : 1;
   const perBedNight = info?.bedNightlyRateInr ?? 0;
   const estimatedTotal = perBedNight > 0 ? perBedNight * nights * beds : 0;
 
@@ -218,7 +228,11 @@ export const GroupPickupPage: React.FC = () => {
                   min={1}
                   max={Math.max(1, info.remainingBeds)}
                   value={beds}
-                  onChange={(e) => setBeds(Math.max(1, Number(e.target.value) || 1))}
+                  onChange={(e) => {
+                    const maxBeds = Math.max(1, info.remainingBeds);
+                    const parsed = Math.floor(Number(e.target.value) || 1);
+                    setBeds(Math.max(1, Math.min(maxBeds, parsed)));
+                  }}
                   style={{ minHeight: 44, padding: "0.5rem 0.75rem", boxSizing: "border-box", width: "100%" }}
                 />
                 <button
