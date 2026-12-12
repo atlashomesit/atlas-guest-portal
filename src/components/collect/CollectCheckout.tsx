@@ -30,6 +30,7 @@ export function CollectCheckout({
   const [done, setDone] = useState<{ receiptNumber: string; reported: boolean } | null>(null);
 
   const confirm = async (result: RazorpayCheckoutResult) => {
+    setBusy(true);
     try {
       const verified = await verifyCollect(kind, id, result);
       setUnconfirmed(null);
@@ -38,10 +39,13 @@ export function CollectCheckout({
     } catch (e) {
       setUnconfirmed(result);
       setError(e instanceof Error ? e.message : 'We could not confirm your payment.');
+    } finally {
+      setBusy(false);
     }
   };
 
   const pay = async () => {
+    if (busy || amountInr <= 0) return;
     const body = orderBody();
     if (!body) return;
     setBusy(true);
@@ -120,13 +124,19 @@ export function CollectCheckout({
       {host.mode === 'UNAVAILABLE' ? (
         <p className="text-sm text-stone-600">Online payment is not available right now. Please contact your host.</p>
       ) : unconfirmed ? (
-        <button type="button" className="w-full rounded-lg border border-stone-800 px-4 py-3 font-semibold" onClick={() => void confirm(unconfirmed)}>
-          Check payment again
+        <button
+          type="button"
+          disabled={busy}
+          className="w-full rounded-lg border border-stone-800 px-4 py-3 font-semibold disabled:opacity-60"
+          onClick={() => { if (!busy) void confirm(unconfirmed); }}
+          data-testid="collect-check-again"
+        >
+          {busy ? 'Checking payment…' : 'Check payment again'}
         </button>
       ) : (
         <button
           type="button"
-          disabled={busy || disabled}
+          disabled={busy || disabled || amountInr <= 0}
           onClick={() => void pay()}
           className="w-full rounded-lg bg-emerald-700 px-4 py-3 text-base font-semibold text-white disabled:opacity-60"
           style={brandButtonStyle(host.brandColor)}

@@ -61,29 +61,37 @@ export default function CollectPage() {
                 </label>
               ))}
             </fieldset>
+          ) : page.amounts.length === 1 ? (
+            <p className="mb-4 text-2xl font-semibold">{formatInr(page.amounts[0].amountInr)}</p>
           ) : (
-            <p className="mb-4 text-2xl font-semibold">{formatInr(page.amounts[0]?.amountInr ?? 0)}</p>
+            <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="status" data-testid="collect-no-amounts">
+              No payment amount is configured for this page yet. Please contact your host.
+            </p>
           )}
-          <div className="mb-4 space-y-3">
-            <label className="block text-sm font-medium">Your name
-              <input className={input} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
-            </label>
-            <label className="block text-sm font-medium">Mobile number
-              <input className={input} value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" />
-            </label>
-            <label className="block text-sm font-medium">Email for the receipt (optional)
-              <input className={input} value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" />
-            </label>
-          </div>
-          {formError && <p className="mb-3 text-sm text-red-700" role="alert">{formError}</p>}
-          <CollectCheckout
-            kind="collect"
-            id={slug}
-            host={page}
-            amountInr={page.amounts[tier]?.amountInr ?? 0}
-            description={page.title}
-            orderBody={orderBody}
-          />
+          {page.amounts.length > 0 && (
+            <>
+              <div className="mb-4 space-y-3">
+                <label className="block text-sm font-medium">Your name
+                  <input className={input} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+                </label>
+                <label className="block text-sm font-medium">Mobile number
+                  <input className={input} value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" />
+                </label>
+                <label className="block text-sm font-medium">Email for the receipt (optional)
+                  <input className={input} value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" />
+                </label>
+              </div>
+              {formError && <p className="mb-3 text-sm text-red-700" role="alert">{formError}</p>}
+              <CollectCheckout
+                kind="collect"
+                id={slug}
+                host={page}
+                amountInr={page.amounts[tier]?.amountInr ?? 0}
+                description={page.title}
+                orderBody={orderBody}
+              />
+            </>
+          )}
         </>
       )}
     </main>
