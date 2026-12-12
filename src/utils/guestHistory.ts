@@ -6,6 +6,8 @@ const FAV_KEY = "atlas_favorites_v1";
 
 /** TASK-4515: track if we've synced favorites this session to avoid redundant API calls */
 let favoritesSynced = false;
+/** MKT-124: track which guest account last synced favorites to prevent cross-guest bleed */
+let lastSyncedFavoritesGuestKey: string | null = null;
 /** GUEST-009: track if we've synced recently viewed listings this session */
 let recentlyViewedSynced = false;
 
@@ -131,9 +133,9 @@ export function toggleFavorite(listingId: number): boolean {
   return next.includes(listingId);
 }
 
-/** MKT-115: the account endpoints need the signed-in guest's own token (api headers carry only the tenant). */
-function guestAuthHeaders(): Record<string, string> {
-  const token = getCachedGuestAuthState()?.token;
+/** MKT-115 / MKT-124: the account endpoints need the signed-in guest's own token (api headers carry only the tenant). */
+export function guestAuthHeaders(tokenOverride?: string | null): Record<string, string> {
+  const token = (tokenOverride ?? getCachedGuestAuthState()?.token)?.trim();
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
@@ -154,10 +156,29 @@ async function syncFavoritesToServer(favoriteIds: number[]): Promise<void> {
 }
 
 /**
- * TASK-4515: load favorite listing IDs from server if guest is authenticated (merge server + local).
+ * TASK-4515 / MKT-124: load favorite listing IDs from server if guest is authenticated (merge server + local).
+ * Resets favoritesSynced on non-ok or network errors so transient failures do not wedge sync.
  */
 export async function loadFavoritesIfAuthenticated(): Promise<void> {
-  if (favoritesSynced || !getCachedGuestAuthState()?.isAuthenticated) return;
+  const authState = getCachedGuestAuthState();
+  if (!authState?.isAuthenticated) return;
+
+  const guestKey =
+    authState.guestId != null
+      ? `id:${authState.guestId}`
+      : authState.email?.trim()
+        ? `email:${authState.email.trim().toLowerCase()}`
+        : authState.token?.trim()
+          ? `tok:${authState.token.trim()}`
+          : null;
+
+  // MKT-124: if switching directly to a different guest without an explicit logout, drop the
+  // previous guest's local favorites before merging so Guest A's wishlist never bleeds into Guest B.
+  if (lastSyncedFavoritesGuestKey && guestKey && lastSyncedFavoritesGuestKey !== guestKey) {
+    resetFavoritesSyncOnLogout();
+  }
+
+  if (favoritesSynced) return;
   favoritesSynced = true;
 
   try {
@@ -170,6 +191,7 @@ export async function loadFavoritesIfAuthenticated(): Promise<void> {
       const localFavorites = getFavoriteIds();
       const merged = Array.from(new Set([...serverFavorites, ...localFavorites]));
       localStorage.setItem(FAV_KEY, JSON.stringify(merged));
+      lastSyncedFavoritesGuestKey = guestKey;
       try {
         window.dispatchEvent(new CustomEvent("atlas-favorites-changed"));
       } catch {
@@ -179,8 +201,12 @@ export async function loadFavoritesIfAuthenticated(): Promise<void> {
       if (merged.length > serverFavorites.length) {
         await syncFavoritesToServer(merged.slice(0, 200));
       }
+    } else {
+      favoritesSynced = false;
+      console.warn("Failed to load server favorites:", response.status, response.statusText);
     }
   } catch (err) {
+    favoritesSynced = false;
     console.warn("Failed to load server favorites:", err);
   }
 }
@@ -290,6 +316,25 @@ export async function loadRecentlyViewedIfAuthenticated(): Promise<void> {
 }
 
 /**
+ * MKT-124: reset local favorites and sync flag on logout so Guest A's saved homes
+ * never bleed into Guest B's account on a shared device and the next login re-hydrates.
+ */
+export function resetFavoritesSyncOnLogout(): void {
+  try {
+    localStorage.removeItem(FAV_KEY);
+  } catch {
+    /* ignore */
+  }
+  favoritesSynced = false;
+  lastSyncedFavoritesGuestKey = null;
+  try {
+    window.dispatchEvent(new CustomEvent("atlas-favorites-changed"));
+  } catch {
+    /* non-browser */
+  }
+}
+
+/**
  * TASK-103034: reset local recently-viewed state and sync flag on logout so accounts don't leak history
  */
 export function resetRecentlyViewedOnLogout(): void {
@@ -301,6 +346,7 @@ export function resetRecentlyViewedOnLogout(): void {
   }
   recentlyViewedSynced = false;
   favoritesSynced = false; // MKT-115: the next sign-in loads that guest's saved homes
+  lastSyncedFavoritesGuestKey = null;
   try {
     window.dispatchEvent(new CustomEvent("atlas-recently-viewed-changed"));
   } catch {

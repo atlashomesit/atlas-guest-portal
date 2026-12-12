@@ -6,7 +6,12 @@ import {
   persistGuestAuthState,
   clearGuestAuthState,
 } from '@/storage/guestAuthStorage';
-import { loadFavoritesIfAuthenticated, loadRecentlyViewedIfAuthenticated, resetRecentlyViewedOnLogout } from '@/utils/guestHistory'; // TASK-4515 / GUEST-009 / TASK-103034
+import {
+  loadFavoritesIfAuthenticated,
+  loadRecentlyViewedIfAuthenticated,
+  resetFavoritesSyncOnLogout,
+  resetRecentlyViewedOnLogout,
+} from '@/utils/guestHistory'; // TASK-4515 / GUEST-009 / TASK-103034 / MKT-124
 
 /**
  * TASK-4017: Guest authentication context
@@ -81,6 +86,18 @@ export const GuestAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, []);
 
   const login = useCallback((token: string, email: string, guestId?: number) => {
+    const prevAuth = getCachedGuestAuthState();
+    const isDifferentGuest =
+      Boolean(prevAuth?.isAuthenticated) &&
+      ((prevAuth?.guestId != null && guestId != null && prevAuth.guestId !== guestId) ||
+        (Boolean(prevAuth?.email?.trim()) &&
+          Boolean(email.trim()) &&
+          prevAuth!.email!.trim().toLowerCase() !== email.trim().toLowerCase()));
+    if (isDifferentGuest) {
+      resetRecentlyViewedOnLogout();
+      resetFavoritesSyncOnLogout();
+    }
+
     const newAuth: GuestAuthState = {
       isAuthenticated: true,
       token,
@@ -104,6 +121,7 @@ export const GuestAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const logout = useCallback(() => {
     setAuth(defaultState);
     resetRecentlyViewedOnLogout();
+    resetFavoritesSyncOnLogout();
     void clearGuestAuthState().catch((error) => {
       console.error('Failed to clear guest auth from storage:', error);
     });
