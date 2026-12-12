@@ -1715,9 +1715,9 @@ const GuestDetailsPage: React.FC = () => {
             guests: booking.guests ?? 2,
             ...(booking.listingRatePlanId != null ? { listingRatePlanId: booking.listingRatePlanId } : {}),
           ...(booking.assignedUnitLabel ? { assignedUnitLabel: booking.assignedUnitLabel } : {}),
-          ...(booking.bunkPreference === 'lower'
+          ...(resolvedBunkPreference === 'lower'
             ? { bunkPreference: 'Lower' }
-            : booking.bunkPreference === 'upper'
+            : resolvedBunkPreference === 'upper'
               ? { bunkPreference: 'Upper' }
               : {}),
           }),
@@ -1775,7 +1775,7 @@ const GuestDetailsPage: React.FC = () => {
     } finally {
       setPromoValidating(false);
     }
-  }, [holdListingId, baseAmount, effectiveTenantSlug, formData.email, booking.checkIn, booking.checkOut, booking.guests, booking.listingRatePlanId]);
+  }, [holdListingId, baseAmount, effectiveTenantSlug, formData.email, booking.checkIn, booking.checkOut, booking.guests, booking.listingRatePlanId, resolvedBunkPreference]);
 
   const handlePromoBlur = useCallback(() => validatePromo(promoCode, false), [validatePromo, promoCode]);
 
@@ -1858,9 +1858,9 @@ const GuestDetailsPage: React.FC = () => {
           ...(bringingPet ? { pets: 1, hasPets: true } : {}),
           ...(booking.listingRatePlanId != null ? { listingRatePlanId: booking.listingRatePlanId } : {}),
           ...(booking.assignedUnitLabel ? { assignedUnitLabel: booking.assignedUnitLabel } : {}),
-          ...(booking.bunkPreference === 'lower'
+          ...(resolvedBunkPreference === 'lower'
             ? { bunkPreference: 'Lower' }
-            : booking.bunkPreference === 'upper'
+            : resolvedBunkPreference === 'upper'
               ? { bunkPreference: 'Upper' }
               : {}),
           ...(booking.dormGenderKind ? { dormGenderKind: booking.dormGenderKind } : {}),
@@ -1906,7 +1906,7 @@ const GuestDetailsPage: React.FC = () => {
     };
     updateBooking({ holdId: Number(newHoldId), holdToken: token, holdExpiresAt: expiresIso });
     return { holdId: Number(newHoldId), holdToken: token, holdExpiresAt: expiresIso };
-  }, [holdListingId, booking.checkIn, booking.checkOut, booking.guests, booking.listingRatePlanId, booking.bunkPreference, booking.dormGenderKind, includeBreakfast, bringingPet, isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout, effectiveTenantSlug, updateBooking]);
+  }, [holdListingId, booking.checkIn, booking.checkOut, booking.guests, booking.listingRatePlanId, resolvedBunkPreference, booking.dormGenderKind, includeBreakfast, bringingPet, isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout, effectiveTenantSlug, updateBooking]);
 
   // ── PAY-010: UPI_QR / UPI_DEEPLINK checkout ──────────────────────────────────
   const [upiCheckout, setUpiCheckout] = useState<{
@@ -2112,9 +2112,9 @@ const GuestDetailsPage: React.FC = () => {
           ...(includeBreakfast ? { includeBreakfast: true } : {}),
           ...(bringingPet ? { pets: 1, hasPets: true } : {}),
           ...(booking.listingRatePlanId != null ? { listingRatePlanId: booking.listingRatePlanId } : {}),
-          ...(booking.bunkPreference === 'lower'
+          ...(resolvedBunkPreference === 'lower'
             ? { bunkPreference: 'Lower' }
-            : booking.bunkPreference === 'upper'
+            : resolvedBunkPreference === 'upper'
               ? { bunkPreference: 'Upper' }
               : {}),
           ...(booking.dormGenderKind ? { dormGenderKind: booking.dormGenderKind } : {}),
@@ -2211,11 +2211,7 @@ const GuestDetailsPage: React.FC = () => {
                       : booking.bunkPreference === 'upper'
                         ? { bunkPreference: 'Upper' as const }
                         : {}),
-                  ...(r.dormGenderKind
-                    ? { dormGenderKind: r.dormGenderKind }
-                    : booking.dormGenderKind
-                      ? { dormGenderKind: booking.dormGenderKind }
-                      : {}),
+                  ...(r.dormGenderKind ? { dormGenderKind: r.dormGenderKind } : {}),
                 })),
                 checkinDate: mrCheckIn,
                 checkoutDate: mrCheckOut,

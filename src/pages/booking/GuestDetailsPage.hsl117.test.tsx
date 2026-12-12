@@ -4,11 +4,12 @@
  * HSL-117: GuestDetailsPage forwards dormGenderKind in both init-hold and final-charge
  * POST /api/Razorpay/order bookingDraft payloads.
  */
+import { useEffect } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import axios from 'axios';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BookingProvider } from '@/contexts/BookingContext';
+import { BookingProvider, useBooking } from '@/contexts/BookingContext';
 import { istInstantFromCalendarDate } from '@/utils/date';
 import GuestDetailsPage from './GuestDetailsPage';
 import { settle } from '../../test/settle';
@@ -143,5 +144,86 @@ describe('HSL-117 - GuestDetailsPage forwards dormGenderKind on init-hold and or
     const finalChargeBody = orderCalls[1][1] as { bookingDraft?: { dormGenderKind?: string } };
     expect(initHoldBody.bookingDraft?.dormGenderKind).toBe('FemaleOnly');
     expect(finalChargeBody.bookingDraft?.dormGenderKind).toBe('FemaleOnly');
+  });
+
+  it('does not force booking.dormGenderKind onto non-flexible rooms in a multi-room cart when r.dormGenderKind is omitted', async () => {
+    const capturedBodies: Array<{ rooms?: Array<{ listingId: number; dormGenderKind?: string }> }> = [];
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes('/api/Razorpay/multi-room-order')) {
+        capturedBodies.push(JSON.parse(String(init?.body ?? '{}')));
+        return new Response(
+          JSON.stringify({
+            keyId: 'rzp_test_mr117',
+            orderId: 'order_mr117',
+            groupReference: 'MR-GRP-117',
+            bookingIds: [901, 902],
+            amountInr: 4200,
+            amountPaise: 420000,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response(JSON.stringify({}), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as never);
+
+    function MultiRoomStateSeeder() {
+      const { updateBooking } = useBooking();
+      useEffect(() => {
+        updateBooking({
+          holdGroupReference: 'MR-GRP-117',
+          dormGenderKind: 'FemaleOnly',
+          holdDormGenderPolicy: 'FemaleOnly',
+          holdMultiRoomSelections: [
+            {
+              listingId: 10,
+              listingName: '6-Bed Flex Dorm',
+              guests: 1,
+              finalAmount: 1200,
+              dormGenderKind: 'FemaleOnly',
+            },
+            {
+              listingId: 11,
+              listingName: 'Private Queen Room',
+              guests: 2,
+              finalAmount: 3000,
+            },
+          ],
+        });
+      }, [updateBooking]);
+      return null;
+    }
+
+    render(
+      <MemoryRouter initialEntries={['/book/goa-hostel/6-bed-flex-dorm/details?tenant=goa-hostel']}>
+        <BookingProvider>
+          <MultiRoomStateSeeder />
+          <Routes>
+            <Route path="/book/:propertySlug/:unitSlug/details" element={<GuestDetailsPage />} />
+          </Routes>
+        </BookingProvider>
+      </MemoryRouter>,
+    );
+    await settle();
+    await settle();
+
+    fireEvent.change(screen.getByTestId('guest-booking-name'), { target: { value: 'Meera Nair' } });
+    fireEvent.change(screen.getByTestId('guest-booking-email'), { target: { value: 'meera@example.com' } });
+    fireEvent.change(screen.getByTestId('guest-booking-phone'), { target: { value: '9876543210' } });
+    fireEvent.click(screen.getByTestId('dorm-gender-ack-checkbox'));
+    fireEvent.click(screen.getByTestId('guest-booking-consent'));
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('guest-booking-submit'));
+    });
+    await settle();
+    await settle();
+
+    expect(fetchSpy).toHaveBeenCalled();
+    expect(capturedBodies).toHaveLength(1);
+    const rooms = capturedBodies[0].rooms ?? [];
+    expect(rooms).toHaveLength(2);
+    expect(rooms.find((r) => r.listingId === 10)?.dormGenderKind).toBe('FemaleOnly');
+    expect(rooms.find((r) => r.listingId === 11)?.dormGenderKind).toBeUndefined();
   });
 });

@@ -5,7 +5,8 @@
  * lowerBunkSurchargeTotal in the Order Summary Grand Total and 'Pay ₹...' button BEFORE
  * Razorpay Checkout opens (without double-counting when forwarded from UnitBookingWidget).
  */
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import axios from 'axios';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BookingProvider } from '@/contexts/BookingContext';
@@ -145,5 +146,77 @@ describe('HSL-119 - GuestDetailsPage lower-bunk surcharge order summary & Pay bu
     expect(screen.queryByTestId('lower-bunk-surcharge-row')).toBeNull();
     expect(screen.getByTestId('checkout-total-amount').textContent).toContain('2,000');
     expect(screen.getByTestId('guest-booking-submit').textContent).toContain('2,000');
+  });
+
+  it('submits resolvedBunkPreference from router location.state on both init-hold and final-charge orders', async () => {
+    class MockRazorpay {
+      on() {}
+      open() {}
+      close() {}
+    }
+    window.Razorpay = MockRazorpay as unknown as typeof window.Razorpay;
+    seedDormCheckout({ bunkPreference: 'any' });
+
+    const future = new Date(Date.now() + 10 * 60_000).toISOString();
+    const post = vi.spyOn(axios, 'post').mockImplementation((async (_url: string, body: unknown) => {
+      const b = body as { guestInfo?: unknown };
+      if (!b.guestInfo) {
+        return { data: { holdId: 9119, holdExpiresAt: future, prepToken: 'prep-9119', finalAmount: 2400, lowerBunkSurchargeInr: 400 } };
+      }
+      return {
+        data: {
+          keyId: 'rzp_test_hsl119',
+          orderId: 'order_hsl119',
+          bookingId: 9119,
+          bookingToken: 'tok-9119',
+          amount: 2400,
+          provider: null,
+        },
+      };
+    }) as never);
+
+    render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: '/book/goa-hostel/6-bed-dorm/details',
+            search: '?tenant=goa-hostel',
+            state: { bunkPreference: 'lower', holdLowerBunkSurchargePerNight: 100 },
+          },
+        ]}
+      >
+        <BookingProvider>
+          <Routes>
+            <Route path="/book/:propertySlug/:unitSlug/details" element={<GuestDetailsPage />} />
+          </Routes>
+        </BookingProvider>
+      </MemoryRouter>,
+    );
+    await settle();
+    await settle();
+
+    // Displayed total uses resolvedBunkPreference ('lower')
+    expect(screen.getByTestId('lower-bunk-surcharge-row').textContent).toContain('400');
+    expect(screen.getByTestId('guest-booking-submit').textContent).toContain('2,400');
+
+    fireEvent.change(screen.getByTestId('guest-booking-name'), { target: { value: 'Asha Rao' } });
+    fireEvent.change(screen.getByTestId('guest-booking-email'), { target: { value: 'asha@example.com' } });
+    fireEvent.change(screen.getByTestId('guest-booking-phone'), { target: { value: '9876543210' } });
+    fireEvent.click(screen.getByTestId('guest-booking-consent'));
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('guest-booking-submit'));
+    });
+    await settle();
+    await settle();
+
+    const orderCalls = post.mock.calls.filter(([url]) => String(url).includes('/api/Razorpay/order'));
+    expect(orderCalls.length).toBeGreaterThanOrEqual(2);
+    const initHoldBody = orderCalls[0][1] as { bookingDraft?: { bunkPreference?: string } };
+    const finalChargeBody = orderCalls[1][1] as { bookingDraft?: { bunkPreference?: string } };
+    expect(initHoldBody.bookingDraft?.bunkPreference).toBe('Lower');
+    expect(finalChargeBody.bookingDraft?.bunkPreference).toBe('Lower');
+
+    delete (window as { Razorpay?: unknown }).Razorpay;
   });
 });
