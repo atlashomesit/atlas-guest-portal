@@ -140,14 +140,14 @@ export default function HouseRulesAcceptPage() {
 
   return (
     <div className="min-h-screen bg-bg-page px-4 py-10">
-      <SEO title="House Rules" />
+      <SEO title="House Rules" robots="noindex, nofollow" />
       <div className="mx-auto max-w-lg">
         <p className="text-center text-sm font-semibold uppercase tracking-widest text-text-muted mb-6">
           Confirm your stay
         </p>
 
         <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1">
-          {loading && <p className="text-text-secondary text-sm">Loading your booking…</p>}
+          {loading && <p role="status" className="text-text-secondary text-sm">Loading your booking…</p>}
 
           {!loading && error && (
             <p role="alert" className="rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 mb-6">
@@ -176,6 +176,7 @@ export default function HouseRulesAcceptPage() {
 
               {outcome === "declined" && (
                 <div
+                  role="status"
                   data-testid="house-rules-outcome-declined"
                   className="rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm px-4 py-3"
                 >
@@ -185,6 +186,7 @@ export default function HouseRulesAcceptPage() {
 
               {outcome === "confirmed" && (
                 <div
+                  role="status"
                   data-testid="house-rules-outcome-confirmed"
                   className="rounded-lg bg-green-50 border border-green-200 text-green-800 text-sm px-4 py-3"
                 >
@@ -213,7 +215,7 @@ export default function HouseRulesAcceptPage() {
                     <a
                       href={data.houseRulesPdfUrl}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="block text-sm text-brand underline mb-6"
                     >
                       View full house rules document

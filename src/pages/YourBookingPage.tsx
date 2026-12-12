@@ -147,7 +147,7 @@ export default function YourBookingPage() {
     <div className="min-h-screen bg-bg-page px-4 py-8">
       <SEO title={t("yourBooking.pageTitle")} robots="noindex, nofollow" />
       <div className="mx-auto max-w-lg space-y-4">
-        {result === null ? <p className="text-text-secondary text-sm text-center">{t("yourBooking.loading")}</p> : null}
+        {result === null ? <p role="status" className="text-text-secondary text-sm text-center">{t("yourBooking.loading")}</p> : null}
 
         {result?.kind === "invalid" ? (
           <div data-testid="your-booking-invalid" role="alert" className="rounded-2xl border border-border-subtle bg-bg-surface p-6 text-center">
@@ -259,7 +259,7 @@ export default function YourBookingPage() {
                 </div>
 
                 {directPassSaved ? (
-                  <p data-testid="your-booking-direct-pass-saved" className="text-xs font-medium text-emerald-700">
+                  <p role="status" data-testid="your-booking-direct-pass-saved" className="text-xs font-medium text-emerald-700">
                     Saved! Your details have been updated.
                   </p>
                 ) : (
@@ -304,7 +304,7 @@ export default function YourBookingPage() {
                           if (directPassError) setDirectPassError(null);
                         }}
                         placeholder="+91 98765 43210"
-                        className="w-full min-h-[44px] rounded-lg border border-border-subtle bg-bg-surface px-3 py-2 text-sm text-text-primary"
+                        className="w-full min-h-[44px] rounded-lg border border-border-subtle bg-bg-surface px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-primary"
                       />
                     </div>
                     <div>
@@ -323,7 +323,7 @@ export default function YourBookingPage() {
                           if (directPassError) setDirectPassError(null);
                         }}
                         placeholder="you@example.com"
-                        className="w-full min-h-[44px] rounded-lg border border-border-subtle bg-bg-surface px-3 py-2 text-sm text-text-primary"
+                        className="w-full min-h-[44px] rounded-lg border border-border-subtle bg-bg-surface px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-primary"
                       />
                     </div>
                     <label
