@@ -1,0 +1,54 @@
+import React from 'react';
+import type { PublicUpgradeWaterfallOffer } from '@/api/upgradeWaterfallClient';
+
+export function formatUpgradeWaterfallCopy(
+  offer: PublicUpgradeWaterfallOffer | null | undefined,
+): string | null {
+  if (!offer?.availableViaUpgradeWaterfall || !offer.upgradeTargetListingName) {
+    return null;
+  }
+  const target = offer.upgradeTargetListingName.trim();
+  if (!target) return null;
+
+  const isPaid = (offer.upgradeMode ?? '').toLowerCase() === 'paidupgrade';
+  const delta = Number(offer.upgradeDeltaPerNightInr ?? 0);
+  if (isPaid && Number.isFinite(delta) && delta > 0) {
+    return `Upgrade to ${target} (+₹${Math.round(delta).toLocaleString('en-IN')}/night)`;
+  }
+  return `Complimentary upgrade to ${target}`;
+}
+
+export interface UpgradeWaterfallBannerProps {
+  offer: PublicUpgradeWaterfallOffer | null | undefined;
+}
+
+/**
+ * HTL-129: Displays the clear complimentary or paid upgrade notice when a sold-out base room tier
+ * stays bookable via an automatic room-type upgrade waterfall.
+ */
+export const UpgradeWaterfallBanner: React.FC<UpgradeWaterfallBannerProps> = ({ offer }) => {
+  const copy = formatUpgradeWaterfallCopy(offer);
+  if (!copy) return null;
+
+  const isPaid = (offer?.upgradeMode ?? '').toLowerCase() === 'paidupgrade';
+
+  return (
+    <div
+      role="status"
+      data-testid="upgrade-waterfall-banner"
+      style={{
+        marginTop: 10,
+        padding: '10px 12px',
+        borderRadius: 10,
+        border: isPaid ? '1px solid #f59e0b' : '1px solid #16a34a',
+        background: isPaid ? '#fffbeb' : '#f0fdf4',
+        color: isPaid ? '#92400e' : '#166534',
+        fontSize: 13,
+        fontWeight: 600,
+        lineHeight: 1.4,
+      }}
+    >
+      {copy}
+    </div>
+  );
+};
