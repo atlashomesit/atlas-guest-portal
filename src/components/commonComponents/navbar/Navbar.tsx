@@ -392,7 +392,7 @@ const Navbar = () => {
                 className={navLinkClass}
                 data-testid="navbar-gift-certificates-link"
               >
-                Gift Certificates
+                {t('nav.giftCertificates')}
               </NavLink>
             )}
             <div className="relative">
@@ -559,7 +559,7 @@ const Navbar = () => {
               className="block py-2"
               data-testid="mobile-gift-certificates-link"
             >
-              Gift Certificates
+              {t('nav.giftCertificates')}
             </NavLink>
           )}
 

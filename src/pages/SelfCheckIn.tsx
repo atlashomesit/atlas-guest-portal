@@ -40,6 +40,10 @@ interface CheckinDetails {
   houseRulesText: string;
   emergencyContactPhone: string;
   doorCode: string;
+  /** GUEST-158: True only when the booked listing has smart-lock hardware configured. */
+  hasSmartLock?: boolean;
+  isDoorCodeLocked?: boolean;
+  doorCodeLockedReason?: string | null;
   idUploadRequired: boolean;
   /**
    * ISO-8601 UTC timestamp (from atlas-api `SelfCheckinDetailsDto.HouseRulesSignedAt`, a
@@ -1646,7 +1650,7 @@ function SelfCheckInBooking() {
               onChange={e => setBookingRef(e.target.value)}
             />
 
-            <label htmlFor="checkin-last-name" className="block text-sm font-medium text-text-primary mb-1">Last name</label>
+            <label htmlFor="checkin-last-name" className="block text-sm font-medium text-text-primary mb-1">{t("selfCheckIn.lastName")}</label>
             <input
               id="checkin-last-name"
               type="text"
@@ -1654,7 +1658,7 @@ function SelfCheckInBooking() {
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? "checkin-auth-error" : undefined}
               className="w-full rounded-lg border border-border-subtle px-4 py-2.5 text-sm mb-6 focus:outline-none focus:ring-2 focus:ring-brand-primary"
-              placeholder="As per your booking"
+              placeholder={t("selfCheckIn.asPerBooking")}
               value={lastName}
               onChange={e => setLastName(e.target.value)}
               onKeyDown={e => e.key === "Enter" && handleVerify()}
@@ -1665,7 +1669,7 @@ function SelfCheckInBooking() {
               disabled={busy}
               className="w-full rounded-xl bg-brand-primary py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
             >
-              {busy ? "Verifying…" : "Continue →"}
+              {busy ? t("selfCheckIn.verifying") : `${t("selfCheckIn.continueAction")} →`}
             </button>
           </div>
         )}
@@ -1679,11 +1683,18 @@ function SelfCheckInBooking() {
             )}
 
             <div className="grid grid-cols-2 gap-3 mb-5 text-sm">
-              <InfoRow label="Check-in" value={`${details.checkinDate} at ${details.checkinTime}`} />
-              <InfoRow label="Check-out" value={`${details.checkoutDate} at ${details.checkoutTime}`} />
-              {details.emergencyContactPhone && <InfoRow label="Emergency" value={details.emergencyContactPhone} />}
+              <InfoRow label={t("searchPage.checkIn")} value={`${details.checkinDate} at ${details.checkinTime}`} />
+              <InfoRow label={t("searchPage.checkOut")} value={`${details.checkoutDate} at ${details.checkoutTime}`} />
+              {details.emergencyContactPhone && <InfoRow label={t("selfCheckIn.emergencyContact")} value={details.emergencyContactPhone} />}
             </div>
-            <StayAccessBlock wifiName={details.wifiName} wifiPass={details.wifiPassword} doorCode={details.doorCode} />
+            <StayAccessBlock
+              wifiName={details.wifiName}
+              wifiPass={details.wifiPassword}
+              doorCode={details.doorCode}
+              hasSmartLock={details.hasSmartLock}
+              isDoorCodeLocked={details.isDoorCodeLocked}
+              doorCodeLockedReason={details.doorCodeLockedReason}
+            />
 
             {/* HTL-039: Room upgrade offers on signed check-in link */}
             {token && !upgradeDeclinedAll && (upgradeLoading || upgradeOffers.length > 0 || upgradeError) && (
@@ -1692,7 +1703,7 @@ function SelfCheckInBooking() {
                 data-testid="checkin-upgrade-card"
               >
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <h2 className="text-base font-semibold text-text-primary">Upgrade your room</h2>
+                  <h2 className="text-base font-semibold text-text-primary">{t("selfCheckIn.upgradeRoom")}</h2>
                   {upgradeOffers.length > 0 && (
                     <button
                       type="button"
@@ -1823,16 +1834,16 @@ function SelfCheckInBooking() {
 
             {details.checkinInstructions && (
               <div className="mb-5 rounded-xl bg-bg-page border border-border-subtle p-4 text-sm text-text-secondary whitespace-pre-line">
-                <p className="font-semibold text-text-primary mb-1">Access instructions</p>
+                <p className="font-semibold text-text-primary mb-1">{t("selfCheckIn.accessInstructions")}</p>
                 {details.checkinInstructions}
               </div>
             )}
 
             {/* TASK-4514: Collect arrival time and guest count in canonical flow */}
             <div className="mb-5 pt-4 border-t border-border-subtle">
-              <h3 className="text-sm font-semibold text-text-primary mb-3">Arrival details</h3>
+              <h3 className="text-sm font-semibold text-text-primary mb-3">{t("selfCheckIn.arrivalDetails")}</h3>
               <label htmlFor="checkin-arrival-time" className="block text-sm font-medium text-text-primary mb-1">
-                Estimated arrival time (optional)
+                {t("selfCheckIn.estimatedArrivalTime")}
               </label>
               <input
                 id="checkin-arrival-time"
@@ -1847,7 +1858,7 @@ function SelfCheckInBooking() {
               )}
 
               <label htmlFor="checkin-guest-count" className="block text-sm font-medium text-text-primary mb-1">
-                Number of guests *
+                {`${t("selfCheckIn.numberOfGuests")} *`}
               </label>
               <input
                 id="checkin-guest-count"
@@ -3060,7 +3071,14 @@ function SelfCheckInBooking() {
             )}
 
             <div className="rounded-xl bg-bg-page border border-border-subtle p-4 text-left text-sm mb-6">
-              <StayAccessBlock wifiName={details.wifiName} wifiPass={details.wifiPassword} doorCode={details.doorCode} />
+              <StayAccessBlock
+              wifiName={details.wifiName}
+              wifiPass={details.wifiPassword}
+              doorCode={details.doorCode}
+              hasSmartLock={details.hasSmartLock}
+              isDoorCodeLocked={details.isDoorCodeLocked}
+              doorCodeLockedReason={details.doorCodeLockedReason}
+            />
               {details.emergencyContactPhone && <InfoRow label="Emergency contact" value={details.emergencyContactPhone} />}
             </div>
 
@@ -3162,9 +3180,23 @@ function SelfCheckInBooking() {
   );
 }
 
-/** GUEST-039: Wi-Fi + door code with 1-tap Copy, and a scan-to-connect Wi-Fi QR. Renders nothing when there is nothing to show. */
-function StayAccessBlock({ wifiName, wifiPass, doorCode }: { wifiName?: string | null; wifiPass?: string | null; doorCode?: string | null }) {
-  if (!wifiName && !wifiPass && !doorCode) return null;
+/** GUEST-039 / GUEST-158: Wi-Fi + verified door code/smart-lock PIN with 1-tap Copy. Never shows fabricated PINs. */
+function StayAccessBlock({
+  wifiName,
+  wifiPass,
+  doorCode,
+  hasSmartLock,
+  isDoorCodeLocked,
+  doorCodeLockedReason,
+}: {
+  wifiName?: string | null;
+  wifiPass?: string | null;
+  doorCode?: string | null;
+  hasSmartLock?: boolean;
+  isDoorCodeLocked?: boolean;
+  doorCodeLockedReason?: string | null;
+}) {
+  if (!wifiName && !wifiPass && !doorCode && !(isDoorCodeLocked && doorCodeLockedReason)) return null;
   return (
     <div className="mb-5" data-testid="stay-access-block">
       {wifiName && <CopyableInfoRow label="WiFi" value={wifiName} copyAriaLabel="Copy Wi-Fi network name" copyTestId="copy-wifi-name-btn" />}
@@ -3172,14 +3204,22 @@ function StayAccessBlock({ wifiName, wifiPass, doorCode }: { wifiName?: string |
       {wifiName && <WifiScanToConnect ssid={wifiName} passphrase={wifiPass} />}
       {doorCode && (
         <CopyableInfoRow
-          label="Door code"
+          label={hasSmartLock ? "Smart lock PIN" : "Door code"}
           value={doorCode}
           mono
           copyLabel="Copy Code"
-          copyAriaLabel="Copy door code"
+          copyAriaLabel={hasSmartLock ? "Copy smart lock PIN" : "Copy door code"}
           copyTestId="copy-door-code-btn"
           valueTestId="door-code-value"
         />
+      )}
+      {!doorCode && isDoorCodeLocked && doorCodeLockedReason && (
+        <div
+          data-testid="door-code-locked"
+          className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+        >
+          {doorCodeLockedReason}
+        </div>
       )}
     </div>
   );

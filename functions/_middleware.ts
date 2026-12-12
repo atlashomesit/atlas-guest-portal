@@ -1,4 +1,11 @@
-import { isRewriteEligibleHost, isMarketplaceHost, buildMetaRewriteValues, type TenantSiteMeta } from "./_lib/tenantSiteMeta";
+import {
+  isRewriteEligibleHost,
+  isMarketplaceHost,
+  buildMetaRewriteValues,
+  buildTenantLodgingJsonLd,
+  serializeSafeJsonLd,
+  type TenantSiteMeta,
+} from "./_lib/tenantSiteMeta";
 import { apexRedirectForHost, buildAtlasHostCanonical, isAtlasSelfCanonicalHost } from "./_lib/atlasHostCanonical";
 import { TtlCache } from "./_lib/ttlCache";
 import {
@@ -64,15 +71,6 @@ const SITE_META_TTL_MS = 5 * 60 * 1000;
 // `null` is cached too (a resolved "no tenant meta for this host" — 404/unresolved) so a
 // mistyped or attacker-probed host does not trigger an API round-trip on every crawler hit.
 const siteMetaCache = new TtlCache<TenantSiteMeta | null>(SITE_META_TTL_MS);
-
-/** Escape HTML-significant characters so inline JSON-LD cannot break out of its <script> tag. */
-function safeJsonLdStringify(value: unknown): string {
-  return JSON.stringify(value)
-    .replace(/</g, "\\u003c")
-    .replace(/>/g, "\\u003e")
-    .replace(/\u2028/g, "\\u2028")
-    .replace(/\u2029/g, "\\u2029");
-}
 
 function constantTimeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
@@ -251,9 +249,6 @@ async function rewriteMarketplaceHostHead(
     .on('link[rel="canonical"]', {
       element(el: RewriterElement) {
         el.setAttribute("href", values.canonical);
-        if (values.jsonLd && typeof el.after === "function") {
-          el.after(`\n  <script type="application/ld+json">${safeJsonLdStringify(values.jsonLd)}</script>`, { html: true });
-        }
       },
     })
     .on('meta[name="twitter:title"]', {
@@ -274,10 +269,11 @@ async function rewriteMarketplaceHostHead(
     });
 
   if (values.jsonLd) {
+    const serialized = serializeSafeJsonLd(values.jsonLd);
     rewriter.on("head", {
       element(el: RewriterElement) {
         if (typeof el.append === "function") {
-          el.append(`\n  <script type="application/ld+json">${safeJsonLdStringify(values.jsonLd)}</script>\n`, { html: true });
+          el.append(`\n  <script type="application/ld+json" data-json-ld-id="ssr-marketplace">${serialized}</script>\n`, { html: true });
         }
       },
     });
@@ -390,16 +386,16 @@ export const onRequest = async (context: {
       .on('link[rel="canonical"]', {
         element(el: RewriterElement) {
           el.setAttribute("href", values.canonical);
-          const tenantJsonLd = {
-            "@context": "https://schema.org",
-            "@type": "LodgingBusiness",
-            name: meta.brandName || values.title,
-            description: values.description,
-            url: url.origin,
-            ...(values.image ? { image: values.image } : {}),
-          };
-          if (typeof el.after === "function") {
-            el.after(`\n  <script type="application/ld+json">${safeJsonLdStringify(tenantJsonLd)}</script>`, { html: true });
+        },
+      })
+      .on("head", {
+        element(el: RewriterElement) {
+          const tenantJsonLd = buildTenantLodgingJsonLd(meta, values);
+          if (typeof el.append === "function") {
+            el.append(
+              `\n  <script type="application/ld+json" data-json-ld-id="lodging-business">${serializeSafeJsonLd(tenantJsonLd)}</script>\n`,
+              { html: true },
+            );
           }
         },
       })

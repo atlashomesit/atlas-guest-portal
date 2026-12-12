@@ -1,9 +1,9 @@
 interface PagesContext {
   request: Request;
-  env?: {
+  env: {
     ATLAS_API_BASE_URL?: string;
-    API_BASE_URL?: string;
     VITE_API_BASE_URL?: string;
+    API_BASE_URL?: string;
   };
 }
 
@@ -27,32 +27,27 @@ function deriveSubdomainSlug(normalizedHost: string): string | null {
   return null;
 }
 
+/**
+ * GUEST-156: Cloudflare Pages Function proxying GET /api/public/availability on host domains
+ * directly to Atlas.Api so AI crawlers receive JSON instead of SPA _redirects HTML.
+ */
 export async function onRequestGet(context: PagesContext): Promise<Response> {
   const { request, env } = context;
-  const runtimeEnv = env ?? {};
   const reqUrl = new URL(request.url);
   const host = normalizeForwardedHost(request.headers.get('x-forwarded-host') || reqUrl.host);
-  const apiBase = (
-    runtimeEnv.ATLAS_API_BASE_URL ||
-    runtimeEnv.API_BASE_URL ||
-    runtimeEnv.VITE_API_BASE_URL ||
-    'https://api.atlaspms.in'
-  ).replace(/\/+$/, '');
+  const apiBase = (env.ATLAS_API_BASE_URL || env.API_BASE_URL || env.VITE_API_BASE_URL || 'https://api.atlaspms.in').replace(/\/+$/, '');
 
-  const explicitTenantSlug = reqUrl.searchParams.get('tenantSlug')?.trim() || null;
-  const explicitSlug = reqUrl.searchParams.get('slug')?.trim() || null;
-  const effectiveSlug = explicitTenantSlug || explicitSlug || deriveSubdomainSlug(host);
+  const explicitSlug = reqUrl.searchParams.get('tenantSlug')?.trim() || reqUrl.searchParams.get('slug')?.trim() || null;
+  const effectiveSlug = explicitSlug || deriveSubdomainSlug(host);
 
-  const forwardParams = new URLSearchParams(reqUrl.searchParams);
-  if (effectiveSlug && !explicitTenantSlug && !explicitSlug) {
-    forwardParams.set('tenantSlug', effectiveSlug);
-  }
+  const upstreamParams = new URLSearchParams();
+  if (effectiveSlug) upstreamParams.set('tenantSlug', effectiveSlug);
+  const checkIn = reqUrl.searchParams.get('checkIn')?.trim();
+  const checkOut = reqUrl.searchParams.get('checkOut')?.trim();
+  if (checkIn) upstreamParams.set('checkIn', checkIn);
+  if (checkOut) upstreamParams.set('checkOut', checkOut);
 
-  const queryString = forwardParams.toString();
-  const targetUrl = queryString
-    ? `${apiBase}/api/public/availability?${queryString}`
-    : `${apiBase}/api/public/availability`;
-
+  const targetUrl = `${apiBase}/api/public/availability${upstreamParams.toString() ? `?${upstreamParams.toString()}` : ''}`;
   const headers: Record<string, string> = {
     'X-Forwarded-Host': host,
     Accept: 'application/json',
@@ -64,22 +59,17 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
   try {
     const upstream = await fetch(targetUrl, { headers });
     const body = await upstream.text();
-    const responseHeaders: Record<string, string> = {
-      'Content-Type': 'application/json; charset=utf-8',
-    };
-    if (upstream.status === 200) {
-      responseHeaders['Cache-Control'] = 'public, max-age=60';
-    }
     return new Response(body, {
       status: upstream.status,
-      headers: responseHeaders,
+      headers: {
+        'Content-Type': upstream.headers.get('content-type') || 'application/json; charset=utf-8',
+        'Cache-Control': upstream.ok ? 'public, max-age=60' : 'no-store',
+      },
     });
   } catch {
     return new Response(JSON.stringify({ error: 'availability_upstream_unavailable' }), {
       status: 502,
-      headers: {
-        'Content-Type': 'application/json; charset=utf-8',
-      },
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
     });
   }
 }

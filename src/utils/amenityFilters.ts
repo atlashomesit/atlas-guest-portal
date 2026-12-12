@@ -6,6 +6,88 @@ export type AmenityFilterPillItem = {
   categoryKey?: string;
 };
 
+/** MKT-127: Full hospitality meal-plan & dietary server filter definitions. */
+export type MealPlanFilterCode = 'cp' | 'map' | 'ap' | 'pure_veg' | 'in_villa_chef';
+
+export interface MealPlanFilterOption {
+  code: MealPlanFilterCode;
+  icon: string;
+  i18nKey: string;
+}
+
+export const MARKETPLACE_MEAL_PLAN_FILTERS: readonly MealPlanFilterOption[] = [
+  { code: 'cp', icon: '☕', i18nKey: 'marketplace.mealPlanCp' },
+  { code: 'map', icon: '🍽️', i18nKey: 'marketplace.mealPlanMap' },
+  { code: 'ap', icon: '🍲', i18nKey: 'marketplace.mealPlanAp' },
+  { code: 'pure_veg', icon: '🥬', i18nKey: 'marketplace.mealPlanPureVeg' },
+  { code: 'in_villa_chef', icon: '👨‍🍳', i18nKey: 'marketplace.mealPlanInVillaChef' },
+] as const;
+
+export interface MarketplaceMealBadge {
+  code: 'ap' | 'map' | 'cp' | 'breakfast_option' | 'pure_veg' | 'in_villa_chef';
+  icon: string;
+  i18nKey: string;
+  testId: string;
+}
+
+/**
+ * MKT-127: Derive distinct hospitality meal-plan & dietary badges for a marketplace card
+ * instead of collapsing CP/MAP/AP into a single generic Breakfast badge.
+ */
+export function buildMarketplaceMealBadges(item: {
+  mealPlanCodes?: string[];
+  hasBreakfastIncluded?: boolean;
+  hasBreakfastOptional?: boolean;
+  hasHalfBoardMap?: boolean;
+  hasAllMealsAp?: boolean;
+  isPureVeg?: boolean;
+  hasInVillaChef?: boolean;
+  amenityCodes?: string[];
+}): MarketplaceMealBadge[] {
+  const badges: MarketplaceMealBadge[] = [];
+  const upperCodes = new Set((item.mealPlanCodes ?? []).map((c) => c.trim().toUpperCase()));
+  const lowerAmenities = new Set((item.amenityCodes ?? []).map((a) => a.trim().toLowerCase()));
+
+  const hasAp = Boolean(item.hasAllMealsAp || upperCodes.has('AP') || lowerAmenities.has('meal_ap'));
+  const hasMap = Boolean(item.hasHalfBoardMap || upperCodes.has('MAP') || lowerAmenities.has('meal_map'));
+  const hasCp = Boolean(upperCodes.has('CP') || item.hasBreakfastIncluded);
+  const hasPureVeg = Boolean(
+    item.isPureVeg ||
+      lowerAmenities.has('pure_veg') ||
+      lowerAmenities.has('vegetarian_kitchen') ||
+      lowerAmenities.has('veg_only'),
+  );
+  const hasChef = Boolean(
+    item.hasInVillaChef ||
+      lowerAmenities.has('in_villa_chef') ||
+      lowerAmenities.has('private_chef') ||
+      lowerAmenities.has('cook_available') ||
+      lowerAmenities.has('chef'),
+  );
+
+  if (hasAp) {
+    badges.push({ code: 'ap', icon: '🍲', i18nKey: 'marketplace.mealPlanAp', testId: 'marketplace-meal-ap-badge' });
+  }
+  if (hasMap) {
+    badges.push({ code: 'map', icon: '🍽️', i18nKey: 'marketplace.mealPlanMap', testId: 'marketplace-meal-map-badge' });
+  }
+  if (hasCp && !hasAp && !hasMap) {
+    badges.push({ code: 'cp', icon: '☕', i18nKey: 'marketplace.breakfastIncluded', testId: 'marketplace-breakfast-badge' });
+  } else if (upperCodes.has('CP') && (hasAp || hasMap)) {
+    badges.push({ code: 'cp', icon: '☕', i18nKey: 'marketplace.mealPlanCp', testId: 'marketplace-breakfast-badge' });
+  } else if (!hasAp && !hasMap && item.hasBreakfastOptional) {
+    badges.push({ code: 'breakfast_option', icon: '☕', i18nKey: 'marketplace.breakfastOption', testId: 'marketplace-breakfast-badge' });
+  }
+  if (hasPureVeg) {
+    badges.push({ code: 'pure_veg', icon: '🥬', i18nKey: 'marketplace.mealPlanPureVeg', testId: 'marketplace-pure-veg-badge' });
+  }
+  if (hasChef) {
+    badges.push({ code: 'in_villa_chef', icon: '👨‍🍳', i18nKey: 'marketplace.mealPlanInVillaChef', testId: 'marketplace-in-villa-chef-badge' });
+  }
+
+  return badges;
+}
+
 export const DEFAULT_MARKETPLACE_AMENITY_PILLS: AmenityFilterPillItem[] = [
   { label: 'Pool', icon: '🏊', categoryKey: 'pool' },
   { label: 'Pet Friendly', icon: '🐾', categoryKey: 'pet-friendly' },

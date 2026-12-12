@@ -17,6 +17,7 @@ import {
   Smartphone,
 } from "lucide-react";
 import { buildApiUrl, getApiHeaders } from "../api/client";
+import { useTranslation } from "../i18n";
 import SEO from "../components/SEO";
 import ModifierPicker from "../components/qrmenu/ModifierPicker";
 import OptimizedImage from "../components/ui/OptimizedImage";
@@ -422,7 +423,21 @@ export default function QrMenuPage() {
 
   // POS-201: Guest QR menu language preference (?lang= -> localStorage -> "en"), never resets cart/verification/dietary.
   const [locale, setLocale] = useState<string>(() => readInitialQrLocale(searchParams.get("lang")));
-  const chrome = QR_CHROME_BY_LOCALE[locale] ?? QR_CHROME_BY_LOCALE.en;
+  const { t, language } = useTranslation();
+  const baseChrome = QR_CHROME_BY_LOCALE[locale];
+  const chrome =
+    baseChrome && (locale !== "en" || language === "en")
+      ? baseChrome
+      : {
+          liveMenu: t("qrMenu.liveMenu"),
+          add: `${t("qrMenu.add")} +`,
+          choose: `${t("qrMenu.choose")} +`,
+          yourOrder: t("qrMenu.yourOrder"),
+          payNow: `${t("qrMenu.payNow")} (UPI)`,
+          postToRoom: t("qrMenu.postToRoom"),
+          chargeToRoom: t("qrMenu.chargeToRoom"),
+          placeOrder: t("qrMenu.placeOrder"),
+        };
   const handleLocaleChange = (nextCode: string) => {
     const normalized = VALID_QR_LOCALE_CODES.has(nextCode) ? nextCode : "en";
     setLocale(normalized);

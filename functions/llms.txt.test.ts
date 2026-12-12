@@ -48,8 +48,16 @@ describe('BNB-109: functions/llms.txt Cloudflare Pages proxy', () => {
       env: { API_BASE_URL: 'https://api.atlaspms.in' },
     });
     const [url2, init2] = fetchMock.mock.calls[1] as [string, RequestInit];
-    expect(url2).toBe('https://api.atlaspms.in/api/public/llms.txt');
+    expect(url2).toBe('https://api.atlaspms.in/api/public/marketplace/llms.txt');
     expect((init2.headers as Record<string, string>)['X-Tenant-Slug']).toBeUndefined();
+
+    await onRequestGet({
+      request: new Request('https://app.atlastays.com/llms.txt'),
+      env: { API_BASE_URL: 'https://api.atlaspms.in' },
+    });
+    const [url3, init3] = fetchMock.mock.calls[2] as [string, RequestInit];
+    expect(url3).toBe('https://api.atlaspms.in/api/public/llms.txt');
+    expect((init3.headers as Record<string, string>)['X-Tenant-Slug']).toBeUndefined();
   });
 
   it('forwards clean X-Forwarded-Host without port for custom domains without inventing a slug', async () => {

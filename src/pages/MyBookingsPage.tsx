@@ -7,6 +7,7 @@ import { buildApiUrl, getApiHeaders } from "../api/client";
 import { messageFromApiResponse } from "../utils/serverErrorFromResponse";
 import { getContactEmail, getTelLink, hasHostContact } from "../config/contact";
 import { getTenantBrandName } from "../tenant/displayBrand";
+import { isMarketplaceMode } from "../tenant/tenantResolver";
 import { useGuestAuth } from "../contexts/GuestAuthContext";
 import { formatCurrency, parseDate } from "../utils/formatting";
 import { buildHomeUnitPath, getPropertySlug } from "../utils/navigation";
@@ -53,6 +54,9 @@ interface BookingItem {
   // GetMyBookings) does not yet, so the CTA is gracefully absent for logged-in guests until that
   // endpoint is updated to match (see PR description / task report for the exact diff needed).
   listingId?: number;
+  /** MKT-129: Host identity for cross-host marketplace trips (enables 1-tap rebook across hosts). */
+  tenantSlug?: string | null;
+  tenantName?: string | null;
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -146,11 +150,13 @@ export default function MyBookingsPage() {
 
     const loadFromJwt = async () => {
       const url = buildApiUrl("/api/guest/auth/bookings");
+      const marketplace = isMarketplaceMode();
       const res = await fetch(url, {
         headers: {
           Accept: "application/json",
           Authorization: `Bearer ${auth.token}`,
           ...getApiHeaders(),
+          ...(marketplace ? { "X-Atlas-Surface": "marketplace" } : {}),
         },
       });
       if (res.status === 401) {
@@ -390,13 +396,22 @@ export default function MyBookingsPage() {
               // published/active/same-tenant — so a missing/deleted/unpublished listing simply
               // hides the CTA rather than linking to a dead route.
               const canRebook = reviewEligible && b.listingId != null && b.listingId > 0;
-              const rebookHref = canRebook
+              const rebookBase = canRebook
                 ? buildHomeUnitPath(getPropertySlug({ property_name: b.propertyName }), b.listingId!)
                 : null;
+              const rebookHref = rebookBase
+                ? isMarketplaceMode() && b.tenantSlug
+                  ? `${rebookBase}?tenant=${encodeURIComponent(b.tenantSlug)}&brand=atlastays`
+                  : rebookBase
+                : null;
+              const bookingDetailHref =
+                isMarketplaceMode() && b.tenantSlug
+                  ? `/booking/${b.id}?t=${encodeURIComponent(b.token)}&tenant=${encodeURIComponent(b.tenantSlug)}`
+                  : `/booking/${b.id}?t=${encodeURIComponent(b.token)}`;
               return (
                 <div key={b.id} className="space-y-2">
                 <Link
-                  to={`/booking/${b.id}?t=${encodeURIComponent(b.token)}`}
+                  to={bookingDetailHref}
                   className="group block rounded-2xl border border-border-subtle bg-bg-surface px-4 sm:px-5 py-4 shadow-level1 hover:border-brand-primary/40 hover:shadow-level2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -413,7 +428,7 @@ export default function MyBookingsPage() {
                               className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700"
                             >
                               <span className="inline-flex w-2 h-2 bg-blue-500 rounded-full" aria-hidden="true" data-testid="my-bookings-unread-dot" />
-                              New message
+                              {t("myBookings.unreadMessages")}
                             </span>
                             <span className="sr-only">{t("myBookings.unreadMessages")}</span>
                           </>

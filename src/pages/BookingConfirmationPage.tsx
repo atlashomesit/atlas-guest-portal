@@ -721,8 +721,11 @@ export default function BookingConfirmationPage() {
             wifiPassword: b.wifiPassword,
             doorCodeVisible: b.doorCodeVisible,
             doorCode: b.doorCode,
+            hasSmartLock: b.hasSmartLock,
             doorCodeLockedReason: b.doorCodeLockedReason,
             doorCodeLabel: b.doorCodeLabel,
+            rebookingAssistToken: b.rebookingAssistToken,
+            rebookingAssistUrl: b.rebookingAssistUrl,
             roomReadinessStatus: b.roomReadinessStatus,
             guidebookAppliancesText: b.guidebookAppliancesText,
             guidebookWifiTroubleshootingText: b.guidebookWifiTroubleshootingText,
@@ -1440,8 +1443,17 @@ export default function BookingConfirmationPage() {
         </div>
 
         {isCancelled && (
-          <div className="rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-700">
-            {t("confirmation.cancelledBanner")}
+          <div className="rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-700 space-y-3">
+            <p>{t("confirmation.cancelledBanner")}</p>
+            {booking.rebookingAssistUrl && (
+              <a
+                href={booking.rebookingAssistUrl}
+                data-testid="confirmation-rebooking-assist-cta"
+                className="inline-flex min-h-[44px] items-center rounded-xl bg-red-800 px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+              >
+                {t("yourBooking.findSimilarStay")}
+              </a>
+            )}
           </div>
         )}
 
@@ -1683,7 +1695,7 @@ export default function BookingConfirmationPage() {
           )}
           <div className="pt-4 flex justify-between items-baseline gap-4">
             <div>
-              <span className="text-sm font-semibold text-text-primary block">Total</span>
+              <span className="text-sm font-semibold text-text-primary block">{t("bookingWidget.total")}</span>
               <span className="text-xs text-text-secondary">
                 {formatNumber(booking.nights)} {booking.nights === 1 ? t("confirmation.night") : t("bookingWidget.nights")}
               </span>

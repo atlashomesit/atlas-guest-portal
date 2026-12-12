@@ -114,6 +114,7 @@ import { readVoiceCallId } from '@/utils/voiceCallAttribution';
 import { captureDirectLeadAttribution, resolveDirectLeadSrc } from '@/utils/directLeadAttribution';
 import { recordMarketplaceFunnelEvent } from '@/api/marketplaceFunnel';
 import {
+  captureAbandonedCheckoutContact,
   captureBookingIntent,
   fetchBookingIntentPrefill,
   readCheckoutRecoveryPrefill,
@@ -1569,10 +1570,11 @@ const GuestDetailsPage: React.FC = () => {
     if (paymentCompletedForIntentRef.current) return;
     const snap = latestIntentSnapshotRef.current;
     const email = snap.email.trim();
-    if (!snap.listingId || snap.listingId <= 0 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+    const hasValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
     const dial = getGuestDialOption(snap.phoneDialCode);
     const natDigits = clampNationalDigits(snap.phone, dial.maxDigits);
-    const phoneE164 = natDigits ? toGuestPhoneE164(snap.phoneDialCode, natDigits) : undefined;
+    const phoneE164 = natDigits && natDigits.length >= 7 ? toGuestPhoneE164(snap.phoneDialCode, natDigits) : undefined;
+    if (!snap.listingId || snap.listingId <= 0 || (!hasValidEmail && !phoneE164)) return;
     const calDay = (v: string | null) => {
       if (!v) return undefined;
       if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
@@ -1580,17 +1582,29 @@ const GuestDetailsPage: React.FC = () => {
     };
     const checkIn = calDay(snap.checkIn);
     const checkOut = calDay(snap.checkOut);
-    const key = `${snap.listingId}|${email.toLowerCase()}|${phoneE164 ?? ''}|${checkIn ?? ''}|${checkOut ?? ''}`;
+    const key = `${snap.listingId}|${hasValidEmail ? email.toLowerCase() : ''}|${phoneE164 ?? ''}|${checkIn ?? ''}|${checkOut ?? ''}`;
     if (lastSentIntentKeyRef.current === key) return;
     lastSentIntentKeyRef.current = key;
-    void captureBookingIntent({
-      listingId: snap.listingId,
-      guestEmail: email,
-      guestPhone: phoneE164,
-      checkIn,
-      checkOut,
-      tenantSlug: snap.tenantSlug,
-    });
+    if (hasValidEmail) {
+      void captureBookingIntent({
+        listingId: snap.listingId,
+        guestEmail: email,
+        guestPhone: phoneE164,
+        checkIn,
+        checkOut,
+        tenantSlug: snap.tenantSlug,
+      });
+    }
+    if (checkIn && checkOut) {
+      void captureAbandonedCheckoutContact({
+        listingId: snap.listingId,
+        checkIn,
+        checkOut,
+        email: hasValidEmail ? email : undefined,
+        phone: phoneE164,
+        tenantSlug: snap.tenantSlug,
+      });
+    }
   }, []);
 
   // BNB-120: Prefill guest email, phone, and dates from signed recovery link (?intentId=&token=) or direct pass params (?guestEmail=&guestPhone=&guestName=).

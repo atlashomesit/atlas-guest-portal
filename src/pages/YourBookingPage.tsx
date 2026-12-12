@@ -100,10 +100,14 @@ function Stay({
           <p>{data.statusMessage}</p>
           <a
             data-testid="your-booking-rebooking-assist"
-            href={`/rebooking-assist/${encodeURIComponent(data.reference)}?${new URLSearchParams({
-              ...(data.checkInDate ? { checkIn: data.checkInDate } : {}),
-              ...(data.checkOutDate ? { checkOut: data.checkOutDate } : {}),
-            }).toString()}`}
+            href={
+              data.rebookingAssistUrl ||
+              `/rebooking-assist/${encodeURIComponent(data.reference)}?${new URLSearchParams({
+                ...(data.rebookingAssistToken ? { t: data.rebookingAssistToken } : {}),
+                ...(data.checkInDate ? { checkIn: data.checkInDate } : {}),
+                ...(data.checkOutDate ? { checkOut: data.checkOutDate } : {}),
+              }).toString()}`
+            }
             className="inline-flex min-h-[44px] items-center rounded-lg bg-red-800 px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90"
           >
             {t("yourBooking.findSimilarStay")}
@@ -269,16 +273,16 @@ export default function YourBookingPage() {
               >
                 <div>
                   <h2 className="text-base font-semibold text-text-primary">
-                    Stay guide &amp; personal Book-Direct pass
+                    {t("yourBooking.directPassTitle")}
                   </h2>
                   <p className="text-xs text-text-secondary mt-1">
-                    Verify your personal mobile number and optional email to receive stay details and an optional post-stay direct booking discount pass.
+                    {t("yourBooking.directPassBody")}
                   </p>
                 </div>
 
                 {directPassSaved ? (
                   <p role="status" data-testid="your-booking-direct-pass-saved" className="text-xs font-medium text-emerald-700">
-                    Saved! Your details have been updated.
+                    {t("yourBooking.directPassSaved")}
                   </p>
                 ) : (
                   <form
@@ -308,7 +312,7 @@ export default function YourBookingPage() {
                   >
                     <div>
                       <label htmlFor="yb-direct-pass-phone" className="block text-xs font-medium text-text-primary mb-1">
-                        Personal mobile number (WhatsApp)
+                        {t("yourBooking.directPassPhoneLabel")}
                       </label>
                       <input
                         id="yb-direct-pass-phone"
@@ -327,7 +331,7 @@ export default function YourBookingPage() {
                     </div>
                     <div>
                       <label htmlFor="yb-direct-pass-email" className="block text-xs font-medium text-text-primary mb-1">
-                        Personal email (optional)
+                        {t("yourBooking.directPassEmailLabel")}
                       </label>
                       <input
                         id="yb-direct-pass-email"
@@ -340,7 +344,7 @@ export default function YourBookingPage() {
                           setDirectPassEmail(e.target.value);
                           if (directPassError) setDirectPassError(null);
                         }}
-                        placeholder="you@example.com"
+                        placeholder={t("yourBooking.directPassEmailPlaceholder")}
                         className="w-full min-h-[44px] rounded-lg border border-border-subtle bg-bg-surface px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-primary"
                       />
                     </div>
@@ -357,7 +361,7 @@ export default function YourBookingPage() {
                         className="mt-0.5 h-4 w-4 shrink-0 rounded border-border-subtle text-brand-primary"
                       />
                       <span className="text-xs text-text-secondary leading-relaxed">
-                        Send me a personal Book-Direct discount pass after my stay
+                        {t("yourBooking.directPassConsentLabel")}
                       </span>
                     </label>
                     {directPassError && (
