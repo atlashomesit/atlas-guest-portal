@@ -7,12 +7,141 @@
  */
 
 /** Shape of `GET /api/public/tenant-site-meta`'s 200 response (atlas-api `TenantSiteMetaDto`). */
+export interface TenantSiteMetaRoom {
+  id: number;
+  name: string;
+  maxGuests: number;
+  minNightlyRate?: number | null;
+}
+
 export interface TenantSiteMeta {
   tenantSlug: string;
   propertyName: string;
   description?: string | null;
   photoUrl?: string | null;
   canonicalUrl: string;
+  address?: string | null;
+  city?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  checkInTime?: string | null;
+  checkOutTime?: string | null;
+  minNightlyRate?: number | null;
+  maxNightlyRate?: number | null;
+  currency?: string | null;
+  ratingValue?: number | null;
+  reviewCount?: number | null;
+  rooms?: TenantSiteMetaRoom[] | null;
+}
+
+/**
+ * Safely serialize JSON-LD for embedding inside an HTML `<script type="application/ld+json">` tag
+ * (escapes `</` and `<!--` sequences to prevent HTML script-tag breakout).
+ */
+export function serializeSafeJsonLd(payload: Record<string, unknown>): string {
+  return JSON.stringify(payload)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026");
+}
+
+/**
+ * GUEST-156: Build server-rendered Schema.org LodgingBusiness JSON-LD for non-JS AI crawlers and search bots.
+ * Never emits sub-4-star aggregateRating or fabricated Atlas brand/image fallbacks.
+ */
+export function buildTenantLodgingJsonLd(
+  meta: TenantSiteMeta,
+  values: MetaRewriteValues,
+): Record<string, unknown> {
+  const jsonLd: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "LodgingBusiness",
+    name: values.title,
+    description: values.description,
+    url: values.canonical,
+  };
+
+  if (values.image) {
+    jsonLd.image = values.image;
+  }
+  if (meta.phone?.trim()) {
+    jsonLd.telephone = meta.phone.trim();
+  }
+  if (meta.email?.trim()) {
+    jsonLd.email = meta.email.trim();
+  }
+  if (meta.address?.trim() || meta.city?.trim()) {
+    jsonLd.address = {
+      "@type": "PostalAddress",
+      ...(meta.address?.trim() ? { streetAddress: meta.address.trim() } : {}),
+      ...(meta.city?.trim() ? { addressLocality: meta.city.trim() } : {}),
+      addressCountry: "IN",
+    };
+  }
+  if (
+    typeof meta.latitude === "number" &&
+    typeof meta.longitude === "number" &&
+    Number.isFinite(meta.latitude) &&
+    Number.isFinite(meta.longitude)
+  ) {
+    jsonLd.geo = {
+      "@type": "GeoCoordinates",
+      latitude: meta.latitude,
+      longitude: meta.longitude,
+    };
+  }
+  if (meta.checkInTime?.trim()) {
+    jsonLd.checkinTime = meta.checkInTime.trim();
+  }
+  if (meta.checkOutTime?.trim()) {
+    jsonLd.checkoutTime = meta.checkOutTime.trim();
+  }
+  const currency = (meta.currency ?? "INR").trim() || "INR";
+  if (typeof meta.minNightlyRate === "number" && meta.minNightlyRate > 0) {
+    const maxPart =
+      typeof meta.maxNightlyRate === "number" && meta.maxNightlyRate > meta.minNightlyRate
+        ? ` - ${currency} ${meta.maxNightlyRate}`
+        : "";
+    jsonLd.priceRange = `${currency} ${meta.minNightlyRate}${maxPart}`;
+  }
+  // Sub-4★ public suppression invariant: never expose aggregateRating below 4.0.
+  if (
+    typeof meta.ratingValue === "number" &&
+    meta.ratingValue >= 4 &&
+    typeof meta.reviewCount === "number" &&
+    meta.reviewCount > 0
+  ) {
+    jsonLd.aggregateRating = {
+      "@type": "AggregateRating",
+      ratingValue: meta.ratingValue,
+      reviewCount: meta.reviewCount,
+      bestRating: 5,
+      worstRating: 1,
+    };
+  }
+  if (Array.isArray(meta.rooms) && meta.rooms.length > 0) {
+    jsonLd.containsPlace = meta.rooms.slice(0, 12).map((room) => ({
+      "@type": "HotelRoom",
+      name: room.name,
+      occupancy: {
+        "@type": "QuantitativeValue",
+        maxValue: Math.max(1, room.maxGuests || 1),
+      },
+      ...(typeof room.minNightlyRate === "number" && room.minNightlyRate > 0
+        ? {
+            offers: {
+              "@type": "Offer",
+              priceCurrency: currency,
+              price: room.minNightlyRate,
+            },
+          }
+        : {}),
+    }));
+  }
+
+  return jsonLd;
 }
 
 /**
