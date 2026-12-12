@@ -253,6 +253,8 @@ export type PublicListing = {
   allowGuestBunkSelection?: boolean;
   /** HSL-109: `Listing.LowerBunkSurchargePerNight` - optional INR per bed per night surcharge for lower bunk. */
   lowerBunkSurchargePerNight?: number | null;
+  /** HSL-117: whether this HostelDorm uses night-by-night flexible Mixed / Female-Only gender locking. */
+  flexibleGenderEnabled?: boolean;
   /** TASK-1039977 / PAY-006: refundable security deposit configured on listing (null/0 = none). */
   securityDepositAmount?: number | null;
   /** TASK-10299183: online payment / checkout gateway available for listing. */
@@ -421,6 +423,7 @@ function normalizePublicListing(payload: Record<string, unknown>): PublicListing
       return typeof raw === 'string' && raw.trim() ? raw.trim() : null;
     })(),
     hasSmallPartyPricing: Boolean(payload.hasSmallPartyPricing || payload.HasSmallPartyPricing || payload.occupancyPricingEnabled || payload.OccupancyPricingEnabled),
+    flexibleGenderEnabled: Boolean(payload.flexibleGenderEnabled ?? payload.FlexibleGenderEnabled),
     clusterRole: (() => {
       const raw = payload.clusterRole ?? payload.ClusterRole;
       return typeof raw === 'string' && raw.trim() ? raw.trim().toUpperCase() : null;

@@ -69,7 +69,14 @@ import HostelDormBadge from '../hostel/HostelDormBadge';
 import { DormNightlyGenderSchedule, type DormNightGenderSlot } from '../hostel/DormNightlyGenderSchedule';
 import BunkPreferenceSelector, { type BunkPositionPreference } from '../booking/BunkPreferenceSelector';
 import RoomChoiceSelector from '../booking/RoomChoiceSelector';
-import { bedsLeftForNights, isHostelDormType, type DormGenderPolicy } from '@/utils/dormListing';
+import {
+  bedsLeftForNights,
+  evaluateFlexibleDormSelection,
+  isHostelDormType,
+  type DormGenderKind,
+  type DormGenderPolicy,
+  type FlexibleDormNightLock,
+} from '@/utils/dormListing';
 import { guestCapacityHint, guestCapacityMismatchMessage } from '@/utils/guestCapacityHint';
 import { track } from '@/lib/events'; // TASK-1480
 import { trackEvent } from '@/utils/analytics';
@@ -140,6 +147,8 @@ export interface UnitBookingWidgetProps {
   dormMinAge?: number | null;
   /** HSL-050: optional pre-loaded night-by-night flexible gender slots for a dorm. */
   flexibleGenderSlots?: DormNightGenderSlot[];
+  /** HSL-117: true when night-by-night flexible Mixed / Female-Only dorm mode is enabled. */
+  flexibleGenderEnabled?: boolean;
   /** HSL-053: optional lower-bunk surcharge in INR for a hostel dorm. */
   lowerBunkFeeInr?: number;
   /** HSL-109: whether host enabled guest bunk selection on this dorm (false hides selector). */
@@ -304,6 +313,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   dormBedCount = null,
   dormMinAge = null,
   flexibleGenderSlots,
+  flexibleGenderEnabled = false,
   lowerBunkFeeInr = 0,
   allowGuestBunkSelection,
   lowerBunkSurchargePerNight = null,
@@ -693,45 +703,92 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   /** Beds the guest may ask for: the dorm's cap, and no more than are free when that is known. */
   const dormMaxBeds = dormBedsLeft != null ? Math.max(1, Math.min(effectiveMaxGuests, dormBedsLeft)) : effectiveMaxGuests;
   const dormOverBeds = isDorm && dormBedsLeft != null && guests > dormBedsLeft;
-  // HSL-050: night-by-night flexible gender slots (from prop or API)
+  // HSL-050 / HSL-117: night-by-night flexible gender locks & selector state
   const [fetchedFlexibleSlots, setFetchedFlexibleSlots] = useState<DormNightGenderSlot[]>([]);
+  const [apiFlexibleGenderEnabled, setApiFlexibleGenderEnabled] = useState(false);
+  const [flexibleNightLocks, setFlexibleNightLocks] = useState<FlexibleDormNightLock[]>([]);
+  const [dormGenderKind, setDormGenderKind] = useState<DormGenderKind>('Mixed');
   const resolvedFlexibleGenderSlots = flexibleGenderSlots && flexibleGenderSlots.length > 0 ? flexibleGenderSlots : fetchedFlexibleSlots;
+  const isFlexibleDorm = isDorm && Boolean(flexibleGenderEnabled || apiFlexibleGenderEnabled);
+  const flexGenderSelection = useMemo(
+    () => evaluateFlexibleDormSelection(flexibleNightLocks),
+    [flexibleNightLocks],
+  );
+  const flexibleDormBothClosed = isFlexibleDorm && !flexGenderSelection.mixedOpen && !flexGenderSelection.femaleOnlyOpen;
   // HSL-053: lower/upper bunk preference state
   const [bunkPreference, setBunkPreference] = useState<BunkPositionPreference>('any');
   // BNB-105: the named room the guest picked, when the host lets them.
   const [pickedRoom, setPickedRoom] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isDorm || !listingId || !dateRange.startDate || !dateRange.endDate || (flexibleGenderSlots && flexibleGenderSlots.length > 0)) {
+    if (!isFlexibleDorm) return;
+    if (dormGenderKind === 'Mixed' && !flexGenderSelection.mixedOpen && flexGenderSelection.femaleOnlyOpen) {
+      setDormGenderKind('FemaleOnly');
+    } else if (dormGenderKind === 'FemaleOnly' && !flexGenderSelection.femaleOnlyOpen && flexGenderSelection.mixedOpen) {
+      setDormGenderKind('Mixed');
+    }
+  }, [isFlexibleDorm, dormGenderKind, flexGenderSelection.mixedOpen, flexGenderSelection.femaleOnlyOpen]);
+
+  useEffect(() => {
+    if (!isDorm || !listingId || !dateRange.startDate || !dateRange.endDate) {
       return;
     }
     let cancelled = false;
     const from = format(dateRange.startDate, 'yyyy-MM-dd');
     const to = format(dateRange.endDate, 'yyyy-MM-dd');
     fetch(
-      buildApiUrl(`/api/hostel/dorms/${listingId}/flexible-availability?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
-      { headers: getApiHeaders() },
+      buildApiUrl(`/api/public/dorms/${listingId}/flexible-gender-nights?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
+      { headers: getApiHeaders(verifiedTenantSlug) },
     )
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (cancelled) return;
-        const rawSlots = Array.isArray(data) ? data : Array.isArray(data?.slots) ? data.slots : [];
-        const mapped: DormNightGenderSlot[] = rawSlots
-          .filter((s: { date?: string }) => typeof s?.date === 'string')
-          .map((s: { date: string; genderMode?: string; availableBeds?: number }) => ({
-            date: s.date,
-            genderMode: (s.genderMode === 'FemaleOnly' || s.genderMode === 'MaleOnly' ? s.genderMode : 'Mixed'),
-            availableBeds: typeof s.availableBeds === 'number' ? s.availableBeds : 0,
-          }));
-        setFetchedFlexibleSlots(mapped);
+        const enabled = Boolean(data?.flexibleGenderEnabled);
+        setApiFlexibleGenderEnabled(enabled);
+        const rawNights = Array.isArray(data?.nights) ? data.nights : [];
+        const locks: FlexibleDormNightLock[] = rawNights
+          .filter((n: { night?: string }) => typeof n?.night === 'string')
+          .map((n: { night: string; lockedKind?: string | null; openKinds?: string[]; closedKinds?: string[] }) => {
+            const lockedKind: DormGenderKind | null =
+              n.lockedKind === 'FemaleOnly' ? 'FemaleOnly' : n.lockedKind === 'Mixed' ? 'Mixed' : null;
+            const openKinds: DormGenderKind[] = Array.isArray(n.openKinds)
+              ? n.openKinds.filter((k): k is DormGenderKind => k === 'Mixed' || k === 'FemaleOnly')
+              : lockedKind
+                ? [lockedKind]
+                : ['Mixed', 'FemaleOnly'];
+            const closedKinds: DormGenderKind[] = Array.isArray(n.closedKinds)
+              ? n.closedKinds.filter((k): k is DormGenderKind => k === 'Mixed' || k === 'FemaleOnly')
+              : lockedKind === 'Mixed'
+                ? ['FemaleOnly']
+                : lockedKind === 'FemaleOnly'
+                  ? ['Mixed']
+                  : [];
+            return { night: n.night, lockedKind, openKinds, closedKinds };
+          });
+        setFlexibleNightLocks(locks);
+        if (!flexibleGenderSlots || flexibleGenderSlots.length === 0) {
+          const lockedSlots: DormNightGenderSlot[] = locks
+            .filter((l) => l.lockedKind !== null)
+            .map((l) => ({
+              date: l.night,
+              genderMode: l.lockedKind as DormGenderKind,
+              availableBeds: dormBedsLeft ?? dormBedCount ?? 0,
+            }));
+          setFetchedFlexibleSlots(lockedSlots);
+        }
       })
       .catch(() => {
-        if (!cancelled) setFetchedFlexibleSlots([]);
+        if (!cancelled) {
+          setFlexibleNightLocks([]);
+          if (!flexibleGenderSlots || flexibleGenderSlots.length === 0) {
+            setFetchedFlexibleSlots([]);
+          }
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [isDorm, listingId, dateRange.startDate, dateRange.endDate, flexibleGenderSlots]);
+  }, [isDorm, listingId, dateRange.startDate, dateRange.endDate, flexibleGenderSlots, verifiedTenantSlug, dormBedsLeft, dormBedCount]);
   /**
    * The Reserve init-hold answered 422 PAYMENT_PROVIDER_NOT_CONFIGURED_*: this tenant cannot take an online
    * payment (TASK-101182's fail-closed guard), so the guest is handed to the host on WhatsApp instead of
@@ -2246,7 +2303,9 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     // TASK-4554 / TASK-1040217: pricing fetch failed — disable Reserve unless authoritative server quote loaded.
     (hasSelectedRange && calendarPricingFailed && !hasAuthoritativeServerQuote) ||
     // TASK-4729: guard against NaN pricing (non-numeric server response)
-    (hasSelectedRange && !rangePricingPending && isNaN(finalTotal));
+    (hasSelectedRange && !rangePricingPending && isNaN(finalTotal)) ||
+    // HSL-117: dates span conflicting Mixed and Female-Only night locks
+    flexibleDormBothClosed;
   const canReviewBooking = hasSelectedRange && !reserveDisabled && !calendarOpenPricingPending && displayFinalTotal > 0;
   // TASK-1040051: the total a guest may be shown — never a calendar fallback for a stay the server refused to price.
   const shownFinalTotal = pricingRefusedMessage != null ? 0 : displayFinalTotal;
@@ -2356,6 +2415,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
               hasPets: false,
               listingRatePlanId: selectedRatePlanId,
               ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
+              ...(isFlexibleDorm ? { dormGenderKind } : {}),
             }]),
         ...extraRooms.map((r) => {
           const cap = typeof r.availableBeds === 'number' && Number.isFinite(r.availableBeds)
@@ -2391,6 +2451,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       const nightsCount = Math.max(1, Math.round((dateRange.endDate.getTime() - dateRange.startDate.getTime()) / 86400000));
       updateBooking({
         bunkPreference: isDorm ? bunkPreference : 'any',
+        dormGenderKind: isFlexibleDorm ? dormGenderKind : null,
         assignedUnitLabel: null,
         holdId: orderResp.leadBookingId,
         holdToken: orderResp.holdToken ?? orderResp.bookingToken ?? null,
@@ -2407,6 +2468,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           guests: r.guests,
           finalAmount: r.finalAmount,
           ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
+          ...(isFlexibleDorm && r.listingId === idNum ? { dormGenderKind } : {}),
         })),
         holdPriceBreakdown: {
           baseAmount: orderResp.rooms.reduce((s, r) => s + r.baseAmount, 0),
@@ -2527,6 +2589,12 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       return;
     }
 
+    // HSL-117: never hand a flexible dorm stay to checkout when dates span conflicting gender locks.
+    if (flexibleDormBothClosed) {
+      setFormError('Selected dates span both Mixed and Female-Only locks. Please choose dates with one dorm type.');
+      return;
+    }
+
     const numericListingId = listingId != null ? Number(listingId) : NaN;
     if (!Number.isFinite(numericListingId)) {
       setFormError('Property could not be loaded. Please refresh the page and try again.');
@@ -2605,6 +2673,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       // HSL-090: Persist explicit guest bunk preference from selector state (never from raw URL query params).
       updateBooking({
         bunkPreference: isDorm ? bunkPreference : 'any',
+        dormGenderKind: isFlexibleDorm ? dormGenderKind : null,
         assignedUnitLabel: isDorm ? null : pickedRoom,
         guests,
         adults: Math.max(1, guests - activeChildAges.length),
@@ -2683,8 +2752,8 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           securityDepositAmount != null && Number(securityDepositAmount) > 0
             ? Number(securityDepositAmount)
             : null,
-        // HSL-011: the checkout page asks the gender-rule tick from this (API value; null for every non-dorm listing).
-        holdDormGenderPolicy: isDorm ? dormGenderPolicy : null,
+        // HSL-011 / HSL-117: the checkout page asks the gender-rule tick from this (API value; null for every non-dorm listing).
+        holdDormGenderPolicy: isDorm ? (isFlexibleDorm ? dormGenderKind : dormGenderPolicy) : null,
         // HSL-034: the checkout page asks the age-rule tick from this (API value; null when unstated).
         holdDormMinAge: isDorm ? dormMinAge : null,
         // HSL-109: forward bunk preference config to Reserve/checkout.
@@ -2740,7 +2809,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     convenienceFeePercent, touristTaxLineAmount, serverGstMatchesSelection, serverPriceBreakdown,
     resolvedCancellationWindowHours, resolvedGraceHours,
     selectedRatePlanId, selectedRatePlan, effectiveRatePlanCancellationTier, isSelectedRatePlanNonRefundable,
-    isDorm, dormBedsLeft, dormGenderPolicy, dormMinAge, allowGuestBunkSelection, lowerBunkSurchargePerNight,
+    isDorm, isFlexibleDorm, dormGenderKind, flexibleDormBothClosed, dormBedsLeft, dormGenderPolicy, dormMinAge, allowGuestBunkSelection, lowerBunkSurchargePerNight,
     securityDepositAmount, publicRatePlans, cancellationTrustText,
     breakfastExtraLineAmount, breakfastPricePerPerson, checkInteriorNightOverlap,
     cleaningFeeLineAmount, getEffectiveMinStayForDate, includeBreakfast,
@@ -3323,6 +3392,74 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
               Book across multiple dorms &amp; rooms (1 booking, 1 payment)
             </button>
           </div>
+        )}
+        {/* HSL-117: Night-by-night flexible Mixed vs Female-Only dorm selector */}
+        {isFlexibleDorm && (
+          <fieldset
+            data-testid="flexible-dorm-gender-selector"
+            style={{ border: 'none', padding: 0, margin: '12px 0', display: 'grid', gap: 8 }}
+          >
+            <legend style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', marginBottom: 4 }}>
+              Dorm room type
+            </legend>
+            <div role="radiogroup" aria-label="Dorm room type" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <button
+                type="button"
+                role="radio"
+                data-testid="flexible-dorm-kind-mixed"
+                aria-checked={dormGenderKind === 'Mixed'}
+                disabled={!flexGenderSelection.mixedOpen}
+                onClick={() => {
+                  if (flexGenderSelection.mixedOpen) setDormGenderKind('Mixed');
+                }}
+                style={{
+                  textAlign: 'left',
+                  minHeight: 44,
+                  padding: '8px 10px',
+                  borderRadius: 10,
+                  border: dormGenderKind === 'Mixed' && flexGenderSelection.mixedOpen ? '2px solid #0f172a' : '1px solid #cbd5e1',
+                  background: !flexGenderSelection.mixedOpen ? '#f1f5f9' : dormGenderKind === 'Mixed' ? '#f8fafc' : '#fff',
+                  opacity: flexGenderSelection.mixedOpen ? 1 : 0.65,
+                  cursor: flexGenderSelection.mixedOpen ? 'pointer' : 'not-allowed',
+                }}
+              >
+                <div style={{ fontWeight: 600, fontSize: 13, color: '#0f172a' }}>Mixed</div>
+                <div style={{ fontSize: 11, color: flexGenderSelection.mixedOpen ? '#475569' : '#b45309' }}>
+                  {flexGenderSelection.mixedClosedReason ?? 'Open for mixed guests'}
+                </div>
+              </button>
+              <button
+                type="button"
+                role="radio"
+                data-testid="flexible-dorm-kind-femaleonly"
+                aria-checked={dormGenderKind === 'FemaleOnly'}
+                disabled={!flexGenderSelection.femaleOnlyOpen}
+                onClick={() => {
+                  if (flexGenderSelection.femaleOnlyOpen) setDormGenderKind('FemaleOnly');
+                }}
+                style={{
+                  textAlign: 'left',
+                  minHeight: 44,
+                  padding: '8px 10px',
+                  borderRadius: 10,
+                  border: dormGenderKind === 'FemaleOnly' && flexGenderSelection.femaleOnlyOpen ? '2px solid #0f172a' : '1px solid #cbd5e1',
+                  background: !flexGenderSelection.femaleOnlyOpen ? '#f1f5f9' : dormGenderKind === 'FemaleOnly' ? '#f8fafc' : '#fff',
+                  opacity: flexGenderSelection.femaleOnlyOpen ? 1 : 0.65,
+                  cursor: flexGenderSelection.femaleOnlyOpen ? 'pointer' : 'not-allowed',
+                }}
+              >
+                <div style={{ fontWeight: 600, fontSize: 13, color: '#0f172a' }}>Female-Only</div>
+                <div style={{ fontSize: 11, color: flexGenderSelection.femaleOnlyOpen ? '#475569' : '#b45309' }}>
+                  {flexGenderSelection.femaleOnlyClosedReason ?? 'Open for female guests'}
+                </div>
+              </button>
+            </div>
+            {flexibleDormBothClosed && (
+              <p role="alert" style={{ margin: 0, fontSize: 12, color: '#b91c1c' }}>
+                Selected dates span both Mixed and Female-Only locks. Please choose dates with one dorm type.
+              </p>
+            )}
+          </fieldset>
         )}
         {/* HSL-053 / HSL-109: lower/upper bunk preference selector */}
         {isDorm && allowGuestBunkSelection !== false && (() => {

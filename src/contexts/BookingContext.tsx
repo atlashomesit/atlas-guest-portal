@@ -103,6 +103,8 @@ type BookingState = {
   holdLowerBunkSurchargePerNight?: number | null;
   /** HSL-063: guest bunk position preference ('any' | 'lower' | 'upper') for hostel dorm bookings. */
   bunkPreference?: 'any' | 'lower' | 'upper';
+  /** HSL-117: selected dorm gender kind ('Mixed' | 'FemaleOnly') on flexible dorms (session-only). */
+  dormGenderKind?: 'Mixed' | 'FemaleOnly' | null;
   /** BNB-105: the named room the guest picked on a listing that allows it (session-only). */
   assignedUnitLabel?: string | null;
   /** TASK-1039977 / PAY-006: Refundable security deposit configured on the listing (session-only). */
@@ -137,6 +139,7 @@ type BookingState = {
     hasPets?: boolean;
     listingRatePlanId?: number | null;
     bunkPreference?: 'Lower' | 'Upper' | 'Any';
+    dormGenderKind?: 'Mixed' | 'FemaleOnly';
   }> | null;
 };
 

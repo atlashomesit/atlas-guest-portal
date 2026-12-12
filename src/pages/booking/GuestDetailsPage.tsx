@@ -250,6 +250,8 @@ type CheckoutHoldCache = {
   holdGraceHours?: number | null;
   /** HSL-011: the dorm's gender rule, so a reload keeps asking the tick. */
   holdDormGenderPolicy?: DormGenderPolicy | null;
+  /** HSL-117: selected dorm gender kind on flexible dorms, preserved across reload. */
+  dormGenderKind?: 'Mixed' | 'FemaleOnly' | null;
   /** HSL-034: the dorm's minimum age rule, so a reload keeps asking the age confirmation. */
   holdDormMinAge?: number | null;
   /** TASK-1039977 / PAY-006: refundable security deposit amount configured on listing. */
@@ -478,6 +480,7 @@ const GuestDetailsPage: React.FC = () => {
         holdRefundFreeUntilUtc: cached?.holdRefundFreeUntilUtc ?? booking.holdRefundFreeUntilUtc ?? null,
         holdGraceHours: cached?.holdGraceHours ?? booking.holdGraceHours ?? null,
         holdDormGenderPolicy: cached?.holdDormGenderPolicy ?? booking.holdDormGenderPolicy ?? null,
+        dormGenderKind: cached?.dormGenderKind ?? booking.dormGenderKind ?? null,
         holdDormMinAge: cached?.holdDormMinAge ?? booking.holdDormMinAge ?? null,
         holdSecurityDepositAmount: cached?.holdSecurityDepositAmount ?? booking.holdSecurityDepositAmount ?? null,
         holdBookingChannel: (urlParams.isAiReceptionistSrc ? 'ai_receptionist' : urlParams.isInstagramLinkSrc ? 'instagram_link' : urlParams.isMarketplaceBrand ? 'marketplace' : null) ?? cached?.holdBookingChannel ?? booking.holdBookingChannel ?? null,
@@ -514,6 +517,7 @@ const GuestDetailsPage: React.FC = () => {
           holdRefundFreeUntilUtc: cached.holdRefundFreeUntilUtc ?? booking.holdRefundFreeUntilUtc ?? null,
           holdGraceHours: cached.holdGraceHours ?? booking.holdGraceHours ?? null,
           holdDormGenderPolicy: cached.holdDormGenderPolicy ?? booking.holdDormGenderPolicy ?? null,
+          dormGenderKind: cached.dormGenderKind ?? booking.dormGenderKind ?? null,
           holdDormMinAge: cached.holdDormMinAge ?? booking.holdDormMinAge ?? null,
           holdSecurityDepositAmount: cached.holdSecurityDepositAmount ?? booking.holdSecurityDepositAmount ?? null,
           holdBookingChannel: cached.holdBookingChannel ?? booking.holdBookingChannel ?? null,
@@ -1009,6 +1013,7 @@ const GuestDetailsPage: React.FC = () => {
       holdRefundFreeUntilUtc: booking.holdRefundFreeUntilUtc ?? null,
       holdGraceHours: booking.holdGraceHours ?? null,
       holdDormGenderPolicy: booking.holdDormGenderPolicy ?? null,
+      dormGenderKind: booking.dormGenderKind ?? null,
       holdDormMinAge: booking.holdDormMinAge ?? null,
       holdSecurityDepositAmount: booking.holdSecurityDepositAmount ?? null,
       holdBookingChannel: isAiReceptionistCheckout ? 'ai_receptionist' : isInstagramLinkCheckout ? 'instagram_link' : isMarketplaceCheckout ? 'marketplace' : (booking.holdBookingChannel ?? null),
@@ -1025,7 +1030,7 @@ const GuestDetailsPage: React.FC = () => {
     holdId, holdToken, holdExpiresAt, holdListingId, priceBreakdown, booking.checkIn, booking.checkOut,
     booking.guests, booking.holdPropertySlug, booking.holdUnitSlug, booking.holdTenantSlug,
     booking.holdListingName, booking.holdCancellationTier, booking.holdCancellationWindowHours, booking.holdRefundFreeUntilUtc,
-    booking.holdGraceHours, booking.holdDormGenderPolicy, booking.holdSecurityDepositAmount,
+    booking.holdGraceHours, booking.holdDormGenderPolicy, booking.dormGenderKind, booking.holdSecurityDepositAmount,
     booking.holdBookingChannel, isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout,
     booking.listingRatePlanId, booking.ratePlanName, propertySlug, unitSlug, effectiveTenantSlug,
   ]);
@@ -1813,6 +1818,7 @@ const GuestDetailsPage: React.FC = () => {
             : booking.bunkPreference === 'upper'
               ? { bunkPreference: 'Upper' }
               : {}),
+          ...(booking.dormGenderKind ? { dormGenderKind: booking.dormGenderKind } : {}),
           ...(gstInvoiceEnabled && companyName.trim() && guestGstin.trim()
             ? { companyName: companyName.trim(), guestGstin: normalizeGstin(guestGstin) }
             : {}),
@@ -1852,7 +1858,7 @@ const GuestDetailsPage: React.FC = () => {
     };
     updateBooking({ holdId: Number(newHoldId), holdToken: token, holdExpiresAt: expiresIso });
     return { holdId: Number(newHoldId), holdToken: token, holdExpiresAt: expiresIso };
-  }, [holdListingId, booking.checkIn, booking.checkOut, booking.guests, booking.listingRatePlanId, includeBreakfast, bringingPet, isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout, effectiveTenantSlug, updateBooking]);
+  }, [holdListingId, booking.checkIn, booking.checkOut, booking.guests, booking.listingRatePlanId, booking.bunkPreference, booking.dormGenderKind, includeBreakfast, bringingPet, isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout, effectiveTenantSlug, updateBooking]);
 
   // ── PAY-010: UPI_QR / UPI_DEEPLINK checkout ──────────────────────────────────
   const [upiCheckout, setUpiCheckout] = useState<{
@@ -2063,6 +2069,7 @@ const GuestDetailsPage: React.FC = () => {
             : booking.bunkPreference === 'upper'
               ? { bunkPreference: 'Upper' }
               : {}),
+          ...(booking.dormGenderKind ? { dormGenderKind: booking.dormGenderKind } : {}),
           ...(gstInvoiceEnabled && companyName.trim() && guestGstin.trim()
             ? { companyName: companyName.trim(), guestGstin: normalizeGstin(guestGstin) }
             : {}),
@@ -2156,6 +2163,11 @@ const GuestDetailsPage: React.FC = () => {
                       : booking.bunkPreference === 'upper'
                         ? { bunkPreference: 'Upper' as const }
                         : {}),
+                  ...(r.dormGenderKind
+                    ? { dormGenderKind: r.dormGenderKind }
+                    : booking.dormGenderKind
+                      ? { dormGenderKind: booking.dormGenderKind }
+                      : {}),
                 })),
                 checkinDate: mrCheckIn,
                 checkoutDate: mrCheckOut,
@@ -2830,6 +2842,12 @@ const GuestDetailsPage: React.FC = () => {
           setOrderError(`${ruleSentence}. Pick different dates to continue. No payment was taken.`);
           setOrderErrorHeading("These dates can't be booked as chosen.");
           setOrderErrorIs409(true);
+        } else if (status === 409 && apiCode === 'FLEXIBLE_DORM_GENDER_LOCKED') {
+          setOrderError(
+            `${(serverMessage || 'This dorm is locked to a different room type on one of your selected nights').trim().replace(/[.!?]+$/, '')}. Go back to select the open dorm type or different dates. No payment was taken.`,
+          );
+          setOrderErrorHeading('Dorm room type is no longer open for these dates.');
+          setOrderErrorIs409(true);
         } else if (status === 409 && apiCode === 'UNIT_UNAVAILABLE') {
           // BNB-105: another guest claimed the picked room first. The dates are still free, so drop the pick: the next Pay tap books any room.
           updateBooking({ assignedUnitLabel: null });
@@ -2880,7 +2898,7 @@ const GuestDetailsPage: React.FC = () => {
       isSubmitting, checkoutAccent, validateForm, holdId, holdToken, holdExpiresAt, phoneDialCode, formData,
       availableAddOns, selectedAddOns, referralCode, promoCode, whatsappOptIn, marketingOptIn, adsMeasurementOptIn, consentAccepted,
       houseRulesAccepted, dormAckAccepted, depositRequired, depositAccepted, checkoutInfo, hasDraft, startHoldAtPay,
-      holdListingId, updateBooking, navigate, booking.checkIn, booking.checkOut, booking.listingRatePlanId,
+      holdListingId, updateBooking, navigate, booking.checkIn, booking.checkOut, booking.listingRatePlanId, booking.bunkPreference, booking.dormGenderKind,
       isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout, displayTotal,
       checkInDisplay, checkOutDisplay, brandName, effectiveTenantSlug,
       appliedPromoCode, appliedReferralCode, bringingPet, includeBreakfast, selectedPaymentPlan,

@@ -6,6 +6,50 @@
 
 export type DormGenderPolicy = 'FemaleOnly' | 'MaleOnly' | 'Mixed';
 
+/** HSL-117: Selectable dorm gender kinds for a night-by-night flexible dorm. */
+export type DormGenderKind = 'Mixed' | 'FemaleOnly';
+
+export interface FlexibleDormNightLock {
+  night: string;
+  lockedKind: DormGenderKind | null;
+  openKinds: DormGenderKind[];
+  closedKinds: DormGenderKind[];
+}
+
+export interface FlexibleDormSelectionState {
+  mixedOpen: boolean;
+  femaleOnlyOpen: boolean;
+  mixedClosedReason: string | null;
+  femaleOnlyClosedReason: string | null;
+}
+
+/**
+ * HSL-117: Determine whether Mixed and/or FemaleOnly can be booked across a selected stay range
+ * given per-night lock rows from GET /api/public/dorms/{id}/flexible-gender-nights.
+ */
+export function evaluateFlexibleDormSelection(
+  nights: readonly FlexibleDormNightLock[],
+): FlexibleDormSelectionState {
+  let mixedOpen = true;
+  let femaleOnlyOpen = true;
+
+  for (const row of nights) {
+    if (row.lockedKind === 'FemaleOnly' || row.closedKinds?.includes('Mixed')) {
+      mixedOpen = false;
+    }
+    if (row.lockedKind === 'Mixed' || row.closedKinds?.includes('FemaleOnly')) {
+      femaleOnlyOpen = false;
+    }
+  }
+
+  return {
+    mixedOpen,
+    femaleOnlyOpen,
+    mixedClosedReason: mixedOpen ? null : 'Mixed closed for selected dates',
+    femaleOnlyClosedReason: femaleOnlyOpen ? null : 'Female-only closed for selected dates',
+  };
+}
+
 /** The API stores exactly these three values (Listing.DormGenderPolicy). Anything else is "not stated". */
 export function parseDormGenderPolicy(raw: unknown): DormGenderPolicy | null {
   if (typeof raw !== 'string') return null;
@@ -75,6 +119,8 @@ export type DormListingFields = {
   bedCount: number | null;
   /** HSL-034: Optional minimum age for shared dorm guests (`Listing.DormMinAge`, e.g. 18). */
   dormMinAge: number | null;
+  /** HSL-117: Night-by-night flexible Mixed / Female-Only dorm mode enabled. */
+  flexibleGenderEnabled?: boolean;
 };
 
 function pick(raw: Record<string, unknown>, camel: string, pascal: string): unknown {
@@ -83,14 +129,16 @@ function pick(raw: Record<string, unknown>, camel: string, pascal: string): unkn
 
 /** Read the dorm fields from a listing payload (camelCase or PascalCase JSON, like every other client here). */
 export function readDormListingFields(raw: Record<string, unknown> | null | undefined): DormListingFields {
-  if (!raw) return { accommodationType: null, dormGenderPolicy: null, bedCount: null, dormMinAge: null };
+  if (!raw) return { accommodationType: null, dormGenderPolicy: null, bedCount: null, dormMinAge: null, flexibleGenderEnabled: false };
   const acc = pick(raw, 'accommodationType', 'AccommodationType');
   const qty = Number(pick(raw, 'quantity', 'Quantity'));
+  const flex = pick(raw, 'flexibleGenderEnabled', 'FlexibleGenderEnabled');
   return {
     accommodationType: typeof acc === 'string' && acc.trim() ? acc.trim() : null,
     dormGenderPolicy: parseDormGenderPolicy(pick(raw, 'dormGenderPolicy', 'DormGenderPolicy')),
     bedCount: Number.isInteger(qty) && qty > 0 ? qty : null,
     dormMinAge: parseDormMinAge(pick(raw, 'dormMinAge', 'DormMinAge')),
+    flexibleGenderEnabled: Boolean(flex),
   };
 }
 

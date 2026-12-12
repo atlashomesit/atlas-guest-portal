@@ -76,6 +76,8 @@ export type TenantPropertyRecord = {
   /** HSL-109: bunk preference toggle and lower-bunk surcharge per night (INR). */
   allowGuestBunkSelection?: boolean;
   lowerBunkSurchargePerNight?: number | null;
+  /** HSL-117: night-by-night flexible Mixed / Female-Only dorm mode enabled. */
+  flexibleGenderEnabled?: boolean;
   /** CLU-011: cluster role and id from public listing DTO (API only). */
   clusterRole?: string | null;
   clusterId?: number | null;
@@ -197,6 +199,7 @@ export const mapDtoToProperty = (dto: PublicListing): TenantPropertyRecord => {
     dormGenderPolicy: dto.dormGenderPolicy ?? null,
     allowGuestBunkSelection: dto.allowGuestBunkSelection ?? false,
     lowerBunkSurchargePerNight: dto.lowerBunkSurchargePerNight ?? null,
+    flexibleGenderEnabled: dto.flexibleGenderEnabled ?? false,
     clusterRole: dto.clusterRole ?? null,
     clusterId: dto.clusterId ?? null,
     isParentCluster: dto.isParentCluster ?? (dto.clusterRole ? dto.clusterRole.toUpperCase() === 'PARENT' : null),
