@@ -65,6 +65,24 @@ const SITE_META_TTL_MS = 5 * 60 * 1000;
 // mistyped or attacker-probed host does not trigger an API round-trip on every crawler hit.
 const siteMetaCache = new TtlCache<TenantSiteMeta | null>(SITE_META_TTL_MS);
 
+/** Escape HTML-significant characters so inline JSON-LD cannot break out of its <script> tag. */
+function safeJsonLdStringify(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+}
+
+function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 /** TASK-10164: path-aware clickjacking policy — embed routes stay framable; everything else 'none'. */
 function isEmbedFramablePath(pathname: string): boolean {
   return pathname === "/embed.js" || pathname.startsWith("/embed/");
@@ -234,7 +252,7 @@ async function rewriteMarketplaceHostHead(
       element(el: RewriterElement) {
         el.setAttribute("href", values.canonical);
         if (values.jsonLd && typeof el.after === "function") {
-          el.after(`\n  <script type="application/ld+json">${JSON.stringify(values.jsonLd)}</script>`, { html: true });
+          el.after(`\n  <script type="application/ld+json">${safeJsonLdStringify(values.jsonLd)}</script>`, { html: true });
         }
       },
     })
@@ -259,7 +277,7 @@ async function rewriteMarketplaceHostHead(
     rewriter.on("head", {
       element(el: RewriterElement) {
         if (typeof el.append === "function") {
-          el.append(`\n  <script type="application/ld+json">${JSON.stringify(values.jsonLd)}</script>\n`, { html: true });
+          el.append(`\n  <script type="application/ld+json">${safeJsonLdStringify(values.jsonLd)}</script>\n`, { html: true });
         }
       },
     });
@@ -311,7 +329,7 @@ export const onRequest = async (context: {
     const expectedSecret = (context.env.ATLAS_WORKER_PROXY_SECRET ?? "").trim();
     const proxyHeader = (context.request.headers.get("x-atlas-worker-proxy") ?? "").trim();
     const workerProvenanceOk =
-      isWorkerProxiedOrigin && expectedSecret.length > 0 && proxyHeader === expectedSecret;
+      isWorkerProxiedOrigin && expectedSecret.length > 0 && constantTimeEqual(proxyHeader, expectedSecret);
     const forwardedHost = workerProvenanceOk
       ? (context.request.headers.get("x-forwarded-host") ?? "").trim().toLowerCase()
       : "";
@@ -381,7 +399,7 @@ export const onRequest = async (context: {
             ...(values.image ? { image: values.image } : {}),
           };
           if (typeof el.after === "function") {
-            el.after(`\n  <script type="application/ld+json">${JSON.stringify(tenantJsonLd)}</script>`, { html: true });
+            el.after(`\n  <script type="application/ld+json">${safeJsonLdStringify(tenantJsonLd)}</script>`, { html: true });
           }
         },
       })
