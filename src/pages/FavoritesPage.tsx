@@ -19,6 +19,7 @@ import SavedHomeCover from "../components/SavedHomeCover";
 import SavedHomesReminder from "../components/SavedHomesReminder";
 import { PriceDropAlertControl } from "../components/PriceDropAlertModal";
 import { useGuestAuth } from "../contexts/GuestAuthContext";
+import { getCachedGuestAuthState } from "../storage/guestAuthStorage";
 import {
   CompareStaysDrawer,
   MAX_COMPARE_STAYS,
@@ -125,23 +126,72 @@ export default function FavoritesPage() {
   // Reset typed addresses, progress and success immediately at an account/tenant boundary.
   const reminderScope = JSON.stringify([reminderTenant, auth.isAuthenticated, auth.guestId, knownEmail.toLowerCase()]);
 
-  // TASK-4010: Check if SavedListingsController API is available (TASK-4526: only count as synced if GET works)
-  const checkApiAvailability = React.useCallback(async () => {
-    try {
-      const res = await fetch(buildApiUrl("/api/saved-listings"), {
-        method: "GET",
-        headers: getApiHeaders(),
-      });
-      // Only mark as synced if GET succeeds (200/partial content); favorites are server-synced
-      if (res.ok) {
-        setSyncStatus("synced");
-      } else {
-        setSyncStatus("local");
+  // TASK-4010 / MKT-124: Probe authenticated GET /api/saved-listings/account (never POST-only GET /api/saved-listings).
+  const checkApiAvailability = React.useCallback(
+    async (isCancelled?: () => boolean) => {
+      if (!auth.isAuthenticated) {
+        if (!isCancelled?.()) setSyncStatus("local");
+        return;
       }
-    } catch {
-      // Network error or endpoint truly unavailable — fall back to localStorage
-      setSyncStatus("local");
-    }
+      const token = auth.token?.trim() || getCachedGuestAuthState()?.token?.trim();
+      if (!token) {
+        if (!isCancelled?.()) setSyncStatus("local");
+        return;
+      }
+      try {
+        const res = await fetch(buildApiUrl("/api/saved-listings/account"), {
+          method: "GET",
+          headers: { ...getApiHeaders(), Authorization: `Bearer ${token}` },
+        });
+        if (isCancelled?.()) return;
+        if (res.ok) {
+          setSyncStatus("synced");
+          if (typeof res.json === "function") {
+            const data = (await res.json().catch(() => null)) as { favoriteListingIds?: unknown } | null;
+            if (!isCancelled?.() && Array.isArray(data?.favoriteListingIds)) {
+              const serverIds = data.favoriteListingIds.filter(
+                (n): n is number => typeof n === "number" && Number.isFinite(n) && n > 0,
+              );
+              if (serverIds.length > 0) {
+                const localIds = getFavoriteIds();
+                const merged = Array.from(new Set([...serverIds, ...localIds])).slice(0, 200);
+                if (merged.length !== localIds.length || serverIds.some((id) => !localIds.includes(id))) {
+                  try {
+                    localStorage.setItem("atlas_favorites_v1", JSON.stringify(merged));
+                    window.dispatchEvent(new CustomEvent("atlas-favorites-changed"));
+                  } catch {
+                    /* ignore storage errors */
+                  }
+                  setFavEpoch((e) => e + 1);
+                }
+              }
+            }
+          }
+        } else {
+          setSyncStatus("local");
+        }
+      } catch {
+        // Network error or endpoint unavailable — fall back to localStorage
+        if (!isCancelled?.()) setSyncStatus("local");
+      }
+    },
+    [auth.isAuthenticated, auth.token, auth.guestId],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    void checkApiAvailability(() => cancelled);
+    return () => {
+      cancelled = true;
+    };
+  }, [checkApiAvailability]);
+
+  useEffect(() => {
+    const onFavoritesChanged = () => setFavEpoch((e) => e + 1);
+    window.addEventListener("atlas-favorites-changed", onFavoritesChanged);
+    return () => {
+      window.removeEventListener("atlas-favorites-changed", onFavoritesChanged);
+    };
   }, []);
 
   const isBrandAtlastaysParam = searchParams.get("brand")?.trim().toLowerCase() === "atlastays";
@@ -215,8 +265,6 @@ export default function FavoritesPage() {
       .then((mergedList) => {
         if (!cancelled) {
           setAll(mergedList);
-          // TASK-4010: Check if API is available by attempting a non-critical fetch
-          void checkApiAvailability();
         }
       })
       .catch((err: unknown) => {
@@ -232,7 +280,7 @@ export default function FavoritesPage() {
     return () => {
       cancelled = true;
     };
-  }, [checkApiAvailability, isMarketplaceContext, sharedWishlistIds]);
+  }, [isMarketplaceContext, sharedWishlistIds]);
 
   useEffect(() => loadListings(), [loadListings]);
 
@@ -317,12 +365,16 @@ export default function FavoritesPage() {
       <div className="flex items-baseline justify-between gap-2 flex-wrap">
         <h1 className="text-2xl font-bold text-text-primary">Saved homes</h1>
         <div className="flex items-center gap-3">
-          {/* TASK-4010: Sync status indicator */}
+          {/* TASK-4010 / MKT-124: Sync status indicator */}
           {syncStatus === "synced" && (
-            <span className="text-xs text-green-700 font-medium">✓ Synced</span>
+            <span className="text-xs text-green-700 font-medium" data-testid="favorites-sync-status">
+              ✓ Synced to account
+            </span>
           )}
           {syncStatus === "local" && (
-            <span className="text-xs text-text-muted font-medium">Local only</span>
+            <span className="text-xs text-text-muted font-medium" data-testid="favorites-sync-status">
+              Local only
+            </span>
           )}
           {/* TASK-1299: Share wishlist via WhatsApp / native share / clipboard */}
           {favorites.length > 0 && (
