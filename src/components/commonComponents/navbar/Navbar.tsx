@@ -522,7 +522,12 @@ const Navbar = () => {
 
       {/* MOBILE MENU */}
       {isMenuOpen && (
-        <div className="mobile-menu lg:hidden open" id="mobile-menu-panel">
+        <div
+          className="mobile-menu lg:hidden open"
+          id="mobile-menu-panel"
+          role="region"
+          aria-label="Mobile navigation"
+        >
           {/* TASK-7088: each destination once. Help comes from primaryNav (visibleNavItems);
               Search stays / My bookings / Recently viewed / My profile come from tripsMenuNav
               under a single Account group. Do not re-render tripsMenuNav or a second Help link. */}
