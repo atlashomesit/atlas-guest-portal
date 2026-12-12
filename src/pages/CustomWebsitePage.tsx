@@ -25,8 +25,13 @@ export const CustomWebsitePage: React.FC<{ tenantSlug?: string; apiBaseUrl?: str
   const { language } = useTranslation();
   const activeLocale = language && language !== 'en' ? language : undefined;
   const [page, setPage] = useState<WebsitePageData | null>(null);
+  const [heroFailed, setHeroFailed] = useState(false);
   const [loading, setLoading] = useState(Boolean(effectivePageSlug));
   const resolvedSlug = tenantSlug || getTenantContext()?.slug || getTenantSlug() || '';
+
+  useEffect(() => {
+    setHeroFailed(false);
+  }, [page?.heroPhotoUrl]);
 
   useEffect(() => {
     if (!effectivePageSlug) {
@@ -74,7 +79,7 @@ export const CustomWebsitePage: React.FC<{ tenantSlug?: string; apiBaseUrl?: str
     };
   }, [resolvedSlug, effectivePageSlug, apiBaseUrl, activeLocale]);
 
-  if (loading) return <div className="mx-auto max-w-3xl p-8 text-gray-500">Loading page...</div>;
+  if (loading) return <div role="status" className="mx-auto max-w-3xl p-8 text-gray-500">Loading page...</div>;
   if (!page) return <div className="mx-auto max-w-3xl p-8 text-gray-600">Page not found.</div>;
 
   const description = page.bodyMarkdown
@@ -88,10 +93,11 @@ export const CustomWebsitePage: React.FC<{ tenantSlug?: string; apiBaseUrl?: str
         description={description}
         image={page.heroPhotoUrl || undefined}
       />
-      {page.heroPhotoUrl && (
+      {page.heroPhotoUrl && !heroFailed && (
         <img
           src={page.heroPhotoUrl}
           alt={page.title}
+          onError={() => setHeroFailed(true)}
           className="mb-6 h-64 w-full rounded-2xl object-cover shadow"
         />
       )}
