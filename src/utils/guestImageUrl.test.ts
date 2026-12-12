@@ -58,6 +58,16 @@ describe("guestImageUrl (TASK-7821)", () => {
       BLOB,
     ]);
   });
+
+  it("blocks dangerous URL schemes including javascript:, data:text/html, and data:image/svg+xml (SEC-004)", () => {
+    expect(sanitizeGuestImageUrl("javascript:alert(1)")).toBeUndefined();
+    expect(sanitizeGuestImageUrl("vbscript:msgbox(1)")).toBeUndefined();
+    expect(sanitizeGuestImageUrl("data:text/html,<script>alert(1)</script>")).toBeUndefined();
+    expect(sanitizeGuestImageUrl("data:image/svg+xml;base64,PHN2Zz4=")).toBeUndefined();
+    expect(sanitizeGuestImageUrl("data:image/png;base64,iVBORw0KGgo=")).toBe(
+      "data:image/png;base64,iVBORw0KGgo=",
+    );
+  });
 });
 
 describe("guestImageProxy helpers (TASK-7821)", () => {
