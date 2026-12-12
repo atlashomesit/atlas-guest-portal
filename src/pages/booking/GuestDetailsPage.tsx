@@ -960,6 +960,27 @@ const GuestDetailsPage: React.FC = () => {
   const [depositAccepted, setDepositAccepted] = useState(false);
   const [depositError, setDepositError] = useState('');
 
+  // PAY-1125: Feature-flagged RBI off-session mandate opt-in (defaults off until API reports enabled).
+  const [offSessionMandateEnabled, setOffSessionMandateEnabled] = useState(false);
+  const [offSessionMandateOptIn, setOffSessionMandateOptIn] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    axios
+      .get<{ enabled?: boolean }>(buildApiUrl('/api/public/guest-mandates/config'), { timeout: 5000 })
+      .then((res) => {
+        if (active && res.data?.enabled === true) {
+          setOffSessionMandateEnabled(true);
+        }
+      })
+      .catch(() => {
+        if (active) setOffSessionMandateEnabled(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   // TASK-10299273: Pet policy + direct booking pet fee per stay
   const [bringingPet, setBringingPet] = useState<boolean>(() => (booking.pets ?? 0) > 0);
   const petsAllowedOnListing = Boolean(checkoutInfo?.petsAllowed);
@@ -4061,6 +4082,29 @@ const GuestDetailsPage: React.FC = () => {
                     {depositError}
                   </div>
                 )}
+              </div>
+            )}
+
+            {/* PAY-1125: Optional RBI-compliant off-session payment mandate opt-in (feature-flagged) */}
+            {offSessionMandateEnabled && (
+              <div
+                className={`gd-consent-row${offSessionMandateOptIn ? ' checked' : ''}`}
+                data-testid="guest-mandate-optin-row"
+                style={{ marginTop: '0.75rem', marginBottom: '0.75rem' }}
+              >
+                <input
+                  id="gd-mandate-optin"
+                  type="checkbox"
+                  checked={offSessionMandateOptIn}
+                  onChange={(e) => setOffSessionMandateOptIn(e.target.checked)}
+                  data-testid="guest-mandate-optin-checkbox"
+                />
+                <div className="gd-consent-body">
+                  <label htmlFor="gd-mandate-optin">
+                    Save my payment method mandate for scheduled balance or approved incidental charges (RBI 24-hour advance pre-debit notice required before any charge).
+                  </label>
+                  <span className="gd-consent-tag">Optional · RBI Recurring Mandate</span>
+                </div>
               </div>
             )}
 

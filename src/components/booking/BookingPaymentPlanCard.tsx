@@ -24,6 +24,10 @@ interface BookingPaymentPlanCardProps {
   payLinkToken?: string | null;
   instalments?: GuestBookingInstalment[] | null;
   isCancelled: boolean;
+  /** PAY-1125: Feature-flagged RBI off-session mandate opt-in consent. */
+  offSessionMandateEnabled?: boolean;
+  mandateOptInAccepted?: boolean;
+  onMandateOptInChange?: (accepted: boolean) => void;
 }
 
 function formatInr(amount: number, currency = "INR"): string {
@@ -44,6 +48,9 @@ export const BookingPaymentPlanCard: React.FC<BookingPaymentPlanCardProps> = ({
   payLinkToken,
   instalments,
   isCancelled,
+  offSessionMandateEnabled = false,
+  mandateOptInAccepted = false,
+  onMandateOptInChange,
 }) => {
   const isRnpl = paymentPlan === "DepositNow" || paymentPlan === "ZeroDeposit";
   const isMonthly = paymentPlan === "Monthly" && Array.isArray(instalments) && instalments.length > 0;
@@ -99,6 +106,23 @@ export const BookingPaymentPlanCard: React.FC<BookingPaymentPlanCardProps> = ({
                 Pay remaining balance ({formatInr(balanceDue, currency)})
               </Link>
             </div>
+          )}
+          {offSessionMandateEnabled && !isCancelled && balanceDue > 0 && (
+            <label
+              className="mt-2 flex items-start gap-2.5 rounded-lg border border-border-subtle bg-bg-subtle/40 p-3 text-xs text-text-secondary cursor-pointer"
+              data-testid="payment-plan-mandate-optin"
+            >
+              <input
+                type="checkbox"
+                checked={mandateOptInAccepted}
+                onChange={(e) => onMandateOptInChange?.(e.target.checked)}
+                data-testid="payment-plan-mandate-optin-checkbox"
+                className="mt-0.5 h-4 w-4 shrink-0"
+              />
+              <span>
+                Optional: Authorize an RBI-compliant Razorpay recurring mandate for remaining balance or approved incidentals. You will always receive a mandatory 24-hour advance pre-debit notice before any charge.
+              </span>
+            </label>
           )}
         </div>
       )}
