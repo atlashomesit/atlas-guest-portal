@@ -118,7 +118,7 @@ export default function QuickPayPage() {
   const handlePaySubmit = useCallback(
     async (e: FormEvent) => {
       e.preventDefault();
-      if (!pkg) return;
+      if (!pkg || submitting) return;
 
       setActionError(null);
       if (!guestName.trim()) {
@@ -132,6 +132,10 @@ export default function QuickPayPage() {
       }
       if (pkg.datesRequired && (!checkIn || !checkOut)) {
         setActionError('Please select check-in and check-out dates for this package.');
+        return;
+      }
+      if (pkg.datesRequired && checkOut <= checkIn) {
+        setActionError('Check-out date must be after check-in date.');
         return;
       }
 
@@ -216,7 +220,7 @@ export default function QuickPayPage() {
         setSubmitting(false);
       }
     },
-    [pkg, guestName, guestPhone, guestEmail, checkIn, checkOut],
+    [pkg, submitting, guestName, guestPhone, guestEmail, checkIn, checkOut],
   );
 
   const handleUpiConfirm = useCallback(async () => {
@@ -492,6 +496,7 @@ export default function QuickPayPage() {
                         data-testid="quick-pay-checkout"
                         type="date"
                         required
+                        min={checkIn || undefined}
                         value={checkOut}
                         onChange={(e) => setCheckOut(e.target.value)}
                         style={{ width: '100%', padding: '9px 10px', borderRadius: 8, border: '1px solid #cbd5e1' }}
