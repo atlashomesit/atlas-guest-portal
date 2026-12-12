@@ -52,8 +52,8 @@ export type DirectPriceQuote = {
 export function directPriceDisplay(quote: DirectPriceQuote | null | undefined): DirectPriceDisplay | null {
   if (!quote) return null;
   const nights = Math.max(1, Math.round(Number(quote.nights) || 1));
-  const base = Number(quote.baseAmount) || 0;
-  if (base <= 0) return null;
+  const base = Number(quote.baseAmount);
+  if (!Number.isFinite(base) || base <= 0) return null;
   const discount = Math.min(base, Math.max(0, Number(quote.discountAmount) || 0));
   const net = base - discount;
   const final = Number(quote.finalAmount);
