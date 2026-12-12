@@ -59,6 +59,8 @@ interface CheckinDetails {
    */
   guestHasDeliverablePhone?: boolean;
   guestHasUsableEmail?: boolean;
+  /** CRM-150: whether guest already opted in to repeat-stay WhatsApp marketing offers. */
+  marketingWhatsAppOptIn?: boolean;
   /**
    * TASK-102915: split-stay legs, in date order. The public check-in endpoint
    * returns every leg with its dates plus the door code for the CURRENT leg
@@ -382,9 +384,10 @@ function SelfCheckInBooking() {
   // TASK-4514: Collect arrival time and guest count in canonical flow
   const [arrivalTime, setArrivalTime] = useState("");
   const [guestCount, setGuestCount] = useState("");
-  // NOTIF-048: contact details typed on the summary step. Held in memory only (never logged or stored).
+  // NOTIF-048 / CRM-150: contact details + optional UNCHECKED DPDP repeat-stay consent. Held in memory only (never logged or stored).
   const [contactPhone, setContactPhone] = useState("");
   const [contactEmail, setContactEmail] = useState("");
+  const [marketingWhatsAppOptIn, setMarketingWhatsAppOptIn] = useState(false);
   const [contactPhoneError, setContactPhoneError] = useState("");
   const [contactEmailError, setContactEmailError] = useState("");
   // TASK-5125 / TASK-101110: do not default to India — a blank field must not overwrite a
@@ -1510,9 +1513,10 @@ function SelfCheckInBooking() {
           isVerified: primary ? primary.isVerified : aadhaarVcVerified,
           verificationMethod: primary ? primary.verificationMethod : (aadhaarVcVerified ? "DigiLocker" : null),
           additionalGuests: additionalGuestsPayload.length > 0 ? additionalGuestsPayload : null,
-          // NOTIF-048: only sent when the guest typed something; the API validates and nothing is saved on a 400.
+          // NOTIF-048 / CRM-150: only sent when the guest typed something; DPDP repeat-stay consent defaults false (never implied).
           ...(contactPhone.trim() ? { guestPhone: contactPhone.trim() } : {}),
           ...(contactEmail.trim() ? { guestEmail: contactEmail.trim() } : {}),
+          marketingWhatsAppOptIn,
         }),
       });
       if (!res.ok) {
@@ -1869,6 +1873,24 @@ function SelfCheckInBooking() {
               {contactPhoneError && (
                 <p id="checkin-contact-phone-error" role="alert" className="text-xs text-red-700 mb-2">{contactPhoneError}</p>
               )}
+
+              {/* CRM-150: DPDP-compliant explicitly UNCHECKED optional repeat-stay WhatsApp offers consent. Never blocks check-in. */}
+              <label
+                htmlFor="checkin-marketing-optin"
+                className="mt-2.5 flex items-start gap-2.5 min-h-[44px] py-1.5 cursor-pointer select-none"
+              >
+                <input
+                  id="checkin-marketing-optin"
+                  data-testid="checkin-marketing-optin"
+                  type="checkbox"
+                  checked={marketingWhatsAppOptIn}
+                  onChange={(e) => setMarketingWhatsAppOptIn(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-border-subtle text-brand-primary focus:ring-2 focus:ring-brand-primary"
+                />
+                <span className="text-xs text-text-secondary leading-relaxed">
+                  Send me exclusive direct-booking discounts and repeat-stay offers on WhatsApp (optional)
+                </span>
+              </label>
 
               <label htmlFor="checkin-contact-email" className="block text-sm font-medium text-text-primary mb-1 mt-3">
                 Email address (optional)

@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import SEO from "../components/SEO";
 import PoweredByAtlasLink from "../components/PoweredByAtlasLink";
 import InStayPulsePrompt from "../components/InStayPulsePrompt";
+import GuestGuidebook from "../components/GuestGuidebook";
 import { fetchYourBooking, yourBookingReceiptUrl, type YourBookingData, type YourBookingResult } from "../api/yourBookingClient";
 import { parseStructuredHouseRules } from "../utils/houseRules";
 import { getPoweredBySlug } from "../tenant/poweredByAtlas";
@@ -220,6 +221,15 @@ export default function YourBookingPage() {
               <p className="text-sm font-semibold text-text-primary">{data.cancellationPolicy.headline}</p>
               <p className="text-sm text-text-secondary mt-1">{data.cancellationPolicy.detail}</p>
             </Section>
+
+            {!data.isCancelled && (
+              <GuestGuidebook
+                bookingRef={data.reference}
+                token={token ?? null}
+                guestHasDeliverablePhone={data.guestHasDeliverablePhone}
+                marketingWhatsAppOptIn={data.marketingWhatsAppOptIn}
+              />
+            )}
 
             {data.supportPhone ? (
               <p className="text-center text-sm text-text-secondary">

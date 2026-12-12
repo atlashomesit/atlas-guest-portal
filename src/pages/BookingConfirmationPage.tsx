@@ -346,6 +346,9 @@ interface BookingSummary {
   guidebookCheckoutChecklistText?: string | null;
   guidebookFoodThingsTodoText?: string | null;
   guidebookLocalAreaPins?: GuidebookLocalPin[] | null;
+  /** CRM-150: reachability & repeat-stay opt-in booleans only (never raw phone). */
+  guestHasDeliverablePhone?: boolean;
+  marketingWhatsAppOptIn?: boolean;
   safetyEmergency?: SafetyEmergencyData | null;
   /** HSL-011: when the guest confirmed the dorm gender rule (ISO) and which rule. */
   dormGenderAckAtUtc?: string | null;
@@ -2221,6 +2224,7 @@ export default function BookingConfirmationPage() {
 
         {!isCancelled && (
           <GuestGuidebook
+            listingId={booking.listingId}
             appliances={booking.guidebookAppliancesText}
             wifiTroubleshooting={booking.guidebookWifiTroubleshootingText}
             trashParking={booking.guidebookTrashParkingText}
@@ -2229,6 +2233,10 @@ export default function BookingConfirmationPage() {
             localAreaPins={booking.guidebookLocalAreaPins}
             propertyLatitude={booking.propertyLatitude}
             propertyLongitude={booking.propertyLongitude}
+            bookingRef={booking.bookingRef ?? (booking.bookingId ? `ATL-${booking.bookingId}` : null)}
+            token={token}
+            guestHasDeliverablePhone={booking.guestHasDeliverablePhone}
+            marketingWhatsAppOptIn={booking.marketingWhatsAppOptIn}
           />
         )}
 
