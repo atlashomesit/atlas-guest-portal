@@ -31,8 +31,12 @@ import {
   preloadGuestDetails,
   preloadReserve,
   preloadSelfCheckIn,
+  registerListingDetailPreloader,
   startGuestIdleRoutePrefetch,
 } from "./router/routePrefetch"
+
+// PERF-164: Register the ADR-0081 layout theme loader with routePrefetch so card hover/idle can warm ListingDetail.
+registerListingDetailPreloader(() => loadLayoutTheme(getCurrentLayoutThemeId()))
 
 // TASK-4903: the five themed pages (home, listing detail, gallery, about, contact) are
 // resolved from the boot-resolved layout theme's package instead of a fixed page-file path.

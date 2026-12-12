@@ -7,6 +7,7 @@ import { NETWORK_ERROR_MESSAGE } from './unitBookingPaymentOrderErrors';
 import { ReserveWhatsAppHandoff } from './ReserveWhatsAppHandoff';
 import { buildReserveWhatsAppUrl } from './reserveHandoffLink';
 import { Button } from '@/components/ui/Button';
+import { preloadGuestRouteNow, scheduleGuestRoutePreload } from '@/router/routePrefetch';
 import { type AtlasDateRangePickerValue } from '@/components/date/AtlasDateRangePicker';
 import { AtlasBookingCalendar } from './AtlasBookingCalendar';
 import { useBooking } from '@/contexts/BookingContext';
@@ -4119,10 +4120,13 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         </div>
       )}
 
-      {/* TASK-2612/2623: Reserve button — init-hold mode, navigates to GuestDetailsPage */}
+      {/* TASK-2612/2623 / PERF-164: Reserve button — init-hold mode, preloads GuestDetailsPage chunk on hover/touch */}
       <Button
         type="submit"
         fullWidth
+        onMouseEnter={() => scheduleGuestRoutePreload('/book/p/u/details')}
+        onPointerDown={() => preloadGuestRouteNow('/book/p/u/details')}
+        onFocus={() => preloadGuestRouteNow('/book/p/u/details')}
         // TASK-4277 / TASK-4911: do NOT disable on blank dates — keep Reserve clickable so
         // handleReserve can surface the inline "Add a check-in/check-out date to continue."
         // validation (and focus the missing field) instead of the button silently swallowing

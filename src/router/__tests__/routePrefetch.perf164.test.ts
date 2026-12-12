@@ -10,8 +10,10 @@ import {
   isConstrainedNetwork,
   preloadBookingConfirmation,
   preloadGuestDetails,
+  preloadListingDetail,
   preloadReserve,
   preloadSelfCheckIn,
+  registerListingDetailPreloader,
   scheduleGuestRoutePreload,
   startGuestIdleRoutePrefetch,
 } from "../routePrefetch";
@@ -37,12 +39,24 @@ describe("PERF-164: guest-portal booking funnel chunk prefetching", () => {
     });
   });
 
-  it("maps booking funnel paths to idempotent lazy loaders", () => {
+  it("maps ListingDetail and booking funnel paths to idempotent lazy loaders", async () => {
+    const themeSpy = vi.fn().mockResolvedValue({ PropertyDetails: () => null });
+    registerListingDetailPreloader(themeSpy);
+
+    expect(getGuestPreloaderForPath("/homes/villa-palm")).toBe(preloadListingDetail);
+    expect(getGuestPreloaderForPath("/properties/42")).toBe(preloadListingDetail);
+    expect(getGuestPreloaderForPath("/listings/101")).toBe(preloadListingDetail);
     expect(getGuestPreloaderForPath("/reserve?listingId=1")).toBe(preloadReserve);
     expect(getGuestPreloaderForPath("/book/villa-palm/suite-1/details")).toBe(preloadGuestDetails);
     expect(getGuestPreloaderForPath("/self-check-in")).toBe(preloadSelfCheckIn);
     expect(getGuestPreloaderForPath("/booking-confirmation/BK123")).toBe(preloadBookingConfirmation);
     expect(getGuestPreloaderForPath("/unknown-path")).toBeNull();
+
+    const p1 = preloadListingDetail();
+    const p2 = preloadListingDetail();
+    expect(p1).toBe(p2);
+    await p1;
+    expect(themeSpy).toHaveBeenCalledTimes(1);
     expect(preloadReserve()).toBe(preloadReserve());
   });
 
@@ -66,11 +80,15 @@ describe("PERF-164: guest-portal booking funnel chunk prefetching", () => {
     expect(isConstrainedNetwork()).toBe(false);
   });
 
-  it("schedules debounced hover preload and sequential idle prefetch", async () => {
-    const cancelHover = scheduleGuestRoutePreload("/reserve", 80);
+  it("schedules debounced hover preload and sequential idle prefetch including ListingDetail", async () => {
+    const themeSpy = vi.fn().mockResolvedValue({ PropertyDetails: () => null });
+    registerListingDetailPreloader(themeSpy);
+
+    const cancelHover = scheduleGuestRoutePreload("/homes/sunset-villa", 80);
     vi.advanceTimersByTime(80);
     await Promise.resolve();
     cancelHover();
+    expect(themeSpy).toHaveBeenCalledTimes(1);
 
     const cancelIdle = startGuestIdleRoutePrefetch();
     vi.advanceTimersByTime(3000);

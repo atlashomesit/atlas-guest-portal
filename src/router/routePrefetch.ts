@@ -1,9 +1,9 @@
 /**
  * PERF-164: Reusable dynamic-import chunk preloaders for the guest booking funnel
- * (Reserve, GuestDetailsPage, BookingConfirmationPage, SelfCheckIn).
+ * (ListingDetail theme chunk, Reserve, GuestDetailsPage, BookingConfirmationPage, SelfCheckIn).
  *
  * Shared with React.lazy in src/App.tsx so chunks can be prefetched quietly during
- * browser idle time or on link hover/pointer-down without double-loading, strictly
+ * browser idle time or on card/CTA hover/pointer-down without double-loading, strictly
  * respecting Save-Data, 2g/slow-2g connections, and offline status.
  */
 type NetworkInformationLike = {
@@ -38,6 +38,30 @@ function createIdempotentLoader<T>(importer: () => Promise<T>): () => Promise<T>
   };
 }
 
+let listingDetailImporter: (() => Promise<unknown>) | null = null;
+let listingDetailCached: Promise<unknown> | null = null;
+
+/**
+ * Called by src/App.tsx (the sole ADR-0081 allowed importer of ./themes/registry) so
+ * routePrefetch can preload the active layout theme's ListingDetail chunk without violating
+ * the ESLint theme-boundary rule.
+ */
+export function registerListingDetailPreloader(importer: () => Promise<unknown>): void {
+  listingDetailImporter = importer;
+  listingDetailCached = null;
+}
+
+export function preloadListingDetail(): Promise<unknown> {
+  if (!listingDetailImporter) return Promise.resolve(null);
+  if (!listingDetailCached) {
+    listingDetailCached = listingDetailImporter().catch((err) => {
+      listingDetailCached = null;
+      throw err;
+    });
+  }
+  return listingDetailCached;
+}
+
 export const preloadReserve = createIdempotentLoader(() => import("../pages/Reserve"));
 export const preloadGuestDetails = createIdempotentLoader(() => import("../pages/booking/GuestDetailsPage"));
 export const preloadSelfCheckIn = createIdempotentLoader(() => import("../pages/SelfCheckIn"));
@@ -47,6 +71,14 @@ export const preloadBookingConfirmation = createIdempotentLoader(
 
 const GUEST_ROUTE_PRELOADERS: Array<{ match: (path: string) => boolean; load: () => Promise<unknown> }> = [
   { match: (p) => /^\/book\/[^/]+\/[^/]+\/details\/?$/.test(p), load: preloadGuestDetails },
+  {
+    match: (p) =>
+      p.startsWith("/homes/") ||
+      p.startsWith("/properties/") ||
+      p.startsWith("/listings/") ||
+      p.startsWith("/property_details/"),
+    load: preloadListingDetail,
+  },
   { match: (p) => p === "/reserve" || p.startsWith("/reserve/"), load: preloadReserve },
   { match: (p) => p === "/self-check-in" || p.startsWith("/self-check-in/"), load: preloadSelfCheckIn },
   {
@@ -105,7 +137,13 @@ export function startGuestIdleRoutePrefetch(): () => void {
   }
 
   let cancelled = false;
-  const loaders = [preloadReserve, preloadGuestDetails, preloadBookingConfirmation, preloadSelfCheckIn];
+  const loaders = [
+    preloadListingDetail,
+    preloadReserve,
+    preloadGuestDetails,
+    preloadBookingConfirmation,
+    preloadSelfCheckIn,
+  ];
   let idx = 0;
   let idleHandle: number | null = null;
   let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
