@@ -90,6 +90,8 @@ export default function PayLinkPage() {
   /** Razorpay Checkout returned but the API has not confirmed it yet: kept so "check again" never makes the guest pay twice. */
   const [unconfirmed, setUnconfirmed] = useState<RazorpayCheckoutResult | null>(null);
   const [checking, setChecking] = useState(false);
+  /** CRM-157: confirmed add-on upsell receipt state right after payment verification. */
+  const [upsellPaidReceipt, setUpsellPaidReceipt] = useState<{ title: string; quantity: number; bookingId: number; bookingToken?: string | null } | null>(null);
   /** PAY-049: live clock for expiry countdown and editable partial payment amount. */
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [partialAmountInput, setPartialAmountInput] = useState<string>('');
@@ -159,13 +161,23 @@ export default function PayLinkPage() {
         setUnconfirmed(null);
         const id = verified.bookingId || bookingId;
         const t = verified.bookingToken;
+        if (summary?.isAddOnUpsell) {
+          setUpsellPaidReceipt({
+            title: summary.upgradeTitle || 'Stay Add-on',
+            quantity: summary.upsellQuantity && summary.upsellQuantity > 0 ? summary.upsellQuantity : 1,
+            bookingId: id,
+            bookingToken: t,
+          });
+          setSummary((prev) => (prev ? { ...prev, alreadyPaid: true, amountDueInr: 0 } : prev));
+          return;
+        }
         navigate(t ? `/booking/${id}?t=${encodeURIComponent(t)}` : `/booking/${id}`, { replace: true });
       } catch (e) {
         setUnconfirmed(result);
         setActionError(e instanceof Error ? e.message : 'We could not confirm your payment, so it is not marked paid. If money was taken, do not pay again - contact your host.');
       }
     },
-    [token, instalmentId, navigate, saveUpi],
+    [token, instalmentId, navigate, saveUpi, summary],
   );
 
   const startPayment = useCallback(async () => {
@@ -329,6 +341,17 @@ export default function PayLinkPage() {
             <p className="mt-1 text-stone-600">
               {summary.checkIn} to {summary.checkOut} ({summary.nights} {summary.nights === 1 ? 'night' : 'nights'})
             </p>
+            {(summary.isAddOnUpsell || summary.upgradeTitle) && (
+              <div
+                className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 text-sm text-stone-900"
+                data-testid="pay-link-upsell-details"
+              >
+                <p className="font-semibold text-emerald-950">{summary.upgradeTitle || 'Stay Add-on'}</p>
+                <p className="mt-0.5 text-xs text-stone-700">
+                  Qty: {summary.upsellQuantity && summary.upsellQuantity > 0 ? summary.upsellQuantity : 1} · Stay reference: Booking #{summary.bookingId}
+                </p>
+              </div>
+            )}
             <p className="mt-2 text-base font-semibold" data-testid="pay-link-amount">
               {summary.upgradeHoldLapsed
                 ? 'Nothing charged'
@@ -410,10 +433,38 @@ export default function PayLinkPage() {
             </section>
           )}
 
-          {summary.alreadyPaid && !summary.upgradeHoldLapsed && (
-            <p className="rounded-xl bg-emerald-50 p-4 text-emerald-900" data-testid="pay-link-paid">
-              This stay is paid up. Thank you!
-            </p>
+          {(summary.alreadyPaid || upsellPaidReceipt) && !summary.upgradeHoldLapsed && (
+            summary.isAddOnUpsell || upsellPaidReceipt ? (
+              <div
+                className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950"
+                data-testid="pay-link-upsell-receipt"
+              >
+                <p className="font-semibold">
+                  Confirmed: {upsellPaidReceipt?.title ?? summary.upgradeTitle ?? 'Stay Add-on'} (Qty: {upsellPaidReceipt?.quantity ?? summary.upsellQuantity ?? 1})
+                </p>
+                <p className="mt-1 text-xs text-emerald-900">
+                  Payment received for Booking #{upsellPaidReceipt?.bookingId ?? summary.bookingId}. Your host has been notified in your stay chat.
+                </p>
+                {upsellPaidReceipt?.bookingToken && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigate(
+                        `/booking/${upsellPaidReceipt.bookingId}?t=${encodeURIComponent(upsellPaidReceipt.bookingToken!)}`,
+                        { replace: true },
+                      )
+                    }
+                    className="mt-3 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white"
+                  >
+                    View booking summary
+                  </button>
+                )}
+              </div>
+            ) : (
+              <p className="rounded-xl bg-emerald-50 p-4 text-emerald-900" data-testid="pay-link-paid">
+                This stay is paid up. Thank you!
+              </p>
+            )
           )}
 
           {!summary.alreadyPaid && !summary.upgradeHoldLapsed && !isLinkExpired && summary.mode === 'UNAVAILABLE' && (
