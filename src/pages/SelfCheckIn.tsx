@@ -388,6 +388,8 @@ function SelfCheckInBooking() {
   const [contactPhone, setContactPhone] = useState("");
   const [contactEmail, setContactEmail] = useState("");
   const [marketingWhatsAppOptIn, setMarketingWhatsAppOptIn] = useState(false);
+  // BNB-122: DPDP-compliant explicitly UNCHECKED optional repeat-guest Book-Direct pass consent. Held in memory only.
+  const [directRebookConsent, setDirectRebookConsent] = useState(false);
   const [contactPhoneError, setContactPhoneError] = useState("");
   const [contactEmailError, setContactEmailError] = useState("");
   // TASK-5125 / TASK-101110: do not default to India — a blank field must not overwrite a
@@ -1517,17 +1519,24 @@ function SelfCheckInBooking() {
           ...(contactPhone.trim() ? { guestPhone: contactPhone.trim() } : {}),
           ...(contactEmail.trim() ? { guestEmail: contactEmail.trim() } : {}),
           marketingWhatsAppOptIn,
+          directRebookConsent,
         }),
       });
       if (!res.ok) {
         if (res.status === 400) {
-          const body = (await res.json().catch(() => null)) as { error?: string } | null;
-          if (body?.error === "INVALID_GUEST_PHONE" || body?.error === "INVALID_GUEST_EMAIL") {
+          const body = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
+          if (
+            body?.error === "INVALID_GUEST_PHONE" ||
+            body?.error === "INVALID_GUEST_EMAIL" ||
+            body?.error === "INVALID_GUEST_CONTACT"
+          ) {
             // Nothing was saved. Take the guest back to the field so they can fix it.
             setContactPhoneError(
               body.error === "INVALID_GUEST_PHONE"
                 ? "That WhatsApp number doesn't look right. Please check it. For a number outside India, start with + and the country code."
-                : "",
+                : body.error === "INVALID_GUEST_CONTACT"
+                  ? (body.message || "Please enter your own personal mobile number and email address (not a masked travel-site placeholder).")
+                  : "",
             );
             setContactEmailError(
               body.error === "INVALID_GUEST_EMAIL"
@@ -1889,6 +1898,24 @@ function SelfCheckInBooking() {
                 />
                 <span className="text-xs text-text-secondary leading-relaxed">
                   Send me exclusive direct-booking discounts and repeat-stay offers on WhatsApp (optional)
+                </span>
+              </label>
+
+              {/* BNB-122: DPDP-compliant explicitly UNCHECKED optional personal Book-Direct repeat pass consent. */}
+              <label
+                htmlFor="checkin-direct-pass-optin"
+                className="mt-1 flex items-start gap-2.5 min-h-[44px] py-1.5 cursor-pointer select-none"
+              >
+                <input
+                  id="checkin-direct-pass-optin"
+                  data-testid="checkin-direct-pass-optin"
+                  type="checkbox"
+                  checked={directRebookConsent}
+                  onChange={(e) => setDirectRebookConsent(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-border-subtle text-brand-primary focus:ring-2 focus:ring-brand-primary"
+                />
+                <span className="text-xs text-text-secondary leading-relaxed">
+                  Send me a personal Book-Direct discount pass after my stay
                 </span>
               </label>
 
