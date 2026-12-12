@@ -2600,8 +2600,9 @@ export default function MarketplaceHomepage() {
               <h3 className="text-base font-bold text-neutral-900">{t('marketplace.saveToWishlistTitle')}</h3>
               <button
                 type="button"
+                aria-label={t('common.close')}
                 onClick={() => setWishlistPickerItem(null)}
-                className="min-h-[40px] min-w-[40px] rounded-full text-sm text-neutral-500 hover:bg-neutral-100"
+                className="min-h-[44px] min-w-[44px] rounded-full text-sm text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
               >
                 ✕
               </button>
