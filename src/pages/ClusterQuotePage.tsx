@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import { buildApiUrl, getApiHeaders } from "../api/client";
 
 export interface PublicClusterQuote {
   token: string;
@@ -26,9 +27,21 @@ export default function ClusterQuotePage({ initialQuote }: { initialQuote?: Publ
   const [accepting, setAccepting] = useState(false);
 
   useEffect(() => {
-    if (initialQuote || !token) return;
+    if (initialQuote) return;
+    const trimmedToken = token?.trim() ?? "";
+    if (!trimmedToken) {
+      setQuote(null);
+      setError("Quote not found");
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
-    fetch(`/api/public/quotes/${encodeURIComponent(token)}`)
+    setLoading(true);
+    setError(null);
+    setQuote(null);
+    fetch(buildApiUrl(`/api/public/quotes/${encodeURIComponent(trimmedToken)}`), {
+      headers: getApiHeaders(),
+    })
       .then((r) => {
         if (!r.ok) throw new Error("Quote not found");
         return r.json();
@@ -55,8 +68,9 @@ export default function ClusterQuotePage({ initialQuote }: { initialQuote?: Publ
     setAccepting(true);
     setError(null);
     try {
-      const res = await fetch(`/api/public/quotes/${encodeURIComponent(quote.token)}/accept`, {
+      const res = await fetch(buildApiUrl(`/api/public/quotes/${encodeURIComponent(quote.token)}/accept`), {
         method: "POST",
+        headers: getApiHeaders(),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
