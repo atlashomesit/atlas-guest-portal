@@ -6,7 +6,7 @@
  */
 /* eslint-disable react-refresh/only-export-components */
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 const LS_CURRENCY_KEY = 'atlas_display_currency';
 const LS_FX_CACHE_KEY = 'atlas_fx_rates_cache';
@@ -43,6 +43,27 @@ const INTL_LOCALES: Record<SupportedCurrency, string> = {
   AUD: 'en-AU',
   SGD: 'en-SG',
 };
+
+const INR_FORMATTER = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  maximumFractionDigits: 0,
+});
+
+const CURRENCY_FORMATTERS = new Map<SupportedCurrency, Intl.NumberFormat>();
+function getCurrencyFormatter(currency: SupportedCurrency): Intl.NumberFormat {
+  let formatter = CURRENCY_FORMATTERS.get(currency);
+  if (!formatter) {
+    const locale = INTL_LOCALES[currency] ?? 'en-US';
+    formatter = new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: 0,
+    });
+    CURRENCY_FORMATTERS.set(currency, formatter);
+  }
+  return formatter;
+}
 
 function loadCachedRates(): Record<string, number> {
   try {
@@ -102,15 +123,7 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [currency, rates],
   );
 
-  const formatINR = useCallback(
-    (inrAmount: number): string =>
-      new Intl.NumberFormat('en-IN', {
-        style: 'currency',
-        currency: 'INR',
-        maximumFractionDigits: 0,
-      }).format(inrAmount),
-    [],
-  );
+  const formatINR = useCallback((inrAmount: number): string => INR_FORMATTER.format(inrAmount), []);
 
   const format = useCallback(
     (inrAmount: number): string => {
@@ -118,21 +131,20 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const rate = rates[currency];
       if (!rate) return formatINR(inrAmount); // fall back if rate not loaded yet
       const converted = inrAmount * rate;
-      const locale = INTL_LOCALES[currency] ?? 'en-US';
-      const formatted = new Intl.NumberFormat(locale, {
-        style: 'currency',
-        currency,
-        maximumFractionDigits: 0,
-      }).format(converted);
-      return `≈ ${formatted}`;
+      return `≈ ${getCurrencyFormatter(currency).format(converted)}`;
     },
     [currency, rates, formatINR],
   );
 
   const isConverted = currency !== 'INR';
 
+  const value = useMemo<CurrencyContextValue>(
+    () => ({ currency, setCurrency, convert, format, formatINR, isConverted, rates }),
+    [currency, setCurrency, convert, format, formatINR, isConverted, rates],
+  );
+
   return (
-    <CurrencyContext.Provider value={{ currency, setCurrency, convert, format, formatINR, isConverted, rates }}>
+    <CurrencyContext.Provider value={value}>
       {children}
     </CurrencyContext.Provider>
   );
@@ -144,11 +156,7 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
  * shell). Production runs always have CurrencyProvider in main.tsx.
  */
 const FALLBACK_INR_FORMATTER = (n: number) =>
-  new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(Number.isFinite(n) ? n : 0);
+  INR_FORMATTER.format(Number.isFinite(n) ? n : 0);
 
 const FALLBACK_VALUE: CurrencyContextValue = {
   currency: 'INR',
