@@ -29,6 +29,7 @@ import axios from 'axios';
 import { Lock, ShieldCheck } from 'lucide-react';
 import { useBooking, type BookingPriceBreakdown } from '@/contexts/BookingContext';
 import { useCurrency } from '@/contexts/CurrencyContext';
+import { useTranslation } from '@/i18n';
 import { buildApiUrl, getApiHeaders, getOrderRequestHeaders } from '@/api/client';
 import { useCheckoutBranding } from '@/tenant/checkoutBranding';
 import { normalizePromoCodeInput } from '@/utils/promoCodeInput';
@@ -410,6 +411,7 @@ const normalizeDateParam = (val: string | null): string | null => {
 
 const GuestDetailsPage: React.FC = () => {
   // PAY-087: checkout-only logo/colour, also used by the Razorpay window below.
+  const { t } = useTranslation();
   const checkoutAccent = useCheckoutBranding();
   const navigate = useNavigate();
   const location = useLocation();
@@ -3292,10 +3294,10 @@ const GuestDetailsPage: React.FC = () => {
               </>
             )}
             <span className="gd-breadcrumb-sep">›</span>
-            <span className="gd-breadcrumb-current">Confirm and pay</span>
+            <span className="gd-breadcrumb-current">{t('checkout.confirmAndPay')}</span>
           </div>
 
-          <h1 className="gd-page-title">Almost there — just your details.</h1>
+          <h1 className="gd-page-title">{t('checkout.almostThere')}</h1>
           <p className="gd-page-sub">
             Two quick minutes. You&apos;ll get an email confirmation once payment goes through
             {whatsappOptIn ? ', and WhatsApp updates when messaging is enabled for your stay' : ''}.
@@ -3332,8 +3334,8 @@ const GuestDetailsPage: React.FC = () => {
             <div className="gd-fset" style={{ marginTop: 0 }}>
               <div className="gd-fset-head" style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                 <div>
-                  <h3>Who's coming</h3>
-                  <small>Needed for booking &amp; police records</small>
+                  <h3>{t('checkout.whosComing')}</h3>
+                  <small>{t('checkout.policeRecordsHint')}</small>
                 </div>
                 {isPrefilledFromSaved && (
                   <button
@@ -3359,7 +3361,7 @@ const GuestDetailsPage: React.FC = () => {
 
               <div className="gd-field">
                 <label className="gd-field-label" htmlFor="gd-name">
-                  <span>Full name <span aria-hidden="true" style={{ color: 'var(--gd-accent-text)', marginLeft: 4 }}>*</span></span>
+                  <span>{t('checkout.fullName')} <span aria-hidden="true" style={{ color: 'var(--gd-accent-text)', marginLeft: 4 }}>*</span></span>
                 </label>
                 <input
                   id="gd-name"
@@ -3369,7 +3371,7 @@ const GuestDetailsPage: React.FC = () => {
                   aria-invalid={formErrors.name ? true : undefined}
                   aria-describedby={formErrors.name ? 'gd-name-error' : undefined}
                   className={`gd-input${formErrors.name ? ' gd-input--error' : ''}`}
-                  placeholder="As on a government ID"
+                  placeholder={t('checkout.namePlaceholder')}
                   value={formData.name}
                   onChange={(e) => { setFormData((p) => ({ ...p, name: e.target.value })); setFormErrors((p) => ({ ...p, name: '' })); }}
                   onFocus={scrollFieldIntoView}
@@ -3380,7 +3382,7 @@ const GuestDetailsPage: React.FC = () => {
 
               <div className="gd-field">
                 <label className="gd-field-label" htmlFor="gd-email">
-                  <span>Email <span aria-hidden="true" style={{ color: 'var(--gd-accent-text)', marginLeft: 4 }}>*</span></span>
+                  <span>{t('checkout.email')} <span aria-hidden="true" style={{ color: 'var(--gd-accent-text)', marginLeft: 4 }}>*</span></span>
                 </label>
                 <input
                   id="gd-email"
@@ -3396,13 +3398,13 @@ const GuestDetailsPage: React.FC = () => {
                   onFocus={scrollFieldIntoView}
                   data-testid="guest-booking-email"
                 />
-                <div id="gd-email-help" className="gd-input-help">Booking confirmation goes here</div>
+                <div id="gd-email-help" className="gd-input-help">{t('checkout.emailConfirmationHint')}</div>
                 {formErrors.email && <div id="gd-email-error" className="gd-input-help error" role="alert">{formErrors.email}</div>}
               </div>
 
               <div className="gd-field">
                 <label className="gd-field-label" htmlFor="gd-phone">
-                  <span>Phone <span aria-hidden="true" style={{ color: 'var(--gd-accent-text)', marginLeft: 4 }}>*</span></span>
+                  <span>{t('checkout.phone')} <span aria-hidden="true" style={{ color: 'var(--gd-accent-text)', marginLeft: 4 }}>*</span></span>
                 </label>
                 <div className={`gd-row${formErrors.phone ? ' gd-input--error-wrap' : ''}`}>
                   <div className="gd-dial">
@@ -3455,12 +3457,12 @@ const GuestDetailsPage: React.FC = () => {
 
               <div className="gd-field">
                 <div className="gd-field-label">
-                  <span>Nationality <span style={{ color: 'var(--gd-accent-text)', marginLeft: 4 }}>*</span></span>
+                  <span>{t('checkout.nationality')} <span style={{ color: 'var(--gd-accent-text)', marginLeft: 4 }}>*</span></span>
                 </div>
                 <div className="gd-dial">
                   <select
                     id="gd-nationality"
-                    aria-label="Nationality"
+                    aria-label={t('checkout.nationality')}
                     aria-required="true"
                     value={formData.nationality}
                     onChange={(e) => setFormData((p) => ({ ...p, nationality: e.target.value }))}
@@ -3479,8 +3481,8 @@ const GuestDetailsPage: React.FC = () => {
             {/* Optional disclosures */}
             <div className="gd-fset">
               <div className="gd-fset-head">
-                <h3>Make it yours</h3>
-                <small>All optional</small>
+                <h3>{t('checkout.makeItYours')}</h3>
+                <small>{t('checkout.allOptional')}</small>
               </div>
 
               <div className="gd-disclosures">
@@ -3495,7 +3497,7 @@ const GuestDetailsPage: React.FC = () => {
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
                       <span style={{ color: 'var(--gd-accent-text)' }}><IconTag size={14}/></span>
-                      Promo code
+                      {t('checkout.promoCode')}
                       {promoValidating && (
                         <span className="gd-pill">Checking code…</span>
                       )}
@@ -3516,10 +3518,10 @@ const GuestDetailsPage: React.FC = () => {
                       <input
                         id="gd-promo-input"
                         type="text"
-                        aria-label="Promo code"
+                        aria-label={t('checkout.promoCode')}
                         aria-describedby={!promoValidating && promoMessage ? 'gd-promo-message' : undefined}
                         aria-invalid={!promoValidating && promoMessage && !appliedPromoCode ? true : undefined}
-                        placeholder="Enter code"
+                        placeholder={t('checkout.enterCode')}
                         value={promoCode}
                         onChange={(e) => {
                           setPromoCode(normalizePromoCodeInput(e.target.value));
@@ -3532,7 +3534,7 @@ const GuestDetailsPage: React.FC = () => {
                         data-testid="guest-booking-promo"
                       />
                       <button type="button" onClick={() => void handlePromoBlur()} disabled={promoValidating}>
-                        {appliedPromoCode ? 'Applied' : 'Apply'}
+                        {appliedPromoCode ? t('checkout.applied') : t('checkout.applyPromo')}
                       </button>
                     </div>
                     {/* TASK-102118: celebratory green savings chip. Displays the
@@ -3576,7 +3578,7 @@ const GuestDetailsPage: React.FC = () => {
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
                       <span style={{ color: 'var(--gd-accent-text)' }}><IconGift size={14}/></span>
-                      Referral code
+                      {t('checkout.referralCode')}
                       {appliedReferralCode && referralDiscountAmount > 0 && (
                         <span className="gd-pill">−{displayPrice(referralDiscountAmount)} applied</span>
                       )}
@@ -4350,14 +4352,14 @@ const GuestDetailsPage: React.FC = () => {
             <div className="gd-hold-chip">
               <div className="gd-hold-chip-clock">{countdown}</div>
               <div className="gd-hold-chip-text">
-                <b>Dates held</b><br/>
-                Finish to confirm
+                <b>{t('checkout.datesHeld')}</b><br/>
+                {t('checkout.finishToConfirm')}
               </div>
             </div>
           ) : (
             <div className="gd-hold-chip" data-testid="aside-no-hold-chip">
               <div className="gd-hold-chip-text">
-                <b>Nothing is held yet</b><br/>
+                <b>{t('checkout.nothingHeldYet')}</b><br/>
                 We hold your dates for {CHECKOUT_HOLD_MINUTES} minutes when you tap Pay
               </div>
             </div>
@@ -4455,9 +4457,9 @@ const GuestDetailsPage: React.FC = () => {
             {cleaningFeeAmount > 0 && (
               <div className="gd-price-row" data-testid="cleaning-fee-row">
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  Cleaning fee
+                  {t('bookingWidget.cleaningFee')}
                   {/* TASK-102113: (?) tooltip with the generic host-policy explanation — hover on desktop, tap popover on mobile. */}
-                  <FeeInfoTip fee="cleaning" label="Cleaning fee" testId="fee-info-cleaning" />
+                  <FeeInfoTip fee="cleaning" label={t('bookingWidget.cleaningFee')} testId="fee-info-cleaning" />
                 </span>
                 <span className="num">{displayPrice(cleaningFeeAmount)}</span>
               </div>
@@ -4507,16 +4509,16 @@ const GuestDetailsPage: React.FC = () => {
             {addOnsTotal > 0 && (
               <div className="gd-price-row">
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  Add-on services
+                  {t('checkout.addOnServices')}
                   {/* TASK-102113: (?) tooltip — hover on desktop, tap popover on mobile. */}
-                  <FeeInfoTip fee="addOns" label="Add-on services" testId="fee-info-addons" />
+                  <FeeInfoTip fee="addOns" label={t('checkout.addOnServices')} testId="fee-info-addons" />
                 </span>
                 <span className="num">{displayPrice(addOnsTotal)}</span>
               </div>
             )}
             {confirmedPromoDiscount > 0 && (
               <div className="gd-price-row save" data-testid="promo-confirmed-row">
-                <span>Promo discount{appliedPromoCode ? ` · ${appliedPromoCode}` : ''}</span>
+                <span>{t('bookingWidget.promoDiscount')}{appliedPromoCode ? ` · ${appliedPromoCode}` : ''}</span>
                 <span className="num">−{displayPrice(promoRowAmount)}</span>
               </div>
             )}
@@ -4535,9 +4537,9 @@ const GuestDetailsPage: React.FC = () => {
             {touristTaxAmount > 0 && (
               <div className="gd-price-row" data-testid="tourist-tax-row">
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  Tourist tax
+                  {t('bookingWidget.touristTax')}
                   {/* TASK-102113: (?) tooltip — hover on desktop, tap popover on mobile. */}
-                  <FeeInfoTip fee="touristTax" label="Tourist tax" testId="fee-info-tourist-tax" />
+                  <FeeInfoTip fee="touristTax" label={t('bookingWidget.touristTax')} testId="fee-info-tourist-tax" />
                 </span>
                 <span className="num">{displayPrice(touristTaxAmount)}</span>
               </div>
@@ -4545,10 +4547,10 @@ const GuestDetailsPage: React.FC = () => {
             {displayedFeeAmount > 0 && (
               <div className="gd-price-row" title="Razorpay payment gateway fee — passed through, not a platform markup.">
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  Payment processing
+                  {t('bookingWidget.paymentProcessing')}
                   {/* TASK-102113: (?) tooltip — hover on desktop, tap popover on mobile.
                       The row `title` is kept as a native-hover fallback. */}
-                  <FeeInfoTip fee="paymentProcessing" label="Payment processing" testId="fee-info-payment-processing" />
+                  <FeeInfoTip fee="paymentProcessing" label={t('bookingWidget.paymentProcessing')} testId="fee-info-payment-processing" />
                 </span>
                 <span className="num">{displayPrice(displayedFeeAmount)}</span>
               </div>
@@ -4564,7 +4566,7 @@ const GuestDetailsPage: React.FC = () => {
           </div>
 
           <div className="gd-price-total">
-            <span className="label">Total</span>
+            <span className="label">{t('bookingWidget.total')}</span>
             <div style={{ textAlign: 'right' }}>
               <div className="num" data-testid="checkout-total-amount">{checkoutPriceKnown ? displayPrice(displayTotal) : '—'}</div>
               <small className="num-sub" data-testid="checkout-total-gst-note">
@@ -4604,8 +4606,8 @@ const GuestDetailsPage: React.FC = () => {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 600, color: 'var(--gd-ink, #0f172a)' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  Refundable security deposit
-                  <FeeInfoTip fee="securityDeposit" label="Refundable security deposit" testId="fee-info-security-deposit" />
+                  {t('checkout.refundableSecurityDeposit')}
+                  <FeeInfoTip fee="securityDeposit" label={t('checkout.refundableSecurityDeposit')} testId="fee-info-security-deposit" />
                 </span>
                 <span>{displayPrice(effectiveSecurityDepositAmount ?? 0)}</span>
               </div>
@@ -4638,12 +4640,12 @@ const GuestDetailsPage: React.FC = () => {
                 data-testid="guest-booking-submit"
               >
                 {isSubmitting
-                  ? <><IconSpinner size={16}/> Securing your booking…</>
+                  ? <><IconSpinner size={16}/> {t('checkout.securingBooking')}</>
                   : checkoutPriceKnown && selectedPaymentPlan === 'ZeroDeposit'
                     ? <><IconLock size={14}/> Reserve for ₹0</>
                     : checkoutPriceKnown
                       ? <><IconLock size={14}/> Pay <span className="num">{displayPrice(chargeInr)}</span> to confirm</>
-                      : <><IconLock size={14}/> Pay to confirm</>
+                      : <><IconLock size={14}/> {t('checkout.payToConfirm')}</>
                 }
               </button>
               {quoteRefusedMessage != null && (

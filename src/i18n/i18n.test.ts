@@ -17,10 +17,16 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import enLocale from './locales/en.json';
 import {
   LANGUAGE_SWITCHER_ENABLED,
+  formatLocaleCurrency,
+  formatLocaleDate,
+  formatLocaleNumber,
   getAvailableLanguages,
   getCurrentLanguage,
+  getIntlLocale,
   getLanguageName,
+  getMissingOrEmptyKeys,
   getSupportedLanguages,
+  isLocaleFullyTranslated,
   translate,
   type Language,
 } from './i18n';
@@ -187,24 +193,32 @@ describe('TASK-8103: script/glyph coverage — endonyms and translated strings u
       let realTranslationCount = 0;
       for (const key of ENGLISH_KEYS) {
         const value = translate(key);
+        const enValue = getEnglishValue(key);
         // A value differs from the English corpus only when a real translation exists
         // for that key in this locale (the stub locales have exactly one such key today).
-        if (value !== getEnglishValue(key)) {
+        if (value !== enValue) {
           realTranslationCount += 1;
-          expect(value, `${lang}:${key} = "${value}" is not in the ${lang} script block`).toMatch(
+          // Strip {{param}} interpolation tokens before checking native script block.
+          const stripped = value.replace(/\{\{[a-zA-Z0-9_]+\}\}/g, '');
+          expect(stripped, `${lang}:${key} = "${value}" is not in the ${lang} script block`).toMatch(
             SCRIPT_RANGES[lang],
           );
+          // Every {{param}} placeholder present in English must also exist in the translation.
+          const enPlaceholders = [...enValue.matchAll(/\{\{([a-zA-Z0-9_]+)\}\}/g)].map((m) => m[1]).sort();
+          const trPlaceholders = [...value.matchAll(/\{\{([a-zA-Z0-9_]+)\}\}/g)].map((m) => m[1]).sort();
+          expect(trPlaceholders, `${lang}:${key} placeholder mismatch`).toEqual(enPlaceholders);
         }
       }
-      // GUEST-094 / GUEST-110: every Indian locale must have full core key parity with en.json (>= 100 keys across booking & stay pages).
-      expect(ENGLISH_KEYS.length).toBeGreaterThanOrEqual(100);
+      // GUEST-094 / GUEST-110 / GUEST-134: every Indian locale must have full key parity with en.json.
+      expect(ENGLISH_KEYS.length).toBeGreaterThanOrEqual(400);
       expect(realTranslationCount).toBe(ENGLISH_KEYS.length);
     },
   );
 
-  it('GUEST-123: translates > 150 phrases across booking and stay pages in all 8 locales', () => {
-    expect(ENGLISH_KEYS.length).toBeGreaterThanOrEqual(160);
+  it('GUEST-123 / GUEST-134: translates > 400 phrases across booking and stay pages with zero missing/empty keys', () => {
+    expect(ENGLISH_KEYS.length).toBeGreaterThanOrEqual(400);
     for (const locale of ALL_LOCALES) {
+      expect(getMissingOrEmptyKeys(locale), `${locale} has missing or empty keys`).toEqual([]);
       if (locale === 'en') continue;
       for (const key of ENGLISH_KEYS) {
         const val = translate(key, locale);
@@ -212,6 +226,25 @@ describe('TASK-8103: script/glyph coverage — endonyms and translated strings u
         expect(val, `${locale} returned raw key for ${key}`).not.toBe(key);
       }
     }
+    for (const offered of getAvailableLanguages()) {
+      expect(isLocaleFullyTranslated(offered), `${offered} must be fully translated`).toBe(true);
+      expect(getMissingOrEmptyKeys(offered)).toEqual([]);
+    }
+  });
+
+  it('GUEST-134: supports {{param}} interpolation and locale-aware date/number/currency helpers', () => {
+    expect(translate('yourBooking.greeting', { name: 'Aarav' }, 'en')).toBe('Hi Aarav, this is your booking.');
+    expect(translate('yourBooking.greeting', { name: 'Aarav' }, 'hi')).toBe('नमस्ते Aarav, यह आपकी बुकिंग है।');
+    expect(translate('bookingSteps.backToStep', { step: 2, label: 'Guest Info' }, 'en')).toBe('Back to step 2: Guest Info');
+    expect(getIntlLocale('hi')).toBe('hi-IN');
+    expect(getIntlLocale('te')).toBe('te-IN');
+    expect(getIntlLocale('ta')).toBe('ta-IN');
+    expect(getIntlLocale('kn')).toBe('kn-IN');
+    // Calendar date strings remain timezone-safe (no day shift) and format per locale.
+    expect(formatLocaleDate('2026-12-10', { day: 'numeric', month: 'short', year: 'numeric' }, 'en')).toContain('10');
+    expect(formatLocaleDate('2026-12-10', { day: 'numeric', month: 'short', year: 'numeric' }, 'hi')).toContain('2026');
+    expect(formatLocaleNumber(12500, undefined, 'en')).toBe('12,500');
+    expect(formatLocaleCurrency(5600, 'INR', 'hi')).toContain('5,600');
   });
 });
 

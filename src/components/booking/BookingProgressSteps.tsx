@@ -7,8 +7,14 @@
  * upcoming steps are plain text and never interactive.
  */
 import React from "react";
+import { useTranslation } from "@/i18n";
 
-const BOOKING_STEPS = ["Dates & Guests", "Guest Info", "Review", "Payment"] as const;
+const BOOKING_STEP_KEYS = [
+  "bookingSteps.datesAndGuests",
+  "bookingSteps.guestInfo",
+  "bookingSteps.review",
+  "bookingSteps.payment",
+] as const;
 
 interface BookingProgressStepsProps {
   /** 1-based index of the current step. Clamped to 1..4. */
@@ -21,19 +27,21 @@ export const BookingProgressSteps: React.FC<BookingProgressStepsProps> = ({
   currentStep,
   onStepClick,
 }) => {
-  const active = Math.min(Math.max(Math.floor(currentStep) || 1, 1), BOOKING_STEPS.length);
+  const { t, formatNumber } = useTranslation();
+  const active = Math.min(Math.max(Math.floor(currentStep) || 1, 1), BOOKING_STEP_KEYS.length);
 
   return (
-    <nav aria-label="Booking progress" data-testid="booking-progress-steps">
+    <nav aria-label={t("bookingSteps.progressLabel")} data-testid="booking-progress-steps">
       <ol className="flex flex-wrap items-center gap-2">
-        {BOOKING_STEPS.map((label, index) => {
+        {BOOKING_STEP_KEYS.map((labelKey, index) => {
+          const label = t(labelKey);
           const step = index + 1;
           const isCompleted = step < active;
           const isActive = step === active;
           const clickable = isCompleted && typeof onStepClick === "function";
           return (
             <li
-              key={label}
+              key={labelKey}
               data-testid={`booking-progress-step-${step}`}
               data-state={isActive ? "active" : isCompleted ? "completed" : "upcoming"}
               className="flex items-center gap-2"
@@ -42,14 +50,14 @@ export const BookingProgressSteps: React.FC<BookingProgressStepsProps> = ({
                 <button
                   type="button"
                   onClick={() => onStepClick?.(step)}
-                  aria-label={`Back to step ${step}: ${label}`}
+                  aria-label={t("bookingSteps.backToStep", { step, label })}
                   className="flex items-center gap-2 rounded-full border border-border-subtle bg-bg-surface px-3 py-1.5 text-sm font-semibold text-cta-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cta-primary"
                 >
                   <span
                     aria-hidden
                     className="flex h-6 w-6 items-center justify-center rounded-full bg-cta-primary text-xs font-bold text-[var(--text-on-cta)]"
                   >
-                    {step}
+                    {formatNumber(step)}
                   </span>
                   <span>{label}</span>
                 </button>
@@ -68,12 +76,12 @@ export const BookingProgressSteps: React.FC<BookingProgressStepsProps> = ({
                       isActive ? "bg-[var(--text-on-cta)] text-cta-primary" : "bg-bg-surface text-text-muted"
                     }`}
                   >
-                    {step}
+                    {formatNumber(step)}
                   </span>
                   <span>{label}</span>
                 </span>
               )}
-              {step < BOOKING_STEPS.length && (
+              {step < BOOKING_STEP_KEYS.length && (
                 <span aria-hidden className="text-text-muted">
                   →
                 </span>

@@ -449,7 +449,7 @@ export function formatRoomCapacitySummary(item: {
 export type MarketplaceSortOption = 'recommended' | 'price_asc' | 'price_desc' | 'rating_desc' | 'distance_asc';
 
 export default function MarketplaceHomepage() {
-  const { t } = useTranslation();
+  const { t, intlLocale, formatNumber } = useTranslation();
   const navigate = useNavigate();
   const [wideFilters, setWideFilters] = useState(() => window.innerWidth >= 768);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -1499,10 +1499,10 @@ export default function MarketplaceHomepage() {
         url={`${getPublicSiteOrigin()}/`}
         siteName={MARKETPLACE_BRAND_BASELINE}
       />
-      <h1 className="text-2xl sm:text-3xl font-bold text-text-primary">Atlastays Marketplace</h1>
+      <h1 className="text-2xl sm:text-3xl font-bold text-text-primary">{t('marketplace.title')}</h1>
       {/* TASK-101317 / MKT-002: no verification is required to list here, so never claim "verified hosts".
           Matches the SEO description, which MKT-002 already corrected. */}
-      <p className="mt-1 sm:mt-2 text-sm sm:text-base text-text-body marketplace-mobile-hide-chrome">Discover homes and rooms across India. Book direct with the owner.</p>
+      <p className="mt-1 sm:mt-2 text-sm sm:text-base text-text-body marketplace-mobile-hide-chrome">{t('marketplace.subtitle')}</p>
 
       {/* TASK-4511: trust strip — real computed numbers only, no fabricated stats/urgency. */}
       {!loading && items.length > 0 && (
@@ -1515,7 +1515,7 @@ export default function MarketplaceHomepage() {
               entirely rather than show a zero; it reappears the moment any listing is verified. */}
           {verifiedHomesCount > 0 && (
             <>
-              <span>{verifiedHomesCount} Verified homes</span>
+              <span>{t('marketplace.verifiedHomes', { count: formatNumber(verifiedHomesCount) })}</span>
               <span aria-hidden>·</span>
             </>
           )}
@@ -1523,13 +1523,13 @@ export default function MarketplaceHomepage() {
               listings" while the API reported 27. `verifiedHomesCount` above stays a count of
               LOADED items on purpose: it is a trust signal, and undercounting it is the safe
               direction (never claim verification we have not observed). */}
-          <span>{total || items.length} listings</span>
+          <span>{t('marketplace.listingsCount', { count: formatNumber(total || items.length) })}</span>
           <span aria-hidden>·</span>
-          <span className="font-medium text-emerald-700">Book direct from the owner</span>
+          <span className="font-medium text-emerald-700">{t('marketplace.bookDirectOwner')}</span>
           {hasOnlinePaymentRail() ? (
             <>
               <span aria-hidden>·</span>
-              <span>Any payment-processing fee is shown before payment</span>
+              <span>{t('marketplace.feeShownBeforePayment')}</span>
             </>
           ) : null}
         </div>
@@ -1544,15 +1544,15 @@ export default function MarketplaceHomepage() {
         <details className="marketplace-secondary" data-testid="marketplace-secondary-filters" aria-label={t('searchPage.filters')}
           open={wideFilters || filtersOpen}
           onToggle={(event) => { if (!wideFilters) setFiltersOpen(event.currentTarget.open); }}>
-          <summary data-testid="marketplace-mobile-filters-chip">Filters{category !== 'all' || selectedAmenity || freeCancellation || breakfastIncluded || selfCheckIn || minBedrooms != null || minBeds != null || minBathrooms != null || minRating != null || instantBook || eventsAllowed || smokingAllowed || workation || couplesWelcome || localIdAccepted || paymentTiming != null || mapBounds || query || minPriceInput || maxPriceInput ? ' · Applied' : ''}</summary>
+          <summary data-testid="marketplace-mobile-filters-chip">{t('searchPage.filters')}{category !== 'all' || selectedAmenity || freeCancellation || breakfastIncluded || selfCheckIn || minBedrooms != null || minBeds != null || minBathrooms != null || minRating != null || instantBook || eventsAllowed || smokingAllowed || workation || couplesWelcome || localIdAccepted || paymentTiming != null || mapBounds || query || minPriceInput || maxPriceInput ? ` · ${t('marketplace.applied')}` : ''}</summary>
           <div className="marketplace-secondary-content">
             <ExploreDestinationsStrip listings={items} />
             <div className="marketplace-refinements">
         <input
-          aria-label="Search by city"
+          aria-label={t('marketplace.searchByCity')}
           data-testid="marketplace-search"
           className="min-h-[44px] rounded-xl border border-border px-4 py-2"
-          placeholder="Search by city"
+          placeholder={t('marketplace.searchByCity')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -1604,9 +1604,9 @@ export default function MarketplaceHomepage() {
         >
           {(
             [
-              { key: 'minBedrooms', label: 'Bedrooms', value: minBedrooms },
-              { key: 'minBeds', label: 'Beds', value: minBeds },
-              { key: 'minBathrooms', label: 'Bathrooms', value: minBathrooms },
+              { key: 'minBedrooms', label: t('marketplace.bedrooms'), value: minBedrooms },
+              { key: 'minBeds', label: t('marketplace.beds'), value: minBeds },
+              { key: 'minBathrooms', label: t('marketplace.bathrooms'), value: minBathrooms },
             ] as const
           ).map(({ key, label, value }) => (
             <div key={key} className="flex flex-wrap items-center gap-1.5">
@@ -1626,7 +1626,7 @@ export default function MarketplaceHomepage() {
                         : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'
                     }`}
                   >
-                    {opt == null ? 'Any' : `${opt}+`}
+                    {opt == null ? t('marketplace.any') : `${formatNumber(opt)}+`}
                   </button>
                 );
               })}
@@ -1639,7 +1639,7 @@ export default function MarketplaceHomepage() {
           className="mt-3 flex flex-wrap items-center gap-1.5"
           data-testid="marketplace-filter-min-rating"
         >
-          <span className="text-xs font-semibold text-text-muted">Guest rating:</span>
+          <span className="text-xs font-semibold text-text-muted">{t('marketplace.guestRating')}:</span>
           {([null, 4.0, 4.5, 4.8] as const).map((opt) => {
             const active = minRating === opt;
             return (
@@ -1655,7 +1655,7 @@ export default function MarketplaceHomepage() {
                     : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'
                 }`}
               >
-                {opt == null ? 'Any' : `${opt.toFixed(1)}★+`}
+                {opt == null ? t('marketplace.any') : `${opt.toFixed(1)}★+`}
               </button>
             );
           })}
@@ -1666,7 +1666,7 @@ export default function MarketplaceHomepage() {
           className="mt-3 flex flex-wrap items-center gap-2"
           data-testid="marketplace-filter-house-rules"
         >
-          <span className="text-xs font-semibold text-text-muted">House rules:</span>
+          <span className="text-xs font-semibold text-text-muted">{t('listingDetail.houseRules')}:</span>
           <button
             type="button"
             data-testid="marketplace-filter-events-allowed"
@@ -1678,7 +1678,7 @@ export default function MarketplaceHomepage() {
                 : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'
             }`}
           >
-            Events allowed
+            {t('marketplace.eventsAllowed')}
           </button>
           <button
             type="button"
@@ -1691,7 +1691,7 @@ export default function MarketplaceHomepage() {
                 : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'
             }`}
           >
-            Smoking allowed
+            {t('marketplace.smokingAllowed')}
           </button>
         </div>
 
@@ -1700,7 +1700,7 @@ export default function MarketplaceHomepage() {
           className="mt-3 flex flex-wrap items-center gap-2"
           data-testid="marketplace-filter-landmarks"
         >
-          <span className="text-xs font-semibold text-text-muted">Near landmark:</span>
+          <span className="text-xs font-semibold text-text-muted">{t('marketplace.nearLandmark')}:</span>
           {(
             [
               { label: 'Baga Beach', lat: 15.5553, lng: 73.7517, radiusKm: 15 },
@@ -1749,7 +1749,7 @@ export default function MarketplaceHomepage() {
           className="mt-3 flex flex-wrap items-center gap-2"
           data-testid="marketplace-filter-languages"
         >
-          <span className="text-xs font-semibold text-text-muted">Host languages:</span>
+          <span className="text-xs font-semibold text-text-muted">{t('marketplace.hostLanguages')}:</span>
           {(
             [
               { code: 'en', label: 'English' },
@@ -1795,13 +1795,13 @@ export default function MarketplaceHomepage() {
           className="mt-3 flex flex-wrap items-center gap-2"
           data-testid="marketplace-filter-safety"
         >
-          <span className="text-xs font-semibold text-text-muted">Guest safety:</span>
+          <span className="text-xs font-semibold text-text-muted">{t('marketplace.guestSafety')}:</span>
           {(
             [
-              { code: 'smoke_alarm', label: 'Smoke alarm' },
-              { code: 'co_alarm', label: 'CO alarm' },
-              { code: 'fire_extinguisher', label: 'Fire extinguisher' },
-              { code: 'first_aid_kit', label: 'First-aid kit' },
+              { code: 'smoke_alarm', label: t('marketplace.smokeAlarm') },
+              { code: 'co_alarm', label: t('marketplace.coAlarm') },
+              { code: 'fire_extinguisher', label: t('marketplace.fireExtinguisher') },
+              { code: 'first_aid_kit', label: t('marketplace.firstAidKit') },
             ] as const
           ).map((item) => {
             const selected = (searchParams.get('safety') ?? '')
@@ -1857,18 +1857,18 @@ export default function MarketplaceHomepage() {
         <div
           className="flex items-center gap-2 overflow-x-auto pb-1"
           data-testid="marketplace-theme-strip"
-          aria-label="Browse by stay theme"
+          aria-label={t('marketplace.browseByTheme')}
         >
-          {MARKETPLACE_THEMES.map((t) => {
-            const isActive = selectedTheme === t.slug;
+          {MARKETPLACE_THEMES.map((themeItem) => {
+            const isActive = selectedTheme === themeItem.slug;
             return (
               <button
-                key={t.slug}
+                key={themeItem.slug}
                 type="button"
-                data-testid={`marketplace-theme-${t.slug}`}
+                data-testid={`marketplace-theme-${themeItem.slug}`}
                 aria-pressed={isActive}
                 onClick={() => {
-                  const next = isActive ? null : t.slug;
+                  const next = isActive ? null : themeItem.slug;
                   setSelectedTheme(next);
                   const sp = new URLSearchParams(searchParams);
                   if (next) sp.set('theme', next);
@@ -1881,8 +1881,8 @@ export default function MarketplaceHomepage() {
                     : 'bg-white text-gray-800 border-gray-200 hover:border-gray-400'
                 }`}
               >
-                <span aria-hidden="true">{t.icon}</span>
-                <span>{t.label}</span>
+                <span aria-hidden="true">{themeItem.icon}</span>
+                <span>{themeItem.label}</span>
               </button>
             );
           })}
@@ -1895,27 +1895,27 @@ export default function MarketplaceHomepage() {
             onClick={() => setShowMap((v) => !v)}
             aria-pressed={showMap}
           >
-            {showMap ? 'Hide map' : `Map (${mapPins.length})`}
+            {showMap ? t('marketplace.hideMap') : t('marketplace.mapCount', { count: formatNumber(mapPins.length) })}
           </button>
         )}
         {/* TASK-1039952: Missing sort dropdown on Marketplace Homepage */}
         <div className="flex items-center gap-2" data-testid="marketplace-sort-wrapper">
           <label htmlFor="marketplace-sort" className="text-sm font-medium text-text-muted whitespace-nowrap">
-            Sort by:
+            {t('marketplace.sortBy')}
           </label>
           <select
             id="marketplace-sort"
             data-testid="marketplace-sort-select"
-            aria-label="Sort listings"
+            aria-label={t('marketplace.sortListings')}
             value={sortBy}
             onChange={(e) => handleSortChange(e.target.value)}
             className="min-h-[40px] rounded-lg border border-border bg-bg-surface px-3 py-1.5 text-sm font-medium text-text-primary focus:outline-none focus:ring-2 focus:ring-black cursor-pointer"
           >
-            <option value="recommended">Recommended</option>
-            {nearSearch && <option value="distance_asc">Distance: Nearest first</option>}
-            <option value="price_asc">Price: Low to High</option>
-            <option value="price_desc">Price: High to Low</option>
-            <option value="rating_desc">Rating: High to Low</option>
+            <option value="recommended">{t('marketplace.sortRecommended')}</option>
+            {nearSearch && <option value="distance_asc">{t('marketplace.sortDistance')}</option>}
+            <option value="price_asc">{t('marketplace.sortPriceAsc')}</option>
+            <option value="price_desc">{t('marketplace.sortPriceDesc')}</option>
+            <option value="rating_desc">{t('marketplace.sortRatingDesc')}</option>
           </select>
         </div>
         </div>
@@ -1931,7 +1931,7 @@ export default function MarketplaceHomepage() {
                 onClick={handleSearchThisArea}
                 className="min-h-[44px] rounded-full bg-black px-4 py-2 text-xs font-semibold text-white shadow hover:opacity-90"
               >
-                Search this area
+                {t('marketplace.searchThisArea')}
               </button>
             )}
             {mapBounds && (
@@ -1941,7 +1941,7 @@ export default function MarketplaceHomepage() {
                 onClick={handleClearMapBounds}
                 className="min-h-[44px] rounded-full border border-border bg-white px-4 py-2 text-xs font-medium text-text-primary hover:bg-bg-muted"
               >
-                Clear map area
+                {t('marketplace.clearMapArea')}
               </button>
             )}
           </div>
@@ -1976,7 +1976,7 @@ export default function MarketplaceHomepage() {
             }}
             className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-neutral-900 bg-neutral-900 px-3 py-1 text-xs font-medium text-white"
           >
-            <span>Custom map area</span>
+            <span>{t('marketplace.customMapArea')}</span>
             <span aria-hidden="true">✕</span>
           </button>
         )}
@@ -1986,7 +1986,7 @@ export default function MarketplaceHomepage() {
           onClick={() => setSaveSearchOpen(true)}
           className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-900 hover:bg-neutral-50"
         >
-          Save this search
+          {t('marketplace.saveThisSearch')}
         </button>
       </div>
       <SaveSearchModal
@@ -2080,7 +2080,7 @@ export default function MarketplaceHomepage() {
                         toggleCompareStay(item.id);
                       }}
                     >
-                      {isCompared ? 'Comparing ✓' : 'Compare'}
+                      {isCompared ? t('marketplace.comparing') : t('marketplace.compare')}
                     </button>
                   );
                 })()}
@@ -2088,7 +2088,7 @@ export default function MarketplaceHomepage() {
                 {/* TASK-1873 / MKT-069: save heart + named trip wishlist picker */}
                 <button
                   type="button"
-                  aria-label={isFav ? 'Remove from saved' : 'Save listing'}
+                  aria-label={isFav ? t('marketplace.removeFromSaved') : t('marketplace.saveListing')}
                   className="absolute right-2 top-2 z-10 flex min-h-11 min-w-11 items-center justify-center rounded-full bg-bg-surface/95 p-2 shadow border border-border-subtle hover:opacity-90 transition-opacity"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -2130,7 +2130,7 @@ export default function MarketplaceHomepage() {
                       className="inline-flex items-center gap-1 self-start rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800"
                     >
                       <span aria-hidden>⚡</span>
-                      Instant Book
+                      {t('marketplace.instantBook')}
                     </span>
                   )}
 
@@ -2141,7 +2141,7 @@ export default function MarketplaceHomepage() {
                       className="inline-flex items-center gap-1 self-start rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-xs font-semibold text-teal-800"
                     >
                       <span aria-hidden>🔑</span>
-                      Self check-in
+                      {t('marketplace.selfCheckIn')}
                     </span>
                   )}
 
@@ -2153,7 +2153,7 @@ export default function MarketplaceHomepage() {
                           data-testid="marketplace-workspace-badge"
                           className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700"
                         >
-                          💻 Dedicated workspace
+                          💻 {t('marketplace.dedicatedWorkspace')}
                         </span>
                       )}
                       {hasListingWifi(item) && (
@@ -2163,7 +2163,7 @@ export default function MarketplaceHomepage() {
                         >
                           {typeof item.wifiSpeedMbps === 'number' && item.wifiSpeedMbps >= 100
                             ? `${item.wifiSpeedMbps} Mbps Wi-Fi`
-                            : 'Wi-Fi'}
+                            : t('companion.wifi')}
                         </span>
                       )}
                     </div>
@@ -2178,7 +2178,7 @@ export default function MarketplaceHomepage() {
                           className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-800"
                         >
                           <span aria-hidden>♥</span>
-                          Couples welcome
+                          {t('marketplace.couplesWelcome')}
                         </span>
                       )}
                       {item.localIdAccepted === true && (
@@ -2186,7 +2186,7 @@ export default function MarketplaceHomepage() {
                           data-testid="marketplace-local-id-badge"
                           className="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-800"
                         >
-                          Local ID accepted
+                          {t('marketplace.localIdAccepted')}
                         </span>
                       )}
                     </div>
@@ -2203,7 +2203,7 @@ export default function MarketplaceHomepage() {
                       className="inline-flex items-center self-start rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800"
                     >
                       {item.paymentTiming === 'pay_at_property'
-                        ? 'Pay at property'
+                        ? t('marketplace.payAtProperty')
                         : `Reserve with ${item.advanceDepositPercent}% advance`}
                     </span>
                   )}
@@ -2218,22 +2218,22 @@ export default function MarketplaceHomepage() {
                   {(item.hasVerifiedPhotos || item.isGstRegistered || item.isEcoCertified) && (
                     <div className="flex flex-wrap gap-1">
                       {item.hasVerifiedPhotos && (
-                        <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full" title="Verified photos">
-                          ✓ Verified photos
+                        <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full" title={t('marketplace.verifiedPhotos')}>
+                          ✓ {t('marketplace.verifiedPhotos')}
                         </span>
                       )}
                       {item.isGstRegistered && (
-                        <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 bg-green-100 text-green-700 rounded-full" title="GST registered">
-                          ✓ GST registered
+                        <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 bg-green-100 text-green-700 rounded-full" title={t('marketplace.gstRegistered')}>
+                          ✓ {t('marketplace.gstRegistered')}
                         </span>
                       )}
                       {item.isEcoCertified && (
                         <span
                           data-testid={`marketplace-eco-badge-${item.id}`}
                           className="inline-flex items-center gap-1 text-xs px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full"
-                          title="Eco-certified stay"
+                          title={t('marketplace.ecoCertified')}
                         >
-                          🌿 Eco-certified
+                          🌿 {t('marketplace.ecoCertified')}
                         </span>
                       )}
                     </div>
@@ -2291,7 +2291,7 @@ export default function MarketplaceHomepage() {
                               data-testid="marketplace-pets-badge"
                               title={item.petRuleSummary ?? undefined}
                             >
-                              🐾 {item.petRuleSummary ?? 'Pets welcome'}
+                              🐾 {item.petRuleSummary ?? t('marketplace.petsWelcome')}
                             </span>
                           )}
                           {/* MKT-108: host-declared family amenities only (never inferred). */}
@@ -2300,7 +2300,7 @@ export default function MarketplaceHomepage() {
                               className="inline-flex items-center gap-1 rounded-md bg-sky-50 border border-sky-200 px-2 py-0.5 text-xs font-medium text-sky-700"
                               data-testid="marketplace-family-badge"
                             >
-                              👶 Family &amp; kids
+                              👶 {t('marketplace.familyAndKids')}
                             </span>
                           )}
                           {/* MKT-105: only host-declared accessibility codes, never inferred. */}
@@ -2321,7 +2321,7 @@ export default function MarketplaceHomepage() {
                             className="inline-flex items-center self-start rounded-md bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-xs font-semibold text-indigo-700"
                             data-testid="hostel-per-bed-indicator"
                           >
-                            Starting from per bed
+                            {t('marketplace.startingPerBed')}
                           </span>
                         )}
                         {(item.hasFreeCancellation || item.hasBreakfastIncluded || item.hasBreakfastOptional || item.mealPlanCodes?.some((c) => ['CP', 'MAP', 'AP'].includes(c.toUpperCase()))) && (
@@ -2332,8 +2332,8 @@ export default function MarketplaceHomepage() {
                                 className="inline-flex items-center rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-medium text-emerald-800"
                               >
                                 {item.freeCancellationDeadlineUtc
-                                  ? `Free cancellation until ${new Date(item.freeCancellationDeadlineUtc).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`
-                                  : 'Free cancellation available'}
+                                  ? `Free cancellation until ${new Date(item.freeCancellationDeadlineUtc).toLocaleDateString(intlLocale, { day: 'numeric', month: 'short' })}`
+                                  : t('marketplace.freeCancellationAvailable')}
                               </span>
                             )}
                             {(item.hasBreakfastIncluded || item.hasBreakfastOptional || item.mealPlanCodes?.some((c) => ['CP', 'MAP', 'AP'].includes(c.toUpperCase()))) && (
@@ -2341,7 +2341,7 @@ export default function MarketplaceHomepage() {
                                 data-testid="marketplace-breakfast-badge"
                                 className="inline-flex items-center rounded-md bg-amber-50 border border-amber-200 px-2 py-0.5 text-xs font-medium text-amber-900"
                               >
-                                {item.hasBreakfastIncluded ? '☕ Breakfast included' : '☕ Breakfast option available'}
+                                {item.hasBreakfastIncluded ? `☕ ${t('marketplace.breakfastIncluded')}` : `☕ ${t('marketplace.breakfastOption')}`}
                               </span>
                             )}
                           </div>
@@ -2391,8 +2391,8 @@ export default function MarketplaceHomepage() {
                           className="text-xs font-semibold text-text-primary"
                           data-testid="marketplace-matched-total"
                         >
-                          {formatCurrency(item.matchedTotalPrice)}{' '}
-                          {activeFlexLength === 'month' ? 'monthly total' : 'total'}
+                          {formatCurrency(item.matchedTotalPrice, { locale: intlLocale })}{' '}
+                          {activeFlexLength === 'month' ? t('marketplace.monthlyTotal') : t('bookingWidget.total').toLowerCase()}
                         </span>
                       )}
                       {typeof item.monthlyDiscountPercent === 'number' && item.monthlyDiscountPercent > 0 && (
@@ -2400,7 +2400,7 @@ export default function MarketplaceHomepage() {
                           className="inline-flex items-center rounded-md bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-800"
                           data-testid="marketplace-monthly-discount"
                         >
-                          {Math.round(item.monthlyDiscountPercent)}% monthly off
+                          {t('marketplace.monthlyOff', { percent: formatNumber(Math.round(item.monthlyDiscountPercent)) })}
                         </span>
                       )}
                     </div>
@@ -2476,7 +2476,7 @@ export default function MarketplaceHomepage() {
                     to={canonicalUrl}
                     onClick={(e) => e.stopPropagation()}
                   >
-                    View home
+                    {t('marketplace.viewHome')}
                   </Link>
                 </div>
               </article>
@@ -2493,10 +2493,10 @@ export default function MarketplaceHomepage() {
         >
           <div className="mb-4">
             <h2 id="split-stays-heading" className="text-lg font-bold text-text-primary">
-              Split your stay across 2 homes
+              {t('marketplace.splitStayHeading')}
             </h2>
             <p className="mt-1 text-sm text-text-secondary">
-              Combine two consecutive available homes in the same destination for your full trip.
+              {t('marketplace.splitStaySub')}
             </p>
           </div>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -2519,10 +2519,10 @@ export default function MarketplaceHomepage() {
             disabled={loadingMore}
             className="min-h-[44px] rounded-xl bg-black px-6 py-2 text-sm font-semibold text-white transition-colors hover:bg-gray-800 disabled:opacity-60"
           >
-            {loadingMore ? 'Loading…' : 'Show more homes'}
+            {loadingMore ? t('common.loading') : t('marketplace.showMoreHomes')}
           </button>
           <p className="text-sm text-text-muted" data-testid="marketplace-load-more-count" aria-live="polite">
-            Showing {items.length} of {total}
+            {t('marketplace.showingOf', { shown: formatNumber(items.length), total: formatNumber(total) })}
           </p>
         </div>
       )}
@@ -2536,14 +2536,14 @@ export default function MarketplaceHomepage() {
           data-testid="marketplace-load-error"
           className="mt-8 rounded-2xl border border-border bg-bg-surface p-10 text-center"
         >
-          <p className="text-base font-semibold text-text-primary">We couldn’t load stays right now</p>
-          <p className="mt-1 text-sm text-text-muted">This is a problem on our side, not your filters.</p>
+          <p className="text-base font-semibold text-text-primary">{t('marketplace.loadErrorTitle')}</p>
+          <p className="mt-1 text-sm text-text-muted">{t('marketplace.loadErrorSub')}</p>
           <button
             type="button"
             onClick={() => setReloadKey((k) => k + 1)}
             className="mt-4 min-h-[44px] rounded-lg border border-border px-4 py-2 text-sm font-medium text-text-primary hover:bg-bg-muted"
           >
-            Try again
+            {t('yourBooking.tryAgain')}
           </button>
         </div>
       )}
@@ -2553,9 +2553,9 @@ export default function MarketplaceHomepage() {
           data-testid="marketplace-empty"
           className="mt-8 rounded-2xl border border-dashed border-border bg-bg-surface p-10 text-center"
         >
-          <p className="text-base font-semibold text-text-primary">No stays match these filters yet</p>
+          <p className="text-base font-semibold text-text-primary">{t('marketplace.noMatchTitle')}</p>
           <p className="mt-1 text-sm text-text-muted">
-            Try the “All” tab or a different city to see available homes and rooms.
+            {t('marketplace.noMatchSub')}
           </p>
           <button
             type="button"
@@ -2577,7 +2577,7 @@ export default function MarketplaceHomepage() {
             }}
             className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-black px-6 py-2.5 text-sm font-semibold text-white shadow hover:bg-gray-800 transition-colors"
           >
-            Clear all filters
+            {t('marketplace.clearAllFilters')}
           </button>
         </div>
       )}
@@ -2591,13 +2591,13 @@ export default function MarketplaceHomepage() {
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Save to trip wishlist"
+            aria-label={t('marketplace.saveToWishlistTitle')}
             data-testid="marketplace-wishlist-picker"
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-neutral-900">Save to a trip wishlist</h3>
+              <h3 className="text-base font-bold text-neutral-900">{t('marketplace.saveToWishlistTitle')}</h3>
               <button
                 type="button"
                 onClick={() => setWishlistPickerItem(null)}
@@ -2606,7 +2606,7 @@ export default function MarketplaceHomepage() {
                 ✕
               </button>
             </div>
-            <p className="text-xs text-neutral-600 truncate">Saved: {wishlistPickerItem.title}</p>
+            <p className="text-xs text-neutral-600 truncate">{t('nav.saved')}: {wishlistPickerItem.title}</p>
             <div className="space-y-2 max-h-44 overflow-y-auto">
               {getTripWishlists().map((wl) => {
                 const inList = wl.items.some((i) => i.listingId === wishlistPickerItem.id);
@@ -2626,7 +2626,7 @@ export default function MarketplaceHomepage() {
                     className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-neutral-200 px-3 py-2 text-left text-sm font-medium text-neutral-900 hover:bg-neutral-50"
                   >
                     <span>{wl.title}</span>
-                    <span className="text-xs text-neutral-500">{inList ? 'Added ✓' : '+ Add'}</span>
+                    <span className="text-xs text-neutral-500">{inList ? `${t('extras.added')} ✓` : `+ ${t('extras.add')}`}</span>
                   </button>
                 );
               })}
@@ -2656,7 +2656,7 @@ export default function MarketplaceHomepage() {
                 data-testid="marketplace-new-wishlist-name"
                 value={newWishlistName}
                 onChange={(e) => setNewWishlistName(e.target.value)}
-                placeholder="New trip name (e.g. Goa NYE)"
+                placeholder={t('marketplace.newWishlistPlaceholder')}
                 maxLength={80}
                 className="min-h-[44px] flex-1 rounded-xl border border-neutral-300 px-3 py-2 text-sm"
               />
@@ -2665,7 +2665,7 @@ export default function MarketplaceHomepage() {
                 data-testid="marketplace-create-wishlist-btn"
                 className="min-h-[44px] rounded-xl bg-black px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90"
               >
-                Create
+                {t('marketplace.create')}
               </button>
             </form>
           </div>
@@ -2734,17 +2734,18 @@ export default function MarketplaceHomepage() {
  * Without a quote it shows no number: a guessed price is exactly what this task removed.
  */
 function MarketplaceCardPriceBlock({ price }: { price: MarketplaceCardPrice | undefined }) {
+  const { t, intlLocale } = useTranslation();
   if (!price || price.status === 'loading') {
     return (
       <p className="text-sm text-text-muted" data-testid="marketplace-card-price-loading">
-        Loading price…
+        {t('marketplace.loadingPrice')}
       </p>
     );
   }
   if (price.status === 'unavailable') {
     return (
       <p className="text-sm text-text-muted" data-testid="marketplace-card-price-unavailable">
-        Choose dates to see the price.
+        {t('marketplace.chooseDatesForPrice')}
       </p>
     );
   }
@@ -2765,14 +2766,14 @@ function MarketplaceCardPriceBlock({ price }: { price: MarketplaceCardPrice | un
             className="mr-2 text-base font-normal text-text-muted line-through"
             data-testid="marketplace-card-standard-price"
           >
-            <span className="sr-only">Standard price </span>
-            {formatCurrency(display.standardNightly, { maximumFractionDigits: 0 })}
+            <span className="sr-only">{t('marketplace.standardPrice')} </span>
+            {formatCurrency(display.standardNightly, { locale: intlLocale, maximumFractionDigits: 0 })}
           </span>
         )}
         <span data-testid="marketplace-card-real-price">
-          {formatCurrency(display.realNightly, { maximumFractionDigits: 0 })}
+          {formatCurrency(display.realNightly, { locale: intlLocale, maximumFractionDigits: 0 })}
         </span>
-        <span className="ml-1 text-sm font-normal text-text-muted">/ night</span>
+        <span className="ml-1 text-sm font-normal text-text-muted">{t('marketplace.perNightSlash')}</span>
       </p>
       {display.savingsPercent > 0 && (
         <p className="text-xs font-semibold text-green-700" data-testid="marketplace-card-saving">
@@ -2780,7 +2781,7 @@ function MarketplaceCardPriceBlock({ price }: { price: MarketplaceCardPrice | un
         </p>
       )}
       <p className="text-xs text-text-muted" data-testid="marketplace-card-total">
-        {allInTotalLabel(formatCurrency(display.total, { maximumFractionDigits: 0 }), display.nights)}
+        {allInTotalLabel(formatCurrency(display.total, { locale: intlLocale, maximumFractionDigits: 0 }), display.nights)}
       </p>
     </div>
   );

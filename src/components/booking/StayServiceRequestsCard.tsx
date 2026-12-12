@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Wrench, CheckCircle2, Clock, Sparkles, Send } from 'lucide-react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
-import { translate } from '@/i18n/i18n';
+import { useTranslation } from '@/i18n';
 import { STAY_ISSUE_CATEGORIES, type StayIssueCategory } from '@/components/messaging/stayIssueCategories';
 
 export type StayRequestStatus = 'requested' | 'assigned' | 'in_progress' | 'completed';
@@ -22,19 +22,19 @@ export interface StayServiceRequestsCardProps {
   initialRequests?: StayServiceRequestItem[];
 }
 
-const QUICK_REQUEST_PRESETS: ReadonlyArray<{ label: string; category: StayIssueCategory }> = [
-  { label: 'Fresh towels', category: 'cleanliness' },
-  { label: 'Drinking water', category: 'other' },
-  { label: 'Fix geyser / hot water', category: 'maintenance' },
-  { label: 'AC / Fan check', category: 'maintenance' },
-  { label: 'Housekeeping', category: 'cleanliness' },
+const QUICK_REQUEST_PRESETS: ReadonlyArray<{ labelKey: string; category: StayIssueCategory }> = [
+  { labelKey: 'serviceRequests.presetTowels', category: 'cleanliness' },
+  { labelKey: 'serviceRequests.presetWater', category: 'other' },
+  { labelKey: 'serviceRequests.presetGeyser', category: 'maintenance' },
+  { labelKey: 'serviceRequests.presetAcFan', category: 'maintenance' },
+  { labelKey: 'serviceRequests.presetHousekeeping', category: 'cleanliness' },
 ];
 
-const STATUS_LABEL: Record<StayRequestStatus, string> = {
-  requested: 'Requested',
-  assigned: 'Assigned to caretaker',
-  in_progress: 'In progress',
-  completed: 'Completed',
+const STATUS_LABEL_KEY: Record<StayRequestStatus, string> = {
+  requested: 'serviceRequests.statusRequested',
+  assigned: 'serviceRequests.statusAssigned',
+  in_progress: 'serviceRequests.statusInProgress',
+  completed: 'serviceRequests.statusCompleted',
 };
 
 const STATUS_BADGE_CLASS: Record<StayRequestStatus, string> = {
@@ -96,6 +96,7 @@ export const StayServiceRequestsCard: React.FC<StayServiceRequestsCardProps> = (
   hostPhone,
   initialRequests,
 }) => {
+  const { t } = useTranslation();
   const [requests, setRequests] = useState<StayServiceRequestItem[]>(() =>
     (initialRequests ?? readStoredRequests(bookingId)).filter(isSavedServerItem),
   );
@@ -132,13 +133,13 @@ export const StayServiceRequestsCard: React.FC<StayServiceRequestsCardProps> = (
 
   const callHostMessage = () =>
     hostPhone?.trim()
-      ? `We could not send this. Please call the host at ${hostPhone.trim()}.`
-      : 'We could not send this. Please call the host.';
+      ? t('serviceRequests.sendFailedWithPhone', { phone: hostPhone.trim() })
+      : t('serviceRequests.sendFailedGeneric');
 
   const submitRequest = async (reqCategory: StayIssueCategory, reqTitle: string, reqNote?: string) => {
     const trimmedTitle = reqTitle.trim();
     if (!trimmedTitle) {
-      setError('Tell us what you need during your stay.');
+      setError(t('serviceRequests.emptyTitleError'));
       return;
     }
 
@@ -213,39 +214,42 @@ export const StayServiceRequestsCard: React.FC<StayServiceRequestsCardProps> = (
     <section
       className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-4"
       data-testid="stay-service-requests-card"
-      aria-label={translate('serviceRequests.title')}
+      aria-label={t('serviceRequests.title')}
     >
       <div className="flex items-center gap-2">
         <Wrench className="w-4 h-4 text-brand-primary shrink-0" aria-hidden="true" />
         <div>
           <h2 className="text-sm font-semibold text-text-primary">
-            {translate('serviceRequests.title')}
+            {t('serviceRequests.title')}
           </h2>
           <p className="text-xs text-text-secondary">
-            {translate('serviceRequests.subtitle')}
+            {t('serviceRequests.subtitle')}
           </p>
         </div>
       </div>
 
       <div className="flex flex-wrap gap-2" data-testid="service-request-presets">
-        {QUICK_REQUEST_PRESETS.map((preset) => (
-          <button
-            key={preset.label}
-            type="button"
-            disabled={submitting}
-            onClick={() => void submitRequest(preset.category, preset.label)}
-            className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-bg-muted/40 px-3 py-1.5 text-xs font-medium text-text-primary hover:border-brand-primary hover:bg-brand-primary/5 disabled:opacity-50"
-          >
-            <Sparkles className="w-3 h-3 text-brand-primary" aria-hidden="true" />
-            {preset.label}
-          </button>
-        ))}
+        {QUICK_REQUEST_PRESETS.map((preset) => {
+          const presetLabel = t(preset.labelKey);
+          return (
+            <button
+              key={preset.labelKey}
+              type="button"
+              disabled={submitting}
+              onClick={() => void submitRequest(preset.category, presetLabel)}
+              className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-bg-muted/40 px-3 py-1.5 text-xs font-medium text-text-primary hover:border-brand-primary hover:bg-brand-primary/5 disabled:opacity-50"
+            >
+              <Sparkles className="w-3 h-3 text-brand-primary" aria-hidden="true" />
+              {presetLabel}
+            </button>
+          );
+        })}
       </div>
 
       <form onSubmit={handleFormSubmit} className="space-y-2.5" data-testid="service-request-form">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <select
-            aria-label="Request category"
+            aria-label={t('serviceRequests.categoryLabel')}
             value={category}
             onChange={(e) => setCategory(e.target.value as StayIssueCategory)}
             className="rounded-xl border border-border-subtle bg-bg-surface px-3 py-2 text-xs text-text-primary"
@@ -260,7 +264,7 @@ export const StayServiceRequestsCard: React.FC<StayServiceRequestsCardProps> = (
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder={translate('serviceRequests.placeholder')}
+            placeholder={t('serviceRequests.placeholder')}
             className="sm:col-span-2 rounded-xl border border-border-subtle bg-bg-surface px-3 py-2 text-xs text-text-primary"
           />
         </div>
@@ -269,7 +273,7 @@ export const StayServiceRequestsCard: React.FC<StayServiceRequestsCardProps> = (
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Optional room / timing note"
+            placeholder={t('serviceRequests.optionalNotePlaceholder')}
             className="flex-1 rounded-xl border border-border-subtle bg-bg-surface px-3 py-2 text-xs text-text-primary"
           />
           <button
@@ -278,7 +282,7 @@ export const StayServiceRequestsCard: React.FC<StayServiceRequestsCardProps> = (
             className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-brand-primary px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
           >
             <Send className="w-3.5 h-3.5" aria-hidden="true" />
-            {translate('serviceRequests.submit')}
+            {t('serviceRequests.submit')}
           </button>
         </div>
       </form>
@@ -292,7 +296,7 @@ export const StayServiceRequestsCard: React.FC<StayServiceRequestsCardProps> = (
               data-testid="service-request-call-host"
               className="mt-1 inline-block font-semibold underline underline-offset-2 text-red-800"
             >
-              Call {hostPhone}
+              {t('serviceRequests.callHost', { phone: hostPhone ?? '' })}
             </a>
           )}
         </div>
@@ -320,7 +324,7 @@ export const StayServiceRequestsCard: React.FC<StayServiceRequestsCardProps> = (
                 ) : (
                   <Clock className="w-3 h-3" aria-hidden="true" />
                 )}
-                {STATUS_LABEL[item.status]}
+                {t(STATUS_LABEL_KEY[item.status])}
               </span>
             </li>
           ))}

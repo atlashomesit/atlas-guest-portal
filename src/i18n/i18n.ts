@@ -20,6 +20,7 @@ import ptLocale from './locales/pt.json';
 import koLocale from './locales/ko.json';
 import itLocale from './locales/it.json';
 import ruLocale from './locales/ru.json';
+import { parseDate } from '../utils/formatting';
 
 /**
  * TASK-8103 — PROVENANCE OF mr/bn/ta/kn, read before adding keys to those files.
@@ -118,10 +119,13 @@ export function getCurrentLanguage(): Language {
 }
 
 /**
- * Set the user language preference in localStorage
+ * Set the user language preference in localStorage and notify mounted subscribers.
  */
 export function setLanguage(lang: Language): void {
   localStorage.setItem(STORAGE_KEY, lang);
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(new CustomEvent('i18n-language-changed', { detail: { language: lang } }));
+  }
 }
 
 /**
@@ -139,20 +143,39 @@ function getNestedValue(obj: Record<string, any>, path: string): string | undefi
   return typeof current === 'string' ? current : undefined;
 }
 
+export type TranslationParams = Record<string, string | number>;
+
+function interpolate(template: string, params?: TranslationParams): string {
+  if (!params) return template;
+  return template.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, (match, token: string) => {
+    const replacement = params[token];
+    return replacement !== undefined && replacement !== null ? String(replacement) : match;
+  });
+}
+
 /**
  * Translate a key (dot-separated path) for the current language (or an optional explicit locale).
+ * Supports `{{param}}` interpolation via `params`.
  * Falls back to English, then to the key itself — never to an empty string.
  */
-export function translate(key: string, explicitLang?: Language): string {
-  const lang = explicitLang ?? getCurrentLanguage();
+export function translate(
+  key: string,
+  langOrParams?: Language | TranslationParams,
+  explicitLang?: Language,
+): string {
+  const params =
+    langOrParams && typeof langOrParams === 'object' ? langOrParams : undefined;
+  const lang =
+    (typeof langOrParams === 'string' ? langOrParams : explicitLang) ??
+    getCurrentLanguage();
   const locale: Record<string, any> = locales[lang] ?? locales.en;
   const translated = getNestedValue(locale, key);
   if (translated) {
-    return translated;
+    return interpolate(translated, params);
   }
   // Fallback to English
   const fallback = getNestedValue(locales.en, key);
-  return fallback || key;
+  return fallback ? interpolate(fallback, params) : key;
 }
 
 function flattenStringLeaves(obj: Record<string, unknown>, prefix = ''): Array<[string, string]> {
@@ -174,8 +197,24 @@ const ENGLISH_ENTRIES = flattenStringLeaves(enLocale as unknown as Record<string
 const INVARIANT_TOKENS = new Set(['UPI', 'INR', 'OTP', 'Wi-Fi', 'WiFi', 'GST', 'AC', 'SMS', 'WhatsApp', 'Email']);
 
 /**
+ * GUEST-134: Returns every English key that is missing or blank in `lang`.
+ */
+export function getMissingOrEmptyKeys(lang: Language): string[] {
+  const bundle = locales[lang] as unknown as Record<string, unknown> | undefined;
+  if (!bundle) return ENGLISH_ENTRIES.map(([k]) => k);
+  const missing: string[] = [];
+  for (const [key] of ENGLISH_ENTRIES) {
+    const val = getNestedValue(bundle, key);
+    if (!val || !val.trim()) {
+      missing.push(key);
+    }
+  }
+  return missing;
+}
+
+/**
  * GUEST-134: Returns true only when every English key exists in this locale with a non-empty
- * genuine translation (not a stub where >20% of keys are untranslated English copies).
+ * genuine translation (not a stub where >10% of keys are untranslated English copies).
  */
 export function isLocaleFullyTranslated(lang: Language): boolean {
   if (lang === 'en') return true;
@@ -224,8 +263,8 @@ export function formatLocaleDate(
   options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' },
   lang?: Language,
 ): string {
-  const d = typeof date === 'string' ? new Date(date) : date;
-  if (Number.isNaN(d.getTime())) return typeof date === 'string' ? date : '';
+  const d = typeof date === 'string' ? parseDate(date) : date;
+  if (!d || Number.isNaN(d.getTime())) return typeof date === 'string' ? date : '';
   try {
     return new Intl.DateTimeFormat(getIntlLocale(lang), options).format(d);
   } catch {

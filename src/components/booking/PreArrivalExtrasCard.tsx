@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ShoppingBag, Check, Plus } from 'lucide-react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
-import { translate } from '@/i18n/i18n';
+import { useTranslation } from '@/i18n';
 
 export interface PreArrivalAddOn {
   addOnServiceId: number;
@@ -54,6 +54,7 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
   guests = 1,
   whatsappDigits,
 }) => {
+  const { t } = useTranslation();
   const [purchasedTotals, setPurchasedTotals] = useState<Record<number, number>>({});
   const [busyId, setBusyId] = useState<number | null>(null);
   const [paymentLinks, setPaymentLinks] = useState<Record<number, string>>({});
@@ -70,7 +71,7 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
   };
 
   const perGuestLine = (addOn: PreArrivalAddOn, total: number): string =>
-    `${currency} ${addOn.price} x ${Math.max(1, guests)} ${translate('extras.perGuestLine')} = ${currency} ${total}`;
+    `${currency} ${addOn.price} x ${Math.max(1, guests)} ${t('extras.perGuestLine')} = ${currency} ${total}`;
 
   const handleOneTapBuy = async (addOn: PreArrivalAddOn) => {
     if (busyId !== null || purchasedTotals[addOn.addOnServiceId] !== undefined) return;
@@ -97,7 +98,7 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
 
       if (!res.ok) {
         const errBody = await res.json().catch(() => null);
-        throw new Error(errBody?.message || errBody?.error || 'Could not add this extra right now.');
+        throw new Error(errBody?.message || errBody?.error || t('extras.couldNotAddNow'));
       }
 
       const body = await res.json().catch(() => null);
@@ -107,7 +108,7 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
         setPaymentLinks((prev) => ({ ...prev, [addOn.addOnServiceId]: body.paymentUrl }));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not add extra.');
+      setError(err instanceof Error ? err.message : t('extras.couldNotAdd'));
     } finally {
       setBusyId(null);
     }
@@ -119,13 +120,13 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
     <section
       className="rounded-2xl border border-brand-primary/30 bg-brand-primary/5 p-5 space-y-3"
       data-testid="pre-arrival-extras-card"
-      aria-label={translate('extras.title')}
+      aria-label={t('extras.title')}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <ShoppingBag className="w-4 h-4 text-brand-primary shrink-0" aria-hidden="true" />
           <h2 className="text-sm font-semibold text-text-primary">
-            {translate('extras.title')}
+            {t('extras.title')}
           </h2>
         </div>
         {addedTotal > 0 && (
@@ -133,12 +134,12 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
             className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-900"
             data-testid="extras-added-total"
           >
-            {translate('extras.addedTotal')}: {currency} {addedTotal}
+            {t('extras.addedTotal')}: {currency} {addedTotal}
           </span>
         )}
       </div>
 
-      <p className="text-xs text-text-secondary">{translate('extras.subtitle')}</p>
+      <p className="text-xs text-text-secondary">{t('extras.subtitle')}</p>
 
       <div className="space-y-2.5">
         {addOns.slice(0, 6).map((addOn) => {
@@ -169,7 +170,7 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
                     data-testid={`extra-pay-${addOn.addOnServiceId}`}
                     className="inline-flex min-h-10 items-center gap-1 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90"
                   >
-                    {translate('bookingWidget.payNow')} · {currency}&nbsp;{purchasedTotals[addOn.addOnServiceId] ?? exactTotal}
+                    {t('bookingWidget.payNow')} · {currency}&nbsp;{purchasedTotals[addOn.addOnServiceId] ?? exactTotal}
                   </a>
                 ) : (
                   <button
@@ -186,12 +187,12 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
                     {isAdded ? (
                       <>
                         <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                        {translate('extras.added')}
+                        {t('extras.added')}
                       </>
                     ) : (
                       <>
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                        {translate('extras.add')} · {currency}&nbsp;{exactTotal}
+                        {t('extras.add')} · {currency}&nbsp;{exactTotal}
                         {addOn.priceType === 'per_guest' ? '' : priceLabel}
                       </>
                     )}
@@ -206,7 +207,7 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
               {confirmingId === addOn.addOnServiceId && !isAdded && !payUrl && (
                 <div className="basis-full flex flex-wrap items-center gap-2" data-testid={`extra-confirm-${addOn.addOnServiceId}`} role="group">
                   <p className="text-xs font-medium text-text-primary">
-                    {`${addOn.name}: ${currency} ${exactTotal}. ${translate('extras.confirmAdd')}`}
+                    {`${addOn.name}: ${currency} ${exactTotal}. ${t('extras.confirmAdd')}`}
                   </p>
                   <button
                     type="button"
@@ -215,7 +216,7 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
                     data-testid={`extra-confirm-yes-${addOn.addOnServiceId}`}
                     className="inline-flex min-h-10 items-center rounded-lg bg-brand-primary px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
                   >
-                    {translate('extras.confirmYes')}
+                    {t('extras.confirmYes')}
                   </button>
                   <button
                     type="button"
@@ -223,7 +224,7 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
                     data-testid={`extra-confirm-cancel-${addOn.addOnServiceId}`}
                     className="inline-flex min-h-10 items-center rounded-lg border border-border-subtle px-3.5 py-2 text-xs font-semibold text-text-primary"
                   >
-                    {translate('extras.confirmCancel')}
+                    {t('extras.confirmCancel')}
                   </button>
                 </div>
               )}
@@ -234,7 +235,7 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
 
       {whatsappDigits && (
         <p className="text-[11px] text-text-secondary">
-          {translate('extras.whatsappFallbackHint')}
+          {t('extras.whatsappFallbackHint')}
         </p>
       )}
 

@@ -18,6 +18,7 @@ import {
 import { AtlasDateRangePicker, type AtlasDateRangePickerValue } from '../date/AtlasDateRangePicker';
 import { calculateNights, formatNightCount } from '../../utils/dateHelpers';
 import { GuestTypeSelector, type GuestCounts } from '../ui/GuestTypeSelector';
+import { useTranslation } from '@/i18n';
 
 type AvailabilityMode = 'search' | 'listing';
 
@@ -40,6 +41,7 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
+  const { t, language, formatDate } = useTranslation();
   // The property's "today" is the IST civil date, carried on the calendar basis so this widget's
   // past-date guard agrees with UnitBookingWidget's in every guest timezone.
   const today = React.useMemo(() => getIstCalendarDate(), []);
@@ -120,11 +122,11 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
   const clampRange = (startDate: Date | null, endDate: Date | null) => {
     const normalizedStart = startDate && startDate < today ? today : startDate;
     let normalizedEnd = endDate ?? null;
-    let errorMessage: string | null = startDate && startDate < today ? 'Check-in cannot be in the past.' : null;
+    let errorMessage: string | null = startDate && startDate < today ? t('searchPage.pastDateError') : null;
 
     if (normalizedStart && normalizedEnd && normalizedEnd <= normalizedStart) {
       normalizedEnd = null;
-      errorMessage = 'Minimum stay is 1 night after check-in.';
+      errorMessage = t('searchPage.minStayError');
     }
 
     return { startDate: normalizedStart ?? null, endDate: normalizedEnd, error: errorMessage };
@@ -395,8 +397,8 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
       // guess, and move focus there — mirrors the UnitBookingWidget Reserve CTA pattern
       // (TASK-4277) instead of silently no-op'ing on a disabled button.
         const message = !startDate
-          ? 'Add a check-in date to continue.'
-          : 'Add a check-out date to continue.';
+          ? t('searchPage.addCheckInError')
+          : t('searchPage.addCheckOutError');
         setError(message);
         setDateError(message);
         setStatusMessage(message);
@@ -553,8 +555,16 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
     dateRange.startDate?.getTime() !== defaultRange.startDate?.getTime() ||
     dateRange.endDate?.getTime() !== defaultRange.endDate?.getTime();
 
-  const checkInLabel = dateRange.startDate ? format(dateRange.startDate, 'dd MMM yyyy') : 'Check-in';
-  const checkOutLabel = dateRange.endDate ? format(dateRange.endDate, 'dd MMM yyyy') : 'Check-out';
+  const checkInLabel = dateRange.startDate
+    ? language === 'en'
+      ? format(dateRange.startDate, 'dd MMM yyyy')
+      : formatDate(dateRange.startDate, { day: '2-digit', month: 'short', year: 'numeric' })
+    : t('searchPage.checkIn');
+  const checkOutLabel = dateRange.endDate
+    ? language === 'en'
+      ? format(dateRange.endDate, 'dd MMM yyyy')
+      : formatDate(dateRange.endDate, { day: '2-digit', month: 'short', year: 'numeric' })
+    : t('searchPage.checkOut');
   // TASK-4911: do NOT disable on incomplete/missing dates — keep "Check availability" clickable
   // so handleSubmit -> handleValidation can surface the inline "Add a check-out date to
   // continue." message and focus the missing field, instead of the button silently swallowing
@@ -617,7 +627,7 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
           >
             <span className={labelClass}>
               <CalendarRange className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
-              <span>Check-in</span>
+              <span>{t('searchPage.checkIn')}</span>
             </span>
             <span className={valueClass}>
               <span className="hf-value-text">{checkInLabel}</span>
@@ -646,7 +656,7 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
         >
           <span className={labelClass}>
             <CalendarRange className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
-            <span>Check-out</span>
+            <span>{t('searchPage.checkOut')}</span>
           </span>
           <span className={valueClass}>
             <span className="hf-value-text">{checkOutLabel}</span>
@@ -664,8 +674,8 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
           anchorRef={calendarWrapperRef}
           contentId={calendarContentId}
           labelId={calendarLabelId}
-          heading="Choose your stay dates"
-          loadingLabel="Loading calendar…"
+          heading={t('searchPage.chooseStayDates')}
+          loadingLabel={t('searchPage.loadingCalendar')}
           open={isCalendarOpen}
           onClose={() => {
             setIsCalendarOpen(false);
@@ -809,10 +819,10 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
             disabled={isSubmitDisabled || isSubmitting}
             data-testid="hero-search-submit"
             className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-[var(--cta-primary)] px-4 text-sm font-semibold tracking-[0.01em] text-[var(--text-on-cta)] shadow-[var(--shadow-level-2)] transition-colors hover:bg-[var(--cta-primary-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cta-primary)] disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none aria-busy:cursor-progress aria-busy:opacity-90 whitespace-nowrap"
-            onClick={() => setStatusMessage('Checking availability...')}
+            onClick={() => setStatusMessage(t('searchPage.checkingAvailability'))}
             aria-busy={isSubmitting}
           >
-            {isSubmitting ? 'Checking...' : 'Check availability'}
+            {isSubmitting ? t('searchPage.checking') : t('searchPage.checkAvailability')}
           </button>
           <button
             type="button"
@@ -820,7 +830,7 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
             onClick={() => navigate('/search')}
             className="text-sm text-center text-[color:var(--text-muted)] underline underline-offset-2 hover:text-[color:var(--text-primary)] transition-colors w-full"
           >
-            Browse all homes
+            {t('confirmation.browseAllHomes')}
           </button>
         </div>
       </div>
@@ -844,7 +854,7 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
             className="min-h-11 rounded-xl border border-border-subtle bg-bg-surface px-4 py-3 text-sm font-semibold text-text-primary hover:bg-bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cta-primary"
             data-testid="hero-search-clear-dates"
           >
-            Clear
+            {t('searchPage.clear')}
           </button>
         </div>
       )}
