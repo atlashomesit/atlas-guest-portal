@@ -2808,9 +2808,20 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           </div>
         ) : hasSelectedRange && !invalidIstStayRange && displayFinalTotal > 0 ? (
           <>
-            {!privatePromoOffer?.hidePublicRatesWhenApplied && headlineDirectPrice && headlineDirectPrice.standardNightly != null && (
-              <DirectSavingRow display={headlineDirectPrice} formatAmount={displayPrice} />
-            )}
+            {!privatePromoOffer?.hidePublicRatesWhenApplied &&
+              ((headlineDirectPrice && headlineDirectPrice.standardNightly != null) ||
+                (serverGstMatchesSelection &&
+                  Array.isArray(serverPriceBreakdown?.connectedOtaComparisons) &&
+                  serverPriceBreakdown.connectedOtaComparisons.length > 0)) && (
+                <DirectSavingRow
+                  display={headlineDirectPrice}
+                  formatAmount={displayPrice}
+                  connectedOtaComparisons={
+                    serverGstMatchesSelection ? serverPriceBreakdown?.connectedOtaComparisons : undefined
+                  }
+                  directTotalInr={displayFinalTotal}
+                />
+              )}
             {privatePromoOffer?.hidePublicRatesWhenApplied && (
               <span
                 className="inline-block rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 mb-1"
