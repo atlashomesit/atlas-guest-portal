@@ -2,70 +2,7 @@
 // Supports EN, HI (Hindi), TE (Telugu), MR (Marathi), BN (Bengali), TA (Tamil), KN (Kannada)
 
 import enLocale from './locales/en.json';
-import hiLocale from './locales/hi.json';
-import teLocale from './locales/te.json';
-// TASK-8103: locale-set parity with atlas-admin-portal (added there by TASK-1740…1743).
-import mrLocale from './locales/mr.json'; // TASK-1740: Marathi (Pune market)
-import bnLocale from './locales/bn.json'; // TASK-1741: Bengali (Kolkata + NE markets)
-import taLocale from './locales/ta.json'; // TASK-1742: Tamil (Chennai market)
-import knLocale from './locales/kn.json'; // TASK-1743: Kannada (Bangalore market)
-import mlLocale from './locales/ml.json'; // GUEST-094: Malayalam (Kerala market)
-import esLocale from './locales/es.json';
-import frLocale from './locales/fr.json';
-import deLocale from './locales/de.json';
-import arLocale from './locales/ar.json';
-import jaLocale from './locales/ja.json';
-import zhLocale from './locales/zh.json';
-import ptLocale from './locales/pt.json';
-import koLocale from './locales/ko.json';
-import itLocale from './locales/it.json';
-import ruLocale from './locales/ru.json';
 import { parseDate } from '../utils/formatting';
-
-/**
- * TASK-8103 — PROVENANCE OF mr/bn/ta/kn, read before adding keys to those files.
- *
- * These four files are near-empty ON PURPOSE. The brief was to reuse the admin portal's
- * translation files "where keys overlap"; measured against
- * atlas-admin-portal/src/i18n/locales, the real overlap is:
- *
- *   - exact dotted-key overlap ....................... 0 of 12
- *     (the two portals share no namespaces at all: guest has searchPage/listingDetail/
- *      bookingWidget/common, admin has dashboard/calendar/reservations/…)
- *   - guest English value found verbatim in admin en .. 4 of 12
- *   - …and actually TRANSLATED in mr/bn/ta/kn ........ 1 of 12  → searchPage.guests
- *
- * The other three value-matches ("Check-in", "Check-out", "Loading...") are still
- * literal English inside the admin's own mr/bn/ta/kn files — 36 of that corpus's 108
- * keys are untranslated placeholders — so copying them would add nothing the English
- * fallback does not already do, while making these files look more finished than they are.
- *
- * Everything not present here therefore falls back to English by design (done-when #2),
- * which src/i18n/i18n.test.ts asserts exhaustively. Do NOT pad these files with
- * machine-translated or invented copy; add a key only when real translated copy exists.
- */
-const locales = {
-  en: enLocale,
-  hi: hiLocale,
-  te: teLocale,
-  mr: mrLocale,
-  bn: bnLocale,
-  ta: taLocale,
-  kn: knLocale,
-  ml: mlLocale,
-  es: esLocale,
-  fr: frLocale,
-  de: deLocale,
-  ar: arLocale,
-  ja: jaLocale,
-  zh: zhLocale,
-  pt: ptLocale,
-  ko: koLocale,
-  it: itLocale,
-  ru: ruLocale,
-};
-
-export type Language = keyof typeof locales;
 
 /**
  * Every locale this portal can LOAD. Not the same thing as what it advertises —
@@ -75,10 +12,70 @@ export type Language = keyof typeof locales;
  * `atlas-lang`. They are deliberately NOT shared (different origins, different
  * supported-copy levels) — do not "unify" them without checking both initialisers.
  */
-const SUPPORTED_LANGUAGES: readonly Language[] = [
+const SUPPORTED_LANGUAGES = [
   'en', 'hi', 'te', 'mr', 'bn', 'ta', 'kn', 'ml',
   'es', 'fr', 'de', 'ar', 'ja', 'zh', 'pt', 'ko', 'it', 'ru',
-];
+] as const;
+
+export type Language = (typeof SUPPORTED_LANGUAGES)[number];
+
+/**
+ * PERF-002: Only English (`en.json`, 29 KB) is bundled eagerly in the entry chunk.
+ * All other 17 locales (~693 KB raw, including 10 incomplete stub locales) are
+ * dynamically imported on demand so English visitors never download them.
+ */
+const LOCALE_LOADERS: Record<Exclude<Language, 'en'>, () => Promise<{ default: Record<string, any> }>> = {
+  hi: () => import('./locales/hi.json'),
+  te: () => import('./locales/te.json'),
+  mr: () => import('./locales/mr.json'),
+  bn: () => import('./locales/bn.json'),
+  ta: () => import('./locales/ta.json'),
+  kn: () => import('./locales/kn.json'),
+  ml: () => import('./locales/ml.json'),
+  es: () => import('./locales/es.json'),
+  fr: () => import('./locales/fr.json'),
+  de: () => import('./locales/de.json'),
+  ar: () => import('./locales/ar.json'),
+  ja: () => import('./locales/ja.json'),
+  zh: () => import('./locales/zh.json'),
+  pt: () => import('./locales/pt.json'),
+  ko: () => import('./locales/ko.json'),
+  it: () => import('./locales/it.json'),
+  ru: () => import('./locales/ru.json'),
+};
+
+const loadedLocales: Partial<Record<Language, Record<string, any>>> = {
+  en: enLocale as unknown as Record<string, any>,
+};
+
+const inflightLocaleLoads = new Map<Language, Promise<void>>();
+
+/**
+ * Load a locale bundle on demand (deduped). Resolves immediately for `en` or any
+ * locale that is already cached in memory.
+ */
+export function loadLocale(lang: Language): Promise<void> {
+  if (loadedLocales[lang]) {
+    return Promise.resolve();
+  }
+  const existing = inflightLocaleLoads.get(lang);
+  if (existing) {
+    return existing;
+  }
+  const loader = LOCALE_LOADERS[lang as Exclude<Language, 'en'>];
+  if (!loader) {
+    return Promise.resolve();
+  }
+  const promise = loader()
+    .then((mod) => {
+      loadedLocales[lang] = mod.default ?? (mod as unknown as Record<string, any>);
+    })
+    .finally(() => {
+      inflightLocaleLoads.delete(lang);
+    });
+  inflightLocaleLoads.set(lang, promise);
+  return promise;
+}
 
 /**
  * The locales the product advertises when the switcher is OFF (kept for the rollback
@@ -118,14 +115,28 @@ export function getCurrentLanguage(): Language {
   return isLanguage(saved) ? saved : DEFAULT_LANGUAGE;
 }
 
-/**
- * Set the user language preference in localStorage and notify mounted subscribers.
- */
-export function setLanguage(lang: Language): void {
-  localStorage.setItem(STORAGE_KEY, lang);
+function dispatchLanguageChanged(lang: Language): void {
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
     window.dispatchEvent(new CustomEvent('i18n-language-changed', { detail: { language: lang } }));
   }
+}
+
+/**
+ * Set the user language preference in localStorage and notify mounted subscribers.
+ * Loads the locale chunk on demand when not yet cached so subscribers re-render with
+ * real translations instead of flashing English.
+ */
+export function setLanguage(lang: Language): void {
+  localStorage.setItem(STORAGE_KEY, lang);
+  if (loadedLocales[lang]) {
+    dispatchLanguageChanged(lang);
+    return;
+  }
+  void loadLocale(lang).then(() => {
+    if (getCurrentLanguage() === lang) {
+      dispatchLanguageChanged(lang);
+    }
+  });
 }
 
 /**
@@ -168,13 +179,13 @@ export function translate(
   const lang =
     (typeof langOrParams === 'string' ? langOrParams : explicitLang) ??
     getCurrentLanguage();
-  const locale: Record<string, any> = locales[lang] ?? locales.en;
+  const locale: Record<string, any> = loadedLocales[lang] ?? loadedLocales.en!;
   const translated = getNestedValue(locale, key);
   if (translated) {
     return interpolate(translated, params);
   }
   // Fallback to English
-  const fallback = getNestedValue(locales.en, key);
+  const fallback = getNestedValue(loadedLocales.en!, key);
   return fallback ? interpolate(fallback, params) : key;
 }
 
@@ -200,7 +211,7 @@ const INVARIANT_TOKENS = new Set(['UPI', 'INR', 'OTP', 'Wi-Fi', 'WiFi', 'GST', '
  * GUEST-134: Returns every English key that is missing or blank in `lang`.
  */
 export function getMissingOrEmptyKeys(lang: Language): string[] {
-  const bundle = locales[lang] as unknown as Record<string, unknown> | undefined;
+  const bundle = loadedLocales[lang];
   if (!bundle) return ENGLISH_ENTRIES.map(([k]) => k);
   const missing: string[] = [];
   for (const [key] of ENGLISH_ENTRIES) {
@@ -218,7 +229,7 @@ export function getMissingOrEmptyKeys(lang: Language): string[] {
  */
 export function isLocaleFullyTranslated(lang: Language): boolean {
   if (lang === 'en') return true;
-  const bundle = locales[lang] as unknown as Record<string, unknown> | undefined;
+  const bundle = loadedLocales[lang];
   if (!bundle) return false;
   let translatedCount = 0;
   for (const [key, enVal] of ENGLISH_ENTRIES) {
@@ -231,7 +242,9 @@ export function isLocaleFullyTranslated(lang: Language): boolean {
   return ENGLISH_ENTRIES.length > 0 && translatedCount >= Math.ceil(ENGLISH_ENTRIES.length * 0.9);
 }
 
-const COMPLETE_LANGUAGES: readonly Language[] = SUPPORTED_LANGUAGES.filter((l) => isLocaleFullyTranslated(l));
+// PERF-002: Static list of 100%-translated locales (verified exhaustively in i18n.test.ts)
+// so we don't eagerly load or scan ~693 KB of non-English JSON at boot time.
+const COMPLETE_LANGUAGES: readonly Language[] = ['en', 'hi', 'te', 'mr', 'bn', 'ta', 'kn', 'ml'];
 
 const INTL_LOCALE_MAP: Record<Language, string> = {
   en: 'en-IN',

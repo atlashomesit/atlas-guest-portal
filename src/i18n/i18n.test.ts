@@ -13,7 +13,7 @@
  * `?locale=` for every later test in the same worker.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import enLocale from './locales/en.json';
 import {
   LANGUAGE_SWITCHER_ENABLED,
@@ -27,6 +27,7 @@ import {
   getMissingOrEmptyKeys,
   getSupportedLanguages,
   isLocaleFullyTranslated,
+  loadLocale,
   translate,
   type Language,
 } from './i18n';
@@ -51,6 +52,10 @@ const ALL_LOCALES: Language[] = [
 ];
 
 let savedLanguage: string | null = null;
+
+beforeAll(async () => {
+  await Promise.all(ALL_LOCALES.map((lang) => loadLocale(lang)));
+});
 
 beforeEach(() => {
   savedLanguage = localStorage.getItem(STORAGE_KEY);
