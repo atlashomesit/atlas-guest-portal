@@ -11,6 +11,7 @@ export interface StoredDirectLeadAttribution {
   src?: DirectLeadSrc | null;
   utmSource?: string | null;
   utmCampaign?: string | null;
+  tenantSlug?: string | null;
   savedAt: number;
 }
 
@@ -28,7 +29,15 @@ function sanitizeField(raw: string | null | undefined): string | null {
   return trimmed;
 }
 
-export function readDirectLeadAttribution(nowMs: number = Date.now()): StoredDirectLeadAttribution | null {
+function normalizeTenantSlug(raw: string | null | undefined): string | null {
+  const clean = sanitizeField(raw)?.toLowerCase();
+  return clean || null;
+}
+
+export function readDirectLeadAttribution(
+  nowMs: number = Date.now(),
+  tenantSlug?: string | null,
+): StoredDirectLeadAttribution | null {
   if (typeof window === 'undefined') return null;
   try {
     const raw = window.sessionStorage?.getItem(STORAGE_KEY);
@@ -42,10 +51,16 @@ export function readDirectLeadAttribution(nowMs: number = Date.now()): StoredDir
       window.sessionStorage?.removeItem(STORAGE_KEY);
       return null;
     }
+    const storedTenant = normalizeTenantSlug(parsed.tenantSlug);
+    const requestedTenant = normalizeTenantSlug(tenantSlug);
+    if (storedTenant && (!requestedTenant || storedTenant !== requestedTenant)) {
+      return null;
+    }
     return {
       src: normalizeDirectLeadSrc(parsed.src),
       utmSource: sanitizeField(parsed.utmSource),
       utmCampaign: sanitizeField(parsed.utmCampaign),
+      tenantSlug: storedTenant,
       savedAt: parsed.savedAt,
     };
   } catch {
@@ -53,7 +68,11 @@ export function readDirectLeadAttribution(nowMs: number = Date.now()): StoredDir
   }
 }
 
-export function captureDirectLeadAttribution(search: string, nowMs: number = Date.now()): StoredDirectLeadAttribution | null {
+export function captureDirectLeadAttribution(
+  search: string,
+  nowMs: number = Date.now(),
+  tenantSlug?: string | null,
+): StoredDirectLeadAttribution | null {
   if (typeof window === 'undefined') return null;
   try {
     const sp = new URLSearchParams(search || '');
@@ -61,16 +80,18 @@ export function captureDirectLeadAttribution(search: string, nowMs: number = Dat
     const utmCampaign = sanitizeField(sp.get('utm_campaign'));
     const explicitSrc = normalizeDirectLeadSrc(sp.get('src'));
     const inferredSrc = explicitSrc ?? (utmSource?.toLowerCase() === 'ai_receptionist' ? 'ai_receptionist' : null);
+    const resolvedTenant = normalizeTenantSlug(sp.get('tenant') ?? tenantSlug);
 
     if (!inferredSrc && !utmSource && !utmCampaign) {
-      return readDirectLeadAttribution(nowMs);
+      return readDirectLeadAttribution(nowMs, resolvedTenant);
     }
 
-    const existing = readDirectLeadAttribution(nowMs);
+    const existing = readDirectLeadAttribution(nowMs, resolvedTenant);
     const merged: StoredDirectLeadAttribution = {
       src: inferredSrc ?? existing?.src ?? null,
       utmSource: utmSource ?? existing?.utmSource ?? null,
       utmCampaign: utmCampaign ?? existing?.utmCampaign ?? null,
+      tenantSlug: resolvedTenant ?? existing?.tenantSlug ?? null,
       savedAt: nowMs,
     };
     window.sessionStorage?.setItem(STORAGE_KEY, JSON.stringify(merged));
@@ -80,13 +101,18 @@ export function captureDirectLeadAttribution(search: string, nowMs: number = Dat
   }
 }
 
-export function resolveDirectLeadSrc(search: string, nowMs: number = Date.now()): DirectLeadSrc | null {
+export function resolveDirectLeadSrc(
+  search: string,
+  nowMs: number = Date.now(),
+  tenantSlug?: string | null,
+): DirectLeadSrc | null {
   const sp = new URLSearchParams(search || '');
   const explicitSrc = normalizeDirectLeadSrc(sp.get('src'));
   if (explicitSrc) return explicitSrc;
   const utmSource = sanitizeField(sp.get('utm_source'));
   if (utmSource?.toLowerCase() === 'ai_receptionist') return 'ai_receptionist';
-  return readDirectLeadAttribution(nowMs)?.src ?? null;
+  const resolvedTenant = normalizeTenantSlug(sp.get('tenant') ?? tenantSlug);
+  return readDirectLeadAttribution(nowMs, resolvedTenant)?.src ?? null;
 }
 
 export function clearDirectLeadAttribution(): void {

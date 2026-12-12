@@ -46,4 +46,15 @@ describe('AGT-1116 directLeadAttribution (sessionStorage 24h TTL)', () => {
     clearDirectLeadAttribution();
     expect(readDirectLeadAttribution(t0 + 2_000)).toBeNull();
   });
+
+  it('never leaks tenant-bound attribution to another tenant or an unspecified tenant', () => {
+    const t0 = 1_765_000_000_000;
+    captureDirectLeadAttribution('?tenant=tenant-a&src=ai_receptionist', t0);
+
+    expect(resolveDirectLeadSrc('', t0 + 1_000, 'tenant-a')).toBe('ai_receptionist');
+    expect(resolveDirectLeadSrc('', t0 + 1_000, 'tenant-b')).toBeNull();
+    expect(resolveDirectLeadSrc('', t0 + 1_000, null)).toBeNull();
+    expect(readDirectLeadAttribution(t0 + 1_000, null)).toBeNull();
+    expect(readDirectLeadAttribution(t0 + 1_000)).toBeNull();
+  });
 });

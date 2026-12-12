@@ -315,8 +315,8 @@ export default function FavoritesPage() {
         body: JSON.stringify({ title: `${brandName} shortlist`, listingIds: ids }),
       });
       if (res.ok) {
-        const data = (await res.json().catch(() => null)) as { token?: string; shareToken?: string } | null;
-        resolvedBoardToken = data?.token || data?.shareToken || null;
+        const data = (await res.json().catch(() => null)) as { boardToken?: string; token?: string; shareToken?: string } | null;
+        resolvedBoardToken = data?.boardToken || data?.token || data?.shareToken || null;
       }
     } catch {
       // Fall back to local tripWishlists board

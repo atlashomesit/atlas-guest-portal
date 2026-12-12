@@ -432,27 +432,25 @@ const GuestDetailsPage: React.FC = () => {
     const rawRatePlanId = sp.get('ratePlanId') || sp.get('listingRatePlanId');
     const rawBrand = sp.get('brand')?.trim().toLowerCase() ?? '';
     const isMarketplaceBrand = rawBrand === 'atlastays' || rawBrand === 'marketplace';
-    // AGT-005, REV-059 & AGT-1116: preserve exact attribution src values (ai_receptionist, instagram_link) from URL or 24h sessionStorage.
-    const rawSrc = resolveDirectLeadSrc(search);
-    const isAiReceptionistSrc = rawSrc === 'ai_receptionist';
-    const isInstagramLinkSrc = rawSrc === 'instagram_link';
+    const tenantFromUrl = sp.get('tenant')?.trim() || null;
+    // AGT-005, REV-059, AGT-1116 & AGT-1122: derive URL-only attribution here; tenant-scoped sessionStorage lookup runs once effectiveTenantSlug is known.
+    const rawExplicitSrc = sp.get('src')?.trim().toLowerCase() ?? '';
+    const rawUtmSource = sp.get('utm_source')?.trim().toLowerCase() ?? '';
+    const isAiReceptionistSrc =
+      rawExplicitSrc === 'ai_receptionist' ||
+      (!rawExplicitSrc && rawUtmSource === 'ai_receptionist');
+    const isInstagramLinkSrc = rawExplicitSrc === 'instagram_link';
     return {
       checkIn: normalizeDateParam(rawCheckIn),
       checkOut: normalizeDateParam(rawCheckOut),
       guests: rawGuests ? Math.max(1, parseInt(rawGuests, 10) || 1) : null,
-      tenant: sp.get('tenant')?.trim() || null,
+      tenant: tenantFromUrl,
       listingId: rawListingId && !isNaN(Number(rawListingId)) ? Number(rawListingId) : null,
       ratePlanId: rawRatePlanId && !isNaN(Number(rawRatePlanId)) ? Number(rawRatePlanId) : null,
       isMarketplaceBrand,
       isAiReceptionistSrc,
       isInstagramLinkSrc,
     };
-  }, [location.search]);
-
-  // AGT-1116: capture ?src= and UTM params whenever GuestDetailsPage mounts/navigates.
-  useEffect(() => {
-    const search = location.search || (typeof window !== 'undefined' ? window.location.search : '');
-    captureDirectLeadAttribution(search);
   }, [location.search]);
 
   // TASK-2882 & TASK-10298987: hydrate the stay draft from URL query params (deep link) or sessionStorage
@@ -482,7 +480,7 @@ const GuestDetailsPage: React.FC = () => {
         holdDormGenderPolicy: cached?.holdDormGenderPolicy ?? booking.holdDormGenderPolicy ?? null,
         holdDormMinAge: cached?.holdDormMinAge ?? booking.holdDormMinAge ?? null,
         holdSecurityDepositAmount: cached?.holdSecurityDepositAmount ?? booking.holdSecurityDepositAmount ?? null,
-        holdBookingChannel: (urlParams.isMarketplaceBrand ? 'marketplace' : urlParams.isAiReceptionistSrc ? 'ai_receptionist' : urlParams.isInstagramLinkSrc ? 'instagram_link' : null) ?? cached?.holdBookingChannel ?? booking.holdBookingChannel ?? null,
+        holdBookingChannel: (urlParams.isAiReceptionistSrc ? 'ai_receptionist' : urlParams.isInstagramLinkSrc ? 'instagram_link' : urlParams.isMarketplaceBrand ? 'marketplace' : null) ?? cached?.holdBookingChannel ?? booking.holdBookingChannel ?? null,
         holdPackage: booking.holdPackage ?? null,
       });
 
@@ -580,19 +578,37 @@ const GuestDetailsPage: React.FC = () => {
   }, [holdListingId]);
 
   // TASK-102017: derive effective tenant slug from BookingContext hold state or URL search params
-  const effectiveTenantSlug = booking.holdTenantSlug || (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tenant') : null);
+  const effectiveTenantSlug =
+    booking.holdTenantSlug ||
+    urlParams.tenant ||
+    (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tenant') : null);
 
-  // TASK-1040087: attribute checkout to 'marketplace' ONLY when originated on Atlastays marketplace
-  // (never on direct tenant / white-label sites even if ?tenant=<slug> is present).
-  const isMarketplaceCheckout =
-    booking.holdBookingChannel === 'marketplace' ||
-    urlParams.isMarketplaceBrand ||
-    isMarketplaceMode() ||
-    isMarketplaceHostname();
+  // AGT-1116 & AGT-1122: capture ?src= and UTM params scoped to effectiveTenantSlug whenever GuestDetailsPage mounts/navigates.
+  useEffect(() => {
+    const search = location.search || (typeof window !== 'undefined' ? window.location.search : '');
+    captureDirectLeadAttribution(search, Date.now(), effectiveTenantSlug);
+  }, [location.search, effectiveTenantSlug]);
+
+  // TASK-1040087 & AGT-1122: preserve explicit AI/Instagram lead attribution FIRST — BEFORE falling back
+  // to 'marketplace' on atlastays.com (Founder Ruling 2026-12-01 / 2026-12-08).
+  const checkoutSearch = location.search || (typeof window !== 'undefined' ? window.location.search : '');
+  const directSrc = resolveDirectLeadSrc(checkoutSearch, Date.now(), effectiveTenantSlug);
   const isAiReceptionistCheckout =
-    !isMarketplaceCheckout && (booking.holdBookingChannel === 'ai_receptionist' || urlParams.isAiReceptionistSrc);
+    booking.holdBookingChannel === 'ai_receptionist' ||
+    urlParams.isAiReceptionistSrc ||
+    directSrc === 'ai_receptionist';
   const isInstagramLinkCheckout =
-    !isMarketplaceCheckout && !isAiReceptionistCheckout && (booking.holdBookingChannel === 'instagram_link' || urlParams.isInstagramLinkSrc);
+    !isAiReceptionistCheckout &&
+    (booking.holdBookingChannel === 'instagram_link' ||
+      urlParams.isInstagramLinkSrc ||
+      directSrc === 'instagram_link');
+  const isMarketplaceCheckout =
+    !isAiReceptionistCheckout &&
+    !isInstagramLinkCheckout &&
+    (booking.holdBookingChannel === 'marketplace' ||
+      urlParams.isMarketplaceBrand ||
+      isMarketplaceMode() ||
+      isMarketplaceHostname());
 
   // Synchronize BookingContext and window.location query string if one was populated and the other missing
   useEffect(() => {
@@ -995,7 +1011,7 @@ const GuestDetailsPage: React.FC = () => {
       holdDormGenderPolicy: booking.holdDormGenderPolicy ?? null,
       holdDormMinAge: booking.holdDormMinAge ?? null,
       holdSecurityDepositAmount: booking.holdSecurityDepositAmount ?? null,
-      holdBookingChannel: isMarketplaceCheckout ? 'marketplace' : isAiReceptionistCheckout ? 'ai_receptionist' : isInstagramLinkCheckout ? 'instagram_link' : (booking.holdBookingChannel ?? null),
+      holdBookingChannel: isAiReceptionistCheckout ? 'ai_receptionist' : isInstagramLinkCheckout ? 'instagram_link' : isMarketplaceCheckout ? 'marketplace' : (booking.holdBookingChannel ?? null),
       checkIn: booking.checkIn ?? null,
       checkOut: booking.checkOut ?? null,
       guests: booking.guests,
@@ -1808,10 +1824,12 @@ const GuestDetailsPage: React.FC = () => {
               }
             : {}),
           ...(isMarketplaceCheckout ? { channel: 'marketplace', bookingSource: 'marketplace' } : {}),
-          ...(isAiReceptionistCheckout ? { channel: 'ai_receptionist' } : {}),
+          ...(isAiReceptionistCheckout ? { channel: 'ai_receptionist', bookingSource: 'ai_receptionist' } : {}),
           ...(isInstagramLinkCheckout ? { channel: 'instagram_link', bookingSource: 'instagram_link' } : {}),
         },
         ...(isMarketplaceCheckout ? { channel: 'marketplace', bookingSource: 'marketplace' } : {}),
+        ...(isAiReceptionistCheckout ? { channel: 'ai_receptionist', bookingSource: 'ai_receptionist' } : {}),
+        ...(isInstagramLinkCheckout ? { channel: 'instagram_link', bookingSource: 'instagram_link' } : {}),
         currency: currency || 'INR',
         // GuestInfo absent => init-hold mode on the API (it creates the hold; no Razorpay order yet).
         guestConsentAccepted: false,
@@ -1834,7 +1852,7 @@ const GuestDetailsPage: React.FC = () => {
     };
     updateBooking({ holdId: Number(newHoldId), holdToken: token, holdExpiresAt: expiresIso });
     return { holdId: Number(newHoldId), holdToken: token, holdExpiresAt: expiresIso };
-  }, [holdListingId, booking.checkIn, booking.checkOut, booking.guests, booking.listingRatePlanId, includeBreakfast, bringingPet, isMarketplaceCheckout, isAiReceptionistCheckout, effectiveTenantSlug, updateBooking]);
+  }, [holdListingId, booking.checkIn, booking.checkOut, booking.guests, booking.listingRatePlanId, includeBreakfast, bringingPet, isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout, effectiveTenantSlug, updateBooking]);
 
   // ── PAY-010: UPI_QR / UPI_DEEPLINK checkout ──────────────────────────────────
   const [upiCheckout, setUpiCheckout] = useState<{
@@ -2004,6 +2022,8 @@ const GuestDetailsPage: React.FC = () => {
         holdToken: activeHoldToken ?? undefined,
         currency: currency || 'INR',
         ...(isMarketplaceCheckout ? { channel: 'marketplace', bookingSource: 'marketplace' } : {}),
+        ...(isAiReceptionistCheckout ? { channel: 'ai_receptionist', bookingSource: 'ai_receptionist' } : {}),
+        ...(isInstagramLinkCheckout ? { channel: 'instagram_link', bookingSource: 'instagram_link' } : {}),
         guestConsentAccepted: consentAccepted,
         // FOUNDER RULED 2026-10-19: the server re-checks this when the listing has house rules.
         houseRulesAccepted,
@@ -2054,7 +2074,7 @@ const GuestDetailsPage: React.FC = () => {
               }
             : {}),
           ...(isMarketplaceCheckout ? { channel: 'marketplace', bookingSource: 'marketplace' } : {}),
-          ...(isAiReceptionistCheckout ? { channel: 'ai_receptionist' } : {}),
+          ...(isAiReceptionistCheckout ? { channel: 'ai_receptionist', bookingSource: 'ai_receptionist' } : {}),
           ...(isInstagramLinkCheckout ? { channel: 'instagram_link', bookingSource: 'instagram_link' } : {}),
         },
         ...(selectedPaymentPlan !== 'Full' ? { paymentPlan: selectedPaymentPlan } : {}),
@@ -2141,6 +2161,8 @@ const GuestDetailsPage: React.FC = () => {
                 checkoutDate: mrCheckOut,
                 currency: currency || 'INR',
                 ...(isMarketplaceCheckout ? { channel: 'marketplace', bookingSource: 'marketplace' } : {}),
+                ...(isAiReceptionistCheckout ? { channel: 'ai_receptionist', bookingSource: 'ai_receptionist' } : {}),
+                ...(isInstagramLinkCheckout ? { channel: 'instagram_link', bookingSource: 'instagram_link' } : {}),
                 holdGroupReference: holdIsLive ? booking.holdGroupReference! : undefined,
                 holdToken: holdIsLive ? (activeHoldToken ?? undefined) : undefined,
                 guestInfo: {
@@ -2859,7 +2881,7 @@ const GuestDetailsPage: React.FC = () => {
       availableAddOns, selectedAddOns, referralCode, promoCode, whatsappOptIn, marketingOptIn, adsMeasurementOptIn, consentAccepted,
       houseRulesAccepted, dormAckAccepted, depositRequired, depositAccepted, checkoutInfo, hasDraft, startHoldAtPay,
       holdListingId, updateBooking, navigate, booking.checkIn, booking.checkOut, booking.listingRatePlanId,
-      isMarketplaceCheckout, isAiReceptionistCheckout, displayTotal,
+      isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout, displayTotal,
       checkInDisplay, checkOutDisplay, brandName, effectiveTenantSlug,
       appliedPromoCode, appliedReferralCode, bringingPet, includeBreakfast, selectedPaymentPlan,
       isMultiRoomCheckout, booking.holdGroupReference, booking.holdMultiRoomSelections,
