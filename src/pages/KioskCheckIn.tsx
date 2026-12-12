@@ -377,7 +377,7 @@ export default function KioskCheckIn() {
         backForm.append("file", capturedBackBlob, "kiosk-guest-id-back.jpg");
         const backRes = await fetch(
           buildApiUrl(`/api/public/checkin/${refEnc}/id-document?lastName=${lastParam}&kiosk=true&side=back`),
-          { method: "POST", headers: getApiHeaders(), body: backForm }
+          { method: "POST", headers: buildKioskHeaders(), body: backForm }
         );
         if (!backRes.ok) {
           throw new Error("Could not upload the back of your ID. Please try again.");

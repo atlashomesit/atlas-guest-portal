@@ -428,6 +428,8 @@ interface Property {
     /** HSL-109: host bunk preference toggle & lower-bunk surcharge per night (INR). */
     allowGuestBunkSelection?: boolean;
     lowerBunkSurchargePerNight?: number | null;
+    /** HSL-117: night-by-night flexible Mixed / Female-Only dorm mode enabled. */
+    flexibleGenderEnabled?: boolean;
     /** CLU-011: `PublicListingDto.ClusterRole` / `.ClusterId` (API only). */
     clusterRole?: string | null;
     clusterId?: number | null;
@@ -495,6 +497,7 @@ function coerceProperty(item: Partial<Property> & { id?: number | string }): Pro
         dormBedCount: item.dormBedCount ?? null,
         allowGuestBunkSelection: item.allowGuestBunkSelection,
         lowerBunkSurchargePerNight: item.lowerBunkSurchargePerNight ?? null,
+        flexibleGenderEnabled: item.flexibleGenderEnabled,
         clusterRole: item.clusterRole ?? null,
         clusterId: item.clusterId ?? null,
     };
@@ -970,6 +973,7 @@ const PropertyDetails = () => {
                     const rawLowerSurcharge = d.lowerBunkSurchargePerNight ?? (d as Record<string, unknown>).LowerBunkSurchargePerNight;
                     const parsedLowerSurcharge = rawLowerSurcharge != null && rawLowerSurcharge !== '' && Number.isFinite(Number(rawLowerSurcharge)) && Number(rawLowerSurcharge) >= 0 ? Number(rawLowerSurcharge) : null;
                     if (parsedLowerSurcharge !== (prev.lowerBunkSurchargePerNight ?? null)) updates.lowerBunkSurchargePerNight = parsedLowerSurcharge;
+                    if (Boolean(dorm.flexibleGenderEnabled) !== Boolean(prev.flexibleGenderEnabled)) updates.flexibleGenderEnabled = Boolean(dorm.flexibleGenderEnabled);
                     // CLU-011: cluster role/id from the listing detail payload only.
                     const cluster = readClusterListingFields(d);
                     if (cluster.clusterRole !== (prev.clusterRole ?? null)) updates.clusterRole = cluster.clusterRole;
@@ -1473,6 +1477,7 @@ const PropertyDetails = () => {
                                 accommodationType: dorm.accommodationType,
                                 dormGenderPolicy: dorm.dormGenderPolicy,
                                 dormBedCount: dorm.bedCount,
+                                flexibleGenderEnabled: Boolean(dorm.flexibleGenderEnabled),
                                 ...(typeof ((apiListing as Record<string, unknown>).allowGuestBunkSelection ?? (apiListing as Record<string, unknown>).AllowGuestBunkSelection) === 'boolean'
                                     ? { allowGuestBunkSelection: Boolean((apiListing as Record<string, unknown>).allowGuestBunkSelection ?? (apiListing as Record<string, unknown>).AllowGuestBunkSelection) }
                                     : {}),
@@ -3141,6 +3146,7 @@ useEffect(() => {
                         dormBedCount={data.dormBedCount ?? null}
                         allowGuestBunkSelection={data.allowGuestBunkSelection}
                         lowerBunkSurchargePerNight={data.lowerBunkSurchargePerNight ?? null}
+                        flexibleGenderEnabled={data.flexibleGenderEnabled}
                         wholeRoomListingId={(data as { wholeRoomListingId?: number | null }).wholeRoomListingId ?? null}
                         wholeRoomName={(data as { wholeRoomName?: string | null }).wholeRoomName ?? null}
                         wholeRoomNightlyRate={(data as { wholeRoomNightlyRate?: number | null }).wholeRoomNightlyRate ?? null}
