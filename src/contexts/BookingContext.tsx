@@ -39,6 +39,8 @@ export type BookingPriceBreakdown = {
   includeBreakfast?: boolean;
   /** CFB-009 / BNB-009 / BNB-010: Total breakfast extra amount included in finalAmount. */
   breakfastExtraAmount?: number;
+  /** HSL-119: Itemized lower-bunk surcharge included in finalAmount (matches RazorpayPaymentService.lowerBunkSurchargeInr). */
+  lowerBunkSurchargeInr?: number;
   /** MRP-086: Child charge included in finalAmount and plain summary. */
   childChargeAmount?: number;
   childPricingSummary?: string;

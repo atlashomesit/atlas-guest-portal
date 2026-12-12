@@ -206,6 +206,8 @@ export type CheckoutChargeReconciliationInput = {
   cleaningFeeAmount: number;
   planFeeAmount?: number;
   breakfastExtraAmount?: number;
+  /** HSL-119: itemized lower-bunk surcharge included in displayTotal. */
+  lowerBunkSurchargeAmount?: number;
   petFeeAmount?: number;
   extraGuestFeeAmount?: number;
   weekendRateAdjustmentAmount?: number;
@@ -288,6 +290,7 @@ export function resolveCheckoutChargeReconciliation(
     Math.max(0, Math.round(Number(input.cleaningFeeAmount) || 0)) +
     Math.max(0, Math.round(Number(input.planFeeAmount) || 0));
   const breakfastExtra = Math.max(0, Math.round(Number(input.breakfastExtraAmount) || 0));
+  const lowerBunkSurcharge = Math.max(0, Math.round(Number(input.lowerBunkSurchargeAmount) || 0));
   const petFee = Math.max(0, Math.round(Number(input.petFeeAmount) || 0));
   const extraGuest = Math.max(0, Math.round(Number(input.extraGuestFeeAmount ?? input.extraGuestCharge) || 0));
   const explicitWeekend = Math.max(0, Math.round(Number(input.weekendRateAdjustmentAmount) || 0));
@@ -316,7 +319,7 @@ export function resolveCheckoutChargeReconciliation(
         }
       : null;
 
-  const grossRows = base + cleaning + breakfastExtra + petFee + extraGuest + explicitWeekend + touristTax + fee;
+  const grossRows = base + cleaning + breakfastExtra + lowerBunkSurcharge + petFee + extraGuest + explicitWeekend + touristTax + fee;
   const plug = discountPlugRow(grossRows, netAdjust, input.displayTotal);
 
   let effectiveBaseAmount = base;

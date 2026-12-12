@@ -2180,17 +2180,31 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         : Math.round(breakfastPricePerPerson * guests * priceDetails.nights)
       : 0;
 
-  // TASK-4322 / TASK-102037: Total = discount-net base + Service Fee + tourist tax + cleaning fee + breakfast extra (zero GST on top).
+  // HSL-119: Compute lower-bunk surcharge matching RazorpayPaymentService (surchargePerNight * nights * beds).
+  const bunkNights =
+    dateRange.startDate && dateRange.endDate
+      ? Math.max(1, differenceInCalendarDays(startOfCalendarDay(dateRange.endDate), startOfCalendarDay(dateRange.startDate)))
+      : 1;
+  const computedLowerBunkFee =
+    lowerBunkSurchargePerNight != null && lowerBunkSurchargePerNight > 0
+      ? Math.round(lowerBunkSurchargePerNight * bunkNights * Math.max(1, guests))
+      : Math.round(lowerBunkFeeInr || 0);
+  const appliedLowerBunkFee =
+    isDorm && allowGuestBunkSelection !== false && bunkPreference === 'lower' && computedLowerBunkFee > 0
+      ? computedLowerBunkFee
+      : 0;
+
+  // TASK-4322 / TASK-102037 / HSL-119: Total = discount-net base + Service Fee + tourist tax + cleaning fee + breakfast extra + lower-bunk surcharge (zero GST on top).
   // Offline fallback only — TASK-5184 prefers server FinalAmount (includes tourist tax & cleaning fee).
   // TASK-7428: when online payment is off, never fold a server FinalAmount that still includes the gateway fee.
   const breakdownFinalTotal = Math.max(
     1,
-    taxableBase + breakdownConvenienceFee + touristTaxLineAmount + cleaningFeeLineAmount + planFeeLineAmount + breakfastExtraLineAmount,
+    taxableBase + breakdownConvenienceFee + touristTaxLineAmount + cleaningFeeLineAmount + planFeeLineAmount + breakfastExtraLineAmount + appliedLowerBunkFee,
   );
 
   const effectiveServerFinalAmount =
     typeof serverFinalAmount === 'number' && serverFinalAmount > 0
-      ? serverFinalAmount + (serverPriceBreakdown?.includeBreakfast ? 0 : breakfastExtraLineAmount)
+      ? serverFinalAmount + (serverPriceBreakdown?.includeBreakfast ? 0 : breakfastExtraLineAmount) + appliedLowerBunkFee
       : null;
 
   const finalTotal =
@@ -2712,6 +2726,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           ...(includeBreakfast && breakfastExtraLineAmount > 0
             ? { includeBreakfast: true, breakfastExtraAmount: breakfastExtraLineAmount }
             : {}),
+          ...(appliedLowerBunkFee > 0 ? { lowerBunkSurchargeInr: appliedLowerBunkFee } : {}),
           ...(serverGstMatchesSelection && serverPriceBreakdown?.petFee && serverPriceBreakdown.petFee > 0
             ? { petFee: Math.round(serverPriceBreakdown.petFee) }
             : {}),
@@ -2809,7 +2824,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     convenienceFeePercent, touristTaxLineAmount, serverGstMatchesSelection, serverPriceBreakdown,
     resolvedCancellationWindowHours, resolvedGraceHours,
     selectedRatePlanId, selectedRatePlan, effectiveRatePlanCancellationTier, isSelectedRatePlanNonRefundable,
-    isDorm, isFlexibleDorm, dormGenderKind, flexibleDormBothClosed, dormBedsLeft, dormGenderPolicy, dormMinAge, allowGuestBunkSelection, lowerBunkSurchargePerNight,
+    isDorm, isFlexibleDorm, dormGenderKind, flexibleDormBothClosed, dormBedsLeft, dormGenderPolicy, dormMinAge, allowGuestBunkSelection, lowerBunkSurchargePerNight, appliedLowerBunkFee,
     securityDepositAmount, publicRatePlans, cancellationTrustText,
     breakfastExtraLineAmount, breakfastPricePerPerson, checkInteriorNightOverlap,
     cleaningFeeLineAmount, getEffectiveMinStayForDate, includeBreakfast,
@@ -3461,24 +3476,14 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             )}
           </fieldset>
         )}
-        {/* HSL-053 / HSL-109: lower/upper bunk preference selector */}
-        {isDorm && allowGuestBunkSelection !== false && (() => {
-          const bunkNights =
-            dateRange.startDate && dateRange.endDate
-              ? Math.max(1, differenceInCalendarDays(startOfCalendarDay(dateRange.endDate), startOfCalendarDay(dateRange.startDate)))
-              : 1;
-          const computedLowerBunkFee =
-            lowerBunkSurchargePerNight != null && lowerBunkSurchargePerNight > 0
-              ? lowerBunkSurchargePerNight * bunkNights * Math.max(1, guests)
-              : lowerBunkFeeInr;
-          return (
-            <BunkPreferenceSelector
-              value={bunkPreference}
-              lowerBunkFeeInr={computedLowerBunkFee}
-              onChange={setBunkPreference}
-            />
-          );
-        })()}
+        {/* HSL-053 / HSL-109 / HSL-119: lower/upper bunk preference selector */}
+        {isDorm && allowGuestBunkSelection !== false && (
+          <BunkPreferenceSelector
+            value={bunkPreference}
+            lowerBunkFeeInr={computedLowerBunkFee}
+            onChange={setBunkPreference}
+          />
+        )}
         {/* BNB-105: optional room choice */}
         {!isDorm && listingId != null && (
           <RoomChoiceSelector
@@ -3886,6 +3891,14 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                 Breakfast ({displayPrice(breakfastPricePerPerson)} × {guests} {guests === 1 ? 'guest' : 'guests'} × {priceDetails.nights} {priceDetails.nights === 1 ? 'night' : 'nights'})
               </span>
               <span className="lv-num">{displayPrice(breakfastExtraLineAmount)}</span>
+            </div>
+          )}
+
+          {/* HSL-119: Lower-bunk surcharge line item matching RazorpayPaymentService.TotalBunkSurcharge. */}
+          {appliedLowerBunkFee > 0 && (
+            <div className="lv-price-row" data-testid="bw-bd-lower-bunk-row">
+              <span>Lower bunk preference</span>
+              <span className="lv-num">{displayPrice(appliedLowerBunkFee)}</span>
             </div>
           )}
 

@@ -254,6 +254,10 @@ type CheckoutHoldCache = {
   dormGenderKind?: 'Mixed' | 'FemaleOnly' | null;
   /** HSL-034: the dorm's minimum age rule, so a reload keeps asking the age confirmation. */
   holdDormMinAge?: number | null;
+  /** HSL-119: bunk preference & per-night surcharge preserved across reload. */
+  holdAllowGuestBunkSelection?: boolean | null;
+  holdLowerBunkSurchargePerNight?: number | null;
+  bunkPreference?: 'any' | 'lower' | 'upper';
   /** TASK-1039977 / PAY-006: refundable security deposit amount configured on listing. */
   holdSecurityDepositAmount?: number | null;
   /** TASK-1040087: marketplace booking origin channel preserved across refreshes. */
@@ -482,6 +486,9 @@ const GuestDetailsPage: React.FC = () => {
         holdDormGenderPolicy: cached?.holdDormGenderPolicy ?? booking.holdDormGenderPolicy ?? null,
         dormGenderKind: cached?.dormGenderKind ?? booking.dormGenderKind ?? null,
         holdDormMinAge: cached?.holdDormMinAge ?? booking.holdDormMinAge ?? null,
+        holdAllowGuestBunkSelection: cached?.holdAllowGuestBunkSelection ?? booking.holdAllowGuestBunkSelection ?? null,
+        holdLowerBunkSurchargePerNight: cached?.holdLowerBunkSurchargePerNight ?? booking.holdLowerBunkSurchargePerNight ?? null,
+        bunkPreference: cached?.bunkPreference ?? booking.bunkPreference ?? 'any',
         holdSecurityDepositAmount: cached?.holdSecurityDepositAmount ?? booking.holdSecurityDepositAmount ?? null,
         holdBookingChannel: (urlParams.isAiReceptionistSrc ? 'ai_receptionist' : urlParams.isInstagramLinkSrc ? 'instagram_link' : urlParams.isMarketplaceBrand ? 'marketplace' : null) ?? cached?.holdBookingChannel ?? booking.holdBookingChannel ?? null,
         holdPackage: booking.holdPackage ?? null,
@@ -519,6 +526,9 @@ const GuestDetailsPage: React.FC = () => {
           holdDormGenderPolicy: cached.holdDormGenderPolicy ?? booking.holdDormGenderPolicy ?? null,
           dormGenderKind: cached.dormGenderKind ?? booking.dormGenderKind ?? null,
           holdDormMinAge: cached.holdDormMinAge ?? booking.holdDormMinAge ?? null,
+          holdAllowGuestBunkSelection: cached.holdAllowGuestBunkSelection ?? booking.holdAllowGuestBunkSelection ?? null,
+          holdLowerBunkSurchargePerNight: cached.holdLowerBunkSurchargePerNight ?? booking.holdLowerBunkSurchargePerNight ?? null,
+          bunkPreference: cached.bunkPreference ?? booking.bunkPreference ?? 'any',
           holdSecurityDepositAmount: cached.holdSecurityDepositAmount ?? booking.holdSecurityDepositAmount ?? null,
           holdBookingChannel: cached.holdBookingChannel ?? booking.holdBookingChannel ?? null,
           checkIn: cached.checkIn ?? booking.checkIn ?? null,
@@ -1015,6 +1025,9 @@ const GuestDetailsPage: React.FC = () => {
       holdDormGenderPolicy: booking.holdDormGenderPolicy ?? null,
       dormGenderKind: booking.dormGenderKind ?? null,
       holdDormMinAge: booking.holdDormMinAge ?? null,
+      holdAllowGuestBunkSelection: booking.holdAllowGuestBunkSelection ?? null,
+      holdLowerBunkSurchargePerNight: booking.holdLowerBunkSurchargePerNight ?? null,
+      bunkPreference: booking.bunkPreference ?? 'any',
       holdSecurityDepositAmount: booking.holdSecurityDepositAmount ?? null,
       holdBookingChannel: isAiReceptionistCheckout ? 'ai_receptionist' : isInstagramLinkCheckout ? 'instagram_link' : isMarketplaceCheckout ? 'marketplace' : (booking.holdBookingChannel ?? null),
       checkIn: booking.checkIn ?? null,
@@ -1030,7 +1043,7 @@ const GuestDetailsPage: React.FC = () => {
     holdId, holdToken, holdExpiresAt, holdListingId, priceBreakdown, booking.checkIn, booking.checkOut,
     booking.guests, booking.holdPropertySlug, booking.holdUnitSlug, booking.holdTenantSlug,
     booking.holdListingName, booking.holdCancellationTier, booking.holdCancellationWindowHours, booking.holdRefundFreeUntilUtc,
-    booking.holdGraceHours, booking.holdDormGenderPolicy, booking.dormGenderKind, booking.holdSecurityDepositAmount,
+    booking.holdGraceHours, booking.holdDormGenderPolicy, booking.dormGenderKind, booking.holdDormMinAge, booking.holdAllowGuestBunkSelection, booking.holdLowerBunkSurchargePerNight, booking.bunkPreference, booking.holdSecurityDepositAmount,
     booking.holdBookingChannel, isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout,
     booking.listingRatePlanId, booking.ratePlanName, propertySlug, unitSlug, effectiveTenantSlug,
   ]);
@@ -1238,6 +1251,37 @@ const GuestDetailsPage: React.FC = () => {
   const extraGuestFeeAmount = Math.max(0, Math.round(Number(priceBreakdown?.extraGuestFee) || 0));
   const weekendRateAdjustmentAmount = Math.max(0, Math.round(Number(priceBreakdown?.weekendRateAdjustmentAmount) || 0));
 
+  // HSL-119: Reconcile lower-bunk surcharge from router location state, BookingContext, and server hold/order response
+  // so Order Summary Grand Total and Pay button match Razorpay charge rupee-for-rupee with zero silent price jump.
+  const [serverLowerBunkSurchargeInr, setServerLowerBunkSurchargeInr] = useState<number | null>(null);
+  const routeNavState = (location.state && typeof location.state === 'object' ? location.state : null) as {
+    holdLowerBunkSurchargePerNight?: number | null;
+    bunkPreference?: 'any' | 'lower' | 'upper';
+  } | null;
+  const resolvedBunkPreference = routeNavState?.bunkPreference ?? booking.bunkPreference ?? 'any';
+  const resolvedLowerBunkSurchargePerNight = Number(
+    routeNavState?.holdLowerBunkSurchargePerNight ?? booking.holdLowerBunkSurchargePerNight ?? 0,
+  ) || 0;
+  const isDormForBunkSurcharge = Boolean(
+    effectiveDormGenderPolicy ||
+      booking.holdDormMinAge != null ||
+      booking.holdAllowGuestBunkSelection != null ||
+      booking.holdLowerBunkSurchargePerNight != null ||
+      routeNavState?.holdLowerBunkSurchargePerNight != null ||
+      booking.dormGenderKind ||
+      (priceBreakdown?.lowerBunkSurchargeInr ?? 0) > 0,
+  );
+  const quotedLowerBunkInBreakdown = Math.max(0, Math.round(Number(priceBreakdown?.lowerBunkSurchargeInr) || 0));
+  const lowerBunkSurchargeTotal =
+    isDormForBunkSurcharge && resolvedBunkPreference === 'lower'
+      ? serverLowerBunkSurchargeInr != null
+        ? Math.max(0, Math.round(serverLowerBunkSurchargeInr))
+        : resolvedLowerBunkSurchargePerNight > 0
+          ? Math.round(resolvedLowerBunkSurchargePerNight * nights * Math.max(1, stayGuestCount))
+          : quotedLowerBunkInBreakdown
+      : 0;
+  const unquotedLowerBunkDelta = lowerBunkSurchargeTotal - quotedLowerBunkInBreakdown;
+
   const displayPrice = useCallback((n: number) => formatCurrency(n, { maximumFractionDigits: 0 }), []);
 
   // TASK-4831: prefer the server-authoritative hold `finalAmount` (base − discount + GST + convenience
@@ -1249,7 +1293,7 @@ const GuestDetailsPage: React.FC = () => {
   // TASK-4421: global discount still applies before GST; the slab decision uses the post-discount base.
   const serverFinalAmount =
     typeof priceBreakdown?.finalAmount === 'number' && priceBreakdown.finalAmount > 0
-      ? priceBreakdown.finalAmount + unquotedPetFeeAmount
+      ? Math.max(1, priceBreakdown.finalAmount + unquotedPetFeeAmount + unquotedLowerBunkDelta)
       : null;
   const touristTaxAmount =
     typeof priceBreakdown?.touristTaxAmount === 'number' && priceBreakdown.touristTaxAmount > 0
@@ -1264,7 +1308,7 @@ const GuestDetailsPage: React.FC = () => {
 
   const { perNight, displayTotal } =
     computeCheckoutTotal({
-      baseAmount: serverFinalAmount == null ? baseAmount + unquotedPetFeeAmount : baseAmount,
+      baseAmount: serverFinalAmount == null ? baseAmount + unquotedPetFeeAmount + lowerBunkSurchargeTotal : baseAmount,
       globalDiscountAmount,
       convenienceFeeAmount,
       nights,
@@ -1296,6 +1340,7 @@ const GuestDetailsPage: React.FC = () => {
     cleaningFeeAmount,
     planFeeAmount,
     breakfastExtraAmount,
+    lowerBunkSurchargeAmount: lowerBunkSurchargeTotal,
     petFeeAmount,
     extraGuestFeeAmount,
     weekendRateAdjustmentAmount,
@@ -1842,7 +1887,10 @@ const GuestDetailsPage: React.FC = () => {
       },
       { headers: getOrderRequestHeaders(key, effectiveTenantSlug), timeout: 15000 },
     );
-    const { holdId: newHoldId, holdExpiresAt: newExpiry, prepToken } = response.data ?? {};
+    const { holdId: newHoldId, holdExpiresAt: newExpiry, prepToken, lowerBunkSurchargeInr: holdSurcharge } = response.data ?? {};
+    if (typeof holdSurcharge === 'number' && Number.isFinite(holdSurcharge) && holdSurcharge >= 0) {
+      setServerLowerBunkSurchargeInr(Math.round(holdSurcharge));
+    }
     if (!newHoldId || !newExpiry) {
       throw new Error('Hold could not be created. Please try again.');
     }
@@ -4510,6 +4558,12 @@ const GuestDetailsPage: React.FC = () => {
                   Breakfast ({stayGuestCount} {stayGuestCount === 1 ? 'guest' : 'guests'} × {nights} {nights === 1 ? 'night' : 'nights'})
                 </span>
                 <span className="num">{displayPrice(breakfastExtraAmount)}</span>
+              </div>
+            )}
+            {lowerBunkSurchargeTotal > 0 && (
+              <div className="gd-price-row" data-testid="lower-bunk-surcharge-row">
+                <span>Lower bunk surcharge</span>
+                <span className="num">{displayPrice(lowerBunkSurchargeTotal)}</span>
               </div>
             )}
             {petFeeRow && (
