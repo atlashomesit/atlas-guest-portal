@@ -51,6 +51,28 @@ describe("listingClient", () => {
     }
   });
 
+  it("DATA-005: fetchPublicListings isolates cache entries by locale", async () => {
+    invalidatePublicListingsCache();
+    fetchMock
+      .mockResolvedValueOnce({ ok: true, json: async () => [{ id: 1, name: "English Villa", maxGuests: 2 }] })
+      .mockResolvedValueOnce({ ok: true, json: async () => [{ id: 1, name: "Hindi Villa", maxGuests: 2 }] });
+
+    try {
+      const en = await fetchPublicListings(undefined, { locale: "en" });
+      const hi = await fetchPublicListings(undefined, { locale: "hi" });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(en[0].name).toBe("English Villa");
+      expect(hi[0].name).toBe("Hindi Villa");
+
+      // Subsequent call for same locale hits cache
+      const hiCached = await fetchPublicListings(undefined, { locale: "hi" });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(hiCached[0].name).toBe("Hindi Villa");
+    } finally {
+      invalidatePublicListingsCache();
+    }
+  });
+
   it("TASK-101640: fetchPublicListings threads displayName through normalize", async () => {
     invalidatePublicListingsCache();
     fetchMock.mockResolvedValue({

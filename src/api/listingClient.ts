@@ -492,10 +492,12 @@ interface TenantListingsCacheEntry {
 
 const listingsCacheByTenant = new Map<string, TenantListingsCacheEntry>();
 
-function getListingsCacheKey(): string {
+function getListingsCacheKey(locale?: string): string {
   const headers = getApiHeaders() as Record<string, string | undefined>;
   const slug = headers['X-Tenant-Slug'] ?? headers['x-tenant-slug'] ?? '__default__';
-  return slug.trim().toLowerCase() || '__default__';
+  const tenantPart = slug.trim().toLowerCase() || '__default__';
+  const localePart = locale?.trim().toLowerCase() || '__default__';
+  return `${tenantPart}|${localePart}`;
 }
 
 /**
@@ -526,7 +528,7 @@ export const fetchPublicListings = async (
   options?: { locale?: string; bypassCache?: boolean },
 ): Promise<PublicListing[]> => {
   const bypassCache = options?.bypassCache === true;
-  const cacheKey = getListingsCacheKey();
+  const cacheKey = getListingsCacheKey(options?.locale);
   const entry = listingsCacheByTenant.get(cacheKey);
   // Return cached result if still within the freshness window (unless bypass requested)
   if (!bypassCache && entry?.listings != null && Date.now() - entry.cachedAt < PUBLIC_LISTINGS_TTL_MS) {
