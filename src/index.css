@@ -33,7 +33,14 @@
   --color-primary: rgb(var(--cta-primary-rgb));
   --color-primary-dark: var(--brand-primary-dark, #9e351d);
   --color-success: var(--support-success);
+  --color-success-text: var(--support-success-text);
+  --color-warning: var(--support-warning);
+  --color-warning-text: var(--support-warning-text);
+  --color-info: var(--support-info);
+  --color-error: var(--support-error);
   --color-danger: var(--support-danger);
+  --color-cta-text: var(--cta-text);
+  --color-text-on-cta: var(--text-on-cta);
 
   --font-roboto: "Roboto Slab", serif;
   --font-sans: var(--font-family-base), "Plus Jakarta Sans", Inter, system-ui, sans-serif;
@@ -50,6 +57,8 @@
 
   --shadow-level1: var(--shadow-level-1);
   --shadow-level2: var(--shadow-level-2);
+  --shadow-level3: var(--shadow-level-3);
+  --shadow-cta: var(--shadow-cta);
 
   --spacing-1: var(--space-1);
   --spacing-2: var(--space-2);
@@ -59,10 +68,12 @@
   --spacing-6: var(--space-6);
   --spacing-8: var(--space-8);
 
-  --radius-sm: var(--radius-sm);
-  --radius-md: var(--radius-md);
-  --radius-lg: var(--radius-lg);
-  --radius-pill: var(--radius-pill);
+  --radius-sm: 0.5rem;
+  --radius-md: 0.875rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
+  --radius-pill: 50px;
 }
 
 /* ============================================
@@ -726,3 +737,17 @@
    ============================================ */
 
 html { scroll-behavior: smooth; }
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

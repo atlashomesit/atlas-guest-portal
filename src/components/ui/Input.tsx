@@ -1,4 +1,4 @@
-import { createElement, type InputHTMLAttributes, type PropsWithChildren, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { createElement, useId, type InputHTMLAttributes, type PropsWithChildren, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import "./ui.css";
 
 type InputState = "default" | "error" | "success" | "warning";
@@ -34,30 +34,38 @@ export function Input({
   error,
   helper,
   "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
   ...rest
 }: InputProps) {
   const tag = as;
+  const generatedId = useId();
+  const errorId = `${generatedId}-error`;
+  const helperId = `${generatedId}-helper`;
   const isError = state === "error" || !!error;
+  const effectiveState: InputState = isError ? "error" : state;
+  const describedBy = [ariaDescribedBy, error ? errorId : helper ? helperId : undefined]
+    .filter(Boolean)
+    .join(" ") || undefined;
 
   return (
     <div>
       {createElement(
         tag,
         {
-          className: buildClassName(className, fullWidth, state),
+          className: buildClassName(className, fullWidth, effectiveState),
           "aria-invalid": isError || ariaInvalid,
-          "aria-describedby": error ? "input-error" : helper ? "input-helper" : undefined,
+          "aria-describedby": describedBy,
           ...rest,
         },
         children,
       )}
       {error && (
-        <p id="input-error" className="rb-input__error">
+        <p id={errorId} className="rb-input__error" role="alert">
           {error}
         </p>
       )}
       {helper && !error && (
-        <p id="input-helper" className="rb-input__helper">
+        <p id={helperId} className="rb-input__helper">
           {helper}
         </p>
       )}
