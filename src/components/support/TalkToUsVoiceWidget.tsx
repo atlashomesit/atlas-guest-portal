@@ -10,10 +10,15 @@ import { getApiHeaders } from "@/api/client";
 
 type Turn = { role: "guest" | "agent"; text: string };
 
+type SpeechGrammarListLike = {
+  addFromString: (grammar: string, weight?: number) => void;
+};
+
 type SpeechRecognitionLike = {
   lang: string;
   interimResults: boolean;
   continuous: boolean;
+  grammars?: SpeechGrammarListLike;
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
   onerror: ((e?: { error?: string }) => void) | null;
   onend: (() => void) | null;
@@ -25,7 +30,34 @@ type SpeechRecognitionLike = {
 type SpeechWindow = {
   SpeechRecognition?: new () => SpeechRecognitionLike;
   webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+  SpeechGrammarList?: new () => SpeechGrammarListLike;
+  webkitSpeechGrammarList?: new () => SpeechGrammarListLike;
 };
+
+/**
+ * TVOI-122: Builds a JSGF V1.0 grammar string from tenant ASR vocabulary boost terms
+ * so browsers supporting SpeechGrammarList / webkitSpeechGrammarList boost local property names and landmarks.
+ */
+export function buildJsgfVocabularyGrammar(terms?: ReadonlyArray<string> | null): string | null {
+  if (!terms || terms.length === 0) return null;
+  const seen = new Set<string>();
+  const cleaned: string[] = [];
+  for (const raw of terms) {
+    if (typeof raw !== "string") continue;
+    const sanitized = raw
+      .replace(/[;=|<>#/*[\]()\r\n]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (sanitized.length < 2 || sanitized.length > 64) continue;
+    const lower = sanitized.toLowerCase();
+    if (seen.has(lower)) continue;
+    seen.add(lower);
+    cleaned.push(sanitized);
+    if (cleaned.length >= 50) break;
+  }
+  if (cleaned.length === 0) return null;
+  return `#JSGF V1.0; grammar landmarks; public <term> = ${cleaned.join(" | ")};`;
+}
 
 export type VoiceLanguage = "en-IN" | "hi-IN" | "te-IN" | "ta-IN" | "kn-IN";
 
@@ -113,6 +145,7 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
   const [language, setLanguage] = useState<VoiceLanguage>("en-IN");
   const [allowedLanguages, setAllowedLanguages] = useState<ReadonlyArray<{ code: VoiceLanguage; label: string }>>(VOICE_LANGUAGE_OPTIONS);
   const [personaKey, setPersonaKey] = useState<string | null>(null);
+  const [vocabularyTerms, setVocabularyTerms] = useState<ReadonlyArray<string>>([]);
   const [followUpUrl, setFollowUpUrl] = useState<string | null>(null);
   const [showRating, setShowRating] = useState(false);
   const [rating, setRating] = useState<number>(0);
@@ -130,10 +163,18 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
       try {
         const res = await fetch(`${getApiBaseUrl()}/api/public/voice/config?surface=guest`, { headers: getApiHeaders() });
         if (!res.ok) return;
-        const body = (await res.json()) as { enabled?: boolean; voicePersonaKey?: string | null; allowedLanguages?: string | null };
+        const body = (await res.json()) as {
+          enabled?: boolean;
+          voicePersonaKey?: string | null;
+          allowedLanguages?: string | null;
+          vocabularyTerms?: string[] | null;
+        };
         if (!cancelled && body?.enabled === true) {
           setEnabled(true);
           if (body.voicePersonaKey) setPersonaKey(body.voicePersonaKey);
+          if (Array.isArray(body.vocabularyTerms) && body.vocabularyTerms.length > 0) {
+            setVocabularyTerms(body.vocabularyTerms.filter((t): t is string => typeof t === "string" && t.trim().length > 0));
+          }
           if (body.allowedLanguages) {
             const serverLocales = body.allowedLanguages
               .split(",")
@@ -266,6 +307,17 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
     rec.lang = language;
     rec.interimResults = false;
     rec.continuous = false;
+    const GrammarListCtor = w.SpeechGrammarList ?? w.webkitSpeechGrammarList;
+    const jsgf = buildJsgfVocabularyGrammar(vocabularyTerms);
+    if (GrammarListCtor && jsgf) {
+      try {
+        const grammarList = new GrammarListCtor();
+        grammarList.addFromString(jsgf, 1);
+        rec.grammars = grammarList;
+      } catch {
+        /* graceful fallback when browser rejects SpeechGrammarList */
+      }
+    }
     rec.onresult = (e) => {
       const text = e.results?.[0]?.[0]?.transcript ?? "";
       void send(text.trim() ? text : UNCLEAR_TURN);
@@ -282,7 +334,7 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
     } catch {
       setListening(false);
     }
-  }, [send, language, interruptPlaybackAndPending]);
+  }, [send, language, vocabularyTerms, interruptPlaybackAndPending]);
 
   const closeAndReset = useCallback(() => {
     stopAudio();
