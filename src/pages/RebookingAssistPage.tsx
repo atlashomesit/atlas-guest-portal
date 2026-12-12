@@ -27,6 +27,9 @@ interface ClaimSuccessState {
   action: 'rebook' | 'refund';
   newBookingId?: number;
   newBookingRef?: string;
+  newBookingStatus?: string;
+  balanceDifference?: number;
+  balancePaymentUrl?: string | null;
   bookingId?: number;
   message: string;
 }
@@ -153,6 +156,9 @@ const RebookingAssistPage: React.FC = () => {
         error?: string;
         newBookingId?: number;
         newBookingRef?: string;
+        newBookingStatus?: string;
+        balanceDifference?: number;
+        balancePaymentUrl?: string | null;
         bookingId?: number;
       } | null;
 
@@ -171,13 +177,31 @@ const RebookingAssistPage: React.FC = () => {
           message: 'Your full refund has been recorded and initiated for this disrupted booking.',
         });
       } else {
+        const resolvedRef =
+          body?.newBookingRef || (body?.newBookingId ? `ATL-${body.newBookingId}` : undefined);
+        const balanceDifference =
+          typeof body?.balanceDifference === 'number' && body.balanceDifference > 0
+            ? body.balanceDifference
+            : 0;
+        const balancePaymentUrl = body?.balancePaymentUrl || null;
+        const isPendingBalance =
+          balanceDifference > 0 ||
+          Boolean(balancePaymentUrl) ||
+          body?.newBookingStatus === 'PaymentPending';
         setClaimSuccess({
           action: 'rebook',
           newBookingId: body?.newBookingId,
-          newBookingRef: body?.newBookingRef,
-          message: body?.newBookingRef
-            ? `Your stay has been switched to the alternative home (Ref: ${body.newBookingRef}).`
-            : 'Your stay has been switched to the selected alternative home.',
+          newBookingRef: resolvedRef,
+          newBookingStatus: body?.newBookingStatus,
+          balanceDifference,
+          balancePaymentUrl,
+          message: isPendingBalance
+            ? resolvedRef
+              ? `Your stay is reserved (Ref: ${resolvedRef}). Pay the remaining balance of ${formatCurrency(balanceDifference)} to confirm.`
+              : `Your stay is reserved. Pay the remaining balance of ${formatCurrency(balanceDifference)} to confirm.`
+            : resolvedRef
+              ? `Your stay has been switched to the alternative home (Ref: ${resolvedRef}).`
+              : 'Your stay has been switched to the selected alternative home.',
         });
       }
     } catch {
@@ -269,12 +293,31 @@ const RebookingAssistPage: React.FC = () => {
             className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 space-y-2"
           >
             <p className="font-semibold">{claimSuccess.message}</p>
-            <Link
-              to="/my-bookings"
-              className="inline-flex min-h-[44px] items-center rounded-xl bg-emerald-800 px-4 py-2 text-xs font-semibold text-white"
-            >
-              View my bookings
-            </Link>
+            {claimSuccess.balanceDifference && claimSuccess.balanceDifference > 0 ? (
+              <p className="text-xs font-medium text-amber-900" data-testid="rebooking-balance-due">
+                Remaining balance due: {formatCurrency(claimSuccess.balanceDifference)}
+              </p>
+            ) : null}
+            <div className="flex flex-wrap items-center gap-3">
+              {claimSuccess.balancePaymentUrl ? (
+                <a
+                  href={claimSuccess.balancePaymentUrl}
+                  data-testid="rebooking-pay-balance-cta"
+                  className="inline-flex min-h-[44px] items-center rounded-xl bg-amber-700 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-800"
+                >
+                  Pay remaining balance
+                  {claimSuccess.balanceDifference && claimSuccess.balanceDifference > 0
+                    ? ` (${formatCurrency(claimSuccess.balanceDifference)})`
+                    : ''}
+                </a>
+              ) : null}
+              <Link
+                to="/my-bookings"
+                className="inline-flex min-h-[44px] items-center rounded-xl bg-emerald-800 px-4 py-2 text-xs font-semibold text-white"
+              >
+                View my bookings
+              </Link>
+            </div>
           </div>
         )}
 

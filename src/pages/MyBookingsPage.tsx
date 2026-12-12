@@ -152,17 +152,12 @@ export default function MyBookingsPage() {
       const url = buildApiUrl("/api/guest/auth/bookings");
       const marketplace = isMarketplaceMode();
       const res = await fetch(url, {
-        headers: marketplace
-          ? {
-              Accept: "application/json",
-              Authorization: `Bearer ${auth.token}`,
-              "X-Atlas-Surface": "marketplace",
-            }
-          : {
-              Accept: "application/json",
-              Authorization: `Bearer ${auth.token}`,
-              ...getApiHeaders(),
-            },
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${auth.token}`,
+          ...getApiHeaders(),
+          ...(marketplace ? { "X-Atlas-Surface": "marketplace" } : {}),
+        },
       });
       if (res.status === 401) {
         throw new BookingsLoadError("session-expired", t("myBookings.sessionExpiredMsg"));

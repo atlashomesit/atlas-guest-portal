@@ -33,15 +33,13 @@ export interface GuestVerifyOtpResponse {
 }
 
 function buildGuestAuthHeaders(marketplaceScope: boolean): Record<string, string> {
-  if (marketplaceScope) {
-    return {
-      'Content-Type': 'application/json',
-      'X-Atlas-Surface': 'marketplace',
-    };
-  }
+  // MKT-129: Always preserve getApiHeaders() so atlastays.com sends X-Tenant-Slug: atlas
+  // (required by TenantResolutionMiddleware so VerifyOtp never returns 401 Tenant context not found),
+  // while tagging marketplace requests with X-Atlas-Surface: marketplace.
   return {
     'Content-Type': 'application/json',
     ...getApiHeaders(),
+    ...(marketplaceScope ? { 'X-Atlas-Surface': 'marketplace' } : {}),
   };
 }
 

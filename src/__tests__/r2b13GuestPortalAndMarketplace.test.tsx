@@ -13,7 +13,11 @@ import { onRequestGet as availabilityGet } from '../../functions/api/public/avai
 import { onRequestGet as aiFeedGet } from '../../functions/api/public/marketplace/ai-feed.json';
 import { buildMarketplaceMealBadges, MARKETPLACE_MEAL_PLAN_FILTERS } from '@/utils/amenityFilters';
 import { captureAbandonedCheckoutContact } from '@/utils/abandonedCheckout';
+import { CORS_ALLOWED_REQUEST_HEADERS } from '@/api/client';
+import { guestAuthClient } from '@/api/guestAuthClient';
+import { setMarketplaceMode, _resetTenantResolutionForTests } from '@/tenant/tenantResolver';
 import RebookingAssistPage from '@/pages/RebookingAssistPage';
+import BookingConfirmationPage from '@/pages/BookingConfirmationPage';
 import { settle } from '@/test/settle';
 
 afterEach(() => {
@@ -200,5 +204,76 @@ describe('MKT-125: RebookingAssistPage fails closed without token and invokes si
 
     expect(String(fetchSpy.mock.calls[1][0])).toContain('/marketplace/rebooking-assist/ATL-125101/claim?t=signed-offer-tok');
     expect(screen.getByTestId('rebooking-claim-success')).toHaveTextContent('ATL-999');
+  });
+
+  it('renders Rebooking Assist CTA on BookingConfirmationPage when booking is cancelled and rebookingAssistUrl is present', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/summary')) {
+        return new Response(
+          JSON.stringify({
+            bookingId: 125101,
+            bookingReference: 'ATL-125101',
+            status: 'Cancelled',
+            listingId: 10,
+            listingName: 'Coorg Mist Cottage',
+            propertyName: 'Coorg Mist',
+            guestName: 'Aarav',
+            checkinDate: '2027-02-10',
+            checkoutDate: '2027-02-12',
+            nights: 2,
+            guestsPlanned: 2,
+            currency: 'INR',
+            totalAmount: 8000,
+            amountReceived: 8000,
+            balanceDue: 0,
+            rebookingAssistToken: 'offer-1',
+            rebookingAssistUrl: '/rebooking-assist/ATL-125101?t=offer-1',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/booking/125101?t=guest-tok']}>
+        <Routes>
+          <Route path="/booking/:bookingId" element={<BookingConfirmationPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await settle();
+
+    const cta = screen.getByTestId('confirmation-rebooking-assist-cta') as HTMLAnchorElement;
+    expect(cta).toBeInTheDocument();
+    expect(cta.getAttribute('href')).toBe('/rebooking-assist/ATL-125101?t=offer-1');
+  });
+});
+
+describe('MKT-129: Marketplace guest auth CORS header allowlist & platform tenant slug consistency', () => {
+  it('lists X-Atlas-Surface in CORS_ALLOWED_REQUEST_HEADERS', () => {
+    expect(CORS_ALLOWED_REQUEST_HEADERS).toContain('X-Atlas-Surface');
+  });
+
+  it('sends both X-Tenant-Slug: atlas and X-Atlas-Surface: marketplace on atlastays.com verifyOtp', async () => {
+    setMarketplaceMode(true);
+    try {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ token: 'jwt-tok', email: 'guest@example.com', scope: 'marketplace' }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+      await guestAuthClient.verifyOtp('guest@example.com', '123456');
+      const headers = fetchSpy.mock.calls[0][1]?.headers as Record<string, string>;
+      expect(headers['X-Tenant-Slug']).toBe('atlas');
+      expect(headers['X-Atlas-Surface']).toBe('marketplace');
+    } finally {
+      _resetTenantResolutionForTests();
+    }
   });
 });

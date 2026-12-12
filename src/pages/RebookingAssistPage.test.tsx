@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { settle } from '@/test/settle';
 import RebookingAssistPage from './RebookingAssistPage';
 
-describe('MKT-078: RebookingAssistPage', () => {
+describe('MKT-078 / MKT-125: RebookingAssistPage', () => {
   const fetchMock = vi.fn();
 
   beforeEach(() => {
@@ -16,11 +16,16 @@ describe('MKT-078: RebookingAssistPage', () => {
     vi.clearAllMocks();
   });
 
-  it('fetches and displays similar available alternative stays for a cancelled booking', async () => {
+  it('fetches and displays similar available alternative stays for a signed cancelled booking link', async () => {
     fetchMock.mockResolvedValueOnce({
       ok: true,
       json: async () => ({
-        listings: [
+        city: 'Hyderabad',
+        checkInDate: '2026-12-10',
+        checkOutDate: '2026-12-12',
+        guests: 2,
+        capturedAmount: 8000,
+        alternatives: [
           {
             id: 201,
             name: 'Banjara Hills Luxury Villa',
@@ -52,7 +57,11 @@ describe('MKT-078: RebookingAssistPage', () => {
     });
 
     render(
-      <MemoryRouter initialEntries={['/rebooking-assist/BK-9001?city=Hyderabad&guests=2&checkIn=2026-12-10&checkOut=2026-12-12']}>
+      <MemoryRouter
+        initialEntries={[
+          '/rebooking-assist/BK-9001?t=signed-token-9001&city=Hyderabad&guests=2&checkIn=2026-12-10&checkOut=2026-12-12',
+        ]}
+      >
         <Routes>
           <Route path="/rebooking-assist/:bookingRef" element={<RebookingAssistPage />} />
         </Routes>
@@ -68,17 +77,13 @@ describe('MKT-078: RebookingAssistPage', () => {
 
     const [url] = fetchMock.mock.calls[0];
     expect(String(url)).toContain('/marketplace/rebooking-assist/BK-9001?');
+    expect(String(url)).toContain('t=signed-token-9001');
     expect(String(url)).toContain('city=Hyderabad');
     expect(String(url)).toContain('checkIn=2026-12-10');
     expect(String(url)).toContain('guests=2');
   });
 
-  it('offers no refund or rebook claim, only the contact-your-host message, and never posts', async () => {
-    fetchMock.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ alternatives: [{ id: 201, name: 'Villa', city: 'Hyderabad', nightlyRate: 4500 }] }),
-    });
-
+  it('fails closed when /rebooking-assist/:bookingRef is opened without a signed ?t= token and never calls the API', async () => {
     render(
       <MemoryRouter initialEntries={['/rebooking-assist/BK-9001?city=Hyderabad&guests=2&checkIn=2026-12-10&checkOut=2026-12-12']}>
         <Routes>
@@ -88,15 +93,66 @@ describe('MKT-078: RebookingAssistPage', () => {
     );
     await settle();
 
-    expect(screen.getByText('To change or refund this booking, please contact your host.')).toBeTruthy();
-    expect(screen.queryByTestId('rebooking-request-refund')).toBeNull();
-    expect(screen.queryByTestId('rebooking-free-201')).toBeNull();
-    expect(screen.getByTestId('rebooking-book-201')).toBeTruthy();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect((fetchMock.mock.calls[0][1] as RequestInit | undefined)?.method ?? 'GET').toBe('GET');
+    expect(screen.getByTestId('rebooking-token-invalid')).toBeTruthy();
+    expect(screen.queryByTestId('rebooking-claim-refund')).toBeNull();
+    expect(screen.queryByTestId('rebooking-claim-rebook-201')).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('shows a helpful empty state with browse link when no alternatives match', async () => {
+  it('shows newBookingRef, remaining balance, and Pay remaining balance CTA when /claim returns PaymentPending', async () => {
+    fetchMock
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          city: 'Hyderabad',
+          checkInDate: '2026-12-10',
+          checkOutDate: '2026-12-12',
+          guests: 2,
+          capturedAmount: 7500,
+          alternatives: [
+            {
+              id: 201,
+              name: 'Banjara Hills Luxury Villa',
+              city: 'Hyderabad',
+              nightlyRate: 4500,
+              matchedTotalPrice: 9000,
+            },
+          ],
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          action: 'rebook',
+          originalBookingId: 9001,
+          newBookingId: 9555,
+          newBookingRef: 'ATL-9555',
+          newBookingStatus: 'PaymentPending',
+          balanceDifference: 1500,
+          balancePaymentUrl: '/pay/tok-balance-9555',
+        }),
+      });
+
+    render(
+      <MemoryRouter initialEntries={['/rebooking-assist/BK-9001?t=signed-token-9001']}>
+        <Routes>
+          <Route path="/rebooking-assist/:bookingRef" element={<RebookingAssistPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await settle();
+
+    fireEvent.click(screen.getByTestId('rebooking-claim-rebook-201'));
+    await settle();
+
+    expect(screen.getByTestId('rebooking-claim-success').textContent).toContain('ATL-9555');
+    expect(screen.getByTestId('rebooking-balance-due').textContent).toContain('1,500');
+    const payLink = screen.getByTestId('rebooking-pay-balance-cta') as HTMLAnchorElement;
+    expect(payLink.getAttribute('href')).toBe('/pay/tok-balance-9555');
+    expect(payLink.textContent).toContain('Pay remaining balance');
+  });
+
+  it('shows a helpful empty state with browse link when no alternatives match on city browse route', async () => {
     fetchMock.mockResolvedValueOnce({
       ok: true,
       json: async () => ({ listings: [] }),
