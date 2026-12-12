@@ -5,7 +5,7 @@
  * Falls back to AI chat (POST /api/public/chat) when no FAQ matches are found.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { X, HelpCircle, ChevronDown, ChevronUp } from 'lucide-react';
+import { X, HelpCircle, ChevronDown, ChevronUp, ThumbsUp, ThumbsDown } from 'lucide-react';
 import { buildApiUrl, getApiHeaders } from '../api/client';
 import { messageFromApiResponse } from '../utils/serverErrorFromResponse';
 import { useFocusTrap } from '../hooks/useFocusTrap';
@@ -186,6 +186,11 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
   const [visitorPhone, setVisitorPhone] = useState('');
   const [visitorEmail, setVisitorEmail] = useState('');
   const [chatMessages, setChatMessages] = useState<WebsiteChatMessage[]>([]);
+  const [feedbackByMsgId, setFeedbackByMsgId] = useState<Record<string, 'up' | 'down'>>({});
+  const [feedbackSubmittingId, setFeedbackSubmittingId] = useState<string | null>(null);
+  const [downvoteCommentMsgId, setDownvoteCommentMsgId] = useState<string | null>(null);
+  const [downvoteComment, setDownvoteComment] = useState('');
+  const [downvoteNoteSentId, setDownvoteNoteSentId] = useState<string | null>(null);
   const [retentionNote, setRetentionNote] = useState<string>(
     'Your chat messages and contact details are kept for up to 90 days so the host can reply.',
   );
@@ -361,6 +366,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
         sessionId?: string;
         retentionNote?: string;
         rooms?: RoomComparisonItem[] | null;
+        assistantMessageId?: number | null;
       };
       setRoomCards(Array.isArray(data.rooms) && data.rooms.length > 1 ? data.rooms : []);
       const replyText = data.reply ?? 'No answer available. Please contact the host directly.';
@@ -380,7 +386,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
           sentAtUtc: new Date().toISOString(),
         },
         {
-          id: Date.now() + 1,
+          id: data.assistantMessageId ?? (Date.now() + 1),
           direction: 'outbound',
           senderName: 'Assistant',
           body: replyText,
@@ -400,12 +406,68 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
     if (sessionId) writeStoredWebsiteSession(listingId, sessionId, checked);
   }, [listingId, sessionId]);
 
+  // AGT-084: Visitor thumbs-up / thumbs-down rating on website chat AI replies (routes downvotes to host Corrections).
+  const handleMessageFeedback = useCallback(async (
+    msgId: string,
+    rating: 'up' | 'down',
+    replyText: string,
+    comment?: string,
+  ) => {
+    const activeSid = sessionId;
+    if (!activeSid) return;
+    const urlTenant = typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('tenant')?.trim()
+      : null;
+    const effectiveTenant = tenantSlug || urlTenant || '';
+
+    setFeedbackByMsgId((prev) => ({ ...prev, [msgId]: rating }));
+    setFeedbackSubmittingId(msgId);
+    try {
+      const url = buildApiUrl('/api/public/guest-chat/feedback');
+      await fetch(url, {
+        method: 'POST',
+        headers: {
+          ...getApiHeaders(effectiveTenant || null),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          tenantSlug: effectiveTenant,
+          sessionId: activeSid,
+          messageId: msgId,
+          rating,
+          replyText: replyText.slice(0, 1500),
+          ...(comment && comment.trim() ? { comment: comment.trim().slice(0, 500) } : {}),
+        }),
+      });
+      if (rating === 'down') {
+        if (comment && comment.trim()) {
+          setDownvoteComment('');
+          setDownvoteCommentMsgId(null);
+          setDownvoteNoteSentId(msgId);
+        } else {
+          setDownvoteCommentMsgId(msgId);
+          setDownvoteComment('');
+        }
+      } else {
+        setDownvoteCommentMsgId((prev) => (prev === msgId ? null : prev));
+      }
+    } catch {
+      // Non-blocking feedback submit
+    } finally {
+      setFeedbackSubmittingId((prev) => (prev === msgId ? null : prev));
+    }
+  }, [sessionId, tenantSlug]);
+
   // OMNI-083: "Not you?" on a shared browser - forget the chat and the contact details so the next message starts fresh.
   const handleNewChat = useCallback(() => {
     clearStoredWebsiteSession(listingId);
     setSessionId(null);
     setKeepOnDevice(false);
     setChatMessages([]);
+    setFeedbackByMsgId({});
+    setDownvoteCommentMsgId(null);
+    setDownvoteComment('');
+    setDownvoteNoteSentId(null);
     setRoomCards([]);
     setMessage('');
     setVisitorName('');
@@ -615,18 +677,108 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
                   <h3 className="text-sm font-semibold text-text-primary">Message the host</h3>
                   {chatMessages.length > 0 && (
                     <div className="space-y-2" data-testid="webchat-thread-messages">
-                      {chatMessages.map((msg) => (
-                        <div
-                          key={`${msg.id}-${msg.sentAtUtc}`}
-                          data-testid={`webchat-msg-${msg.direction}`}
-                          className="rounded-xl border border-border-subtle bg-bg-subtle p-2.5 text-sm text-text-secondary"
-                        >
-                          <p className="text-[11px] font-semibold uppercase tracking-wide text-text-muted mb-0.5">
-                            {msg.direction === 'inbound' ? (msg.senderName || 'You') : (msg.senderName || 'Host / Assistant')}
-                          </p>
-                          <p className="break-words">{renderChatBodyWithLinks(msg.body)}</p>
-                        </div>
-                      ))}
+                      {chatMessages.map((msg) => {
+                        const msgKey = String(msg.id);
+                        const rated = feedbackByMsgId[msgKey];
+                        const isAssistant = msg.direction === 'outbound';
+                        const isBusy = feedbackSubmittingId === msgKey;
+                        return (
+                          <div
+                            key={`${msg.id}-${msg.sentAtUtc}`}
+                            data-testid={`webchat-msg-${msg.direction}`}
+                            className="rounded-xl border border-border-subtle bg-bg-subtle p-2.5 text-sm text-text-secondary"
+                          >
+                            <p className="text-[11px] font-semibold uppercase tracking-wide text-text-muted mb-0.5">
+                              {msg.direction === 'inbound' ? (msg.senderName || 'You') : (msg.senderName || 'Host / Assistant')}
+                            </p>
+                            <p className="break-words">{renderChatBodyWithLinks(msg.body)}</p>
+                            {isAssistant && sessionId && (
+                              <div
+                                className="mt-2 flex flex-wrap items-center gap-1.5"
+                                data-testid={`webchat-feedback-bar-${msgKey}`}
+                              >
+                                <span className="text-[11px] text-text-muted mr-0.5">Helpful?</span>
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  aria-label="Helpful reply"
+                                  aria-pressed={rated === 'up'}
+                                  data-testid={`webchat-feedback-up-${msgKey}`}
+                                  onClick={() => void handleMessageFeedback(msgKey, 'up', msg.body)}
+                                  className={[
+                                    'inline-flex min-h-[36px] min-w-[36px] items-center justify-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium transition',
+                                    'focus-visible:outline focus-visible:outline-2 focus-visible:outline-cta-primary',
+                                    rated === 'up'
+                                      ? 'border-cta-primary bg-cta-primary text-[var(--text-on-cta)]'
+                                      : 'border-border-subtle bg-bg-surface text-text-muted hover:text-text-primary',
+                                  ].join(' ')}
+                                >
+                                  <ThumbsUp size={13} aria-hidden="true" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  aria-label="Not helpful reply"
+                                  aria-pressed={rated === 'down'}
+                                  data-testid={`webchat-feedback-down-${msgKey}`}
+                                  onClick={() => void handleMessageFeedback(msgKey, 'down', msg.body)}
+                                  className={[
+                                    'inline-flex min-h-[36px] min-w-[36px] items-center justify-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium transition',
+                                    'focus-visible:outline focus-visible:outline-2 focus-visible:outline-cta-primary',
+                                    rated === 'down'
+                                      ? 'border-red-600 bg-red-600 text-white'
+                                      : 'border-border-subtle bg-bg-surface text-text-muted hover:text-text-primary',
+                                  ].join(' ')}
+                                >
+                                  <ThumbsDown size={13} aria-hidden="true" />
+                                </button>
+                                {rated === 'up' && (
+                                  <span className="text-[11px] text-text-muted" data-testid={`webchat-feedback-status-${msgKey}`}>
+                                    Thanks!
+                                  </span>
+                                )}
+                                {rated === 'down' && (
+                                  <span className="text-[11px] text-text-muted" data-testid={`webchat-feedback-status-${msgKey}`}>
+                                    {downvoteNoteSentId === msgKey ? 'Sent to host for review.' : 'Shared with the host.'}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                            {isAssistant && downvoteCommentMsgId === msgKey && (
+                              <div className="mt-2 flex flex-col gap-1.5" data-testid={`webchat-feedback-comment-box-${msgKey}`}>
+                                <input
+                                  type="text"
+                                  value={downvoteComment}
+                                  onChange={(e) => setDownvoteComment(e.target.value)}
+                                  placeholder="What was wrong? (optional)"
+                                  aria-label="Tell the host what was wrong"
+                                  data-testid={`webchat-feedback-comment-input-${msgKey}`}
+                                  maxLength={300}
+                                  className="w-full rounded-lg border border-border-subtle bg-bg-surface px-2.5 py-1.5 text-xs text-text-primary"
+                                />
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    disabled={isBusy || !downvoteComment.trim()}
+                                    data-testid={`webchat-feedback-comment-submit-${msgKey}`}
+                                    onClick={() => void handleMessageFeedback(msgKey, 'down', msg.body, downvoteComment)}
+                                    className="inline-flex min-h-[36px] items-center rounded-lg bg-cta-primary px-3 py-1 text-xs font-semibold text-[var(--text-on-cta)] disabled:opacity-50"
+                                  >
+                                    Send note
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setDownvoteCommentMsgId(null)}
+                                    className="inline-flex min-h-[36px] items-center px-2 py-1 text-xs text-text-muted underline"
+                                  >
+                                    Skip
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                   {roomCards.length > 1 && <RoomComparisonCards rooms={roomCards} />}
