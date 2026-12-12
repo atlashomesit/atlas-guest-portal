@@ -132,6 +132,7 @@ export default function ReviewSubmitPage() {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [submitted, setSubmitted] = useState(false);
   const [copiedReviewText, setCopiedReviewText] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -162,12 +163,18 @@ export default function ReviewSubmitPage() {
   useEffect(() => {
     if (!bookingId || !token) {
       // NOTIF-074: no dead end. Say what is missing and offer the ways that still work.
+      setEligibility(null);
       setMissingCode(true);
       setError("This review link is missing its access code, so we cannot open your review form from it.");
       setLoading(false);
       return;
     }
 
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    setMissingCode(false);
+    setEligibility(null);
     const url = buildApiUrl(`/api/reviews/check/${bookingId}?t=${encodeURIComponent(token)}`);
     fetch(url, { headers: { Accept: "application/json", ...getApiHeaders() } })
       .then(async (res) => {
@@ -175,13 +182,21 @@ export default function ReviewSubmitPage() {
         if (!res.ok) throw new Error(await messageFromApiResponse(res));
         return res.json() as Promise<ReviewEligibility>;
       })
-      .then(setEligibility)
+      .then((data) => {
+        if (!cancelled) setEligibility(data);
+      })
       .catch((err: Error) => {
+        if (cancelled) return;
         // TASK-2896: never surface raw server strings to the guest.
         console.error("Review form load failed:", err);
         setError("We couldn't load your review form. Please use the link from your check-out message again, or try later.");
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [bookingId, token]);
 
   useEffect(() => {
@@ -273,6 +288,7 @@ export default function ReviewSubmitPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting || submittingRef.current) return;
     if (rating === 0) { setSubmitError("Please select a star rating."); return; }
     if (!body.trim()) { setSubmitError("Please share a bit about your stay."); return; }
     if (bodyLen < 20) { setSubmitError("Please write at least 20 characters."); return; }
@@ -282,6 +298,7 @@ export default function ReviewSubmitPage() {
       return;
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     setSubmitError(null);
 
@@ -320,6 +337,7 @@ export default function ReviewSubmitPage() {
       console.error("Review submit failed:", err); // TASK-2896
       setSubmitError("We couldn't submit your review just now. Please try again in a moment.");
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -635,7 +653,7 @@ export default function ReviewSubmitPage() {
               className="block w-full text-sm text-text-secondary file:mr-3 file:rounded-lg file:border-0 file:bg-brand-primary file:px-3 file:py-2 file:text-sm file:font-medium file:text-white disabled:opacity-50"
             />
             {photoBusy && <p className="text-xs text-text-muted">Uploading&hellip;</p>}
-            {photoError && <p className="text-xs text-support-error">{photoError}</p>}
+            {photoError && <p role="alert" className="text-xs text-support-error">{photoError}</p>}
             {photoUrls.length > 0 && (
               <div className="flex gap-2 flex-wrap">
                 {photoUrls.map((u, idx) => {
@@ -661,7 +679,7 @@ export default function ReviewSubmitPage() {
           </div>
 
           {submitError && (
-            <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+            <div role="alert" className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
               {submitError}
             </div>
           )}
