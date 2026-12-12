@@ -224,12 +224,18 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
         : null) || (paramRange.guests && paramRange.guests > 0 ? paramRange.guests : stored?.guests ?? 2);
     const nextPropertyId = stateRange?.propertyId ?? stored?.propertyId ?? null;
     
-    // Initialize guest counts from params or stored values
+    // Initialize guest counts from params or stored values without dropping guests
+    // or inventing phantom children when children is explicitly 0 (BKG-015).
+    const explicitAdults = stateRange?.adults ?? paramRange.adults ?? stored?.adults;
+    const explicitChildren = stateRange?.children ?? paramRange.children ?? stored?.children;
     const nextGuestCounts: GuestCounts = {
-      adults: (stateRange?.adults ?? paramRange.adults ?? stored?.adults) || Math.max(1, Math.floor(nextGuests * 0.6)),
-      children: (stateRange?.children ?? paramRange.children ?? stored?.children) || Math.max(0, Math.floor(nextGuests * 0.4)),
-      infants: (stateRange?.infants ?? paramRange.infants ?? stored?.infants) || 0,
-      pets: (stateRange?.pets ?? paramRange.pets ?? stored?.pets) || 0,
+      adults:
+        explicitAdults != null && explicitAdults > 0
+          ? explicitAdults
+          : Math.max(1, nextGuests - (explicitChildren != null && explicitChildren >= 0 ? explicitChildren : 0)),
+      children: explicitChildren != null && explicitChildren >= 0 ? explicitChildren : 0,
+      infants: stateRange?.infants ?? paramRange.infants ?? stored?.infants ?? 0,
+      pets: stateRange?.pets ?? paramRange.pets ?? stored?.pets ?? 0,
     };
     
     const totalGuests = nextGuestCounts.adults + nextGuestCounts.children;
