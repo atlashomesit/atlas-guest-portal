@@ -307,8 +307,10 @@ const Navbar = () => {
             ) : null}
           </Link>
 
-          {/* DESIGN-026: persistent mobile search pill — sits between logo and hamburger */}
-          {!isTenantHome && <MobileSearchPill />}
+          {/* DESIGN-026 / GUEST-152: persistent mobile search pill on inner pages only —
+              homepages (both tenant & atlastays marketplace) render ONE search bar in the hero so
+              the first room card stays above the fold on 375px–393px phones. */}
+          {!isTenantHome && location.pathname !== '/' && location.pathname !== '' && <MobileSearchPill />}
 
           {/* Mobile Menu Button - Only visible on mobile */}
           <div className="lg:hidden shrink-0">

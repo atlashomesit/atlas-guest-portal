@@ -16,17 +16,28 @@
 @media (min-width: 768px) { .marketplace-secondary > summary { display: none; } }
 @media (min-width: 2100px) { .marketplace-results-grid { grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); } }
 @media (max-width: 767px) {
-  .marketplace-homepage { padding: 12px 16px 32px; }
-  .marketplace-homepage h1 { font-size: 24px; line-height: 1.2; }
-  .marketplace-controls { margin-block: 10px; }
-  .marketplace-secondary { border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--bg-surface); }
-  .marketplace-secondary > summary { min-height: 40px; padding: 8px 12px; font-size: 14px; }
-  .marketplace-secondary-content { padding: 0 12px 16px; }
+  .marketplace-homepage { padding: 8px 14px 28px; }
+  .marketplace-homepage h1 { font-size: 20px; line-height: 1.2; }
+  .marketplace-homepage .marketplace-mobile-hide-chrome { display: none; }
+  .marketplace-controls { margin-block: 8px; }
+  .marketplace-secondary { border: 1px solid var(--border-subtle); border-radius: 999px; background: var(--bg-surface); }
+  .marketplace-secondary[open] { border-radius: 12px; }
+  .marketplace-secondary > summary { min-height: 36px; padding: 6px 12px; font-size: 13px; list-style: none; display: inline-flex; align-items: center; gap: 6px; }
+  .marketplace-secondary > summary::-webkit-details-marker { display: none; }
+  .marketplace-secondary-content { padding: 4px 12px 12px; }
   .marketplace-refinements { align-items: stretch; }
-  .marketplace-primary-controls { margin-top: 10px; gap: 8px; }
-  .marketplace-primary-controls [data-testid="marketplace-map-toggle"] { margin-left: 0; min-height: 40px; padding: 6px 12px; font-size: 13px; }
+  .marketplace-primary-controls { margin-top: 6px; gap: 6px; }
+  .marketplace-primary-controls [data-testid="marketplace-theme-strip"],
+  .marketplace-primary-controls [data-testid="marketplace-map-toggle"],
+  .marketplace-primary-controls [data-testid="marketplace-sort-wrapper"] { display: none; }
+  .marketplace-secondary[open] ~ .marketplace-primary-controls [data-testid="marketplace-theme-strip"],
+  .marketplace-secondary[open] ~ .marketplace-primary-controls [data-testid="marketplace-map-toggle"],
+  .marketplace-secondary[open] ~ .marketplace-primary-controls [data-testid="marketplace-sort-wrapper"] { display: flex; }
+  .marketplace-primary-controls [data-testid="marketplace-map-toggle"] { margin-left: 0; min-height: 36px; padding: 6px 12px; font-size: 13px; }
   .marketplace-primary-controls [data-testid="marketplace-sort-wrapper"] { margin-left: auto; flex-basis: auto; }
-  .marketplace-results-grid { grid-template-columns: 1fr; margin-top: 14px; gap: 16px; }
+  .marketplace-save-search-row { display: none; }
+  .marketplace-secondary[open] ~ .marketplace-save-search-row { display: flex; }
+  .marketplace-results-grid { grid-template-columns: 1fr; margin-top: 10px; gap: 14px; }
 }
 
 /* Nov21 approved daily UX; implementation approval Nov25. */
