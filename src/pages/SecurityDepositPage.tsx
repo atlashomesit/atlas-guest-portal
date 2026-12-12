@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
+import { AlertCircle, CheckCircle2, CreditCard, Loader2, ShieldCheck } from "lucide-react";
 import { buildApiUrl, getApiHeaders } from "../api/client";
 import { fetchListingById } from "../api/listingClient";
 import {
@@ -267,30 +268,51 @@ export default function SecurityDepositPage() {
   const busy = phase === "starting" || phase === "paying" || phase === "verifying";
 
   return (
-    <div className="min-h-screen bg-bg-page px-4 py-10" data-testid="security-deposit-page">
+    <main className="min-h-screen bg-bg-page px-4 py-10" data-testid="security-deposit-page">
       <SEO title="Security deposit" robots="noindex, nofollow" />
       <div className="mx-auto max-w-lg">
-        <p className="mb-6 text-center text-sm font-semibold uppercase tracking-widest text-text-muted">Security deposit</p>
+        <p className="mb-6 flex items-center justify-center gap-1.5 text-center text-xs font-semibold uppercase tracking-widest text-text-muted">
+          <ShieldCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+          <span>Security deposit</span>
+        </p>
 
         <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1">
-          {phase === "loading" && <p role="status" className="text-sm text-text-secondary">Loading your booking…</p>}
+          {phase === "loading" && (
+            <div role="status">
+              <div className="flex items-center gap-2 text-sm font-medium text-text-secondary">
+                <Loader2 className="h-4 w-4 animate-spin text-brand motion-reduce:animate-none" aria-hidden="true" />
+                <span>Loading your booking…</span>
+              </div>
+              <div className="mt-4 space-y-3 animate-pulse motion-reduce:animate-none" aria-hidden="true">
+                <div className="h-6 w-2/3 rounded-md bg-bg-muted" />
+                <div className="h-4 w-1/2 rounded-md bg-bg-muted" />
+                <div className="h-24 w-full rounded-xl bg-bg-muted" />
+                <div className="h-12 w-full rounded-lg bg-bg-muted" />
+              </div>
+            </div>
+          )}
 
           {error && (
-            <p role="alert" data-testid="deposit-error" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              {error}
-            </p>
+            <div
+              role="alert"
+              data-testid="deposit-error"
+              className="mb-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
+              <span>{error}</span>
+            </div>
           )}
 
           {notice && phase !== "done" && (
-            <p role="status" data-testid="deposit-notice" className="mb-4 rounded-lg border border-border-subtle bg-bg-page px-4 py-3 text-sm text-text-secondary">
+            <p role="status" data-testid="deposit-notice" className="mb-4 rounded-xl border border-border-subtle bg-bg-page px-4 py-3 text-sm text-text-secondary">
               {notice}
             </p>
           )}
 
           {stay && phase !== "loading" && (
             <div className="mb-5" data-testid="deposit-stay">
-              <h1 className="text-xl font-bold text-text-primary">{stay.propertyName ?? "Your stay"}</h1>
-              <p className="text-sm text-text-secondary">
+              <h1 className="text-xl font-bold tracking-tight text-text-primary">{stay.propertyName ?? "Your stay"}</h1>
+              <p className="mt-0.5 text-sm text-text-secondary">
                 {[stay.listingName, stay.checkinDate && stay.checkoutDate ? `${stay.checkinDate} to ${stay.checkoutDate}` : null]
                   .filter(Boolean)
                   .join(" · ")}
@@ -300,29 +322,42 @@ export default function SecurityDepositPage() {
 
           {(phase === "ready" || busy) && (
             <>
-              <div className="mb-5 rounded-lg border border-border-subtle bg-bg-page p-4 text-sm text-text-primary">
-                <p className="font-semibold">
-                  Refundable deposit hold
-                  {depositInr !== null && depositInr > 0 ? (
-                    <span data-testid="deposit-amount">: {formatInr(depositInr)}</span>
-                  ) : null}
-                </p>
-                <p className="mt-2 text-text-secondary">
+              <div className="mb-5 rounded-xl border border-border-subtle bg-bg-page p-4 text-sm text-text-primary">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-semibold">
+                    Refundable deposit hold
+                    {depositInr !== null && depositInr > 0 ? (
+                      <span data-testid="deposit-amount" className="tabular-nums">: {formatInr(depositInr)}</span>
+                    ) : null}
+                  </p>
+                  <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+                    Hold only · ₹0 charged now
+                  </span>
+                </div>
+                <p className="mt-3 text-text-secondary leading-relaxed">
                   This is a hold on your card, not a charge. Nothing is taken from you unless your host files a damage claim, and then
                   only up to the amount held. The hold covers damage claims for about 3 nights from the day before check-in; after that, or
                   when your host releases it, your bank frees it. Your bank may take a few more days to show it.
                 </p>
-                <p className="mt-2 text-text-secondary">Only a credit or debit card can be used, because only a card can be held.</p>
+                <div className="mt-3 flex items-center gap-2 rounded-lg border border-border-subtle bg-bg-surface px-3 py-2 text-xs text-text-secondary">
+                  <CreditCard className="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
+                  <span>Only a credit or debit card can be used, because only a card can be held.</span>
+                </div>
               </div>
               <button
                 type="button"
                 data-testid="deposit-pay"
                 onClick={handlePay}
                 disabled={busy}
-                className="min-h-[44px] w-full rounded-lg bg-brand py-3 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-60"
+                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-semibold text-white shadow-level1 transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-60"
               >
-                {phase === "starting" ? "Preparing…" : phase === "paying" ? "Waiting for the payment window…" : phase === "verifying" ? "Confirming…" : "Hold the deposit on my card"}
+                {busy && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+                <span>{phase === "starting" ? "Preparing…" : phase === "paying" ? "Waiting for the payment window…" : phase === "verifying" ? "Confirming…" : "Hold the deposit on my card"}</span>
               </button>
+              <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-text-muted">
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                <span>Encrypted authorization powered by Razorpay</span>
+              </p>
             </>
           )}
 
@@ -332,14 +367,17 @@ export default function SecurityDepositPage() {
               role="status"
               tabIndex={-1}
               data-testid="deposit-done"
-              className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800 outline-none"
+              className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-4 text-sm text-emerald-950 outline-none"
             >
-              {notice ?? (
-                <>
-                  ✓ Your security deposit hold{heldInr !== null ? ` of ${formatInr(heldInr)}` : ""} is in place. It is a hold, not a charge.{" "}
-                  {coversSentence(coversUntilUtc)} {HOLD_ENDS_SENTENCE}
-                </>
-              )}
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+              <div className="min-w-0 flex-1 leading-relaxed">
+                {notice ?? (
+                  <>
+                    Your security deposit hold{heldInr !== null ? ` of ${formatInr(heldInr)}` : ""} is in place. It is a hold, not a charge.{" "}
+                    {coversSentence(coversUntilUtc)} {HOLD_ENDS_SENTENCE}
+                  </>
+                )}
+              </div>
             </div>
           )}
 
@@ -352,6 +390,6 @@ export default function SecurityDepositPage() {
           )}
         </div>
       </div>
-    </div>
+    </main>
   );
 }
