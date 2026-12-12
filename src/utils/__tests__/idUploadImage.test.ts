@@ -29,6 +29,9 @@ describe("idUploadImage", () => {
     expect(isAllowedIdFile({ name: "x", type: "image/webp" })).toBe(true);
     expect(isAllowedIdFile({ name: "IMG.HEIC", type: "" })).toBe(true);
     expect(isAllowedIdFile({ name: "a.gif", type: "image/gif" })).toBe(false);
+    expect(isAllowedIdFile({ name: "photo.jpg", type: "image/svg+xml" })).toBe(false);
+    expect(isAllowedIdFile({ name: "evil.html", type: "image/jpeg" })).toBe(false);
+    expect(isAllowedIdFile({ name: "x", type: "" })).toBe(false);
   });
 
   it("scales long edge to 1600", () => {
