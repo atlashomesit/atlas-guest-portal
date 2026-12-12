@@ -87,11 +87,12 @@ import { resolveEffectiveListingAddress } from '@/utils/listingAddress';
 import { previewListingDescription, withoutInternalCodeDescription } from '@/utils/listingDescription';
 import { repairMojibake } from '@/utils/textUtils';
 import { buildGuestImageSrcSet, filterGuestImageUrls, GUEST_IMAGE_SRCSET_WIDTHS, sanitizeGuestImageUrl, toTransformedGuestImageUrl } from '@/utils/guestImageUrl';
-import type { ListingDetail, PublicListing } from '@/api/listingClient';
+import type { ListingDetail, PublicListing, PublicListingPhoto } from '@/api/listingClient';
 import {
     fetchListingById,
     fetchListingContact,
     fetchSimilarListings,
+    normalizePublicListingPhotos,
     parseMaxGuestsFromPayload,
     resolveStaticMaxGuests,
 } from '@/api/listingClient';
@@ -124,6 +125,7 @@ const AvailabilityCalendar = lazy(() => import('@/components/AvailabilityCalenda
 const GuestAssistant = lazy(() => import('@/components/GuestAssistant')); // TASK-1728
 const VirtualTourSection = lazy(() => import('@/components/VirtualTourSection')); // Task 37
 const ReviewSummary = lazy(() => import('@/components/ReviewSummary')); // TASK-4404
+import PhotoTourSection, { buildPhotoTourSpaces, type PhotoTourSpace } from '@/components/property/PhotoTourSection'; // CLU-135
 
 interface PropertyAmenity {
     amenities_icon: string;
@@ -432,6 +434,9 @@ interface Property {
     includedGuests?: number | null;
     extraGuestRate?: number | null;
     priceChangesWithGuests?: boolean | null;
+    /** CLU-135: structured photo metadata with roomTag / roomBedSummary / sortOrder for PhotoTourSection. */
+    photos?: PublicListingPhoto[];
+    photoTour?: PhotoTourSpace[] | null;
 }
 
 function coerceProperty(item: Partial<Property> & { id?: number | string }): Property {
@@ -440,6 +445,8 @@ function coerceProperty(item: Partial<Property> & { id?: number | string }): Pro
         listingId: item.listingId,
         property_name: item.property_name ?? "",
         property_img: item.property_img ?? [],
+        photos: Array.isArray(item.photos) ? item.photos : undefined,
+        photoTour: Array.isArray(item.photoTour) ? item.photoTour : undefined,
         property_location: item.property_location ?? "",
         property_neighborhoods: item.property_neighborhoods ?? [],
         property_amenities: item.property_amenities ?? [],
@@ -950,6 +957,15 @@ const PropertyDetails = () => {
                     if (hydratedImages.length > prevGallery.length) {
                         updates.property_img = hydratedImages;
                     }
+                    const hydratedPhotos = normalizePublicListingPhotos(d.photos ?? d.Photos);
+                    if (
+                        hydratedPhotos.length > 0 &&
+                        (!prev.photos ||
+                            prev.photos.length === 0 ||
+                            (hydratedPhotos.some((p) => Boolean(p.roomTag)) && !prev.photos.some((p) => Boolean(p.roomTag))))
+                    ) {
+                        updates.photos = hydratedPhotos;
+                    }
                     return Object.keys(updates).length > 0 ? { ...prev, ...updates } : prev;
                 });
             })
@@ -1063,6 +1079,23 @@ const PropertyDetails = () => {
                                 : null;
                         setPublicRatingStarCounts(starCounts);
                         setPublicGuestFacts(readIncludedGuestFields(publicPayload as Record<string, unknown>));
+                        const publicPhotos = normalizePublicListingPhotos(
+                            (publicPayload as Record<string, unknown>).photos ??
+                                (publicPayload as Record<string, unknown>).Photos,
+                        );
+                        if (publicPhotos.length > 0) {
+                            setData((prev) => {
+                                if (!prev) return prev;
+                                if (
+                                    !prev.photos ||
+                                    prev.photos.length === 0 ||
+                                    (publicPhotos.some((p) => Boolean(p.roomTag)) && !prev.photos.some((p) => Boolean(p.roomTag)))
+                                ) {
+                                    return { ...prev, photos: publicPhotos };
+                                }
+                                return prev;
+                            });
+                        }
                     }
                 } else if (!ac.signal.aborted) {
                     setExternalReviewsFromApi([]);
@@ -1297,6 +1330,10 @@ const PropertyDetails = () => {
                         listingId: listingNumericId,
                         property_name: (apiListing.name as string) ?? `Listing ${apiListing.id}`,
                         property_img: photoUrlsList.length > 0 ? photoUrlsList : (coverUrl ? [coverUrl] : []),
+                        photos: normalizePublicListingPhotos(
+                            (apiListing as Record<string, unknown>).photos ??
+                                (apiListing as Record<string, unknown>).Photos,
+                        ),
                         property_location: resolvedListingAddress ?? ((apiListing as Record<string, unknown>).property_location as string ?? 'Location not specified'),
                         property_neighborhoods: Array.isArray((apiListing as Record<string, unknown>).property_neighborhoods) ? (apiListing as Record<string, unknown>).property_neighborhoods as string[] : [],
                         property_amenities: Array.isArray((apiListing as Record<string, unknown>).property_amenities) ? (apiListing as Record<string, unknown>).property_amenities as PropertyAmenity[] : [],
@@ -2514,6 +2551,16 @@ useEffect(() => {
                       : (data.property_amenities ?? []).map((a) => a?.amenities_icon ?? '')
                   }
                 />
+
+                {/* CLU-135: Room-by-room Photo Tour renders on host websites even when a listing has 0 reviews yet */}
+                <Suspense fallback={null}>
+                  <PhotoTourSection
+                    photoTour={buildPhotoTourSpaces(
+                      data?.photoTour,
+                      data?.photos,
+                    )}
+                  />
+                </Suspense>
 
                 {/* Guest Reviews */}
                 {(() => {
