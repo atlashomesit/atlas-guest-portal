@@ -249,6 +249,10 @@ export type PublicListing = {
   dormGenderPolicy?: 'FemaleOnly' | 'MaleOnly' | 'Mixed' | null;
   /** HSL-034: `Listing.DormMinAge` - optional minimum age for shared dorm guests (e.g. 18). */
   dormMinAge?: number | null;
+  /** HSL-109: `Listing.AllowGuestBunkSelection` - host allows guests to pick Lower/Upper bunk. */
+  allowGuestBunkSelection?: boolean;
+  /** HSL-109: `Listing.LowerBunkSurchargePerNight` - optional INR per bed per night surcharge for lower bunk. */
+  lowerBunkSurchargePerNight?: number | null;
   /** TASK-1039977 / PAY-006: refundable security deposit configured on listing (null/0 = none). */
   securityDepositAmount?: number | null;
   /** TASK-10299183: online payment / checkout gateway available for listing. */
@@ -397,6 +401,13 @@ function normalizePublicListing(payload: Record<string, unknown>): PublicListing
         dormGenderPolicy: dorm.dormGenderPolicy,
         dormMinAge: dorm.dormMinAge,
       };
+    })(),
+    allowGuestBunkSelection: Boolean(payload.allowGuestBunkSelection ?? payload.AllowGuestBunkSelection),
+    lowerBunkSurchargePerNight: (() => {
+      const raw = payload.lowerBunkSurchargePerNight ?? payload.LowerBunkSurchargePerNight;
+      if (raw == null || raw === '') return null;
+      const n = Number(raw);
+      return Number.isFinite(n) && n >= 0 ? n : null;
     })(),
     securityDepositAmount: (() => {
       const raw = payload.securityDepositAmount ?? payload.SecurityDepositAmount;
