@@ -16,6 +16,7 @@ import { GuestAuthProvider, useGuestAuth } from "./contexts/GuestAuthContext"
 import { usePushNotifications } from "./hooks/usePushNotifications"
 import NativeShellBridge from "./native/NativeShellBridge"
 import { trackEvent } from "./utils/analytics"
+import { bindMetaPixelConsentListener, initMetaPixel, trackMetaPageView } from "./utils/metaPixel"
 import { isAtlastaysMarketplaceSurface, isMarketplaceMode } from "./tenant/tenantResolver"
 import { getTenantContext } from "./tenant/tenantContext"
 import { isTenantNotTakingBookings, NOT_TAKING_BOOKINGS_COPY } from "./tenant/paymentRail"
@@ -298,7 +299,16 @@ function AppWrapper() {
   );
 
   useEffect(() => {
+    bindMetaPixelConsentListener(() => getTenantContext()?.metaPixelId);
+    const pixelId = getTenantContext()?.metaPixelId;
+    if (pixelId) {
+      initMetaPixel(pixelId);
+    }
+  }, []);
+
+  useEffect(() => {
     trackEvent('page_view', { surface: 'router' }, { route: location.pathname });
+    trackMetaPageView();
   }, [location.pathname]);
 
   return (

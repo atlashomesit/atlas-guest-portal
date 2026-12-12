@@ -11,6 +11,7 @@ import { installChunkLoadRecovery } from './lib/chunkLoadRecovery'
 import { rememberAgentCodeFromLink } from './lib/agentCode'
 import { rememberPromoFromLink } from './utils/linkPromo'
 import { initAnalytics, initTenantAnalytics } from './utils/analytics'
+import { bindMetaPixelConsentListener, initMetaPixel } from './utils/metaPixel'
 import { ThemeProvider } from './theme/ThemeProvider'
 import { loadRuntimeConfig, setRuntimeConfig, getApiBaseUrl } from './runtime-config'
 import { getApiHeaders } from './api/client'
@@ -130,6 +131,7 @@ const bootstrapApp = async () => {
     () => getTenantContext()?.slug || getTenantSlug(),
   )
   initAnalytics()
+  bindMetaPixelConsentListener(() => getTenantContext()?.metaPixelId)
   window.addEventListener('atlas:cookie-consent-changed', () => {
     initAnalytics()
   })
@@ -225,6 +227,9 @@ const bootstrapApp = async () => {
     // Page_view tracking itself already ships (App.tsx router effect → trackEvent).
     if (resolved?.gaMeasurementId) {
       initTenantAnalytics(resolved.gaMeasurementId);
+    }
+    if (resolved?.metaPixelId) {
+      initMetaPixel(resolved.metaPixelId);
     }
 
     // TASK-4903 (ADR-0081 D2/D3/D5/D6a): resolve the layout-theme + color-preset axes once
