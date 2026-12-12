@@ -83,6 +83,7 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
   const [currentBalance, setCurrentBalance] = useState<number>(Math.max(0, balanceDue));
   const [paymentLinkOpened, setPaymentLinkOpened] = useState(false);
   const [balanceDueAtCheckout, setBalanceDueAtCheckout] = useState<number>(0);
+  const [cleanerNotified, setCleanerNotified] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [checkedOutAt, setCheckedOutAt] = useState<string | null>(guestReportedCheckoutAtUtc ?? null);
 
@@ -119,7 +120,7 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
     setCheckingPayment(true);
     try {
       const qs = token ? `?t=${encodeURIComponent(token)}` : '';
-      const res = await fetch(buildApiUrl(`/api/public/bookings/${bookingId}${qs}`), {
+      const res = await fetch(buildApiUrl(`/api/guest/bookings/${bookingId}/summary${qs}`), {
         headers: getApiHeaders(),
       });
       if (!res.ok) {
@@ -166,6 +167,9 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
       const serverBalance = typeof data?.balanceDue === 'number' ? Math.max(0, data.balanceDue) : currentBalance;
       setCurrentBalance(serverBalance);
       setBalanceDueAtCheckout(data?.balanceDueAtCheckout ? serverBalance : 0);
+      if (typeof data?.cleanerNotified === 'boolean') {
+        setCleanerNotified(data.cleanerNotified);
+      }
       setCheckedOutAt(data?.guestReportedCheckoutAtUtc || new Date().toISOString());
     } catch (err) {
       setError(err instanceof Error ? err.message : t('selfCheckout.recordCheckoutError'));
@@ -195,13 +199,23 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
             <div className="space-y-1">
               <p className="font-semibold">{t('selfCheckout.confirmedTitle')}</p>
               <p className="text-emerald-800">{t('selfCheckout.confirmedBody')}</p>
-              <span
-                className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-900"
-                data-testid="housekeeping-notified-badge"
-              >
-                <Sparkles className="w-3 h-3" aria-hidden="true" />
-                {t('selfCheckout.cleanerNotified')}
-              </span>
+              {cleanerNotified === false ? (
+                <span
+                  className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-900"
+                  data-testid="housekeeping-queued-badge"
+                >
+                  <Sparkles className="w-3 h-3" aria-hidden="true" />
+                  Housekeeping turnover task queued
+                </span>
+              ) : (
+                <span
+                  className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-900"
+                  data-testid="housekeeping-notified-badge"
+                >
+                  <Sparkles className="w-3 h-3" aria-hidden="true" />
+                  {t('selfCheckout.cleanerNotified')}
+                </span>
+              )}
             </div>
           </div>
           {balanceDueAtCheckout > 0 && (
