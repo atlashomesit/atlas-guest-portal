@@ -168,12 +168,30 @@ export const SHARED_SITEMAP_PATHS = SHARED_CORE_PATHS;
 /** Full marketplace sitemap paths (includes Atlas city landing pages). */
 export const SITEMAP_PATHS = CORE_PATHS;
 
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 export function buildSitemapXml(baseUrl: string, paths: string[]): string {
   const normalizedBase = baseUrl.endsWith("/") ? baseUrl.slice(0, -1) : baseUrl;
 
   const urlEntries = paths.map((path) => {
     const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-    return `  <url><loc>${normalizedBase}${normalizedPath}</loc></url>`;
+    return `  <url><loc>${escapeXml(`${normalizedBase}${normalizedPath}`)}</loc></url>`;
   });
 
   return [
@@ -291,7 +309,7 @@ export const onRequestGet = async ({ request, env }: { request: Request; env?: E
     isWorkerProxiedOrigin &&
     configuredSecret.length > 0 &&
     presentedSecret.length > 0 &&
-    presentedSecret === configuredSecret;
+    constantTimeEqual(presentedSecret, configuredSecret);
   const forwardedHost = proxyProvenanceOk
     ? (request.headers.get("x-forwarded-host") ?? "").trim().toLowerCase()
     : "";

@@ -251,4 +251,14 @@ describe('sitemap.xml', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it('escapes XML special characters in sitemap <loc> entries (SEC-009)', () => {
+    const xml = buildSitemapXml('https://atlastays.com', [
+      '/homes/villa/1?tenant=a&ref=b',
+      '/homes/evil</loc></url><url><loc>https://evil.example',
+    ]);
+    expect(xml).toContain('<loc>https://atlastays.com/homes/villa/1?tenant=a&amp;ref=b</loc>');
+    expect(xml).not.toContain('</loc></url><url><loc>https://evil.example');
+    expect(xml).toContain('&lt;/loc&gt;&lt;/url&gt;');
+  });
 });
