@@ -422,6 +422,38 @@ export default function PayLinkPage() {
             </p>
           )}
 
+          {!summary.alreadyPaid && !summary.upgradeHoldLapsed && !isLinkExpired && (summary.upiIntentUrl || summary.qrImageUrl) && !upi && (
+            <section
+              className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm text-stone-900"
+              data-testid="pay-link-mobile-upi-card"
+            >
+              <p className="font-semibold text-emerald-950">Instant UPI Pay (Auto-confirms stay)</p>
+              <p className="mt-1 text-xs text-stone-700">
+                Tap to pay directly in GPay, PhonePe, or Paytm, or scan the QR below.
+              </p>
+              {summary.upiIntentUrl && (
+                <a
+                  href={summary.upiIntentUrl}
+                  className="mt-3 flex min-h-[44px] w-full items-center justify-center rounded-lg bg-emerald-700 px-4 py-2.5 text-center text-base font-semibold text-white no-underline hover:bg-emerald-800"
+                  style={brandButtonStyle(summary.brandColor)}
+                  data-testid="pay-link-mobile-upi-intent"
+                >
+                  Pay {formatInr(effectivePayAmount, summary.currency)} with UPI App
+                </a>
+              )}
+              {summary.qrImageUrl && (
+                <div className="mt-3 flex justify-center">
+                  <img
+                    src={summary.qrImageUrl}
+                    alt={`Scan UPI QR to pay ${formatInr(effectivePayAmount, summary.currency)}`}
+                    className="h-44 w-44 rounded-lg border border-stone-200 bg-white p-2 object-contain"
+                    data-testid="pay-link-dynamic-qr-image"
+                  />
+                </div>
+              )}
+            </section>
+          )}
+
           {!summary.alreadyPaid && !summary.upgradeHoldLapsed && !isLinkExpired && summary.mode === 'RAZORPAY' && !unconfirmed && (
             <div className="mb-3 text-sm text-stone-700">
               {summary.savedUpiVpa ? (

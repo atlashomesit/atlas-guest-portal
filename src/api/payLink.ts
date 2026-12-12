@@ -47,6 +47,10 @@ export interface PayLinkSummary {
   allowedPaymentMethods?: AllowedCheckoutMethods | null;
   /** PAY-073: the UPI ID this guest asked this host to keep. */
   savedUpiVpa?: string | null;
+  /** CRM-149 / PAY-1115: active single-use fixed-amount Dynamic UPI QR & 1-tap UPI intent URL for mobile fallback. */
+  qrCodeId?: string | null;
+  qrImageUrl?: string | null;
+  upiIntentUrl?: string | null;
 }
 
 export interface PayLinkOrder {
