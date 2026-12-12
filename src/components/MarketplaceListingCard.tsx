@@ -6,6 +6,7 @@ import {
 import { resolveAmenityLabel } from '@/utils/amenityCodes';
 import { alignPromotionLabelPercent } from '@/utils/directBookingPrice';
 import { isHostelDormType } from '@/utils/dormListing';
+import { preloadGuestRouteNow, scheduleGuestRoutePreload } from '@/router/routePrefetch';
 
 export interface MarketplaceListingCardProps {
   id?: number | string | null;
@@ -108,6 +109,8 @@ export const MarketplaceListingCard: React.FC<MarketplaceListingCardProps> = ({
     <article
       data-testid="marketplace-card"
       onClick={onClick}
+      onMouseEnter={() => scheduleGuestRoutePreload(`/homes/${slug ?? id ?? 'detail'}`)}
+      onPointerDown={() => preloadGuestRouteNow(`/homes/${slug ?? id ?? 'detail'}`)}
       className={className || "group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border-subtle bg-bg-surface shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-border hover:shadow-md focus-within:ring-2 focus-within:ring-[var(--cta-primary)] focus-within:ring-offset-2 cursor-pointer"}
     >
       {coverImageUrl && (
