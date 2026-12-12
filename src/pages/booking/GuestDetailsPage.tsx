@@ -961,6 +961,8 @@ const GuestDetailsPage: React.FC = () => {
   const [depositError, setDepositError] = useState('');
 
   // PAY-1125: Feature-flagged RBI off-session mandate opt-in (defaults off until API reports enabled).
+  const OFF_SESSION_MANDATE_CONSENT_TEXT =
+    'Save my payment method mandate for scheduled balance or approved incidental charges (RBI 24-hour advance pre-debit notice required before any charge).';
   const [offSessionMandateEnabled, setOffSessionMandateEnabled] = useState(false);
   const [offSessionMandateOptIn, setOffSessionMandateOptIn] = useState(false);
 
@@ -2100,6 +2102,9 @@ const GuestDetailsPage: React.FC = () => {
         },
         ...(selectedPaymentPlan !== 'Full' ? { paymentPlan: selectedPaymentPlan } : {}),
         ...(phoneVerificationToken ? { phoneVerificationToken } : {}),
+        ...(offSessionMandateEnabled && offSessionMandateOptIn
+          ? { offSessionMandateOptIn: true, offSessionMandateConsentText: OFF_SESSION_MANDATE_CONSENT_TEXT }
+          : {}),
       });
 
       try {
@@ -2204,6 +2209,9 @@ const GuestDetailsPage: React.FC = () => {
                 primaryGuestAge: primaryGuestAgeInput ? Number(primaryGuestAgeInput) : undefined,
                 partySizeConfirmed,
                 securityDepositAccepted: depositRequired ? depositAccepted : false,
+                ...(offSessionMandateEnabled && offSessionMandateOptIn
+                  ? { offSessionMandateOptIn: true, offSessionMandateConsentText: OFF_SESSION_MANDATE_CONSENT_TEXT }
+                  : {}),
                 notes: formData.notes.trim().slice(0, 500) || undefined,
                 guestNationality: formData.nationality || 'India',
               },
@@ -2260,6 +2268,20 @@ const GuestDetailsPage: React.FC = () => {
             });
             const tokenStr = typeof respBookingToken === 'string' ? respBookingToken.trim() : '';
             const confirmedId = Number(respBookingId);
+            if (offSessionMandateEnabled && offSessionMandateOptIn && tokenStr && confirmedId > 0) {
+              void axios
+                .post(
+                  buildApiUrl('/api/public/guest-mandates/enroll'),
+                  {
+                    bookingId: confirmedId,
+                    bookingToken: tokenStr,
+                    methodType: 'card',
+                    consentText: OFF_SESSION_MANDATE_CONSENT_TEXT,
+                  },
+                  { headers: { ...getApiHeaders(effectiveTenantSlug), 'Content-Type': 'application/json' }, timeout: 8000 },
+                )
+                .catch(() => { /* non-blocking post-booking mandate enrollment */ });
+            }
             navigate(tokenStr ? `/booking/${confirmedId}?t=${encodeURIComponent(tokenStr)}` : `/booking/${confirmedId}`, { replace: true });
             setIsSubmitting(false);
             return;
@@ -2467,6 +2489,9 @@ const GuestDetailsPage: React.FC = () => {
                       razorpayPaymentId: res.razorpay_payment_id,
                       razorpaySignature: res.razorpay_signature,
                       ...(saveUpiConsent ? { saveUpiConsent: true } : {}),
+                      ...(offSessionMandateEnabled && offSessionMandateOptIn
+                        ? { offSessionMandateOptIn: true, offSessionMandateConsentText: OFF_SESSION_MANDATE_CONSENT_TEXT }
+                        : {}),
                       guestInfo: {
                         name: formData.name.trim(),
                         email: formData.email.trim(),
@@ -2517,6 +2542,20 @@ const GuestDetailsPage: React.FC = () => {
                         paymentHoldBookingId: null, paymentHoldToken: null,
                       });
                       const token = pendingBookingTokenRef.current;
+                      if (offSessionMandateEnabled && offSessionMandateOptIn && token && Number(bookingId) > 0) {
+                        void axios
+                          .post(
+                            buildApiUrl('/api/public/guest-mandates/enroll'),
+                            {
+                              bookingId: Number(bookingId),
+                              bookingToken: token,
+                              methodType: 'card',
+                              consentText: OFF_SESSION_MANDATE_CONSENT_TEXT,
+                            },
+                            { headers: { ...getApiHeaders(effectiveTenantSlug), 'Content-Type': 'application/json' }, timeout: 8000 },
+                          )
+                          .catch(() => { /* non-blocking post-verify mandate enrollment */ });
+                      }
                       navigate(
                         token
                           ? `/booking/${bookingId}?t=${encodeURIComponent(token)}`
