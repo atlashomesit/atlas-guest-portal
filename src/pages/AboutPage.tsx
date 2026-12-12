@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { CheckCircle2, HeartHandshake, ShieldCheck, Sparkles, Users, MapPin, Clock4, BedDouble, Medal } from "lucide-react";
 import SEO from "../components/SEO";
 import { HostFrontPageStoryCard } from "../components/bnb/HostFrontPageStoryCard";
@@ -6,7 +5,7 @@ import { getPublicSiteOrigin } from "../config/siteOrigin";
 import { getTenantBrandName } from "../tenant/displayBrand";
 import { getTenantContext } from "../tenant/tenantContext";
 import { getTenantSlug } from "../tenant/tenantResolver";
-import { buildApiUrl, getApiHeaders } from "@/api/client";
+import { useLocalizedWebsiteStory } from "@/utils/localizedWebsiteStory";
 import { useTranslation } from "@/hooks/useTranslation";
 import "./AboutPage.css";
 
@@ -121,7 +120,6 @@ const missionHighlights = [
 
 const AboutPage = () => {
   const { language } = useTranslation();
-  const activeLocale = language && language !== "en" ? language : undefined;
   const brandName = getTenantBrandName();
   const tenant = getTenantContext() as (ReturnType<typeof getTenantContext> & {
     hostName?: string;
@@ -129,56 +127,7 @@ const AboutPage = () => {
     aboutStory?: string | null;
     city?: string;
   }) | null;
-  const [localizedStory, setLocalizedStory] = useState<{
-    welcomeHeadline?: string | null;
-    welcomeSubline?: string | null;
-    aboutStory?: string | null;
-  } | null>(null);
-
-  useEffect(() => {
-    if (!activeLocale) {
-      setLocalizedStory(null);
-      return;
-    }
-    const slug = tenant?.slug || getTenantSlug() || "";
-    const qs = new URLSearchParams();
-    if (slug) qs.set("tenantSlug", slug);
-    qs.set("locale", activeLocale);
-
-    let cancelled = false;
-    void fetch(buildApiUrl(`/api/public/website-story?${qs.toString()}`), {
-      headers: getApiHeaders(slug || undefined),
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (cancelled || !data || typeof data !== "object") return;
-        const d = data as Record<string, unknown>;
-        setLocalizedStory({
-          welcomeHeadline: typeof d.welcomeHeadline === "string"
-            ? d.welcomeHeadline
-            : typeof d.websiteWelcomeHeadline === "string"
-              ? d.websiteWelcomeHeadline
-              : null,
-          welcomeSubline: typeof d.welcomeSubline === "string"
-            ? d.welcomeSubline
-            : typeof d.websiteWelcomeSubline === "string"
-              ? d.websiteWelcomeSubline
-              : null,
-          aboutStory: typeof d.aboutStory === "string"
-            ? d.aboutStory
-            : typeof d.websiteStoryText === "string"
-              ? d.websiteStoryText
-              : null,
-        });
-      })
-      .catch(() => {
-        if (!cancelled) setLocalizedStory(null);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [activeLocale, tenant?.slug]);
+  const localizedStory = useLocalizedWebsiteStory(tenant?.slug || getTenantSlug() || "", language);
 
   const effectiveHeadline = localizedStory?.welcomeHeadline?.trim() || tenant?.websiteWelcomeHeadline?.trim() || null;
   const effectiveAboutStory = localizedStory?.aboutStory?.trim() || tenant?.aboutStory || tenant?.tagline || null;

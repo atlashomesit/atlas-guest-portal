@@ -96,6 +96,14 @@ export const CustomWebsitePage: React.FC<{ tenantSlug?: string; apiBaseUrl?: str
         />
       )}
       <h1 className="text-3xl font-bold text-gray-900">{page.title}</h1>
+      {page.isAutoTranslated && (
+        <p
+          className="mt-2 inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600"
+          data-testid="custom-page-auto-translated"
+        >
+          Auto-translated
+        </p>
+      )}
       <div className="mt-6 whitespace-pre-wrap text-base leading-relaxed text-gray-700">
         {page.bodyMarkdown}
       </div>

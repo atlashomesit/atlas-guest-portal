@@ -11,14 +11,17 @@ vi.mock('@/tenant/tenantResolver', () => ({
   getTenantSlug: () => 'misty-hills',
 }));
 
+let mockLang = 'en';
+
 vi.mock('@/hooks/useTranslation', () => ({
-  useTranslation: () => ({ language: 'en' }),
+  useTranslation: () => ({ language: mockLang }),
 }));
 
 describe('CustomWebsitePage (BNB-116)', () => {
   const fetchMock = vi.fn();
 
   beforeEach(() => {
+    mockLang = 'en';
     fetchMock.mockReset();
     vi.stubGlobal('fetch', fetchMock);
   });
@@ -118,5 +121,40 @@ describe('CustomWebsitePage (BNB-116)', () => {
       expect(screen.getByText('Page not found.')).toBeInTheDocument();
     });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('BNB-118: passes locale query param on /p/:slug and shows Auto-translated indicator when isAutoTranslated is true', async () => {
+    mockLang = 'hi';
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          id: 42,
+          slug: 'dining-guide',
+          title: 'एस्टेट डाइनिंग गाइड',
+          bodyMarkdown: 'सुबह 7 बजे ताज़ा कॉफ़ी।',
+          locale: 'hi',
+          isAutoTranslated: true,
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    render(
+      <MemoryRouter initialEntries={['/p/dining-guide']}>
+        <Routes>
+          <Route path="/p/:slug" element={<CustomWebsitePage tenantSlug="misty-hills" />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'एस्टेट डाइनिंग गाइड' })).toBeInTheDocument();
+    });
+
+    const requestedUrl = String(fetchMock.mock.calls[0][0]);
+    expect(requestedUrl).toContain('pageSlug=dining-guide');
+    expect(requestedUrl).toContain('locale=hi');
+    expect(screen.getByText('सुबह 7 बजे ताज़ा कॉफ़ी।')).toBeInTheDocument();
+    expect(screen.getByTestId('custom-page-auto-translated')).toHaveTextContent(/auto-translated/i);
   });
 });
