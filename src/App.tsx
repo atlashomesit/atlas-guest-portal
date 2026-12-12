@@ -114,6 +114,8 @@ const RebookingAssistPage = React.lazy(() => import("./pages/RebookingAssistPage
 const LlmsTxtPage = React.lazy(() => import("./pages/LlmsTxtPage"))
 const GiftCertificatesPage = React.lazy(() => import("./pages/GiftCertificatesPage"))
 const CustomWebsitePage = React.lazy(() => import("./pages/CustomWebsitePage"))
+// PAY-078: Standalone public Quick-Pay checkout (`/quick-pay/:packageCode`).
+const QuickPayPage = React.lazy(() => import("./pages/QuickPayPage"))
 
 function LazyFallback() {
   // TASK-7822: 50vh left the site footer in the first desktop viewport. Home then
@@ -263,11 +265,13 @@ function AppWrapper() {
   const isLinkInBioRoute = Boolean(matchPath('/links', location.pathname) || matchPath('/links/:tenantSlug', location.pathname));
   // KIOSK: Standalone touchscreen lobby terminal — hide navbar, footer, support widget and cookie banner.
   const isKioskRoute = Boolean(matchPath('/kiosk/:bookingRef', location.pathname)) || Boolean(matchPath('/kiosk', location.pathname));
+  // PAY-078: Standalone copy-paste Quick-Pay checkout page.
+  const isQuickPayRoute = Boolean(matchPath('/quick-pay/:packageCode', location.pathname));
 
-  const shouldHideNavbar = isEmbedRoute || isQrMenuRoute || isReviewQrRoute || isLinkInBioRoute || isKioskRoute || hideNavbarRoutes.some((pattern) =>
+  const shouldHideNavbar = isEmbedRoute || isQrMenuRoute || isReviewQrRoute || isLinkInBioRoute || isKioskRoute || isQuickPayRoute || hideNavbarRoutes.some((pattern) =>
     Boolean(matchPath(pattern, location.pathname))
   );
-  const shouldHideFooter = isEmbedRoute || isQrMenuRoute || isReviewQrRoute || isLinkInBioRoute || isKioskRoute;
+  const shouldHideFooter = isEmbedRoute || isQrMenuRoute || isReviewQrRoute || isLinkInBioRoute || isKioskRoute || isQuickPayRoute;
   // GUEST-149: classic tenant home no longer inlines the DPDP card in the hero (it pushed room cards
   // below the fold at 393px). The slim floating bottom bar is used on every route, including `/`.
   const inlineHomeConsent = false;
@@ -415,6 +419,7 @@ function AppWrapper() {
           <Route path="/guest/portal" element={withBoundary(<GuestPortalAliasRedirect />, "guest-portal-alias-route")} />
           <Route path="/portal" element={withBoundary(<GuestPortalAliasRedirect />, "portal-alias-route")} />
           <Route path="/pay/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><PayLinkPage /></Suspense>, "pay-link-route")} />
+          <Route path="/quick-pay/:packageCode" element={withBoundary(<Suspense fallback={<LazyFallback />}><QuickPayPage /></Suspense>, "quick-pay-route")} />
           <Route path="/collect/:slug" element={withBoundary(<Suspense fallback={<LazyFallback />}><CollectPage /></Suspense>, "collect-route")} />
           <Route path="/pay-batch/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><PayBatchPage /></Suspense>, "pay-batch-route")} />
           <Route path="/house-rules/:bookingRef" element={withBoundary(<Suspense fallback={<LazyFallback />}><HouseRulesAcceptPage /></Suspense>, "house-rules-accept-route")} />
