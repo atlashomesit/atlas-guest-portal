@@ -366,49 +366,53 @@ export const onRequestGet = async ({ request, env }: { request: Request; env?: E
   // them here would hand every non-JS crawler a full index of fabricated Atlas inventory and prices,
   // which is precisely what the JS-only noindex meta tag (TASK-4386) cannot prevent.
   if (!isMarketplaceHost(host) && apiBase && tenantSlug && !isNoindexHost(host)) {
-    try {
-      const res = await fetch(`${apiBase}/listings/public`, {
-        headers: {
-          Accept: "application/json",
-          "X-Tenant-Slug": tenantSlug,
-        },
-      });
-      if (res.ok) {
+    const tenantHeaders = {
+      Accept: "application/json",
+      "X-Tenant-Slug": tenantSlug,
+    };
+
+    const listingsTask = (async (): Promise<string[]> => {
+      try {
+        const res = await fetch(`${apiBase}/listings/public`, { headers: tenantHeaders });
+        if (!res.ok) return [];
         const list = (await res.json()) as unknown[];
-        if (Array.isArray(list)) {
-          for (const raw of list) {
-            const l = raw as Record<string, unknown>;
-            const id = Number(l?.id);
-            if (!Number.isFinite(id) || id <= 0) continue;
-            if (!isSitemapEligibleListing(l)) continue;
-            const propertySlug = listingPathSlug(l, { allowAtlasHomesFallback });
-            listingPaths.push(`/homes/${propertySlug}/${id}`);
-          }
+        if (!Array.isArray(list)) return [];
+        const out: string[] = [];
+        for (const raw of list) {
+          const l = raw as Record<string, unknown>;
+          const id = Number(l?.id);
+          if (!Number.isFinite(id) || id <= 0) continue;
+          if (!isSitemapEligibleListing(l)) continue;
+          const propertySlug = listingPathSlug(l, { allowAtlasHomesFallback });
+          out.push(`/homes/${propertySlug}/${id}`);
         }
+        return out;
+      } catch {
+        // sitemap still works with core paths only
+        return [];
       }
-    } catch {
-      // sitemap still works with core paths only
-    }
+    })();
 
     // BNB-115: expose /gift-certificates in sitemap only when online sales are enabled for this host.
-    try {
-      const gcRes = await fetch(
-        `${apiBase}/api/public/gift-certificates/config?tenantSlug=${encodeURIComponent(tenantSlug)}`,
-        {
-          headers: {
-            Accept: "application/json",
-            "X-Tenant-Slug": tenantSlug,
-          },
-        },
-      );
-      if (gcRes.ok) {
+    const giftCertTask = (async (): Promise<boolean> => {
+      try {
+        const gcRes = await fetch(
+          `${apiBase}/api/public/gift-certificates/config?tenantSlug=${encodeURIComponent(tenantSlug)}`,
+          { headers: tenantHeaders },
+        );
+        if (!gcRes.ok) return false;
         const gcData = (await gcRes.json()) as { onlinePurchaseEnabled?: boolean };
-        if (gcData?.onlinePurchaseEnabled === true) {
-          listingPaths.push("/gift-certificates");
-        }
+        return gcData?.onlinePurchaseEnabled === true;
+      } catch {
+        // omit /gift-certificates when config cannot be verified
+        return false;
       }
-    } catch {
-      // omit /gift-certificates when config cannot be verified
+    })();
+
+    const [fetchedListings, giftCertsEnabled] = await Promise.all([listingsTask, giftCertTask]);
+    listingPaths.push(...fetchedListings);
+    if (giftCertsEnabled) {
+      listingPaths.push("/gift-certificates");
     }
   }
 
