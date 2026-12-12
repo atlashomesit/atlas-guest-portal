@@ -118,6 +118,8 @@ const CustomWebsitePage = React.lazy(() => import("./pages/CustomWebsitePage"))
 const QuickPayPage = React.lazy(() => import("./pages/QuickPayPage"))
 // NOTIF-174: Pre-arrival WhatsApp Flow fallback form (`/pre-arrival?bookingId=&token=`).
 const PreArrivalFormPage = React.lazy(() => import("./pages/PreArrivalFormPage"))
+// NOTIF-176: One-tap gap-night stay extension offer (`/stay-extension/:token`).
+const StayExtensionPage = React.lazy(() => import("./pages/StayExtensionPage"))
 
 function LazyFallback() {
   // TASK-7822: 50vh left the site footer in the first desktop viewport. Home then
@@ -423,6 +425,7 @@ function AppWrapper() {
           <Route path="/portal" element={withBoundary(<GuestPortalAliasRedirect />, "portal-alias-route")} />
           <Route path="/pay/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><PayLinkPage /></Suspense>, "pay-link-route")} />
           <Route path="/pre-arrival" element={withBoundary(<Suspense fallback={<LazyFallback />}><PreArrivalFormPage /></Suspense>, "pre-arrival-route")} />
+          <Route path="/stay-extension/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><StayExtensionPage /></Suspense>, "stay-extension-route")} />
           <Route path="/quick-pay/:packageCode" element={withBoundary(<Suspense fallback={<LazyFallback />}><QuickPayPage /></Suspense>, "quick-pay-route")} />
           <Route path="/collect/:slug" element={withBoundary(<Suspense fallback={<LazyFallback />}><CollectPage /></Suspense>, "collect-route")} />
           <Route path="/pay-batch/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><PayBatchPage /></Suspense>, "pay-batch-route")} />
