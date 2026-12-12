@@ -66,7 +66,7 @@ import { fetchClusterChildrenAvailability, type ClusterChildrenAvailability } fr
 import { fetchSisterAvailability, type SisterSpillover } from '@/api/sisterAvailabilityClient';
 import SisterPropertySpillover from './SisterPropertySpillover';
 import { fetchUpgradeWaterfallOffer, type PublicUpgradeWaterfallOffer } from '@/api/upgradeWaterfallClient';
-import { UpgradeWaterfallBanner } from './UpgradeWaterfallBanner';
+import { UpgradeWaterfallBanner, resolveUpgradeWaterfallDateAlert } from './UpgradeWaterfallBanner';
 import HostelDormBadge from '../hostel/HostelDormBadge';
 import { DormNightlyGenderSchedule, type DormNightGenderSlot } from '../hostel/DormNightlyGenderSchedule';
 import BunkPreferenceSelector, { type BunkPositionPreference } from '../booking/BunkPreferenceSelector';
@@ -1949,6 +1949,14 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     upgradeWaterfallOffer?.availableViaUpgradeWaterfall &&
     upgradeWaterfallOffer.upgradeTargetListingName,
   );
+
+  const dateAlertState = resolveUpgradeWaterfallDateAlert({
+    hasWaterfallUpgrade,
+    dateError,
+    availabilityConflict,
+    checkinUnavailable,
+    availabilityFailed,
+  });
 
   // DESIGN-030: one unavailable posture — do not stack a full purchase summary with conflict alerts.
   // TASK-4277: keyed to `availabilityConflict`, NOT `Boolean(dateError)`. An ordinary validation
@@ -3904,16 +3912,16 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           click. `data-checkin-unavailable` is independent of which copy won, so that reason stays
           detectable from the DOM in BOTH arms of the ternary. */}
       {hasWaterfallUpgrade && <UpgradeWaterfallBanner offer={upgradeWaterfallOffer} />}
-      {!hasWaterfallUpgrade && (dateError || (checkinUnavailable && !availabilityFailed)) && (
+      {dateAlertState.show && (
         <p
           id={dateErrorId}
           role="alert"
-          data-testid={checkinUnavailable ? "guest-booking-checkin-unavailable" : "guest-booking-date-error"}
-          data-checkin-unavailable={checkinUnavailable ? 'true' : undefined}
+          data-testid={dateAlertState.isCheckinUnavailableAlert ? "guest-booking-checkin-unavailable" : "guest-booking-date-error"}
+          data-checkin-unavailable={dateAlertState.isCheckinUnavailableAlert ? 'true' : undefined}
           className="text-sm text-support-error"
           style={{ marginTop: 4 }}
         >
-          {dateError ?? "These dates aren’t available. Please select a different check-in date."}
+          {dateAlertState.message}
         </p>
       )}
       {statusMessage && <p className="text-xs text-text-secondary" style={{ marginTop: 4 }}>{statusMessage}</p>}

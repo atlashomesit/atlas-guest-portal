@@ -18,6 +18,44 @@ export function formatUpgradeWaterfallCopy(
   return `Complimentary upgrade to ${target}`;
 }
 
+export interface UpgradeWaterfallDateAlertInput {
+  hasWaterfallUpgrade: boolean;
+  dateError: string | null;
+  availabilityConflict: boolean;
+  checkinUnavailable: boolean;
+  availabilityFailed: boolean;
+}
+
+export interface UpgradeWaterfallDateAlertState {
+  show: boolean;
+  message: string | null;
+  isCheckinUnavailableAlert: boolean;
+}
+
+/**
+ * HTL-129: When an upgrade waterfall keeps a sold-out base room tier bookable,
+ * suppress ONLY availability-conflict / check-in-unavailable alerts — still surface
+ * non-availability validation messages such as min-stay or advance-notice errors.
+ */
+export function resolveUpgradeWaterfallDateAlert(
+  input: UpgradeWaterfallDateAlertInput,
+): UpgradeWaterfallDateAlertState {
+  const { hasWaterfallUpgrade, dateError, availabilityConflict, checkinUnavailable, availabilityFailed } = input;
+  const hasNonAvailabilityDateError = Boolean(dateError) && !availabilityConflict;
+  const hasAvailabilityDateAlert =
+    !hasWaterfallUpgrade && ((Boolean(dateError) && availabilityConflict) || (checkinUnavailable && !availabilityFailed));
+
+  if (!hasNonAvailabilityDateError && !hasAvailabilityDateAlert) {
+    return { show: false, message: null, isCheckinUnavailableAlert: false };
+  }
+
+  return {
+    show: true,
+    message: dateError ?? 'These dates aren’t available. Please select a different check-in date.',
+    isCheckinUnavailableAlert: !hasWaterfallUpgrade && checkinUnavailable,
+  };
+}
+
 export interface UpgradeWaterfallBannerProps {
   offer: PublicUpgradeWaterfallOffer | null | undefined;
 }
