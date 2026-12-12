@@ -13,6 +13,9 @@ import {
 import { resolveHeroRefundProcessingChip } from '../../../utils/cancellationPolicy';
 import { SearchAvailabilityWidget } from '../../availability/SearchAvailabilityWidget';
 import { useTenantListings } from '../../../hooks/useTenantListings';
+import { useTranslation } from '../../../hooks/useTranslation';
+import { getTenantSlug } from '../../../tenant/tenantResolver';
+import { useLocalizedWebsiteStory } from '../../../utils/localizedWebsiteStory';
 import { resolveHomesPlace } from '../../../utils/listingCities';
 import '../atlas-home-v2.css';
 import { sameHands } from '@/utils/sameHandsCopy';
@@ -47,9 +50,14 @@ const Slider = () => {
   const heroCity = showAtlasContent
     ? 'Hyderabad'
     : resolveHomesPlace(heroListings, tenant?.legalContactPack?.city);
+  const { language } = useTranslation();
+  const effectiveTenantSlug = tenant?.slug || getTenantSlug() || '';
+  const localizedStory = useLocalizedWebsiteStory(effectiveTenantSlug, language);
   const savedHeroPhoto = tenant?.heroPhotoUrl?.trim() || '';
-  const savedHeadline = tenant?.websiteWelcomeHeadline?.trim() || '';
-  const savedSubline = tenant?.websiteWelcomeSubline?.trim() || '';
+  const savedHeadline =
+    localizedStory?.welcomeHeadline?.trim() || tenant?.websiteWelcomeHeadline?.trim() || '';
+  const savedSubline =
+    localizedStory?.welcomeSubline?.trim() || tenant?.websiteWelcomeSubline?.trim() || '';
   const heroImageUrl = savedHeroPhoto
     ? savedHeroPhoto
     : showAtlasContent

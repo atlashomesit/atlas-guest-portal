@@ -227,4 +227,22 @@ describe("SelfCheckIn contact capture (NOTIF-048)", () => {
     expect(call!.body.guestPhone).toBe("9876543210");
     expect(call!.body.marketingWhatsAppOptIn).toBe(true);
   });
+
+  test("BNB-122: personal Book-Direct discount pass consent defaults unchecked and sends directRebookConsent: true when ticked", async () => {
+    mockCheckinFlow({});
+    renderAt("/check-in/ATL-4242?t=tok-123");
+    await settle();
+
+    fireEvent.change(screen.getByLabelText(/whatsapp mobile number/i), { target: { value: "9876543210" } });
+    const passCheckbox = screen.getByTestId("checkin-direct-pass-optin") as HTMLInputElement;
+    expect(passCheckbox).not.toBeChecked();
+    expect(passCheckbox).not.toBeRequired();
+    fireEvent.click(passCheckbox);
+    expect(passCheckbox).toBeChecked();
+
+    await runFromSummaryToComplete();
+    const call = completeCall();
+    expect(call).toBeDefined();
+    expect(call!.body.directRebookConsent).toBe(true);
+  });
 });

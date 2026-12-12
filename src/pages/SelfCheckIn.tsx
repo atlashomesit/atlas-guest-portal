@@ -61,6 +61,11 @@ interface CheckinDetails {
   guestHasUsableEmail?: boolean;
   /** CRM-150: whether guest already opted in to repeat-stay WhatsApp marketing offers. */
   marketingWhatsAppOptIn?: boolean;
+  /** CHX-164: pre-arrival masked OTA contact verification flags. */
+  isOtaBooking?: boolean;
+  isOtaMaskedPhone?: boolean;
+  isOtaMaskedEmail?: boolean;
+  needsContactVerification?: boolean;
   /**
    * TASK-102915: split-stay legs, in date order. The public check-in endpoint
    * returns every leg with its dates plus the door code for the CURRENT leg
@@ -388,8 +393,16 @@ function SelfCheckInBooking() {
   const [contactPhone, setContactPhone] = useState("");
   const [contactEmail, setContactEmail] = useState("");
   const [marketingWhatsAppOptIn, setMarketingWhatsAppOptIn] = useState(false);
+  // BNB-122: DPDP-compliant explicitly UNCHECKED optional repeat-guest Book-Direct pass consent. Held in memory only.
+  const [directRebookConsent, setDirectRebookConsent] = useState(false);
   const [contactPhoneError, setContactPhoneError] = useState("");
   const [contactEmailError, setContactEmailError] = useState("");
+  // CHX-164: dedicated pre-arrival masked OTA phone/email verification card state.
+  const [otaVerifyPhone, setOtaVerifyPhone] = useState("");
+  const [otaVerifyEmail, setOtaVerifyEmail] = useState("");
+  const [otaVerifySaving, setOtaVerifySaving] = useState(false);
+  const [otaVerifyError, setOtaVerifyError] = useState("");
+  const [otaVerifySuccess, setOtaVerifySuccess] = useState(false);
   // TASK-5125 / TASK-101110: do not default to India — a blank field must not overwrite a
   // host-set foreign nationality on complete (API also preserves host-set when nationality omitted).
   const [nationality, setNationality] = useState("");
@@ -1517,17 +1530,24 @@ function SelfCheckInBooking() {
           ...(contactPhone.trim() ? { guestPhone: contactPhone.trim() } : {}),
           ...(contactEmail.trim() ? { guestEmail: contactEmail.trim() } : {}),
           marketingWhatsAppOptIn,
+          directRebookConsent,
         }),
       });
       if (!res.ok) {
         if (res.status === 400) {
-          const body = (await res.json().catch(() => null)) as { error?: string } | null;
-          if (body?.error === "INVALID_GUEST_PHONE" || body?.error === "INVALID_GUEST_EMAIL") {
+          const body = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
+          if (
+            body?.error === "INVALID_GUEST_PHONE" ||
+            body?.error === "INVALID_GUEST_EMAIL" ||
+            body?.error === "INVALID_GUEST_CONTACT"
+          ) {
             // Nothing was saved. Take the guest back to the field so they can fix it.
             setContactPhoneError(
               body.error === "INVALID_GUEST_PHONE"
                 ? "That WhatsApp number doesn't look right. Please check it. For a number outside India, start with + and the country code."
-                : "",
+                : body.error === "INVALID_GUEST_CONTACT"
+                  ? (body.message || "Please enter your own personal mobile number and email address (not a masked travel-site placeholder).")
+                  : "",
             );
             setContactEmailError(
               body.error === "INVALID_GUEST_EMAIL"
@@ -1843,6 +1863,144 @@ function SelfCheckInBooking() {
             </div>
 
             {/* NOTIF-048: contact details. No marketing consent is implied or pre-ticked. */}
+            {/* CHX-164: Dedicated pre-arrival verification card when the booking site masked the guest's phone or email. */}
+            {details.needsContactVerification && !otaVerifySuccess && (
+              <div
+                data-testid="ota-verify-contact-card"
+                className="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4"
+              >
+                <h3 className="text-sm font-bold text-amber-950 mb-1">
+                  Verify your WhatsApp &amp; email
+                </h3>
+                <p className="text-xs text-amber-900 mb-3">
+                  Your booking site masked your contact details for privacy. Enter your real WhatsApp mobile number and personal email so we can send your arrival guide, Wi-Fi, door passkey, and stay invoice.
+                </p>
+                {details.isOtaMaskedPhone !== false && (
+                  <div className="mb-2.5">
+                    <label htmlFor="ota-verify-phone" className="block text-xs font-semibold text-amber-950 mb-1">
+                      Your real WhatsApp mobile number *
+                    </label>
+                    <input
+                      id="ota-verify-phone"
+                      data-testid="ota-verify-phone-input"
+                      type="tel"
+                      inputMode="tel"
+                      value={otaVerifyPhone}
+                      onChange={(e) => {
+                        setOtaVerifyPhone(e.target.value);
+                        if (otaVerifyError) setOtaVerifyError("");
+                      }}
+                      placeholder="e.g. 98765 43210 or +44 7911 123456"
+                      className="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-primary"
+                    />
+                  </div>
+                )}
+                {details.isOtaMaskedEmail !== false && (
+                  <div className="mb-3">
+                    <label htmlFor="ota-verify-email" className="block text-xs font-semibold text-amber-950 mb-1">
+                      Your personal email address *
+                    </label>
+                    <input
+                      id="ota-verify-email"
+                      data-testid="ota-verify-email-input"
+                      type="email"
+                      inputMode="email"
+                      value={otaVerifyEmail}
+                      onChange={(e) => {
+                        setOtaVerifyEmail(e.target.value);
+                        if (otaVerifyError) setOtaVerifyError("");
+                      }}
+                      placeholder="name@example.com"
+                      className="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-primary"
+                    />
+                  </div>
+                )}
+                {otaVerifyError && (
+                  <p data-testid="ota-verify-contact-error" role="alert" className="text-xs text-red-700 font-medium mb-2.5">
+                    {otaVerifyError}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  data-testid="ota-verify-contact-submit"
+                  disabled={otaVerifySaving}
+                  onClick={async () => {
+                    const phoneVal = otaVerifyPhone.trim();
+                    const emailVal = otaVerifyEmail.trim();
+                    if (!phoneVal && !emailVal) {
+                      setOtaVerifyError("Please enter your WhatsApp mobile number or personal email address.");
+                      return;
+                    }
+                    if (phoneVal && !isPlausibleGuestPhone(phoneVal)) {
+                      setOtaVerifyError("Please enter a valid WhatsApp mobile number, including country code for numbers outside India.");
+                      return;
+                    }
+                    if (emailVal && !isPlausibleGuestEmail(emailVal)) {
+                      setOtaVerifyError("Please enter a valid personal email address, for example name@example.com.");
+                      return;
+                    }
+                    if (!details.bookingId) {
+                      setOtaVerifyError("Booking reference is still loading. Please try again.");
+                      return;
+                    }
+                    setOtaVerifySaving(true);
+                    setOtaVerifyError("");
+                    try {
+                      const qs = token ? `?t=${encodeURIComponent(token)}` : "";
+                      const resp = await fetch(
+                        buildApiUrl(`/api/public/bookings/${details.bookingId}/verify-contact${qs}`),
+                        {
+                          method: "PATCH",
+                          headers: { ...getApiHeaders(), "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            ...(phoneVal ? { phone: phoneVal } : {}),
+                            ...(emailVal ? { email: emailVal } : {}),
+                            ...(token ? { token } : {}),
+                          }),
+                        },
+                      );
+                      const body = await resp.json().catch(() => ({}));
+                      if (!resp.ok) {
+                        setOtaVerifyError(
+                          body?.message || "Please enter your real WhatsApp number and personal email (not a masked booking-site contact).",
+                        );
+                        return;
+                      }
+                      if (phoneVal) setContactPhone(phoneVal);
+                      if (emailVal) setContactEmail(emailVal);
+                      setDetails((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              isOtaMaskedPhone: Boolean(body?.isOtaMaskedPhone ?? false),
+                              isOtaMaskedEmail: Boolean(body?.isOtaMaskedEmail ?? false),
+                              needsContactVerification: Boolean(body?.needsContactVerification ?? false),
+                              guestHasDeliverablePhone: body?.guestHasDeliverablePhone ?? (phoneVal ? true : prev.guestHasDeliverablePhone),
+                              guestHasUsableEmail: body?.guestHasUsableEmail ?? (emailVal ? true : prev.guestHasUsableEmail),
+                            }
+                          : prev,
+                      );
+                      setOtaVerifySuccess(true);
+                    } catch {
+                      setOtaVerifyError("Could not verify your contact details right now. Please try again.");
+                    } finally {
+                      setOtaVerifySaving(false);
+                    }
+                  }}
+                  className="w-full min-h-[44px] rounded-lg bg-amber-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-amber-800 disabled:opacity-60"
+                >
+                  {otaVerifySaving ? "Verifying…" : "Save & Verify Contact"}
+                </button>
+              </div>
+            )}
+            {otaVerifySuccess && (
+              <div
+                data-testid="ota-verify-contact-success"
+                className="mb-5 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs font-medium text-emerald-900"
+              >
+                Contact details verified. We will send your check-in details, Wi-Fi, and stay invoice directly to you.
+              </div>
+            )}
             <div className="mb-5 pt-4 border-t border-border-subtle" data-testid="checkin-contact-section">
               <h3 className="text-sm font-semibold text-text-primary mb-3">Your contact details</h3>
               <label htmlFor="checkin-contact-phone" className="block text-sm font-medium text-text-primary mb-1">
@@ -1889,6 +2047,24 @@ function SelfCheckInBooking() {
                 />
                 <span className="text-xs text-text-secondary leading-relaxed">
                   Send me exclusive direct-booking discounts and repeat-stay offers on WhatsApp (optional)
+                </span>
+              </label>
+
+              {/* BNB-122: DPDP-compliant explicitly UNCHECKED optional personal Book-Direct repeat pass consent. */}
+              <label
+                htmlFor="checkin-direct-pass-optin"
+                className="mt-1 flex items-start gap-2.5 min-h-[44px] py-1.5 cursor-pointer select-none"
+              >
+                <input
+                  id="checkin-direct-pass-optin"
+                  data-testid="checkin-direct-pass-optin"
+                  type="checkbox"
+                  checked={directRebookConsent}
+                  onChange={(e) => setDirectRebookConsent(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-border-subtle text-brand-primary focus:ring-2 focus:ring-brand-primary"
+                />
+                <span className="text-xs text-text-secondary leading-relaxed">
+                  Send me a personal Book-Direct discount pass after my stay
                 </span>
               </label>
 

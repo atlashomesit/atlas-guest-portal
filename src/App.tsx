@@ -114,6 +114,8 @@ const RebookingAssistPage = React.lazy(() => import("./pages/RebookingAssistPage
 const LlmsTxtPage = React.lazy(() => import("./pages/LlmsTxtPage"))
 const GiftCertificatesPage = React.lazy(() => import("./pages/GiftCertificatesPage"))
 const CustomWebsitePage = React.lazy(() => import("./pages/CustomWebsitePage"))
+// BNB-122: Post-checkout two-tap repeat-guest direct rebook pass (`/repeat-pass/:token`).
+const RepeatGuestPassPage = React.lazy(() => import("./pages/RepeatGuestPassPage"))
 // PAY-078: Standalone public Quick-Pay checkout (`/quick-pay/:packageCode`).
 const QuickPayPage = React.lazy(() => import("./pages/QuickPayPage"))
 // NOTIF-174: Pre-arrival WhatsApp Flow fallback form (`/pre-arrival?bookingId=&token=`).
@@ -439,6 +441,8 @@ function AppWrapper() {
           <Route path="/gift-certificates" element={withBoundary(<Suspense fallback={<LazyFallback />}><GiftCertificatesPage /></Suspense>, "gift-certificates-route")} />
           {/* BNB-073: Host-authored custom website pages */}
           <Route path="/p/:slug" element={withBoundary(<Suspense fallback={<LazyFallback />}><CustomWebsitePage /></Suspense>, "custom-website-page-route")} />
+          {/* BNB-122: Two-tap post-checkout repeat-guest direct rebook pass — MUST be before /:shortCode */}
+          <Route path="/repeat-pass/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><RepeatGuestPassPage /></Suspense>, "repeat-guest-pass-route")} />
           <Route path="/ai-info" element={withBoundary(<Suspense fallback={<LazyFallback />}><LlmsTxtPage /></Suspense>, "ai-info-route")} />
           <Route path="/review/:bookingId" element={withBoundary(<Suspense fallback={<LazyFallback />}><ReviewSubmitPage /></Suspense>, "review-submit-route")} />
           <Route path="/communication-preferences" element={withBoundary(<Suspense fallback={<LazyFallback />}><CommunicationPreferences /></Suspense>, "communication-preferences-route")} />
