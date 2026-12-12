@@ -11,8 +11,16 @@ export default function PayBatchPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
+    const trimmedToken = token.trim();
+    if (!trimmedToken) {
+      setBatch(null);
+      setLoadError('This payment link is invalid or incomplete.');
+      return;
+    }
     let live = true;
-    getCollect<PayBatchSummary>('pay-batch', token)
+    setBatch(null);
+    setLoadError(null);
+    getCollect<PayBatchSummary>('pay-batch', trimmedToken)
       .then((b) => live && setBatch(b))
       .catch((e: Error) => live && setLoadError(e.message));
     return () => { live = false; };
