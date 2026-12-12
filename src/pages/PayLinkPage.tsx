@@ -177,7 +177,7 @@ export default function PayLinkPage() {
         setActionError(e instanceof Error ? e.message : 'We could not confirm your payment, so it is not marked paid. If money was taken, do not pay again - contact your host.');
       }
     },
-    [token, instalmentId, navigate, saveUpi],
+    [token, instalmentId, navigate, saveUpi, summary],
   );
 
   const startPayment = useCallback(async () => {
