@@ -38,6 +38,17 @@ function formatInr(amount: number, currency = "INR"): string {
   }
 }
 
+function formatBalanceDueAtIst(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return parsed.toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
+
 export const BookingPaymentPlanCard: React.FC<BookingPaymentPlanCardProps> = ({
   currency = "INR",
   paymentPlan,
@@ -55,6 +66,8 @@ export const BookingPaymentPlanCard: React.FC<BookingPaymentPlanCardProps> = ({
   const isRnpl = paymentPlan === "DepositNow" || paymentPlan === "ZeroDeposit";
   const isMonthly = paymentPlan === "Monthly" && Array.isArray(instalments) && instalments.length > 0;
   if (!isRnpl && !isMonthly) return null;
+
+  const formattedBalanceDue = formatBalanceDueAtIst(balanceDueAtUtc);
 
   return (
     <section
@@ -82,16 +95,11 @@ export const BookingPaymentPlanCard: React.FC<BookingPaymentPlanCardProps> = ({
             <span>Remaining balance</span>
             <span className="font-semibold text-text-primary">{formatInr(balanceDue, currency)}</span>
           </div>
-          {balanceDue > 0 && balanceDueAtUtc && (
+          {balanceDue > 0 && formattedBalanceDue && (
             <p className="text-xs text-text-muted">
               Due by{" "}
               <strong className="text-text-primary">
-                {new Date(balanceDueAtUtc).toLocaleString("en-IN", {
-                  timeZone: "Asia/Kolkata",
-                  dateStyle: "medium",
-                  timeStyle: "short",
-                })}{" "}
-                IST
+                {formattedBalanceDue} IST
               </strong>
               . Please pay it yourself by then; nothing is charged automatically. Your host may contact you about an unpaid balance.
             </p>
@@ -131,7 +139,8 @@ export const BookingPaymentPlanCard: React.FC<BookingPaymentPlanCardProps> = ({
         <ul className="divide-y divide-border-subtle" data-testid="guest-monthly-instalments-list">
           {instalments.map((inst) => {
             const instToken = inst.payLinkToken || payLinkToken;
-            const canPay = !isCancelled && inst.status !== "Paid" && instToken;
+            const isPaidOrCancelled = inst.status === "Paid" || inst.status === "Cancelled";
+            const canPay = !isCancelled && !isPaidOrCancelled && instToken;
             return (
               <li
                 key={inst.id}
@@ -153,9 +162,11 @@ export const BookingPaymentPlanCard: React.FC<BookingPaymentPlanCardProps> = ({
                         ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                         : inst.status === "Late"
                           ? "bg-red-50 text-red-700 border border-red-200"
-                          : inst.status === "Due"
+                          : inst.status === "Payable" || inst.status === "Due"
                             ? "bg-amber-50 text-amber-800 border border-amber-200"
-                            : "bg-gray-50 text-gray-700 border border-gray-200"
+                            : inst.status === "Cancelled"
+                              ? "bg-slate-100 text-slate-500 border border-slate-200 line-through"
+                              : "bg-gray-50 text-gray-700 border border-gray-200"
                     }`}
                   >
                     {inst.status}
