@@ -1,19 +1,194 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { settle } from '@/test/settle';
+import { _setTenantContextForTests as setTenantContext } from '@/tenant/tenantContext';
 import GiftCertificatesPage from './GiftCertificatesPage';
 
 describe('GiftCertificatesPage', () => {
+  const originalFetch = global.fetch;
+
+  beforeEach(() => {
+    setTenantContext({
+      name: 'Hillside B&B',
+      slug: 'hillside-bnb',
+    });
+  });
+
   afterEach(() => {
+    global.fetch = originalFetch;
+    setTenantContext(null);
+    delete (window as unknown as { Razorpay?: unknown }).Razorpay;
     vi.unstubAllGlobals();
   });
 
-  it('shows the honest message and no purchase form, and sends nothing', () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
+  it('shows honest unavailable notice and renders no purchase form when onlinePurchaseEnabled is false', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      expect(url).toContain('/api/public/gift-certificates/config');
+      return new Response(
+        JSON.stringify({
+          tenantSlug: 'hillside-bnb',
+          tenantName: 'Hillside B&B',
+          onlinePurchaseEnabled: false,
+          allowedAmounts: [2500, 5000],
+          currency: 'INR',
+          unavailableReason: 'Online payments are not enabled for this host yet. Please ask the host.',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
     render(<GiftCertificatesPage />);
-    expect(screen.getByText("Gift certificates can't be bought online yet. Please ask the host.")).toBeTruthy();
-    expect(screen.queryByRole('button')).toBeNull();
+    await settle();
+
+    const notice = screen.getByTestId('gift-certificates-unavailable');
+    expect(notice.textContent).toContain('Online payments are not enabled for this host yet.');
+    expect(screen.queryByTestId('gift-pay-btn')).toBeNull();
     expect(screen.queryByLabelText(/recipient email/i)).toBeNull();
-    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('shows honest error alert and never displays a certificate code when /orders returns 503', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/api/public/gift-certificates/config')) {
+        return new Response(
+          JSON.stringify({
+            tenantSlug: 'hillside-bnb',
+            tenantName: 'Hillside B&B',
+            onlinePurchaseEnabled: true,
+            allowedAmounts: [2500, 5000],
+            currency: 'INR',
+            unavailableReason: null,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      if (url.includes('/api/public/gift-certificates/orders')) {
+        return new Response(
+          JSON.stringify({
+            error: 'online_payment_not_configured',
+            message: 'Online gift certificate payments are not enabled for this host yet.',
+          }),
+          { status: 503, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response('{}', { status: 404 });
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    render(<GiftCertificatesPage />);
+    await settle();
+
+    fireEvent.change(screen.getByLabelText(/recipient name/i), { target: { value: 'Asha' } });
+    fireEvent.change(screen.getByLabelText(/recipient email/i), { target: { value: 'asha@example.com' } });
+    fireEvent.click(screen.getByTestId('gift-pay-btn'));
+    await settle();
+
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toContain('not enabled');
+    expect(screen.queryByTestId('gift-certificate-confirmation')).toBeNull();
+    expect(screen.queryByText(/GIFT-/i)).toBeNull();
+  });
+
+  it('shows honest error alert and never displays a certificate code when /verify returns 400', async () => {
+    (window as unknown as { Razorpay: unknown }).Razorpay = class MockRazorpay {
+      private opts: Record<string, unknown>;
+      constructor(opts: Record<string, unknown>) {
+        this.opts = opts;
+      }
+      open() {
+        const handler = this.opts.handler as (p: Record<string, string>) => Promise<void>;
+        void handler({
+          razorpay_order_id: 'order_bad',
+          razorpay_payment_id: 'pay_bad',
+          razorpay_signature: 'bad_sig',
+        });
+      }
+    };
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/api/public/gift-certificates/config')) {
+        return new Response(
+          JSON.stringify({
+            tenantSlug: 'hillside-bnb',
+            tenantName: 'Hillside B&B',
+            onlinePurchaseEnabled: true,
+            allowedAmounts: [2500, 5000],
+            currency: 'INR',
+            unavailableReason: null,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      if (url.includes('/api/public/gift-certificates/orders')) {
+        return new Response(
+          JSON.stringify({
+            orderId: 'order_bad',
+            keyId: 'rzp_test_hillside',
+            amountPaise: 250000,
+            amountInr: 2500,
+            currency: 'INR',
+            tenantSlug: 'hillside-bnb',
+            tenantName: 'Hillside B&B',
+            merchantName: 'Hillside B&B',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      if (url.includes('/api/public/gift-certificates/verify')) {
+        return new Response(
+          JSON.stringify({
+            error: 'invalid_signature',
+            message: 'Payment signature verification failed.',
+          }),
+          { status: 400, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response('{}', { status: 404 });
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    render(<GiftCertificatesPage />);
+    await settle();
+
+    fireEvent.change(screen.getByLabelText(/recipient name/i), { target: { value: 'Asha' } });
+    fireEvent.change(screen.getByLabelText(/recipient email/i), { target: { value: 'asha@example.com' } });
+    fireEvent.click(screen.getByTestId('gift-pay-btn'));
+    await settle();
+
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toContain('signature verification failed');
+    expect(screen.queryByTestId('gift-certificate-confirmation')).toBeNull();
+    expect(screen.queryByText(/GIFT-/i)).toBeNull();
+  });
+
+  it('renders accessible touch-friendly controls from server allowedAmounts at 393px mobile width', async () => {
+    const fetchMock = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          tenantSlug: 'hillside-bnb',
+          tenantName: 'Hillside B&B',
+          onlinePurchaseEnabled: true,
+          allowedAmounts: [3000, 7500],
+          currency: 'INR',
+          unavailableReason: null,
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    render(<GiftCertificatesPage />);
+    await settle();
+
+    expect(screen.getByTestId('gift-amount-3000')).toBeTruthy();
+    expect(screen.getByTestId('gift-amount-7500')).toBeTruthy();
+    expect(screen.queryByTestId('gift-amount-2000')).toBeNull();
+    expect(screen.getByLabelText(/recipient name/i)).toBeTruthy();
+    expect(screen.getByLabelText(/recipient email/i)).toBeTruthy();
+    const payBtn = screen.getByTestId('gift-pay-btn');
+    expect(payBtn.className).toContain('min-h-11');
   });
 });

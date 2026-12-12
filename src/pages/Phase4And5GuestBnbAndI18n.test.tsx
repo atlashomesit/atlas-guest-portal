@@ -126,7 +126,32 @@ describe('Round 25 Phase 4 & 5 Guest Portal (BNB-085, BNB-087, BNB-091, BNB-092,
     render(<GiftCertificatesPage />);
 
     await settle();
-    expect(screen.getByTestId('gift-certificates-unavailable')).toBeTruthy();
+    expect(screen.queryByTestId('gift-certificates-unavailable')).toBeNull();
+
+    // Select ₹5,000 from server allowedAmounts
+    fireEvent.click(screen.getByTestId('gift-amount-5000'));
+    fireEvent.change(screen.getByLabelText(/recipient name/i), { target: { value: 'Asha' } });
+    fireEvent.change(screen.getByLabelText(/recipient email/i), { target: { value: 'asha@example.com' } });
+    fireEvent.change(screen.getByLabelText(/your name/i), { target: { value: 'Ravi' } });
+    fireEvent.change(screen.getByLabelText(/your email/i), { target: { value: 'ravi@example.com' } });
+    fireEvent.change(screen.getByLabelText(/message/i), { target: { value: 'Enjoy the hills!' } });
+
+    // Certificate code must not exist before payment verification
+    expect(screen.queryByText('GIFT-HILL5000')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('gift-pay-btn'));
+    await settle();
+
+    expect(capturedRzpOpts).toMatchObject({
+      key: 'rzp_test_hillside',
+      order_id: 'order_gc_5000',
+      amount: 500000,
+    });
+    expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/api/public/gift-certificates/orders'))).toBe(true);
+    expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/api/public/gift-certificates/verify'))).toBe(true);
+    expect(screen.getByTestId('gift-certificate-confirmation')).toBeTruthy();
+    expect(screen.getByText('GIFT-HILL5000')).toBeTruthy();
+    expect(screen.getByText(/Emailed to asha@example\.com/i)).toBeTruthy();
   });
 
   it('BNB-085: GiftCertificateRedeemCard calls POST /api/public/gift-certificates/redeem with exact fields', async () => {
