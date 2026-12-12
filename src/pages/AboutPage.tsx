@@ -1,9 +1,13 @@
+import { useEffect, useState } from "react";
 import { CheckCircle2, HeartHandshake, ShieldCheck, Sparkles, Users, MapPin, Clock4, BedDouble, Medal } from "lucide-react";
 import SEO from "../components/SEO";
 import { HostFrontPageStoryCard } from "../components/bnb/HostFrontPageStoryCard";
 import { getPublicSiteOrigin } from "../config/siteOrigin";
 import { getTenantBrandName } from "../tenant/displayBrand";
 import { getTenantContext } from "../tenant/tenantContext";
+import { getTenantSlug } from "../tenant/tenantResolver";
+import { buildApiUrl, getApiHeaders } from "@/api/client";
+import { useTranslation } from "@/hooks/useTranslation";
 import "./AboutPage.css";
 
 const stayIllustration = `data:image/svg+xml;utf8,${encodeURIComponent(`
@@ -116,6 +120,8 @@ const missionHighlights = [
 ];
 
 const AboutPage = () => {
+  const { language } = useTranslation();
+  const activeLocale = language && language !== "en" ? language : undefined;
   const brandName = getTenantBrandName();
   const tenant = getTenantContext() as (ReturnType<typeof getTenantContext> & {
     hostName?: string;
@@ -123,6 +129,60 @@ const AboutPage = () => {
     aboutStory?: string | null;
     city?: string;
   }) | null;
+  const [localizedStory, setLocalizedStory] = useState<{
+    welcomeHeadline?: string | null;
+    welcomeSubline?: string | null;
+    aboutStory?: string | null;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!activeLocale) {
+      setLocalizedStory(null);
+      return;
+    }
+    const slug = tenant?.slug || getTenantSlug() || "";
+    const qs = new URLSearchParams();
+    if (slug) qs.set("tenantSlug", slug);
+    qs.set("locale", activeLocale);
+
+    let cancelled = false;
+    void fetch(buildApiUrl(`/api/public/website-story?${qs.toString()}`), {
+      headers: getApiHeaders(slug || undefined),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data || typeof data !== "object") return;
+        const d = data as Record<string, unknown>;
+        setLocalizedStory({
+          welcomeHeadline: typeof d.welcomeHeadline === "string"
+            ? d.welcomeHeadline
+            : typeof d.websiteWelcomeHeadline === "string"
+              ? d.websiteWelcomeHeadline
+              : null,
+          welcomeSubline: typeof d.welcomeSubline === "string"
+            ? d.welcomeSubline
+            : typeof d.websiteWelcomeSubline === "string"
+              ? d.websiteWelcomeSubline
+              : null,
+          aboutStory: typeof d.aboutStory === "string"
+            ? d.aboutStory
+            : typeof d.websiteStoryText === "string"
+              ? d.websiteStoryText
+              : null,
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setLocalizedStory(null);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeLocale, tenant?.slug]);
+
+  const effectiveHeadline = localizedStory?.welcomeHeadline?.trim() || tenant?.websiteWelcomeHeadline?.trim() || null;
+  const effectiveAboutStory = localizedStory?.aboutStory?.trim() || tenant?.aboutStory || tenant?.tagline || null;
+
   const origin = getPublicSiteOrigin();
   const aboutUrl = origin ? `${origin}/about` : "/about";
 
@@ -146,7 +206,9 @@ const AboutPage = () => {
       <section className="about-intro bg-bg-surface border border-border-subtle shadow-level2 rounded-3xl p-8 md:p-12 grid gap-10 lg:grid-cols-[1.1fr_0.9fr] items-center" data-testid="mission-section">
         <div className="space-y-6">
           <p className="uppercase tracking-[0.2em] text-primary-dark font-semibold">{brandName}</p>
-          <h1 className="text-3xl md:text-4xl font-bold leading-tight">Where dependable stays meet human hospitality</h1>
+          <h1 className="text-3xl md:text-4xl font-bold leading-tight">
+            {effectiveHeadline || "Where dependable stays meet human hospitality"}
+          </h1>
           <nav className="about-topic-links" aria-label="About page topics">
             {[["about-standards", "Standards"], ["about-host", "Your host"], ["about-promises", "Booking promises"]].map(([id, label]) => (
               <a key={id} href={`#${id}`} onClick={(event) => {
@@ -237,7 +299,7 @@ const AboutPage = () => {
           hostName={tenant?.hostName?.trim() || brandName}
           propertyName={brandName}
           heroPhotoUrl={tenant?.heroPhotoUrl ?? tenant?.logoUrl ?? null}
-          aboutStory={tenant?.aboutStory ?? tenant?.tagline ?? null}
+          aboutStory={effectiveAboutStory}
           city={tenant?.city ?? tenant?.legalContactPack?.city}
         />
         {tenant?.websiteAboutPhotoUrls && tenant.websiteAboutPhotoUrls.length > 0 && (
