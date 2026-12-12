@@ -1681,8 +1681,13 @@ const GuestDetailsPage: React.FC = () => {
     [displayTotal, giftCertAppliedAmount],
   );
 
+  // BNB-115: Only switch to zero-balance /complete-booking when the gift certificate covers the ENTIRE stay
+  // (netDisplayTotal === 0), NOT merely a partial DepositNow/Monthly instalment (which would 409 on full-balance check).
   const isZeroBalanceGiftCert = Boolean(
-    appliedGiftCert && giftCertAppliedAmount > 0 && netPayableAfterGiftCert === 0,
+    appliedGiftCert &&
+      giftCertAppliedAmount > 0 &&
+      netDisplayTotal === 0 &&
+      netPayableAfterGiftCert === 0,
   );
 
   /** TASK-2875: when the server total differs, the Pay CTA shows the authoritative charge (INR). */
@@ -2628,7 +2633,7 @@ const GuestDetailsPage: React.FC = () => {
             return;
           }
 
-          if (isServerTotalConfirmRequired(amountPaise, displayTotal)) {
+          if (isServerTotalConfirmRequired(amountPaise, netPayableAfterGiftCert)) {
             pendingRazorpayLaunchRef.current = {
               keyId,
               orderId,
@@ -4541,7 +4546,7 @@ const GuestDetailsPage: React.FC = () => {
               >
                 <b>Total updated.</b> Final price from our server is{' '}
                 <b>{displayPrice(razorpayAmountPaise / 100)}</b> (your estimate was{' '}
-                {displayPrice(displayTotal)}). Tap <b>Pay</b> again to confirm and open payment.
+                {displayPrice(netPayableAfterGiftCert)}). Tap <b>Pay</b> again to confirm and open payment.
               </div>
             )}
             {validationSummary && (formErrors.name || formErrors.email || formErrors.phone || consentError || houseRulesError || dormAckError || depositError) && (

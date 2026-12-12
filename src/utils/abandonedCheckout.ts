@@ -16,7 +16,10 @@ export interface CheckoutRecoveryPrefill {
 export function readCheckoutRecoveryPrefill(search: string): CheckoutRecoveryPrefill {
   const params = new URLSearchParams(search);
   const recoveryToken = params.get("recoveryToken")?.trim() || undefined;
-  const intentId = params.get("intentId")?.trim() || undefined;
+  const intentId =
+    params.get("intentId")?.trim() ||
+    params.get("prefill")?.trim() ||
+    undefined;
   const prefillToken =
     params.get("token")?.trim() ||
     params.get("prefillToken")?.trim() ||

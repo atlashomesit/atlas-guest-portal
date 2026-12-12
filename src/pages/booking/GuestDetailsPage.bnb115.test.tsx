@@ -99,10 +99,12 @@ describe('BNB-115: GuestDetailsPage gift-certificate preview, partial & 100% che
       },
     } as never);
 
-    (window as unknown as { Razorpay: unknown }).Razorpay = vi.fn().mockImplementation(() => ({
-      open: vi.fn(),
-      on: vi.fn(),
-    }));
+    const openSpy = vi.fn();
+    class MockRazorpay {
+      open = openSpy;
+      on = vi.fn();
+    }
+    (window as unknown as { Razorpay: unknown }).Razorpay = MockRazorpay;
 
     render(
       <MemoryRouter initialEntries={['/book/misty-hills/12/details']}>
@@ -140,7 +142,10 @@ describe('BNB-115: GuestDetailsPage gift-certificate preview, partial & 100% che
         expect.objectContaining({ giftCertificateCode: 'GIFT-PART2000' }),
         expect.anything(),
       );
+      expect(openSpy).toHaveBeenCalledTimes(1);
     });
+    // Regression: partial gift cert reduced server total (3000) matches netPayableAfterGiftCert (3000) -> NO bogus "Total updated" gate!
+    expect(screen.queryByTestId('guest-checkout-total-updated')).toBeNull();
   });
 
   it('switches CTA to Confirm with Gift Certificate on 100% coverage and completes booking without opening Razorpay', async () => {
@@ -209,5 +214,91 @@ describe('BNB-115: GuestDetailsPage gift-certificate preview, partial & 100% che
       expect(screen.getByTestId('booking-confirmed-screen')).toBeInTheDocument();
     });
     expect(razorpayCtor).not.toHaveBeenCalled();
+  });
+
+  it('does NOT route DepositNow to zero-balance /complete-booking when gift cert covers only the deposit and not the full stay', async () => {
+    window.sessionStorage.setItem(
+      CHECKOUT_HOLD_KEY,
+      JSON.stringify({
+        holdId: 92,
+        holdToken: 'hold-tok-92',
+        holdExpiresAt: new Date(Date.now() + 8 * 60 * 1000).toISOString(),
+        holdListingId: 12,
+        holdPropertySlug: 'misty-hills',
+        holdUnitSlug: '12',
+        holdTenantSlug: 'misty-hills',
+        holdListingName: 'Cedar Room',
+        holdPriceBreakdown: {
+          baseAmount: 5000,
+          gstAmount: 0,
+          convenienceFeeAmount: 0,
+          finalAmount: 5000,
+          nights: 2,
+          paymentPlans: {
+            rnplEligible: true,
+            reserveDepositPercent: 30,
+            depositAmountNow: 1500,
+            remainingBalanceAmount: 3500,
+            balanceDueAtUtc: '2026-12-18T12:00:00Z',
+            allowZeroDepositReserve: false,
+            monthlyEligible: false,
+            monthlyInstalments: [],
+          },
+        },
+        checkIn: '2026-12-20',
+        checkOut: '2026-12-22',
+        guests: 2,
+      }),
+    );
+
+    const completeCalls: string[] = [];
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/api/public/gift-certificates/preview')) {
+        return new Response(
+          JSON.stringify({
+            valid: true,
+            code: 'GIFT-DEP1500',
+            remainingBalanceInr: 1500,
+            applicableAmountInr: 1500,
+            remainingToPayInr: 3500,
+            expiresOn: '2027-12-31',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      if (url.includes('/api/public/gift-certificates/complete-booking')) {
+        completeCalls.push(url);
+        return new Response(JSON.stringify({ error: 'gift_certificate_insufficient_balance' }), { status: 409 });
+      }
+      return new Response(JSON.stringify({}), { status: 200 });
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/book/misty-hills/12/details']}>
+        <BookingProvider>
+          <Routes>
+            <Route path="/book/:propertySlug/:unitSlug/details" element={<GuestDetailsPage />} />
+          </Routes>
+        </BookingProvider>
+      </MemoryRouter>,
+    );
+
+    // Choose DepositNow (₹1,500 due now out of ₹5,000 full stay)
+    const depositRadio = await screen.findByTestId('payment-plan-option-DepositNow');
+    fireEvent.click(depositRadio);
+
+    // Apply ₹1,500 gift cert — covers deposit now, NOT the ₹5,000 full stay!
+    fireEvent.click(screen.getByTestId('gd-gift-cert-trigger'));
+    fireEvent.change(screen.getByTestId('guest-booking-gift-cert'), { target: { value: 'GIFT-DEP1500' } });
+    fireEvent.click(screen.getByTestId('guest-booking-gift-cert-apply'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('gift-cert-credit-row')).toHaveTextContent('GIFT-DEP1500');
+    });
+
+    // CTA must NOT become "Confirm with Gift Certificate" because full stay still has ₹3,500 remaining!
+    expect(screen.getByTestId('guest-booking-submit')).not.toHaveTextContent(/Confirm with Gift Certificate/i);
+    expect(completeCalls.length).toBe(0);
   });
 });

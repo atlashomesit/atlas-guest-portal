@@ -157,4 +157,41 @@ describe('BNB-120: GuestDetailsPage booking-intent capture & recovery prefill', 
       expect((document.getElementById('gd-phone') as HTMLInputElement)?.value).toBe('9876500111');
     });
   });
+
+  it('hydrates real CommunicationSender recovery links using ?prefill={id}&prefillToken={token}', async () => {
+    const prefillCalls: string[] = [];
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/booking-intents/502/prefill')) {
+        prefillCalls.push(url);
+        return new Response(
+          JSON.stringify({
+            checkIn: '2026-12-25',
+            checkOut: '2026-12-28',
+            guestEmail: 'comm.recovered@example.com',
+            guestPhone: '+919876500222',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response(JSON.stringify({}), { status: 200 });
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/book/misty-hills/77/details?prefill=502&prefillToken=real-comm-tok&checkIn=2026-12-25&checkOut=2026-12-28']}>
+        <BookingProvider>
+          <Routes>
+            <Route path="/book/:propertySlug/:unitSlug/details" element={<GuestDetailsPage />} />
+          </Routes>
+        </BookingProvider>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(prefillCalls.length).toBe(1);
+      expect(prefillCalls[0]).toContain('/booking-intents/502/prefill?token=real-comm-tok');
+      expect((document.getElementById('gd-email') as HTMLInputElement)?.value).toBe('comm.recovered@example.com');
+      expect((document.getElementById('gd-phone') as HTMLInputElement)?.value).toBe('9876500222');
+    });
+  });
 });
