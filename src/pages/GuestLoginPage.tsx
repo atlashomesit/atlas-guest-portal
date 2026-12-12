@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { guestAuthClient, type GuestSendOtpResponse } from '@/api/guestAuthClient';
+import SEO from '@/components/SEO';
 import { useGuestAuth } from '@/contexts/GuestAuthContext';
 import { getTelLink, getWhatsAppLink } from '@/config/contact';
 import { toast } from 'react-toastify';
@@ -129,7 +130,8 @@ export default function GuestLoginPage() {
   const contactHref = whatsappLink || telLink;
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#f9fafb' }}>
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-primary, #f9fafb)' }}>
+      <SEO title="Login" description="Sign in to view your bookings." robots="noindex, nofollow" />
       <div style={{ width: '100%', maxWidth: '400px', padding: '2rem' }}>
         <div style={{ backgroundColor: 'white', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)', padding: '2rem' }}>
           <h1 style={{ fontSize: '1.875rem', fontWeight: '700', marginBottom: '0.5rem', textAlign: 'center' }}>
@@ -140,7 +142,7 @@ export default function GuestLoginPage() {
           </p>
 
           {error && (
-            <div style={{ backgroundColor: '#fee2e2', borderLeft: '4px solid #dc2626', color: '#991b1b', padding: '1rem', marginBottom: '1rem', borderRadius: '4px' }}>
+            <div role="alert" style={{ backgroundColor: '#fee2e2', borderLeft: '4px solid #dc2626', color: '#991b1b', padding: '1rem', marginBottom: '1rem', borderRadius: '4px' }}>
               {error}
             </div>
           )}
