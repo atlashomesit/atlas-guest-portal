@@ -122,4 +122,23 @@ describe('GUEST-105 / GUEST-135: SelfCheckoutCard real server balance settlement
     );
     expect(screen.queryByTestId('self-checkout-balance-banner')).toBeNull();
   });
+
+  it('BKG-009: rejects unsafe paymentUrl schemes instead of calling window.open', () => {
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+    render(
+      <SelfCheckoutCard
+        bookingId={42}
+        status="Confirmed"
+        checkoutDateIso="2026-11-29"
+        balanceDue={500}
+        currency="INR"
+        paymentUrl="javascript:alert(1)"
+        now={new Date('2026-11-29T05:00:00Z')}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('self-checkout-settle-btn'));
+    expect(openSpy).not.toHaveBeenCalled();
+    expect(screen.getByTestId('self-checkout-error')).toBeTruthy();
+    expect(screen.queryByTestId('self-checkout-payment-pending-note')).toBeNull();
+  });
 });
