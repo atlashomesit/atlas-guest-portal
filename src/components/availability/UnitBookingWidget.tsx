@@ -2814,7 +2814,6 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         // `.toISOString()` on a local-midnight Date, which would not round-trip east of +05:30.
         checkIn: istInstantFromCalendarDate(startOfCalendarDay(dateRange.startDate)).toISOString(),
         checkOut: istInstantFromCalendarDate(startOfCalendarDay(dateRange.endDate)).toISOString(),
-        guests,
         listingRatePlanId: selectedRatePlanId,
         // TASK-10299208: never forward internal/OTA rate plan names; only pass plain meal + cancellation terms when the guest chose between options.
         ratePlanName: null,
