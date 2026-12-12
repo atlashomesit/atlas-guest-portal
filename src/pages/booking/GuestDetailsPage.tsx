@@ -113,6 +113,11 @@ import { ADS_MEASUREMENT_CONSENT_SEGMENTS, resolveAdsMeasurementWho } from '@/co
 import { readVoiceCallId } from '@/utils/voiceCallAttribution';
 import { captureDirectLeadAttribution, resolveDirectLeadSrc } from '@/utils/directLeadAttribution';
 import { recordMarketplaceFunnelEvent } from '@/api/marketplaceFunnel';
+import {
+  captureBookingIntent,
+  fetchBookingIntentPrefill,
+  readCheckoutRecoveryPrefill,
+} from '@/utils/abandonedCheckout';
 
 /** TASK-5183: fire-and-forget hard-delete of PaymentPending draft when checkout is abandoned. */
 function abandonPaymentPendingCheckout(
@@ -1452,6 +1457,128 @@ const GuestDetailsPage: React.FC = () => {
   // pagehide/visibilitychange/unmount guard has already fired an abandon call. Shared by every
   // abandon call site so a single guest departure can only ever produce one abandon-checkout POST.
   const checkoutSettledRef = useRef(false);
+  // BNB-120: Track payment completion separately from departure settle so recovery intent capture
+  // never fires after a booking succeeds, and deduplicates across email-blur + dismiss/leave/pagehide.
+  const paymentCompletedForIntentRef = useRef(false);
+  const lastSentIntentKeyRef = useRef<string | null>(null);
+  const emailIntentTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestIntentSnapshotRef = useRef<{
+    listingId: number | null;
+    email: string;
+    phone: string;
+    phoneDialCode: string;
+    checkIn: string | null;
+    checkOut: string | null;
+    tenantSlug: string | null;
+  }>({
+    listingId: null,
+    email: '',
+    phone: '',
+    phoneDialCode: '+91',
+    checkIn: null,
+    checkOut: null,
+    tenantSlug: null,
+  });
+
+  useEffect(() => {
+    latestIntentSnapshotRef.current = {
+      listingId: holdListingId ? Number(holdListingId) : (urlParams.listingId ?? (unitSlug && !isNaN(Number(unitSlug)) ? Number(unitSlug) : null)),
+      email: formData.email,
+      phone: formData.phone,
+      phoneDialCode,
+      checkIn: booking.checkIn ?? urlParams.checkIn ?? null,
+      checkOut: booking.checkOut ?? urlParams.checkOut ?? null,
+      tenantSlug: effectiveTenantSlug ?? null,
+    };
+  }, [holdListingId, urlParams.listingId, unitSlug, formData.email, formData.phone, phoneDialCode, booking.checkIn, booking.checkOut, urlParams.checkIn, urlParams.checkOut, effectiveTenantSlug]);
+
+  const fireBookingIntentCapture = useCallback(() => {
+    if (paymentCompletedForIntentRef.current) return;
+    const snap = latestIntentSnapshotRef.current;
+    const email = snap.email.trim();
+    if (!snap.listingId || snap.listingId <= 0 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+    const dial = getGuestDialOption(snap.phoneDialCode);
+    const natDigits = clampNationalDigits(snap.phone, dial.maxDigits);
+    const phoneE164 = natDigits ? toGuestPhoneE164(snap.phoneDialCode, natDigits) : undefined;
+    const calDay = (v: string | null) => {
+      if (!v) return undefined;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+      try { return toCalendarISO(getIstCalendarDate(new Date(v))); } catch { return undefined; }
+    };
+    const checkIn = calDay(snap.checkIn);
+    const checkOut = calDay(snap.checkOut);
+    const key = `${snap.listingId}|${email.toLowerCase()}|${phoneE164 ?? ''}|${checkIn ?? ''}|${checkOut ?? ''}`;
+    if (lastSentIntentKeyRef.current === key) return;
+    lastSentIntentKeyRef.current = key;
+    void captureBookingIntent({
+      listingId: snap.listingId,
+      guestEmail: email,
+      guestPhone: phoneE164,
+      checkIn,
+      checkOut,
+      tenantSlug: snap.tenantSlug,
+    });
+  }, []);
+
+  // BNB-120: Prefill guest email, phone, and dates from signed recovery link (?intentId=&token=) or direct pass params (?guestEmail=&guestPhone=&guestName=).
+  const intentPrefillTriedRef = useRef<string | null>(null);
+  useEffect(() => {
+    const search = location.search || (typeof window !== 'undefined' ? window.location.search : '');
+    const prefill = readCheckoutRecoveryPrefill(search);
+
+    const applyPhoneString = (rawPhone: string) => {
+      const trimmed = rawPhone.trim();
+      if (!trimmed) return;
+      if (trimmed.startsWith('+')) {
+        const sortedOptions = [...GUEST_DIAL_OPTIONS].sort((a, b) => b.code.length - a.code.length);
+        const matched = sortedOptions.find((o) => trimmed.startsWith(o.code));
+        if (matched) {
+          setPhoneDialCode(matched.code);
+          const digits = clampNationalDigits(trimmed.slice(matched.code.length), matched.maxDigits);
+          setFormData((prev) => (prev.phone.trim() ? prev : { ...prev, phone: digits }));
+          return;
+        }
+      }
+      const digits = clampNationalDigits(trimmed, GUEST_DIAL_OPTIONS[0].maxDigits);
+      setFormData((prev) => (prev.phone.trim() ? prev : { ...prev, phone: digits }));
+    };
+
+    if (prefill.name || prefill.email || prefill.phone) {
+      setFormData((prev) => ({
+        ...prev,
+        name: prev.name.trim() ? prev.name : (prefill.name ?? prev.name),
+        email: prev.email.trim() ? prev.email : (prefill.email ?? prev.email),
+      }));
+      if (prefill.phone) applyPhoneString(prefill.phone);
+    }
+
+    const effectiveListingId =
+      (holdListingId ? Number(holdListingId) : null) ??
+      urlParams.listingId ??
+      (unitSlug && !isNaN(Number(unitSlug)) ? Number(unitSlug) : null);
+
+    if (!prefill.intentId || !prefill.prefillToken || !effectiveListingId) return;
+    const prefillKey = `${effectiveListingId}:${prefill.intentId}:${prefill.prefillToken}`;
+    if (intentPrefillTriedRef.current === prefillKey) return;
+    intentPrefillTriedRef.current = prefillKey;
+
+    void fetchBookingIntentPrefill(effectiveListingId, prefill.intentId, prefill.prefillToken, effectiveTenantSlug).then(
+      (data) => {
+        if (!data) return;
+        if (data.guestEmail?.trim()) {
+          setFormData((prev) => (prev.email.trim() ? prev : { ...prev, email: data.guestEmail!.trim() }));
+        }
+        if (data.guestPhone?.trim()) {
+          applyPhoneString(data.guestPhone);
+        }
+        const nextCheckIn = data.checkIn ? normalizeDateParam(data.checkIn) : null;
+        const nextCheckOut = data.checkOut ? normalizeDateParam(data.checkOut) : null;
+        if (nextCheckIn && nextCheckOut) {
+          updateBooking({ checkIn: nextCheckIn, checkOut: nextCheckOut });
+        }
+      },
+    );
+  }, [location.search, holdListingId, urlParams.listingId, unitSlug, effectiveTenantSlug, updateBooking]);
   // TASK-4536: Track the stable idempotency key for the current attempt so retries reuse it.
   const currentAttemptIdempotencyKeyRef = useRef<string | null>(null);
   // TASK-4537: Track the poll timer so we can clear it on unmount.
@@ -2236,6 +2363,8 @@ const GuestDetailsPage: React.FC = () => {
             return;
           }
           checkoutSettledRef.current = true;
+          paymentCompletedForIntentRef.current = true;
+          if (emailIntentTimerRef.current) { clearTimeout(emailIntentTimerRef.current); emailIntentTimerRef.current = null; }
           currentAttemptIdempotencyKeyRef.current = null;
           try {
             sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
@@ -2374,6 +2503,8 @@ const GuestDetailsPage: React.FC = () => {
 
           if (respConfirmedWithoutGateway === true && respBookingId) {
             checkoutSettledRef.current = true;
+            paymentCompletedForIntentRef.current = true;
+            if (emailIntentTimerRef.current) { clearTimeout(emailIntentTimerRef.current); emailIntentTimerRef.current = null; }
             currentAttemptIdempotencyKeyRef.current = null;
             try {
               sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
@@ -2551,6 +2682,7 @@ const GuestDetailsPage: React.FC = () => {
                   abandonPaymentPendingCheckout(bookingId, bookingToken ?? pendingBookingTokenRef.current, effectiveTenantSlug);
                 }
                 currentAttemptIdempotencyKeyRef.current = null;
+                fireBookingIntentCapture();
                 track(TerminalCheckoutOutcomeEvents.PaymentModalDismissed, holdListingId ? Number(holdListingId) : 0);
                 setIsSubmitting(false);
                 setPaymentCancelled(true);
@@ -2585,6 +2717,8 @@ const GuestDetailsPage: React.FC = () => {
                 modal: { ondismiss: handleClose },
                 handler: async (res: { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }) => {
                   paymentCompleted = true;
+                  paymentCompletedForIntentRef.current = true;
+                  if (emailIntentTimerRef.current) { clearTimeout(emailIntentTimerRef.current); emailIntentTimerRef.current = null; }
                   // TASK-8219: payment succeeded — there is no hold left to abandon, and the
                   // pagehide/unmount guard must not fire a stray abandon-checkout on the
                   // navigate-to-confirmation that follows.
@@ -3187,6 +3321,7 @@ const GuestDetailsPage: React.FC = () => {
     // TASK-8219: mark settled first so the pagehide/unmount guard (this click triggers an
     // in-SPA navigate() below, which unmounts the page) doesn't send a second abandon call.
     checkoutSettledRef.current = true;
+    fireBookingIntentCapture();
     abandonPaymentPendingCheckout(holdId, holdToken ?? pendingBookingTokenRef.current, effectiveTenantSlug);
     try { window.sessionStorage.removeItem(CHECKOUT_HOLD_KEY); } catch { /* ignore */ }
     updateBooking({
@@ -3243,6 +3378,7 @@ const GuestDetailsPage: React.FC = () => {
     const fireAbandonOnce = () => {
       if (checkoutSettledRef.current) return;
       checkoutSettledRef.current = true;
+      fireBookingIntentCapture();
       const id = pendingBookingIdRef.current ?? latestHoldRef.current.holdId;
       const token = pendingBookingTokenRef.current ?? latestHoldRef.current.holdToken;
       abandonPaymentPendingCheckout(id, token, latestHoldRef.current.holdTenantSlug);
@@ -3277,6 +3413,10 @@ const GuestDetailsPage: React.FC = () => {
 
     return () => {
       if (hiddenTimer) clearTimeout(hiddenTimer);
+      if (emailIntentTimerRef.current) {
+        clearTimeout(emailIntentTimerRef.current);
+        emailIntentTimerRef.current = null;
+      }
       window.removeEventListener('pagehide', handlePageHide);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       // In-SPA navigation away from /details unmounts this component without a pagehide event.
@@ -3568,6 +3708,13 @@ const GuestDetailsPage: React.FC = () => {
                   value={formData.email}
                   onChange={(e) => { setFormData((p) => ({ ...p, email: e.target.value })); setFormErrors((p) => ({ ...p, email: '' })); }}
                   onFocus={scrollFieldIntoView}
+                  onBlur={() => {
+                    if (emailIntentTimerRef.current) clearTimeout(emailIntentTimerRef.current);
+                    emailIntentTimerRef.current = setTimeout(() => {
+                      emailIntentTimerRef.current = null;
+                      fireBookingIntentCapture();
+                    }, 200);
+                  }}
                   data-testid="guest-booking-email"
                 />
                 <div id="gd-email-help" className="gd-input-help">{t('checkout.emailConfirmationHint')}</div>
