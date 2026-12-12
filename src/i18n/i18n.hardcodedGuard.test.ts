@@ -59,6 +59,8 @@ const STRICT_ZERO_HARDCODED_FILES = [
 const ALL_EXTRACTED_BOOKING_FILES = [
   ...STRICT_ZERO_HARDCODED_FILES,
   'src/pages/SearchPage.tsx',
+  'src/pages/SelfCheckIn.tsx',
+  'src/pages/QrMenuPage.tsx',
   'src/components/availability/UnitBookingWidget.tsx',
   'src/pages/booking/GuestDetailsPage.tsx',
 ] as const;

@@ -205,7 +205,7 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
                   data-testid="housekeeping-queued-badge"
                 >
                   <Sparkles className="w-3 h-3" aria-hidden="true" />
-                  Housekeeping turnover task queued
+                  {t('selfCheckout.housekeepingQueued')}
                 </span>
               ) : (
                 <span

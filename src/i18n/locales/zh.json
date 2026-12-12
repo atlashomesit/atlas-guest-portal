@@ -250,7 +250,8 @@
     "payLinkUnavailable": "Online balance payment link is not available. You can still check out and settle with your host.",
     "verifyPaymentError": "Could not verify payment status yet. Please try again.",
     "serverReachError": "Could not reach the server to verify payment status.",
-    "recordCheckoutError": "Could not record checkout. Please try again."
+    "recordCheckoutError": "Could not record checkout. Please try again.",
+    "housekeepingQueued": "Housekeeping turnover task queued"
   },
   "nav": {
     "home": "Home",
@@ -274,7 +275,8 @@
     "changeLanguage": "Change language",
     "selectLanguage": "Select language",
     "toggleNavigation": "Toggle navigation",
-    "accountMenu": "Account menu"
+    "accountMenu": "Account menu",
+    "giftCertificates": "Gift Certificates"
   },
   "staffTip": {
     "title": "Thank the stay team with a tip",
@@ -333,7 +335,17 @@
     "digitalSignature": "Digital signature",
     "agreeHouseRules": "I agree to the house rules",
     "checkInComplete": "You are checked in!",
-    "numberOfGuests": "Number of guests"
+    "numberOfGuests": "Number of guests",
+    "lastName": "Last name",
+    "asPerBooking": "As per your booking",
+    "verifying": "Verifying…",
+    "continueAction": "Continue",
+    "accessInstructions": "Access instructions",
+    "arrivalDetails": "Arrival details",
+    "estimatedArrivalTime": "Estimated arrival time",
+    "emergencyContact": "Emergency contact",
+    "upgradeRoom": "Upgrade your room",
+    "smartLockPin": "Smart lock PIN"
   },
   "footer": {
     "aboutUs": "About us",
@@ -419,7 +431,14 @@
     "viewFullHouseRules": "View the full house rules document",
     "otherRules": "Other rules",
     "cancellationPolicy": "Cancellation policy",
-    "questionsCall": "Questions? Call"
+    "questionsCall": "Questions? Call",
+    "directPassTitle": "Stay guide & personal Book-Direct pass",
+    "directPassBody": "Verify your personal mobile number and optional email to receive stay details and an optional post-stay direct booking discount pass.",
+    "directPassSaved": "Saved! Your details have been updated.",
+    "directPassPhoneLabel": "Personal mobile number (WhatsApp)",
+    "directPassEmailLabel": "Personal email (optional)",
+    "directPassEmailPlaceholder": "you@example.com",
+    "directPassConsentLabel": "Send me a personal Book-Direct discount pass after my stay"
   },
   "stayModify": {
     "trigger": "Change dates or guests",
@@ -665,6 +684,22 @@
     "standardPrice": "Standard price",
     "perNightSlash": "/ night",
     "monthlyOff": "{{percent}}% monthly off",
-    "newWishlistPlaceholder": "New trip name (e.g. Goa NYE)"
+    "newWishlistPlaceholder": "New trip name (e.g. Goa NYE)",
+    "mealPlanCp": "Breakfast (CP)",
+    "mealPlanMap": "Half Board (MAP)",
+    "mealPlanAp": "All Meals (AP)",
+    "mealPlanPureVeg": "Pure Veg",
+    "mealPlanInVillaChef": "In-Villa Chef",
+    "freeCancellationUntil": "Free cancellation until {{date}}"
+  },
+  "qrMenu": {
+    "liveMenu": "Live Digital Menu",
+    "add": "Add",
+    "choose": "Choose",
+    "yourOrder": "Your Order",
+    "payNow": "Pay Now",
+    "postToRoom": "Post to Room",
+    "chargeToRoom": "Charge to Room",
+    "placeOrder": "Place Order"
   }
 }
