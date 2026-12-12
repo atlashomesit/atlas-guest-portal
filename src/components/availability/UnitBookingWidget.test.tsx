@@ -110,9 +110,13 @@ describe('UnitBookingWidget - TASK-2612: Button text is "Reserve" (two-step flow
   it('button text contains "Reserve" and not "Book Now" after TASK-2612 two-step flow', () => {
     const filePath = resolve(__dirname, './UnitBookingWidget.tsx');
     const content = readFileSync(filePath, 'utf-8');
+    const enLocale = JSON.parse(
+      readFileSync(resolve(__dirname, '../../i18n/locales/en.json'), 'utf-8'),
+    ) as { bookingWidget: { reserve: string } };
 
-    // TASK-2612: Reserve button — widget only does init-hold, form is on GuestDetailsPage
-    expect(content).toContain("'Reserve'");
+    // TASK-2612 / GUEST-134: Reserve button — widget only does init-hold, form is on GuestDetailsPage
+    expect(content).toContain("t('bookingWidget.reserve')");
+    expect(enLocale.bookingWidget.reserve).toBe('Reserve');
     expect(content).not.toContain("'Book Now'");
 
     // Verify the button has disabled conditions including date checks

@@ -10,6 +10,7 @@ import { getTenantBrandName } from "../tenant/displayBrand";
 import { useGuestAuth } from "../contexts/GuestAuthContext";
 import { formatCurrency, parseDate } from "../utils/formatting";
 import { buildHomeUnitPath, getPropertySlug } from "../utils/navigation";
+import { useTranslation } from "../i18n";
 
 /**
  * TASK-6056: a signed-in guest whose JWT had merely expired was shown "Bookings not found" —
@@ -89,6 +90,7 @@ function parseBookingDate(s: string): Date {
 }
 
 export default function MyBookingsPage() {
+  const { t, intlLocale, formatNumber } = useTranslation();
   const brandName = getTenantBrandName();
   const [searchParams] = useSearchParams();
   const guestId = searchParams.get("guestId");
@@ -152,7 +154,7 @@ export default function MyBookingsPage() {
         },
       });
       if (res.status === 401) {
-        throw new BookingsLoadError("session-expired", "Your session expired. Please log in again.");
+        throw new BookingsLoadError("session-expired", t("myBookings.sessionExpiredMsg"));
       }
       if (res.status === 404) {
         // TASK-6056: same principle as the magic-link 404 above — a signed-in guest getting a
@@ -177,7 +179,7 @@ export default function MyBookingsPage() {
 
         if (!hasMagicLink && !hasJwt) {
           setErrorKind("unauthenticated");
-          setError("Sign in to view your trips, or use the link from your booking confirmation email.");
+          setError(t("myBookings.unauthenticatedMsg"));
           setBookings([]);
           return;
         }
@@ -231,7 +233,7 @@ export default function MyBookingsPage() {
   if (loading || authLoading) {
     return (
       <div className="max-w-2xl mx-auto px-4 sm:px-6 py-10">
-        <LoadingState kind="skeleton-list" count={4} message="Loading bookings…" />
+        <LoadingState kind="skeleton-list" count={4} message={t("myBookings.loading")} />
       </div>
     );
   }
@@ -242,21 +244,21 @@ export default function MyBookingsPage() {
     // which is exactly how "Bookings not found" got shown to a paying guest with a live booking).
     const title =
       errorKind === "session-expired"
-        ? "Your session expired"
+        ? t("myBookings.sessionExpiredTitle")
         : errorKind === "unauthenticated"
-          ? "Sign in to view your bookings"
+          ? t("myBookings.signInTitle")
           : errorKind === "link-invalid"
-            ? "We couldn't find that booking"
-            : "We couldn't load your bookings";
+            ? t("myBookings.linkInvalidTitle")
+            : t("myBookings.loadFailedTitle");
 
     const primaryAction: StateAction =
       errorKind === "session-expired"
-        ? { label: "Log in again", to: "/login" }
+        ? { label: t("myBookings.logInAgain"), to: "/login" }
         : errorKind === "unauthenticated"
-          ? { label: "Log in", to: "/login" }
+          ? { label: t("myBookings.logIn"), to: "/login" }
           : errorKind === "load-failed"
-            ? { label: "Try again", onClick: () => setRetryCount((n) => n + 1) }
-            : { label: "Browse homes", to: "/" };
+            ? { label: t("yourBooking.tryAgain"), onClick: () => setRetryCount((n) => n + 1) }
+            : { label: t("myBookings.browseHomes"), to: "/" };
 
     return (
       <StateMessage
@@ -267,26 +269,37 @@ export default function MyBookingsPage() {
         primaryAction={primaryAction}
         secondaryActions={[
           {
-            label: "Email support",
+            label: t("myBookings.emailSupport"),
             href: `mailto:${getContactEmail()}?subject=${encodeURIComponent(`${brandName} booking history link`)}`,
           },
-          { label: "Return to homepage", to: "/" },
+          { label: t("myBookings.returnHomepage"), to: "/" },
         ]}
       />
     );
   }
 
+  const tabLabel = (id: BookingsTab) =>
+    id === "upcoming"
+      ? t("myBookings.tabUpcoming")
+      : id === "past"
+        ? t("myBookings.tabPast")
+        : t("myBookings.tabCancelled");
+
   return (
     <>
-      <SEO title="My Bookings" description={`View your booking history at ${brandName}.`} />
+      <SEO title={t("myBookings.title")} description={`View your booking history at ${brandName}.`} />
       <div className="max-w-2xl mx-auto px-4 sm:px-6 py-10 space-y-6">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold text-text-primary">My Bookings</h1>
-          <p className="text-sm text-text-secondary">{bookings.length} booking{bookings.length !== 1 ? "s" : ""} found</p>
+          <h1 className="text-2xl font-bold text-text-primary">{t("myBookings.title")}</h1>
+          <p className="text-sm text-text-secondary">
+            {bookings.length === 1
+              ? t("myBookings.bookingsFoundOne", { count: formatNumber(bookings.length) })
+              : t("myBookings.bookingsFoundMany", { count: formatNumber(bookings.length) })}
+          </p>
         </div>
 
         {bookings.length > 0 && (
-          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter bookings">
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("myBookings.filterLabel")}>
             {BOOKINGS_TABS.map((id) => (
               <button
                 key={id}
@@ -305,7 +318,7 @@ export default function MyBookingsPage() {
                     : "bg-bg-surface text-text-primary border-border-subtle hover:bg-bg-muted"
                 }`}
               >
-                {id === "upcoming" ? "Upcoming" : id === "past" ? "Past" : "Cancelled"}
+                {tabLabel(id)}
               </button>
             ))}
           </div>
@@ -315,10 +328,10 @@ export default function MyBookingsPage() {
           <StateMessage
             data-testid="my-bookings-empty-state"
             icon="🧳"
-            title="No bookings yet"
-            message="Once you book a home it'll show up here. Bookings are linked to the email or phone used at checkout — if you used a different contact, open the link from that confirmation email or WhatsApp message."
-            primaryAction={{ label: "Browse our homes", to: "/" }}
-            secondaryActions={hasHostContact() ? [{ label: "Call us to find a booking", href: getTelLink() }] : []}
+            title={t("myBookings.noBookingsTitle")}
+            message={t("myBookings.noBookingsMessage")}
+            primaryAction={{ label: t("myBookings.browseOurHomes"), to: "/" }}
+            secondaryActions={hasHostContact() ? [{ label: t("myBookings.callToFind"), href: getTelLink() }] : []}
           />
         ) : (
           <div role="tabpanel" id={panelId} aria-labelledby={`${tabsId}-${tab}`} tabIndex={0}>
@@ -326,20 +339,20 @@ export default function MyBookingsPage() {
           <StateMessage
             data-testid="my-bookings-filter-empty"
             icon="🔍"
-            title={`No ${tab === "upcoming" ? "upcoming" : tab === "past" ? "past" : "cancelled"} bookings`}
-            message="Try another tab to see bookings in a different stage."
-            primaryAction={{ label: tab === "upcoming" ? "View past stays" : "View upcoming", onClick: () => setTab(tab === "upcoming" ? "past" : "upcoming") }}
+            title={t("myBookings.noTabBookings", { tab: tabLabel(tab).toLowerCase() })}
+            message={t("myBookings.tryAnotherTab")}
+            primaryAction={{ label: tab === "upcoming" ? t("myBookings.viewPastStays") : t("myBookings.viewUpcoming"), onClick: () => setTab(tab === "upcoming" ? "past" : "upcoming") }}
           />
         ) : (
           <div className="space-y-3">
             {filteredBookings.map((b) => {
               const statusClass = STATUS_COLORS[b.status] ?? "bg-gray-100 text-gray-700";
               const inStay = b.status === "CheckedIn";
-              const checkoutFormatted = parseBookingDate(b.checkoutDate).toLocaleDateString("en-IN", {
+              const checkoutFormatted = parseBookingDate(b.checkoutDate).toLocaleDateString(intlLocale, {
                 day: "2-digit", month: "short", year: "numeric",
               });
               const statusLabel = inStay
-                ? `In progress · check out ${checkoutFormatted}`
+                ? t("myBookings.inProgressCheckout", { date: checkoutFormatted })
                 : b.status;
               // TASK-4360: funnel in-portal browsers of completed stays to the review page.
               // Eligibility is derived client-side (Past tab = checkout passed, non-cancelled);
@@ -376,7 +389,7 @@ export default function MyBookingsPage() {
                         {b.hasUnreadMessages && (
                           <>
                             <span aria-hidden="true" className="inline-flex w-2 h-2 bg-blue-500 rounded-full" data-testid="my-bookings-unread-dot" />
-                            <span className="sr-only">Unread messages</span>
+                            <span className="sr-only">{t("myBookings.unreadMessages")}</span>
                           </>
                         )}
                       </div>
@@ -392,11 +405,11 @@ export default function MyBookingsPage() {
                   <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-secondary">
                     <span>{b.checkinDate} → {b.checkoutDate}</span>
                     <span className="font-mono text-base text-text-muted">#{b.bookingRef}</span>
-                    <span className="ml-auto font-medium text-text-primary">{formatCurrency(b.totalAmount ?? 0)}</span>
+                    <span className="ml-auto font-medium text-text-primary">{formatCurrency(b.totalAmount ?? 0, { locale: intlLocale })}</span>
                   </div>
                   {inStay && (
                     <p className="mt-2 text-sm text-text-muted" data-testid="my-bookings-in-stay-hint">
-                      View check-in details, address, and host contact on your confirmation page.
+                      {t("myBookings.inStayHint")}
                     </p>
                   )}
                 </Link>
@@ -407,7 +420,7 @@ export default function MyBookingsPage() {
                       data-testid="my-bookings-review-cta"
                       className="inline-flex items-center gap-1.5 rounded-lg border border-brand-primary/40 px-3 py-2 text-sm font-semibold text-brand-primary hover:bg-brand-primary/5 transition-colors"
                     >
-                      <span aria-hidden="true">★</span> Rate your stay
+                      <span aria-hidden="true">★</span> {t("myBookings.rateYourStay")}
                     </Link>
                   )}
                   {alreadyReviewed && (
@@ -415,7 +428,7 @@ export default function MyBookingsPage() {
                       data-testid="my-bookings-reviewed-badge"
                       className="inline-flex items-center gap-1.5 text-sm font-medium text-text-muted"
                     >
-                      <span aria-hidden="true">✓</span> Reviewed
+                      <span aria-hidden="true">✓</span> {t("myBookings.reviewed")}
                     </span>
                   )}
                   {/* TASK-10091: convenience link only — blank dates/guests, no reconstructed
@@ -426,7 +439,7 @@ export default function MyBookingsPage() {
                       data-testid="my-bookings-rebook-cta"
                       className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle px-3 py-2 text-sm font-semibold text-text-primary hover:bg-bg-muted transition-colors"
                     >
-                      <span aria-hidden="true">↻</span> Book this home again
+                      <span aria-hidden="true">↻</span> {t("myBookings.bookHomeAgain")}
                     </Link>
                   )}
                 </div>
@@ -445,14 +458,14 @@ export default function MyBookingsPage() {
               className="text-sm text-text-muted underline underline-offset-2 hover:text-text-primary"
               data-testid="my-bookings-update-profile"
             >
-              Update contact details
+              {t("myBookings.updateContactDetails")}
             </Link>
             <Link
               to={`/preferences/${encodeURIComponent(bookings[0].token)}`}
               className="text-sm text-text-muted underline underline-offset-2 hover:text-text-primary"
               data-testid="my-bookings-manage-preferences"
             >
-              Manage email &amp; WhatsApp preferences
+              {t("myBookings.managePreferences")}
             </Link>
           </div>
         )}

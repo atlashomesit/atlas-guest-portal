@@ -58,6 +58,7 @@ import { useListingPhotosFromApi } from '@/contexts/ListingPhotosContext';
 import OptimizedImage from '@/components/ui/OptimizedImage';
 import FomoBar from '@/components/FomoBar';
 import BookDirectPerks from '@/components/trust/BookDirectPerks';
+import { useTranslation } from '@/i18n';
 import ParentChildCrossSellBanner, { isParentListing, type ChildRoomPreview } from '../cluster/ParentChildCrossSellBanner';
 import MultiRoomDrawer from './MultiRoomDrawer';
 import { createMultiRoomOrder, fetchMultiRoomOptions, type MultiRoomOption, type MultiRoomOptionsResponse } from '@/api/multiRoomClient';
@@ -317,6 +318,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   }
 
   const navigate = useNavigate();
+  const { t, intlLocale } = useTranslation();
   const { booking, updateBooking } = useBooking();
   const { getUrlsForListingId } = useListingPhotosFromApi();
   const isBookingDisabled = !hasRuntimeConfig();
@@ -2739,14 +2741,14 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         {hasSelectedRange && !invalidIstStayRange && datesUnavailable ? (
           <>
             <div className="lv-booking-total" data-testid="bw-dates-unavailable-headline">
-              <b style={{ fontWeight: 600 }}>Dates unavailable</b>
+              <b style={{ fontWeight: 600 }}>{t('bookingWidget.datesUnavailable')}</b>
             </div>
             {/* GUEST-065: "all fees included" sat next to a separate "Payment processing (3%)" line and read as a
                 contradiction. The total does include that line; say so, tied to the lines the guest can see. */}
             <p className="lv-booking-sub">
               {dateRange.startDate && dateRange.endDate
                 ? `${format(dateRange.startDate, 'dd MMM')} — ${format(dateRange.endDate, 'dd MMM')} · pick different nights`
-                : 'Pick different nights to continue'}
+                : t('bookingWidget.pickDifferentNights')}
             </p>
           </>
         ) : hasSelectedRange && !invalidIstStayRange && rangePricingPending ? (
@@ -2756,20 +2758,20 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                 className="inline-block h-6 w-24 animate-pulse rounded bg-[#f0e6dc] align-middle"
                 aria-hidden="true"
               />
-              <span>total · {priceDetails.nights} {priceDetails.nights === 1 ? 'night' : 'nights'}</span>
+              <span>{t('bookingWidget.total').toLowerCase()} · {priceDetails.nights} {priceDetails.nights === 1 ? t('bookingWidget.night') : t('bookingWidget.nights')}</span>
             </div>
-            <p className="lv-booking-sub" role="status">Fetching latest prices…</p>
+            <p className="lv-booking-sub" role="status">{t('bookingWidget.fetchingPrices')}</p>
           </>
         ) : hasSelectedRange && !invalidIstStayRange && pricingRefusedMessage != null ? (
           // TASK-1040051: the server refused to price this stay. No amount at all (it used to read "Total INR 1").
           <div className="lv-booking-total" data-testid="bw-pricing-not-configured-headline">
-            <b style={{ fontWeight: 600 }}>Not bookable online yet</b>
+            <b style={{ fontWeight: 600 }}>{t('bookingWidget.notBookableOnline')}</b>
           </div>
         ) : hasSelectedRange && !invalidIstStayRange && calendarPricingFailed ? (
           <div role="alert" data-testid="bw-pricing-error-alert">
             <div className="lv-booking-total">
               <span className="text-sm text-text-warning" data-testid="bw-pricing-error">
-                Couldn't load prices
+                {t('bookingWidget.couldNotLoadPrices')}
               </span>
             </div>
             <p className="lv-booking-sub">
@@ -2780,7 +2782,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                 data-testid="bw-pricing-retry"
                 style={{ background: 'transparent', color: '#c2410c', border: '1px solid #c2410c', borderRadius: 8, padding: '2px 10px', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}
               >
-                Try again
+                {t('yourBooking.tryAgain')}
               </button>
             </p>
           </div>
@@ -2807,7 +2809,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                       : displayFinalTotal,
                 )}
               </b>
-              <span>total · {priceDetails.nights} {priceDetails.nights === 1 ? 'night' : 'nights'}</span>
+              <span>{t('bookingWidget.total').toLowerCase()} · {priceDetails.nights} {priceDetails.nights === 1 ? t('bookingWidget.night') : t('bookingWidget.nights')}</span>
             </div>
             <p className="lv-booking-sub">
               {dateRange.startDate && dateRange.endDate
@@ -2818,17 +2820,17 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         ) : (
           <>
             {!hasSelectedRange && tonightDirectPrice && tonightDirectPrice.standardNightly != null && (
-              <DirectSavingRow display={tonightDirectPrice} formatAmount={(n) => formatCurrency(n, { maximumFractionDigits: 0 })} />
+              <DirectSavingRow display={tonightDirectPrice} formatAmount={(n) => formatCurrency(n, { locale: intlLocale, maximumFractionDigits: 0 })} />
             )}
             <div className="lv-booking-total">
               <span className="lv-booking-from-prefix">From </span>
               <b data-testid="bw-per-night-price">
                 {hasSelectedRange && perNightForDisplay > 0
-                  ? formatCurrency(perNightForDisplay, { maximumFractionDigits: 0 })
+                  ? formatCurrency(perNightForDisplay, { locale: intlLocale, maximumFractionDigits: 0 })
                   : effectiveDailyPricing != null
-                    ? formatCurrency(effectiveDailyPricing.actualPrice, { maximumFractionDigits: 0 })
+                    ? formatCurrency(effectiveDailyPricing.actualPrice, { locale: intlLocale, maximumFractionDigits: 0 })
                     : perNightForDisplay > 0
-                      ? formatCurrency(perNightForDisplay, { maximumFractionDigits: 0 })
+                      ? formatCurrency(perNightForDisplay, { locale: intlLocale, maximumFractionDigits: 0 })
                       : dailyPricingLoading
                         ? (
                           <span
@@ -2840,9 +2842,9 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                         )
                         : '—'}
               </b>
-              <span> / night</span>
+              <span> {t('marketplace.perNightSlash')}</span>
             </div>
-            <p className="lv-booking-sub">Select dates to see total price</p>
+            <p className="lv-booking-sub">{t('bookingWidget.selectDatesForTotal')}</p>
           </>
         )}
         {linkOfferLine && (
@@ -2873,7 +2875,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
 
       {/* Price loading state — shown inline in breakdown when loading (hidden once authoritative stay quote settled, GUEST-151) */}
       {dailyPricingLoading && !(hasSelectedRange && hasAuthoritativeServerQuote) && (
-        <p className="text-xs text-text-muted" style={{ marginTop: 4 }}>Loading price…</p>
+        <p className="text-xs text-text-muted" style={{ marginTop: 4 }}>{t('marketplace.loadingPrice')}</p>
       )}
 
       {/* v2 block (2) + (3): Date range card + Guests card */}
@@ -2923,10 +2925,10 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
               setOpenCalendar(true);
             }}
           >
-            <small>Check-in</small>
+            <small>{t('searchPage.checkIn')}</small>
             {dateRange.startDate
               ? <div className="lv-date-val">{timezoneId ? formatDateInTimezone(dateRange.startDate, timezoneId) : format(dateRange.startDate, 'EEE dd MMM')}</div>
-              : <div className="lv-date-placeholder">Add date</div>
+              : <div className="lv-date-placeholder">{t('bookingWidget.addDate')}</div>
             }
           </button>
           <button
@@ -2944,10 +2946,10 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
               setOpenCalendar(true);
             }}
           >
-            <small>Check-out</small>
+            <small>{t('searchPage.checkOut')}</small>
             {dateRange.endDate
               ? <div className="lv-date-val">{timezoneId ? formatDateInTimezone(dateRange.endDate, timezoneId) : format(dateRange.endDate, 'EEE dd MMM')}</div>
-              : <div className="lv-date-placeholder">Add date</div>
+              : <div className="lv-date-placeholder">{t('bookingWidget.addDate')}</div>
             }
           </button>
         </div>
@@ -2996,9 +2998,9 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             onClick={(e) => { e.stopPropagation(); setGuestsOpen((o) => !o); }}
           >
             <div>
-              <small style={{ display: 'block', fontSize: '9.5px', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted, #6b5a55)', marginBottom: 4 }}>{isDorm ? 'Beds' : 'Guests'}</small>{' '}
+              <small style={{ display: 'block', fontSize: '9.5px', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted, #6b5a55)', marginBottom: 4 }}>{isDorm ? t('marketplace.beds') : t('searchPage.guests')}</small>{' '}
               <span className="lv-guest-val">
-                {isDorm ? `${guests} ${guests === 1 ? 'bed' : 'beds'}` : `${guests} ${guests === 1 ? 'guest' : 'guests'}`}
+                {isDorm ? `${guests} ${guests === 1 ? 'bed' : 'beds'}` : `${guests} ${guests === 1 ? t('bookingWidget.guest') : t('searchPage.guests').toLowerCase()}`}
               </span>
               {guests >= effectiveMaxGuests && (
                 <small style={{ display: 'block', fontSize: '10px', color: 'var(--text-muted, #6b5a55)', marginTop: 2 }}>
@@ -3178,7 +3180,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                 cancellation rule), so each choice is named in plain words — never the internal/OTA plan name —
                 and priced with its own checkout quote, all fees included. */}
             <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary, #475569)' }}>
-              Choose one
+              {t('bookingWidget.chooseOne')}
             </div>
             {publicRatePlans.map((plan) => {
               const isSelected = (selectedRatePlan?.id ?? publicRatePlans[0]?.id) === plan.id;
@@ -3447,7 +3449,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                     );
                   })}
                   <div className="lv-price-row" data-testid="bw-bd-accommodation-subtotal">
-                    <span className="font-semibold">Subtotal</span>
+                    <span className="font-semibold">{t('bookingWidget.subtotal')}</span>
                     <span className="lv-num font-semibold">{displayPrice(breakdownPrice)}</span>
                   </div>
                   {/* Founder ruling 2026-10-21: the nightly rows above already include the direct-booking
@@ -3543,8 +3545,8 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           {cleaningFeeLineAmount > 0 && (
             <div className="lv-price-row" data-testid="bw-bd-cleaning-fee-row">
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                Cleaning fee
-                <FeeInfoTip fee="cleaning" label="Cleaning fee" testId="fee-info-cleaning" />
+                {t('bookingWidget.cleaningFee')}
+                <FeeInfoTip fee="cleaning" label={t('bookingWidget.cleaningFee')} testId="fee-info-cleaning" />
               </span>
               <span className="lv-num">{displayPrice(cleaningFeeLineAmount)}</span>
             </div>
@@ -3565,9 +3567,9 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           {touristTaxLineAmount > 0 && (
             <div className="lv-price-row" data-testid="bw-bd-tourist-tax-row">
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                Tourist tax
+                {t('bookingWidget.touristTax')}
                 {/* TASK-102113: (?) tooltip explaining the levy — hover on desktop, tap popover on mobile. */}
-                <FeeInfoTip fee="touristTax" label="Tourist tax" testId="fee-info-tourist-tax" />
+                <FeeInfoTip fee="touristTax" label={t('bookingWidget.touristTax')} testId="fee-info-tourist-tax" />
               </span>
               <span className="lv-num">{displayPrice(touristTaxLineAmount)}</span>
             </div>
@@ -3590,10 +3592,10 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           {showOnlinePaymentProcessing && (
           <div className="lv-price-row" data-testid="bw-bd-service-fee-row">
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-              Payment processing{convenienceFeePctLabel > 0 ? ` (${convenienceFeePctLabel}%)` : ''}
+              {t('bookingWidget.paymentProcessing')}{convenienceFeePctLabel > 0 ? ` (${convenienceFeePctLabel}%)` : ''}
               {/* TASK-102113: (?) tooltip — hover on desktop, tap popover on mobile.
                   Replaces the bare HelpCircle icon (aria-label only, undiscoverable on touch). */}
-              <FeeInfoTip fee="paymentProcessing" label="Payment processing" testId="fee-info-payment-processing" />
+              <FeeInfoTip fee="paymentProcessing" label={t('bookingWidget.paymentProcessing')} testId="fee-info-payment-processing" />
             </span>
             <span className="lv-num">{displayPrice(breakdownConvenienceFee)}</span>
           </div>
@@ -3601,27 +3603,27 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
 
           {referralDiscountApplied > 0 && (
             <div className="lv-price-row">
-              <span style={{ color: '#157046' }}>Referral reward</span>
+              <span style={{ color: '#157046' }}>{t('bookingWidget.referralReward')}</span>
               <span className="lv-num" style={{ color: '#157046' }}>−{displayPrice(referralDiscountApplied)}</span>
             </div>
           )}
 
           {promoDiscountApplied > 0 && (
             <div className="lv-price-row">
-              <span style={{ color: '#157046' }}>Promo discount</span>
+              <span style={{ color: '#157046' }}>{t('bookingWidget.promoDiscount')}</span>
               <span className="lv-num" style={{ color: '#157046' }}>−{displayPrice(promoDiscountApplied)}</span>
             </div>
           )}
 
           {addOnsTotal > 0 && (
             <div className="lv-price-row">
-              <span>Add-ons</span>
+              <span>{t('bookingWidget.addOns')}</span>
               <span className="lv-num">{displayPrice(addOnsTotal)}</span>
             </div>
           )}
 
           <div className="lv-price-row lv-total">
-            <span>Total</span>
+            <span>{t('bookingWidget.total')}</span>
             <span className="lv-num">{displayPrice(isNaN(finalTotal) ? 0 : Math.max(1, finalTotal))}</span>
           </div>
           {!isMarketplaceMode() && priceDetails.nights > 0 && !Number.isNaN(finalTotal) && finalTotal > 0 && (
@@ -3706,7 +3708,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             data-testid="guest-booking-availability-retry"
             style={{ background: 'transparent', color: '#c2410c', border: '1px solid #c2410c', borderRadius: 8, padding: '4px 12px', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}
           >
-            Retry
+            {t('confirmation.retry')}
           </button>
         </div>
       )}
@@ -3726,10 +3728,10 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         style={{ marginTop: 20, width: '100%', background: 'var(--cta-primary, #c04528)', color: 'var(--text-on-cta, #fff)', border: 0, borderRadius: 12, padding: '14px 24px', fontSize: 15, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', transition: 'filter .2s, box-shadow .2s', boxShadow: '0 4px 12px rgba(196, 90, 63, 0.25)' }}
       >
         {isBookingDisabled || datesUnavailable
-          ? 'Unavailable'
+          ? t('bookingWidget.unavailable')
           : isSubmitting
-            ? 'Reserving…'
-            : 'Reserve'}
+            ? t('bookingWidget.reserving')
+            : t('bookingWidget.reserve')}
       </Button>
 
       {multiRoomOptions?.enabled && multiRoomOptions.rooms.length > 0 && !datesUnavailable && !isParentOfCluster && (
@@ -3881,7 +3883,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       {!datesUnavailable && (
       <p className="bw-charge-note" data-testid="bw-charge-note" style={{ textAlign: 'center', fontSize: 12, color: 'var(--text-muted, #6b5a55)', marginTop: 8 }}>
         {/* GUEST-065: a host with no online payment charges nothing here at all; "not charged yet" implies a later online charge. */}
-        {showOnlinePaymentProcessing ? "You won't be charged yet" : 'Nothing is charged online. The host confirms your booking.'}
+        {showOnlinePaymentProcessing ? t('bookingWidget.wontBeChargedYet') : t('bookingWidget.nothingChargedOnline')}
       </p>
       )}
 
@@ -3896,18 +3898,18 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           <li className="bw-legend-item">
             <span className="bw-legend-label">
               <span className="bc-sw bc-sw-available" aria-hidden="true" />
-              Available
+              {t('bookingWidget.available')}
             </span>
-            <span className="bw-legend-desc">Open for booking</span>
+            <span className="bw-legend-desc">{t('bookingWidget.openForBooking')}</span>
           </li>
           {/* Founder ruling 2026-10-21: no "Turnover" in front of guests — a turnover night is simply a night
               they can book, so it is drawn and described as available. */}
           <li className="bw-legend-item">
             <span className="bw-legend-label">
               <span className="bc-sw bc-sw-unavail" aria-hidden="true" />
-              Not available
+              {t('bookingWidget.notAvailable')}
             </span>
-            <span className="bw-legend-desc">Already booked or closed</span>
+            <span className="bw-legend-desc">{t('bookingWidget.alreadyBookedOrClosed')}</span>
           </li>
         </ul>
       </div>
@@ -3946,11 +3948,11 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       {/* TASK-7428: Razorpay pay rail only when an online payment provider is configured */}
       {showOnlinePaymentProcessing && (
       <div className="lv-pay-rail" data-testid="bw-payment-trust-logos">
-        <span className="lv-pay-label">Pay with</span>
+        <span className="lv-pay-label">{t('bookingWidget.payWith')}</span>
         <img src="/icons/upi.svg" alt="UPI" className="lv-pay-icon lv-pay-icon-upi" loading="lazy" decoding="async" width={32} height={20} />
         <img src="/icons/visa.svg" alt="Visa" className="lv-pay-icon" loading="lazy" decoding="async" width={32} height={20} />
         <img src="/icons/rupay.svg" alt="RuPay" className="lv-pay-icon" loading="lazy" decoding="async" width={32} height={20} />
-        <span className="lv-pay-secure">Secured by Razorpay</span>
+        <span className="lv-pay-secure">{t('bookingWidget.securedByRazorpay')}</span>
       </div>
       )}
     </form>

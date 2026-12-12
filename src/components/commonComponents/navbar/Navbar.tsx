@@ -78,7 +78,7 @@ const Navbar = () => {
     (new URLSearchParams(location.search).get('brand') === 'atlastays' || isAtlastaysMarketplaceSurface());
   const shellBrandName = isMarketplaceShell ? MARKETPLACE_BRAND_BASELINE : brandName;
   const { booking } = useBooking();
-  const { language, changeLanguage, availableLanguages, getLanguageName } = useTranslation();
+  const { t, language, changeLanguage, availableLanguages, getLanguageName } = useTranslation();
   // BNB-091: Respect host's enabledLocales when configured on a direct website
   const hostEnabledLocales = tenant?.websiteLanguages?.enabledLocales;
   const displayedLanguages =
@@ -208,14 +208,14 @@ const Navbar = () => {
             {showHostAcquisition ? (
               <>
                 <Link to={navTo('/become-a-host')} data-testid="navbar-list-property">
-                  List your property
+                  {t('nav.listYourProperty')}
                 </Link>
                 <a
                   href={getAdminPortalLoginUrl()}
                   rel="noopener noreferrer"
                   data-testid="navbar-host-login"
                 >
-                  Host login
+                  {t('nav.hostLogin')}
                 </a>
               </>
             ) : null}
@@ -225,7 +225,7 @@ const Navbar = () => {
               <a className="util-bar-phone" href={telLink}>{formatDisplayNumber()}</a>
               <span className="util-bar-sep" aria-hidden="true" />
             </>}
-            {/* TASK-4018: Language switcher — TASK-8103: enabled for all 7 locales (English fallback for mr/bn/ta/kn) */}
+            {/* TASK-4018: Language switcher — GUEST-134: honest picker shows only fully translated locales */}
             {LANGUAGE_SWITCHER_ENABLED && (
               <div className="relative">
                 <button
@@ -233,7 +233,11 @@ const Navbar = () => {
                   className="util-bar-locale lang-switcher"
                   onClick={() => setLangMenuOpen(!langMenuOpen)}
                   onBlur={() => window.setTimeout(() => setLangMenuOpen(false), 150)}
-                  aria-label={`${language.toUpperCase()} - Change language`}
+                  aria-label={
+                    language === 'en'
+                      ? `${language.toUpperCase()} - ${t('nav.changeLanguage')}`
+                      : `${language.toUpperCase()} - ${t('nav.changeLanguage')} (Change language)`
+                  }
                   aria-expanded={langMenuOpen}
                 >
                   {language.toUpperCase()}
@@ -318,11 +322,11 @@ const Navbar = () => {
               type="button"
               className={`mobile-menu-button ${isMenuOpen ? 'open' : ''}`}
               onClick={() => setIsMenuOpen(!isMenuOpen)}
-              aria-label="Toggle navigation"
+              aria-label={t('nav.toggleNavigation')}
               aria-expanded={isMenuOpen}
               aria-controls="mobile-menu-panel"
             >
-              <span className="sr-only">Toggle navigation</span>
+              <span className="sr-only">{t('nav.toggleNavigation')}</span>
               <span className="hamburger-bar" aria-hidden />
               <span className="hamburger-bar" aria-hidden />
               <span className="hamburger-bar" aria-hidden />
@@ -337,8 +341,8 @@ const Navbar = () => {
             className="navbar-search-pill"
             data-testid="navbar-search-pill"
           >
-            <span className="navbar-search-pill__label">Where to?</span>
-            <span className="navbar-search-pill__hint">Search stays</span>
+            <span className="navbar-search-pill__label">{t('nav.whereTo')}</span>
+            <span className="navbar-search-pill__hint">{t('nav.searchStays')}</span>
           </Link>
         </div>
 
@@ -373,7 +377,7 @@ const Navbar = () => {
                 onClick={() => setTripsMenuOpen((o) => !o)}
                 onBlur={() => window.setTimeout(() => setTripsMenuOpen(false), 150)}
               >
-                Trips ▾
+                {t('nav.trips')} ▾
               </button>
               {tripsMenuOpen && (
                 <div
@@ -405,7 +409,7 @@ const Navbar = () => {
             data-testid="navbar-saved-link"
           >
             <span className="inline-flex items-center gap-1.5">
-              Saved
+              {t('nav.saved')}
               {savedCount > 0 ? (
                 <span
                   className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-cta-primary px-1 text-[10px] font-bold leading-none text-[var(--text-on-cta)]"
@@ -424,7 +428,7 @@ const Navbar = () => {
               className="navbar-account-avatar"
               aria-expanded={accountMenuOpen}
               aria-haspopup="true"
-              aria-label="Account menu"
+              aria-label={t('nav.accountMenu')}
               data-testid="navbar-account-menu-trigger"
               onClick={() => setAccountMenuOpen((o) => !o)}
               onBlur={() => window.setTimeout(() => setAccountMenuOpen(false), 150)}
@@ -454,7 +458,7 @@ const Navbar = () => {
                   className="block px-4 py-2 text-sm text-text-primary hover:bg-brand-primary/10"
                   onClick={() => setAccountMenuOpen(false)}
                 >
-                  Wishlists
+                  {t('nav.wishlists')}
                 </Link>
                 <Link
                   to={navTo('/contact')}
@@ -462,7 +466,7 @@ const Navbar = () => {
                   className="block px-4 py-2 text-sm text-text-primary hover:bg-brand-primary/10"
                   onClick={() => setAccountMenuOpen(false)}
                 >
-                  Help
+                  {t('nav.help')}
                 </Link>
               </div>
             )}
@@ -476,13 +480,13 @@ const Navbar = () => {
             data-state={ctaStatus}
             data-testid="navbar-book-now"
           >
-            {ctaNav.label}
+            {language === 'en' ? ctaNav.label : t('bookingWidget.book')}
           </button>
           {ctaStatus !== 'idle' && (
             <span className="book-now-status" role="status" aria-live="polite">
               {ctaStatus === 'navigating'
-                ? 'Opening reservation...'
-                : 'Bringing booking form into view...'}
+                ? t('nav.openingReservation')
+                : t('nav.bringingBookingForm')}
             </span>
           )}
         </div>
@@ -521,7 +525,7 @@ const Navbar = () => {
             {LANGUAGE_SWITCHER_ENABLED && (
               <div className="flex items-center justify-between gap-2 py-1" data-testid="mobile-lang-switcher">
                 <label htmlFor="mobile-navbar-lang-select" className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-                  Language
+                  {t('common.language')}
                 </label>
                 <select
                   id="mobile-navbar-lang-select"
@@ -530,10 +534,10 @@ const Navbar = () => {
                     changeLanguage(e.target.value as typeof language);
                     closeMobile();
                   }}
-                  aria-label="Select language"
+                  aria-label={t('nav.selectLanguage')}
                   className="min-h-11 rounded-lg border border-border-subtle bg-bg-surface px-3 py-1.5 text-sm font-medium text-text-primary"
                 >
-                  {availableLanguages.map((lang) => (
+                  {effectiveLanguages.map((lang) => (
                     <option key={lang} value={lang}>
                       {getLanguageName(lang)}
                     </option>
@@ -541,7 +545,7 @@ const Navbar = () => {
                 </select>
               </div>
             )}
-            <p className="py-1 text-xs font-semibold uppercase tracking-wide text-text-muted">Account</p>
+            <p className="py-1 text-xs font-semibold uppercase tracking-wide text-text-muted">{t('nav.account')}</p>
             {tripsMenuNav.map((item) => (
               <NavLink
                 key={item.to}
@@ -559,7 +563,7 @@ const Navbar = () => {
               className="block py-2 pl-2 font-semibold"
               data-testid="navbar-saved-link-mobile"
             >
-              Saved
+              {t('nav.saved')}
               {savedCount > 0 ? (
                 <span className="ml-2 inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-cta-primary px-1 text-[10px] font-bold text-[var(--text-on-cta)]">
                   {savedCount > 99 ? '99+' : savedCount}
@@ -574,14 +578,14 @@ const Navbar = () => {
               aria-busy={ctaStatus === 'navigating'}
               data-state={ctaStatus}
             >
-              {ctaNav.label}
+              {language === 'en' ? ctaNav.label : t('bookingWidget.book')}
             </button>
 
             {ctaStatus !== 'idle' && (
               <span className="book-now-status" role="status" aria-live="polite">
                 {ctaStatus === 'navigating'
-                  ? 'Opening reservation...'
-                  : 'Bringing booking form into view...'}
+                  ? t('nav.openingReservation')
+                  : t('nav.bringingBookingForm')}
               </span>
             )}
 

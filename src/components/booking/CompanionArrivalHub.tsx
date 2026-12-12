@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Wifi, MapPin, Calendar, Copy, Check, MessageSquare, ShieldAlert } from 'lucide-react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
-import { translate } from '@/i18n/i18n';
+import { useTranslation } from '@/i18n';
 import GuestMessageThread from '@/components/messaging/GuestMessageThread';
 
 export interface CompanionSummaryData {
@@ -31,6 +31,7 @@ export const CompanionArrivalHub: React.FC<CompanionArrivalHubProps> = ({
   bookingId,
   companionToken,
 }) => {
+  const { t, formatDate } = useTranslation();
   const [summary, setSummary] = useState<CompanionSummaryData | null>(null);
   const [loading, setLoading] = useState(true);
   const [revoked, setRevoked] = useState(false);
@@ -56,14 +57,14 @@ export const CompanionArrivalHub: React.FC<CompanionArrivalHubProps> = ({
         }
         if (!res.ok) {
           const body = await res.json().catch(() => null);
-          throw new Error(body?.message || body?.error || 'Could not load arrival details.');
+          throw new Error(body?.message || body?.error || t('companion.loadError'));
         }
         const data = (await res.json()) as CompanionSummaryData;
         if (!cancelled) setSummary(data);
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Could not load arrival details.');
+          setError(err instanceof Error ? err.message : t('companion.loadError'));
         }
       })
       .finally(() => {
@@ -73,7 +74,7 @@ export const CompanionArrivalHub: React.FC<CompanionArrivalHubProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [bookingId, companionToken]);
+  }, [bookingId, companionToken, t]);
 
   const handleCopyWifi = async () => {
     if (!summary?.wifiCode) return;
@@ -89,7 +90,7 @@ export const CompanionArrivalHub: React.FC<CompanionArrivalHubProps> = ({
   if (loading) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-10" data-testid="companion-hub-loading">
-        <p className="text-sm text-text-secondary">{translate('common.loading')}</p>
+        <p className="text-sm text-text-secondary">{t('common.loading')}</p>
       </div>
     );
   }
@@ -105,10 +106,10 @@ export const CompanionArrivalHub: React.FC<CompanionArrivalHubProps> = ({
           <ShieldAlert className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
           <div>
             <h1 className="text-base font-semibold text-amber-950">
-              {translate('companion.linkRevokedTitle')}
+              {t('companion.linkRevokedTitle')}
             </h1>
             <p className="text-sm text-amber-900 mt-1">
-              {translate('companion.linkRevokedBody')}
+              {t('companion.linkRevokedBody')}
             </p>
           </div>
         </div>
@@ -119,7 +120,7 @@ export const CompanionArrivalHub: React.FC<CompanionArrivalHubProps> = ({
   if (error || !summary) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-10" data-testid="companion-hub-error" role="alert">
-        <p className="text-sm text-red-600">{error || translate('common.error')}</p>
+        <p className="text-sm text-red-600">{error || t('common.error')}</p>
       </div>
     );
   }
@@ -129,7 +130,7 @@ export const CompanionArrivalHub: React.FC<CompanionArrivalHubProps> = ({
       <section className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center rounded-full bg-brand-primary/10 px-3 py-1 text-xs font-semibold text-brand-primary">
-            {translate('companion.badge')}
+            {t('companion.badge')}
           </span>
           {summary.bookingStatus && (
             <span className="text-xs font-medium text-text-secondary uppercase">
@@ -140,12 +141,12 @@ export const CompanionArrivalHub: React.FC<CompanionArrivalHubProps> = ({
 
         <h1 className="text-xl font-bold text-text-primary">
           {summary.companionName
-            ? `${translate('companion.welcome')}, ${summary.companionName}`
-            : translate('stayPage.arrivalHub')}
+            ? `${t('companion.welcome')}, ${summary.companionName}`
+            : t('stayPage.arrivalHub')}
         </h1>
 
         <p className="text-sm font-medium text-text-primary">
-          {summary.listingName || summary.propertyName || `Booking #${summary.bookingId}`}
+          {summary.listingName || summary.propertyName || t('companion.bookingNumber', { id: summary.bookingId })}
         </p>
 
         {summary.propertyAddress && (
@@ -159,8 +160,8 @@ export const CompanionArrivalHub: React.FC<CompanionArrivalHubProps> = ({
           <div className="flex items-center gap-2 text-xs text-text-secondary">
             <Calendar className="w-4 h-4 shrink-0 text-brand-primary" aria-hidden="true" />
             <span>
-              {translate('searchPage.checkIn')}: <strong>{summary.checkinDate || '—'}</strong> ·{' '}
-              {translate('searchPage.checkOut')}: <strong>{summary.checkoutDate || '—'}</strong>
+              {t('searchPage.checkIn')}: <strong>{summary.checkinDate ? formatDate(summary.checkinDate) : '—'}</strong> ·{' '}
+              {t('searchPage.checkOut')}: <strong>{summary.checkoutDate ? formatDate(summary.checkoutDate) : '—'}</strong>
             </span>
           </div>
         )}
@@ -173,11 +174,11 @@ export const CompanionArrivalHub: React.FC<CompanionArrivalHubProps> = ({
         >
           <div className="flex items-center gap-2">
             <Wifi className="w-4 h-4 text-brand-primary" aria-hidden="true" />
-            <h2 className="text-sm font-semibold text-text-primary">Wi-Fi</h2>
+            <h2 className="text-sm font-semibold text-text-primary">{t('companion.wifi')}</h2>
           </div>
           {summary.wifiName && (
             <p className="text-xs text-text-secondary">
-              Network: <strong className="text-text-primary">{summary.wifiName}</strong>
+              {t('companion.network')}: <strong className="text-text-primary">{summary.wifiName}</strong>
             </p>
           )}
           {summary.wifiCode && (
@@ -189,7 +190,7 @@ export const CompanionArrivalHub: React.FC<CompanionArrivalHubProps> = ({
                 className="inline-flex items-center gap-1 rounded-lg border border-border-subtle bg-bg-surface px-2.5 py-1 text-xs font-medium text-text-primary hover:bg-bg-muted"
               >
                 {copiedWifi ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                {copiedWifi ? 'Copied' : 'Copy'}
+                {copiedWifi ? t('companion.copied') : t('companion.copy')}
               </button>
             </div>
           )}
@@ -203,7 +204,7 @@ export const CompanionArrivalHub: React.FC<CompanionArrivalHubProps> = ({
         <div className="flex items-center gap-2">
           <MessageSquare className="w-4 h-4 text-brand-primary" aria-hidden="true" />
           <h2 className="text-sm font-semibold text-text-primary">
-            {translate('companion.hostChatTitle')}
+            {t('companion.hostChatTitle')}
           </h2>
         </div>
         <GuestMessageThread

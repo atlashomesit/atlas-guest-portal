@@ -1,12 +1,14 @@
 // Custom hook for i18n translation in components
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   translate,
   getCurrentLanguage,
   setLanguage,
   Language,
+  TranslationParams,
   getAvailableLanguages,
   getLanguageName,
+  getIntlLocale,
   formatLocaleDate,
   formatLocaleNumber,
   formatLocaleCurrency,
@@ -38,13 +40,22 @@ export function useTranslation() {
   const changeLanguage = (lang: Language) => {
     setLanguage(lang);
     setLanguageState(lang);
-    // Dispatch custom event for cross-component updates
-    window.dispatchEvent(new CustomEvent('i18n-language-changed', { detail: { language: lang } }));
   };
 
+  const t = useCallback(
+    (key: string, paramsOrLang?: Language | TranslationParams, explicitLang?: Language) => {
+      if (typeof paramsOrLang === 'string') {
+        return translate(key, paramsOrLang);
+      }
+      return translate(key, paramsOrLang, explicitLang ?? language);
+    },
+    [language],
+  );
+
   return {
-    t: translate,
+    t,
     language,
+    intlLocale: getIntlLocale(language),
     changeLanguage,
     availableLanguages: getAvailableLanguages(),
     getLanguageName,

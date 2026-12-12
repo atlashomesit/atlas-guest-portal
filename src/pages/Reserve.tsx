@@ -17,7 +17,7 @@ import { useTranslation } from '../i18n';
 const Reserve = () => {
   const { booking, updateBooking } = useBooking();
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, intlLocale, formatCurrency, formatNumber } = useTranslation();
   const brandName = getTenantBrandName();
 
   const initialChildAges = Array.isArray(booking.childAges)
@@ -92,7 +92,7 @@ const Reserve = () => {
   // TASK-4019: Guard against empty context — redirect to search with toast if no booking details
   useEffect(() => {
     if (!hasSelection) {
-      toast.warn(`Open a property from ${brandName} listings first, then return here to pay.`);
+      toast.warn(t('reserve.openPropertyFirst', { brand: brandName }));
       navigate('/search', { replace: true });
       return;
     }
@@ -102,14 +102,14 @@ const Reserve = () => {
     if (Number.isFinite(listingId) && listingId > 0) {
       void recordMarketplaceFunnelEvent({ eventType: 'BookingStarted', listingId });
     }
-  }, [hasSelection, navigate, brandName, booking.listingDetailPath]);
+  }, [hasSelection, navigate, brandName, booking.listingDetailPath, t]);
 
   // Build a URL back to the property detail page with dates pre-filled so the
   // UnitBookingWidget can complete the Razorpay checkout without leaving the page.
   const goToPayment = () => {
     const base = booking.listingDetailPath?.trim();
     if (!base) {
-      toast.error(`Open a property from search or ${brandName} listings first, then return here to pay.`);
+      toast.error(t('reserve.openPropertyFromSearchFirst', { brand: brandName }));
       return;
     }
 
@@ -143,29 +143,33 @@ const Reserve = () => {
 
       <div className="space-y-3">
         <p className="text-sm uppercase tracking-[0.12em] text-text-muted font-semibold">{t('bookingWidget.reserve')}</p>
-        <h1 className="text-3xl sm:text-4xl font-bold text-text-primary">Finalize your stay</h1>
-        <p className="text-text-secondary">We prefilled your booking details from the property page. Review them below before confirming.</p>
+        <h1 className="text-3xl sm:text-4xl font-bold text-text-primary">{t('reserve.finalizeStay')}</h1>
+        <p className="text-text-secondary">{t('reserve.prefilledSubtitle')}</p>
       </div>
 
       <div className="rounded-2xl border border-border-subtle bg-bg-surface shadow-level1 p-6 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <p className="text-base text-text-muted">Property</p>
+            <p className="text-base text-text-muted">{t('reserve.property')}</p>
             <p className="text-lg font-semibold text-text-primary">
-              {booking.propertyName ?? 'Not selected'}
+              {booking.propertyName ?? t('reserve.notSelected')}
             </p>
           </div>
           <div>
             <p className="text-base text-text-muted">{t('searchPage.guests')}</p>
-            <p className="text-lg font-semibold text-text-primary">{booking.guests}</p>
+            <p className="text-lg font-semibold text-text-primary">{formatNumber(booking.guests)}</p>
           </div>
           <div>
             <p className="text-sm text-text-muted">{t('searchPage.checkIn')}</p>
-            <p className="text-lg font-semibold text-text-primary">{formatHumanDate(booking.checkIn)}</p>
+            <p className="text-lg font-semibold text-text-primary">
+              {formatHumanDate(booking.checkIn, { locale: intlLocale, fallback: t('reserve.notSelected') })}
+            </p>
           </div>
           <div>
             <p className="text-base text-text-muted">{t('searchPage.checkOut')}</p>
-            <p className="text-lg font-semibold text-text-primary">{formatHumanDate(booking.checkOut)}</p>
+            <p className="text-lg font-semibold text-text-primary">
+              {formatHumanDate(booking.checkOut, { locale: intlLocale, fallback: t('reserve.notSelected') })}
+            </p>
           </div>
         </div>
 
@@ -173,13 +177,13 @@ const Reserve = () => {
         <div className="border-t border-border-subtle pt-4 space-y-3" data-testid="reserve-children-section">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-text-primary">Children (ages 0–17)</p>
-              <p className="text-xs text-text-muted">Add ages so child-tier rates apply accurately.</p>
+              <p className="text-sm font-semibold text-text-primary">{t('reserve.childrenHeading')}</p>
+              <p className="text-xs text-text-muted">{t('reserve.childrenSubtitle')}</p>
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                aria-label="Decrease children"
+                aria-label={t('reserve.decreaseChildren')}
                 onClick={() => handleChildCountChange(childAges.length - 1)}
                 disabled={childAges.length <= 0}
                 className="h-9 w-9 rounded-lg border border-border-subtle text-base font-semibold disabled:opacity-40"
@@ -187,11 +191,11 @@ const Reserve = () => {
                 −
               </button>
               <span data-testid="reserve-children-count" className="min-w-[2ch] text-center font-semibold text-text-primary">
-                {childAges.length}
+                {formatNumber(childAges.length)}
               </span>
               <button
                 type="button"
-                aria-label="Increase children"
+                aria-label={t('reserve.increaseChildren')}
                 onClick={() => handleChildCountChange(childAges.length + 1)}
                 disabled={childAges.length >= 6}
                 className="h-9 w-9 rounded-lg border border-border-subtle text-base font-semibold disabled:opacity-40"
@@ -205,7 +209,7 @@ const Reserve = () => {
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {childAges.map((age, idx) => (
                 <label key={idx} className="flex flex-col gap-1 text-xs text-text-secondary">
-                  <span>Child {idx + 1} age</span>
+                  <span>{t('reserve.childAge', { index: idx + 1 })}</span>
                   <select
                     data-testid={`reserve-child-age-${idx}`}
                     value={age}
@@ -214,7 +218,7 @@ const Reserve = () => {
                   >
                     {Array.from({ length: 18 }, (_, a) => (
                       <option key={a} value={a}>
-                        {a} {a === 1 ? 'year' : 'years'}
+                        {formatNumber(a)} {a === 1 ? t('reserve.year') : t('reserve.years')}
                       </option>
                     ))}
                   </select>
@@ -230,7 +234,7 @@ const Reserve = () => {
           )}
           {quotedTotal != null && (
             <p data-testid="reserve-child-quoted-total" className="text-sm font-medium text-text-primary">
-              {t('bookingWidget.total')}: ₹{quotedTotal.toLocaleString('en-IN')}
+              {t('bookingWidget.total')}: {formatCurrency(quotedTotal)}
             </p>
           )}
         </div>
@@ -244,7 +248,7 @@ const Reserve = () => {
 
         {!hasSelection && (
           <div className="rounded-xl border border-support-error bg-[color:color-mix(in_srgb,var(--support-error)_10%,transparent)] text-support-error p-4 text-sm">
-            We could not find complete booking details (including which property to pay for). Open a listing, pick dates, then use Reserve again — or go back to the property page.
+            {t('reserve.missingDetailsBanner')}
           </div>
         )}
 
@@ -253,13 +257,13 @@ const Reserve = () => {
             onClick={() => navigate(-1)}
             variant="secondary"
           >
-            Back to previous page
+            {t('reserve.backToPrevious')}
           </Button>
           <Button
             onClick={goToPayment}
             disabled={!hasSelection}
           >
-            Continue to booking
+            {t('reserve.continueToBooking')}
           </Button>
         </div>
       </div>
