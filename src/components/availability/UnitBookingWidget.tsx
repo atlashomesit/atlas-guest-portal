@@ -77,6 +77,7 @@ import { hasOnlinePaymentRail } from '@/tenant/paymentRail';
 import { getTenantContext, type TenantInfo } from '@/tenant/tenantContext';
 import { isMarketplaceHostname, isMarketplaceMode } from '@/tenant/tenantResolver';
 import DirectBookingTrustCallout from '@/components/booking/DirectBookingTrustCallout';
+import DirectVsOtaComparisonCard from '@/components/booking/DirectVsOtaComparisonCard';
 
 declare global {
   interface Window {
@@ -3647,14 +3648,32 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           </div>
           {!isMarketplaceMode() && priceDetails.nights > 0 && !Number.isNaN(finalTotal) && finalTotal > 0 && (
             <div style={{ marginTop: 8 }}>
-              <DirectBookingTrustCallout
-                allInTotalLabel={displayPrice(Math.max(1, finalTotal))}
-                directDiscountLabel={
-                  directDiscountAmount > 0
-                    ? `Host direct discount saves ${displayPrice(directDiscountAmount)} on this stay`
-                    : null
-                }
-              />
+              {Number(listingId) > 0 && gstRangeStartIso && gstRangeEndIso ? (
+                <DirectVsOtaComparisonCard
+                  listingId={Number(listingId)}
+                  checkIn={gstRangeStartIso}
+                  checkOut={gstRangeEndIso}
+                  guests={guests}
+                  ratePlanId={selectedRatePlanId}
+                  tenantSlug={verifiedTenantSlug}
+                  allInTotalLabel={displayPrice(Math.max(1, finalTotal))}
+                  directDiscountLabel={
+                    directDiscountAmount > 0
+                      ? `Host direct discount saves ${displayPrice(directDiscountAmount)} on this stay`
+                      : null
+                  }
+                  formatAmount={displayPrice}
+                />
+              ) : (
+                <DirectBookingTrustCallout
+                  allInTotalLabel={displayPrice(Math.max(1, finalTotal))}
+                  directDiscountLabel={
+                    directDiscountAmount > 0
+                      ? `Host direct discount saves ${displayPrice(directDiscountAmount)} on this stay`
+                      : null
+                  }
+                />
+              )}
             </div>
           )}
           {/* HSL-011: the all-in Total above divided by the beds, so a group sees what ONE bed costs them. */}
