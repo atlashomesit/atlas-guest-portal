@@ -1,6 +1,6 @@
  
 import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Card } from "../components/ui/Card";
 import { Typography } from "../components/ui/Typography";
 import { Input } from "../components/ui/Input";
@@ -224,6 +224,7 @@ function StepIndicator({ current }: { current: number }) {
 const DRAFT_KEY = "becomehost_draft";
 
 const BecomeHost = () => {
+  const location = useLocation();
   const pmsLabel = `${getTenantBrandNameLong()} PMS`;
   const partnerBrand = getTenantBrandNameLong();
 
@@ -231,15 +232,19 @@ const BecomeHost = () => {
   const [submitStatus, setSubmitStatus] = useState<SubmitStatus>("idle");
   const [adminPortalUrl, setAdminPortalUrl] = useState<string | null>(null);
   const [showResumeBanner, setShowResumeBanner] = useState(false);
-  // TASK-2609: partner referral code from ?ref= (optional; redeemed server-side at /onboarding/start)
+  // TASK-2609 / LAND-100: partner referral code from ?ref= (read router search first so client-side redirect aliases preserve it)
   const [referralCode, setReferralCode] = useState(() => {
-    try { return (new URLSearchParams(window.location.search).get("ref") || "").toUpperCase().slice(0, 32); }
+    try {
+      const search = location.search || window.location.search;
+      return (new URLSearchParams(search).get("ref") || "").toUpperCase().slice(0, 32);
+    }
     catch { return ""; }
   });
-  // SALES-136: partner named sub-link code from ?sub= (optional; persisted on TenantSalesAttribution)
+  // SALES-136 / LAND-100: partner named sub-link code from ?sub= (optional; persisted on TenantSalesAttribution)
   const [referralSubCode] = useState(() => {
     try {
-      const raw = new URLSearchParams(window.location.search).get("sub") || "";
+      const search = location.search || window.location.search;
+      const raw = new URLSearchParams(search).get("sub") || "";
       return raw.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40);
     } catch { return ""; }
   });
