@@ -98,6 +98,8 @@ const GuestLoginPage = React.lazy(() => import("./pages/GuestLoginPage"))
 const QrMenuPage = React.lazy(() => import("./pages/QrMenuPage"))
 // REV-046: the page a guest reaches by scanning the host's review QR code (`/rate/:tenantSlug/:code`).
 const ReviewQrPage = React.lazy(() => import("./pages/ReviewQrPage"))
+// MKTG-119: mobile link-in-bio hub (`/links` and `/links/:tenantSlug`).
+const LinkInBioRoutePage = React.lazy(() => import("./pages/LinkInBioPage"))
 // ADMIN-166: Guest-facing held-rooms claim & checkout page (`/group/:token`)
 const GroupHoldBookingPage = React.lazy(() => import("./pages/GroupHoldBookingPage"))
 // HSL-084: Hostel dorm group allotment pickup page (`/group-pickup/:code`)
@@ -257,13 +259,15 @@ function AppWrapper() {
   const isQrMenuRoute = Boolean(matchPath('/qr-menu/:tenantSlug', location.pathname));
   // REV-046: the review QR page is a standalone, one-screen page (no navbar, footer, support widget or cookie banner).
   const isReviewQrRoute = Boolean(matchPath('/rate/:tenantSlug/:code', location.pathname));
+  // MKTG-119: mobile link-in-bio hub — standalone page with no navbar, footer, support widget or cookie banner.
+  const isLinkInBioRoute = Boolean(matchPath('/links', location.pathname) || matchPath('/links/:tenantSlug', location.pathname));
   // KIOSK: Standalone touchscreen lobby terminal — hide navbar, footer, support widget and cookie banner.
   const isKioskRoute = Boolean(matchPath('/kiosk/:bookingRef', location.pathname)) || Boolean(matchPath('/kiosk', location.pathname));
 
-  const shouldHideNavbar = isEmbedRoute || isQrMenuRoute || isReviewQrRoute || isKioskRoute || hideNavbarRoutes.some((pattern) =>
+  const shouldHideNavbar = isEmbedRoute || isQrMenuRoute || isReviewQrRoute || isLinkInBioRoute || isKioskRoute || hideNavbarRoutes.some((pattern) =>
     Boolean(matchPath(pattern, location.pathname))
   );
-  const shouldHideFooter = isEmbedRoute || isQrMenuRoute || isReviewQrRoute || isKioskRoute;
+  const shouldHideFooter = isEmbedRoute || isQrMenuRoute || isReviewQrRoute || isLinkInBioRoute || isKioskRoute;
   // GUEST-149: classic tenant home no longer inlines the DPDP card in the hero (it pushed room cards
   // below the fold at 393px). The slim floating bottom bar is used on every route, including `/`.
   const inlineHomeConsent = false;
@@ -456,6 +460,9 @@ function AppWrapper() {
           <Route path="/qr-menu/:tenantSlug" element={withBoundary(<Suspense fallback={<LazyFallback />}><QrMenuPage /></Suspense>, "qr-menu-route")} />
           {/* REV-046: review QR page — MUST be before the /:shortCode catch-all, no navbar/footer */}
           <Route path="/rate/:tenantSlug/:code" element={withBoundary(<Suspense fallback={<LazyFallback />}><ReviewQrPage /></Suspense>, "review-qr-route")} />
+          {/* MKTG-119: mobile link-in-bio hub — MUST be before the /:shortCode catch-all, no navbar/footer */}
+          <Route path="/links" element={withBoundary(<Suspense fallback={<LazyFallback />}><LinkInBioRoutePage /></Suspense>, "link-in-bio-route")} />
+          <Route path="/links/:tenantSlug" element={withBoundary(<Suspense fallback={<LazyFallback />}><LinkInBioRoutePage /></Suspense>, "link-in-bio-slug-route")} />
           <Route path="/group-pickup/:code" element={withBoundary(<Suspense fallback={<LazyFallback />}><GroupPickupPage /></Suspense>, "group-pickup-route")} />
           {/* TASK-4308: human-readable sitemap page — MUST be before /:shortCode catch-all */}
           <Route path="/sitemap" element={withBoundary(<Suspense fallback={<LazyFallback />}><SitemapPage /></Suspense>, "sitemap-route")} />

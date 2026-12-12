@@ -1,4 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import { getApiBaseUrl, getRuntimeConfig, hasRuntimeConfig } from '@/runtime-config';
+import { getTenantContext } from '@/tenant/tenantContext';
+import { getTenantSlug } from '@/tenant/tenantResolver';
 
 export interface LinkInBioItem {
   key: 'book_direct' | 'offers' | 'whatsapp' | 'directions';
@@ -17,6 +21,7 @@ export async function recordLinkInBioClick(apiBase: string, tenantSlug: string, 
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ buttonKey }),
+    keepalive: true,
   });
 }
 
@@ -42,25 +47,63 @@ export const LinkInBioPage: React.FC<{
   initialConfig?: LinkInBioConfig;
 }> = ({ tenantSlug, apiBase = '', initialConfig }) => {
   const [config, setConfig] = useState<LinkInBioConfig | null>(initialConfig ?? null);
+  const [loading, setLoading] = useState<boolean>(!initialConfig);
+  const [error, setError] = useState<string | null>(null);
   const [clickedKey, setClickedKey] = useState<string | null>(null);
 
   useEffect(() => {
-    if (initialConfig) return;
-    fetch(`${apiBase}/api/marketing/public/link-in-bio/${encodeURIComponent(tenantSlug)}`)
+    if (initialConfig) {
+      setConfig(initialConfig);
+      setLoading(false);
+      setError(null);
+      return;
+    }
+    const cleanSlug = tenantSlug.trim();
+    if (!cleanSlug) {
+      setLoading(false);
+      setError('This links page could not be found.');
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    fetch(`${apiBase}/api/marketing/public/link-in-bio/${encodeURIComponent(cleanSlug)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (data) setConfig(data);
+        if (cancelled) return;
+        if (data && Array.isArray(data.links)) {
+          setConfig(data as LinkInBioConfig);
+        } else {
+          setError('This links page could not be found.');
+        }
+        setLoading(false);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (cancelled) return;
+        setError('Could not load links right now. Please try again.');
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [apiBase, tenantSlug, initialConfig]);
 
-  if (!config) {
-    return <div className="p-6 text-center text-sm text-slate-500">Loading links...</div>;
+  if (loading) {
+    return <div className="p-6 text-center text-sm text-slate-500" data-testid="link-in-bio-loading">Loading links...</div>;
+  }
+
+  if (error || !config) {
+    return (
+      <section className="mx-auto w-full max-w-md px-4 py-10 text-center" data-testid="link-in-bio-error">
+        <p className="text-sm text-slate-600">{error ?? 'This links page could not be found.'}</p>
+      </section>
+    );
   }
 
   return (
-    <main className="mx-auto max-w-md px-4 py-8" data-testid="link-in-bio-page">
-      <h1 className="mb-6 text-center text-xl font-semibold text-slate-900">{config.brandName}</h1>
+    <section className="mx-auto w-full max-w-md px-4 py-8" data-testid="link-in-bio-page">
+      <h1 className="mb-2 text-center text-xl font-semibold text-slate-900">{config.brandName}</h1>
+      <p className="mb-6 text-center text-sm text-slate-500">Direct booking, offers &amp; quick help</p>
       <div className="flex flex-col gap-3">
         {config.links.map((item) => (
           <a
@@ -70,7 +113,8 @@ export const LinkInBioPage: React.FC<{
               setClickedKey(item.key);
               void recordLinkInBioClick(apiBase, config.tenantSlug, item.key);
             }}
-            className="block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-center text-base font-medium text-slate-900 shadow-sm hover:bg-slate-50"
+            data-testid={`link-bio-btn-${item.key}`}
+            className="flex min-h-[48px] w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-3 text-center text-base font-medium text-slate-900 shadow-sm hover:bg-slate-50"
           >
             {item.label}
           </a>
@@ -81,9 +125,36 @@ export const LinkInBioPage: React.FC<{
           Opening {clickedKey}
         </p>
       )}
-    </main>
+    </section>
   );
 };
+
+function resolveSafeApiBase(): string {
+  try {
+    const raw = getApiBaseUrl();
+    return raw ? raw.replace(/\/$/, '') : '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * MKTG-119: Route wrapper for `/links` (resolves host tenant from domain context) and `/links/:tenantSlug`.
+ */
+export default function LinkInBioRoutePage() {
+  const { tenantSlug: paramSlug } = useParams<{ tenantSlug?: string }>();
+  const contextSlug = getTenantContext()?.slug?.trim();
+  const fallbackKey = hasRuntimeConfig() ? getRuntimeConfig().tenantKey?.trim() : undefined;
+  const resolved =
+    paramSlug?.trim() ||
+    (contextSlug && contextSlug.toLowerCase() !== 'marketplace' ? contextSlug : '') ||
+    getTenantSlug({ fallbackSlug: fallbackKey })?.trim() ||
+    '';
+  const tenantSlug = resolved.toLowerCase() === 'marketplace' ? '' : resolved;
+  const apiBase = resolveSafeApiBase();
+
+  return <LinkInBioPage tenantSlug={tenantSlug} apiBase={apiBase} />;
+}
 
 export const GuestChatFeedbackButtons: React.FC<{
   tenantSlug: string;
