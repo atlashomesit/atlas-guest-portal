@@ -25,5 +25,8 @@ export const NEAR_FOOTER_BODY_ATTR = "data-pp-near-footer";
  */
 export const STICKY_BAR_OFFSET_VAR = "--pp-sticky-bar-offset";
 
+/** GUEST-152: CSS custom property on <html> holding the floating cookie bar's live height (0px when closed) so Ask the host never sits underneath it. */
+export const COOKIE_BAR_OFFSET_VAR = "--atlas-cookie-bar-h";
+
 /** From the viewport bottom up to the top of the lowest floater at 1024px+ (see the CSS). */
 export const FLOATER_STACK_CLEARANCE_PX = 84;

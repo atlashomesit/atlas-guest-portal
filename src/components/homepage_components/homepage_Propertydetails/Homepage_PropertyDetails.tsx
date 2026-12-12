@@ -2341,6 +2341,94 @@ useEffect(() => {
               </Suspense>
             )}
 
+            {/* GUEST-152: Compact expandable Your stay & price breakdown card directly below hero photo + title on mobile (<1024px) */}
+            {!ppIsDraft && (
+              <details
+                data-testid="mobile-top-stay-price-summary"
+                className="lg:hidden mt-3 mb-2 rounded-2xl border border-border-subtle bg-bg-surface p-3.5 shadow-sm"
+              >
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 min-h-[44px]">
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                      Your stay &amp; price breakdown
+                    </div>
+                    <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5">
+                      {stickyBookingSummary?.totalAmount != null && stickyBookingSummary.totalAmount > 0 ? (
+                        <span className="text-base font-bold text-text-primary" data-testid="mobile-top-stay-total">
+                          ₹{Math.round(stickyBookingSummary.totalAmount).toLocaleString('en-IN')} total
+                        </span>
+                      ) : directBookingNightly > 0 ? (
+                        <span className="text-base font-bold text-text-primary" data-testid="mobile-top-stay-nightly">
+                          ₹{Math.round(directBookingNightly).toLocaleString('en-IN')} / night
+                        </span>
+                      ) : (
+                        <span className="text-sm font-semibold text-text-primary">Select dates to see exact total</span>
+                      )}
+                      {(() => {
+                        const stayText =
+                          stickyBookingSummary?.stayLabel ||
+                          (() => {
+                            const ci = searchParams.get('checkIn');
+                            const co = searchParams.get('checkOut');
+                            const g = searchParams.get('guests');
+                            if (!ci || !co) return null;
+                            return `${ci} → ${co}${g ? ` · ${g} guest${Number(g) === 1 ? '' : 's'}` : ''}`;
+                          })();
+                        return stayText ? (
+                          <span className="text-xs text-text-muted" data-testid="mobile-top-stay-dates">
+                            · {stayText}
+                          </span>
+                        ) : null;
+                      })()}
+                    </div>
+                  </div>
+                  <span className="shrink-0 rounded-full border border-border-subtle px-2.5 py-1 text-xs font-semibold text-text-primary">
+                    Details ▾
+                  </span>
+                </summary>
+                <div className="mt-2.5 space-y-2 border-t border-border-subtle pt-2.5 text-xs text-text-body">
+                  {stickyBookingSummary?.ratePlanLabel && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-text-muted">Rate plan</span>
+                      <span className="font-medium text-text-primary">
+                        {stickyBookingSummary.ratePlanLabel}
+                        {stickyBookingSummary.mealPlanLabel ? ` · ${stickyBookingSummary.mealPlanLabel}` : ''}
+                      </span>
+                    </div>
+                  )}
+                  {directBookingNightly > 0 && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-text-muted">Direct nightly rate</span>
+                      <span className="font-medium text-text-primary">₹{Math.round(directBookingNightly).toLocaleString('en-IN')}</span>
+                    </div>
+                  )}
+                  {stickyBookingSummary?.totalAmount != null && stickyBookingSummary.totalAmount > 0 && (
+                    <div className="flex justify-between gap-2 font-semibold text-text-primary">
+                      <span>Server-verified stay total</span>
+                      <span>₹{Math.round(stickyBookingSummary.totalAmount).toLocaleString('en-IN')}</span>
+                    </div>
+                  )}
+                  <div className="text-[11px] text-text-muted">
+                    {stickyBookingSummary?.freeCancelUntil
+                      ? `Free cancellation until ${stickyBookingSummary.freeCancelUntil}`
+                      : ppCancellationInfo.headline}
+                    {' · Direct booking, zero OTA commission.'}
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="mobile-top-stay-jump-btn"
+                    onClick={() => {
+                      const widget = document.querySelector('[data-testid="guest-booking-form"]');
+                      widget?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }}
+                    className="mt-1 inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-black px-4 py-2 text-xs font-semibold text-white"
+                  >
+                    Change dates or reserve
+                  </button>
+                </div>
+              </details>
+            )}
+
             {/* GUEST-069: the host's house rules, above the booking box and before any date is chosen. */}
             <ListingHouseRules
               houseRulesText={data.houseRulesText}
@@ -3560,7 +3648,8 @@ useEffect(() => {
               type="button"
               data-testid="ask-host-button"
               onClick={() => setAskHostOpen(true)}
-              className="fixed bottom-20 left-4 z-40 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-neutral-900 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-900 shadow-lg hover:bg-neutral-50 sm:bottom-6"
+              style={{ bottom: 'calc(var(--pp-sticky-bar-offset, 64px) + var(--atlas-cookie-bar-h, 0px) + env(safe-area-inset-bottom, 0px) + 12px)' }}
+              className="fixed left-4 z-40 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-neutral-900 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-900 shadow-lg hover:bg-neutral-50 sm:bottom-6"
             >
               Ask the host
             </button>
