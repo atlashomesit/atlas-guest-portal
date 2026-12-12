@@ -141,6 +141,10 @@ export interface UnitBookingWidgetProps {
   flexibleGenderSlots?: DormNightGenderSlot[];
   /** HSL-053: optional lower-bunk surcharge in INR for a hostel dorm. */
   lowerBunkFeeInr?: number;
+  /** HSL-109: whether host enabled guest bunk selection on this dorm (false hides selector). */
+  allowGuestBunkSelection?: boolean;
+  /** HSL-109: per-bed per-night lower-bunk surcharge in INR from listing config. */
+  lowerBunkSurchargePerNight?: number | null;
   /** HSL-034: Optional link to private rooms at the same property for families / under-age guests. */
   privateRoomsHref?: string | null;
   /** HSL-029: Linked whole-room private listing info for mixed dorms. */
@@ -300,6 +304,8 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   dormMinAge = null,
   flexibleGenderSlots,
   lowerBunkFeeInr = 0,
+  allowGuestBunkSelection,
+  lowerBunkSurchargePerNight = null,
   privateRoomsHref = null,
   wholeRoomListingId = null,
   wholeRoomName = null,
@@ -2649,6 +2655,9 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         holdDormGenderPolicy: isDorm ? dormGenderPolicy : null,
         // HSL-034: the checkout page asks the age-rule tick from this (API value; null when unstated).
         holdDormMinAge: isDorm ? dormMinAge : null,
+        // HSL-109: forward bunk preference config to Reserve/checkout.
+        holdAllowGuestBunkSelection: isDorm ? (allowGuestBunkSelection ?? null) : null,
+        holdLowerBunkSurchargePerNight: isDorm ? (lowerBunkSurchargePerNight ?? null) : null,
         // Forward dates/guests into context for the details page. BookingContext's wire format
         // is an ISO instant, and the hydration effect above reads it back as an IST civil date —
         // so emit the IST-midnight instant (unchanged format, correct day) rather than
@@ -2699,7 +2708,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     convenienceFeePercent, touristTaxLineAmount, serverGstMatchesSelection, serverPriceBreakdown,
     resolvedCancellationWindowHours, resolvedGraceHours,
     selectedRatePlanId, selectedRatePlan, effectiveRatePlanCancellationTier, isSelectedRatePlanNonRefundable,
-    isDorm, dormBedsLeft, dormGenderPolicy, dormMinAge,
+    isDorm, dormBedsLeft, dormGenderPolicy, dormMinAge, allowGuestBunkSelection, lowerBunkSurchargePerNight,
     securityDepositAmount, publicRatePlans, cancellationTrustText,
     breakfastExtraLineAmount, breakfastPricePerPerson, checkInteriorNightOverlap,
     cleaningFeeLineAmount, getEffectiveMinStayForDate, includeBreakfast,
@@ -3144,14 +3153,24 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             </button>
           </div>
         )}
-        {/* HSL-053: lower/upper bunk preference selector */}
-        {isDorm && (
-          <BunkPreferenceSelector
-            value={bunkPreference}
-            lowerBunkFeeInr={lowerBunkFeeInr}
-            onChange={setBunkPreference}
-          />
-        )}
+        {/* HSL-053 / HSL-109: lower/upper bunk preference selector */}
+        {isDorm && allowGuestBunkSelection !== false && (() => {
+          const bunkNights =
+            dateRange.startDate && dateRange.endDate
+              ? Math.max(1, differenceInCalendarDays(startOfCalendarDay(dateRange.endDate), startOfCalendarDay(dateRange.startDate)))
+              : 1;
+          const computedLowerBunkFee =
+            lowerBunkSurchargePerNight != null && lowerBunkSurchargePerNight > 0
+              ? lowerBunkSurchargePerNight * bunkNights * Math.max(1, guests)
+              : lowerBunkFeeInr;
+          return (
+            <BunkPreferenceSelector
+              value={bunkPreference}
+              lowerBunkFeeInr={computedLowerBunkFee}
+              onChange={setBunkPreference}
+            />
+          );
+        })()}
         {/* BNB-105: optional room choice */}
         {!isDorm && listingId != null && (
           <RoomChoiceSelector

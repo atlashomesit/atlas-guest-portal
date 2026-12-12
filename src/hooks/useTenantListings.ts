@@ -73,6 +73,9 @@ export type TenantPropertyRecord = {
   /** HSL-011: dorm facts from the public listing DTO (API only; null for every non-dorm listing). */
   accommodationType?: string | null;
   dormGenderPolicy?: DormGenderPolicy | null;
+  /** HSL-109: bunk preference toggle and lower-bunk surcharge per night (INR). */
+  allowGuestBunkSelection?: boolean;
+  lowerBunkSurchargePerNight?: number | null;
   /** CLU-011: cluster role and id from public listing DTO (API only). */
   clusterRole?: string | null;
   clusterId?: number | null;
@@ -192,6 +195,8 @@ export const mapDtoToProperty = (dto: PublicListing): TenantPropertyRecord => {
     checkOutTime: dto.checkOutTime?.trim() || null,
     accommodationType: dto.accommodationType ?? null,
     dormGenderPolicy: dto.dormGenderPolicy ?? null,
+    allowGuestBunkSelection: dto.allowGuestBunkSelection ?? false,
+    lowerBunkSurchargePerNight: dto.lowerBunkSurchargePerNight ?? null,
     clusterRole: dto.clusterRole ?? null,
     clusterId: dto.clusterId ?? null,
     isParentCluster: dto.isParentCluster ?? (dto.clusterRole ? dto.clusterRole.toUpperCase() === 'PARENT' : null),

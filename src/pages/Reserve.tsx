@@ -32,8 +32,18 @@ const Reserve = () => {
   const isHostelBooking = Boolean(
     booking.holdDormGenderPolicy ||
       booking.holdDormMinAge != null ||
+      booking.holdAllowGuestBunkSelection != null ||
       /\b(hostel|dorm|bunk|bed)\b/i.test(booking.propertyName ?? ''),
   );
+  const showBunkSelector = isHostelBooking && booking.holdAllowGuestBunkSelection !== false;
+  const stayNights =
+    booking.checkIn && booking.checkOut
+      ? Math.max(1, Math.round((new Date(booking.checkOut).getTime() - new Date(booking.checkIn).getTime()) / 86400000))
+      : 1;
+  const lowerBunkFeeInr =
+    booking.holdLowerBunkSurchargePerNight != null && booking.holdLowerBunkSurchargePerNight > 0
+      ? booking.holdLowerBunkSurchargePerNight * stayNights * Math.max(1, booking.guests ?? 1)
+      : 0;
 
   const handleBunkPreferenceChange = (next: BunkPositionPreference) => {
     setBunkPreference(next);
@@ -239,10 +249,14 @@ const Reserve = () => {
           )}
         </div>
 
-        {/* HSL-063: Guest bunk/bed preference picker for hostel dorm bookings */}
-        {isHostelBooking && (
+        {/* HSL-063 / HSL-109: Guest bunk/bed preference picker for hostel dorm bookings */}
+        {showBunkSelector && (
           <div className="border-t border-border-subtle pt-4" data-testid="reserve-hostel-bunk-section">
-            <BunkPreferenceSelector value={bunkPreference} onChange={handleBunkPreferenceChange} />
+            <BunkPreferenceSelector
+              value={bunkPreference}
+              lowerBunkFeeInr={lowerBunkFeeInr}
+              onChange={handleBunkPreferenceChange}
+            />
           </div>
         )}
 

@@ -98,6 +98,9 @@ type BookingState = {
   holdDormGenderPolicy?: DormGenderPolicy | null;
   /** HSL-034: the dorm's minimum age rule (from the listing API) forwarded from UnitBookingWidget; null when unstated. */
   holdDormMinAge?: number | null;
+  /** HSL-109: whether host enabled guest bunk selection and optional per-bed per-night lower-bunk surcharge (INR). */
+  holdAllowGuestBunkSelection?: boolean | null;
+  holdLowerBunkSurchargePerNight?: number | null;
   /** HSL-063: guest bunk position preference ('any' | 'lower' | 'upper') for hostel dorm bookings. */
   bunkPreference?: 'any' | 'lower' | 'upper';
   /** BNB-105: the named room the guest picked on a listing that allows it (session-only). */
