@@ -564,9 +564,13 @@ export default function BookingConfirmationPage() {
             consentText:
               "Optional: Authorize an RBI-compliant Razorpay recurring mandate for remaining balance or approved incidentals. Mandatory 24-hour advance pre-debit notice required before any charge.",
           }),
-        }).catch(() => {
-          /* non-blocking mandate enrollment */
-        });
+        })
+          .then((res) => {
+            if (!res.ok) setMandateOptInAccepted(false);
+          })
+          .catch(() => {
+            setMandateOptInAccepted(false);
+          });
       }
     },
     [booking, token],
@@ -1064,10 +1068,16 @@ export default function BookingConfirmationPage() {
   const whatsappUrl = hasWhatsAppContact && whatsappDigits ? `https://wa.me/${whatsappDigits}?text=${whatsappText}` : "";
   // GUEST-026: Direct pre-filled WhatsApp link with booking reference and guest name
   const awaitingApproval = !isCancelled && Boolean(booking.hostApprovalDeadlineUtc);
-  const approvalDeadline = booking.hostApprovalDeadlineUtc
-    ? new Date(/[zZ]|[+-]\d\d:\d\d$/.test(booking.hostApprovalDeadlineUtc) ? booking.hostApprovalDeadlineUtc : `${booking.hostApprovalDeadlineUtc}Z`)
-      .toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })
-    : "";
+  const approvalDeadline = (() => {
+    if (!booking.hostApprovalDeadlineUtc) return "";
+    const parsed = new Date(
+      /[zZ]|[+-]\d\d:\d\d$/.test(booking.hostApprovalDeadlineUtc)
+        ? booking.hostApprovalDeadlineUtc
+        : `${booking.hostApprovalDeadlineUtc}Z`,
+    );
+    if (Number.isNaN(parsed.getTime())) return "";
+    return `${parsed.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })} IST`;
+  })();
   const isPendingBooking = booking.status === "Pending";
   const messageHostWhatsappText = encodeURIComponent(
     isPendingBooking
@@ -2650,7 +2660,11 @@ export default function BookingConfirmationPage() {
                   : isApproved
                     ? "bg-green-100 text-green-800 border-green-300"
                     : "bg-gray-100 text-gray-600 border-gray-300";
-                const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(intlLocale, { day: "numeric", month: "short", year: "numeric" });
+                const fmtDate = (iso: string) => {
+                  const parsed = new Date(iso);
+                  if (Number.isNaN(parsed.getTime())) return "";
+                  return parsed.toLocaleDateString(intlLocale, { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" });
+                };
                 return (
                   <li key={r.id} className="rounded-lg border border-border-subtle p-3 space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
