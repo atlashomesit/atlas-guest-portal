@@ -43,6 +43,10 @@ const RebookingAssistPage: React.FC = () => {
     let cancelled = false;
     setLoading(true);
     setError(null);
+    setResolvedCity(city);
+    setResolvedCheckIn(checkIn);
+    setResolvedCheckOut(checkOut);
+    setResolvedGuests(guests);
 
     // The page only ever sends the city, dates and guest count it was given; the server never looks up the booking.
     const qs = new URLSearchParams();

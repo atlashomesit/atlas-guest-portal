@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useSearchParams } from 'react-router-dom';
+import { fireEvent } from '@testing-library/react';
 import { settle } from '@/test/settle';
 import RebookingAssistPage from './RebookingAssistPage';
 
@@ -112,5 +113,58 @@ describe('MKT-078: RebookingAssistPage', () => {
 
     await settle();
     expect(screen.getByTestId('rebooking-assist-empty')).toBeTruthy();
+  });
+
+  it('resets resolved city/dates/guests when query params change while mounted', async () => {
+    fetchMock
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          city: 'Hyderabad',
+          checkInDate: '2026-12-10',
+          checkOutDate: '2026-12-12',
+          guests: 2,
+          listings: [{ id: 201, name: 'Hyd Villa' }],
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          listings: [{ id: 301, name: 'Goa Villa' }],
+        }),
+      });
+
+    const SwitchQuery = () => {
+      const [, setSearchParams] = useSearchParams();
+      return (
+        <button
+          type="button"
+          data-testid="switch-query"
+          onClick={() => setSearchParams({ city: 'Goa' })}
+        >
+          Switch to Goa
+        </button>
+      );
+    };
+
+    render(
+      <MemoryRouter initialEntries={['/rebooking-assist?city=Hyderabad&checkIn=2026-12-10&checkOut=2026-12-12&guests=2']}>
+        <SwitchQuery />
+        <Routes>
+          <Route path="/rebooking-assist" element={<RebookingAssistPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await settle();
+    expect(screen.getByText('Hyderabad')).toBeTruthy();
+    expect(screen.getByText(/2026-12-10/)).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId('switch-query'));
+    await settle();
+
+    expect(screen.queryByText('Hyderabad')).toBeNull();
+    expect(screen.queryByText(/2026-12-10/)).toBeNull();
+    expect(screen.getByText('Goa')).toBeTruthy();
+    expect(screen.getByTestId('rebooking-book-301').getAttribute('href')).not.toContain('checkIn=2026-12-10');
   });
 });
