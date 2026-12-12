@@ -3674,7 +3674,20 @@ const GuestDetailsPage: React.FC = () => {
             )}
           </div>
           <div className="gd-desktop-strip-right">
-            <span>Step <b>2</b> of 2 · Details &amp; payment</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <span
+                aria-hidden="true"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                }}
+              >
+                <span style={{ width: 16, height: 4, borderRadius: 999, background: 'currentColor', opacity: 0.9 }} />
+                <span style={{ width: 16, height: 4, borderRadius: 999, background: 'currentColor', opacity: 0.95 }} />
+              </span>
+              <span>Step <b>2</b> of 2 · Details &amp; payment</span>
+            </span>
             <Link to={propertySlug && unitSlug ? `/homes/${propertySlug}/${unitSlug}` : '/'} className="gd-strip-back">
               ← Back to {propertyName || 'property'}
             </Link>
@@ -3786,7 +3799,7 @@ const GuestDetailsPage: React.FC = () => {
               <div className="gd-fset-head" style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                 <div>
                   <h3>{t('checkout.whosComing')}</h3>
-                  <small>{t('checkout.policeRecordsHint')}</small>
+                  <small>{t('checkout.policeRecordsHint')} · <span aria-hidden="true" style={{ color: 'var(--gd-accent-text)' }}>*</span> Required</small>
                 </div>
                 {isPrefilledFromSaved && (
                   <button
@@ -3914,9 +3927,9 @@ const GuestDetailsPage: React.FC = () => {
               </div>
 
               <div className="gd-field">
-                <div className="gd-field-label">
-                  <span>{t('checkout.nationality')} <span style={{ color: 'var(--gd-accent-text)', marginLeft: 4 }}>*</span></span>
-                </div>
+                <label className="gd-field-label" htmlFor="gd-nationality">
+                  <span>{t('checkout.nationality')} <span aria-hidden="true" style={{ color: 'var(--gd-accent-text)', marginLeft: 4 }}>*</span></span>
+                </label>
                 <div className="gd-dial">
                   <select
                     id="gd-nationality"
@@ -4950,6 +4963,11 @@ const GuestDetailsPage: React.FC = () => {
           </div>
 
           {/* Price block */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+            <h3 style={{ margin: 0, fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--gd-faint, #64748b)' }}>
+              Price breakdown
+            </h3>
+          </div>
           <div className="gd-price-rows">
             {/* TASK-1039948 / TASK-10299208: Direct booking pricing tier public display (plain words only, never internal plan names) */}
             {(booking.ratePlanMealPlan || booking.ratePlanCancellationPolicy) && (
