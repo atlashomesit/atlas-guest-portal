@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { buildApiUrl, getApiHeaders } from "@/api/client";
+import { toSafeRedirectUrl } from "@/utils/safeUrl";
 
 export interface PublicDayUseSlot {
   startHour: number;
@@ -145,8 +146,9 @@ export default function DayUseBookingCard({
         return;
       }
 
-      const resolvedPayUrl =
-        body.payUrl ?? (body.payLinkToken ? `/pay/${body.payLinkToken}` : null);
+      const resolvedPayUrl = toSafeRedirectUrl(
+        body.payUrl ?? (body.payLinkToken ? `/pay/${body.payLinkToken}` : null),
+      );
       setPendingBooking({
         bookingId: body.bookingId ?? 0,
         totalAmount: body.totalAmount ?? activeSlot.rateInr,

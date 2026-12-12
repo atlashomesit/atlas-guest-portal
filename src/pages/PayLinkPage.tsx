@@ -17,6 +17,7 @@ import { openPayLinkCheckout, PayLinkCheckoutError } from '../utils/payLinkCheck
 import { reportUpiPaid } from '../api/payment';
 import { isUpiProvider, type UpiOrder } from '../utils/upiCheckout';
 import { brandButtonStyle } from '../utils/brandButtonStyle';
+import { toSafeHttpsUrl, toSafeRedirectUrl } from '../utils/safeUrl';
 
 export { brandButtonStyle };
 
@@ -225,8 +226,9 @@ export default function PayLinkPage() {
             `Booking #${order.bookingId}`,
           );
         } catch (e) {
-          if (e instanceof PayLinkCheckoutError && e.code === 'UNAVAILABLE' && order.paymentUrl) {
-            window.location.assign(order.paymentUrl); // the checkout window cannot open here: Razorpay's hosted link still works
+          const safePaymentUrl = toSafeHttpsUrl(order.paymentUrl);
+          if (e instanceof PayLinkCheckoutError && e.code === 'UNAVAILABLE' && safePaymentUrl) {
+            window.location.assign(safePaymentUrl); // the checkout window cannot open here: Razorpay's hosted link still works
             return;
           }
           setActionError(e instanceof Error ? e.message : 'The payment did not go through. You have not been charged. Please try again.');
@@ -234,7 +236,12 @@ export default function PayLinkPage() {
         }
         await confirmPayment(result, order.bookingId);
       } else if (order.paymentUrl) {
-        window.location.assign(order.paymentUrl);
+        const safePaymentUrl = toSafeHttpsUrl(order.paymentUrl);
+        if (safePaymentUrl) {
+          window.location.assign(safePaymentUrl);
+        } else {
+          setActionError('We could not open a secure payment link. Please contact the host.');
+        }
       } else {
         setActionError('We could not start the payment. Please contact the host.');
       }
@@ -336,9 +343,9 @@ export default function PayLinkPage() {
           {summary.upgradeHoldLapsed ? (
             <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert" data-testid="pay-link-upgrade-lapsed">
               <p className="font-medium">This upgrade is no longer held for you.</p>
-              {summary.checkInReturnUrl && (
+              {toSafeRedirectUrl(summary.checkInReturnUrl) && (
                 <a
-                  href={summary.checkInReturnUrl}
+                  href={toSafeRedirectUrl(summary.checkInReturnUrl)!}
                   className="mt-2 inline-block font-semibold underline"
                   data-testid="pay-link-upgrade-back"
                 >

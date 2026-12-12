@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { buildApiUrl } from "../../api/client";
 import { formatCurrency } from "../../utils/formatting";
+import { toSafeHttpsUrl } from "../../utils/safeUrl";
 
 export interface ExtendQuoteResponse {
   available: boolean;
@@ -206,7 +207,12 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
       }
 
       if (data.paymentUrl) {
-        window.location.assign(data.paymentUrl);
+        const safePaymentUrl = toSafeHttpsUrl(data.paymentUrl);
+        if (safePaymentUrl) {
+          window.location.assign(safePaymentUrl);
+        } else {
+          setPayError("Received an invalid payment link. Please try again or contact the host.");
+        }
         return;
       }
 
