@@ -113,6 +113,11 @@ import { ADS_MEASUREMENT_CONSENT_SEGMENTS, resolveAdsMeasurementWho } from '@/co
 import { readVoiceCallId } from '@/utils/voiceCallAttribution';
 import { captureDirectLeadAttribution, resolveDirectLeadSrc } from '@/utils/directLeadAttribution';
 import { recordMarketplaceFunnelEvent } from '@/api/marketplaceFunnel';
+import {
+  captureBookingIntent,
+  fetchBookingIntentPrefill,
+  readCheckoutRecoveryPrefill,
+} from '@/utils/abandonedCheckout';
 
 /** TASK-5183: fire-and-forget hard-delete of PaymentPending draft when checkout is abandoned. */
 function abandonPaymentPendingCheckout(
@@ -1073,6 +1078,7 @@ const GuestDetailsPage: React.FC = () => {
 
   // ── Progressive disclosure state ──────────────────────────────────────────
   const [promoOpen, setPromoOpen] = useState(false);
+  const [giftCertOpen, setGiftCertOpen] = useState(false);
   const [referralOpen, setReferralOpen] = useState(false);
   const [addOnsOpen, setAddOnsOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
@@ -1102,6 +1108,19 @@ const GuestDetailsPage: React.FC = () => {
   const [referralValidating, setReferralValidating] = useState(false);
   const [appliedReferralCode, setAppliedReferralCode] = useState<string | null>(null);
   const [referralDiscountAmount, setReferralDiscountAmount] = useState(0);
+
+  // ── BNB-115: Gift Certificate checkout preview & redemption ───────────────
+  const [giftCertCode, setGiftCertCode] = useState('');
+  const [giftCertValidating, setGiftCertValidating] = useState(false);
+  const [giftCertMessage, setGiftCertMessage] = useState<string | null>(null);
+  const [giftCertMessageIsError, setGiftCertMessageIsError] = useState(false);
+  const [appliedGiftCert, setAppliedGiftCert] = useState<{
+    code: string;
+    remainingBalanceInr: number;
+    applicableAmountInr: number;
+    remainingToPayInr: number;
+    expiresOn?: string | null;
+  } | null>(null);
 
   // ── Add-ons ───────────────────────────────────────────────────────────────
   const [availableAddOns, setAvailableAddOns] = useState<AddOnService[]>([]);
@@ -1511,6 +1530,128 @@ const GuestDetailsPage: React.FC = () => {
   // pagehide/visibilitychange/unmount guard has already fired an abandon call. Shared by every
   // abandon call site so a single guest departure can only ever produce one abandon-checkout POST.
   const checkoutSettledRef = useRef(false);
+  // BNB-120: Track payment completion separately from departure settle so recovery intent capture
+  // never fires after a booking succeeds, and deduplicates across email-blur + dismiss/leave/pagehide.
+  const paymentCompletedForIntentRef = useRef(false);
+  const lastSentIntentKeyRef = useRef<string | null>(null);
+  const emailIntentTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestIntentSnapshotRef = useRef<{
+    listingId: number | null;
+    email: string;
+    phone: string;
+    phoneDialCode: string;
+    checkIn: string | null;
+    checkOut: string | null;
+    tenantSlug: string | null;
+  }>({
+    listingId: null,
+    email: '',
+    phone: '',
+    phoneDialCode: '+91',
+    checkIn: null,
+    checkOut: null,
+    tenantSlug: null,
+  });
+
+  useEffect(() => {
+    latestIntentSnapshotRef.current = {
+      listingId: holdListingId ? Number(holdListingId) : (urlParams.listingId ?? (unitSlug && !isNaN(Number(unitSlug)) ? Number(unitSlug) : null)),
+      email: formData.email,
+      phone: formData.phone,
+      phoneDialCode,
+      checkIn: booking.checkIn ?? urlParams.checkIn ?? null,
+      checkOut: booking.checkOut ?? urlParams.checkOut ?? null,
+      tenantSlug: effectiveTenantSlug ?? null,
+    };
+  }, [holdListingId, urlParams.listingId, unitSlug, formData.email, formData.phone, phoneDialCode, booking.checkIn, booking.checkOut, urlParams.checkIn, urlParams.checkOut, effectiveTenantSlug]);
+
+  const fireBookingIntentCapture = useCallback(() => {
+    if (paymentCompletedForIntentRef.current) return;
+    const snap = latestIntentSnapshotRef.current;
+    const email = snap.email.trim();
+    if (!snap.listingId || snap.listingId <= 0 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+    const dial = getGuestDialOption(snap.phoneDialCode);
+    const natDigits = clampNationalDigits(snap.phone, dial.maxDigits);
+    const phoneE164 = natDigits ? toGuestPhoneE164(snap.phoneDialCode, natDigits) : undefined;
+    const calDay = (v: string | null) => {
+      if (!v) return undefined;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+      try { return toCalendarISO(getIstCalendarDate(new Date(v))); } catch { return undefined; }
+    };
+    const checkIn = calDay(snap.checkIn);
+    const checkOut = calDay(snap.checkOut);
+    const key = `${snap.listingId}|${email.toLowerCase()}|${phoneE164 ?? ''}|${checkIn ?? ''}|${checkOut ?? ''}`;
+    if (lastSentIntentKeyRef.current === key) return;
+    lastSentIntentKeyRef.current = key;
+    void captureBookingIntent({
+      listingId: snap.listingId,
+      guestEmail: email,
+      guestPhone: phoneE164,
+      checkIn,
+      checkOut,
+      tenantSlug: snap.tenantSlug,
+    });
+  }, []);
+
+  // BNB-120: Prefill guest email, phone, and dates from signed recovery link (?intentId=&token=) or direct pass params (?guestEmail=&guestPhone=&guestName=).
+  const intentPrefillTriedRef = useRef<string | null>(null);
+  useEffect(() => {
+    const search = location.search || (typeof window !== 'undefined' ? window.location.search : '');
+    const prefill = readCheckoutRecoveryPrefill(search);
+
+    const applyPhoneString = (rawPhone: string) => {
+      const trimmed = rawPhone.trim();
+      if (!trimmed) return;
+      if (trimmed.startsWith('+')) {
+        const sortedOptions = [...GUEST_DIAL_OPTIONS].sort((a, b) => b.code.length - a.code.length);
+        const matched = sortedOptions.find((o) => trimmed.startsWith(o.code));
+        if (matched) {
+          setPhoneDialCode(matched.code);
+          const digits = clampNationalDigits(trimmed.slice(matched.code.length), matched.maxDigits);
+          setFormData((prev) => (prev.phone.trim() ? prev : { ...prev, phone: digits }));
+          return;
+        }
+      }
+      const digits = clampNationalDigits(trimmed, GUEST_DIAL_OPTIONS[0].maxDigits);
+      setFormData((prev) => (prev.phone.trim() ? prev : { ...prev, phone: digits }));
+    };
+
+    if (prefill.name || prefill.email || prefill.phone) {
+      setFormData((prev) => ({
+        ...prev,
+        name: prev.name.trim() ? prev.name : (prefill.name ?? prev.name),
+        email: prev.email.trim() ? prev.email : (prefill.email ?? prev.email),
+      }));
+      if (prefill.phone) applyPhoneString(prefill.phone);
+    }
+
+    const effectiveListingId =
+      (holdListingId ? Number(holdListingId) : null) ??
+      urlParams.listingId ??
+      (unitSlug && !isNaN(Number(unitSlug)) ? Number(unitSlug) : null);
+
+    if (!prefill.intentId || !prefill.prefillToken || !effectiveListingId) return;
+    const prefillKey = `${effectiveListingId}:${prefill.intentId}:${prefill.prefillToken}`;
+    if (intentPrefillTriedRef.current === prefillKey) return;
+    intentPrefillTriedRef.current = prefillKey;
+
+    void fetchBookingIntentPrefill(effectiveListingId, prefill.intentId, prefill.prefillToken, effectiveTenantSlug).then(
+      (data) => {
+        if (!data) return;
+        if (data.guestEmail?.trim()) {
+          setFormData((prev) => (prev.email.trim() ? prev : { ...prev, email: data.guestEmail!.trim() }));
+        }
+        if (data.guestPhone?.trim()) {
+          applyPhoneString(data.guestPhone);
+        }
+        const nextCheckIn = data.checkIn ? normalizeDateParam(data.checkIn) : null;
+        const nextCheckOut = data.checkOut ? normalizeDateParam(data.checkOut) : null;
+        if (nextCheckIn && nextCheckOut) {
+          updateBooking({ checkIn: nextCheckIn, checkOut: nextCheckOut });
+        }
+      },
+    );
+  }, [location.search, holdListingId, urlParams.listingId, unitSlug, effectiveTenantSlug, updateBooking]);
   // TASK-4536: Track the stable idempotency key for the current attempt so retries reuse it.
   const currentAttemptIdempotencyKeyRef = useRef<string | null>(null);
   // TASK-4537: Track the poll timer so we can clear it on unmount.
@@ -1550,7 +1691,7 @@ const GuestDetailsPage: React.FC = () => {
     pendingRazorpayLaunchRef.current = null;
     currentAttemptIdempotencyKeyRef.current = null;
     setServerTotalConfirmRequired(false);
-  }, [selectedAddOns, promoCode, referralCode]);
+  }, [selectedAddOns, promoCode, referralCode, appliedGiftCert?.code]);
 
   // TASK-4537: Clear poll timers on unmount so late navigate() doesn't yank the guest off their page.
   useEffect(() => {
@@ -1598,11 +1739,35 @@ const GuestDetailsPage: React.FC = () => {
     return displayTotal;
   }, [selectedPaymentPlan, paymentPlans, displayTotal]);
 
+  const giftCertAppliedAmount = useMemo(() => {
+    if (!appliedGiftCert || appliedGiftCert.applicableAmountInr <= 0) return 0;
+    return Math.min(appliedGiftCert.applicableAmountInr, Math.max(0, planChargeNow));
+  }, [appliedGiftCert, planChargeNow]);
+
+  const netPayableAfterGiftCert = useMemo(
+    () => Math.max(0, Math.round((planChargeNow - giftCertAppliedAmount) * 100) / 100),
+    [planChargeNow, giftCertAppliedAmount],
+  );
+
+  const netDisplayTotal = useMemo(
+    () => Math.max(0, Math.round((displayTotal - giftCertAppliedAmount) * 100) / 100),
+    [displayTotal, giftCertAppliedAmount],
+  );
+
+  // BNB-115: Only switch to zero-balance /complete-booking when the gift certificate covers the ENTIRE stay
+  // (netDisplayTotal === 0), NOT merely a partial DepositNow/Monthly instalment (which would 409 on full-balance check).
+  const isZeroBalanceGiftCert = Boolean(
+    appliedGiftCert &&
+      giftCertAppliedAmount > 0 &&
+      netDisplayTotal === 0 &&
+      netPayableAfterGiftCert === 0,
+  );
+
   /** TASK-2875: when the server total differs, the Pay CTA shows the authoritative charge (INR). */
   const chargeInr =
     serverTotalConfirmRequired && razorpayAmountPaise != null && razorpayAmountPaise > 0
       ? razorpayAmountPaise / 100
-      : planChargeNow;
+      : netPayableAfterGiftCert;
 
   // ── Form validation ───────────────────────────────────────────────────────
   const validateForm = useCallback(() => {
@@ -1826,6 +1991,75 @@ const GuestDetailsPage: React.FC = () => {
     setServerPromoLocked(false);
     setLinkQuote(null);
     clearStoredPromo();
+  }, []);
+
+  // ── BNB-115: Gift certificate preview & remove ───────────────────────────
+  const handleGiftCertPreview = useCallback(async () => {
+    const code = giftCertCode.trim().toUpperCase();
+    if (!code) {
+      setAppliedGiftCert(null);
+      setGiftCertMessage(null);
+      setGiftCertMessageIsError(false);
+      return;
+    }
+    setGiftCertValidating(true);
+    setGiftCertMessage(null);
+    setGiftCertMessageIsError(false);
+    try {
+      const res = await fetch(buildApiUrl('/api/public/gift-certificates/preview'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...getApiHeaders(effectiveTenantSlug) },
+        body: JSON.stringify({
+          code,
+          stayTotalInr: Math.max(0, planChargeNow),
+          ...(effectiveTenantSlug ? { tenantSlug: effectiveTenantSlug } : {}),
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        valid?: boolean;
+        code?: string;
+        remainingBalanceInr?: number;
+        applicableAmountInr?: number;
+        remainingToPayInr?: number;
+        expiresOn?: string | null;
+        message?: string;
+        error?: string;
+      } | null;
+      if (!res.ok || !data?.valid) {
+        setAppliedGiftCert(null);
+        setGiftCertMessageIsError(true);
+        setGiftCertMessage(data?.message || 'Gift certificate could not be applied.');
+        return;
+      }
+      const applicable = Math.max(0, Number(data.applicableAmountInr) || 0);
+      const remainingToPay = Math.max(0, Number(data.remainingToPayInr) || 0);
+      setAppliedGiftCert({
+        code: data.code || code,
+        remainingBalanceInr: Math.max(0, Number(data.remainingBalanceInr) || 0),
+        applicableAmountInr: applicable,
+        remainingToPayInr: remainingToPay,
+        expiresOn: data.expiresOn ?? null,
+      });
+      setGiftCertMessageIsError(false);
+      setGiftCertMessage(
+        remainingToPay === 0
+          ? `Gift certificate ${data.code || code} covers your full stay total.`
+          : `Gift certificate ${data.code || code} applied (${displayPrice(applicable)} credit).`,
+      );
+    } catch {
+      setAppliedGiftCert(null);
+      setGiftCertMessageIsError(true);
+      setGiftCertMessage('Could not check gift certificate right now. Please try again.');
+    } finally {
+      setGiftCertValidating(false);
+    }
+  }, [giftCertCode, effectiveTenantSlug, planChargeNow, displayPrice]);
+
+  const handleGiftCertRemove = useCallback(() => {
+    setGiftCertCode('');
+    setAppliedGiftCert(null);
+    setGiftCertMessage(null);
+    setGiftCertMessageIsError(false);
   }, []);
 
   const handleReferralBlur = useCallback(() => {
@@ -2125,6 +2359,7 @@ const GuestDetailsPage: React.FC = () => {
         },
         referralCode: referralCode.trim() || undefined,
         promoCode: promoCode.trim() || undefined,
+        ...(appliedGiftCert?.code ? { giftCertificateCode: appliedGiftCert.code } : {}),
         voiceCallId: readVoiceCallId() ?? undefined,
         bookingDraft: {
           notes: formData.notes.trim().slice(0, 500) || undefined,
@@ -2186,6 +2421,55 @@ const GuestDetailsPage: React.FC = () => {
           activeHoldExpiresAt = started.holdExpiresAt;
         }
         const numericHoldId = (activeHoldId ?? 0) as number;
+        // BNB-115: 100% zero-balance completion via gift certificate without opening Razorpay.
+        if (isZeroBalanceGiftCert && appliedGiftCert && !isMultiRoomCheckout) {
+          const gcRes = await fetch(buildApiUrl('/api/public/gift-certificates/complete-booking'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...getApiHeaders(effectiveTenantSlug) },
+            body: JSON.stringify({
+              holdId: numericHoldId,
+              holdToken: activeHoldToken ?? '',
+              code: appliedGiftCert.code,
+              guestName: formData.name.trim(),
+              guestEmail: formData.email.trim(),
+              guestPhone: e164Phone,
+              ...(effectiveTenantSlug ? { tenantSlug: effectiveTenantSlug } : {}),
+            }),
+          });
+          const gcData = (await gcRes.json().catch(() => null)) as {
+            bookingId?: number;
+            bookingToken?: string | null;
+            bookingReference?: string | null;
+            message?: string;
+            error?: string;
+          } | null;
+          if (!gcRes.ok || !gcData?.bookingId) {
+            setOrderError(gcData?.message || 'Could not complete booking with this gift certificate. Please check its balance and try again.');
+            setIsSubmitting(false);
+            return;
+          }
+          checkoutSettledRef.current = true;
+          paymentCompletedForIntentRef.current = true;
+          if (emailIntentTimerRef.current) { clearTimeout(emailIntentTimerRef.current); emailIntentTimerRef.current = null; }
+          currentAttemptIdempotencyKeyRef.current = null;
+          try {
+            sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
+            sessionStorage.removeItem(CHECKOUT_HOLD_KEY);
+          } catch { /* ignore */ }
+          updateBooking({
+            holdId: null, holdExpiresAt: null, holdPropertySlug: null,
+            holdUnitSlug: null, holdTenantSlug: null, holdPriceBreakdown: null, holdListingId: null,
+            holdListingName: null, holdCancellationTier: null,
+            holdCancellationWindowHours: null, holdGraceHours: null,
+            holdSecurityDepositAmount: null, holdBookingChannel: null,
+            paymentHoldBookingId: null, paymentHoldToken: null,
+          });
+          const tokenStr = typeof gcData.bookingToken === 'string' ? gcData.bookingToken.trim() : '';
+          const confirmedId = Number(gcData.bookingId);
+          navigate(tokenStr ? `/booking/${confirmedId}?t=${encodeURIComponent(tokenStr)}` : `/booking/${confirmedId}`, { replace: true });
+          setIsSubmitting(false);
+          return;
+        }
         const payload = buildPayload(numericHoldId, activeHoldToken);
 
         let keyId: string;
@@ -2309,6 +2593,8 @@ const GuestDetailsPage: React.FC = () => {
 
           if (respConfirmedWithoutGateway === true && respBookingId) {
             checkoutSettledRef.current = true;
+            paymentCompletedForIntentRef.current = true;
+            if (emailIntentTimerRef.current) { clearTimeout(emailIntentTimerRef.current); emailIntentTimerRef.current = null; }
             currentAttemptIdempotencyKeyRef.current = null;
             try {
               sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
@@ -2446,7 +2732,7 @@ const GuestDetailsPage: React.FC = () => {
             return;
           }
 
-          if (isServerTotalConfirmRequired(amountPaise, displayTotal)) {
+          if (isServerTotalConfirmRequired(amountPaise, netPayableAfterGiftCert)) {
             pendingRazorpayLaunchRef.current = {
               keyId,
               orderId,
@@ -2500,6 +2786,7 @@ const GuestDetailsPage: React.FC = () => {
                   abandonPaymentPendingCheckout(bookingId, bookingToken ?? pendingBookingTokenRef.current, effectiveTenantSlug);
                 }
                 currentAttemptIdempotencyKeyRef.current = null;
+                fireBookingIntentCapture();
                 track(TerminalCheckoutOutcomeEvents.PaymentModalDismissed, holdListingId ? Number(holdListingId) : 0);
                 setIsSubmitting(false);
                 setPaymentCancelled(true);
@@ -2534,6 +2821,8 @@ const GuestDetailsPage: React.FC = () => {
                 modal: { ondismiss: handleClose },
                 handler: async (res: { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }) => {
                   paymentCompleted = true;
+                  paymentCompletedForIntentRef.current = true;
+                  if (emailIntentTimerRef.current) { clearTimeout(emailIntentTimerRef.current); emailIntentTimerRef.current = null; }
                   // TASK-8219: payment succeeded — there is no hold left to abandon, and the
                   // pagehide/unmount guard must not fire a stray abandon-checkout on the
                   // navigate-to-confirmation that follows.
@@ -3159,6 +3448,7 @@ const GuestDetailsPage: React.FC = () => {
     // TASK-8219: mark settled first so the pagehide/unmount guard (this click triggers an
     // in-SPA navigate() below, which unmounts the page) doesn't send a second abandon call.
     checkoutSettledRef.current = true;
+    fireBookingIntentCapture();
     abandonPaymentPendingCheckout(holdId, holdToken ?? pendingBookingTokenRef.current, effectiveTenantSlug);
     try { window.sessionStorage.removeItem(CHECKOUT_HOLD_KEY); } catch { /* ignore */ }
     updateBooking({
@@ -3215,6 +3505,7 @@ const GuestDetailsPage: React.FC = () => {
     const fireAbandonOnce = () => {
       if (checkoutSettledRef.current) return;
       checkoutSettledRef.current = true;
+      fireBookingIntentCapture();
       const id = pendingBookingIdRef.current ?? latestHoldRef.current.holdId;
       const token = pendingBookingTokenRef.current ?? latestHoldRef.current.holdToken;
       abandonPaymentPendingCheckout(id, token, latestHoldRef.current.holdTenantSlug);
@@ -3249,6 +3540,10 @@ const GuestDetailsPage: React.FC = () => {
 
     return () => {
       if (hiddenTimer) clearTimeout(hiddenTimer);
+      if (emailIntentTimerRef.current) {
+        clearTimeout(emailIntentTimerRef.current);
+        emailIntentTimerRef.current = null;
+      }
       window.removeEventListener('pagehide', handlePageHide);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       // In-SPA navigation away from /details unmounts this component without a pagehide event.
@@ -3540,6 +3835,13 @@ const GuestDetailsPage: React.FC = () => {
                   value={formData.email}
                   onChange={(e) => { setFormData((p) => ({ ...p, email: e.target.value })); setFormErrors((p) => ({ ...p, email: '' })); }}
                   onFocus={scrollFieldIntoView}
+                  onBlur={() => {
+                    if (emailIntentTimerRef.current) clearTimeout(emailIntentTimerRef.current);
+                    emailIntentTimerRef.current = setTimeout(() => {
+                      emailIntentTimerRef.current = null;
+                      fireBookingIntentCapture();
+                    }, 200);
+                  }}
                   data-testid="guest-booking-email"
                 />
                 <div id="gd-email-help" className="gd-input-help">{t('checkout.emailConfirmationHint')}</div>
@@ -3707,6 +4009,86 @@ const GuestDetailsPage: React.FC = () => {
                     )}
                     {!promoValidating && !promoMessage && promoCode && (
                       <div className="gd-input-help">Codes are case-insensitive. Total updates after apply.</div>
+                    )}
+                  </div>
+                </div>
+
+                {/* BNB-115: Gift certificate */}
+                <div className={`gd-disclosure${giftCertOpen ? ' open' : ''}`} data-testid="gd-gift-cert-disclosure">
+                  <button
+                    type="button"
+                    className="gd-disclosure-trigger"
+                    aria-expanded={giftCertOpen}
+                    aria-controls="gd-gift-cert-panel"
+                    data-testid="gd-gift-cert-trigger"
+                    onClick={() => setGiftCertOpen((v) => !v)}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                      <span style={{ color: 'var(--gd-accent-text)' }}><IconGift size={14}/></span>
+                      Apply gift certificate
+                      {giftCertValidating && (
+                        <span className="gd-pill">Checking…</span>
+                      )}
+                      {!giftCertValidating && appliedGiftCert && giftCertAppliedAmount > 0 && (
+                        <span className="gd-pill">−{displayPrice(giftCertAppliedAmount)}</span>
+                      )}
+                    </span>
+                    <span className="gd-disc-side">
+                      {!appliedGiftCert && <span>Have a voucher?</span>}
+                      <IconChevronDown size={16}/>
+                    </span>
+                  </button>
+                  <div id="gd-gift-cert-panel" className="gd-disclosure-panel gd-disclosure-panel-pad-top" data-testid="gd-gift-cert-panel">
+                    <div className="gd-inline-input">
+                      <input
+                        id="gd-gift-cert-input"
+                        type="text"
+                        aria-label="Gift certificate code"
+                        aria-describedby={!giftCertValidating && giftCertMessage ? 'gd-gift-cert-message' : undefined}
+                        aria-invalid={!giftCertValidating && giftCertMessageIsError ? true : undefined}
+                        placeholder="Enter gift certificate code"
+                        value={giftCertCode}
+                        onChange={(e) => {
+                          setGiftCertCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 40));
+                          setGiftCertMessage(null);
+                          setGiftCertMessageIsError(false);
+                          setAppliedGiftCert(null);
+                        }}
+                        data-testid="guest-booking-gift-cert"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void handleGiftCertPreview()}
+                        disabled={giftCertValidating || !giftCertCode.trim()}
+                        data-testid="guest-booking-gift-cert-apply"
+                      >
+                        {appliedGiftCert ? 'Applied' : 'Apply'}
+                      </button>
+                    </div>
+                    {!giftCertValidating && appliedGiftCert && giftCertAppliedAmount > 0 && (
+                      <div data-testid="gift-cert-savings-chip" role="status" className="gd-promo-chip">
+                        <span>{appliedGiftCert.code} applied · −{displayPrice(giftCertAppliedAmount)} credit</span>
+                        <button
+                          type="button"
+                          onClick={handleGiftCertRemove}
+                          aria-label={`Remove gift certificate ${appliedGiftCert.code}`}
+                          data-testid="gift-cert-remove"
+                          className="gd-promo-chip-x"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    )}
+                    {giftCertValidating && <div className="gd-input-help">Checking gift certificate…</div>}
+                    {!giftCertValidating && giftCertMessage && (
+                      <div
+                        id="gd-gift-cert-message"
+                        className={`gd-input-help${giftCertMessageIsError ? ' error' : ' success'}`}
+                        role={giftCertMessageIsError ? 'alert' : 'status'}
+                        data-testid="gift-cert-message"
+                      >
+                        {giftCertMessage}
+                      </div>
                     )}
                   </div>
                 </div>
@@ -4309,7 +4691,7 @@ const GuestDetailsPage: React.FC = () => {
               >
                 <b>Total updated.</b> Final price from our server is{' '}
                 <b>{displayPrice(razorpayAmountPaise / 100)}</b> (your estimate was{' '}
-                {displayPrice(displayTotal)}). Tap <b>Pay</b> again to confirm and open payment.
+                {displayPrice(netPayableAfterGiftCert)}). Tap <b>Pay</b> again to confirm and open payment.
               </div>
             )}
             {validationSummary && (formErrors.name || formErrors.email || formErrors.phone || consentError || houseRulesError || dormAckError || depositError) && (
@@ -4736,12 +5118,18 @@ const GuestDetailsPage: React.FC = () => {
                 <span className="num">−{displayPrice(discountRow.amount)}</span>
               </div>
             )}
+            {appliedGiftCert && giftCertAppliedAmount > 0 && (
+              <div className="gd-price-row save" data-testid="gift-cert-credit-row">
+                <span>Gift certificate · {appliedGiftCert.code}</span>
+                <span className="num">−{displayPrice(giftCertAppliedAmount)}</span>
+              </div>
+            )}
           </div>
 
           <div className="gd-price-total">
-            <span className="label">{t('bookingWidget.total')}</span>
+            <span className="label">{appliedGiftCert && giftCertAppliedAmount > 0 ? 'Net Payable' : t('bookingWidget.total')}</span>
             <div style={{ textAlign: 'right' }}>
-              <div className="num" data-testid="checkout-total-amount">{checkoutPriceKnown ? displayPrice(displayTotal) : '—'}</div>
+              <div className="num" data-testid="checkout-total-amount">{checkoutPriceKnown ? displayPrice(netDisplayTotal) : '—'}</div>
               <small className="num-sub" data-testid="checkout-total-gst-note">
                 INR
               </small>
@@ -4814,11 +5202,13 @@ const GuestDetailsPage: React.FC = () => {
               >
                 {isSubmitting
                   ? <><IconSpinner size={16}/> {t('checkout.securingBooking')}</>
-                  : checkoutPriceKnown && selectedPaymentPlan === 'ZeroDeposit'
-                    ? <><IconLock size={14}/> Reserve for ₹0</>
-                    : checkoutPriceKnown
-                      ? <><IconLock size={14}/> Pay <span className="num">{displayPrice(chargeInr)}</span> to confirm</>
-                      : <><IconLock size={14}/> {t('checkout.payToConfirm')}</>
+                  : checkoutPriceKnown && isZeroBalanceGiftCert
+                    ? <><IconGift size={14}/> Confirm with Gift Certificate</>
+                    : checkoutPriceKnown && selectedPaymentPlan === 'ZeroDeposit'
+                      ? <><IconLock size={14}/> Reserve for ₹0</>
+                      : checkoutPriceKnown
+                        ? <><IconLock size={14}/> Pay <span className="num">{displayPrice(chargeInr)}</span> to confirm</>
+                        : <><IconLock size={14}/> {t('checkout.payToConfirm')}</>
                 }
               </button>
               {quoteRefusedMessage != null && (
@@ -5001,11 +5391,13 @@ const GuestDetailsPage: React.FC = () => {
               ? <><IconSpinner size={14}/> Securing…</>
               : !checkoutPriceKnown
                 ? <><IconLock size={14}/> Pay</>
-                : selectedPaymentPlan === 'ZeroDeposit'
-                  ? <><IconLock size={14}/> Reserve for ₹0</>
-                  : serverTotalConfirmRequired
-                    ? <><IconLock size={14}/> Confirm <span className="num">{displayPrice(chargeInr)}</span></>
-                    : <><IconLock size={14}/> Pay <span className="num">{displayPrice(chargeInr)}</span></>
+                : isZeroBalanceGiftCert
+                  ? <><IconGift size={14}/> Confirm with Gift Certificate</>
+                  : selectedPaymentPlan === 'ZeroDeposit'
+                    ? <><IconLock size={14}/> Reserve for ₹0</>
+                    : serverTotalConfirmRequired
+                      ? <><IconLock size={14}/> Confirm <span className="num">{displayPrice(chargeInr)}</span></>
+                      : <><IconLock size={14}/> Pay <span className="num">{displayPrice(chargeInr)}</span></>
             }
           </button>
         ) : notTakingBookings ? (

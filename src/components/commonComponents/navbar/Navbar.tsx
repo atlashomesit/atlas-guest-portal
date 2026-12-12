@@ -19,6 +19,7 @@ import { getFavoriteIds } from '../../../utils/guestHistory';
 import { useBooking } from '../../../contexts/BookingContext';
 import { useTranslation } from '../../../hooks/useTranslation';
 import { LANGUAGE_SWITCHER_ENABLED } from '../../../i18n/i18n'; // TASK-4517
+import { useGiftCertificatesEnabled } from '../../../utils/giftCertificateConfig';
 
 const Navbar = () => {
   const headerRef = useRef<HTMLElement>(null);
@@ -92,6 +93,8 @@ const Navbar = () => {
   const customWebsitePages = !isMarketplaceShell && Array.isArray(tenant?.websitePages)
     ? tenant.websitePages
     : [];
+  // BNB-115: Show /gift-certificates link only when host has online gift certificates enabled
+  const giftCertificatesEnabled = useGiftCertificatesEnabled(slug, !isMarketplaceShell);
 
   const telLink = getTelLink();
 
@@ -367,6 +370,15 @@ const Navbar = () => {
                 {pg.title}
               </NavLink>
             ))}
+            {giftCertificatesEnabled && (
+              <NavLink
+                to={navTo('/gift-certificates')}
+                className={navLinkClass}
+                data-testid="navbar-gift-certificates-link"
+              >
+                Gift Certificates
+              </NavLink>
+            )}
             <div className="relative">
               <button
                 type="button"
@@ -519,6 +531,16 @@ const Navbar = () => {
               {pg.title}
             </NavLink>
           ))}
+          {giftCertificatesEnabled && (
+            <NavLink
+              onClick={closeMobile}
+              to={navTo('/gift-certificates')}
+              className="block py-2"
+              data-testid="mobile-gift-certificates-link"
+            >
+              Gift Certificates
+            </NavLink>
+          )}
 
           {/* MOBILE ACTIONS — account links grouped (DESIGN-009 / TASK-7088) */}
           <div className="mt-2 flex flex-col gap-3">

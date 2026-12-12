@@ -4,7 +4,13 @@ import SEO from "../components/SEO";
 import PoweredByAtlasLink from "../components/PoweredByAtlasLink";
 import InStayPulsePrompt from "../components/InStayPulsePrompt";
 import GuestGuidebook from "../components/GuestGuidebook";
-import { fetchYourBooking, yourBookingReceiptUrl, type YourBookingData, type YourBookingResult } from "../api/yourBookingClient";
+import {
+  fetchYourBooking,
+  submitYourBookingDirectPassOptIn,
+  yourBookingReceiptUrl,
+  type YourBookingData,
+  type YourBookingResult,
+} from "../api/yourBookingClient";
 import { parseStructuredHouseRules } from "../utils/houseRules";
 import { getPoweredBySlug } from "../tenant/poweredByAtlas";
 import { useTranslation, type TranslationParams } from "../i18n";
@@ -111,6 +117,13 @@ export default function YourBookingPage() {
   const { t, formatDate } = useTranslation();
   const [result, setResult] = useState<YourBookingResult | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // BNB-122: optional DPDP-explicit opt-in for post-checkout Book-Direct repeat pass (always unchecked by default)
+  const [directPassPhone, setDirectPassPhone] = useState("");
+  const [directPassEmail, setDirectPassEmail] = useState("");
+  const [directPassConsent, setDirectPassConsent] = useState(false);
+  const [directPassSubmitting, setDirectPassSubmitting] = useState(false);
+  const [directPassSaved, setDirectPassSaved] = useState(false);
+  const [directPassError, setDirectPassError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -229,6 +242,122 @@ export default function YourBookingPage() {
                 guestHasDeliverablePhone={data.guestHasDeliverablePhone}
                 marketingWhatsAppOptIn={data.marketingWhatsAppOptIn}
               />
+            )}
+
+            {!data.isCancelled && token && !data.directRebookConsentGranted && (
+              <section
+                data-testid="your-booking-direct-pass-card"
+                className="rounded-2xl border border-border-subtle bg-bg-surface p-5 shadow-level1 space-y-3"
+              >
+                <div>
+                  <h2 className="text-base font-semibold text-text-primary">
+                    Stay guide &amp; personal Book-Direct pass
+                  </h2>
+                  <p className="text-xs text-text-secondary mt-1">
+                    Verify your personal mobile number and optional email to receive stay details and an optional post-stay direct booking discount pass.
+                  </p>
+                </div>
+
+                {directPassSaved ? (
+                  <p data-testid="your-booking-direct-pass-saved" className="text-xs font-medium text-emerald-700">
+                    Saved! Your details have been updated.
+                  </p>
+                ) : (
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (directPassSubmitting) return;
+                      const trimmedPhone = directPassPhone.trim();
+                      if (!trimmedPhone) {
+                        setDirectPassError("Please enter your personal mobile number.");
+                        return;
+                      }
+                      setDirectPassSubmitting(true);
+                      setDirectPassError(null);
+                      const outcome = await submitYourBookingDirectPassOptIn(token, {
+                        phone: trimmedPhone,
+                        ...(directPassEmail.trim() ? { email: directPassEmail.trim() } : {}),
+                        directRebookConsent: directPassConsent,
+                      });
+                      setDirectPassSubmitting(false);
+                      if (!outcome.ok) {
+                        setDirectPassError(outcome.message ?? "Could not save your contact details.");
+                        return;
+                      }
+                      setDirectPassSaved(true);
+                    }}
+                    className="space-y-2.5"
+                  >
+                    <div>
+                      <label htmlFor="yb-direct-pass-phone" className="block text-xs font-medium text-text-primary mb-1">
+                        Personal mobile number (WhatsApp)
+                      </label>
+                      <input
+                        id="yb-direct-pass-phone"
+                        data-testid="your-booking-direct-pass-phone"
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        value={directPassPhone}
+                        onChange={(e) => {
+                          setDirectPassPhone(e.target.value);
+                          if (directPassError) setDirectPassError(null);
+                        }}
+                        placeholder="+91 98765 43210"
+                        className="w-full min-h-[44px] rounded-lg border border-border-subtle bg-bg-surface px-3 py-2 text-sm text-text-primary"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="yb-direct-pass-email" className="block text-xs font-medium text-text-primary mb-1">
+                        Personal email (optional)
+                      </label>
+                      <input
+                        id="yb-direct-pass-email"
+                        data-testid="your-booking-direct-pass-email"
+                        type="email"
+                        inputMode="email"
+                        autoComplete="email"
+                        value={directPassEmail}
+                        onChange={(e) => {
+                          setDirectPassEmail(e.target.value);
+                          if (directPassError) setDirectPassError(null);
+                        }}
+                        placeholder="you@example.com"
+                        className="w-full min-h-[44px] rounded-lg border border-border-subtle bg-bg-surface px-3 py-2 text-sm text-text-primary"
+                      />
+                    </div>
+                    <label
+                      htmlFor="yb-direct-pass-consent"
+                      className="flex items-start gap-2.5 min-h-[44px] py-1 cursor-pointer select-none"
+                    >
+                      <input
+                        id="yb-direct-pass-consent"
+                        data-testid="your-booking-direct-pass-consent"
+                        type="checkbox"
+                        checked={directPassConsent}
+                        onChange={(e) => setDirectPassConsent(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 shrink-0 rounded border-border-subtle text-brand-primary"
+                      />
+                      <span className="text-xs text-text-secondary leading-relaxed">
+                        Send me a personal Book-Direct discount pass after my stay
+                      </span>
+                    </label>
+                    {directPassError && (
+                      <p role="alert" data-testid="your-booking-direct-pass-error" className="text-xs text-red-700">
+                        {directPassError}
+                      </p>
+                    )}
+                    <button
+                      type="submit"
+                      data-testid="your-booking-direct-pass-submit"
+                      disabled={directPassSubmitting}
+                      className="min-h-[44px] rounded-lg bg-brand-primary px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60"
+                    >
+                      {directPassSubmitting ? "Saving…" : "Save preferences"}
+                    </button>
+                  </form>
+                )}
+              </section>
             )}
 
             {data.supportPhone ? (

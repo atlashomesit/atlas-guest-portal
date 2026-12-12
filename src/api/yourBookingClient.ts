@@ -47,6 +47,47 @@ export interface YourBookingData {
   /** CRM-150: booleans only so masked-OTA guests can share a direct WhatsApp number. */
   guestHasDeliverablePhone?: boolean | null;
   marketingWhatsAppOptIn?: boolean | null;
+  /** BNB-122: explicit DPDP opt-in for the post-checkout repeat-guest direct rebook pass. */
+  directRebookConsentGranted?: boolean | null;
+}
+
+export interface DirectPassOptInRequest {
+  phone: string;
+  email?: string;
+  directRebookConsent: boolean;
+}
+
+export interface DirectPassOptInResult {
+  ok: boolean;
+  error?: string;
+  message?: string;
+}
+
+export async function submitYourBookingDirectPassOptIn(
+  token: string,
+  payload: DirectPassOptInRequest,
+): Promise<DirectPassOptInResult> {
+  try {
+    const res = await fetch(
+      buildApiUrl(`/api/public/your-booking/${encodeURIComponent(token)}/direct-pass-opt-in`),
+      {
+        method: 'POST',
+        headers: { ...headers(), 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      },
+    );
+    const body = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: body?.error ?? 'REQUEST_FAILED',
+        message: body?.message ?? 'Please enter a valid personal mobile number and email address.',
+      };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'NETWORK_ERROR', message: 'Could not save right now. Please try again.' };
+  }
 }
 
 export type YourBookingResult =
