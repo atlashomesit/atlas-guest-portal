@@ -98,6 +98,14 @@ export default function PayLinkPage() {
 
   useEffect(() => {
     let cancelled = false;
+    setSummary(null);
+    setLoadError(null);
+    setLoadErrorTransient(false);
+    setActionError(null);
+    setUpi(null);
+    setUnconfirmed(null);
+    setUpsellPaidReceipt(null);
+    setPartialAmountInput('');
     getPayLink(token, instalmentId)
       .then((s) => {
         if (!cancelled) {
@@ -152,6 +160,10 @@ export default function PayLinkPage() {
   const effectivePayAmount = summary?.allowPartialPayments && !partialValidationError
     ? parsedPartial
     : effectiveRemaining;
+  const isPartialAmountDifferent = Boolean(
+    summary?.allowPartialPayments &&
+      (partialValidationError || Math.abs(effectivePayAmount - effectiveRemaining) > 0.005),
+  );
 
   /** Asks the API to verify what Checkout returned; on success opens the booking confirmation. Never throws. */
   const confirmPayment = useCallback(
@@ -473,7 +485,7 @@ export default function PayLinkPage() {
             </p>
           )}
 
-          {!summary.alreadyPaid && !summary.upgradeHoldLapsed && !isLinkExpired && (summary.upiIntentUrl || summary.qrImageUrl) && !upi && (
+          {!summary.alreadyPaid && !summary.upgradeHoldLapsed && !isLinkExpired && !isPartialAmountDifferent && (summary.upiIntentUrl || summary.qrImageUrl) && !upi && (
             <section
               className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm text-stone-900"
               data-testid="pay-link-mobile-upi-card"
