@@ -148,7 +148,7 @@ export const resolveListing = async (
           | string
           | undefined;
 
-        if (!name) return false;
+        if (typeof name !== 'string' || !name.trim()) return false;
 
         const rawDisplayName = (payload.displayName ?? payload.DisplayName) as string | undefined;
         const resolvedDisplayName = getListingDisplayName(
