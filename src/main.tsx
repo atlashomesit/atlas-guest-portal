@@ -6,6 +6,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 import ApiConfigGuard from './components/ApiConfigGuard'
 import { initMonitoring } from './lib/monitoring'
 import { initGuestRumReporter } from './lib/rumReporter'
+import { reportGuestPortalCrash, reportGuestSessionStartOnce } from './perf/sessionHealthTracker'
 import { installChunkLoadRecovery } from './lib/chunkLoadRecovery'
 import { rememberAgentCodeFromLink } from './lib/agentCode'
 import { rememberPromoFromLink } from './utils/linkPromo'
@@ -40,6 +41,20 @@ const isExtensionModuleError = (message?: string | null, filename?: string | nul
 window.addEventListener("error", (event) => {
   if (isExtensionModuleError(event.message, event.filename)) {
     event.preventDefault();
+    return;
+  }
+  try {
+    const apiBase = getApiBaseUrl();
+    if (apiBase && !(typeof navigator !== 'undefined' && navigator.webdriver)) {
+      reportGuestPortalCrash(
+        apiBase,
+        event.error ?? event.message,
+        import.meta.env.VITE_BUILD_SHA as string | undefined,
+        window.location.pathname,
+      );
+    }
+  } catch {
+    // ignore before runtime config loads
   }
 }, true);
 
@@ -47,6 +62,20 @@ window.addEventListener("unhandledrejection", (event) => {
   const message = event.reason?.message || String(event.reason);
   if (isExtensionModuleError(message)) {
     event.preventDefault();
+    return;
+  }
+  try {
+    const apiBase = getApiBaseUrl();
+    if (apiBase && !(typeof navigator !== 'undefined' && navigator.webdriver)) {
+      reportGuestPortalCrash(
+        apiBase,
+        event.reason,
+        import.meta.env.VITE_BUILD_SHA as string | undefined,
+        window.location.pathname,
+      );
+    }
+  } catch {
+    // ignore before runtime config loads
   }
 }, true);
 
@@ -109,6 +138,13 @@ const bootstrapApp = async () => {
     const config = await loadRuntimeConfig()
     setRuntimeConfig(config)
     const apiBaseUrl = getApiBaseUrl()
+    if (apiBaseUrl && !(typeof navigator !== 'undefined' && navigator.webdriver)) {
+      reportGuestSessionStartOnce(
+        apiBaseUrl,
+        import.meta.env.VITE_BUILD_SHA as string | undefined,
+        typeof window !== 'undefined' ? window.location.pathname : '/',
+      )
+    }
     const hostname = typeof window !== 'undefined' ? window.location.hostname : 'server'
     const envLabel = config.environment || 'unknown'
 
