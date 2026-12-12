@@ -184,19 +184,47 @@ describe("SelfCheckIn contact capture (NOTIF-048)", () => {
     expect(screen.getByLabelText(/email address/i)).toHaveAttribute("aria-invalid", "true");
   });
 
-  test("no consent checkbox is rendered, and the values are not written to localStorage", async () => {
+  test("repeat-stay WhatsApp consent checkbox is UNCHECKED by default, optional, and values are not written to localStorage", async () => {
     const setItem = vi.spyOn(Storage.prototype, "setItem");
-    fetchMock().mockResolvedValueOnce(json(baseDetails));
+    mockCheckinFlow({});
     renderAt("/check-in/ATL-4242?t=tok-123");
     await settle();
+
+    const optInCheckbox = screen.getByTestId("checkin-marketing-optin") as HTMLInputElement;
+    expect(optInCheckbox).toBeInTheDocument();
+    expect(optInCheckbox).not.toBeChecked();
+    expect(optInCheckbox).not.toBeRequired();
 
     fireEvent.change(screen.getByLabelText(/whatsapp mobile number/i), { target: { value: "9876543210" } });
     fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: "priya@example.com" } });
 
-    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
-    expect(document.body.textContent).not.toMatch(/marketing|promotional|offers and updates/i);
     const stored = setItem.mock.calls.map((c) => String(c[1])).join("|");
     expect(stored).not.toContain("9876543210");
     expect(stored).not.toContain("priya@example.com");
+
+    // Leaving consent unchecked still completes check-in and sends marketingWhatsAppOptIn: false (never implied)
+    await runFromSummaryToComplete();
+    const call = completeCall();
+    expect(call).toBeDefined();
+    expect(call!.body.guestPhone).toBe("9876543210");
+    expect(call!.body.marketingWhatsAppOptIn).toBe(false);
+  });
+
+  test("explicitly ticking repeat-stay WhatsApp consent sends marketingWhatsAppOptIn: true", async () => {
+    mockCheckinFlow({});
+    renderAt("/check-in/ATL-4242?t=tok-123");
+    await settle();
+
+    fireEvent.change(screen.getByLabelText(/whatsapp mobile number/i), { target: { value: "9876543210" } });
+    const optInCheckbox = screen.getByTestId("checkin-marketing-optin") as HTMLInputElement;
+    expect(optInCheckbox).not.toBeChecked();
+    fireEvent.click(optInCheckbox);
+    expect(optInCheckbox).toBeChecked();
+
+    await runFromSummaryToComplete();
+    const call = completeCall();
+    expect(call).toBeDefined();
+    expect(call!.body.guestPhone).toBe("9876543210");
+    expect(call!.body.marketingWhatsAppOptIn).toBe(true);
   });
 });

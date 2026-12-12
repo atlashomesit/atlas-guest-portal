@@ -44,6 +44,9 @@ export interface YourBookingData {
   };
   agreementLine: string;
   supportPhone: string | null;
+  /** CRM-150: booleans only so masked-OTA guests can share a direct WhatsApp number. */
+  guestHasDeliverablePhone?: boolean | null;
+  marketingWhatsAppOptIn?: boolean | null;
 }
 
 export type YourBookingResult =
