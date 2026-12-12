@@ -35,4 +35,13 @@ describe("ArrivalPassCard (GUEST-140)", () => {
     await settle();
     expect(screen.getByTestId("arrival-pass-card")).toBeTruthy();
   });
+
+  it("BKG-010: clears cached pass and renders nothing when server returns 403/404", async () => {
+    window.localStorage.setItem("atlas.arrivalPass.7", JSON.stringify({ passToken: "revoked.tok", expiresAtUtc: "2999-01-01T00:00:00Z" }));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 403 }));
+    render(<ArrivalPassCard bookingId={7} linkToken="nonce" />);
+    await settle();
+    expect(screen.queryByTestId("arrival-pass-card")).toBeNull();
+    expect(window.localStorage.getItem("atlas.arrivalPass.7")).toBeNull();
+  });
 });
