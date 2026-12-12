@@ -1383,6 +1383,19 @@ const GuestDetailsPage: React.FC = () => {
   const [orderErrorIs409, setOrderErrorIs409] = useState(false);
   /** Heading for the "pick different dates" banner. Null = the default "just booked" race wording; set for the host's own stay rules. */
   const [orderErrorHeading, setOrderErrorHeading] = useState<string | null>(null);
+  /** PAY-099: Server-verified phone OTP token required when high-value checkout risk rule triggers HTTP 428. */
+  const [phoneVerificationToken, setPhoneVerificationToken] = useState<string | null>(null);
+  const [phoneOtpStepUp, setPhoneOtpStepUp] = useState<{
+    open: boolean;
+    phone: string;
+    maskedPhone?: string;
+    code: string;
+    sending: boolean;
+    verifying: boolean;
+    error: string | null;
+    devOtpHint?: string | null;
+  } | null>(null);
+  const [phoneVerifiedBanner, setPhoneVerifiedBanner] = useState(false);
   const [paymentCancelled, setPaymentCancelled] = useState(false);
   /** FOUNDER RULED 2026-10-19: set by the first `payment.failed`; drives the "Payment didn't go through" panel. */
   const [paymentFailure, setPaymentFailure] = useState<{ reasonText: string; code: string; at: number } | null>(null);
@@ -2043,6 +2056,7 @@ const GuestDetailsPage: React.FC = () => {
           ...(isInstagramLinkCheckout ? { channel: 'instagram_link', bookingSource: 'instagram_link' } : {}),
         },
         ...(selectedPaymentPlan !== 'Full' ? { paymentPlan: selectedPaymentPlan } : {}),
+        ...(phoneVerificationToken ? { phoneVerificationToken } : {}),
       });
 
       try {
@@ -2158,8 +2172,12 @@ const GuestDetailsPage: React.FC = () => {
               amount: mrResp.amount,
             };
           } else {
+            const orderHeaders = getOrderRequestHeaders(idempotencyKey, effectiveTenantSlug);
+            if (currency && currency !== 'INR') {
+              orderHeaders['X-Checkout-Currency'] = currency;
+            }
             const response = await axios.post(buildApiUrl('/api/Razorpay/order'), payload, {
-              headers: getOrderRequestHeaders(idempotencyKey, effectiveTenantSlug),
+              headers: orderHeaders,
               timeout: 20000,
             });
             responseData = response.data;
@@ -2689,9 +2707,55 @@ const GuestDetailsPage: React.FC = () => {
             serverMessage.includes('PAYMENT_PROVIDER_NOT_CONFIGURED')
           ));
 
-        // BNB-048: the API will not take this booking online. Its sentence is the whole answer, shown as it is. The multi-room
-        // client throws a plain Error carrying code and message (no axios response), so both shapes are read.
-        if (apiCode === 'GUEST_BOOKING_NOT_PERMITTED' || axiosErr?.code === 'GUEST_BOOKING_NOT_PERMITTED') {
+        // PAY-099: High-value checkout requires server-verified phone OTP (HTTP 428 PHONE_VERIFICATION_REQUIRED).
+        if (status === 428 && apiCode === 'PHONE_VERIFICATION_REQUIRED') {
+          const targetPhone =
+            typeof (data as { phone?: unknown })?.phone === 'string' && (data as { phone: string }).phone.trim()
+              ? (data as { phone: string }).phone.trim()
+              : e164Phone;
+          currentAttemptIdempotencyKeyRef.current = null;
+          setOrderError(null);
+          setOrderErrorHeading(null);
+          setPhoneVerifiedBanner(false);
+          setPhoneOtpStepUp({
+            open: true,
+            phone: targetPhone,
+            code: '',
+            sending: true,
+            verifying: false,
+            error: null,
+          });
+          void axios
+            .post(
+              buildApiUrl('/api/Razorpay/checkout/phone-otp/send'),
+              { phone: targetPhone },
+              { headers: getApiHeaders(effectiveTenantSlug), timeout: 15000 },
+            )
+            .then((otpRes) => {
+              const otpData = otpRes.data as { maskedPhone?: string; devOtpHint?: string | null } | undefined;
+              setPhoneOtpStepUp((prev) =>
+                prev
+                  ? {
+                      ...prev,
+                      sending: false,
+                      maskedPhone: otpData?.maskedPhone,
+                      devOtpHint: otpData?.devOtpHint ?? null,
+                    }
+                  : prev,
+              );
+            })
+            .catch(() => {
+              setPhoneOtpStepUp((prev) =>
+                prev
+                  ? {
+                      ...prev,
+                      sending: false,
+                      error: 'Could not send verification code. Please tap Resend code.',
+                    }
+                  : prev,
+              );
+            });
+        } else if (apiCode === 'GUEST_BOOKING_NOT_PERMITTED' || axiosErr?.code === 'GUEST_BOOKING_NOT_PERMITTED') {
           setOrderError(serverMessage || axiosErr.message || 'Please contact the property directly. No payment was taken.');
           setOrderErrorHeading("This booking can't be made online.");
         } else if (isTimeout) {
@@ -2797,7 +2861,7 @@ const GuestDetailsPage: React.FC = () => {
       checkInDisplay, checkOutDisplay, brandName, effectiveTenantSlug,
       appliedPromoCode, appliedReferralCode, bringingPet, includeBreakfast, selectedPaymentPlan,
       isMultiRoomCheckout, booking.holdGroupReference, booking.holdMultiRoomSelections,
-      promoDiscountAmount, referralDiscountAmount,
+      promoDiscountAmount, referralDiscountAmount, phoneVerificationToken, currency,
     ],
   );
 
@@ -2874,6 +2938,74 @@ const GuestDetailsPage: React.FC = () => {
 
   // TASK-4537: Determine if the error message indicates a charged-but-unconfirmed state
   // that warrants showing clickable support affordance.
+  useEffect(() => {
+    setPhoneVerificationToken(null);
+    setPhoneVerifiedBanner(false);
+    setPhoneOtpStepUp(null);
+  }, [formData.phone, phoneDialCode]);
+
+  const handleResendPhoneOtp = useCallback(async () => {
+    if (!phoneOtpStepUp?.phone) return;
+    setPhoneOtpStepUp((prev) => (prev ? { ...prev, sending: true, error: null } : prev));
+    try {
+      const otpRes = await axios.post(
+        buildApiUrl('/api/Razorpay/checkout/phone-otp/send'),
+        { phone: phoneOtpStepUp.phone },
+        { headers: getApiHeaders(effectiveTenantSlug), timeout: 15000 },
+      );
+      const otpData = otpRes.data as { maskedPhone?: string; devOtpHint?: string | null } | undefined;
+      setPhoneOtpStepUp((prev) =>
+        prev
+          ? {
+              ...prev,
+              sending: false,
+              maskedPhone: otpData?.maskedPhone ?? prev.maskedPhone,
+              devOtpHint: otpData?.devOtpHint ?? prev.devOtpHint ?? null,
+            }
+          : prev,
+      );
+    } catch {
+      setPhoneOtpStepUp((prev) =>
+        prev ? { ...prev, sending: false, error: 'Could not resend code. Please try again.' } : prev,
+      );
+    }
+  }, [phoneOtpStepUp?.phone, effectiveTenantSlug]);
+
+  const handleVerifyPhoneOtp = useCallback(async () => {
+    if (!phoneOtpStepUp?.phone) return;
+    const trimmed = phoneOtpStepUp.code.replace(/\D/g, '').trim();
+    if (trimmed.length < 4) {
+      setPhoneOtpStepUp((prev) => (prev ? { ...prev, error: 'Enter the 6-digit verification code.' } : prev));
+      return;
+    }
+    setPhoneOtpStepUp((prev) => (prev ? { ...prev, verifying: true, error: null } : prev));
+    try {
+      const res = await axios.post(
+        buildApiUrl('/api/Razorpay/checkout/phone-otp/verify'),
+        { phone: phoneOtpStepUp.phone, code: trimmed },
+        { headers: getApiHeaders(effectiveTenantSlug), timeout: 15000 },
+      );
+      const data = res.data as { verified?: boolean; verificationToken?: string } | undefined;
+      if (data?.verified && data.verificationToken) {
+        setPhoneVerificationToken(data.verificationToken);
+        setPhoneOtpStepUp(null);
+        setPhoneVerifiedBanner(true);
+        currentAttemptIdempotencyKeyRef.current = null;
+      } else {
+        setPhoneOtpStepUp((prev) =>
+          prev ? { ...prev, verifying: false, error: 'Invalid or expired code. Please try again.' } : prev,
+        );
+      }
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setPhoneOtpStepUp((prev) =>
+        prev
+          ? { ...prev, verifying: false, error: msg || 'Invalid or expired code. Please try again.' }
+          : prev,
+      );
+    }
+  }, [phoneOtpStepUp?.phone, phoneOtpStepUp?.code, effectiveTenantSlug]);
+
   const isChargedUnconfirmed = orderError && orderError.startsWith('Payment received but we could not confirm');
 
   const handleBackToProperty = useCallback(() => {
@@ -4020,6 +4152,93 @@ const GuestDetailsPage: React.FC = () => {
                 </div>
               </div>
             )}
+            {phoneOtpStepUp?.open && (
+              <div
+                className="gd-banner"
+                role="region"
+                aria-label="Phone verification required"
+                data-testid="checkout-phone-otp-panel"
+                style={{ background: '#eff6ff', borderColor: '#93c5fd', color: '#1e3a8a' }}
+              >
+                <IconAlert size={16} />
+                <div style={{ flex: 1 }}>
+                  <b>Verify your phone to complete this booking</b>
+                  <p style={{ margin: '4px 0 8px', fontSize: 13 }}>
+                    {phoneOtpStepUp.sending
+                      ? `Sending a 6-digit code to ${phoneOtpStepUp.maskedPhone || phoneOtpStepUp.phone}…`
+                      : `Enter the 6-digit code sent to ${phoneOtpStepUp.maskedPhone || phoneOtpStepUp.phone}.`}
+                  </p>
+                  {phoneOtpStepUp.devOtpHint && (
+                    <p style={{ margin: '0 0 8px', fontSize: 12, opacity: 0.85 }} data-testid="checkout-phone-otp-dev-hint">
+                      Test code: <strong>{phoneOtpStepUp.devOtpHint}</strong>
+                    </p>
+                  )}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      placeholder="6-digit code"
+                      aria-label="Phone verification code"
+                      data-testid="checkout-phone-otp-input"
+                      value={phoneOtpStepUp.code}
+                      onChange={(e) =>
+                        setPhoneOtpStepUp((prev) =>
+                          prev ? { ...prev, code: e.target.value.replace(/\D/g, '').slice(0, 6), error: null } : prev,
+                        )
+                      }
+                      style={{
+                        padding: '8px 10px',
+                        borderRadius: 8,
+                        border: '1px solid #93c5fd',
+                        width: 140,
+                        fontSize: 15,
+                        background: '#fff',
+                        color: '#0f172a',
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="gd-resume-btn"
+                      data-testid="checkout-phone-otp-verify-btn"
+                      disabled={phoneOtpStepUp.verifying || phoneOtpStepUp.sending}
+                      onClick={() => { void handleVerifyPhoneOtp(); }}
+                    >
+                      {phoneOtpStepUp.verifying ? 'Verifying…' : 'Verify phone'}
+                    </button>
+                    <button
+                      type="button"
+                      className="gd-resume-btn"
+                      data-testid="checkout-phone-otp-resend-btn"
+                      disabled={phoneOtpStepUp.sending || phoneOtpStepUp.verifying}
+                      onClick={() => { void handleResendPhoneOtp(); }}
+                      style={{ background: 'transparent', border: '1px solid #93c5fd', color: '#1e3a8a' }}
+                    >
+                      Resend code
+                    </button>
+                  </div>
+                  {phoneOtpStepUp.error && (
+                    <p role="alert" data-testid="checkout-phone-otp-error" style={{ margin: '8px 0 0', fontSize: 13, color: '#b91c1c' }}>
+                      {phoneOtpStepUp.error}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {phoneVerifiedBanner && !phoneOtpStepUp?.open && !orderError && (
+              <div
+                className="gd-banner"
+                role="status"
+                data-testid="checkout-phone-verified-banner"
+                style={{ background: '#ecfdf5', borderColor: '#6ee7b7', color: '#065f46' }}
+              >
+                <div>
+                  <b>Phone verified.</b> Tap Pay now to complete your booking.
+                </div>
+              </div>
+            )}
+
             {orderError && !orderErrorIs409 && (
               <div className="gd-banner" role="alert" data-testid="guest-checkout-order-error">
                 <IconAlert size={16}/>
