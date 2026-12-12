@@ -13,7 +13,7 @@ describe('GUEST-091 SharedWishlistBoard', () => {
   test('renders shared board, toggles 1-click upvote without mutating personal favorites, and posts <=200 char note', async () => {
     const fetchSpy = vi.mocked(global.fetch).mockImplementation(async (input, init) => {
       const url = String(input);
-      if (url.endsWith('/api/public/wishlists/board_abc') && (!init?.method || init.method === 'GET')) {
+      if (url.includes('/api/public/wishlists/board_abc') && !url.includes('/vote') && !url.includes('/notes') && (!init?.method || init.method === 'GET')) {
         return new Response(
           JSON.stringify({
             token: 'board_abc',
@@ -31,7 +31,7 @@ describe('GUEST-091 SharedWishlistBoard', () => {
           { status: 200, headers: { 'content-type': 'application/json' } }
         );
       }
-      if (url.endsWith('/votes')) {
+      if (url.endsWith('/vote') || url.endsWith('/votes')) {
         return new Response(JSON.stringify({ voteCount: 3, viewerVoted: true }), {
           status: 200,
           headers: { 'content-type': 'application/json' },
