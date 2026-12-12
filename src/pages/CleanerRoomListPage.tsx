@@ -18,15 +18,24 @@ export default function CleanerRoomListPage() {
   const [rooms, setRooms] = useState<CleanerRoomItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!token) {
+      setRooms([]);
+      setDate("");
+      setActionError(null);
       setError("Invalid cleaning link.");
       setLoading(false);
       return;
     }
     let cancelled = false;
+    setLoading(true);
+    setError(null);
+    setActionError(null);
+    setRooms([]);
+    setDate("");
     fetch(buildApiUrl(`/api/public/cleaner/${encodeURIComponent(token)}`), {
       headers: getApiHeaders(),
     })
@@ -56,6 +65,7 @@ export default function CleanerRoomListPage() {
 
   const handleMarkClean = async (listingId: number) => {
     setBusyId(listingId);
+    setActionError(null);
     try {
       const res = await fetch(
         buildApiUrl(`/api/public/cleaner/${encodeURIComponent(token)}/rooms/${listingId}/clean`),
@@ -67,7 +77,7 @@ export default function CleanerRoomListPage() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setRooms((prev) => prev.map((r) => (r.listingId === listingId ? { ...r, status: "Clean" } : r)));
     } catch {
-      setError("Could not update room status. Please try again.");
+      setActionError("Could not update room status. Please try again.");
     } finally {
       setBusyId(null);
     }
@@ -93,7 +103,17 @@ export default function CleanerRoomListPage() {
       ) : rooms.length === 0 ? (
         <p className="text-sm text-text-muted">No rooms assigned for today.</p>
       ) : (
-        <ul className="space-y-3" data-testid="cleaner-rooms-list">
+        <>
+          {actionError && (
+            <div
+              className="mb-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+              data-testid="cleaner-error"
+              role="alert"
+            >
+              {actionError}
+            </div>
+          )}
+          <ul className="space-y-3" data-testid="cleaner-rooms-list">
           {rooms.map((room) => {
             const isClean = room.status.toLowerCase() === "clean";
             return (
@@ -125,7 +145,8 @@ export default function CleanerRoomListPage() {
               </li>
             );
           })}
-        </ul>
+          </ul>
+        </>
       )}
     </main>
   );
