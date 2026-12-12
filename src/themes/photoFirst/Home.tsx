@@ -19,7 +19,7 @@
  * `StickyBookingBar`, not a re-implementation.
  */
 import './Home.css';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTenantListings } from '../../hooks/useTenantListings';
 import { getTenantOverrides, shouldHideAtlasBranding } from '../../tenant/tenantOverrides';
 import { getTenantContext } from '../../tenant/tenantContext';
@@ -66,7 +66,8 @@ const PhotoFirstHome = () => {
         ? (toTransformedGuestImageUrl(HERO_IMAGE_URL, 1200) ?? '')
         : '';
     const heroImageSrcSet = showAtlasContent ? buildGuestImageSrcSet(HERO_IMAGE_URL) : undefined;
-    const hasHeroPhoto = Boolean(heroImageUrl.trim());
+    const [heroFailed, setHeroFailed] = useState(false);
+    const hasHeroPhoto = Boolean(heroImageUrl.trim()) && !heroFailed;
     const heroPhotoAriaLabel = showAtlasContent
         ? `A ${schemaBrandName} home, shown in full`
         : `Welcome to ${schemaBrandName}`;
@@ -127,7 +128,7 @@ const PhotoFirstHome = () => {
                 twitterSite={hideAtlasBranding ? undefined : '@atlashomestays'}
                 jsonLd={homepageJsonLd}
             />
-            <section className="photofirst-home font-roboto select-none" data-testid="photofirst-home">
+            <section className="photofirst-home font-roboto" data-testid="photofirst-home">
                 {/* Full-bleed hero — a single edge-to-edge photograph, no eyebrow badge, no
                     bordered/glass widget card: near-zero chrome, huge photography, minimal type.
                     The booking entry point deliberately does NOT live here — it is pinned to the
@@ -141,6 +142,7 @@ const PhotoFirstHome = () => {
                             sizes="100vw"
                             alt={heroPhotoAriaLabel}
                             fetchPriority="high"
+                            onError={() => setHeroFailed(true)}
                         />
                     ) : (
                         <div
