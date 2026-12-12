@@ -144,6 +144,8 @@ type BookingContextValue = {
 
   setDates: (checkIn: string | null, checkOut: string | null) => void;
   setGuests: (guests: number) => void;
+  /** MRP-106: sync per-child ages (0-17) from UnitBookingWidget into booking context. */
+  setChildAges: (childAges: number[]) => void;
   pendingScrollTarget: string | null;
   setPendingScrollTarget: (target: string | null) => void;
 };
@@ -305,6 +307,15 @@ export const BookingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [updateBooking],
   );
   const setGuests = useCallback((guests: number) => updateBooking({ guests }), [updateBooking]);
+  const setChildAges = useCallback(
+    (childAges: number[]) => {
+      const normalized = childAges
+        .map((a) => Math.floor(Number(a)))
+        .filter((a) => Number.isFinite(a) && a >= 0 && a <= 17);
+      updateBooking({ childAges: normalized, children: normalized.length });
+    },
+    [updateBooking],
+  );
 
   const value = useMemo<BookingContextValue>(
     () => ({
@@ -315,8 +326,9 @@ export const BookingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setProperty,
       setDates,
       setGuests,
+      setChildAges,
     }),
-    [booking, pendingScrollTarget, updateBooking, setProperty, setDates, setGuests],
+    [booking, pendingScrollTarget, updateBooking, setProperty, setDates, setGuests, setChildAges],
   );
 
   return <BookingContext.Provider value={value}>{children}</BookingContext.Provider>;

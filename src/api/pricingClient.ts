@@ -261,6 +261,10 @@ export type PublicListingRatePlanDto = {
     childChargeInr: number;
     summaryLine: string;
   } | null;
+  /** MRP-106: Optional plan child age-band thresholds for widget hints. */
+  childFreeMaxAge?: number | null;
+  childPaidMaxAge?: number | null;
+  childNightlyRate?: number | null;
 };
 
 export type RatePlanPackageInclusionDto = {
@@ -397,6 +401,29 @@ export async function fetchPublicListingRatePlans(
         return q && typeof q === 'object' ? mapGuestPriceBreakdown(q as Record<string, unknown>) : null;
       })(),
       package: mapRatePlanPackageDto(r.package ?? r.Package),
+      childPricing: (() => {
+        const cp = (r.childPricing ?? r.ChildPricing) as Record<string, unknown> | null | undefined;
+        if (!cp || typeof cp !== 'object') return null;
+        return {
+          freeCount: Number(cp.freeCount ?? cp.FreeCount ?? cp.freeChildren ?? cp.FreeChildren ?? 0),
+          payingCount: Number(cp.payingCount ?? cp.PayingCount ?? cp.payingChildren ?? cp.PayingChildren ?? 0),
+          adultRatedCount: Number(cp.adultRatedCount ?? cp.AdultRatedCount ?? cp.adultRatedChildren ?? cp.AdultRatedChildren ?? 0),
+          childChargeInr: Number(cp.childChargeInr ?? cp.ChildChargeInr ?? 0),
+          summaryLine: String(cp.summaryLine ?? cp.SummaryLine ?? ''),
+        };
+      })(),
+      childFreeMaxAge: (() => {
+        const v = r.childFreeMaxAge ?? r.ChildFreeMaxAge;
+        return v !== undefined && v !== null && Number.isFinite(Number(v)) ? Number(v) : null;
+      })(),
+      childPaidMaxAge: (() => {
+        const v = r.childPaidMaxAge ?? r.ChildPaidMaxAge;
+        return v !== undefined && v !== null && Number.isFinite(Number(v)) ? Number(v) : null;
+      })(),
+      childNightlyRate: (() => {
+        const v = r.childNightlyRate ?? r.ChildNightlyRate;
+        return v !== undefined && v !== null && Number.isFinite(Number(v)) ? Number(v) : null;
+      })(),
     };
   });
   // BNB-104: a curated link shows only its meal plans.

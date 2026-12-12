@@ -319,7 +319,17 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
 
   const navigate = useNavigate();
   const { t, intlLocale } = useTranslation();
-  const { booking, updateBooking } = useBooking();
+  const { booking, updateBooking, setChildAges: contextSetChildAges } = useBooking();
+  const syncChildAges = useCallback(
+    (nextAges: number[]) => {
+      if (typeof contextSetChildAges === 'function') {
+        contextSetChildAges(nextAges);
+      } else {
+        updateBooking({ childAges: nextAges, children: nextAges.length });
+      }
+    },
+    [contextSetChildAges, updateBooking],
+  );
   const { getUrlsForListingId } = useListingPhotosFromApi();
   const isBookingDisabled = !hasRuntimeConfig();
 
@@ -1449,22 +1459,13 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
 
   const gstRangeStartIso = dateRange?.startDate ? toCalendarISO(dateRange.startDate) : null;
   const gstRangeEndIso = dateRange?.endDate ? toCalendarISO(dateRange.endDate) : null;
-  const quoteKey = gstRangeStartIso && gstRangeEndIso ? `${gstRangeStartIso}|${gstRangeEndIso}|${selectedRatePlanId ?? ''}|${guests}` : null;
 
-  // TASK-4331: fetch the server's own GST slab/amount for the selected range instead of
-  // re-deriving 5%/18% client-side from a pre-adjustment per-night rate. The calendar
-  // pricing endpoint (`fetchCalendarPricing`, used for `perNightForDisplay` below) only
-  // knows base/weekend/override rate minus the tenant global discount — it has no idea
-  // about LOS, last-minute, or min-price-floor adjustments. The server's charged GST
-  // (`PricingService.GetPublicBreakdownAsync`, same call `RazorpayPaymentService` uses to
-  // build the order) decides the slab from the per-night rate AFTER those adjustments.
-  // Near the ₹7,500 boundary the two bases can pick different slabs, so we fetch the
-  // server's real value here and prefer it; the client-derived slab below remains only as
-  // a fallback while this request is in flight or if it fails.
-  // MRP-086: Active child ages from BookingContext or ?childAges= URL query param
+  // MRP-086 / MRP-106: Active child ages from BookingContext or ?childAges= URL query param
   const activeChildAges = useMemo<number[]>(() => {
-    if (Array.isArray(booking.childAges) && booking.childAges.length > 0) {
-      return booking.childAges.filter((a) => Number.isFinite(a) && a >= 0 && a <= 17);
+    if (Array.isArray(booking.childAges)) {
+      return booking.childAges
+        .filter((a) => Number.isFinite(a) && a >= 0 && a <= 17)
+        .map((a) => Math.floor(a));
     }
     try {
       const raw = new URLSearchParams(window.location.search).get('childAges');
@@ -1481,6 +1482,21 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
     return [];
   }, [booking.childAges]);
   const activeChildAgesKey = activeChildAges.join(',');
+
+  const quoteKey = gstRangeStartIso && gstRangeEndIso
+    ? `${gstRangeStartIso}|${gstRangeEndIso}|${selectedRatePlanId ?? ''}|${guests}|${activeChildAgesKey}`
+    : null;
+
+  // TASK-4331: fetch the server's own GST slab/amount for the selected range instead of
+  // re-deriving 5%/18% client-side from a pre-adjustment per-night rate. The calendar
+  // pricing endpoint (`fetchCalendarPricing`, used for `perNightForDisplay` below) only
+  // knows base/weekend/override rate minus the tenant global discount — it has no idea
+  // about LOS, last-minute, or min-price-floor adjustments. The server's charged GST
+  // (`PricingService.GetPublicBreakdownAsync`, same call `RazorpayPaymentService` uses to
+  // build the order) decides the slab from the per-night rate AFTER those adjustments.
+  // Near the ₹7,500 boundary the two bases can pick different slabs, so we fetch the
+  // server's real value here and prefer it; the client-derived slab below remains only as
+  // a fallback while this request is in flight or if it fails.
 
   // MRP-002: Fetch active public rate plans for this listing & date range.
   useEffect(() => {
@@ -1513,8 +1529,8 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
           // forward onto the resolved default ratePlanId so Reserve activates immediately instead
           // of stalling behind a second sequential breakdown round-trip.
           if (prev == null && nextId != null && def?.isDefault && gstRangeStartIso && gstRangeEndIso) {
-            const defaultNullKey = `${gstRangeStartIso}|${gstRangeEndIso}||${guests}`;
-            const adoptedKey = `${gstRangeStartIso}|${gstRangeEndIso}|${nextId}|${guests}`;
+            const defaultNullKey = `${gstRangeStartIso}|${gstRangeEndIso}||${guests}|${activeChildAgesKey}`;
+            const adoptedKey = `${gstRangeStartIso}|${gstRangeEndIso}|${nextId}|${guests}|${activeChildAgesKey}`;
             setServerPriceBreakdownKey((k) => (k === defaultNullKey ? adoptedKey : k));
             setQuoteSettledKey((k) => (k === defaultNullKey ? adoptedKey : k));
           }
@@ -2565,6 +2581,10 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       updateBooking({
         bunkPreference: isDorm ? bunkPreference : 'any',
         assignedUnitLabel: isDorm ? null : pickedRoom,
+        guests,
+        adults: Math.max(1, guests - activeChildAges.length),
+        children: activeChildAges.length,
+        childAges: activeChildAges.length > 0 ? activeChildAges : [],
         holdId: null,
         holdToken: null,
         holdExpiresAt: null,
@@ -3000,7 +3020,11 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             <div>
               <small style={{ display: 'block', fontSize: '9.5px', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted, #6b5a55)', marginBottom: 4 }}>{isDorm ? t('marketplace.beds') : t('searchPage.guests')}</small>{' '}
               <span className="lv-guest-val">
-                {isDorm ? `${guests} ${guests === 1 ? 'bed' : 'beds'}` : `${guests} ${guests === 1 ? t('bookingWidget.guest') : t('searchPage.guests').toLowerCase()}`}
+                {isDorm
+                  ? `${guests} ${guests === 1 ? 'bed' : 'beds'}`
+                  : activeChildAges.length > 0
+                    ? `${Math.max(1, guests - activeChildAges.length)} ${Math.max(1, guests - activeChildAges.length) === 1 ? 'adult' : 'adults'}, ${activeChildAges.length} ${activeChildAges.length === 1 ? 'child' : 'children'}`
+                    : `${guests} ${guests === 1 ? t('bookingWidget.guest') : t('searchPage.guests').toLowerCase()}`}
               </span>
               {guests >= effectiveMaxGuests && (
                 <small style={{ display: 'block', fontSize: '10px', color: 'var(--text-muted, #6b5a55)', marginTop: 2 }}>
@@ -3049,10 +3073,14 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                     type="button"
                     className="bw-counter-btn"
                     aria-label={isDorm ? 'Decrease beds' : 'Decrease guests'}
-                    disabled={guests <= 1}
-                    onClick={() => { setGuestsOverLimit(null); setGuests((current) => Math.max(1, current - 1)); }}
+                    disabled={guests <= Math.max(1, (!isDorm ? activeChildAges.length + 1 : 1))}
+                    onClick={() => {
+                      setGuestsOverLimit(null);
+                      const minAllowed = Math.max(1, !isDorm ? activeChildAges.length + 1 : 1);
+                      setGuests((current) => Math.max(minAllowed, current - 1));
+                    }}
                   >−</button>
-                  <span className="bw-counter-val">{guests}</span>
+                  <span className="bw-counter-val">{isDorm ? guests : Math.max(1, guests - activeChildAges.length)}</span>
                   <button
                     type="button"
                     className="bw-counter-btn"
@@ -3062,6 +3090,126 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                   >+</button>
                 </div>
               </div>
+              {/* MRP-106: Visible Children stepper (0..6) & per-child age dropdowns (0-17) respecting maxGuests */}
+              {!isDorm && effectiveMaxGuests > 1 && (() => {
+                const maxChildrenAllowed = Math.min(6, Math.max(0, effectiveMaxGuests - 1));
+                const canAddChild = activeChildAges.length < maxChildrenAllowed && guests < effectiveMaxGuests;
+                const freeMax = selectedRatePlan?.childFreeMaxAge;
+                const paidMax = selectedRatePlan?.childPaidMaxAge;
+                const childRate = selectedRatePlan?.childNightlyRate;
+                const policyHint =
+                  freeMax != null || (paidMax != null && childRate != null && childRate > 0)
+                    ? [
+                        freeMax != null ? `Ages 0–${freeMax} free` : null,
+                        paidMax != null && childRate != null && childRate > 0
+                          ? `Ages ${(freeMax ?? -1) + 1}–${paidMax} ${displayPrice(childRate)}/night`
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')
+                    : serverPriceBreakdown?.childPricingSummary || null;
+
+                return (
+                  <div
+                    data-testid="bw-children-selector"
+                    style={{
+                      marginTop: 10,
+                      paddingTop: 10,
+                      borderTop: '1px solid var(--border-subtle, #e7dfd8)',
+                    }}
+                  >
+                    <div className="bw-guest-row">
+                      <div>
+                        <div className="bw-guest-label">Children</div>
+                        <div className="bw-guest-sub">
+                          Ages 0–17 · {policyHint ?? `Up to ${maxChildrenAllowed} within ${effectiveMaxGuests} guests`}
+                        </div>
+                      </div>
+                      <div className="bw-counter">
+                        <button
+                          type="button"
+                          className="bw-counter-btn"
+                          aria-label="Decrease children"
+                          data-testid="bw-children-decrease"
+                          disabled={activeChildAges.length <= 0}
+                          onClick={() => {
+                            if (activeChildAges.length <= 0) return;
+                            const nextAges = activeChildAges.slice(0, -1);
+                            syncChildAges(nextAges);
+                            setGuests((current) => Math.max(1, current - 1));
+                          }}
+                        >−</button>
+                        <span className="bw-counter-val" data-testid="bw-children-count">
+                          {activeChildAges.length}
+                        </span>
+                        <button
+                          type="button"
+                          className="bw-counter-btn"
+                          aria-label="Increase children"
+                          data-testid="bw-children-increase"
+                          disabled={!canAddChild}
+                          onClick={() => {
+                            if (!canAddChild) return;
+                            const nextAges = [...activeChildAges, 6];
+                            syncChildAges(nextAges);
+                            setGuests((current) => Math.min(effectiveMaxGuests, current + 1));
+                          }}
+                        >+</button>
+                      </div>
+                    </div>
+                    {activeChildAges.length > 0 && (
+                      <div
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(auto-fill, minmax(118px, 1fr))',
+                          gap: 8,
+                          marginTop: 8,
+                        }}
+                      >
+                        {activeChildAges.map((age, idx) => (
+                          <label
+                            key={idx}
+                            style={{
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: 4,
+                              fontSize: 12,
+                              color: 'var(--text-muted, #6b5a55)',
+                            }}
+                          >
+                            <span>Child {idx + 1} age</span>
+                            <select
+                              aria-label={`Child ${idx + 1} age`}
+                              data-testid={`bw-child-age-${idx}`}
+                              value={age}
+                              onChange={(e) => {
+                                const parsed = Math.max(0, Math.min(17, Math.floor(Number(e.target.value) || 0)));
+                                const nextAges = activeChildAges.map((v, i) => (i === idx ? parsed : v));
+                                syncChildAges(nextAges);
+                              }}
+                              style={{
+                                minHeight: 36,
+                                padding: '4px 8px',
+                                borderRadius: 8,
+                                border: '1px solid var(--border-subtle, #d6ccc2)',
+                                background: '#fff',
+                                color: 'var(--text-primary, #3b1f1e)',
+                                fontSize: 13,
+                              }}
+                            >
+                              {Array.from({ length: 18 }, (_, a) => (
+                                <option key={a} value={a}>
+                                  {a === 0 ? 'Under 1 yr' : `${a} ${a === 1 ? 'yr' : 'yrs'}`}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
               {isDorm && dormMinAge != null && dormMinAge >= 18 && (
                 <div
                   className="mt-2.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900"
@@ -3561,6 +3709,19 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
               <span className="lv-num">{displayPrice(breakfastExtraLineAmount)}</span>
             </div>
           )}
+
+          {/* MRP-106: Itemized child age-band fee when server quotes a positive child charge */}
+          {serverGstMatchesSelection &&
+            serverPriceBreakdown?.childChargeAmount != null &&
+            serverPriceBreakdown.childChargeAmount > 0 && (
+              <div className="lv-price-row" data-testid="bw-children-fee-row">
+                <span>
+                  {serverPriceBreakdown.childPricingSummary ||
+                    `Children (${activeChildAges.map((a) => `age ${a}`).join(', ')})`}
+                </span>
+                <span className="lv-num">{displayPrice(Math.round(serverPriceBreakdown.childChargeAmount))}</span>
+              </div>
+            )}
 
           {/* TASK-8293: tourist tax is inside the server FinalAmount the Total prefers, so it
               must appear as its own line or the breakdown does not sum to its own Total. */}
