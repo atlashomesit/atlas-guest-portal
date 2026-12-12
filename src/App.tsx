@@ -458,6 +458,8 @@ function AppWrapper() {
           {/* MKT-121: public host profile — MUST be before /:shortCode */}
           <Route path="/host/:slug" element={withBoundary(<Suspense fallback={<LazyFallback />}><MarketplaceHostProfilePage /></Suspense>, "marketplace-host-profile-route")} />
           <Route path="/recent" element={withBoundary(<Suspense fallback={<LazyFallback />}><RecentlyViewedPage /></Suspense>, "recent-route")} />
+          {/* LAND-100: legacy /become-host referral links redirect to /become-a-host preserving ?ref=&sub= query and hash before /:shortCode */}
+          <Route path="/become-host" element={withBoundary(<BecomeHostAliasRedirect />, "become-host-alias-route")} />
           <Route path="/become-a-host" element={withBoundary(<Suspense fallback={<LazyFallback />}><BecomeHost /></Suspense>, "become-host-route")} />
           <Route path="/property_LocationDetails/:id" element={withBoundary(<Suspense fallback={<LazyFallback />}><Homepage_LocationDetails /></Suspense>, "location-details-route")} />
           {/* TASK-2612: Guest details step — MUST be before /:shortCode catch-all */}
@@ -485,6 +487,11 @@ function AppWrapper() {
       <ToastContainer position="top-right" newestOnTop pauseOnFocusLoss={false} />
     </>
   );
+}
+
+export function BecomeHostAliasRedirect() {
+  const location = useLocation();
+  return <Navigate to={{ pathname: "/become-a-host", search: location.search, hash: location.hash }} replace />;
 }
 
 function App() {
