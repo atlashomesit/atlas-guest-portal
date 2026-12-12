@@ -54,4 +54,37 @@ describe("CleanerRoomListPage (BNB-102)", () => {
 
     expect(await screen.findByTestId("cleaner-error")).toHaveTextContent(/expired/i);
   });
+
+  it("keeps the room list visible and allows retry when Mark Clean fails", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          date: "2026-12-11",
+          rooms: [{ listingId: 10, roomName: "Garden Room", status: "Dirty" }],
+        }),
+      })
+      .mockResolvedValueOnce({ ok: false, status: 500 })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ listingId: 10, status: "Clean" }) });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <MemoryRouter initialEntries={["/cleaner/cln-12345"]}>
+        <Routes>
+          <Route path="/cleaner/:token" element={<CleanerRoomListPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("Garden Room")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("cleaner-mark-clean-10"));
+
+    expect(await screen.findByTestId("cleaner-error")).toHaveTextContent(/could not update/i);
+    // Room list must remain visible so the cleaner can retry without reloading
+    expect(screen.getByText("Garden Room")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("cleaner-mark-clean-10"));
+    await waitFor(() => {
+      expect(screen.getByTestId("cleaner-room-status-10")).toHaveTextContent("Clean");
+    });
+  });
 });

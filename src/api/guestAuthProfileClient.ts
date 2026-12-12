@@ -9,6 +9,7 @@ import { buildApiUrl, getApiHeaders } from '@/api/client';
 export interface VerifiedIdSummary {
   govtIdType: string;
   maskedLast4: string;
+  hasVerifiedId?: boolean;
   verifiedAtUtc?: string | null;
   verificationRef?: string | null;
 }
@@ -55,12 +56,17 @@ export function getGuestAuthToken(): string | null {
 function parseVerifiedIdSummary(raw: unknown): VerifiedIdSummary | null {
   if (!raw || typeof raw !== 'object') return null;
   const obj = raw as Record<string, unknown>;
-  const govtIdType = String(obj.govtIdType ?? obj.GovtIdType ?? '').trim();
+  const hasVerifiedIdRaw = obj.hasVerifiedId ?? obj.HasVerifiedId;
+  if (hasVerifiedIdRaw === false) return null;
+  const rawType = String(obj.govtIdType ?? obj.GovtIdType ?? '').trim();
   const maskedLast4 = String(obj.maskedLast4 ?? obj.MaskedLast4 ?? '').trim();
-  if (!govtIdType || !maskedLast4) return null;
+  if (!maskedLast4) return null;
+  const govtIdType = rawType || (hasVerifiedIdRaw === true ? 'Verified ID' : '');
+  if (!govtIdType) return null;
   return {
     govtIdType,
     maskedLast4: maskedLast4.slice(-4),
+    ...(typeof hasVerifiedIdRaw === 'boolean' ? { hasVerifiedId: hasVerifiedIdRaw } : {}),
     verifiedAtUtc: typeof (obj.verifiedAtUtc ?? obj.VerifiedAtUtc) === 'string'
       ? String(obj.verifiedAtUtc ?? obj.VerifiedAtUtc)
       : null,
@@ -87,14 +93,14 @@ function normalizeServerGuestProfile(raw: Record<string, unknown>): ServerGuestP
 }
 
 /**
- * Fetch the signed-in guest's server-backed profile (`GET /api/guest-auth/profile`).
+ * Fetch the signed-in guest's server-backed profile (`GET /api/guest/auth/profile`).
  * Returns null if not signed in or if the endpoint is unavailable (graceful degradation).
  */
 export async function fetchSignedInGuestProfile(signal?: AbortSignal): Promise<ServerGuestProfile | null> {
   const token = getGuestAuthToken();
   if (!token) return null;
   try {
-    const res = await fetch(buildApiUrl('/api/guest-auth/profile'), {
+    const res = await fetch(buildApiUrl('/api/guest/auth/profile'), {
       method: 'GET',
       headers: {
         Accept: 'application/json',
@@ -112,7 +118,7 @@ export async function fetchSignedInGuestProfile(signal?: AbortSignal): Promise<S
 }
 
 /**
- * Update the signed-in guest's server-backed profile (`PUT /api/guest-auth/profile`).
+ * Update the signed-in guest's server-backed profile (`PUT /api/guest/auth/profile`).
  */
 export async function updateSignedInGuestProfile(
   payload: UpdateServerGuestProfileRequest,
@@ -121,7 +127,7 @@ export async function updateSignedInGuestProfile(
   if (!token) {
     throw new Error('Sign in required to update your saved profile.');
   }
-  const res = await fetch(buildApiUrl('/api/guest-auth/profile'), {
+  const res = await fetch(buildApiUrl('/api/guest/auth/profile'), {
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',

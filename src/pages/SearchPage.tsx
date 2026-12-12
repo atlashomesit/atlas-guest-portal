@@ -28,6 +28,8 @@ import ErrorBanner from "../components/ErrorBanner"; // TASK-7195
 import SEO from "../components/SEO"; // TASK-4290
 import GuestGroupAndQuoteForms from "../components/inquiries/GuestGroupAndQuoteForms";
 import { PriceDropAlertControl } from "../components/PriceDropAlertModal";
+
+const IST_DATE_FORMATTER = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" });
 import { SupportTriggerSlot } from "../components/support-drawer/SupportTriggerSlot";
 import OptimizedImage from "../components/ui/OptimizedImage";
 import OwnerShareBadge from "../components/OwnerShareBadge"; // TASK-1705
@@ -448,9 +450,9 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
         p.set("checkIn", checkInParam);
         p.set("checkOut", checkOutParam);
       } else if (availableNowParam === "true") {
-        const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+        const todayStr = IST_DATE_FORMATTER.format(new Date());
         const tomorrowDate = new Date(Date.now() + 86400000);
-        const tomorrowStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(tomorrowDate);
+        const tomorrowStr = IST_DATE_FORMATTER.format(tomorrowDate);
         p.set("checkIn", todayStr);
         p.set("checkOut", tomorrowStr);
       } else {
@@ -683,9 +685,9 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       return;
     }
 
-    const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+    const todayStr = IST_DATE_FORMATTER.format(new Date());
     const tomorrowDate = new Date(Date.now() + 86400000);
-    const tomorrowStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(tomorrowDate);
+    const tomorrowStr = IST_DATE_FORMATTER.format(tomorrowDate);
     const cacheKey = `${todayStr}|${tomorrowStr}`;
     if (dateAvailCacheRef.current.has(cacheKey)) {
       setTonightAvailableIds(new Set(dateAvailCacheRef.current.get(cacheKey)!));
@@ -1405,7 +1407,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               <input
                 id="filter-checkin"
                 type="date"
-                min={new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date())}
+                min={IST_DATE_FORMATTER.format(new Date())}
                 value={checkInParam ?? ""}
                 onChange={(e) => updateParam("checkIn", e.target.value)}
               />
@@ -1415,7 +1417,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               <input
                 id="filter-checkout"
                 type="date"
-                min={checkInParam || new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date())}
+                min={checkInParam || IST_DATE_FORMATTER.format(new Date())}
                 value={checkOutParam ?? ""}
                 onChange={(e) => updateParam("checkOut", e.target.value)}
               />
@@ -1551,9 +1553,9 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                   updateParam("availableNow", checked ? "true" : "");
                   if (checked && (checkIn || checkOut)) {
                     const now = new Date();
-                    const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now);
+                    const todayStr = IST_DATE_FORMATTER.format(now);
                     const tom = new Date(now.getTime() + 86400000);
-                    const tomStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(tom);
+                    const tomStr = IST_DATE_FORMATTER.format(tom);
                     updateParam("checkIn", todayStr);
                     updateParam("checkOut", tomStr);
                   }

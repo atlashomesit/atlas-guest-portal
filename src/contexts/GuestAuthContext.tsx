@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import {
   hydrateGuestAuthState,
@@ -127,12 +127,15 @@ export const GuestAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     });
   }, []);
 
-  const value: GuestAuthContextValue = {
-    auth,
-    login,
-    logout,
-    isLoading,
-  };
+  const value = useMemo<GuestAuthContextValue>(
+    () => ({
+      auth,
+      login,
+      logout,
+      isLoading,
+    }),
+    [auth, login, logout, isLoading],
+  );
 
   return <GuestAuthContext.Provider value={value}>{children}</GuestAuthContext.Provider>;
 };

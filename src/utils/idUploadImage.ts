@@ -25,7 +25,12 @@ const ALLOWED_MIME = new Set([
 const ALLOWED_EXT = /\.(jpe?g|png|webp|pdf|heic|heif)$/i;
 
 export function isAllowedIdFile(file: { name: string; type: string }): boolean {
-  return ALLOWED_MIME.has((file.type || "").toLowerCase()) || ALLOWED_EXT.test(file.name);
+  const mime = (file.type || "").trim().toLowerCase();
+  const name = (file.name || "").trim();
+  const hasExt = /\.[a-z0-9]+$/i.test(name);
+  if (mime && !ALLOWED_MIME.has(mime)) return false;
+  if (hasExt && !ALLOWED_EXT.test(name)) return false;
+  return Boolean(mime || hasExt);
 }
 
 export function isHeicFile(file: { name: string; type: string }): boolean {

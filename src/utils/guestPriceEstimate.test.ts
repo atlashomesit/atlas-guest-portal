@@ -320,4 +320,27 @@ describe('discountPlugRow — TASK-102392 lines sum exactly to the Total', () =>
     expect(rec.grossRowsTotal).toBe(12_500);
     expect(rec.effectiveBaseAmount + 1_500 + 1_000).toBe(12_500);
   });
+
+  it('DATA-010: guards NaN/Infinity in GST slab, estTotal, and computeCheckoutTotal', () => {
+    expect(accommodationGstSlabPercentForChargedRate(Number.NaN)).toBeNull();
+    expect(accommodationGstSlabPercentForChargedRate(Number.POSITIVE_INFINITY)).toBeNull();
+    expect(accommodationGstLineAmount(10_000, Number.NaN)).toBe(0);
+    expect(accommodationGstLineAmount(Number.POSITIVE_INFINITY, 5_000)).toBe(0);
+    expect(estTotalInclGst(Number.NaN, 2, 3)).toBe(0);
+    expect(estTotalInclGst(3000, 1, Number.NaN)).toBe(3000);
+    expect(estTotalInclGst(3000, 1, -10)).toBe(3000);
+
+    const res = computeCheckoutTotal({
+      baseAmount: 5000,
+      globalDiscountAmount: Number.NaN,
+      convenienceFeeAmount: 150,
+      nights: 1,
+      serverFinalAmount: Number.POSITIVE_INFINITY,
+      addOnsTotal: Number.NaN,
+      promoDiscountAmount: 0,
+      referralDiscountAmount: 0,
+    });
+    expect(Number.isFinite(res.displayTotal)).toBe(true);
+    expect(res.displayTotal).toBe(5150);
+  });
 });

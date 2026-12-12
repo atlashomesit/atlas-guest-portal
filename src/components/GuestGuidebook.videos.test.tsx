@@ -1,8 +1,12 @@
-import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
 import GuestGuidebook from "./GuestGuidebook";
 
 describe("GUEST-141: GuestGuidebook video clips", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("renders inline video controls playsInline cards for host-uploaded clips", () => {
     const { container } = render(
       <GuestGuidebook
@@ -25,5 +29,29 @@ describe("GUEST-141: GuestGuidebook video clips", () => {
     expect(video).not.toBeNull();
     expect(video?.hasAttribute("controls")).toBe(true);
     expect(video?.hasAttribute("playsinline")).toBe(true);
+  });
+
+  it("fetches guidebook videos via buildApiUrl (never bare relative /api/...)", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
+      ok: true,
+      json: async () => [
+        {
+          id: 2,
+          title: "Wi-Fi router reset",
+          category: "WiFi",
+          blobUrl: "https://blob.example.com/wifi.mp4",
+          mimeType: "video/mp4",
+        },
+      ],
+    } as Response);
+
+    render(<GuestGuidebook listingId={42} />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Wi-Fi router reset")).toBeInTheDocument();
+    });
+    expect(String(fetchSpy.mock.calls[0][0])).toContain(
+      "https://api.test/api/public/listings/42/guidebook-videos",
+    );
   });
 });

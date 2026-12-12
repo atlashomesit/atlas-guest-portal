@@ -22,7 +22,7 @@ import { useTenantProcessingFee } from "../../hooks/useTenantProcessingFee";
  * task's stop-and-ask).
  */
 import './Home.css';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTenantListings } from '../../hooks/useTenantListings';
 import { getTenantOverrides, shouldHideAtlasBranding } from '../../tenant/tenantOverrides';
 import { getTenantContext } from '../../tenant/tenantContext';
@@ -74,7 +74,8 @@ const EditorialHome = () => {
     const heroImageUrl = showAtlasContent
         ? (toTransformedGuestImageUrl(HERO_IMAGE_URL, 1200) ?? '')
         : '';
-    const hasHeroPhoto = Boolean(heroImageUrl.trim());
+    const [heroFailed, setHeroFailed] = useState(false);
+    const hasHeroPhoto = Boolean(heroImageUrl.trim()) && !heroFailed;
     const heroPhotoAriaLabel = showAtlasContent
         ? `A warm, owner-run ${schemaBrandName} living room`
         : `Welcome to ${schemaBrandName}`;
@@ -135,7 +136,7 @@ const EditorialHome = () => {
                 twitterSite={hideAtlasBranding ? undefined : '@atlashomestays'}
                 jsonLd={homepageJsonLd}
             />
-            <section className="editorial-home font-roboto select-none" data-testid="editorial-home">
+            <section className="editorial-home font-roboto" data-testid="editorial-home">
                 {/* Text-led masthead hero: large serif headline + narrative sub-copy lead the
                     composition, with a smaller INSET photo (not full-bleed) — the founder's
                     "text-forward composition" brief, genuinely different from classic's split
@@ -165,6 +166,7 @@ const EditorialHome = () => {
                                 className="editorial-hero-photo"
                                 loading="eager"
                                 fetchPriority="high"
+                                onError={() => setHeroFailed(true)}
                             />
                         ) : (
                             <div

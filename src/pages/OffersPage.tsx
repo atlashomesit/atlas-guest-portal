@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import SEO from "../components/SEO";
 import { Button } from "../components/ui/Button";
-import { buildApiUrl } from "@/api/client";
+import { buildApiUrl, getApiHeaders } from "@/api/client";
 import { normalizePromoCodeInput, normalizePromoCodeSubmit } from "@/utils/promoCodeInput";
 import { useTenantListings, type TenantPropertyRecord } from "@/hooks/useTenantListings";
 import { useAdvertisedPromoActive } from "@/hooks/useAdvertisedPromoActive";
@@ -172,7 +172,7 @@ export default function OffersPage() {
     try {
       const res = await fetch(buildApiUrl("/api/promo-codes/validate"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...getApiHeaders() },
         body: JSON.stringify({ code, listingId: 0, subtotal: 10000 }),
       });
       const data = (await res.json()) as PromoResult;

@@ -217,8 +217,8 @@ export default function ProfilePage() {
   if (loading) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-3 border-border-subtle border-t-brand-primary rounded-full animate-spin" />
+        <div role="status" className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-2 border-border-subtle border-t-brand-primary rounded-full animate-spin" aria-hidden="true" />
           <p className="text-sm text-text-secondary">Loading&hellip;</p>
         </div>
       </div>
@@ -259,11 +259,12 @@ export default function ProfilePage() {
       <SEO title={`My Profile | ${getTenantBrandName()}`} description={`Update your contact information for ${getTenantBrandName()} bookings.`} />
       <div className="max-w-lg mx-auto px-4 sm:px-6 py-10 space-y-6">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold text-text-primary">My Profile</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-text-primary">My Profile</h1>
           <p className="text-sm text-text-secondary">Update your contact details below.</p>
         </div>
 
-        <div className="flex flex-col items-center gap-3 py-1" id="profile-photo" data-testid="profile-photo-section">
+        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 sm:p-6 shadow-level1 space-y-6">
+        <div className="flex flex-col items-center gap-3 pb-5 border-b border-border-subtle" id="profile-photo" data-testid="profile-photo-section">
           <div
             className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-primary/15 text-xl font-semibold tracking-tight text-brand-primary"
             title={avatarUrl ? "Your profile photo" : "From your name"}
@@ -344,13 +345,15 @@ export default function ProfilePage() {
               onChange={(e) => { setPhone(e.target.value); setPhoneError(""); }}
               maxLength={20}
               inputMode="tel"
+              aria-invalid={Boolean(phoneError)}
+              aria-describedby={phoneError ? "profile-phone-error" : undefined}
               placeholder="9876543210 or +7 916 123 4567"
-              className={`w-full rounded-xl border bg-bg-surface px-4 py-3 text-base text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary ${phoneError ? "border-red-400" : "border-border-subtle"}`}
+              className={`w-full rounded-xl border bg-bg-surface px-4 py-3 text-base text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary ${phoneError ? "border-red-400" : "border-border-subtle"}`}
             />
-            {phoneError && <p className="text-xs text-red-600">{phoneError}</p>}
+            {phoneError && <p id="profile-phone-error" className="text-xs text-red-600" role="alert">{phoneError}</p>}
           </div>
 
-          <div className="pt-2 border-t border-border-subtle space-y-4" data-testid="profile-company-gst-section">
+          <div className="pt-4 border-t border-border-subtle space-y-4" data-testid="profile-company-gst-section">
             <div>
               <h2 className="text-sm font-semibold text-text-primary">Company GST Invoice Details (optional)</h2>
               <p className="text-xs text-text-muted mt-0.5">
@@ -367,11 +370,13 @@ export default function ProfilePage() {
                 value={defaultCompanyName}
                 onChange={(e) => { setDefaultCompanyName(e.target.value); setCompanyNameError(""); }}
                 maxLength={120}
+                aria-invalid={Boolean(companyNameError)}
+                aria-describedby={companyNameError ? "profile-company-name-error" : undefined}
                 placeholder="e.g. Acme Travels Pvt Ltd"
                 data-testid="profile-company-name-input"
-                className={`w-full rounded-xl border bg-bg-surface px-4 py-3 text-base text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary ${companyNameError ? "border-red-400" : "border-border-subtle"}`}
+                className={`w-full rounded-xl border bg-bg-surface px-4 py-3 text-base text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary ${companyNameError ? "border-red-400" : "border-border-subtle"}`}
               />
-              {companyNameError && <p className="text-xs text-red-600" role="alert">{companyNameError}</p>}
+              {companyNameError && <p id="profile-company-name-error" className="text-xs text-red-600" role="alert">{companyNameError}</p>}
             </div>
 
             <div className="space-y-1.5">
@@ -384,28 +389,31 @@ export default function ProfilePage() {
                 value={defaultGstin}
                 onChange={(e) => { setDefaultGstin(e.target.value.toUpperCase()); setGstinError(""); }}
                 maxLength={15}
+                aria-invalid={Boolean(gstinError)}
+                aria-describedby={gstinError ? "profile-gstin-error" : undefined}
                 placeholder="e.g. 29ABCDE1234F1Z5"
                 data-testid="profile-gstin-input"
-                className={`w-full rounded-xl border bg-bg-surface px-4 py-3 text-base text-text-primary uppercase placeholder:normal-case placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary ${gstinError ? "border-red-400" : "border-border-subtle"}`}
+                className={`w-full rounded-xl border bg-bg-surface px-4 py-3 text-base text-text-primary uppercase placeholder:normal-case placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary ${gstinError ? "border-red-400" : "border-border-subtle"}`}
               />
-              {gstinError && <p className="text-xs text-red-600" role="alert">{gstinError}</p>}
+              {gstinError && <p id="profile-gstin-error" className="text-xs text-red-600" role="alert">{gstinError}</p>}
             </div>
           </div>
 
           <button
             type="submit"
             disabled={saving}
-            className="w-full min-h-[48px] rounded-xl bg-brand-primary hover:bg-brand-primary/90 text-white font-semibold py-3 text-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            className="w-full min-h-[48px] rounded-xl bg-brand-primary hover:bg-brand-primary/90 text-white font-semibold py-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50 focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {saving ? "Saving…" : "Save changes"}
           </button>
         </form>
+        </div>
 
         {bookingId && token && (
-          <div className="text-center pt-2">
+          <div className="text-center pt-1">
             <Link
               to={`/booking/${bookingId}?t=${encodeURIComponent(token)}`}
-              className="text-sm text-text-muted underline underline-offset-2 hover:text-text-primary"
+              className="inline-flex min-h-[44px] items-center text-sm text-text-muted underline underline-offset-2 hover:text-text-primary"
             >
               ← Back to booking
             </Link>

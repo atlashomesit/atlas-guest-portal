@@ -17,6 +17,14 @@ export default function DamageWaiverSignature({ busy, onCancel, onSign }: Props)
   const [hasInk, setHasInk] = useState(false);
 
   useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !busy) onCancel();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [busy, onCancel]);
+
+  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -93,6 +101,9 @@ export default function DamageWaiverSignature({ busy, onCancel, onSign }: Props)
       aria-modal="true"
       aria-labelledby="waiver-sign-title"
       data-testid="damage-waiver-signature-modal"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !busy) onCancel();
+      }}
     >
       <div className="w-full max-w-md rounded-2xl bg-bg-surface border border-border-subtle p-5 shadow-level2">
         <h3 id="waiver-sign-title" className="text-lg font-bold text-text-primary mb-1">
@@ -105,7 +116,8 @@ export default function DamageWaiverSignature({ busy, onCancel, onSign }: Props)
         <div className="flex gap-2 mb-4">
           <button
             type="button"
-            className={`flex-1 rounded-lg py-2 text-sm font-medium border ${
+            aria-pressed={mode === "typed"}
+            className={`min-h-[44px] flex-1 rounded-lg py-2 text-sm font-medium border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary ${
               mode === "typed" ? "bg-brand-primary text-white border-brand-primary" : "border-border-subtle text-text-secondary"
             }`}
             onClick={() => setMode("typed")}
@@ -115,7 +127,8 @@ export default function DamageWaiverSignature({ busy, onCancel, onSign }: Props)
           </button>
           <button
             type="button"
-            className={`flex-1 rounded-lg py-2 text-sm font-medium border ${
+            aria-pressed={mode === "drawn"}
+            className={`min-h-[44px] flex-1 rounded-lg py-2 text-sm font-medium border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary ${
               mode === "drawn" ? "bg-brand-primary text-white border-brand-primary" : "border-border-subtle text-text-secondary"
             }`}
             onClick={() => setMode("drawn")}
@@ -147,6 +160,7 @@ export default function DamageWaiverSignature({ busy, onCancel, onSign }: Props)
               ref={canvasRef}
               width={640}
               height={220}
+              aria-label="Signature drawing area"
               className="w-full touch-none rounded-lg border border-border-subtle bg-white"
               data-testid="waiver-draw-canvas"
               onPointerDown={onPointerDown}

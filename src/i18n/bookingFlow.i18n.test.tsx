@@ -1,8 +1,9 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import {
   getAvailableLanguages,
+  loadLocale,
   setLanguage,
   translate,
   formatLocaleDate,
@@ -50,6 +51,10 @@ function switchLocale(lang: 'en' | 'hi' | 'te' | 'ta' | 'kn') {
 }
 
 describe('GUEST-134 end-to-end booking flow locale switching', () => {
+  beforeAll(async () => {
+    await Promise.all((['hi', 'te', 'ta', 'kn'] as const).map((lang) => loadLocale(lang)));
+  });
+
   beforeEach(() => {
     localStorage.clear();
     setLanguage('en');

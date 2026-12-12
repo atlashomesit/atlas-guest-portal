@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { settle } from '@/test/settle';
@@ -16,6 +16,7 @@ import {
   formatLocaleDate,
   formatLocaleNumber,
   formatLocaleCurrency,
+  loadLocale,
   setLanguage,
 } from '@/i18n/i18n';
 
@@ -33,6 +34,10 @@ vi.mock('@/components/CookieConsentBanner', () => ({
 
 describe('Round 25 Phase 4 & 5 Guest Portal (BNB-085, BNB-087, BNB-091, BNB-092, GUEST-134)', () => {
   const originalFetch = global.fetch;
+
+  beforeAll(async () => {
+    await Promise.all(getAvailableLanguages().map((lang) => loadLocale(lang)));
+  });
 
   beforeEach(() => {
     vi.restoreAllMocks();

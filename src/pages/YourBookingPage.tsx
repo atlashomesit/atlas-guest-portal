@@ -48,20 +48,33 @@ function Stay({
 }) {
   return (
     <div data-testid="your-booking-stay">
-      <h1 className="text-2xl font-bold text-text-primary">
-        {data.homeName}
-        {data.brand ? (
-          <span className="font-normal text-text-secondary">
-            {" "}
-            {t("yourBooking.atBrand", { brand: data.brand })}
-          </span>
-        ) : null}
-      </h1>
-      {data.guestFirstName ? (
-        <p className="text-text-secondary text-sm mt-1">
-          {t("yourBooking.greeting", { name: data.guestFirstName })}
-        </p>
-      ) : null}
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight text-text-primary">
+            {data.homeName}
+            {data.brand ? (
+              <span className="font-normal text-text-secondary">
+                {" "}
+                {t("yourBooking.atBrand", { brand: data.brand })}
+              </span>
+            ) : null}
+          </h1>
+          {data.guestFirstName ? (
+            <p className="text-text-secondary text-sm mt-1">
+              {t("yourBooking.greeting", { name: data.guestFirstName })}
+            </p>
+          ) : null}
+        </div>
+        <span
+          className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
+            data.isCancelled
+              ? "bg-red-100 text-red-800"
+              : "bg-emerald-100 text-emerald-800"
+          }`}
+        >
+          {data.isCancelled ? "Cancelled" : "Confirmed"}
+        </span>
+      </div>
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
         <div>
           <dt className="text-text-muted">{t("searchPage.checkIn")}</dt>
@@ -103,7 +116,7 @@ function Stay({
           href={data.directionsUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-4 inline-block rounded-lg border border-border-subtle px-4 py-2 text-sm font-semibold text-brand"
+          className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl border border-border-subtle bg-bg-surface px-4 py-2 text-sm font-semibold text-brand transition-colors hover:bg-bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
         >
           {t("guidebook.directions")}
         </a>
@@ -147,7 +160,12 @@ export default function YourBookingPage() {
     <div className="min-h-screen bg-bg-page px-4 py-8">
       <SEO title={t("yourBooking.pageTitle")} robots="noindex, nofollow" />
       <div className="mx-auto max-w-lg space-y-4">
-        {result === null ? <p className="text-text-secondary text-sm text-center">{t("yourBooking.loading")}</p> : null}
+        {result === null ? (
+          <div role="status" className="rounded-2xl border border-border-subtle bg-bg-surface p-8 text-center shadow-level1 flex flex-col items-center gap-3">
+            <div className="h-7 w-7 rounded-full border-2 border-border-subtle border-t-brand-primary animate-spin" aria-hidden="true" />
+            <p className="text-text-secondary text-sm">{t("yourBooking.loading")}</p>
+          </div>
+        ) : null}
 
         {result?.kind === "invalid" ? (
           <div data-testid="your-booking-invalid" role="alert" className="rounded-2xl border border-border-subtle bg-bg-surface p-6 text-center">
@@ -195,7 +213,7 @@ export default function YourBookingPage() {
                   href={yourBookingReceiptUrl(token)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-3 inline-block text-sm font-semibold text-brand underline"
+                  className="mt-3 inline-flex min-h-[44px] items-center text-sm font-semibold text-brand underline underline-offset-2 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 rounded"
                 >
                   {t("yourBooking.downloadReceiptPdf")}
                 </a>
@@ -259,7 +277,7 @@ export default function YourBookingPage() {
                 </div>
 
                 {directPassSaved ? (
-                  <p data-testid="your-booking-direct-pass-saved" className="text-xs font-medium text-emerald-700">
+                  <p role="status" data-testid="your-booking-direct-pass-saved" className="text-xs font-medium text-emerald-700">
                     Saved! Your details have been updated.
                   </p>
                 ) : (
@@ -304,7 +322,7 @@ export default function YourBookingPage() {
                           if (directPassError) setDirectPassError(null);
                         }}
                         placeholder="+91 98765 43210"
-                        className="w-full min-h-[44px] rounded-lg border border-border-subtle bg-bg-surface px-3 py-2 text-sm text-text-primary"
+                        className="w-full min-h-[44px] rounded-lg border border-border-subtle bg-bg-surface px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-primary"
                       />
                     </div>
                     <div>
@@ -323,7 +341,7 @@ export default function YourBookingPage() {
                           if (directPassError) setDirectPassError(null);
                         }}
                         placeholder="you@example.com"
-                        className="w-full min-h-[44px] rounded-lg border border-border-subtle bg-bg-surface px-3 py-2 text-sm text-text-primary"
+                        className="w-full min-h-[44px] rounded-lg border border-border-subtle bg-bg-surface px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-primary"
                       />
                     </div>
                     <label

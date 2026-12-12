@@ -18,6 +18,8 @@ describe("GUEST-144: GuestGuidebookLocalArea interactive map pin view & sanitiza
     expect(screen.getByTestId("guidebook-map-pin-p1")).toBeTruthy();
 
     fireEvent.click(screen.getByTestId("guidebook-map-pin-p3"));
+    expect(screen.getByTestId("guidebook-map-pin-p3")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("guidebook-map-pin-p1")).toHaveAttribute("aria-pressed", "false");
     const card = screen.getByTestId("guidebook-map-selected-card");
     expect(card.textContent).toContain("Bawarchi");
     const link = card.querySelector("a");
@@ -27,7 +29,11 @@ describe("GUEST-144: GuestGuidebookLocalArea interactive map pin view & sanitiza
 
   it("filters by category cleanly", () => {
     render(<GuestGuidebookLocalArea pins={SAMPLE_PINS} />);
-    fireEvent.click(screen.getByRole("button", { name: "Pharmacy" }));
+    const pharmacyBtn = screen.getByRole("button", { name: "Pharmacy" });
+    expect(pharmacyBtn).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(pharmacyBtn);
+    expect(pharmacyBtn).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByText("Apollo Pharmacy")).toBeTruthy();
     expect(screen.queryByText("HDFC ATM")).toBeNull();
   });

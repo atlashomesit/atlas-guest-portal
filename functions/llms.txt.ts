@@ -1,6 +1,7 @@
 interface PagesContext {
   request: Request;
   env: {
+    ATLAS_API_BASE_URL?: string;
     VITE_API_BASE_URL?: string;
     API_BASE_URL?: string;
   };
@@ -30,9 +31,14 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
   const { request, env } = context;
   const reqUrl = new URL(request.url);
   const host = normalizeForwardedHost(request.headers.get('x-forwarded-host') || reqUrl.host);
-  const apiBase = (env.API_BASE_URL || env.VITE_API_BASE_URL || 'https://api.atlaspms.in').replace(/\/+$/, '');
+  const apiBase = (
+    env.ATLAS_API_BASE_URL ||
+    env.API_BASE_URL ||
+    env.VITE_API_BASE_URL ||
+    'https://api.atlaspms.in'
+  ).replace(/\/+$/, '');
 
-  const explicitSlug = reqUrl.searchParams.get('slug')?.trim() || null;
+  const explicitSlug = reqUrl.searchParams.get('slug')?.trim() || reqUrl.searchParams.get('tenantSlug')?.trim() || null;
   const effectiveSlug = explicitSlug || deriveSubdomainSlug(host);
   const targetUrl = effectiveSlug
     ? `${apiBase}/api/public/llms.txt?slug=${encodeURIComponent(effectiveSlug)}`

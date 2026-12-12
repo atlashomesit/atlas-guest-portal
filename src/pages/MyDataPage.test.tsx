@@ -113,4 +113,33 @@ describe("MyDataPage correction labels", () => {
     expect(screen.getByTestId("my-data-erasure")).toHaveTextContent("privacy@example.com");
     expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy");
   });
+
+  test("shows an error instead of hanging on loading when guestToken is missing", async () => {
+    render(
+      <MemoryRouter initialEntries={["/my-data"]}>
+        <Routes>
+          <Route path="/my-data" element={<MyDataPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await settle();
+
+    expect(screen.queryByText(/Loading your data/i)).toBeNull();
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+  });
+
+  test("blocks empty correction submission without calling POST", async () => {
+    const fetchMock = vi.fn(async () =>
+      new Response(JSON.stringify(payload), { status: 200, headers: { "content-type": "application/json" } }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    renderPage();
+    await settle();
+
+    fireEvent.click(screen.getByRole("button", { name: "Submit correction request" }));
+    await settle();
+
+    expect(screen.getByRole("alert")).toHaveTextContent(/email and correction details/i);
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
+  });
 });

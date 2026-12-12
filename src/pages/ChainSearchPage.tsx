@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { getTenantContext } from '@/tenant/tenantContext';
@@ -89,8 +89,16 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ChainSearchResponseDto | null>(null);
 
+  const requestSeqRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+
   const fetchChainAvailability = useCallback(
     async (params: { checkIn: string; checkOut: string; guests: number; city: string }) => {
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const requestId = ++requestSeqRef.current;
+
       setLoading(true);
       setError(null);
       try {
@@ -105,17 +113,22 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
             ...getApiHeaders(getTenantContext()?.slug),
             Accept: 'application/json',
           },
+          signal: controller.signal,
         });
         if (!res.ok) {
           throw new Error(`Unable to load properties (${res.status})`);
         }
         const data = (await res.json()) as ChainSearchResponseDto;
+        if (requestId !== requestSeqRef.current || controller.signal.aborted) return;
         setResult(data);
       } catch (err) {
+        if (requestId !== requestSeqRef.current || controller.signal.aborted) return;
         setError(err instanceof Error ? err.message : 'Unable to load chain availability.');
         setResult(null);
       } finally {
-        setLoading(false);
+        if (requestId === requestSeqRef.current && !controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     },
     [],
@@ -123,6 +136,9 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
 
   useEffect(() => {
     void fetchChainAvailability({ checkIn, checkOut, guests: effectiveGuests, city: selectedCity });
+    return () => {
+      abortRef.current?.abort();
+    };
   }, [fetchChainAvailability, checkIn, checkOut, effectiveGuests, selectedCity]);
 
   const handleSubmit = (e: React.FormEvent) => {
