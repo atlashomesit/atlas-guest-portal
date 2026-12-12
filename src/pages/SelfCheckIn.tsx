@@ -11,6 +11,7 @@ import GuestGuidebook from "../components/GuestGuidebook"; // TASK-4510
 import GuestDietarySelector from "../components/bnb/GuestDietarySelector"; // BNB-002
 import { SelfCheckInStayPreferences } from "../components/booking/StayPreferenceChips"; // GUEST-090
 import { SelfCheckInArrivalLogistics, type ParkingNeedOption } from "../components/booking/SelfCheckInArrivalLogistics"; // GUEST-115, GUEST-116
+import { GatedCommunityGatePassSection } from "../components/booking/GatedCommunityGatePassSection"; // CLU-121
 import DamageWaiverSignature, { type SignatureMode } from "../components/DamageWaiverSignature"; // TASK-1975
 import { prepareIdFile } from "../utils/idUploadImage";
 import IdScannerDialog, { type IdScanConfirmed } from "../components/idscan/IdScannerDialog";
@@ -2850,6 +2851,20 @@ function SelfCheckInBooking() {
                   bookingId={details.bookingId}
                   token={token}
                   initialTags={(details as { stayPreferenceTags?: string[] }).stayPreferenceTags ?? []}
+                />
+              </div>
+            )}
+
+            {/* CLU-121: Gated-community villa vehicle plates & passenger list for society security gate pass */}
+            {(details as { requireGatedCommunityGatePass?: boolean }).requireGatedCommunityGatePass && (
+              <div className="mb-6">
+                <GatedCommunityGatePassSection
+                  bookingRef={bookingRef.trim()}
+                  lastName={lastName.trim()}
+                  token={token}
+                  initialVehicles={(details as { vehicleRegistrations?: Array<{ plateNumber: string; model?: string | null }> }).vehicleRegistrations}
+                  initialPassengerNames={(details as { passengerNames?: string[] }).passengerNames}
+                  initialConsentAccepted={Boolean((details as { gatePassConsentAtUtc?: string | null }).gatePassConsentAtUtc)}
                 />
               </div>
             )}
