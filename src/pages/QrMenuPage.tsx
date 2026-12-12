@@ -100,6 +100,10 @@ export interface MenuResponse {
   /** POS-011: too many wrong phone last-4 / PIN tries for this room - room charge is paused until roomChargeLockedUntilUtc. */
   roomChargeLocked?: boolean;
   roomChargeLockedUntilUtc?: string | null;
+  /** POS-199: host enabled No-Post freeze on this room's folio. */
+  roomChargeBlocked?: boolean;
+  roomChargeBlockedCode?: string | null;
+  roomChargeBlockedReason?: string | null;
   /** POS-011: the settlement methods to offer while room charge is locked or the link is unusable (empty = room charge available). */
   roomChargeFallbackMethods?: string[];
   categories: MenuCategory[];
@@ -336,6 +340,8 @@ export default function QrMenuPage() {
   const [menuReloadNonce, setMenuReloadNonce] = useState(0);
   // POS-011: set by a 403 ROOM_CHARGE_LOCKED / ROOM_LINK_EXPIRED / ROOM_LINK_INVALID on the order itself.
   const [roomLock, setRoomLock] = useState<{ until: string | null; message: string } | null>(null);
+  // POS-199: set by a 409 ROOM_NO_POST_ACTIVE / ROOM_CREDIT_LIMIT_EXCEEDED on the order itself.
+  const [roomFolioBlocked, setRoomFolioBlocked] = useState<{ code: string; message: string } | null>(null);
   const [roomLinkProblem, setRoomLinkProblem] = useState<string | null>(null);
   const [attemptsRemaining, setAttemptsRemaining] = useState<number | null>(null);
 
@@ -347,7 +353,18 @@ export default function QrMenuPage() {
   const menuListingId = typeof menu?.listingId === "number" && menu.listingId > 0 ? menu.listingId : undefined;
   const listingId = roomLinkBroken ? undefined : roomKeyParam ? menuListingId : menuListingId ?? urlListingId;
   const activeLock = roomLock ?? (menu?.roomChargeLocked === true ? { until: menu.roomChargeLockedUntilUtc ?? null, message: ROOM_LOCK_MESSAGE } : null);
-  const roomChargeAvailable = Boolean(listingId) && activeLock === null;
+  const activeRoomFolioBlocked =
+    roomFolioBlocked ??
+    (menu?.roomChargeBlocked === true
+      ? {
+          code: menu.roomChargeBlockedCode || "ROOM_NO_POST_ACTIVE",
+          message:
+            menu.roomChargeBlockedReason ||
+            "Room charging is currently disabled for this stay. Please settle your order using Pay Now (UPI).",
+        }
+      : null);
+  const roomChargeBlockedByNoPost = activeRoomFolioBlocked?.code === "ROOM_NO_POST_ACTIVE";
+  const roomChargeAvailable = Boolean(listingId) && activeLock === null && !roomChargeBlockedByNoPost;
   // While room charge is unavailable the API names the methods to offer; an empty list means no restriction.
   const menuFallbackMethods = menu?.roomChargeFallbackMethods;
   const fallbackList = !roomChargeAvailable && Array.isArray(menuFallbackMethods) ? menuFallbackMethods : [];
@@ -929,6 +946,20 @@ export default function QrMenuPage() {
           setVerificationCode("");
           return;
         }
+        if (errorData?.code === "ROOM_NO_POST_ACTIVE" || errorData?.code === "ROOM_CREDIT_LIMIT_EXCEEDED") {
+          // POS-199: Folio freeze or credit limit exceeded — keep cart intact and prompt guest to settle via Pay Now.
+          const fallbackMsg =
+            errorData.code === "ROOM_NO_POST_ACTIVE"
+              ? "Room charging is currently frozen for this stay. Please complete your order using Pay Now (UPI)."
+              : "This order exceeds your room credit limit. Please settle this order via Pay Now (UPI) or contact the front desk.";
+          setRoomFolioBlocked({
+            code: errorData.code,
+            message: errorData.error || fallbackMsg,
+          });
+          setSettlementMethod(offerPayNow ? "PAY_NOW_UPI" : "PAY_ON_DELIVERY");
+          setVerificationError(null);
+          return;
+        }
         if (errorData?.code === "ROOM_LINK_EXPIRED" || errorData?.code === "ROOM_LINK_INVALID") {
           setRoomLinkProblem(errorData.error || ASK_FRONT_DESK_MESSAGE);
           return;
@@ -1048,6 +1079,28 @@ export default function QrMenuPage() {
       >
         Check again
       </button>
+    </div>
+  ) : activeRoomFolioBlocked ? (
+    <div
+      role="alert"
+      style={{
+        backgroundColor: "#fffbeb",
+        border: "1px solid #f59e0b",
+        color: "#92400e",
+        padding: "10px 12px",
+        borderRadius: "10px",
+        fontSize: "12px",
+        marginBottom: "14px",
+      }}
+      data-testid="pos-qr-room-folio-blocked-notice"
+    >
+      <div style={{ display: "flex", alignItems: "flex-start", gap: "8px" }}>
+        <AlertCircle size={16} style={{ flexShrink: 0, marginTop: "1px" }} />
+        <span>
+          {activeRoomFolioBlocked.message}{" "}
+          {offerPayNow ? "Use Pay Now (UPI) below to place your order right away." : ""}
+        </span>
+      </div>
     </div>
   ) : null;
 
