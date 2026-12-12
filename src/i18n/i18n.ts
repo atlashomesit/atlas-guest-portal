@@ -271,6 +271,41 @@ export function getIntlLocale(lang?: Language): string {
   return INTL_LOCALE_MAP[lang ?? getCurrentLanguage()] ?? 'en-IN';
 }
 
+const MAX_FORMATTER_CACHE = 64;
+const dateFormatterCache = new Map<string, Intl.DateTimeFormat>();
+const numberFormatterCache = new Map<string, Intl.NumberFormat>();
+
+function stableOptionsKey(locale: string, options?: Record<string, unknown>): string {
+  if (!options) return locale;
+  const sorted = Object.keys(options)
+    .sort()
+    .map((k) => `${k}=${String(options[k])}`)
+    .join('&');
+  return `${locale}|${sorted}`;
+}
+
+function getCachedDateFormatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = stableOptionsKey(locale, options as Record<string, unknown>);
+  let fmt = dateFormatterCache.get(key);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(locale, options);
+    if (dateFormatterCache.size >= MAX_FORMATTER_CACHE) dateFormatterCache.clear();
+    dateFormatterCache.set(key, fmt);
+  }
+  return fmt;
+}
+
+function getCachedNumberFormatter(locale: string, options?: Intl.NumberFormatOptions): Intl.NumberFormat {
+  const key = stableOptionsKey(locale, options as Record<string, unknown> | undefined);
+  let fmt = numberFormatterCache.get(key);
+  if (!fmt) {
+    fmt = new Intl.NumberFormat(locale, options);
+    if (numberFormatterCache.size >= MAX_FORMATTER_CACHE) numberFormatterCache.clear();
+    numberFormatterCache.set(key, fmt);
+  }
+  return fmt;
+}
+
 export function formatLocaleDate(
   date: Date | string,
   options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' },
@@ -279,7 +314,7 @@ export function formatLocaleDate(
   const d = typeof date === 'string' ? parseDate(date) : date;
   if (!d || Number.isNaN(d.getTime())) return typeof date === 'string' ? date : '';
   try {
-    return new Intl.DateTimeFormat(getIntlLocale(lang), options).format(d);
+    return getCachedDateFormatter(getIntlLocale(lang), options).format(d);
   } catch {
     return d.toDateString();
   }
@@ -287,7 +322,7 @@ export function formatLocaleDate(
 
 export function formatLocaleNumber(value: number, options?: Intl.NumberFormatOptions, lang?: Language): string {
   try {
-    return new Intl.NumberFormat(getIntlLocale(lang), options).format(value);
+    return getCachedNumberFormatter(getIntlLocale(lang), options).format(value);
   } catch {
     return String(value);
   }
@@ -295,7 +330,7 @@ export function formatLocaleNumber(value: number, options?: Intl.NumberFormatOpt
 
 export function formatLocaleCurrency(amount: number, currency = 'INR', lang?: Language): string {
   try {
-    return new Intl.NumberFormat(getIntlLocale(lang), {
+    return getCachedNumberFormatter(getIntlLocale(lang), {
       style: 'currency',
       currency,
       maximumFractionDigits: 0,
