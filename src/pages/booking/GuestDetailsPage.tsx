@@ -1682,17 +1682,6 @@ const GuestDetailsPage: React.FC = () => {
     }
   }, [serverTotalConfirmRequired]);
 
-  // TASK-4536: Invalidate the pending order when cart contents change (add-ons, promo, referral).
-  // If a cart edit happens after "Total updated — tap Pay again" gate, the next Pay tap must
-  // create a fresh order at the new total, not reuse the stale order/amount.
-  // TASK-4607: Also clear the idempotency key so the next attempt doesn't reuse a stale key
-  // with a changed payload, which would cause a 409 "different payload" error.
-  useEffect(() => {
-    pendingRazorpayLaunchRef.current = null;
-    currentAttemptIdempotencyKeyRef.current = null;
-    setServerTotalConfirmRequired(false);
-  }, [selectedAddOns, promoCode, referralCode, appliedGiftCert?.code]);
-
   // TASK-4537: Clear poll timers on unmount so late navigate() doesn't yank the guest off their page.
   useEffect(() => {
     return () => {
@@ -1725,6 +1714,27 @@ const GuestDetailsPage: React.FC = () => {
       setSelectedPaymentPlan('Full');
     }
   }, [selectedPaymentPlan, paymentPlans]);
+
+  // TASK-4536 / BKG-001: Invalidate the pending order when ANY pricing-affecting cart or option
+  // changes (add-ons, promo, referral, gift cert, payment plan, breakfast, pet, bunk/gender).
+  // Placed after `selectedPaymentPlan` declaration to avoid TDZ.
+  // TASK-4607: Also clear the idempotency key so the next attempt doesn't reuse a stale key
+  // with a changed payload, which would cause a 409 "different payload" error.
+  useEffect(() => {
+    pendingRazorpayLaunchRef.current = null;
+    currentAttemptIdempotencyKeyRef.current = null;
+    setServerTotalConfirmRequired(false);
+  }, [
+    selectedAddOns,
+    promoCode,
+    referralCode,
+    appliedGiftCert?.code,
+    selectedPaymentPlan,
+    includeBreakfast,
+    bringingPet,
+    resolvedBunkPreference,
+    booking.dormGenderKind,
+  ]);
 
   const planChargeNow = useMemo(() => {
     if (selectedPaymentPlan === 'ZeroDeposit' && paymentPlans?.rnplEligible && paymentPlans.allowZeroDepositReserve) {
@@ -2516,9 +2526,9 @@ const GuestDetailsPage: React.FC = () => {
                   listingRatePlanId: r.listingRatePlanId,
                   ...(r.bunkPreference && r.bunkPreference !== 'Any'
                     ? { bunkPreference: r.bunkPreference }
-                    : booking.bunkPreference === 'lower'
+                    : resolvedBunkPreference === 'lower'
                       ? { bunkPreference: 'Lower' as const }
-                      : booking.bunkPreference === 'upper'
+                      : resolvedBunkPreference === 'upper'
                         ? { bunkPreference: 'Upper' as const }
                         : {}),
                   ...(r.dormGenderKind ? { dormGenderKind: r.dormGenderKind } : {}),
@@ -3291,12 +3301,14 @@ const GuestDetailsPage: React.FC = () => {
       isSubmitting, checkoutAccent, validateForm, holdId, holdToken, holdExpiresAt, phoneDialCode, formData,
       availableAddOns, selectedAddOns, referralCode, promoCode, whatsappOptIn, marketingOptIn, adsMeasurementOptIn, consentAccepted,
       houseRulesAccepted, dormAckAccepted, depositRequired, depositAccepted, checkoutInfo, hasDraft, startHoldAtPay,
-      holdListingId, updateBooking, navigate, booking.checkIn, booking.checkOut, booking.listingRatePlanId, booking.bunkPreference, booking.dormGenderKind,
+      holdListingId, updateBooking, navigate, booking.checkIn, booking.checkOut, booking.listingRatePlanId, resolvedBunkPreference, booking.dormGenderKind,
       isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout, displayTotal,
       checkInDisplay, checkOutDisplay, brandName, effectiveTenantSlug,
       appliedPromoCode, appliedReferralCode, bringingPet, includeBreakfast, selectedPaymentPlan,
       isMultiRoomCheckout, booking.holdGroupReference, booking.holdMultiRoomSelections,
       promoDiscountAmount, referralDiscountAmount, phoneVerificationToken, currency,
+      appliedGiftCert, isZeroBalanceGiftCert, netPayableAfterGiftCert,
+      offSessionMandateEnabled, offSessionMandateOptIn,
     ],
   );
 
