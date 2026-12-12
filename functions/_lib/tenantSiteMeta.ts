@@ -17,6 +17,7 @@ export interface TenantSiteMetaRoom {
 export interface TenantSiteMeta {
   tenantSlug: string;
   propertyName: string;
+  brandName?: string | null;
   description?: string | null;
   photoUrl?: string | null;
   canonicalUrl: string;
@@ -44,7 +45,9 @@ export function serializeSafeJsonLd(payload: Record<string, unknown>): string {
   return JSON.stringify(payload)
     .replace(/</g, "\\u003c")
     .replace(/>/g, "\\u003e")
-    .replace(/&/g, "\\u0026");
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
 }
 
 /**
@@ -58,7 +61,7 @@ export function buildTenantLodgingJsonLd(
   const jsonLd: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "LodgingBusiness",
-    name: values.title,
+    name: meta.brandName?.trim() || values.title,
     description: values.description,
     url: values.canonical,
   };

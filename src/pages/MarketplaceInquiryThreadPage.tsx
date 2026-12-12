@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { buildApiUrl } from '@/api/client';
 
@@ -26,11 +26,20 @@ export default function MarketplaceInquiryThreadPage() {
   const [messages, setMessages] = useState<ThreadMessage[]>([]);
   const [reply, setReply] = useState('');
   const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (signal?: AbortSignal) => {
+    const trimmedToken = token.trim();
+    if (!trimmedToken) {
+      setMessages([]);
+      setError(null);
+      setState('notFound');
+      return;
+    }
     try {
-      const res = await fetch(buildApiUrl(`/marketplace/inquiries/${encodeURIComponent(token)}`));
+      const res = await fetch(buildApiUrl(`/marketplace/inquiries/${encodeURIComponent(trimmedToken)}`), { signal });
+      if (signal?.aborted) return;
       if (res.status === 404) {
         setState('notFound');
         return;
@@ -40,25 +49,32 @@ export default function MarketplaceInquiryThreadPage() {
         return;
       }
       const data = await res.json();
+      if (signal?.aborted) return;
       setMessages(mapMessages(data?.messages));
       setState('ready');
     } catch {
-      setState('error');
+      if (!signal?.aborted) setState('error');
     }
   }, [token]);
 
   useEffect(() => {
-    void load();
+    const ac = new AbortController();
+    setMessages([]);
+    setError(null);
+    setState('loading');
+    void load(ac.signal);
+    return () => ac.abort();
   }, [load]);
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
     const body = reply.trim();
-    if (!body) return;
+    if (!body || sending || sendingRef.current || !token.trim()) return;
+    sendingRef.current = true;
     setSending(true);
     setError(null);
     try {
-      const res = await fetch(buildApiUrl(`/marketplace/inquiries/${encodeURIComponent(token)}/messages`), {
+      const res = await fetch(buildApiUrl(`/marketplace/inquiries/${encodeURIComponent(token.trim())}/messages`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ body }),
@@ -73,6 +89,7 @@ export default function MarketplaceInquiryThreadPage() {
     } catch {
       setError('We could not reach the host right now. Please check your connection and try again.');
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   };

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { settle } from '@/test/settle';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useSearchParams } from 'react-router-dom';
 import PayLinkPage from './PayLinkPage';
 
 const getPayLinkMock = vi.fn();
@@ -132,5 +132,120 @@ describe('PayLinkPage — PAY-049 partial payments & expiry countdown', () => {
     expect(screen.getByTestId('pay-link-expired')).toHaveTextContent(/expired/i);
     expect(screen.queryByTestId('pay-link-razorpay-pay')).toBeNull();
     expect(screen.queryByTestId('pay-link-partial-section')).toBeNull();
+  });
+
+  it('hides full-amount instant UPI card when guest changes to a partial amount', async () => {
+    getPayLinkMock.mockResolvedValue({
+      bookingId: 49,
+      propertyName: 'Villa Sol',
+      listingName: 'Pool Villa',
+      checkIn: '2026-12-01',
+      checkOut: '2026-12-04',
+      nights: 3,
+      guestFirstName: 'Asha',
+      hostName: 'Villa Sol',
+      amountDueInr: 12000,
+      currency: 'INR',
+      mode: 'RAZORPAY',
+      alreadyPaid: false,
+      allowPartialPayments: true,
+      minPartialAmountInr: 2000,
+      totalAmountInr: 12000,
+      paidSoFarInr: 0,
+      remainingInr: 12000,
+      upiIntentUrl: 'upi://pay?pa=host@upi&am=12000',
+      qrImageUrl: 'https://example.com/qr-12000.png',
+    });
+
+    renderPayLink();
+    await settle();
+
+    // Full balance: instant UPI card is shown
+    expect(screen.getByTestId('pay-link-mobile-upi-card')).toBeInTheDocument();
+    expect(screen.getByTestId('pay-link-mobile-upi-intent')).toHaveAttribute(
+      'href',
+      'upi://pay?pa=host@upi&am=12000',
+    );
+
+    // Guest switches to partial amount 5000: full-amount UPI link/QR must hide so it cannot overcharge
+    const input = screen.getByTestId('pay-link-partial-amount-input') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: '5000' } });
+    expect(screen.queryByTestId('pay-link-mobile-upi-card')).toBeNull();
+
+    // Invalid partial amount: stays hidden
+    fireEvent.change(input, { target: { value: '500' } });
+    expect(screen.queryByTestId('pay-link-mobile-upi-card')).toBeNull();
+
+    // Reset to full balance: instant UPI card reappears
+    fireEvent.click(screen.getByTestId('pay-link-pay-remaining'));
+    expect(screen.getByTestId('pay-link-mobile-upi-card')).toBeInTheDocument();
+  });
+
+  it('clears stale summary and error state when instalmentId query param changes', async () => {
+    let resolveSecond!: (value: unknown) => void;
+    getPayLinkMock
+      .mockResolvedValueOnce({
+        bookingId: 49,
+        propertyName: 'Villa Sol',
+        listingName: 'Instalment 1',
+        checkIn: '2026-12-01',
+        checkOut: '2026-12-04',
+        nights: 3,
+        guestFirstName: 'Asha',
+        hostName: 'Villa Sol',
+        amountDueInr: 4000,
+        currency: 'INR',
+        mode: 'RAZORPAY',
+        alreadyPaid: false,
+      })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveSecond = resolve;
+          }),
+      );
+
+    const Switcher = () => {
+      const [, setSearch] = useSearchParams();
+      return (
+        <button type="button" onClick={() => setSearch({ instalmentId: '2' })} data-testid="switch-instalment">
+          Switch
+        </button>
+      );
+    };
+
+    render(
+      <MemoryRouter initialEntries={['/pay/tok-049?instalmentId=1']}>
+        <Switcher />
+        <Routes>
+          <Route path="/pay/:token" element={<PayLinkPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await settle();
+    expect(screen.getByTestId('pay-link-summary')).toHaveTextContent('Instalment 1');
+
+    fireEvent.click(screen.getByTestId('switch-instalment'));
+
+    // While instalment 2 is loading, instalment 1 must NOT remain visible
+    expect(screen.queryByTestId('pay-link-summary')).toBeNull();
+    expect(screen.getByTestId('pay-link-loading')).toBeInTheDocument();
+
+    resolveSecond({
+      bookingId: 49,
+      propertyName: 'Villa Sol',
+      listingName: 'Instalment 2',
+      checkIn: '2026-12-01',
+      checkOut: '2026-12-04',
+      nights: 3,
+      guestFirstName: 'Asha',
+      hostName: 'Villa Sol',
+      amountDueInr: 8000,
+      currency: 'INR',
+      mode: 'RAZORPAY',
+      alreadyPaid: false,
+    });
+    await settle();
+    expect(screen.getByTestId('pay-link-summary')).toHaveTextContent('Instalment 2');
   });
 });

@@ -690,7 +690,8 @@
     "mealPlanAp": "ಎಲ್ಲಾ ಊಟಗಳು ಒಳಗೊಂಡಿವೆ",
     "mealPlanPureVeg": "ಶುದ್ಧ ಸಸ್ಯಾಹಾರಿ",
     "mealPlanInVillaChef": "ವಿಲ್ಲಾದಲ್ಲಿ ಅಡುಗೆಯವರು",
-    "freeCancellationUntil": "{{date}} ರವರೆಗೆ ಉಚಿತ ರದ್ದತಿ"
+    "freeCancellationUntil": "{{date}} ರವರೆಗೆ ಉಚಿತ ರದ್ದತಿ",
+    "tryFlexibleDates": "ಹೊಂದಿಕೊಳ್ಳುವ ದಿನಾಂಕಗಳನ್ನು ಪ್ರಯತ್ನಿಸಿ"
   },
   "qrMenu": {
     "liveMenu": "ಲೈವ್ ಡಿಜಿಟಲ್ ಮೆನು",

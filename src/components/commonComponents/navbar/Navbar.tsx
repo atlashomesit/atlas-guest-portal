@@ -194,7 +194,23 @@ const Navbar = () => {
 
   useEffect(() => {
     setIsMenuOpen(false);
+    setTripsMenuOpen(false);
+    setAccountMenuOpen(false);
+    setLangMenuOpen(false);
   }, [location.pathname, location.search, location.hash]);
+
+  useEffect(() => {
+    if (!isMenuOpen && !tripsMenuOpen && !accountMenuOpen && !langMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setIsMenuOpen(false);
+      setTripsMenuOpen(false);
+      setAccountMenuOpen(false);
+      setLangMenuOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isMenuOpen, tripsMenuOpen, accountMenuOpen, langMenuOpen]);
 
   const visibleNavItems = primaryNav.filter((item) => !item.hidden && item.label !== 'Trips');
 
@@ -506,7 +522,12 @@ const Navbar = () => {
 
       {/* MOBILE MENU */}
       {isMenuOpen && (
-        <div className="mobile-menu lg:hidden open" id="mobile-menu-panel">
+        <div
+          className="mobile-menu lg:hidden open"
+          id="mobile-menu-panel"
+          role="region"
+          aria-label="Mobile navigation"
+        >
           {/* TASK-7088: each destination once. Help comes from primaryNav (visibleNavItems);
               Search stays / My bookings / Recently viewed / My profile come from tripsMenuNav
               under a single Account group. Do not re-render tripsMenuNav or a second Help link. */}

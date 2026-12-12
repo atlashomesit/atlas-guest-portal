@@ -48,6 +48,13 @@ html {
      several light-page presets. See `status-text-contrast.test.ts`. */
   --status-positive-text: #047857;
   --status-negative-text: #be123c;
+  /* Semantic status & shadow fallbacks consumed by shared UI primitives (ui.css).
+     Themes may override any of these with palette-matched values. */
+  --support-warning: #d97706;
+  --support-warning-text: #92400e;
+  --support-info: #2563eb;
+  --support-error: var(--support-danger, #dc2626);
+  --shadow-base: #0f172a;
   /* TASK-4908 gate fix — same "-text" text-role pattern as --accent-text/--lavender-text
      above, generalized for any layout that needs a small-TEXT-safe variant of its CTA/brand
      hue (first consumer: `coastal/ListingsGallery.tsx`'s price + "View stay" link, which were

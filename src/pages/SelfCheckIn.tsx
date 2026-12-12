@@ -21,6 +21,7 @@ import { CustomCheckInQuestions, type CustomCheckInQuestion } from "../component
 import BnbCustomQuestionsSection from "../components/checkin/BnbCustomQuestionsSection"; // BNB-101
 import { useTranslation } from "../i18n";
 import CompanionIdCheckIn from "../components/booking/CompanionIdCheckIn"; // GUEST-137
+import { toSafeHttpsUrl } from "../utils/safeUrl";
 
 interface CheckinDetails {
   /** BNB-009: lets the page reach the booking-link-token guest endpoints (meal preferences). */
@@ -757,8 +758,9 @@ function SelfCheckInBooking() {
         );
         if (res.ok) {
           const data = (await res.json().catch(() => null)) as { authUrl?: string | null; message?: string } | null;
-          if (data?.authUrl) {
-            window.location.href = data.authUrl;
+          const safeAuthUrl = toSafeHttpsUrl(data?.authUrl);
+          if (safeAuthUrl) {
+            window.location.href = safeAuthUrl;
             return;
           }
           updateGuest(idx, {
@@ -779,8 +781,9 @@ function SelfCheckInBooking() {
           }
         );
         const data = (await res.json().catch(() => null)) as { authUrl?: string | null; message?: string; error?: string } | null;
-        if (res.ok && data?.authUrl) {
-          window.location.href = data.authUrl;
+        const safeAuthUrl = toSafeHttpsUrl(data?.authUrl);
+        if (res.ok && safeAuthUrl) {
+          window.location.href = safeAuthUrl;
           return;
         }
         updateGuest(idx, {

@@ -690,7 +690,8 @@
     "mealPlanAp": "అన్ని భోజనాలు చేర్చబడ్డాయి",
     "mealPlanPureVeg": "స్వచ్ఛమైన శాఖాహారం",
     "mealPlanInVillaChef": "విల్లాలో చెఫ్ సౌకర్యం",
-    "freeCancellationUntil": "{{date}} వరకు ఉచిత రద్దు"
+    "freeCancellationUntil": "{{date}} వరకు ఉచిత రద్దు",
+    "tryFlexibleDates": "సరళమైన తేదీలను ప్రయత్నించండి"
   },
   "qrMenu": {
     "liveMenu": "లైవ్ డిజిటల్ మెనూ",

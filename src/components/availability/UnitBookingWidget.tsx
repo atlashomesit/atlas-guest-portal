@@ -2814,7 +2814,6 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         // `.toISOString()` on a local-midnight Date, which would not round-trip east of +05:30.
         checkIn: istInstantFromCalendarDate(startOfCalendarDay(dateRange.startDate)).toISOString(),
         checkOut: istInstantFromCalendarDate(startOfCalendarDay(dateRange.endDate)).toISOString(),
-        guests,
         listingRatePlanId: selectedRatePlanId,
         // TASK-10299208: never forward internal/OTA rate plan names; only pass plain meal + cancellation terms when the guest chose between options.
         ratePlanName: null,
@@ -3286,7 +3285,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                             if (activeChildAges.length <= 0) return;
                             const nextAges = activeChildAges.slice(0, -1);
                             syncChildAges(nextAges);
-                            setGuests((current) => Math.max(1, current - 1));
+                            setGuests((current) => Math.max(nextAges.length + 1, current - 1));
                           }}
                         >−</button>
                         <span className="bw-counter-val" data-testid="bw-children-count">

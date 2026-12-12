@@ -5,6 +5,7 @@ import PoweredByAtlasLink from "../components/PoweredByAtlasLink";
 import { buildApiUrl, getApiHeaders } from "../api/client";
 import { isMarketplaceMode } from "../tenant/tenantResolver";
 import { getPoweredBySlug } from "../tenant/poweredByAtlas";
+import { toSafeRedirectUrl } from "../utils/safeUrl";
 
 export interface RepeatGuestPassPayload {
   hostBrand: string;
@@ -61,11 +62,14 @@ export default function RepeatGuestPassPage() {
           return;
         }
         const data = (await res.json()) as RepeatGuestPassPayload;
-        if (!data || typeof data.directBookingUrl !== "string" || !data.promoCode) {
+        const safeUrl = data && typeof data.directBookingUrl === "string"
+          ? toSafeRedirectUrl(data.directBookingUrl)
+          : null;
+        if (!data || !safeUrl || !data.promoCode) {
           setState({ kind: "invalid" });
           return;
         }
-        setState({ kind: "ok", data });
+        setState({ kind: "ok", data: { ...data, directBookingUrl: safeUrl } });
       })
       .catch(() => {
         if (!cancelled) setState({ kind: "error" });

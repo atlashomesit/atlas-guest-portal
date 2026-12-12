@@ -690,7 +690,8 @@
     "mealPlanAp": "എല്ലാ ഭക്ഷണവും ഉൾപ്പെടുത്തിയിട്ടുണ്ട്",
     "mealPlanPureVeg": "ശുദ്ധ സസ്യാഹാരം",
     "mealPlanInVillaChef": "വില്ലയിൽ സ്വകാര്യ പാചകക്കാരൻ",
-    "freeCancellationUntil": "{{date}} വരെ സൗജന്യ റദ്ദാക്കൽ"
+    "freeCancellationUntil": "{{date}} വരെ സൗജന്യ റദ്ദാക്കൽ",
+    "tryFlexibleDates": "വഴക്കമുള്ള തീയതികൾ പരീക്ഷിക്കുക"
   },
   "qrMenu": {
     "liveMenu": "ലൈവ് ഡിജിറ്റൽ മെനു",

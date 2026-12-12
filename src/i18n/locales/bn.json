@@ -690,7 +690,8 @@
     "mealPlanAp": "সব বেলার খাবার অন্তর্ভুক্ত",
     "mealPlanPureVeg": "সম্পূর্ণ নিরামিষ",
     "mealPlanInVillaChef": "ভিলায় নিজস্ব রাঁধুনি",
-    "freeCancellationUntil": "{{date}} পর্যন্ত বিনামূল্যে বাতিলকরণ"
+    "freeCancellationUntil": "{{date}} পর্যন্ত বিনামূল্যে বাতিলকরণ",
+    "tryFlexibleDates": "নমনীয় তারিখ চেষ্টা করুন"
   },
   "qrMenu": {
     "liveMenu": "লাইভ ডিজিটাল মেনু",

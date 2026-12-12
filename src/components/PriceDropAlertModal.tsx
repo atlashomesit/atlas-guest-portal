@@ -75,6 +75,15 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
   initialGuests = 2,
 }) => {
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
   const [alerts, setAlerts] = useState<SavedPriceAlert[]>(() => loadPriceAlerts());
   const activeAlert = useMemo(
     () => alerts.find((a) => a.listingId === listingId) ?? null,
@@ -225,6 +234,9 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
           aria-labelledby={`price-alert-title-${listingId}`}
           data-testid={`price-alert-modal-${listingId}`}
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-3 sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setOpen(false);
+          }}
         >
           <div className="w-full max-w-md rounded-2xl bg-bg-surface p-5 shadow-xl border border-border-subtle space-y-4">
             <div className="flex items-start justify-between gap-3">
@@ -238,9 +250,9 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
                 type="button"
                 aria-label="Close price alert modal"
                 onClick={() => setOpen(false)}
-                className="rounded-lg p-1.5 text-text-muted hover:text-text-primary"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-muted hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden />
               </button>
             </div>
 

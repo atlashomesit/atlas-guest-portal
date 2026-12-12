@@ -118,4 +118,36 @@ describe('GUEST-104 / GUEST-124: PreArrivalExtrasCard', () => {
     expect(screen.queryByTestId('extras-added-total')).toBeNull();
     expect(screen.getByTestId('extras-error').textContent).toContain('not offered');
   });
+
+  it('BKG-013: rounds addedTotal to 2 decimal places when summing decimal extras', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({ ok: true, json: async () => ({ totalPrice: 10.1 }) })
+        .mockResolvedValueOnce({ ok: true, json: async () => ({ totalPrice: 20.2 }) }),
+    );
+
+    render(
+      <PreArrivalExtrasCard
+        bookingId={57}
+        token="tok-57"
+        currency="INR"
+        addOns={[
+          { addOnServiceId: 1, name: 'Extra A', price: 10.1 },
+          { addOnServiceId: 2, name: 'Extra B', price: 20.2 },
+        ]}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('extra-buy-1'));
+    fireEvent.click(screen.getByTestId('extra-confirm-yes-1'));
+    await settle();
+    fireEvent.click(screen.getByTestId('extra-buy-2'));
+    fireEvent.click(screen.getByTestId('extra-confirm-yes-2'));
+    await settle();
+
+    expect(screen.getByTestId('extras-added-total').textContent).toContain('30.3');
+    expect(screen.getByTestId('extras-added-total').textContent).not.toContain('30.2999');
+  });
 });

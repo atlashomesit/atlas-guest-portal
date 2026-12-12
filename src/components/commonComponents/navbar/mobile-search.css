@@ -314,9 +314,11 @@
 }
 
 .mobile-search-overlay__skip-link {
-  display: inline;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   margin-left: 0.25rem;
-  padding: 0;
+  padding: 0.25rem 0.125rem;
   border: none;
   background: none;
   color: var(--brand-primary, #b8472f);
@@ -325,6 +327,12 @@
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 2px;
+  border-radius: var(--radius-sm, 0.25rem);
+}
+
+.mobile-search-overlay__skip-link:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
 }
 
 /* ---- Overlay footer (sticky Search CTA) ---- */

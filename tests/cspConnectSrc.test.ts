@@ -38,4 +38,15 @@ describe("public/_headers Content-Security-Policy connect-src (TASK-7705)", () =
       "https://atlas-homes-api-dev-lx.azurewebsites.net",
     );
   });
+
+  it("sets object-src 'none' and base-uri 'self' on every CSP rule (SEC-008)", () => {
+    const cspLines = headersFile
+      .split(/\r?\n/)
+      .filter((l) => l.includes("Content-Security-Policy"));
+    expect(cspLines.length).toBeGreaterThanOrEqual(2);
+    for (const line of cspLines) {
+      expect(line).toContain("object-src 'none'");
+      expect(line).toContain("base-uri 'self'");
+    }
+  });
 });

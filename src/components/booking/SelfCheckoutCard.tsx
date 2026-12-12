@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { LogOut, CheckCircle2, Star, CreditCard, Sparkles, RefreshCw, AlertTriangle } from 'lucide-react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { toISODate } from '@/utils/dateRange';
+import { toSafeRedirectUrl } from '@/utils/safeUrl';
 import { translate, useTranslation } from '@/i18n';
 
 const DEFAULT_CHECKOUT_ITEM_KEYS = [
@@ -105,8 +106,9 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
 
   const handleOpenPayLink = () => {
     setError(null);
-    if (paymentUrl) {
-      window.open(paymentUrl, '_blank', 'noopener,noreferrer');
+    const safeUrl = toSafeRedirectUrl(paymentUrl);
+    if (safeUrl) {
+      window.open(safeUrl, '_blank', 'noopener,noreferrer');
       // GUEST-135: Opening the link MUST NOT mark the balance settled.
       setPaymentLinkOpened(true);
     } else {

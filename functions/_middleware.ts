@@ -72,6 +72,15 @@ const SITE_META_TTL_MS = 5 * 60 * 1000;
 // mistyped or attacker-probed host does not trigger an API round-trip on every crawler hit.
 const siteMetaCache = new TtlCache<TenantSiteMeta | null>(SITE_META_TTL_MS);
 
+function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 /** TASK-10164: path-aware clickjacking policy — embed routes stay framable; everything else 'none'. */
 function isEmbedFramablePath(pathname: string): boolean {
   return pathname === "/embed.js" || pathname.startsWith("/embed/");
@@ -316,7 +325,7 @@ export const onRequest = async (context: {
     const expectedSecret = (context.env.ATLAS_WORKER_PROXY_SECRET ?? "").trim();
     const proxyHeader = (context.request.headers.get("x-atlas-worker-proxy") ?? "").trim();
     const workerProvenanceOk =
-      isWorkerProxiedOrigin && expectedSecret.length > 0 && proxyHeader === expectedSecret;
+      isWorkerProxiedOrigin && expectedSecret.length > 0 && constantTimeEqual(proxyHeader, expectedSecret);
     const forwardedHost = workerProvenanceOk
       ? (context.request.headers.get("x-forwarded-host") ?? "").trim().toLowerCase()
       : "";

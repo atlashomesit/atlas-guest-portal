@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
+import SEO from '@/components/SEO';
 import { loadRazorpayCheckout } from '@/components/qrmenu/payNow';
 import { getTenantContext } from '@/tenant/tenantContext';
 import { getTenantSlug } from '@/tenant/tenantResolver';
@@ -136,7 +137,7 @@ export default function GiftCertificatesPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!config || selectedAmount === null) return;
+    if (!config || selectedAmount === null || submitting) return;
 
     const cleanRecipientName = recipientName.trim();
     const cleanRecipientEmail = recipientEmail.trim();
@@ -185,7 +186,9 @@ export default function GiftCertificatesPage() {
         !orderData ||
         typeof orderData.orderId !== 'string' ||
         typeof orderData.keyId !== 'string' ||
-        typeof orderData.amountPaise !== 'number'
+        typeof orderData.amountPaise !== 'number' ||
+        !Number.isFinite(orderData.amountPaise) ||
+        orderData.amountPaise <= 0
       ) {
         setError(
           orderData?.message ||
@@ -304,8 +307,10 @@ export default function GiftCertificatesPage() {
   };
 
   return (
-    <main className="mx-auto max-w-lg px-4 py-8" data-testid="gift-certificates-page">
-      <h1 className="text-2xl font-bold text-gray-900">Gift a Stay</h1>
+    <div className="min-h-screen bg-bg-page">
+      <main className="mx-auto max-w-lg px-4 py-8" data-testid="gift-certificates-page">
+        <SEO title="Gift a Stay" description="Purchase a stay gift certificate." />
+        <h1 className="text-2xl font-bold text-gray-900">Gift a Stay</h1>
       {config?.tenantName && (
         <p className="mt-1 text-sm text-gray-600">
           Send a stay gift certificate for <span className="font-medium text-gray-900">{config.tenantName}</span>.
@@ -376,7 +381,7 @@ export default function GiftCertificatesPage() {
                     data-testid={`gift-amount-${amt}`}
                     onClick={() => setSelectedAmount(amt)}
                     disabled={submitting}
-                    className={`min-h-11 rounded-xl border px-3 py-2 text-sm font-semibold transition ${
+                    className={`min-h-11 rounded-xl border px-3 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 ${
                       isSelected
                         ? 'border-gray-900 bg-gray-900 text-white'
                         : 'border-gray-300 bg-white text-gray-900 hover:border-gray-500'
@@ -402,7 +407,7 @@ export default function GiftCertificatesPage() {
                 onChange={(e) => setRecipientName(e.target.value)}
                 disabled={submitting}
                 placeholder="e.g. Asha Menon"
-                className="mt-1 block min-h-11 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-900"
+                className="mt-1 block min-h-11 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20"
               />
             </div>
 
@@ -418,7 +423,7 @@ export default function GiftCertificatesPage() {
                 onChange={(e) => setRecipientEmail(e.target.value)}
                 disabled={submitting}
                 placeholder="asha@example.com"
-                className="mt-1 block min-h-11 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-900"
+                className="mt-1 block min-h-11 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20"
               />
             </div>
 
@@ -433,7 +438,7 @@ export default function GiftCertificatesPage() {
                 onChange={(e) => setBuyerName(e.target.value)}
                 disabled={submitting}
                 placeholder="e.g. Ravi"
-                className="mt-1 block min-h-11 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-900"
+                className="mt-1 block min-h-11 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20"
               />
             </div>
 
@@ -448,7 +453,7 @@ export default function GiftCertificatesPage() {
                 onChange={(e) => setBuyerEmail(e.target.value)}
                 disabled={submitting}
                 placeholder="you@example.com"
-                className="mt-1 block min-h-11 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-900"
+                className="mt-1 block min-h-11 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20"
               />
             </div>
 
@@ -463,7 +468,7 @@ export default function GiftCertificatesPage() {
                 onChange={(e) => setBuyerMessage(e.target.value)}
                 disabled={submitting}
                 placeholder="Add a warm note for the recipient..."
-                className="mt-1 block w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-900"
+                className="mt-1 block w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20"
               />
             </div>
           </div>
@@ -472,7 +477,7 @@ export default function GiftCertificatesPage() {
             type="submit"
             disabled={submitting || selectedAmount === null}
             data-testid="gift-pay-btn"
-            className="min-h-11 w-full rounded-xl bg-gray-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60"
+            className="min-h-11 w-full rounded-xl bg-gray-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting
               ? 'Processing payment...'
@@ -482,6 +487,7 @@ export default function GiftCertificatesPage() {
           </button>
         </form>
       )}
-    </main>
+      </main>
+    </div>
   );
 }

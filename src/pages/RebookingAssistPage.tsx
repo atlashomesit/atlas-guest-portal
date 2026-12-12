@@ -62,6 +62,10 @@ const RebookingAssistPage: React.FC = () => {
     let cancelled = false;
     setLoading(true);
     setError(null);
+    setResolvedCity(city);
+    setResolvedCheckIn(checkIn);
+    setResolvedCheckOut(checkOut);
+    setResolvedGuests(guests);
     setTokenInvalid(false);
 
     // MKT-125: Fail closed when a bookingRef route is opened without a signed offer token (?t=).

@@ -690,7 +690,8 @@
     "mealPlanAp": "All Meals (AP)",
     "mealPlanPureVeg": "Pure Veg",
     "mealPlanInVillaChef": "In-Villa Chef",
-    "freeCancellationUntil": "Free cancellation until {{date}}"
+    "freeCancellationUntil": "Free cancellation until {{date}}",
+    "tryFlexibleDates": "Try flexible dates (±3 days)"
   },
   "qrMenu": {
     "liveMenu": "Live Digital Menu",

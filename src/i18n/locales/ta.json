@@ -690,7 +690,8 @@
     "mealPlanAp": "அனைத்து உணவுகளும் சேர்க்கப்பட்டுள்ளன",
     "mealPlanPureVeg": "சுத்த சைவம்",
     "mealPlanInVillaChef": "வில்லாவில் சமையல்காரர்",
-    "freeCancellationUntil": "{{date}} வரை இலவச ரத்து"
+    "freeCancellationUntil": "{{date}} வரை இலவச ரத்து",
+    "tryFlexibleDates": "நெகிழ்வான தேதிகளை முயற்சிக்கவும்"
   },
   "qrMenu": {
     "liveMenu": "நேரலை டிஜிட்டல் மெனு",

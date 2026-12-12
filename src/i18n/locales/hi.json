@@ -690,7 +690,8 @@
     "mealPlanAp": "सभी भोजन शामिल",
     "mealPlanPureVeg": "शुद्ध शाकाहारी",
     "mealPlanInVillaChef": "विला में रसोइया",
-    "freeCancellationUntil": "{{date}} तक निःशुल्क रद्दीकरण"
+    "freeCancellationUntil": "{{date}} तक निःशुल्क रद्दीकरण",
+    "tryFlexibleDates": "लचीली तिथियां आज़माएं"
   },
   "qrMenu": {
     "liveMenu": "लाइव डिजिटल मेनू",

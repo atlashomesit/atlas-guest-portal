@@ -1,9 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Reserve from './Reserve';
 import { BookingContext } from '../contexts/BookingContext';
-import { getSupportedLanguages, setLanguage, translate, type Language } from '../i18n';
+import { getSupportedLanguages, loadLocale, setLanguage, translate, type Language } from '../i18n';
 
 vi.mock('../api/marketplaceFunnel', () => ({
   recordMarketplaceFunnelEvent: vi.fn().mockResolvedValue(undefined),
@@ -11,6 +11,10 @@ vi.mock('../api/marketplaceFunnel', () => ({
 
 const STORAGE_KEY = 'atlas_language';
 let savedLanguage: string | null = null;
+
+beforeAll(async () => {
+  await Promise.all(getSupportedLanguages().map((lang) => loadLocale(lang)));
+});
 
 beforeEach(() => {
   savedLanguage = localStorage.getItem(STORAGE_KEY);

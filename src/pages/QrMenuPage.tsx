@@ -573,6 +573,7 @@ export default function QrMenuPage() {
   const [customFulfillTime, setCustomFulfillTime] = useState<string>("");
 
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [verificationError, setVerificationError] = useState<string | null>(null);
 
   // Live order tracker
@@ -681,21 +682,27 @@ export default function QrMenuPage() {
   // Polling tracker for active order
   useEffect(() => {
     if (!activeOrder || activeOrder.liveStep === "Served") return;
+    let cancelled = false;
+    const ac = new AbortController();
 
     const interval = setInterval(async () => {
       try {
         const url = buildApiUrl(`/api/public/qr-menu/${encodeURIComponent(tenantSlug)}/order/${encodeURIComponent(activeOrder.orderNumber)}`);
-        const res = await fetch(url, { headers: getApiHeaders(tenantSlug) });
-        if (res.ok) {
+        const res = await fetch(url, { headers: getApiHeaders(tenantSlug), signal: ac.signal });
+        if (res.ok && !cancelled) {
           const data: OrderStatus = await res.json();
-          setActiveOrder(data);
+          if (!cancelled) setActiveOrder(data);
         }
       } catch {
         // Suppress polling error
       }
     }, 4000);
 
-    return () => clearInterval(interval);
+    return () => {
+      cancelled = true;
+      ac.abort();
+      clearInterval(interval);
+    };
   }, [activeOrder, tenantSlug]);
 
   /** POS-017: add one unit of the item with the given choices; the same choices land on the same line, other choices make a new line. */
@@ -982,7 +989,7 @@ export default function QrMenuPage() {
   // Submit Order
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (cartLines.length === 0) return;
+    if (cartLines.length === 0 || submitting || submittingRef.current) return;
 
     setVerificationError(null);
     if (settlementMethod === "POST_TO_ROOM" && verifiedRoom && !selectedBed) {
@@ -999,6 +1006,7 @@ export default function QrMenuPage() {
       setVerificationError("Please enter your name and a 10-digit mobile number so we can call you when your order is ready.");
       return;
     }
+    submittingRef.current = true;
     setSubmitting(true);
     setAttemptsRemaining(null);
 
@@ -1113,6 +1121,7 @@ export default function QrMenuPage() {
     } catch (err: any) {
       setVerificationError(err?.message || "Failed to submit order. Please try again.");
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
