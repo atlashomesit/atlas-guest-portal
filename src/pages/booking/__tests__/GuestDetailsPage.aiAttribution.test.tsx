@@ -59,15 +59,18 @@ function baseInfo(): ListingCheckoutInfo {
   };
 }
 
-function seedDraft(holdBookingChannel: "ai_receptionist" | "marketplace" | null) {
+function seedDraft(
+  holdBookingChannel: "ai_receptionist" | "marketplace" | null,
+  holdTenantSlug: string = "atlas-homes",
+) {
   window.sessionStorage.setItem(
     CHECKOUT_HOLD_KEY,
     JSON.stringify({
       savedAt: Date.now(),
       holdListingId: 637,
-      holdPropertySlug: "atlas-homes",
+      holdPropertySlug: holdTenantSlug,
       holdUnitSlug: "penthouse",
-      holdTenantSlug: "atlas-homes",
+      holdTenantSlug,
       holdListingName: "Penthouse",
       holdBookingChannel,
       holdPriceBreakdown: {
@@ -185,5 +188,44 @@ describe("AGT-1122: GuestDetailsPage submits bookingSource='ai_receptionist' on 
     };
     expect(payload.bookingSource).toBe("marketplace");
     expect(payload.bookingDraft?.bookingSource).toBe("marketplace");
+  });
+
+  it("does NOT leak Tenant A ai_receptionist attribution in sessionStorage onto Tenant B marketplace checkout without ?tenant= in URL", async () => {
+    const { captureDirectLeadAttribution } = await import("@/utils/directLeadAttribution");
+    captureDirectLeadAttribution("?tenant=tenant-a&src=ai_receptionist", Date.now());
+    seedDraft("marketplace", "tenant-b");
+
+    const postSpy = vi.spyOn(axios, "post").mockImplementation((async (_url: string, body: unknown) => {
+      const b = body as { guestInfo?: unknown };
+      if (!b.guestInfo) {
+        return { data: { holdId: 7003, holdExpiresAt: FUTURE(), prepToken: "prep-7003", finalAmount: 4350 } };
+      }
+      return { data: { keyId: "rzp_test_x", orderId: "order_z", bookingId: 7003, bookingToken: "tok", amount: 4350 } };
+    }) as never);
+
+    render(
+      <MemoryRouter initialEntries={["/book/tenant-b/penthouse/details"]}>
+        <BookingProvider>
+          <GuestDetailsPage />
+        </BookingProvider>
+      </MemoryRouter>,
+    );
+    await settle();
+    await settle();
+
+    fillAndSubmit();
+    await settle();
+    await settle();
+
+    const orderCall = postSpy.mock.calls.find(([, b]) => Boolean((b as { guestInfo?: unknown })?.guestInfo));
+    expect(orderCall).toBeTruthy();
+    const payload = orderCall![1] as {
+      bookingSource?: string;
+      channel?: string;
+      bookingDraft?: { bookingSource?: string; channel?: string };
+    };
+    expect(payload.bookingSource).toBe("marketplace");
+    expect(payload.bookingDraft?.bookingSource).toBe("marketplace");
+    expect(payload.bookingDraft?.channel).toBe("marketplace");
   });
 });

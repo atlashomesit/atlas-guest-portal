@@ -53,7 +53,7 @@ export function readDirectLeadAttribution(
     }
     const storedTenant = normalizeTenantSlug(parsed.tenantSlug);
     const requestedTenant = normalizeTenantSlug(tenantSlug);
-    if (storedTenant && requestedTenant && storedTenant !== requestedTenant) {
+    if (storedTenant && (!requestedTenant || storedTenant !== requestedTenant)) {
       return null;
     }
     return {

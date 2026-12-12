@@ -433,11 +433,13 @@ const GuestDetailsPage: React.FC = () => {
     const rawBrand = sp.get('brand')?.trim().toLowerCase() ?? '';
     const isMarketplaceBrand = rawBrand === 'atlastays' || rawBrand === 'marketplace';
     const tenantFromUrl = sp.get('tenant')?.trim() || null;
-    // AGT-005, REV-059, AGT-1116 & AGT-1122: preserve exact attribution src values (ai_receptionist, instagram_link) from URL or 24h sessionStorage.
-    captureDirectLeadAttribution(search, Date.now(), tenantFromUrl);
-    const rawSrc = resolveDirectLeadSrc(search, Date.now(), tenantFromUrl);
-    const isAiReceptionistSrc = rawSrc === 'ai_receptionist';
-    const isInstagramLinkSrc = rawSrc === 'instagram_link';
+    // AGT-005, REV-059, AGT-1116 & AGT-1122: derive URL-only attribution here; tenant-scoped sessionStorage lookup runs once effectiveTenantSlug is known.
+    const rawExplicitSrc = sp.get('src')?.trim().toLowerCase() ?? '';
+    const rawUtmSource = sp.get('utm_source')?.trim().toLowerCase() ?? '';
+    const isAiReceptionistSrc =
+      rawExplicitSrc === 'ai_receptionist' ||
+      (!rawExplicitSrc && rawUtmSource === 'ai_receptionist');
+    const isInstagramLinkSrc = rawExplicitSrc === 'instagram_link';
     return {
       checkIn: normalizeDateParam(rawCheckIn),
       checkOut: normalizeDateParam(rawCheckOut),
@@ -449,12 +451,6 @@ const GuestDetailsPage: React.FC = () => {
       isAiReceptionistSrc,
       isInstagramLinkSrc,
     };
-  }, [location.search]);
-
-  // AGT-1116: capture ?src= and UTM params whenever GuestDetailsPage mounts/navigates.
-  useEffect(() => {
-    const search = location.search || (typeof window !== 'undefined' ? window.location.search : '');
-    captureDirectLeadAttribution(search);
   }, [location.search]);
 
   // TASK-2882 & TASK-10298987: hydrate the stay draft from URL query params (deep link) or sessionStorage
@@ -582,7 +578,16 @@ const GuestDetailsPage: React.FC = () => {
   }, [holdListingId]);
 
   // TASK-102017: derive effective tenant slug from BookingContext hold state or URL search params
-  const effectiveTenantSlug = booking.holdTenantSlug || (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tenant') : null);
+  const effectiveTenantSlug =
+    booking.holdTenantSlug ||
+    urlParams.tenant ||
+    (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tenant') : null);
+
+  // AGT-1116 & AGT-1122: capture ?src= and UTM params scoped to effectiveTenantSlug whenever GuestDetailsPage mounts/navigates.
+  useEffect(() => {
+    const search = location.search || (typeof window !== 'undefined' ? window.location.search : '');
+    captureDirectLeadAttribution(search, Date.now(), effectiveTenantSlug);
+  }, [location.search, effectiveTenantSlug]);
 
   // TASK-1040087 & AGT-1122: preserve explicit AI/Instagram lead attribution FIRST — BEFORE falling back
   // to 'marketplace' on atlastays.com (Founder Ruling 2026-12-01 / 2026-12-08).
