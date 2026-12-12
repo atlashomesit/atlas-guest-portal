@@ -521,6 +521,56 @@ export default function BookingConfirmationPage() {
   const [paymentPollExhausted, setPaymentPollExhausted] = useState(false);
   const [lastPaymentCheckAt, setLastPaymentCheckAt] = useState<Date | null>(null);
   const [relativeNowMs, setRelativeNowMs] = useState(() => Date.now());
+  // PAY-1125: Feature-flagged RBI off-session mandate opt-in for BookingPaymentPlanCard.
+  const [offSessionMandateEnabled, setOffSessionMandateEnabled] = useState(false);
+  const [mandateOptInAccepted, setMandateOptInAccepted] = useState(false);
+
+  const hasOutstandingPlanBalance =
+    (booking?.paymentPlan === "DepositNow" || booking?.paymentPlan === "ZeroDeposit") &&
+    (booking?.balanceDue ?? 0) > 0 &&
+    (booking?.status ?? "").toLowerCase() !== "cancelled";
+
+  useEffect(() => {
+    if (!hasOutstandingPlanBalance) return;
+    let active = true;
+    fetch(buildApiUrl("/api/public/guest-mandates/config"), {
+      headers: { Accept: "application/json", ...getApiHeaders() },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { enabled?: boolean } | null) => {
+        if (active && data?.enabled === true) {
+          setOffSessionMandateEnabled(true);
+        }
+      })
+      .catch(() => {
+        if (active) setOffSessionMandateEnabled(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [hasOutstandingPlanBalance]);
+
+  const handlePaymentPlanMandateOptIn = useCallback(
+    (accepted: boolean) => {
+      setMandateOptInAccepted(accepted);
+      if (accepted && booking && token) {
+        void fetch(buildApiUrl("/api/public/guest-mandates/enroll"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json", ...getApiHeaders() },
+          body: JSON.stringify({
+            bookingId: booking.bookingId,
+            bookingToken: token,
+            methodType: "card",
+            consentText:
+              "Optional: Authorize an RBI-compliant Razorpay recurring mandate for remaining balance or approved incidentals. Mandatory 24-hour advance pre-debit notice required before any charge.",
+          }),
+        }).catch(() => {
+          /* non-blocking mandate enrollment */
+        });
+      }
+    },
+    [booking, token],
+  );
 
   useEffect(() => {
     if (!holdExpiresAtUtc || paymentStatus === "success") {
@@ -1415,6 +1465,9 @@ export default function BookingConfirmationPage() {
           payLinkToken={booking.payLinkToken}
           instalments={booking.instalments}
           isCancelled={isCancelled}
+          offSessionMandateEnabled={offSessionMandateEnabled}
+          mandateOptInAccepted={mandateOptInAccepted}
+          onMandateOptInChange={handlePaymentPlanMandateOptIn}
         />}
 
         {booking.groupRooms && booking.groupRooms.length > 1 && (
