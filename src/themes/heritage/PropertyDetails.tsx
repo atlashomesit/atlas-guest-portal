@@ -54,6 +54,7 @@ import { useTenantListings } from '@/hooks/useTenantListings';
 import { usePropertyListings } from '@/hooks/usePropertyListings';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useListingHostDescription } from '@/hooks/useListingHostDescription';
+import { useTranslation } from '@/hooks/useTranslation';
 import { getStandardStayTimes } from '@/content/faqHighlights';
 import { formatCurrency } from '@/utils/formatting';
 import { dedupeLocationCity } from '@/utils/mobileLayoutPolish';
@@ -684,6 +685,9 @@ const PropertyDetails = () => {
     // real lookup-failure state instead: no resolved id, lookup settled, and an error recorded.
     const showAvailabilityPlaceholder =
       !resolvedListingId && !isListingLookupPending && listingLookupError != null;
+    const { language } = useTranslation();
+    const activeLocale = language && language !== 'en' ? language : undefined;
+
     const [fav, setFav] = useState(false);
     const [similarFromApi, setSimilarFromApi] = useState<null | { loading: boolean; items: any[] }>(null);
     /** TASK-1726: host response time badge text (e.g. "Replies in <1h"). */
@@ -840,7 +844,7 @@ const PropertyDetails = () => {
 
         const loadListing = async () => {
             try {
-                const listing = await resolveListing(String(lookupId), controller.signal, tenantSlugFromUrl);
+                const listing = await resolveListing(String(lookupId), controller.signal, tenantSlugFromUrl, activeLocale);
                 if (!listing) {
                     setListingLookupError('Property not available.');
                     return;
@@ -885,14 +889,14 @@ const PropertyDetails = () => {
         return () => {
             controller.abort();
         };
-    }, [listingIdParam, data?.listingId, tenantSlugFromUrl]);
+    }, [listingIdParam, data?.listingId, tenantSlugFromUrl, activeLocale]);
 
     // Public /listings only Includes cover + SortOrder==1, so catalog property_img is incomplete.
     // Hydrate full photoUrls from GET /listings/{id} once per listing for "View gallery".
     // TASK-7824 root cause: this effect listed `data` in its deps. Each setData() created a new
     // object, re-ran the effect, and stacked 2–6 identical GET /listings/{id} calls. Depend on
     // listing-id primitives only; `dedupedJsonFetch` still collapses this caller with resolveListing.
-    const detailPhotosHydratedRef = React.useRef<number | null>(null);
+    const detailPhotosHydratedRef = React.useRef<string | null>(null);
     const [photoDetailSettledFor, setPhotoDetailSettledFor] = useState<number | null>(null);
     const hasPropertyRow = data != null;
     const dataListingId = data?.listingId ?? null;
@@ -900,10 +904,11 @@ const PropertyDetails = () => {
         if (!hasPropertyRow) return;
         const lid = Number(resolvedListingId ?? dataListingId ?? listingId ?? NaN);
         if (!Number.isFinite(lid) || lid <= 0) return;
-        if (detailPhotosHydratedRef.current === lid) return;
+        const hydrationKey = `${lid}:${activeLocale ?? 'en'}`;
+        if (detailPhotosHydratedRef.current === hydrationKey) return;
 
         const ac = new AbortController();
-        void fetchListingById(lid, ac.signal)
+        void fetchListingById(lid, ac.signal, activeLocale ? { locale: activeLocale } : undefined)
             .then((detail) => {
                 if (ac.signal.aborted) return;
                 const d = detail as Record<string, unknown>;
@@ -923,12 +928,26 @@ const PropertyDetails = () => {
                     typeof d.coverPhotoUrl === 'string' ? d.coverPhotoUrl : undefined,
                 );
                 const hydratedImages = photoUrls.length > 0 ? photoUrls : (coverUrl ? [coverUrl] : []);
-                detailPhotosHydratedRef.current = lid;
+                detailPhotosHydratedRef.current = hydrationKey;
                 setPhotoDetailSettledFor(lid);
 
                 setData((prev) => {
                     if (!prev) return prev;
-                    const updates: Partial<typeof prev> = {};
+                    const updates: Partial<typeof prev> & { hostAbout?: string; houseRulesText?: string } = {};
+                    if (activeLocale) {
+                        const locName =
+                            (typeof d.displayName === 'string' && d.displayName.trim())
+                            || (typeof d.name === 'string' && d.name.trim())
+                            || null;
+                        if (locName) updates.property_name = locName;
+                        const locDesc =
+                            (typeof d.metaDescription === 'string' && d.metaDescription.trim())
+                            || (typeof d.description === 'string' && d.description.trim())
+                            || null;
+                        if (locDesc) updates.property_description = locDesc;
+                        if (typeof d.hostAbout === 'string' && d.hostAbout.trim()) updates.hostAbout = d.hostAbout.trim();
+                        if (typeof d.houseRulesText === 'string' && d.houseRulesText.trim()) updates.houseRulesText = d.houseRulesText.trim();
+                    }
                     // TASK-2635: raise to the API's max-occupancy when it exceeds what we have
                     // (e.g. the static default of 2); never downgrade. Keeps "Sleeps" stable.
                     if (mg != null && mg > (typeof prev.maxGuests === 'number' ? prev.maxGuests : 0)) {
@@ -974,7 +993,7 @@ const PropertyDetails = () => {
                 if (!ac.signal.aborted) setPhotoDetailSettledFor(lid);
             });
         return () => ac.abort();
-    }, [hasPropertyRow, resolvedListingId, dataListingId, listingId]);
+    }, [hasPropertyRow, resolvedListingId, dataListingId, listingId, activeLocale]);
 
     // "About this home": the description the host entered under Rooms & prices → Listing details.
     const hostDescription = useListingHostDescription(Number(resolvedListingId ?? dataListingId ?? listingId ?? NaN));
@@ -1036,10 +1055,15 @@ const PropertyDetails = () => {
                         headers: getApiHeaders(),
                         signal: ac.signal,
                     }),
-                    fetch(buildApiUrl(`/api/public/listings/${num}`), {
-                        headers: getApiHeaders(),
-                        signal: ac.signal,
-                    }),
+                    fetch(
+                        buildApiUrl(
+                            `/api/public/listings/${num}${activeLocale ? `?locale=${encodeURIComponent(activeLocale)}` : ''}`,
+                        ),
+                        {
+                            headers: getApiHeaders(),
+                            signal: ac.signal,
+                        },
+                    ),
                 ]);
                 if (ac.signal.aborted) return;
 
@@ -1128,7 +1152,7 @@ const PropertyDetails = () => {
             }
         })();
         return () => ac.abort();
-    }, [resolvedListingId]);
+    }, [resolvedListingId, activeLocale]);
 
     // TASK-102112: reset the guest review filter/sort when the listing changes so a stale
     // pill cannot blank a newly-loaded review set.

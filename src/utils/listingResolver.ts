@@ -80,14 +80,17 @@ export const resolveListing = async (
   param: string,
   signal?: AbortSignal,
   tenantSlug?: string | null,
+  locale?: string | null,
 ): Promise<ListingDetail | null> => {
   const headers = getApiHeaders(tenantSlug);
+  const normLocale = locale?.trim().toLowerCase().split(/[-_]/)[0];
+  const localeQs = normLocale && normLocale !== 'en' ? `?locale=${encodeURIComponent(normLocale)}` : '';
 
   const attemptResolveListing = async (): Promise<{
     listing: ListingDetail | null;
     error?: Error;
   }> => {
-    const singleListingUrl = buildApiUrl(`/listings/${encodeURIComponent(param)}`);
+    const singleListingUrl = buildApiUrl(`/listings/${encodeURIComponent(param)}${localeQs}`);
     try {
       const result = await dedupedJsonFetch(singleListingUrl, { signal, headers });
       if (result.ok && result.body && typeof result.body === 'object') {
@@ -114,7 +117,7 @@ export const resolveListing = async (
       return { listing: null, error: error as Error };
     }
 
-    const listEndpoint = buildApiUrl('/listings/public');
+    const listEndpoint = buildApiUrl(`/listings/public${localeQs}`);
     try {
       const listResult = await dedupedJsonFetch(listEndpoint, { signal, headers });
 

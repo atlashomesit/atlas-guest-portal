@@ -1,8 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { settle } from '@/test/settle';
 import GiftCertificatesPage from './GiftCertificatesPage';
+import AboutPage from './AboutPage';
+import { CustomWebsitePage } from './CustomWebsitePage';
+import { resolveListing } from '@/utils/listingResolver';
 import { GiftCertificateRedeemCard } from '@/components/booking/GiftCertificateRedeemCard';
 import { WaitlistSignupForm } from '@/components/availability/WaitlistSignupForm';
 import Slider from '@/components/homepage_components/slider/Slider';
@@ -13,6 +16,7 @@ import {
   formatLocaleDate,
   formatLocaleNumber,
   formatLocaleCurrency,
+  setLanguage,
 } from '@/i18n/i18n';
 
 vi.mock('@/hooks/useTenantListings', () => ({
@@ -49,6 +53,7 @@ describe('Round 25 Phase 4 & 5 Guest Portal (BNB-085, BNB-087, BNB-091, BNB-092,
   afterEach(() => {
     global.fetch = originalFetch;
     setTenantContext(null);
+    setLanguage('en');
     delete (window as unknown as { Razorpay?: unknown }).Razorpay;
   });
 
@@ -277,5 +282,90 @@ describe('Round 25 Phase 4 & 5 Guest Portal (BNB-085, BNB-087, BNB-091, BNB-092,
     expect(formatLocaleNumber(12500, undefined, 'en')).toContain('12,500');
     expect(formatLocaleCurrency(5000, 'INR', 'hi')).toContain('5,000');
     expect(formatLocaleDate('2027-01-15', undefined, 'en')).toBeTruthy();
+  });
+
+  it('BNB-110: resolveListing forwards ?locale=hi to listing detail fetches', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      expect(url).toContain('/listings/42?locale=hi');
+      return new Response(
+        JSON.stringify({
+          id: 42,
+          propertyId: 7,
+          name: 'देवदार सुइट',
+          metaDescription: 'पहाड़ों का शांत दृश्य',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const listing = await resolveListing('42', undefined, 'hillside-bnb', 'hi');
+    expect(listing?.name).toBe('देवदार सुइट');
+    expect(fetchMock).toHaveBeenCalled();
+  });
+
+  it('BNB-110: AboutPage fetches and displays translated headline and story when locale is hi, falling back on error', async () => {
+    setLanguage('hi');
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/api/public/website-story')) {
+        expect(url).toContain('locale=hi');
+        expect(url).toContain('tenantSlug=hillside-bnb');
+        return new Response(
+          JSON.stringify({
+            welcomeHeadline: 'धुंध भरी पहाड़ियों में जागें',
+            welcomeSubline: 'परिवार द्वारा संचालित होमस्टे',
+            aboutStory: '1978 में हमारे दादा-दादी द्वारा बनाया गया।',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response('{}', { status: 404 });
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    render(
+      <MemoryRouter initialEntries={['/about']}>
+        <AboutPage />
+      </MemoryRouter>,
+    );
+
+    await settle();
+    expect(screen.getByText('1978 में हमारे दादा-दादी द्वारा बनाया गया।')).toBeTruthy();
+  });
+
+  it('BNB-110: CustomWebsitePage appends locale=hi to /api/public/website-pages and renders translated title and body', async () => {
+    setLanguage('hi');
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      expect(url).toContain('/api/public/website-pages');
+      expect(url).toContain('pageSlug=coffee-walk');
+      expect(url).toContain('locale=hi');
+      return new Response(
+        JSON.stringify({
+          id: 1,
+          slug: 'coffee-walk',
+          title: 'कॉफी एस्टेट वॉक',
+          bodyMarkdown: 'सुबह 7 बजे बागान की सैर।',
+          locale: 'hi',
+          isAutoTranslated: true,
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    render(
+      <MemoryRouter initialEntries={['/pages/coffee-walk']}>
+        <Routes>
+          <Route path="/pages/:pageSlug" element={<CustomWebsitePage tenantSlug="hillside-bnb" />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await settle();
+    expect(screen.getByText('कॉफी एस्टेट वॉक')).toBeTruthy();
+    expect(screen.getByText('सुबह 7 बजे बागान की सैर।')).toBeTruthy();
   });
 });
