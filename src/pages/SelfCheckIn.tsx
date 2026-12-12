@@ -1120,9 +1120,15 @@ function SelfCheckInBooking() {
           .map((q) => ({ questionId: q.id, value: (customAnswers[q.id] ?? "").trim() }))
           .filter((a) => a.value.length > 0);
         if (answersPayload.length > 0) {
+          const effectiveRef = (details.bookingRef || bookingRef || urlRef || "").trim();
+          const effectiveLastName = (
+            lastName ||
+            (details.guestName ?? "").trim().split(/\s+/).filter(Boolean).pop() ||
+            ""
+          ).trim();
           const qQs = token
             ? `?token=${encodeURIComponent(token)}`
-            : `?bookingRef=${encodeURIComponent(bookingRef.trim())}&lastName=${encodeURIComponent(lastName.trim())}`;
+            : `?bookingRef=${encodeURIComponent(effectiveRef)}&lastName=${encodeURIComponent(effectiveLastName)}`;
           const ansRes = await fetch(
             buildApiUrl(`/api/public/bookings/${details.bookingId}/checkin-questions${qQs}`),
             {
@@ -1211,26 +1217,39 @@ function SelfCheckInBooking() {
     } else {
       setCustomAnswers({});
     }
-    if (data.bookingId && data.customCheckInQuestions === undefined && token) {
-      void fetch(
-        buildApiUrl(`/api/public/bookings/${data.bookingId}/checkin-questions?token=${encodeURIComponent(token)}`),
-        { headers: getApiHeaders() }
-      )
-        .then((r) => (r.ok ? r.json() : null))
-        .then((payload: { questions?: CustomCheckInQuestion[]; answers?: Array<{ questionId: string; value: string }> } | null) => {
-          if (!payload) return;
-          if (Array.isArray(payload.questions) && payload.questions.length > 0) {
-            setCustomQuestions(payload.questions);
-          }
-          if (Array.isArray(payload.answers)) {
-            const mapped: Record<string, string> = {};
-            for (const a of payload.answers) {
-              if (a?.questionId) mapped[a.questionId] = a.value ?? "";
+    if (data.bookingId && data.customCheckInQuestions === undefined) {
+      const effectiveRef = (data.bookingRef || bookingRef || urlRef || "").trim();
+      const effectiveLastName = (
+        lastName ||
+        (data.guestName ?? "").trim().split(/\s+/).filter(Boolean).pop() ||
+        ""
+      ).trim();
+      const qQs = token
+        ? `?token=${encodeURIComponent(token)}`
+        : effectiveRef && effectiveLastName
+          ? `?bookingRef=${encodeURIComponent(effectiveRef)}&lastName=${encodeURIComponent(effectiveLastName)}`
+          : "";
+      if (qQs) {
+        void fetch(
+          buildApiUrl(`/api/public/bookings/${data.bookingId}/checkin-questions${qQs}`),
+          { headers: getApiHeaders() }
+        )
+          .then((r) => (r.ok ? r.json() : null))
+          .then((payload: { questions?: CustomCheckInQuestion[]; answers?: Array<{ questionId: string; value: string }> } | null) => {
+            if (!payload) return;
+            if (Array.isArray(payload.questions) && payload.questions.length > 0) {
+              setCustomQuestions(payload.questions);
             }
-            setCustomAnswers((prev) => ({ ...mapped, ...prev }));
-          }
-        })
-        .catch(() => {});
+            if (Array.isArray(payload.answers)) {
+              const mapped: Record<string, string> = {};
+              for (const a of payload.answers) {
+                if (a?.questionId) mapped[a.questionId] = a.value ?? "";
+              }
+              setCustomAnswers((prev) => ({ ...mapped, ...prev }));
+            }
+          })
+          .catch(() => {});
+      }
     }
     const countStr = data.guestCount ? String(data.guestCount) : (guestCount || "1");
     setGuestCount(countStr);
