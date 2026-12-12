@@ -117,13 +117,24 @@ export default function RecentlyViewedPage() {
                 Number.isFinite(stored) &&
                 Number.isFinite(current);
               const delta = hasCompare ? current - stored : null;
+              const roundedDelta = delta != null ? Math.round(delta) : null;
               const showWasPrice =
                 !livePricesLoading &&
                 current != null &&
                 stored != null &&
                 stored > 0 &&
-                delta != null &&
-                delta !== 0;
+                roundedDelta != null &&
+                roundedDelta !== 0;
+              const viewedDate = (() => {
+                const parsed = new Date(it.viewedAtUtc);
+                if (Number.isNaN(parsed.getTime())) return null;
+                return parsed.toLocaleDateString("en-IN", {
+                  timeZone: "Asia/Kolkata",
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric",
+                });
+              })();
 
               const saved = isFavorite(it.listingId);
               return (
@@ -186,10 +197,10 @@ export default function RecentlyViewedPage() {
                               data-testid={`recently-viewed-price-was-${it.listingId}`}
                             >
                               Was {formatDisplayCurrency(stored!)}
-                              {delta != null && delta < 0
-                                ? ` · ↓ ${formatDisplayCurrency(Math.round(Math.abs(delta)))} lower`
-                                : delta != null && delta > 0
-                                  ? ` · ↑ ${formatDisplayCurrency(Math.round(delta))} higher`
+                              {roundedDelta != null && roundedDelta < 0
+                                ? ` · ↓ ${formatDisplayCurrency(Math.abs(roundedDelta))} lower`
+                                : roundedDelta != null && roundedDelta > 0
+                                  ? ` · ↑ ${formatDisplayCurrency(roundedDelta)} higher`
                                   : ""}
                             </p>
                           ) : (
@@ -197,9 +208,11 @@ export default function RecentlyViewedPage() {
                           )}
                         </div>
                       ) : null}
-                      <p className="text-xs text-text-muted mt-1">
-                        Viewed {new Date(it.viewedAtUtc).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
-                      </p>
+                      {viewedDate && (
+                        <p className="text-xs text-text-muted mt-1">
+                          Viewed {viewedDate}
+                        </p>
+                      )}
                     </div>
                   </Link>
                   <div className="px-4 pb-4">
@@ -207,7 +220,7 @@ export default function RecentlyViewedPage() {
                       to={it.path}
                       className="inline-flex items-center justify-center rounded-lg bg-brand-primary text-white text-sm font-medium px-4 py-2 hover:opacity-95 transition-opacity"
                     >
-                      {delta != null && delta < 0 ? 'Book at new lower price' : 'Book now'}
+                      {roundedDelta != null && roundedDelta < 0 ? 'Book at new lower price' : 'Book now'}
                     </Link>
                   </div>
                 </div>
