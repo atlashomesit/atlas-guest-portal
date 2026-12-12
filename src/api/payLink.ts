@@ -51,6 +51,9 @@ export interface PayLinkSummary {
   qrCodeId?: string | null;
   qrImageUrl?: string | null;
   upiIntentUrl?: string | null;
+  /** CRM-157: itemized add-on upsell quantity and flag when paying an in-chat upsell offer. */
+  upsellQuantity?: number | null;
+  isAddOnUpsell?: boolean;
 }
 
 export interface PayLinkOrder {
