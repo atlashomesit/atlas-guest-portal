@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { buildApiUrl } from "../../api/client";
 import { formatCurrency } from "../../utils/formatting";
 import { toSafeHttpsUrl } from "../../utils/safeUrl";
@@ -71,10 +71,21 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
   const [payError, setPayError] = useState<string | null>(null);
   const [upiLink, setUpiLink] = useState<string | null>(null);
   const [extendedMessage, setExtendedMessage] = useState<string | null>(null);
+  const quoteSeqRef = useRef(0);
+  const quoteAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      quoteAbortRef.current?.abort();
+    };
+  }, []);
 
   const minDate = currentCheckoutDateIso ? addDaysIso(currentCheckoutDateIso, 1) : undefined;
 
   async function handleDateChange(nextDate: string) {
+    quoteAbortRef.current?.abort();
+    const seq = ++quoteSeqRef.current;
+
     setNewCheckoutDate(nextDate);
     setQuote(null);
     setQuoteError(null);
@@ -82,19 +93,27 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
     setUpiLink(null);
     setExtendedMessage(null);
 
-    if (!nextDate) return;
+    if (!nextDate) {
+      setQuoteLoading(false);
+      return;
+    }
     if (currentCheckoutDateIso && nextDate <= currentCheckoutDateIso.slice(0, 10)) {
+      setQuoteLoading(false);
       setQuoteError("Please choose a checkout date after your current checkout.");
       return;
     }
 
+    const controller = new AbortController();
+    quoteAbortRef.current = controller;
     setQuoteLoading(true);
     try {
       const res = await fetch(
         buildApiUrl(
           `/api/public/bookings/${bookingId}/extend-quote?newCheckoutDate=${encodeURIComponent(nextDate)}&t=${encodeURIComponent(token)}`
-        )
+        ),
+        { signal: controller.signal }
       );
+      if (seq !== quoteSeqRef.current) return;
       if (res.status === 404 || res.status === 501) {
         setQuoteError(
           "Instant online extension is not available for this stay yet. Use 'Need different dates?' below to message your host."
@@ -102,6 +121,7 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
         return;
       }
       const data = (await res.json().catch(() => null)) as ExtendQuoteResponse | null;
+      if (seq !== quoteSeqRef.current) return;
       if (res.status === 409) {
         setQuote({
           available: false,
@@ -117,10 +137,14 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
         return;
       }
       setQuote(data);
-    } catch {
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (seq !== quoteSeqRef.current) return;
       setQuoteError("Network error while checking extension availability. Please try again.");
     } finally {
-      setQuoteLoading(false);
+      if (seq === quoteSeqRef.current) {
+        setQuoteLoading(false);
+      }
     }
   }
 
