@@ -78,12 +78,19 @@ const parseEnvDateMultipliers = (config: PricingConfig): Record<string, number> 
   }
 };
 
+const dateKeyFormatterCache = new Map<string, Intl.DateTimeFormat>();
+
 const formatDateKey = (date: Date, timezone: string): string => {
-  const formatter = new Intl.DateTimeFormat("en-GB", {
-    timeZone: timezone,
-    month: "2-digit",
-    day: "2-digit",
-  });
+  let formatter = dateKeyFormatterCache.get(timezone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-GB", {
+      timeZone: timezone,
+      month: "2-digit",
+      day: "2-digit",
+    });
+    if (dateKeyFormatterCache.size >= 32) dateKeyFormatterCache.clear();
+    dateKeyFormatterCache.set(timezone, formatter);
+  }
 
   const parts = formatter.formatToParts(date);
   const month = parts.find((part) => part.type === "month")?.value ?? "";
