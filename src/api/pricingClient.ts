@@ -106,6 +106,14 @@ export type GuestGstBreakdown = {
   finalAmount: number | null;
 };
 
+/** MRP-108: Live verified connected-OTA comparison row returned only for connected OTAs with verified positive markups. */
+export type ConnectedOtaComparisonDto = {
+  channelName: string;
+  otaTotalInr: number;
+  directSavingsInr: number;
+  savingsPercent: number;
+};
+
 /** TASK-4331 / TASK-7016: full server quote from GET /pricing/guest-breakdown — the charge engine
  * (PricingService.GetPublicBreakdownAsync), not the display-only calendar breakdown. */
 export type GuestPriceBreakdown = {
@@ -158,6 +166,8 @@ export type GuestPriceBreakdown = {
   childAges?: number[];
   /** GUEST-076 / GUEST-077: server-computed RNPL & monthly instalment options. */
   paymentPlans?: PaymentPlanOptions | null;
+  /** MRP-108: Verified live connected-OTA comparison rows (empty/omitted when no connected OTA has a positive markup). */
+  connectedOtaComparisons?: ConnectedOtaComparisonDto[];
 };
 
 export type MonthlyInstalmentPreview = {
@@ -261,6 +271,10 @@ export type PublicListingRatePlanDto = {
     childChargeInr: number;
     summaryLine: string;
   } | null;
+  /** MRP-106: Optional plan child age-band thresholds for widget hints. */
+  childFreeMaxAge?: number | null;
+  childPaidMaxAge?: number | null;
+  childNightlyRate?: number | null;
 };
 
 export type RatePlanPackageInclusionDto = {
@@ -397,6 +411,29 @@ export async function fetchPublicListingRatePlans(
         return q && typeof q === 'object' ? mapGuestPriceBreakdown(q as Record<string, unknown>) : null;
       })(),
       package: mapRatePlanPackageDto(r.package ?? r.Package),
+      childPricing: (() => {
+        const cp = (r.childPricing ?? r.ChildPricing) as Record<string, unknown> | null | undefined;
+        if (!cp || typeof cp !== 'object') return null;
+        return {
+          freeCount: Number(cp.freeCount ?? cp.FreeCount ?? cp.freeChildren ?? cp.FreeChildren ?? 0),
+          payingCount: Number(cp.payingCount ?? cp.PayingCount ?? cp.payingChildren ?? cp.PayingChildren ?? 0),
+          adultRatedCount: Number(cp.adultRatedCount ?? cp.AdultRatedCount ?? cp.adultRatedChildren ?? cp.AdultRatedChildren ?? 0),
+          childChargeInr: Number(cp.childChargeInr ?? cp.ChildChargeInr ?? 0),
+          summaryLine: String(cp.summaryLine ?? cp.SummaryLine ?? ''),
+        };
+      })(),
+      childFreeMaxAge: (() => {
+        const v = r.childFreeMaxAge ?? r.ChildFreeMaxAge;
+        return v !== undefined && v !== null && Number.isFinite(Number(v)) ? Number(v) : null;
+      })(),
+      childPaidMaxAge: (() => {
+        const v = r.childPaidMaxAge ?? r.ChildPaidMaxAge;
+        return v !== undefined && v !== null && Number.isFinite(Number(v)) ? Number(v) : null;
+      })(),
+      childNightlyRate: (() => {
+        const v = r.childNightlyRate ?? r.ChildNightlyRate;
+        return v !== undefined && v !== null && Number.isFinite(Number(v)) ? Number(v) : null;
+      })(),
     };
   });
   // BNB-104: a curated link shows only its meal plans.
@@ -527,6 +564,19 @@ export function mapGuestPriceBreakdown(raw: Record<string, unknown>): GuestPrice
     ? rawChildAges.map((x) => Number(x)).filter((n) => Number.isFinite(n) && n >= 0 && n <= 17)
     : undefined;
 
+  const rawOtaComparisons = raw.connectedOtaComparisons ?? raw.ConnectedOtaComparisons;
+  const connectedOtaComparisons: ConnectedOtaComparisonDto[] = Array.isArray(rawOtaComparisons)
+    ? rawOtaComparisons
+        .filter((x): x is Record<string, unknown> => x != null && typeof x === 'object')
+        .map((x) => ({
+          channelName: String(x.channelName ?? x.ChannelName ?? '').trim(),
+          otaTotalInr: Number(x.otaTotalInr ?? x.OtaTotalInr ?? 0),
+          directSavingsInr: Number(x.directSavingsInr ?? x.DirectSavingsInr ?? 0),
+          savingsPercent: Number(x.savingsPercent ?? x.SavingsPercent ?? 0),
+        }))
+        .filter((x) => x.channelName.length > 0 && x.otaTotalInr > 0 && x.directSavingsInr > 0)
+    : [];
+
   return {
     baseAmount: num('baseAmount', 'BaseAmount'),
     discountAmount: num('discountAmount', 'DiscountAmount'),
@@ -561,6 +611,7 @@ export function mapGuestPriceBreakdown(raw: Record<string, unknown>): GuestPrice
     ...(childPricingSummary ? { childPricingSummary } : {}),
     ...(childPricingConfigured !== undefined ? { childPricingConfigured } : {}),
     ...(childAges && childAges.length > 0 ? { childAges } : {}),
+    ...(connectedOtaComparisons.length > 0 ? { connectedOtaComparisons } : {}),
     paymentPlans: mapPaymentPlans(raw.paymentPlans ?? raw.PaymentPlans),
   };
 }
