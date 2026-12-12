@@ -65,6 +65,8 @@ import { createMultiRoomOrder, fetchMultiRoomOptions, type MultiRoomOption, type
 import { fetchClusterChildrenAvailability, type ClusterChildrenAvailability } from '@/api/clusterChildrenClient';
 import { fetchSisterAvailability, type SisterSpillover } from '@/api/sisterAvailabilityClient';
 import SisterPropertySpillover from './SisterPropertySpillover';
+import { fetchUpgradeWaterfallOffer, type PublicUpgradeWaterfallOffer } from '@/api/upgradeWaterfallClient';
+import { UpgradeWaterfallBanner, resolveUpgradeWaterfallDateAlert } from './UpgradeWaterfallBanner';
 import HostelDormBadge from '../hostel/HostelDormBadge';
 import { DormNightlyGenderSchedule, type DormNightGenderSlot } from '../hostel/DormNightlyGenderSchedule';
 import BunkPreferenceSelector, { type BunkPositionPreference } from '../booking/BunkPreferenceSelector';
@@ -1923,19 +1925,51 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
 
   // When API has loaded: use API price (or calendar sum). When API has not loaded: use 0.
   const hasSelectedRange = Boolean(dateRange.startDate && dateRange.endDate);
+  const nightsGenuinelyTaken = availabilityConflict || checkinUnavailable;
+  const crossSellCheckIn = dateRange.startDate ? toCalendarISO(dateRange.startDate) : null;
+  const crossSellCheckOut = dateRange.endDate ? toCalendarISO(dateRange.endDate) : null;
+
+  // HTL-129: when a non-dorm base room tier is sold out, check whether an automatic upgrade waterfall
+  // keeps the stay bookable via a higher room tier (Complimentary or PaidUpgrade).
+  const [upgradeWaterfallOffer, setUpgradeWaterfallOffer] = useState<PublicUpgradeWaterfallOffer | null>(null);
+  useEffect(() => {
+    setUpgradeWaterfallOffer(null);
+    if (!nightsGenuinelyTaken || isDorm || !listingId || !crossSellCheckIn || !crossSellCheckOut) return;
+    const ac = new AbortController();
+    void fetchUpgradeWaterfallOffer(
+      Number(listingId), crossSellCheckIn, crossSellCheckOut, verifiedTenantSlug, ac.signal,
+    ).then((result) => {
+      if (!ac.signal.aborted) setUpgradeWaterfallOffer(result);
+    });
+    return () => ac.abort();
+  }, [nightsGenuinelyTaken, isDorm, listingId, crossSellCheckIn, crossSellCheckOut, verifiedTenantSlug]);
+
+  const hasWaterfallUpgrade = Boolean(
+    nightsGenuinelyTaken &&
+    upgradeWaterfallOffer?.availableViaUpgradeWaterfall &&
+    upgradeWaterfallOffer.upgradeTargetListingName,
+  );
+
+  const dateAlertState = resolveUpgradeWaterfallDateAlert({
+    hasWaterfallUpgrade,
+    dateError,
+    availabilityConflict,
+    checkinUnavailable,
+    availabilityFailed,
+  });
+
   // DESIGN-030: one unavailable posture — do not stack a full purchase summary with conflict alerts.
   // TASK-4277: keyed to `availabilityConflict`, NOT `Boolean(dateError)`. An ordinary validation
   // message (blank date, inverted range, min-stay, advance notice) is not evidence the nights are
   // taken, and must leave Reserve clickable so handleReserve can keep surfacing it.
+  // HTL-129: keep sold-out base room bookable when an active upgrade waterfall target is available.
   const datesUnavailable =
-    availabilityConflict || checkinUnavailable || availabilityFailed || listingLookupFailed;
+    (nightsGenuinelyTaken && !hasWaterfallUpgrade) || availabilityFailed || listingLookupFailed;
 
   // CLU-011: role comes from the public listing payload only (no name guessing).
   const isParentOfCluster =
     isParentListing({ isParentCluster, clusterRole, accommodationType }) ||
     Boolean(clusterId && isParentListing({ isParentCluster, clusterRole, accommodationType }));
-  const crossSellCheckIn = dateRange.startDate ? toCalendarISO(dateRange.startDate) : null;
-  const crossSellCheckOut = dateRange.endDate ? toCalendarISO(dateRange.endDate) : null;
   const [clusterAvailability, setClusterAvailability] = useState<ClusterChildrenAvailability | null>(null);
   useEffect(() => {
     setClusterAvailability(null);
@@ -1952,12 +1986,11 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
   // CHN-012: the chosen nights are genuinely taken (a booking / hold / block - NOT a failed availability read or a failed listing
   // lookup) -> ask for a sister property of the same brand that is free for the same dates and guest count. Read-only: the API
   // answers `sourceSoldOut` itself, and any failure simply shows no cards.
-  const nightsGenuinelyTaken = availabilityConflict || checkinUnavailable;
   const sisterPropertyId = Number(propertyId);
   const [sisterSpillover, setSisterSpillover] = useState<SisterSpillover | null>(null);
   useEffect(() => {
     setSisterSpillover(null);
-    if (!nightsGenuinelyTaken || !Number.isInteger(sisterPropertyId) || sisterPropertyId <= 0 || !crossSellCheckIn || !crossSellCheckOut) return;
+    if (!nightsGenuinelyTaken || hasWaterfallUpgrade || !Number.isInteger(sisterPropertyId) || sisterPropertyId <= 0 || !crossSellCheckIn || !crossSellCheckOut) return;
     const ac = new AbortController();
     void fetchSisterAvailability(
       sisterPropertyId, crossSellCheckIn, crossSellCheckOut, guests, verifiedTenantSlug, ac.signal,
@@ -2504,19 +2537,20 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     const checkinISO = toCalendarISO(checkinIst);
     const checkinStatus = dateStatusMap.get(checkinISO);
     if (
-      checkinStatus === 'Blocked' ||
-      checkinStatus === 'Hold' ||
-      blockedSet.has(checkinISO) ||
-      // TASK-7491: defense-in-depth, mirrors checkinUnavailable — never create a hold whose
-      // check-in night has no usable inbound rate.
-      dateBookabilityMap.get(checkinISO) === false
+      !hasWaterfallUpgrade &&
+      (checkinStatus === 'Blocked' ||
+        checkinStatus === 'Hold' ||
+        blockedSet.has(checkinISO) ||
+        // TASK-7491: defense-in-depth, mirrors checkinUnavailable — never create a hold whose
+        // check-in night has no usable inbound rate.
+        dateBookabilityMap.get(checkinISO) === false)
     ) {
       setFormError('Check-in date is not available. Please select a different check-in date.');
       return;
     }
 
     // TASK-4726: check interior-night overlaps in handleReserve (like handleRangeChange does)
-    if (checkInteriorNightOverlap(checkinIst, checkoutIst)) {
+    if (!hasWaterfallUpgrade && checkInteriorNightOverlap(checkinIst, checkoutIst)) {
       setDateConflictError('These dates overlap an existing booking or hold.');
       return;
     }
@@ -2744,7 +2778,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     securityDepositAmount, publicRatePlans, cancellationTrustText,
     breakfastExtraLineAmount, breakfastPricePerPerson, checkInteriorNightOverlap,
     cleaningFeeLineAmount, getEffectiveMinStayForDate, includeBreakfast,
-    listingLookupFailed, setDateConflictError, setDateError,
+    listingLookupFailed, setDateConflictError, setDateError, hasWaterfallUpgrade,
   ]);
 
   // Hand-off link for the Reserve 422 above. Derived at render, not captured in handleReserve, so it
@@ -3877,16 +3911,17 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           and the "your check-in day itself is unavailable" fact became undiscoverable without a
           click. `data-checkin-unavailable` is independent of which copy won, so that reason stays
           detectable from the DOM in BOTH arms of the ternary. */}
-      {(dateError || (checkinUnavailable && !availabilityFailed)) && (
+      {hasWaterfallUpgrade && <UpgradeWaterfallBanner offer={upgradeWaterfallOffer} />}
+      {dateAlertState.show && (
         <p
           id={dateErrorId}
           role="alert"
-          data-testid={checkinUnavailable ? "guest-booking-checkin-unavailable" : "guest-booking-date-error"}
-          data-checkin-unavailable={checkinUnavailable ? 'true' : undefined}
+          data-testid={dateAlertState.isCheckinUnavailableAlert ? "guest-booking-checkin-unavailable" : "guest-booking-date-error"}
+          data-checkin-unavailable={dateAlertState.isCheckinUnavailableAlert ? 'true' : undefined}
           className="text-sm text-support-error"
           style={{ marginTop: 4 }}
         >
-          {dateError ?? "These dates aren’t available. Please select a different check-in date."}
+          {dateAlertState.message}
         </p>
       )}
       {statusMessage && <p className="text-xs text-text-secondary" style={{ marginTop: 4 }}>{statusMessage}</p>}
