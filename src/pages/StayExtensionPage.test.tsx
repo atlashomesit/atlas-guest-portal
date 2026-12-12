@@ -100,4 +100,51 @@ describe('StayExtensionPage (UI-003)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/no longer available/i);
     expect(screen.getByRole('button', { name: /extend my stay/i })).toBeDisabled();
   });
+
+  it('omits unsafe javascript: payUrl from confirmation link (SEC-006)', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith('/accept')) {
+        return new Response(
+          JSON.stringify({
+            accepted: true,
+            bookingId: 103,
+            newCheckInDate: '2026-12-14',
+            newCheckOutDate: '2026-12-17',
+            newTotalAmountInr: 10500,
+            payUrl: 'javascript:alert(1)',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          bookingId: 103,
+          propertyName: 'Palm Villa',
+          side: 'after',
+          extraNightDate: '2026-12-16',
+          newCheckInDate: '2026-12-14',
+          newCheckOutDate: '2026-12-17',
+          standardRateInr: 4000,
+          discountedRateInr: 3200,
+          gstAmountInr: 384,
+          totalOfferInr: 3584,
+          discountPercent: 20,
+          savingsInr: 800,
+          available: true,
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    });
+
+    renderAt('/stay-extension/tok-unsafe-url');
+    await waitFor(() => {
+      expect(screen.getByText(/Palm Villa/i)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /extend my stay/i }));
+    const confirmed = await screen.findByTestId('stay-extension-confirmed');
+    expect(confirmed).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /complete payment now/i })).not.toBeInTheDocument();
+  });
 });

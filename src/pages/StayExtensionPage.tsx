@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import SEO from '../components/SEO';
 import { buildApiUrl, getApiHeaders } from '../api/client';
+import { toSafeRedirectUrl } from '../utils/safeUrl';
 
 interface StayExtensionOfferDto {
   bookingId: number;
@@ -206,9 +207,9 @@ export default function StayExtensionPage() {
             <p className="mt-1 text-xs text-emerald-900">
               Booking #{confirmed.bookingId} is now confirmed for {formatStayDate(confirmed.newCheckInDate)} to {formatStayDate(confirmed.newCheckOutDate)}.
             </p>
-            {confirmed.payUrl && (
+            {toSafeRedirectUrl(confirmed.payUrl) && (
               <a
-                href={confirmed.payUrl}
+                href={toSafeRedirectUrl(confirmed.payUrl)!}
                 className="mt-3 inline-flex min-h-[44px] items-center justify-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white no-underline hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
               >
                 Complete payment now

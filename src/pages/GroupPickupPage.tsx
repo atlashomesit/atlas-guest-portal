@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { buildApiUrl, getApiHeaders } from "@/api/client";
+import { toSafeRedirectUrl } from "@/utils/safeUrl";
 
 interface GroupPickupInfo {
   groupName: string;
@@ -136,9 +137,9 @@ export const GroupPickupPage: React.FC = () => {
               Total due: ₹{confirmation.totalAmountInr.toLocaleString("en-IN")}
             </p>
           )}
-          {confirmation.payUrl && (
+          {toSafeRedirectUrl(confirmation.payUrl) && (
             <a
-              href={confirmation.payUrl}
+              href={toSafeRedirectUrl(confirmation.payUrl)!}
               data-testid="group-pickup-pay-link"
               style={{
                 display: "inline-flex",
