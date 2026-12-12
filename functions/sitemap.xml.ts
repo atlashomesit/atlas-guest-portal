@@ -371,6 +371,27 @@ export const onRequestGet = async ({ request, env }: { request: Request; env?: E
     } catch {
       // sitemap still works with core paths only
     }
+
+    // BNB-115: expose /gift-certificates in sitemap only when online sales are enabled for this host.
+    try {
+      const gcRes = await fetch(
+        `${apiBase}/api/public/gift-certificates/config?tenantSlug=${encodeURIComponent(tenantSlug)}`,
+        {
+          headers: {
+            Accept: "application/json",
+            "X-Tenant-Slug": tenantSlug,
+          },
+        },
+      );
+      if (gcRes.ok) {
+        const gcData = (await gcRes.json()) as { onlinePurchaseEnabled?: boolean };
+        if (gcData?.onlinePurchaseEnabled === true) {
+          listingPaths.push("/gift-certificates");
+        }
+      }
+    } catch {
+      // omit /gift-certificates when config cannot be verified
+    }
   }
 
   const paths = Array.from(new Set([...corePaths, ...listingPaths]));

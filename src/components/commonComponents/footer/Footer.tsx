@@ -16,6 +16,7 @@ import PoweredByAtlasLink from '../../PoweredByAtlasLink';
 import { getPoweredBySlug } from '../../../tenant/poweredByAtlas';
 import { hasRuntimeConfig, getRuntimeConfig } from '../../../runtime-config';
 import { formatDisplayNumber, getContactEmail, getTelLink, getWhatsAppLink, getGuestFacingPhone, getWhatsAppPhone } from '../../../config/contact';
+import { useGiftCertificatesEnabled } from '../../../utils/giftCertificateConfig';
 
 const iconMap = {
     ImGithub,
@@ -65,6 +66,7 @@ const Footer = () => {
             fallbackSlug: hasRuntimeConfig() ? getRuntimeConfig().tenantKey : undefined,
         });
     const overrides = getTenantOverrides(slug);
+    const giftCertificatesEnabled = useGiftCertificatesEnabled(slug, !isMarketplaceNav);
     const hideAtlasBranding = shouldHideAtlasBranding(tenant, overrides);
     const logoSrc = overrides.hideLogo
         ? ""
@@ -205,6 +207,15 @@ const Footer = () => {
                                 {item.label}
                             </Link>
                         ))}
+                        {giftCertificatesEnabled && (
+                            <Link
+                                to={navTo('/gift-certificates')}
+                                data-testid="footer-gift-certificates-link"
+                                className='text-[var(--footer-link)] hover:text-[var(--footer-link-hover)] transition-colors'
+                            >
+                                Gift Certificates
+                            </Link>
+                        )}
                         <Link to={navTo('/sitemap')} className='text-[var(--footer-link)] hover:text-[var(--footer-link-hover)] transition-colors'>Sitemap</Link>
                     </div>
                 </div>
