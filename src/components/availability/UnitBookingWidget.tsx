@@ -3285,7 +3285,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                             if (activeChildAges.length <= 0) return;
                             const nextAges = activeChildAges.slice(0, -1);
                             syncChildAges(nextAges);
-                            setGuests((current) => Math.max(1, current - 1));
+                            setGuests((current) => Math.max(nextAges.length + 1, current - 1));
                           }}
                         >−</button>
                         <span className="bw-counter-val" data-testid="bw-children-count">

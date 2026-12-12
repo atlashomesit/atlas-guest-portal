@@ -115,7 +115,8 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
     }
   };
 
-  const addedTotal = Object.values(purchasedTotals).reduce((sum, amt) => sum + amt, 0);
+  const addedTotal =
+    Math.round(Object.values(purchasedTotals).reduce((sum, amt) => sum + amt, 0) * 100) / 100;
 
   return (
     <section
