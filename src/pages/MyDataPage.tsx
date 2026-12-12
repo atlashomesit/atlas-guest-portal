@@ -98,73 +98,135 @@ export default function MyDataPage() {
   if (loading) return <LoadingState kind="spinner" message="Loading your data…" />;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
+    <div className="mx-auto max-w-3xl px-4 sm:px-6 py-10 space-y-6">
       <SEO title={`My data | ${brandName}`} description="View and request correction of your personal data." />
-      <h1 className="text-2xl font-bold mb-2">My personal data</h1>
-      <p className="text-sm text-gray-600 mb-6">
-        Under the DPDP Act you can access your data and request corrections. We aim to respond within 90 days.
-      </p>
-      {error && <p className="text-red-600 mb-4" role="alert">{error}</p>}
+      <header className="space-y-1.5">
+        <h1 className="text-2xl font-bold tracking-tight text-text-primary">My personal data</h1>
+        <p className="text-sm text-text-secondary">
+          Under the DPDP Act you can access your data and request corrections. We aim to respond within 90 days.
+        </p>
+      </header>
+
+      {error && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-200 border-l-4 border-l-red-600 bg-red-50 px-4 py-3 text-sm text-red-900"
+        >
+          {error}
+        </div>
+      )}
+
       {exportData && (
-        <section className="mb-8 rounded border p-4 bg-white" data-testid="my-data-export">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
-            <h2 className="font-semibold">Profile</h2>
+        <section
+          className="rounded-2xl border border-border-subtle bg-bg-surface p-5 sm:p-6 shadow-level1 space-y-5"
+          data-testid="my-data-export"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
+            <div>
+              <h2 className="text-lg font-semibold text-text-primary">Profile</h2>
+              <p className="text-xs text-text-muted">Personal details stored with {brandName}.</p>
+            </div>
             <button
               type="button"
-              className="border px-3 py-1.5 rounded text-sm font-semibold"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-border-subtle bg-bg-surface px-4 py-2 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
               data-testid="my-data-download"
               onClick={downloadJson}
             >
               Download all my data (JSON)
             </button>
           </div>
-          <p>Name: {exportData.guest.name ?? "—"}</p>
-          <p>Email: {exportData.guest.email ?? "—"}</p>
-          <p>Phone: {exportData.guest.phone ?? "—"}</p>
 
-          <h3 className="font-semibold mt-4 mb-1" data-testid="my-data-bookings">
-            Bookings ({exportData.bookings.length})
-          </h3>
-          <ul className="text-sm space-y-1">
-            {exportData.bookings.map((b) => (
-              <li key={b.id}>
-                #{b.id} · {b.checkinDate} → {b.checkoutDate} · {b.bookingStatus}
-              </li>
-            ))}
-          </ul>
+          <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+            <div className="rounded-xl bg-bg-muted/60 px-3.5 py-2.5">
+              <dt className="text-xs font-medium text-text-muted">Name</dt>
+              <dd className="mt-0.5 font-medium text-text-primary">{exportData.guest.name ?? "—"}</dd>
+            </div>
+            <div className="rounded-xl bg-bg-muted/60 px-3.5 py-2.5">
+              <dt className="text-xs font-medium text-text-muted">Email</dt>
+              <dd className="mt-0.5 break-all font-medium text-text-primary">{exportData.guest.email ?? "—"}</dd>
+            </div>
+            <div className="rounded-xl bg-bg-muted/60 px-3.5 py-2.5">
+              <dt className="text-xs font-medium text-text-muted">Phone</dt>
+              <dd className="mt-0.5 font-medium text-text-primary">{exportData.guest.phone ?? "—"}</dd>
+            </div>
+          </dl>
 
-          <h3 className="font-semibold mt-4 mb-1" data-testid="my-data-communication-logs">
-            Communication logs ({exportData.communicationLogs.length})
-          </h3>
-          <ul className="text-sm space-y-1">
-            {exportData.communicationLogs.map((log, i) => (
-              <li key={`${log.channel}-${log.eventType}-${log.createdAtUtc}-${i}`}>
-                {log.channel} · {log.eventType} · {log.createdAtUtc}
-              </li>
-            ))}
-          </ul>
+          <div className="space-y-2 border-t border-border-subtle pt-4">
+            <h3 className="text-sm font-semibold text-text-primary" data-testid="my-data-bookings">
+              Bookings ({exportData.bookings.length})
+            </h3>
+            {exportData.bookings.length === 0 ? (
+              <p className="text-sm text-text-muted">No bookings on file.</p>
+            ) : (
+              <ul className="divide-y divide-border-subtle rounded-xl border border-border-subtle text-sm">
+                {exportData.bookings.map((b) => (
+                  <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-text-primary">
+                    <span className="font-mono text-xs text-text-muted">#{b.id}</span>
+                    <span className="flex-1 text-text-secondary">
+                      {b.checkinDate} → {b.checkoutDate}
+                    </span>
+                    <span className="rounded-full bg-bg-muted px-2.5 py-0.5 text-xs font-medium text-text-primary">
+                      {b.bookingStatus}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
 
-          <h3 className="font-semibold mt-4 mb-1" data-testid="my-data-reviews">
-            Reviews ({exportData.reviews.length})
-          </h3>
-          <ul className="text-sm space-y-1">
-            {exportData.reviews.map((r) => (
-              <li key={r.id}>
-                #{r.id} · {r.rating}/5{r.title ? ` · ${r.title}` : ""}
-              </li>
-            ))}
-          </ul>
+          <div className="space-y-2 border-t border-border-subtle pt-4">
+            <h3 className="text-sm font-semibold text-text-primary" data-testid="my-data-communication-logs">
+              Communication logs ({exportData.communicationLogs.length})
+            </h3>
+            {exportData.communicationLogs.length === 0 ? (
+              <p className="text-sm text-text-muted">No communication logs recorded.</p>
+            ) : (
+              <ul className="divide-y divide-border-subtle rounded-xl border border-border-subtle text-sm">
+                {exportData.communicationLogs.map((log, i) => (
+                  <li
+                    key={`${log.channel}-${log.eventType}-${log.createdAtUtc}-${i}`}
+                    className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5"
+                  >
+                    <span className="rounded-full bg-bg-muted px-2.5 py-0.5 text-xs font-medium capitalize text-text-primary">
+                      {log.channel}
+                    </span>
+                    <span className="flex-1 text-text-primary">{log.eventType}</span>
+                    <span className="font-mono text-xs text-text-muted">{log.createdAtUtc}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="space-y-2 border-t border-border-subtle pt-4">
+            <h3 className="text-sm font-semibold text-text-primary" data-testid="my-data-reviews">
+              Reviews ({exportData.reviews.length})
+            </h3>
+            {exportData.reviews.length === 0 ? (
+              <p className="text-sm text-text-muted">No reviews submitted.</p>
+            ) : (
+              <ul className="divide-y divide-border-subtle rounded-xl border border-border-subtle text-sm">
+                {exportData.reviews.map((r) => (
+                  <li key={r.id} className="flex flex-wrap items-center gap-2 px-3.5 py-2.5 text-text-primary">
+                    <span className="font-mono text-xs text-text-muted">#{r.id}</span>
+                    <span className="font-semibold text-amber-700">{r.rating}/5</span>
+                    {r.title ? <span className="text-text-secondary">· {r.title}</span> : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </section>
       )}
 
-      <section className="mb-8 rounded border p-4 bg-white" data-testid="my-data-erasure">
-        <h2 className="font-semibold mb-2">Right to erasure</h2>
-        <p className="text-sm text-gray-600">
+      <section className="rounded-2xl border border-border-subtle bg-bg-surface p-5 sm:p-6 shadow-level1 space-y-2" data-testid="my-data-erasure">
+        <h2 className="text-lg font-semibold text-text-primary">Right to erasure</h2>
+        <p className="text-sm text-text-secondary leading-relaxed">
           To ask us to delete your personal data (DPDP Section 12)
           {privacyEmail ? (
             <>
               , email{" "}
-              <a className="underline" href={`mailto:${privacyEmail}`}>
+              <a className="font-medium text-brand-primary underline underline-offset-2 hover:opacity-80" href={`mailto:${privacyEmail}`}>
                 {privacyEmail}
               </a>
             </>
@@ -172,24 +234,56 @@ export default function MyDataPage() {
             ", contact the host"
           )}
           . See our{" "}
-          <Link className="underline" to="/privacy">
+          <Link className="font-medium text-brand-primary underline underline-offset-2 hover:opacity-80" to="/privacy">
             Privacy Policy
           </Link>{" "}
           for retention limits and how we respond.
         </p>
       </section>
 
-      <section className="rounded border p-4 bg-white" data-testid="my-data-correction-form">
-        <h2 className="font-semibold mb-2">Request a correction</h2>
-        <p className="text-sm text-gray-600 mb-3">Describe what should be updated. A host will review before changes are applied.</p>
-        <label htmlFor="correction-email" className="block text-sm font-medium mb-1">Your email</label>
-        <input id="correction-email" className="w-full border rounded px-3 py-2 mb-3" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <label htmlFor="correction-details" className="block text-sm font-medium mb-1">Correction details</label>
-        <textarea id="correction-details" className="w-full border rounded px-3 py-2 mb-3 min-h-[100px]" value={correctionText} onChange={(e) => setCorrectionText(e.target.value)} />
-        <button type="button" className="bg-primary text-white px-4 py-2 rounded font-semibold disabled:opacity-50" disabled={submitting} onClick={() => void submitCorrection()}>
+      <section className="rounded-2xl border border-border-subtle bg-bg-surface p-5 sm:p-6 shadow-level1 space-y-4" data-testid="my-data-correction-form">
+        <div className="space-y-1">
+          <h2 className="text-lg font-semibold text-text-primary">Request a correction</h2>
+          <p className="text-sm text-text-secondary">
+            Describe what should be updated. A host will review before changes are applied.
+          </p>
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="correction-email" className="block text-sm font-medium text-text-primary">
+            Your email
+          </label>
+          <input
+            id="correction-email"
+            autoComplete="email"
+            className="w-full min-h-[44px] rounded-xl border border-border-subtle bg-bg-surface px-4 py-2.5 text-base text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 focus-visible:border-brand-primary"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="correction-details" className="block text-sm font-medium text-text-primary">
+            Correction details
+          </label>
+          <textarea
+            id="correction-details"
+            className="w-full rounded-xl border border-border-subtle bg-bg-surface px-4 py-2.5 text-base text-text-primary placeholder:text-text-muted min-h-[110px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 focus-visible:border-brand-primary"
+            value={correctionText}
+            onChange={(e) => setCorrectionText(e.target.value)}
+          />
+        </div>
+        <button
+          type="button"
+          className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-brand-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50 focus-visible:ring-offset-2 disabled:opacity-50"
+          disabled={submitting}
+          onClick={() => void submitCorrection()}
+        >
           {submitting ? "Submitting…" : "Submit correction request"}
         </button>
-        {ticket && <p className="mt-3 text-green-700">Ticket reference: {ticket}</p>}
+        {ticket && (
+          <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+            Ticket reference: {ticket}
+          </p>
+        )}
       </section>
     </div>
   );

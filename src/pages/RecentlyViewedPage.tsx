@@ -68,7 +68,7 @@ export default function RecentlyViewedPage() {
             <button
               type="button"
               data-testid="recently-viewed-clear-history"
-              className="text-sm text-text-muted hover:text-text-primary underline underline-offset-2"
+              className="inline-flex min-h-11 items-center text-sm text-text-muted hover:text-text-primary underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 rounded"
               onClick={() => {
                 clearRecentlyViewed();
                 setItems([]);
@@ -86,11 +86,17 @@ export default function RecentlyViewedPage() {
       </div>
 
       {items.length === 0 ? (
-        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 space-y-4">
-          <p className="text-text-secondary">No recent homes yet.</p>
+        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-8 sm:p-10 text-center space-y-4 shadow-level1">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-primary/10 text-brand-primary" aria-hidden="true">
+            <FaRegHeart className="h-5 w-5" />
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold text-text-primary">No recent homes yet</h2>
+            <p className="text-sm text-text-secondary">Homes you explore will appear here so you can easily jump back in.</p>
+          </div>
           <Link
             to="/search"
-            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-primary text-white text-base font-medium px-5 py-3 hover:opacity-95 transition-opacity"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-primary text-white text-sm font-semibold px-6 py-3 hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50 focus-visible:ring-offset-2"
           >
             Browse {brandName}
           </Link>
@@ -140,7 +146,7 @@ export default function RecentlyViewedPage() {
               return (
                 <div
                   key={`${it.listingId}-${it.viewedAtUtc}-${favEpoch}`}
-                  className="rounded-xl border border-border-subtle bg-bg-surface overflow-hidden shadow-level1 hover:shadow-level2 transition-shadow"
+                  className="flex flex-col rounded-2xl border border-border-subtle bg-bg-surface overflow-hidden shadow-level1 hover:shadow-level2 transition-shadow"
                 >
                   <div className="relative">
                     <Link to={it.path} className="block">
@@ -149,7 +155,7 @@ export default function RecentlyViewedPage() {
                     <button
                       type="button"
                       data-testid={`recently-viewed-save-${it.listingId}`}
-                      className="absolute top-2 right-2 z-10 rounded-full bg-bg-surface/95 p-2 shadow-level1 border border-border-subtle hover:opacity-95 transition-opacity"
+                      className="absolute top-2 right-2 z-10 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-bg-surface/95 p-2 shadow-level1 border border-border-subtle hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
                       aria-label={saved ? "Remove from saved" : "Save to favorites"}
                       onClick={() => {
                         toggleFavorite(it.listingId);
@@ -164,7 +170,7 @@ export default function RecentlyViewedPage() {
                       )}
                     </button>
                   </div>
-                  <Link to={it.path} className="block">
+                  <Link to={it.path} className="block flex-1">
                     <div className="p-4 pb-2">
                       <p className="font-semibold text-text-primary">{it.name ?? `Listing ${it.listingId}`}</p>
                       <p className="text-sm text-text-secondary">{it.location ?? ""}</p>
@@ -215,10 +221,10 @@ export default function RecentlyViewedPage() {
                       )}
                     </div>
                   </Link>
-                  <div className="px-4 pb-4">
+                  <div className="mt-auto px-4 pb-4">
                     <Link
                       to={it.path}
-                      className="inline-flex items-center justify-center rounded-lg bg-brand-primary text-white text-sm font-medium px-4 py-2 hover:opacity-95 transition-opacity"
+                      className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-primary text-white text-sm font-semibold px-4 py-2.5 hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50"
                     >
                       {roundedDelta != null && roundedDelta < 0 ? 'Book at new lower price' : 'Book now'}
                     </Link>

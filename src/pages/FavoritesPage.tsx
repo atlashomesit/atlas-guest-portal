@@ -367,12 +367,18 @@ export default function FavoritesPage() {
         <div className="flex items-center gap-3">
           {/* TASK-4010 / MKT-124: Sync status indicator */}
           {syncStatus === "synced" && (
-            <span className="text-xs text-green-700 font-medium" data-testid="favorites-sync-status">
+            <span
+              className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-xs text-emerald-700 font-semibold"
+              data-testid="favorites-sync-status"
+            >
               ✓ Synced to account
             </span>
           )}
           {syncStatus === "local" && (
-            <span className="text-xs text-text-muted font-medium" data-testid="favorites-sync-status">
+            <span
+              className="inline-flex items-center gap-1 rounded-full bg-bg-muted border border-border-subtle px-2.5 py-1 text-xs text-text-muted font-medium"
+              data-testid="favorites-sync-status"
+            >
               Local only
             </span>
           )}
@@ -462,11 +468,17 @@ export default function FavoritesPage() {
           </button>
         </div>
       ) : favorites.length === 0 ? (
-        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 space-y-4">
-          <p className="text-text-secondary">No saved homes yet. Tap “Save” on a listing.</p>
+        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-8 sm:p-10 text-center space-y-4 shadow-level1">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-primary/10 text-brand-primary" aria-hidden="true">
+            <FaHeart className="h-5 w-5" />
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold text-text-primary">Your shortlist is empty</h2>
+            <p className="text-sm text-text-secondary">No saved homes yet. Tap “Save” on a listing.</p>
+          </div>
           <Link
             to={(() => { const p = new URLSearchParams(); for (const [k, v] of new URLSearchParams(window.location.search).entries()) { if (k === "brand" || k.startsWith("utm_")) p.set(k, v); } const q = p.toString(); const isMkt = p.get("brand") === "atlastays" || window.location.hostname.toLowerCase().includes("atlastays"); return isMkt ? (q ? `/?${q}` : "/") : (q ? `/search?${q}` : "/search"); })()}
-            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-primary text-white text-base font-medium px-5 py-3 hover:opacity-95 transition-opacity"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-primary text-white text-sm font-semibold px-6 py-3 hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50 focus-visible:ring-offset-2"
           >
             Browse {brandName}
           </Link>
@@ -501,7 +513,7 @@ export default function FavoritesPage() {
             return (
               <div
                 key={l.id}
-                className="rounded-xl border border-border-subtle bg-bg-surface overflow-hidden shadow-level1 hover:shadow-level2 transition-shadow"
+                className="flex flex-col rounded-2xl border border-border-subtle bg-bg-surface overflow-hidden shadow-level1 hover:shadow-level2 transition-shadow"
               >
                 <div className="relative">
                   <Link to={path} className="block" aria-label={`View ${l.name || 'saved home'}`}>
@@ -518,9 +530,9 @@ export default function FavoritesPage() {
                         aria-pressed={isCompared}
                         disabled={atCap}
                         onClick={() => toggleCompareStay(l.id)}
-                        className={`absolute top-2 left-2 z-10 inline-flex min-h-[36px] items-center rounded-full px-3 py-1 text-xs font-semibold shadow-level1 border transition ${
+                        className={`absolute top-2 left-2 z-10 inline-flex min-h-[44px] items-center rounded-full px-3.5 py-1.5 text-xs font-semibold shadow-level1 border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 ${
                           isCompared
-                            ? "bg-black text-white border-black"
+                            ? "bg-brand-primary text-white border-brand-primary"
                             : "bg-bg-surface/95 text-text-primary border-border-subtle hover:bg-bg-surface"
                         } disabled:cursor-not-allowed disabled:opacity-50`}
                       >
@@ -535,7 +547,7 @@ export default function FavoritesPage() {
                     <button
                       type="button"
                       data-testid={`favorites-remove-${l.id}`}
-                      className="absolute top-2 right-2 z-10 rounded-full bg-bg-surface/95 p-2 shadow-level1 border border-border-subtle hover:opacity-95 transition-opacity"
+                      className="absolute top-2 right-2 z-10 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-bg-surface/95 p-2 shadow-level1 border border-border-subtle hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
                       aria-label="Remove from saved"
                       onClick={() => {
                         toggleFavorite(l.id);
@@ -551,7 +563,7 @@ export default function FavoritesPage() {
                     </button>
                   )}
                 </div>
-                <Link to={path} className="block p-4 pb-2">
+                <Link to={path} className="block flex-1 p-4 pb-2">
                   <p className="font-semibold text-text-primary">{l.name ?? l.propertyName ?? `Listing ${l.id}`}</p>
                   <p className="text-sm text-text-secondary">{l.propertyAddress ?? ""}</p>
                   {displayedPrice > 0 ? (
@@ -575,7 +587,7 @@ export default function FavoritesPage() {
                     </div>
                   ) : null}
                 </Link>
-                <div className="px-4 pb-4 space-y-2">
+                <div className="mt-auto px-4 pb-4 space-y-2">
                   {/* TASK-2578: re-engagement nudge for saved-but-not-booked listings */}
                   <p className="text-xs text-text-secondary">
                     You saved this — still available for your dates?
@@ -583,7 +595,7 @@ export default function FavoritesPage() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <Link
                       to={path}
-                      className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-primary text-white text-sm font-medium px-4 py-3 hover:opacity-95 transition-opacity"
+                      className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-primary text-white text-sm font-semibold px-4 py-2.5 hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50"
                     >
                       Book now
                     </Link>

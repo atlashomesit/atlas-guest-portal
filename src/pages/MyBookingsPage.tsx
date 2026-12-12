@@ -216,6 +216,23 @@ export default function MyBookingsPage() {
     };
   }, [guestId, token, auth.isAuthenticated, auth.token, authLoading, retryCount]);
 
+  const tabCounts = useMemo(() => {
+    const today = startOfTodayLocal();
+    let upcoming = 0;
+    let past = 0;
+    let cancelled = 0;
+    for (const b of bookings) {
+      if (b.status?.toLowerCase() === "cancelled") {
+        cancelled += 1;
+      } else if (parseBookingDate(b.checkoutDate) >= today) {
+        upcoming += 1;
+      } else {
+        past += 1;
+      }
+    }
+    return { upcoming, past, cancelled };
+  }, [bookings]);
+
   const filteredBookings = useMemo(() => {
     const today = startOfTodayLocal();
     const isCancelled = (b: BookingItem) => b.status?.toLowerCase() === "cancelled";
@@ -312,10 +329,11 @@ export default function MyBookingsPage() {
                 tabIndex={tab === id ? 0 : -1}
                 onKeyDown={(event) => handleTabKeyDown(event, id)}
                 onClick={() => setTab(id)}
-                className={`min-h-11 rounded-full px-4 py-2.5 text-sm font-semibold capitalize transition-colors border ${
+                data-count={formatNumber(tabCounts[id])}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold capitalize transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 after:content-[attr(data-count)] after:inline-flex after:min-w-[20px] after:items-center after:justify-center after:rounded-full after:px-1.5 after:py-0.5 after:text-xs after:font-semibold ${
                   tab === id
-                    ? "bg-brand-primary text-white border-brand-primary"
-                    : "bg-bg-surface text-text-primary border-border-subtle hover:bg-bg-muted"
+                    ? "bg-brand-primary text-white border-brand-primary shadow-level1 after:bg-white/20 after:text-white"
+                    : "bg-bg-surface text-text-primary border-border-subtle hover:bg-bg-muted after:bg-bg-muted after:text-text-secondary"
                 }`}
               >
                 {tabLabel(id)}
@@ -379,16 +397,24 @@ export default function MyBookingsPage() {
                 <div key={b.id} className="space-y-2">
                 <Link
                   to={`/booking/${b.id}?t=${encodeURIComponent(b.token)}`}
-                  className="block rounded-xl border border-border-subtle bg-bg-surface px-4 py-4 hover:border-brand-primary/40 transition-colors"
+                  className="group block rounded-2xl border border-border-subtle bg-bg-surface px-4 sm:px-5 py-4 shadow-level1 hover:border-brand-primary/40 hover:shadow-level2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="space-y-0.5 flex-1">
-                      <div className="flex items-center gap-2">
-                        <p className="text-base font-semibold text-text-primary">{b.listingName}</p>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-0.5 flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-base font-semibold text-text-primary group-hover:text-brand-primary transition-colors">
+                          {b.listingName}
+                        </p>
                         {/* TASK-4359: unread message indicator on booking card */}
                         {b.hasUnreadMessages && (
                           <>
-                            <span aria-hidden="true" className="inline-flex w-2 h-2 bg-blue-500 rounded-full" data-testid="my-bookings-unread-dot" />
+                            <span
+                              aria-hidden="true"
+                              className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700"
+                            >
+                              <span className="inline-flex w-2 h-2 bg-blue-500 rounded-full" aria-hidden="true" data-testid="my-bookings-unread-dot" />
+                              New message
+                            </span>
                             <span className="sr-only">{t("myBookings.unreadMessages")}</span>
                           </>
                         )}
@@ -396,29 +422,30 @@ export default function MyBookingsPage() {
                       <p className="text-sm text-text-muted">{b.propertyName}</p>
                     </div>
                     <span
-                      className={`text-base font-medium px-2 py-1 rounded-full shrink-0 ${statusClass}`}
+                      className={`text-xs font-semibold px-2.5 py-1 rounded-full shrink-0 ${statusClass}`}
                       data-testid={inStay ? "my-bookings-in-stay-badge" : undefined}
                     >
                       {statusLabel}
                     </span>
                   </div>
-                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-secondary">
-                    <span>{b.checkinDate} → {b.checkoutDate}</span>
-                    <span className="font-mono text-base text-text-muted">#{b.bookingRef}</span>
-                    <span className="ml-auto font-medium text-text-primary">{formatCurrency(b.totalAmount ?? 0, { locale: intlLocale })}</span>
+                  <div className="mt-3 pt-3 border-t border-border-subtle flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-text-secondary">
+                    <span className="font-medium text-text-primary">{b.checkinDate} → {b.checkoutDate}</span>
+                    <span className="font-mono text-xs text-text-muted">#{b.bookingRef}</span>
+                    <span className="ml-auto font-semibold text-text-primary">{formatCurrency(b.totalAmount ?? 0, { locale: intlLocale })}</span>
                   </div>
                   {inStay && (
-                    <p className="mt-2 text-sm text-text-muted" data-testid="my-bookings-in-stay-hint">
+                    <p className="mt-2 text-xs text-text-muted" data-testid="my-bookings-in-stay-hint">
                       {t("myBookings.inStayHint")}
                     </p>
                   )}
                 </Link>
+                {(canReview || alreadyReviewed || (canRebook && rebookHref)) && (
                 <div className="flex flex-wrap items-center gap-2">
                   {canReview && (
                     <Link
                       to={`/review/${b.id}?t=${encodeURIComponent(b.token)}`}
                       data-testid="my-bookings-review-cta"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-brand-primary/40 px-3 py-2 text-sm font-semibold text-brand-primary hover:bg-brand-primary/5 transition-colors"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-brand-primary/40 bg-bg-surface px-3.5 py-2 text-sm font-semibold text-brand-primary hover:bg-brand-primary/5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
                     >
                       <span aria-hidden="true">★</span> {t("myBookings.rateYourStay")}
                     </Link>
@@ -426,7 +453,7 @@ export default function MyBookingsPage() {
                   {alreadyReviewed && (
                     <span
                       data-testid="my-bookings-reviewed-badge"
-                      className="inline-flex items-center gap-1.5 text-sm font-medium text-text-muted"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700"
                     >
                       <span aria-hidden="true">✓</span> {t("myBookings.reviewed")}
                     </span>
@@ -437,12 +464,13 @@ export default function MyBookingsPage() {
                     <Link
                       to={rebookHref}
                       data-testid="my-bookings-rebook-cta"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle px-3 py-2 text-sm font-semibold text-text-primary hover:bg-bg-muted transition-colors"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-subtle bg-bg-surface px-3.5 py-2 text-sm font-semibold text-text-primary hover:bg-bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
                     >
                       <span aria-hidden="true">↻</span> {t("myBookings.bookHomeAgain")}
                     </Link>
                   )}
                 </div>
+                )}
                 </div>
               );
             })}
@@ -452,17 +480,17 @@ export default function MyBookingsPage() {
         )}
 
         {bookings.length > 0 && bookings[0].id && bookings[0].token && (
-          <div className="text-center pt-2 flex flex-col items-center gap-2">
+          <div className="rounded-2xl border border-border-subtle bg-bg-surface p-3 shadow-level1 grid grid-cols-1 sm:grid-cols-2 gap-2">
             <Link
               to={`/profile?bookingId=${bookings[0].id}&t=${encodeURIComponent(bookings[0].token)}`}
-              className="text-sm text-text-muted underline underline-offset-2 hover:text-text-primary"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2 text-sm font-medium text-text-primary hover:bg-bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
               data-testid="my-bookings-update-profile"
             >
               {t("myBookings.updateContactDetails")}
             </Link>
             <Link
               to={`/preferences/${encodeURIComponent(bookings[0].token)}`}
-              className="text-sm text-text-muted underline underline-offset-2 hover:text-text-primary"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2 text-sm font-medium text-text-primary hover:bg-bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
               data-testid="my-bookings-manage-preferences"
             >
               {t("myBookings.managePreferences")}

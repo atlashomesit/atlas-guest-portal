@@ -130,98 +130,124 @@ export default function GuestLoginPage() {
   const contactHref = whatsappLink || telLink;
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-primary, #f9fafb)' }}>
+    <div className="min-h-[80vh] flex items-center justify-center bg-bg-page px-4 py-10 sm:py-16">
       <SEO title="Login" description="Sign in to view your bookings." robots="noindex, nofollow" />
-      <div style={{ width: '100%', maxWidth: '400px', padding: '2rem' }}>
-        <div style={{ backgroundColor: 'white', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)', padding: '2rem' }}>
-          <h1 style={{ fontSize: '1.875rem', fontWeight: '700', marginBottom: '0.5rem', textAlign: 'center' }}>
-            Login to Your Account
-          </h1>
-          <p style={{ color: '#6b7280', textAlign: 'center', marginBottom: '2rem' }}>
-            {step === 'email' ? 'Enter your email to receive a one-time password' : 'Enter the 6-digit OTP sent to your email'}
-          </p>
+      <div className="w-full max-w-md">
+        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 sm:p-8 shadow-level2">
+          {/* 2-step progress indicator */}
+          <div className="mb-6 flex items-center justify-center gap-2" aria-label={`Step ${step === 'email' ? 1 : 2} of 2`}>
+            <div className="flex items-center gap-1.5">
+              <span
+                className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
+                  step === 'email'
+                    ? 'bg-brand-primary text-white'
+                    : 'bg-emerald-100 text-emerald-800'
+                }`}
+                aria-hidden="true"
+              >
+                {step === 'otp' ? '✓' : '1'}
+              </span>
+              <span className={`text-xs font-medium ${step === 'email' ? 'text-text-primary' : 'text-text-muted'}`}>
+                Email
+              </span>
+            </div>
+            <span className="h-px w-8 bg-border-subtle" aria-hidden="true" />
+            <div className="flex items-center gap-1.5">
+              <span
+                className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
+                  step === 'otp'
+                    ? 'bg-brand-primary text-white'
+                    : 'bg-bg-muted text-text-muted'
+                }`}
+                aria-hidden="true"
+              >
+                2
+              </span>
+              <span className={`text-xs font-medium ${step === 'otp' ? 'text-text-primary' : 'text-text-muted'}`}>
+                Verify code
+              </span>
+            </div>
+          </div>
+
+          <div className="text-center mb-6 space-y-1.5">
+            <h1 className="text-2xl font-bold tracking-tight text-text-primary">
+              Login to Your Account
+            </h1>
+            <p className="text-sm text-text-secondary">
+              {step === 'email'
+                ? 'Enter your email to receive a one-time password'
+                : 'Enter the 6-digit OTP sent to your email'}
+            </p>
+            {step === 'otp' && email && (
+              <p className="text-xs font-medium text-text-primary bg-bg-muted inline-flex items-center rounded-full px-3 py-1 mt-1">
+                {email}
+              </p>
+            )}
+          </div>
 
           {error && (
-            <div role="alert" style={{ backgroundColor: '#fee2e2', borderLeft: '4px solid #dc2626', color: '#991b1b', padding: '1rem', marginBottom: '1rem', borderRadius: '4px' }}>
+            <div
+              role="alert"
+              className="mb-4 rounded-xl border border-red-200 border-l-4 border-l-red-600 bg-red-50 px-4 py-3 text-sm text-red-900"
+            >
               {error}
             </div>
           )}
 
-          <form onSubmit={step === 'email' ? handleSendOtp : handleVerifyOtp}>
+          <form onSubmit={step === 'email' ? handleSendOtp : handleVerifyOtp} className="space-y-4">
             {step === 'email' ? (
-              <div>
-                <label htmlFor="guest-login-email" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
-                  Email Address
-                </label>
-                <input
-                  id="guest-login-email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="your@email.com"
-                  autoComplete="email"
-                  disabled={isLoading}
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem',
-                    border: '1px solid #d1d5db',
-                    borderRadius: '6px',
-                    fontSize: '1rem',
-                    boxSizing: 'border-box',
-                    marginBottom: '1rem',
-                  }}
-                  required
-                />
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <label htmlFor="guest-login-email" className="block text-sm font-medium text-text-primary">
+                    Email Address
+                  </label>
+                  <input
+                    id="guest-login-email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="your@email.com"
+                    autoComplete="email"
+                    disabled={isLoading}
+                    aria-invalid={Boolean(error)}
+                    className="w-full min-h-[44px] rounded-xl border border-border-subtle bg-bg-surface px-4 py-3 text-base text-text-primary placeholder:text-text-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 focus-visible:border-brand-primary disabled:opacity-60"
+                    required
+                  />
+                </div>
                 <button
                   type="submit"
                   disabled={isLoading}
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem',
-                    backgroundColor: isLoading ? '#b8a89f' : 'var(--cta-primary, #b8472f)',
-                    color: 'white',
-                    border: 'none',
-                    borderRadius: '6px',
-                    fontSize: '1rem',
-                    fontWeight: '600',
-                    cursor: isLoading ? 'not-allowed' : 'pointer',
-                  }}
+                  className="w-full min-h-[48px] rounded-xl bg-brand-primary px-4 py-3 text-sm font-semibold text-white transition-colors hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {isLoading ? 'Sending...' : 'Send OTP'}
+                  {isLoading ? 'Sending…' : 'Send OTP'}
                 </button>
               </div>
             ) : (
-              <div>
-                <label htmlFor="guest-login-otp" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>
-                  One-Time Password
-                </label>
-                <input
-                  id="guest-login-otp"
-                  type="text"
-                  inputMode="numeric"
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="000000"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  disabled={isLoading}
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem',
-                    border: '1px solid #d1d5db',
-                    borderRadius: '6px',
-                    fontSize: '1.5rem',
-                    textAlign: 'center',
-                    letterSpacing: '0.25rem',
-                    boxSizing: 'border-box',
-                    marginBottom: '1rem',
-                  }}
-                  required
-                />
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <label htmlFor="guest-login-otp" className="block text-sm font-medium text-text-primary">
+                    One-Time Password
+                  </label>
+                  <input
+                    id="guest-login-otp"
+                    type="text"
+                    inputMode="numeric"
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="000000"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    disabled={isLoading}
+                    aria-invalid={Boolean(error)}
+                    className="w-full min-h-[52px] rounded-xl border border-border-subtle bg-bg-surface px-4 py-3 text-center font-mono text-2xl tracking-[0.35em] text-text-primary placeholder:text-text-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 focus-visible:border-brand-primary disabled:opacity-60"
+                    required
+                  />
+                </div>
                 {deliveryHint && (
                   <p
                     data-testid="otp-delivery-hint"
-                    style={{ color: '#6b7280', fontSize: '0.875rem', marginBottom: '0.75rem', textAlign: 'center' }}
+                    role="status"
+                    className="rounded-lg bg-bg-muted px-3 py-2 text-center text-xs text-text-secondary"
                   >
                     {deliveryHint}
                   </p>
@@ -229,7 +255,7 @@ export default function GuestLoginPage() {
                 {correlationId && (
                   <p
                     data-testid="otp-correlation-id"
-                    style={{ color: '#6b7280', fontSize: '0.875rem', marginBottom: '0.75rem', textAlign: 'center' }}
+                    className="text-center font-mono text-xs text-text-muted"
                   >
                     Reference: {correlationId}
                   </p>
@@ -237,84 +263,59 @@ export default function GuestLoginPage() {
                 <button
                   type="submit"
                   disabled={isLoading || otp.length !== 6}
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem',
-                    backgroundColor: isLoading || otp.length !== 6 ? '#b8a89f' : 'var(--cta-primary, #b8472f)',
-                    color: 'white',
-                    border: 'none',
-                    borderRadius: '6px',
-                    fontSize: '1rem',
-                    fontWeight: '600',
-                    cursor: isLoading || otp.length !== 6 ? 'not-allowed' : 'pointer',
-                  }}
+                  className="w-full min-h-[48px] rounded-xl bg-brand-primary px-4 py-3 text-sm font-semibold text-white transition-colors hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {isLoading ? 'Verifying...' : 'Verify & Login'}
+                  {isLoading ? 'Verifying…' : 'Verify & Login'}
                 </button>
-                <button
-                  type="button"
-                  onClick={handleResendOtp}
-                  disabled={isLoading || resendCooldown > 0}
-                  data-testid="otp-resend-button"
-                  style={{
-                    width: '100%',
-                    marginTop: '0.75rem',
-                    padding: '0.75rem',
-                    backgroundColor: 'transparent',
-                    color: isLoading || resendCooldown > 0 ? '#9ca3af' : 'var(--cta-primary, #b8472f)',
-                    border: '1px solid var(--cta-primary, #b8472f)',
-                    borderRadius: '6px',
-                    fontSize: '1rem',
-                    fontWeight: '600',
-                    cursor: isLoading || resendCooldown > 0 ? 'not-allowed' : 'pointer',
-                  }}
-                >
-                  {resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : 'Resend code'}
-                </button>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleResendOtp}
+                    disabled={isLoading || resendCooldown > 0}
+                    data-testid="otp-resend-button"
+                    className="w-full min-h-[44px] rounded-xl border border-border-subtle bg-bg-surface px-3 py-2.5 text-sm font-semibold text-brand-primary transition-colors hover:bg-bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 disabled:cursor-not-allowed disabled:text-text-muted disabled:opacity-70"
+                  >
+                    {resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : 'Resend code'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStep('email');
+                      setOtp('');
+                      setError(null);
+                      setCorrelationId(null);
+                      setDeliveryHint(null);
+                      setResendCooldown(0);
+                    }}
+                    disabled={isLoading}
+                    className="w-full min-h-[44px] rounded-xl border border-border-subtle bg-bg-surface px-3 py-2.5 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    Edit Email
+                  </button>
+                </div>
                 {contactHref ? (
                   <p
-                    style={{ marginTop: '0.75rem', textAlign: 'center', fontSize: '0.875rem', color: '#6b7280' }}
+                    className="pt-1 text-center text-xs text-text-secondary"
                     data-testid="otp-contact-fallback"
                   >
                     Still nothing?{' '}
-                    <a href={contactHref} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--cta-primary, #b8472f)', fontWeight: 600 }}>
+                    <a
+                      href={contactHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-brand-primary underline underline-offset-2 hover:opacity-80"
+                    >
                       Contact us
                     </a>
                   </p>
                 ) : null}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStep('email');
-                    setOtp('');
-                    setError(null);
-                    setCorrelationId(null);
-                    setDeliveryHint(null);
-                    setResendCooldown(0);
-                  }}
-                  disabled={isLoading}
-                  style={{
-                    width: '100%',
-                    marginTop: '1rem',
-                    padding: '0.75rem',
-                    backgroundColor: 'transparent',
-                    color: 'var(--cta-primary, #b8472f)',
-                    border: '1px solid var(--cta-primary, #b8472f)',
-                    borderRadius: '6px',
-                    fontSize: '1rem',
-                    fontWeight: '600',
-                    cursor: isLoading ? 'not-allowed' : 'pointer',
-                  }}
-                >
-                  Edit Email
-                </button>
               </div>
             )}
           </form>
 
-          <div style={{ marginTop: '1rem', textAlign: 'center', color: '#6b7280', fontSize: '0.875rem' }}>
+          <p className="mt-6 border-t border-border-subtle pt-4 text-center text-xs text-text-muted">
             No account needed — we'll create one when you verify your email.
-          </div>
+          </p>
         </div>
       </div>
     </div>
