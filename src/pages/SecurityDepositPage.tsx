@@ -273,7 +273,7 @@ export default function SecurityDepositPage() {
         <p className="mb-6 text-center text-sm font-semibold uppercase tracking-widest text-text-muted">Security deposit</p>
 
         <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1">
-          {phase === "loading" && <p className="text-sm text-text-secondary">Loading your booking…</p>}
+          {phase === "loading" && <p role="status" className="text-sm text-text-secondary">Loading your booking…</p>}
 
           {error && (
             <p role="alert" data-testid="deposit-error" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -319,7 +319,7 @@ export default function SecurityDepositPage() {
                 data-testid="deposit-pay"
                 onClick={handlePay}
                 disabled={busy}
-                className="w-full rounded-lg bg-brand py-3 text-sm font-semibold text-white disabled:opacity-60"
+                className="min-h-[44px] w-full rounded-lg bg-brand py-3 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-60"
               >
                 {phase === "starting" ? "Preparing…" : phase === "paying" ? "Waiting for the payment window…" : phase === "verifying" ? "Confirming…" : "Hold the deposit on my card"}
               </button>
@@ -345,7 +345,7 @@ export default function SecurityDepositPage() {
 
           {bookingId && token && (
             <p className="mt-5 text-center text-sm">
-              <Link to={bookingPath} className="text-brand underline">
+              <Link to={bookingPath} className="inline-flex min-h-[44px] items-center text-brand underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
                 Back to my booking
               </Link>
             </p>
