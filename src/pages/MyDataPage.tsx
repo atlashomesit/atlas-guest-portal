@@ -26,20 +26,36 @@ export default function MyDataPage() {
   const [submitting, setSubmitting] = React.useState(false);
 
   React.useEffect(() => {
-    if (!guestToken) return;
+    const trimmedToken = guestToken?.trim() ?? "";
+    if (!trimmedToken) {
+      setExportData(null);
+      setTicket(null);
+      setError("This data link is invalid or incomplete. Please use the link from your message.");
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    setExportData(null);
+    setTicket(null);
     void (async () => {
       try {
-        const res = await fetch(buildApiUrl(`/api/public/guest-data/${encodeURIComponent(guestToken)}`), {
+        const res = await fetch(buildApiUrl(`/api/public/guest-data/${encodeURIComponent(trimmedToken)}`), {
           headers: { Accept: "application/json", ...getApiHeaders() },
         });
         if (!res.ok) throw new Error(await messageFromApiResponse(res));
-        setExportData(await res.json());
+        const data = await res.json();
+        if (!cancelled) setExportData(data);
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Could not load your data.");
+        if (!cancelled) setError(e instanceof Error ? e.message : "Could not load your data.");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     })();
+    return () => {
+      cancelled = true;
+    };
   }, [guestToken]);
 
   const downloadJson = () => {
@@ -54,14 +70,20 @@ export default function MyDataPage() {
   };
 
   const submitCorrection = async () => {
-    if (!guestToken) return;
+    if (!guestToken || submitting) return;
+    const trimmedEmail = email.trim();
+    const trimmedDetails = correctionText.trim();
+    if (!trimmedEmail || !trimmedDetails) {
+      setError("Please enter both your email and correction details.");
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
       const res = await fetch(buildApiUrl(`/api/public/guest-data/${encodeURIComponent(guestToken)}/correction`), {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json", ...getApiHeaders() },
-        body: JSON.stringify({ submitterEmail: email.trim(), correctionText: correctionText.trim() }),
+        body: JSON.stringify({ submitterEmail: trimmedEmail, correctionText: trimmedDetails }),
       });
       if (!res.ok) throw new Error(await messageFromApiResponse(res));
       const body = await res.json();
