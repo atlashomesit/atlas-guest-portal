@@ -239,4 +239,117 @@ describe('GroupHoldBookingPage (ADMIN-166)', () => {
     expect(screen.getByText(sentence)).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/try again/i);
   });
+
+  it('BNB-111: guest opening /group without a token can enter group code, load held rooms via /by-code/{code}, and claim a room', async () => {
+    const fetchMock = vi.fn().mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.endsWith('/api/public/group-links/by-code/WEDDING26') && (!init || !init.method || init.method === 'GET')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            groupId: 15,
+            groupName: 'Sharma Wedding Block',
+            groupCode: 'WEDDING26',
+            propertyName: 'Hillside B&B',
+            checkIn: '2026-12-20',
+            checkOut: '2026-12-22',
+            nights: 2,
+            expiresAtUtc: '2026-12-18T18:29:59Z',
+            discountPercent: 15,
+            ended: false,
+            allBooked: false,
+            roomsLeft: 1,
+            rooms: [
+              { memberId: 31, listingId: 301, listingName: 'Cedar Suite', maxGuests: 2, amountInr: 6800, currency: 'INR' },
+            ],
+          }),
+        };
+      }
+      if (url.endsWith('/api/public/group-links/by-code/WEDDING26/rooms/31/claim') && init?.method === 'POST') {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            bookingId: 777,
+            orderId: 'order_grp_15_31',
+            amountInr: 6800,
+            amountPaise: 680000,
+            currency: 'INR',
+            claimedUntilUtc: '2026-12-18T12:15:00Z',
+          }),
+        };
+      }
+      return { ok: false, status: 404 };
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    render(
+      <MemoryRouter initialEntries={['/group']}>
+        <Routes>
+          <Route path="/group" element={<GroupHoldBookingPage />} />
+          <Route path="/booking/:bookingId" element={<div data-testid="booking-dest">Reached booking 777</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await settle();
+    const codeInput = screen.getByTestId('group-code-input');
+    fireEvent.change(codeInput, { target: { value: 'wedding26' } });
+    fireEvent.click(screen.getByTestId('group-code-lookup-btn'));
+    await settle();
+
+    expect(screen.getByText('Sharma Wedding Block')).toBeInTheDocument();
+    expect(screen.getByTestId('group-room-card-31')).toHaveTextContent('Cedar Suite');
+
+    fireEvent.change(screen.getByTestId('group-claim-name'), { target: { value: 'Neha Sharma' } });
+    fireEvent.change(screen.getByTestId('group-claim-phone'), { target: { value: '9876543210' } });
+    fireEvent.click(screen.getByTestId('group-claim-submit'));
+    await settle();
+
+    expect(screen.getByTestId('booking-dest')).toHaveTextContent('Reached booking 777');
+  });
+
+  it('BNB-111: entering an invalid or expired group code shows honest error or ended state', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({ error: 'Group code not found.' }) })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          groupId: 16,
+          groupName: 'Past Reunion',
+          groupCode: 'OLD2025',
+          checkIn: '2026-12-20',
+          checkOut: '2026-12-22',
+          nights: 2,
+          ended: true,
+          allBooked: false,
+          roomsLeft: 0,
+          rooms: [],
+        }),
+      });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    render(
+      <MemoryRouter initialEntries={['/group']}>
+        <Routes>
+          <Route path="/group" element={<GroupHoldBookingPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await settle();
+    fireEvent.change(screen.getByTestId('group-code-input'), { target: { value: 'INVALID99' } });
+    fireEvent.click(screen.getByTestId('group-code-lookup-btn'));
+    await settle();
+
+    expect(screen.getByTestId('group-code-error')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId('group-code-input'), { target: { value: 'OLD2025' } });
+    fireEvent.click(screen.getByTestId('group-code-lookup-btn'));
+    await settle();
+
+    expect(screen.getByTestId('group-hold-ended')).toBeInTheDocument();
+  });
 });

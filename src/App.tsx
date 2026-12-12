@@ -394,7 +394,8 @@ function AppWrapper() {
           <Route path="/booking/:bookingId" element={withBoundary(<Suspense fallback={<LazyFallback />}><BookingConfirmationPage /></Suspense>, "booking-confirmation-route")} />
           <Route path="/my-booking/:bookingId" element={withBoundary(<MyBookingAliasRedirect />, "my-booking-alias-route")} />
           <Route path="/trip-summary/:shareToken" element={withBoundary(<Suspense fallback={<LazyFallback />}><TripSummarySharePage /></Suspense>, "trip-summary-share-route")} />
-          {/* ADMIN-166: Shared group-hold room selection & claim page */}
+          {/* ADMIN-166 / BNB-111: Shared group-hold room selection, code lookup & claim page */}
+          <Route path="/group" element={withBoundary(<Suspense fallback={<LazyFallback />}><GroupHoldBookingPage /></Suspense>, "group-hold-code-route")} />
           <Route path="/group/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><GroupHoldBookingPage /></Suspense>, "group-hold-booking-route")} />
           {/* HSL-084: Hostel dorm group allotment pickup page */}
           <Route path="/group-pickup/:code" element={withBoundary(<Suspense fallback={<LazyFallback />}><GroupPickupPage /></Suspense>, "group-pickup-route")} />
