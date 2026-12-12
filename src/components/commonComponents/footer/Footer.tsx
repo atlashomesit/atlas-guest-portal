@@ -178,7 +178,7 @@ const Footer = () => {
                     )}
                     {/* RA-006: white-label tenants must not show Atlas's social profiles. */}
                     {!hideAtlasBranding && (
-                        <div className='flex text-lg gap-6 text-[color:var(--footer-link)]'>
+                        <div className='flex text-lg gap-2 text-[color:var(--footer-link)]'>
                             {socialLinks.map(({ icon, link }, index) => {
                                 const IconComponent = iconMap[icon];
                                 const ariaLabel = socialLabelByIcon[icon] ?? "Open social profile";
@@ -190,8 +190,9 @@ const Footer = () => {
                                         rel="noopener noreferrer"
                                         aria-label={ariaLabel}
                                         title={ariaLabel}
+                                        className='inline-flex min-h-11 min-w-11 items-center justify-center rounded-full hover:text-[var(--footer-link-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--footer-link-hover)] transition-colors'
                                     >
-                                        <IconComponent className='hover:text-[var(--footer-link-hover)] duration-300 cursor-pointer' />
+                                        <IconComponent className='cursor-pointer' />
                                     </a>
                                 );
                             })}
