@@ -4,7 +4,16 @@
 .marketplace-secondary { min-width: 0; }
 .marketplace-secondary > summary { min-height: 44px; padding: 12px 16px; cursor: pointer; color: var(--text-primary); font-weight: 600; }
 .marketplace-secondary > summary:focus-visible { outline: 2px solid var(--cta-primary); outline-offset: 3px; }
-.marketplace-refinements { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+@media (min-width: 768px) {
+  .marketplace-secondary-content {
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    background: var(--bg-surface);
+    padding: 16px 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  }
+}
+.marketplace-refinements { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .marketplace-refinements > input { width: min(100%, 280px); }
 .marketplace-refinements > * { min-width: 0; }
 .marketplace-primary-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; max-width: 100%; }
