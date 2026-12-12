@@ -31,6 +31,11 @@ import {
 } from "../components/qrmenu/dietary";
 import QrPayNow from "../components/qrmenu/QrPayNow";
 import QrTableBillAndRepeatPanel from "../components/qrmenu/QrTableBillAndRepeatPanel";
+import {
+  QrMenuLanguageSwitcher,
+  QR_MENU_LOCALES,
+  resolveLocalizedDish,
+} from "../components/pos/QrMenuLanguageSwitcher";
 import { canPayNow } from "../components/qrmenu/payNow";
 import {
   buildLineKey,
@@ -72,6 +77,8 @@ export interface MenuItem {
   /** POS-140: daily portion limit and live remaining count (null = unlimited). */
   dailyPortionLimit?: number | null;
   portionsRemaining?: number | null;
+  /** POS-201: Per-locale dish name & description translations (hi, te, ta, kn). */
+  translations?: Record<string, { name: string; description?: string | null }> | null;
 }
 
 export interface MenuCategory {
@@ -194,6 +201,86 @@ interface CartLine {
 const ASK_FRONT_DESK_MESSAGE = "This room's QR link is no longer valid. Please ask the front desk for the current QR code.";
 const ROOM_LOCK_MESSAGE =
   "Too many wrong codes were tried for this room, so charging it to the room is paused. Please pay now or pay on delivery, or ask the front desk.";
+
+const QR_MENU_LANG_STORAGE_KEY = "atlas_qr_menu_lang";
+const VALID_QR_LOCALE_CODES = new Set(QR_MENU_LOCALES.map((l) => l.code));
+
+const QR_CHROME_BY_LOCALE: Record<
+  string,
+  {
+    liveMenu: string;
+    add: string;
+    choose: string;
+    yourOrder: string;
+    payNow: string;
+    postToRoom: string;
+    chargeToRoom: string;
+    placeOrder: string;
+  }
+> = {
+  en: {
+    liveMenu: "Live Digital Menu",
+    add: "ADD +",
+    choose: "CHOOSE +",
+    yourOrder: "Your Order",
+    payNow: "Pay Now (UPI)",
+    postToRoom: "Post to Room",
+    chargeToRoom: "Charge to Room",
+    placeOrder: "Place Order",
+  },
+  hi: {
+    liveMenu: "लाइव डिजिटल मेनू",
+    add: "जोड़ें +",
+    choose: "चुनें +",
+    yourOrder: "आपका ऑर्डर",
+    payNow: "अभी भुगतान करें (UPI)",
+    postToRoom: "कमरे के बिल में जोड़ें",
+    chargeToRoom: "कमरे पर चार्ज करें",
+    placeOrder: "ऑर्डर दें",
+  },
+  te: {
+    liveMenu: "లైవ్ డిజిటల్ మెనూ",
+    add: "జోడించు +",
+    choose: "ఎంచుకోండి +",
+    yourOrder: "మీ ఆర్డర్",
+    payNow: "ఇప్పుడే చెల్లించండి (UPI)",
+    postToRoom: "రూమ్ బిల్లుకు జోడించు",
+    chargeToRoom: "రూమ్‌కు ఛార్జ్ చేయండి",
+    placeOrder: "ఆర్డర్ చేయండి",
+  },
+  ta: {
+    liveMenu: "நேரலை டிஜிட்டல் மெனு",
+    add: "சேர் +",
+    choose: "தேர்ந்தெடு +",
+    yourOrder: "உங்கள் ஆர்டர்",
+    payNow: "இப்போது செலுத்து (UPI)",
+    postToRoom: "அறை பில்லில் சேர்",
+    chargeToRoom: "அறையில் சேர்",
+    placeOrder: "ஆர்டர் செய்",
+  },
+  kn: {
+    liveMenu: "ಲೈವ್ ಡಿಜಿಟಲ್ ಮೆನು",
+    add: "ಸೇರಿಸಿ +",
+    choose: "ಆಯ್ಕೆಮಾಡಿ +",
+    yourOrder: "ನಿಮ್ಮ ಆರ್ಡರ್",
+    payNow: "ಈಗ ಪಾವತಿಸಿ (UPI)",
+    postToRoom: "ರೂಮ್ ಬಿಲ್‌ಗೆ ಸೇರಿಸಿ",
+    chargeToRoom: "ರೂಮ್‌ಗೆ ಚಾರ್ಜ್ ಮಾಡಿ",
+    placeOrder: "ಆರ್ಡರ್ ಮಾಡಿ",
+  },
+};
+
+function readInitialQrLocale(urlLang: string | null): string {
+  const fromUrl = urlLang?.trim().toLowerCase();
+  if (fromUrl && VALID_QR_LOCALE_CODES.has(fromUrl)) return fromUrl;
+  try {
+    const stored = window.localStorage?.getItem(QR_MENU_LANG_STORAGE_KEY)?.trim().toLowerCase();
+    if (stored && VALID_QR_LOCALE_CODES.has(stored)) return stored;
+  } catch {
+    // ignore storage failures in private browsing
+  }
+  return "en";
+}
 
 /** "3:45 PM" in the guest's own clock; null when the API gave no usable time. */
 function formatRetryTime(iso: string | null | undefined): string | null {
@@ -332,6 +419,27 @@ export default function QrMenuPage() {
   const urlListingId = Number.isFinite(parsedRoom) && parsedRoom > 0 ? parsedRoom : undefined;
   const tableCode = searchParams.get("table") || undefined;
   const orderParam = searchParams.get("order");
+
+  // POS-201: Guest QR menu language preference (?lang= -> localStorage -> "en"), never resets cart/verification/dietary.
+  const [locale, setLocale] = useState<string>(() => readInitialQrLocale(searchParams.get("lang")));
+  const chrome = QR_CHROME_BY_LOCALE[locale] ?? QR_CHROME_BY_LOCALE.en;
+  const handleLocaleChange = (nextCode: string) => {
+    const normalized = VALID_QR_LOCALE_CODES.has(nextCode) ? nextCode : "en";
+    setLocale(normalized);
+    try {
+      window.localStorage?.setItem(QR_MENU_LANG_STORAGE_KEY, normalized);
+    } catch {
+      // ignore storage failures
+    }
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set("lang", normalized);
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   const [_loading, setLoading] = useState(true);
   const [menu, setMenu] = useState<MenuResponse | null>(null);
@@ -1153,7 +1261,7 @@ export default function QrMenuPage() {
                 fontWeight: 600,
               }}
             >
-              Live Digital Menu
+              {chrome.liveMenu}
             </span>
           </div>
 
@@ -1176,6 +1284,10 @@ export default function QrMenuPage() {
 
       {/* Main Container */}
       <main style={{ maxWidth: "680px", margin: "0 auto", padding: "16px" }}>
+        {/* POS-201: One-tap guest menu language switcher (393px horizontal pills) */}
+        <div style={{ marginBottom: "12px" }}>
+          <QrMenuLanguageSwitcher value={locale} onChange={handleLocaleChange} />
+        </div>
         {menu && (
           <>
             <QrTableBillAndRepeatPanel
@@ -1778,6 +1890,7 @@ export default function QrMenuPage() {
                       ? cartLines.reduce((sum, l) => (l.item.id === item.id ? sum + l.qty : sum), 0)
                       : cart[String(item.id)]?.qty || 0;
                     const atPortionCap = portionsRemaining !== null && inCartQty >= portionsRemaining;
+                    const localized = resolveLocalizedDish(item, locale);
 
                     return (
                       <div key={item.id}>
@@ -1825,11 +1938,11 @@ export default function QrMenuPage() {
                               </span>
                             )}
                             <h3 style={{ margin: 0, fontSize: "15px", fontWeight: 700, color: "#1e1b18" }}>
-                              {item.name}
+                              {localized.name}
                             </h3>
                           </div>
 
-                          {item.description && (
+                          {localized.description && (
                             <p
                               style={{
                                 margin: "0 0 6px 0",
@@ -1838,7 +1951,7 @@ export default function QrMenuPage() {
                                 lineHeight: "1.4",
                               }}
                             >
-                              {item.description}
+                              {localized.description}
                             </p>
                           )}
 
@@ -1914,7 +2027,7 @@ export default function QrMenuPage() {
                           <div style={{ width: "72px", height: "72px", marginRight: "12px", flex: "0 0 auto" }} data-testid={`menu-item-photo-${item.id}`}>
                             <OptimizedImage
                               src={item.imageUrl as string}
-                              alt={item.name}
+                              alt={localized.name}
                               width={72}
                               height={72}
                               sizes="72px"
@@ -2002,8 +2115,8 @@ export default function QrMenuPage() {
                                     : hasModifiers && !orderable
                                       ? "Unavailable"
                                       : hasModifiers
-                                        ? "CHOOSE +"
-                                        : "ADD +"}
+                                        ? chrome.choose
+                                        : chrome.add}
                               </button>
                               {hasModifiers && inCartQty > 0 && (
                                 <span style={{ fontSize: "11px", fontWeight: 700, color: "#9e402a" }}>{inCartQty} in your order</span>
@@ -2015,7 +2128,7 @@ export default function QrMenuPage() {
                       {hasModifiers && orderable && pickerItemId === item.id && (
                         <ModifierPicker
                           itemId={item.id}
-                          itemName={item.name}
+                          itemName={localized.name}
                           groups={modifierGroups}
                           onAdd={(selection) => handlePickerAdd(item, modifierGroups, selection)}
                           onCancel={() => setPickerItemId(null)}
@@ -2095,7 +2208,7 @@ export default function QrMenuPage() {
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                   <Receipt size={18} color="#9e402a" />
-                  <span style={{ fontWeight: 800, fontSize: "16px" }}>Your Order ({cartCount} items)</span>
+                  <span style={{ fontWeight: 800, fontSize: "16px" }}>{chrome.yourOrder} ({cartCount} items)</span>
                 </div>
                 <span style={{ fontWeight: 800, fontSize: "18px", color: "#9e402a" }} data-testid="pos-qr-total">
                   ₹{cartSubtotal.toLocaleString("en-IN")}
@@ -2104,14 +2217,16 @@ export default function QrMenuPage() {
 
               {/* POS-017: each line with its chosen options and its price (menu price + deltas); the API prices the order itself */}
               <ul style={{ listStyle: "none", margin: "0 0 12px 0", padding: 0 }} data-testid="pos-qr-cart-lines">
-                {cartLines.map((line) => (
+                {cartLines.map((line) => {
+                  const localizedCartItem = resolveLocalizedDish(line.item, locale);
+                  return (
                   <li
                     key={line.key}
                     style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", padding: "6px 0", borderBottom: "1px solid #f1ebe4" }}
                     data-testid="pos-qr-cart-line"
                   >
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: "13px", fontWeight: 700, color: "#1e1b18" }}>{line.item.name}</div>
+                      <div style={{ fontSize: "13px", fontWeight: 700, color: "#1e1b18" }}>{localizedCartItem.name}</div>
                       {line.modifiers.length > 0 && (
                         <div style={{ fontSize: "11px", color: "#786a63", marginTop: "1px" }}>{describeModifiers(line.modifiers)}</div>
                       )}
@@ -2119,7 +2234,7 @@ export default function QrMenuPage() {
                     <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
                       <button
                         type="button"
-                        aria-label={`Remove one ${line.item.name}`}
+                        aria-label={`Remove one ${localizedCartItem.name}`}
                         onClick={() => handleAdjustQty(line.key, -1)}
                         style={{ background: "none", border: "1px solid #d8c7b8", borderRadius: "6px", cursor: "pointer", padding: "2px", display: "flex", color: "#4a3e39" }}
                         data-testid={`line-dec-${line.key}`}
@@ -2129,7 +2244,7 @@ export default function QrMenuPage() {
                       <span style={{ fontWeight: 700, minWidth: "14px", textAlign: "center", fontSize: "13px" }}>{line.qty}</span>
                       <button
                         type="button"
-                        aria-label={`Add one more ${line.item.name}`}
+                        aria-label={`Add one more ${localizedCartItem.name}`}
                         onClick={() => handleAdjustQty(line.key, 1)}
                         style={{ background: "none", border: "1px solid #d8c7b8", borderRadius: "6px", cursor: "pointer", padding: "2px", display: "flex", color: "#4a3e39" }}
                         data-testid={`line-inc-${line.key}`}
@@ -2141,7 +2256,8 @@ export default function QrMenuPage() {
                       </span>
                     </div>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
 
               {/* POS-011: room link / lock notice (the cart is open, so the page-top notice is hidden) */}
@@ -2226,7 +2342,7 @@ export default function QrMenuPage() {
                       data-testid="settle-post-to-room"
                     >
                       <ShieldCheck size={18} />
-                      Post to Room
+                      {chrome.postToRoom}
                     </button>
                   )}
 
@@ -2252,7 +2368,7 @@ export default function QrMenuPage() {
                     data-testid="settle-pay-now-upi"
                   >
                     <Smartphone size={18} />
-                    Pay Now (UPI)
+                    {chrome.payNow}
                   </button>
                   )}
 
@@ -2588,8 +2704,8 @@ export default function QrMenuPage() {
                     : takeawayActive
                       ? `Place Takeaway Order • ₹${cartSubtotal.toLocaleString("en-IN")}`
                       : settlementMethod === "POST_TO_ROOM"
-                        ? `Charge to Room • ₹${cartSubtotal.toLocaleString("en-IN")}`
-                        : `Place Order • ₹${cartSubtotal.toLocaleString("en-IN")}`}
+                        ? `${chrome.chargeToRoom} • ₹${cartSubtotal.toLocaleString("en-IN")}`
+                        : `${chrome.placeOrder} • ₹${cartSubtotal.toLocaleString("en-IN")}`}
                 <ArrowRight size={18} />
               </button>
             </div>
