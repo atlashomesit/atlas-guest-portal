@@ -1,8 +1,10 @@
 import { buildApiUrl, getApiHeaders } from './client';
+import { isMarketplaceMode } from '@/tenant/tenantResolver';
 
 /**
- * TASK-4017: Guest OTP auth API client
- * Handles email/OTP login flow for guests
+ * TASK-4017 / MKT-129: Guest OTP auth API client
+ * Handles email/OTP login flow for guests, including cross-host marketplace scope on atlastays.com
+ * while keeping white-label tenant sites strictly single-tenant isolated.
  */
 
 export interface GuestSendOtpRequest {
@@ -20,12 +22,27 @@ export interface GuestSendOtpResponse {
 export interface GuestVerifyOtpRequest {
   email: string;
   otp: string;
+  scope?: 'marketplace' | 'tenant';
 }
 
 export interface GuestVerifyOtpResponse {
   token: string;
   email: string;
   guestId?: number;
+  scope?: 'marketplace' | 'tenant';
+}
+
+function buildGuestAuthHeaders(marketplaceScope: boolean): Record<string, string> {
+  if (marketplaceScope) {
+    return {
+      'Content-Type': 'application/json',
+      'X-Atlas-Surface': 'marketplace',
+    };
+  }
+  return {
+    'Content-Type': 'application/json',
+    ...getApiHeaders(),
+  };
 }
 
 export const guestAuthClient = {
@@ -56,14 +73,15 @@ export const guestAuthClient = {
   },
 
   async verifyOtp(email: string, otp: string): Promise<GuestVerifyOtpResponse> {
+    const marketplaceScope = isMarketplaceMode();
     const url = buildApiUrl('/api/guest/auth/verify-otp');
+    const body: GuestVerifyOtpRequest = marketplaceScope
+      ? { email, otp, scope: 'marketplace' }
+      : { email, otp };
     const response = await fetch(url, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...getApiHeaders(),
-      },
-      body: JSON.stringify({ email, otp } as GuestVerifyOtpRequest),
+      headers: buildGuestAuthHeaders(marketplaceScope),
+      body: JSON.stringify(body),
     });
 
     if (!response.ok) {

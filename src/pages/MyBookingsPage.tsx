@@ -7,6 +7,7 @@ import { buildApiUrl, getApiHeaders } from "../api/client";
 import { messageFromApiResponse } from "../utils/serverErrorFromResponse";
 import { getContactEmail, getTelLink, hasHostContact } from "../config/contact";
 import { getTenantBrandName } from "../tenant/displayBrand";
+import { isMarketplaceMode } from "../tenant/tenantResolver";
 import { useGuestAuth } from "../contexts/GuestAuthContext";
 import { formatCurrency, parseDate } from "../utils/formatting";
 import { buildHomeUnitPath, getPropertySlug } from "../utils/navigation";
@@ -53,6 +54,9 @@ interface BookingItem {
   // GetMyBookings) does not yet, so the CTA is gracefully absent for logged-in guests until that
   // endpoint is updated to match (see PR description / task report for the exact diff needed).
   listingId?: number;
+  /** MKT-129: Host identity for cross-host marketplace trips (enables 1-tap rebook across hosts). */
+  tenantSlug?: string | null;
+  tenantName?: string | null;
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -146,12 +150,19 @@ export default function MyBookingsPage() {
 
     const loadFromJwt = async () => {
       const url = buildApiUrl("/api/guest/auth/bookings");
+      const marketplace = isMarketplaceMode();
       const res = await fetch(url, {
-        headers: {
-          Accept: "application/json",
-          Authorization: `Bearer ${auth.token}`,
-          ...getApiHeaders(),
-        },
+        headers: marketplace
+          ? {
+              Accept: "application/json",
+              Authorization: `Bearer ${auth.token}`,
+              "X-Atlas-Surface": "marketplace",
+            }
+          : {
+              Accept: "application/json",
+              Authorization: `Bearer ${auth.token}`,
+              ...getApiHeaders(),
+            },
       });
       if (res.status === 401) {
         throw new BookingsLoadError("session-expired", t("myBookings.sessionExpiredMsg"));
@@ -372,13 +383,22 @@ export default function MyBookingsPage() {
               // published/active/same-tenant — so a missing/deleted/unpublished listing simply
               // hides the CTA rather than linking to a dead route.
               const canRebook = reviewEligible && b.listingId != null && b.listingId > 0;
-              const rebookHref = canRebook
+              const rebookBase = canRebook
                 ? buildHomeUnitPath(getPropertySlug({ property_name: b.propertyName }), b.listingId!)
                 : null;
+              const rebookHref = rebookBase
+                ? isMarketplaceMode() && b.tenantSlug
+                  ? `${rebookBase}?tenant=${encodeURIComponent(b.tenantSlug)}&brand=atlastays`
+                  : rebookBase
+                : null;
+              const bookingDetailHref =
+                isMarketplaceMode() && b.tenantSlug
+                  ? `/booking/${b.id}?t=${encodeURIComponent(b.token)}&tenant=${encodeURIComponent(b.tenantSlug)}`
+                  : `/booking/${b.id}?t=${encodeURIComponent(b.token)}`;
               return (
                 <div key={b.id} className="space-y-2">
                 <Link
-                  to={`/booking/${b.id}?t=${encodeURIComponent(b.token)}`}
+                  to={bookingDetailHref}
                   className="block rounded-xl border border-border-subtle bg-bg-surface px-4 py-4 hover:border-brand-primary/40 transition-colors"
                 >
                   <div className="flex items-start justify-between gap-2">
