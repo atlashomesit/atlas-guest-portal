@@ -539,6 +539,11 @@ export default function FavoritesPage() {
                       aria-label="Remove from saved"
                       onClick={() => {
                         toggleFavorite(l.id);
+                        setCompareIds((prev) => {
+                          const next = prev.filter((id) => id !== l.id);
+                          if (next.length < 2) setCompareOpen(false);
+                          return next;
+                        });
                         setFavEpoch((e) => e + 1);
                       }}
                     >
