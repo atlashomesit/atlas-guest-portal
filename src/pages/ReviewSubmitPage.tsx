@@ -3,6 +3,7 @@ import { useParams, useSearchParams, Link } from "react-router-dom";
 import SEO from "../components/SEO";
 import { buildApiUrl, getApiHeaders } from "../api/client";
 import { sanitizeGuestImageUrl } from "../utils/guestImageUrl";
+import { toSafeHttpsUrl } from "../utils/safeUrl";
 import { buildHomeUnitPath, getPropertySlug } from "../utils/navigation";
 import { messageFromApiResponse } from "../utils/serverErrorFromResponse";
 import { getTenantBrandName } from "../tenant/displayBrand";
@@ -251,7 +252,10 @@ export default function ReviewSubmitPage() {
   // is offered to a 1-3 star guest too, before and after they submit. Only the order differs from 4-5 stars,
   // whose Google call to action stays the big card on the thank-you screen. Never gate a low rating away from Google.
   const googleReviewUrl =
-    funnelConfig?.hasGoogleReviewLink && funnelConfig.googleReviewUrl ? funnelConfig.googleReviewUrl : null;
+    funnelConfig?.hasGoogleReviewLink && funnelConfig.googleReviewUrl
+      ? toSafeHttpsUrl(funnelConfig.googleReviewUrl)
+      : null;
+  const otaReviewUrl = toSafeHttpsUrl(eligibility?.otaReviewUrl);
   const isLowRating = rating >= 1 && rating <= 3;
 
   const copyReviewTextToClipboard = async (text: string) => {
@@ -399,18 +403,18 @@ export default function ReviewSubmitPage() {
               Prefer to post publicly? Review us on Google
             </a>
           )}
-          {submitted && rating >= 4 && (eligibility.otaReviewUrl || (funnelConfig?.hasGoogleReviewLink && funnelConfig.googleReviewUrl)) && (
+          {submitted && rating >= 4 && (otaReviewUrl || googleReviewUrl) && (
             <div className="w-full text-left rounded-2xl border border-amber-200 bg-amber-50/70 p-5 shadow-sm space-y-3 mt-4" data-testid="review-success-amplify-card">
               <div className="flex items-center gap-2">
                 <span className="text-xl" aria-hidden="true">⭐</span>
                 <h2 className="text-base font-bold text-text-primary">
-                  {eligibility.otaReviewUrl
+                  {otaReviewUrl
                     ? `Share your experience on ${eligibility.otaPlatformLabel || "your booking site"}!`
                     : "Share your experience on Google Maps!"}
                 </h2>
               </div>
               <p className="text-sm text-text-secondary leading-relaxed">
-                {eligibility.otaReviewUrl
+                {otaReviewUrl
                   ? `Your review helps fellow travelers discover ${eligibility.propertyName}. Paste your review on ${eligibility.otaPlatformLabel || "Airbnb / Booking.com"} in one tap.`
                   : `Your review helps fellow travelers discover ${eligibility.propertyName}. Would you take 10 seconds to share your review on Google?`}
               </p>
@@ -430,9 +434,9 @@ export default function ReviewSubmitPage() {
                 </div>
               )}
               <div className="pt-1 space-y-2">
-                {eligibility.otaReviewUrl && (
+                {otaReviewUrl && (
                   <a
-                    href={eligibility.otaReviewUrl}
+                    href={otaReviewUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="review-success-ota-cta"
@@ -442,19 +446,19 @@ export default function ReviewSubmitPage() {
                     <span>Share on {eligibility.otaPlatformLabel || "Airbnb / Booking.com"} (takes 5 sec)</span>
                   </a>
                 )}
-                {funnelConfig?.hasGoogleReviewLink && funnelConfig.googleReviewUrl && (
+                {googleReviewUrl && (
                   <a
-                    href={funnelConfig.googleReviewUrl}
+                    href={googleReviewUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="review-success-google-cta"
                     className={
-                      eligibility.otaReviewUrl
+                      otaReviewUrl
                         ? "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-blue-600 bg-white px-5 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-50 transition-colors w-full"
                         : "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 transition-colors shadow-sm w-full"
                     }
                   >
-                    <span className={eligibility.otaReviewUrl ? "text-amber-500" : "text-amber-300"}>★</span>
+                    <span className={otaReviewUrl ? "text-amber-500" : "text-amber-300"}>★</span>
                     <span>Post on Google Reviews (takes 5 sec)</span>
                   </a>
                 )}
