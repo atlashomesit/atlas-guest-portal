@@ -1,6 +1,9 @@
+import { isMarketplaceHost } from './_lib/tenantSiteMeta';
+
 interface PagesContext {
   request: Request;
   env: {
+    ATLAS_API_BASE_URL?: string;
     VITE_API_BASE_URL?: string;
     API_BASE_URL?: string;
   };
@@ -30,13 +33,18 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
   const { request, env } = context;
   const reqUrl = new URL(request.url);
   const host = normalizeForwardedHost(request.headers.get('x-forwarded-host') || reqUrl.host);
-  const apiBase = (env.API_BASE_URL || env.VITE_API_BASE_URL || 'https://api.atlaspms.in').replace(/\/+$/, '');
+  const apiBase = (env.ATLAS_API_BASE_URL || env.API_BASE_URL || env.VITE_API_BASE_URL || 'https://api.atlaspms.in').replace(/\/+$/, '');
 
-  const explicitSlug = reqUrl.searchParams.get('slug')?.trim() || null;
+  const explicitSlug = reqUrl.searchParams.get('slug')?.trim() || reqUrl.searchParams.get('tenantSlug')?.trim() || null;
+  const scope = reqUrl.searchParams.get('scope')?.trim().toLowerCase() || null;
   const effectiveSlug = explicitSlug || deriveSubdomainSlug(host);
-  const targetUrl = effectiveSlug
-    ? `${apiBase}/api/public/llms.txt?slug=${encodeURIComponent(effectiveSlug)}`
-    : `${apiBase}/api/public/llms.txt`;
+  const isMarketplace = !effectiveSlug && (scope === 'marketplace' || isMarketplaceHost(host));
+
+  const targetUrl = isMarketplace
+    ? `${apiBase}/api/public/marketplace/llms.txt`
+    : effectiveSlug
+      ? `${apiBase}/api/public/llms.txt?slug=${encodeURIComponent(effectiveSlug)}`
+      : `${apiBase}/api/public/llms.txt`;
 
   const headers: Record<string, string> = {
     'X-Forwarded-Host': host,
@@ -50,7 +58,7 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
     const upstream = await fetch(targetUrl, { headers });
 
     if (!upstream.ok) {
-      return new Response('Tenant llms.txt not found.', {
+      return new Response(isMarketplace ? 'Marketplace llms.txt not found.' : 'Tenant llms.txt not found.', {
         status: upstream.status,
         headers: { 'Content-Type': 'text/plain; charset=utf-8' },
       });
