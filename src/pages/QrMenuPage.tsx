@@ -289,20 +289,20 @@ function formatRetryTime(iso: string | null | undefined): string | null {
 
 const formatRupees = (amount: number): string => amount.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
-const FALLBACK_MENU: MenuResponse = {
-  tenantName: "Homestay & Resorts",
+const buildFallbackMenu = (t: (key: string, params?: Record<string, string | number>) => string): MenuResponse => ({
+  tenantName: t("r5.qrMenu.fbTenantName"),
   tenantSlug: "demo-resort",
   currency: "INR",
   brandColor: "#9e402a",
   categories: [
     {
       categoryKey: "FNB",
-      title: "F&B (Dining & Room Service)",
+      title: t("r5.qrMenu.fbCatFnb"),
       items: [
         {
           id: 101,
-          name: "Fresh Farm Omelette & Toast",
-          description: "Free-range eggs with herb butter, grilled tomatoes, and toasted multigrain sourdough.",
+          name: t("r5.qrMenu.fbItemOmeletteName"),
+          description: t("r5.qrMenu.fbItemOmeletteDesc"),
           price: 240,
           dietary: "NON_VEG",
           outletCategory: "FNB",
@@ -310,8 +310,8 @@ const FALLBACK_MENU: MenuResponse = {
         },
         {
           id: 102,
-          name: "South Indian Filter Coffee",
-          description: "Freshly brewed estate arabica-robusta blend with frothy milk and jaggery.",
+          name: t("r5.qrMenu.fbItemCoffeeName"),
+          description: t("r5.qrMenu.fbItemCoffeeDesc"),
           price: 120,
           dietary: "VEG",
           outletCategory: "FNB",
@@ -319,8 +319,8 @@ const FALLBACK_MENU: MenuResponse = {
         },
         {
           id: 103,
-          name: "Estate Pandi Curry with Akki Roti",
-          description: "Signature Coorg spiced pork curry served with 3 soft steamed rice rotis.",
+          name: t("r5.qrMenu.fbItemPandiName"),
+          description: t("r5.qrMenu.fbItemPandiDesc"),
           price: 480,
           dietary: "NON_VEG",
           outletCategory: "FNB",
@@ -330,12 +330,12 @@ const FALLBACK_MENU: MenuResponse = {
     },
     {
       categoryKey: "EXPERIENCE",
-      title: "Experiences & Activities",
+      title: t("r5.qrMenu.fbCatExperience"),
       items: [
         {
           id: 201,
-          name: "Guided Coffee Plantation Walk",
-          description: "90-minute walk through the coffee and black pepper trails with our resident planter.",
+          name: t("r5.qrMenu.fbItemWalkName"),
+          description: t("r5.qrMenu.fbItemWalkDesc"),
           price: 600,
           dietary: "NA",
           outletCategory: "EXPERIENCE",
@@ -343,8 +343,8 @@ const FALLBACK_MENU: MenuResponse = {
         },
         {
           id: 202,
-          name: "Private Campfire & Barbecue Setup",
-          description: "Evening bonfire in your private garden with marinated paneer/chicken skewers.",
+          name: t("r5.qrMenu.fbItemCampfireName"),
+          description: t("r5.qrMenu.fbItemCampfireDesc"),
           price: 1500,
           dietary: "NA",
           outletCategory: "EXPERIENCE",
@@ -354,12 +354,12 @@ const FALLBACK_MENU: MenuResponse = {
     },
     {
       categoryKey: "TRANSPORT",
-      title: "Transport & Pickups",
+      title: t("r5.qrMenu.fbCatTransport"),
       items: [
         {
           id: 301,
-          name: "Airport / Railway Station Transfer",
-          description: "Private air-conditioned sedan transfer to/from nearest transit hub.",
+          name: t("r5.qrMenu.fbItemTransferName"),
+          description: t("r5.qrMenu.fbItemTransferDesc"),
           price: 2800,
           dietary: "NA",
           outletCategory: "TRANSPORT",
@@ -369,12 +369,12 @@ const FALLBACK_MENU: MenuResponse = {
     },
     {
       categoryKey: "RETAIL",
-      title: "Retail & Minibar",
+      title: t("r5.qrMenu.fbCatRetail"),
       items: [
         {
           id: 401,
-          name: "Estate Artisanal Honey (350g)",
-          description: "100% pure raw unprocessed forest honey harvested from estate apiaries.",
+          name: t("r5.qrMenu.fbItemHoneyName"),
+          description: t("r5.qrMenu.fbItemHoneyDesc"),
           price: 420,
           dietary: "VEG",
           outletCategory: "RETAIL",
@@ -383,7 +383,7 @@ const FALLBACK_MENU: MenuResponse = {
       ],
     },
   ],
-};
+});
 
 // POS-003: "Fulfill At" slots. Times are the guest's local clock; the API receives UTC.
 type FulfillAtMode = "NOW" | "LUNCH" | "HIGH_TEA" | "DINNER" | "CUSTOM";
@@ -609,9 +609,9 @@ export default function QrMenuPage() {
         if (!cancelled) {
           // Graceful fallback with room/table context
           setMenu({
-            ...FALLBACK_MENU,
+            ...buildFallbackMenu(t),
             tenantSlug,
-            roomLabel: urlListingId ? `Room / Villa ${urlListingId}` : undefined,
+            roomLabel: urlListingId ? t("r5.qrMenu.fbRoomLabel", { id: urlListingId }) : undefined,
             listingId: urlListingId,
             tableCode,
           });

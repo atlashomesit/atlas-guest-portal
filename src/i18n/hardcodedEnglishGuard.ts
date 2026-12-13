@@ -80,17 +80,6 @@ const USER_VISIBLE_CONST_RE = /(MESSAGE|ERROR|LABEL|TITLE|COPY)$/;
  */
 const NON_USER_FACING_ALLOWLIST: ReadonlySet<string> = new Set<string>([
   '- (Change language)', // deliberate English hint beside translated language label
-  'F&B (Dining & Room Service)', // tenant demo/fallback menu seed data, not UI chrome
-  'Free-range eggs with herb butter, grilled tomatoes, and toasted multigrain sourdough.', // tenant demo/fallback menu seed data, not UI chrome
-  'Freshly brewed estate arabica-robusta blend with frothy milk and jaggery.', // tenant demo/fallback menu seed data, not UI chrome
-  'Signature Coorg spiced pork curry served with 3 soft steamed rice rotis.', // tenant demo/fallback menu seed data, not UI chrome
-  'Experiences & Activities', // tenant demo/fallback menu seed data, not UI chrome
-  '90-minute walk through the coffee and black pepper trails with our resident planter.', // tenant demo/fallback menu seed data, not UI chrome
-  'Evening bonfire in your private garden with marinated paneer/chicken skewers.', // tenant demo/fallback menu seed data, not UI chrome
-  'Transport & Pickups', // tenant demo/fallback menu seed data, not UI chrome
-  'Private air-conditioned sedan transfer to/from nearest transit hub.', // tenant demo/fallback menu seed data, not UI chrome
-  'Retail & Minibar', // tenant demo/fallback menu seed data, not UI chrome
-  '100% pure raw unprocessed forest honey harvested from estate apiaries.', // tenant demo/fallback menu seed data, not UI chrome
   'The Razorpay payment window did not open or closed without telling the page', // diagnostic payload sent to server, never shown to guest
 ]);
 
