@@ -32,7 +32,7 @@ function loadLocaleFlat(lang: string): Record<string, string> {
 
 /**
  * Core guest booking-flow and stay files under strict zero-hardcoded-English
- * AST enforcement (GUEST-134).
+ * AST enforcement (GUEST-134 / R4-GuestI18n-Complete).
  */
 const STRICT_ZERO_HARDCODED_FILES = [
   'src/pages/MarketplaceHomepage.tsx',
@@ -60,19 +60,30 @@ const STRICT_ZERO_HARDCODED_FILES = [
   'src/components/booking/StayModifyCard.tsx',
   'src/components/commonComponents/navbar/Navbar.tsx',
   'src/components/availability/SearchAvailabilityWidget.tsx',
-] as const;
-
-/**
- * Full set of booking-flow files whose `t(...)` key references are audited
- * against `en.json` and every offered locale.
- */
-const ALL_EXTRACTED_BOOKING_FILES = [
-  ...STRICT_ZERO_HARDCODED_FILES,
   'src/pages/SearchPage.tsx',
   'src/pages/SelfCheckIn.tsx',
   'src/pages/QrMenuPage.tsx',
   'src/components/availability/UnitBookingWidget.tsx',
   'src/pages/booking/GuestDetailsPage.tsx',
+  'src/pages/StayExtensionPage.tsx',
+  'src/pages/SecurityDepositPage.tsx',
+  'src/pages/PreArrivalFormPage.tsx',
+  'src/pages/QuickPayPage.tsx',
+  'src/pages/contactus/ContactUs.tsx',
+  'src/pages/Policies.tsx',
+  'src/pages/FavoritesPage.tsx',
+  'src/pages/GuestLoginPage.tsx',
+  'src/pages/Amenities.tsx',
+  'src/pages/GiftCertificatesPage.tsx',
+  'src/pages/GroupHoldBookingPage.tsx',
+] as const;
+
+/**
+ * Full set of booking-flow files whose `t(...)` key references are audited
+ * against `en.json` and every offered locale (0 excluded core files).
+ */
+const ALL_EXTRACTED_BOOKING_FILES = [
+  ...STRICT_ZERO_HARDCODED_FILES,
 ] as const;
 
 describe('GUEST-134 hardcoded-English AST guard', () => {
@@ -159,7 +170,8 @@ describe('GUEST-134 hardcoded-English AST guard', () => {
       }
     }
 
-    expect(totalCalls).toBeGreaterThanOrEqual(550);
+    expect(STRICT_ZERO_HARDCODED_FILES.length).toBe(41);
+    expect(totalCalls).toBeGreaterThanOrEqual(1200);
     expect(missing).toEqual([]);
     expect(untranslated).toEqual([]);
   });

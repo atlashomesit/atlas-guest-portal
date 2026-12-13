@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import SEO from '../components/SEO';
 import { buildApiUrl, getApiHeaders } from '../api/client';
 import { toSafeRedirectUrl } from '../utils/safeUrl';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface StayExtensionOfferDto {
   bookingId: number;
@@ -57,6 +58,7 @@ function formatStayDate(value: string): string {
 }
 
 export default function StayExtensionPage() {
+  const { t } = useTranslation();
   const { token = '' } = useParams<{ token: string }>();
   const [loading, setLoading] = useState(true);
   const [accepting, setAccepting] = useState(false);
@@ -136,12 +138,12 @@ export default function StayExtensionPage() {
   return (
     <div className="min-h-screen bg-bg-page">
       <main className="mx-auto max-w-lg px-4 py-8" data-testid="stay-extension-page">
-        <SEO title="Extend your stay" description="Add an extra night at a special guest rate." robots="noindex, nofollow" />
-        <h1 className="text-xl font-semibold text-stone-900">Extend your stay by 1 night</h1>
+        <SEO title={t('stayExtension.seoTitle')} description={t('stayExtension.seoDescription')} robots="noindex, nofollow" />
+        <h1 className="text-xl font-semibold text-stone-900">{t('stayExtension.heading')}</h1>
 
         {loading && (
           <p role="status" className="mt-4 text-sm text-stone-600">
-            Checking live room availability…
+            {t('stayExtension.checkingAvailability')}
           </p>
         )}
 
@@ -158,30 +160,34 @@ export default function StayExtensionPage() {
                 {[offer.propertyName, offer.listingName].filter(Boolean).join(' · ')}
               </p>
               <p className="mt-1 text-sm text-stone-600">
-                Extra night: <strong>{formatStayDate(offer.extraNightDate)}</strong> ({offer.side === 'before' ? 'arrive 1 night earlier' : 'stay 1 extra night'})
+                {t('stayExtension.extraNightLabel')} <strong>{formatStayDate(offer.extraNightDate)}</strong> ({offer.side === 'before' ? t('stayExtension.arriveEarlier') : t('stayExtension.stayExtraNight')})
               </p>
               <p className="mt-0.5 text-xs text-stone-600">
-                Updated stay dates: {formatStayDate(offer.newCheckInDate)} to {formatStayDate(offer.newCheckOutDate)} · Booking #{offer.bookingId}
+                {t('stayExtension.updatedStayDates', {
+                  checkIn: formatStayDate(offer.newCheckInDate),
+                  checkOut: formatStayDate(offer.newCheckOutDate),
+                  bookingId: offer.bookingId,
+                })}
               </p>
             </div>
 
             <div className="rounded-lg bg-emerald-50 p-4 text-sm text-emerald-950">
               <div className="flex items-center justify-between">
-                <span>Standard rate</span>
+                <span>{t('stayExtension.standardRate')}</span>
                 <span className="line-through text-stone-500">{formatInr(offer.standardRateInr)}</span>
               </div>
               <div className="mt-1 flex items-center justify-between font-medium" data-testid="stay-extension-savings">
-                <span>Special guest discount ({offer.discountPercent}%)</span>
+                <span>{t('stayExtension.specialGuestDiscount', { percent: offer.discountPercent })}</span>
                 <span className="text-emerald-700">- {formatInr(offer.savingsInr)}</span>
               </div>
               <div className="mt-1 flex items-center justify-between text-xs text-stone-700">
-                <span>Room rate + GST</span>
+                <span>{t('stayExtension.roomRatePlusGst')}</span>
                 <span>
                   {formatInr(offer.discountedRateInr)} + {formatInr(offer.gstAmountInr)} GST
                 </span>
               </div>
               <div className="mt-2 flex items-center justify-between border-t border-emerald-200 pt-2 text-base font-bold" data-testid="stay-extension-total">
-                <span>Total for extra night</span>
+                <span>{t('stayExtension.totalForExtraNight')}</span>
                 <span>{formatInr(offer.totalOfferInr)}</span>
               </div>
             </div>
@@ -192,7 +198,9 @@ export default function StayExtensionPage() {
               onClick={() => void handleAccept()}
               className="min-h-[44px] w-full rounded-lg bg-emerald-700 px-4 py-3 text-base font-semibold text-white hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:opacity-60"
             >
-              {accepting ? 'Extending your stay…' : `Extend my stay for ${formatInr(offer.totalOfferInr)}`}
+              {accepting
+                ? t('stayExtension.extendingStay')
+                : t('stayExtension.extendStayFor', { amount: formatInr(offer.totalOfferInr) })}
             </button>
           </section>
         )}
@@ -203,16 +211,20 @@ export default function StayExtensionPage() {
             data-testid="stay-extension-confirmed"
             className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-950"
           >
-            <p className="text-base font-semibold">Your stay has been extended!</p>
+            <p className="text-base font-semibold">{t('stayExtension.extendedSuccess')}</p>
             <p className="mt-1 text-xs text-emerald-900">
-              Booking #{confirmed.bookingId} is now confirmed for {formatStayDate(confirmed.newCheckInDate)} to {formatStayDate(confirmed.newCheckOutDate)}.
+              {t('stayExtension.confirmedDates', {
+                bookingId: confirmed.bookingId,
+                checkIn: formatStayDate(confirmed.newCheckInDate),
+                checkOut: formatStayDate(confirmed.newCheckOutDate),
+              })}
             </p>
             {toSafeRedirectUrl(confirmed.payUrl) && (
               <a
                 href={toSafeRedirectUrl(confirmed.payUrl)!}
                 className="mt-3 inline-flex min-h-[44px] items-center justify-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white no-underline hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
               >
-                Complete payment now
+                {t('stayExtension.completePaymentNow')}
               </a>
             )}
           </div>

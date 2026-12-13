@@ -15,6 +15,7 @@ import { messageFromApiResponse } from "../../utils/serverErrorFromResponse";
 import { getTenantBrandName } from "../../tenant/displayBrand";
 import { useTenantListings } from "../../hooks/useTenantListings";
 import SEO from "../../components/SEO";
+import { useTranslation } from "@/hooks/useTranslation";
 
 import "./ContactUs.css";
 
@@ -24,6 +25,7 @@ type StatusMessage = {
 };
 
 const ContactUs = () => {
+    const { t } = useTranslation();
     const contactEmail = getContactEmail();
     // G2: a host with no saved address gets no e-mail rows at all (they were a dead "mailto:" link and an empty block).
     const hasEmail = contactEmail.trim().length > 0;
@@ -124,16 +126,16 @@ const ContactUs = () => {
                 description={`Contact ${tenantLabel} about a booking, a question or a special request.`}
                 url="/contact"
             />
-            <div className="contact-title"><CommonBanner image="" PageName="Contact Us" /></div>
+            <div className="contact-title"><CommonBanner image="" PageName={t("contactUs.bannerTitle")} /></div>
             <div className="contact-grid">
 <div className="contact-intro flex flex-col justify-between space-y-8">
                             <div className="space-y-4">
-                                <Typography variant="h2">We are ready to help</Typography>
+                                <Typography variant="h2">{t("contactUs.readyToHelp")}</Typography>
                                 <Typography variant="subtitle">
-                                    Questions about reservations, special requests, or the best unit for your stay? Our guest team will respond quickly on our primary contact lines.
+                                    {t("contactUs.introSubtitle")}
                                 </Typography>
                             </div>
-<a className="contact-note-jump" href="#name" onClick={(event) => { if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); const input = document.getElementById("name"); input?.focus({ preventScroll: true }); input?.scrollIntoView({ block: "center" }); window.history.replaceState(null, "", "#name"); }}>Send us a note ↓</a>
+<a className="contact-note-jump" href="#name" onClick={(event) => { if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); const input = document.getElementById("name"); input?.focus({ preventScroll: true }); input?.scrollIntoView({ block: "center" }); window.history.replaceState(null, "", "#name"); }}>{t("contactUs.sendUsNote")} ↓</a>
                             <div className="flex flex-col sm:flex-row gap-4">
                                 <a
                                     href={getWhatsAppLink()}
@@ -149,7 +151,7 @@ const ContactUs = () => {
                                     aria-label={`Call ${formatDisplayNumber()}. Call ${tenantLabel}`}
                                     className="inline-flex items-center justify-center gap-2 rounded-lg bg-cta-primary text-[var(--text-on-cta)] px-6 py-3 font-semibold shadow-md hover:shadow-lg transition-all duration-250 hover:scale-105"
                                 >
-                                    Call {formatDisplayNumber()}
+                                    {t("contactUs.callLabel")} {formatDisplayNumber()}
                                 </a>
                                 {hasEmail && (
                                 <a
@@ -157,13 +159,13 @@ const ContactUs = () => {
                                     aria-label={`Email us at ${contactEmail}`}
                                     className="inline-flex items-center justify-center gap-2 rounded-lg border border-cta-primary text-cta-primary bg-bg-surface px-6 py-3 font-semibold shadow-md hover:shadow-lg transition-all duration-250 hover:scale-105"
                                 >
-                                    Email us
+                                    {t("confirmation.emailUs")}
                                 </a>
                                 )}
                             </div>
                             {hasEmail && (
                             <Typography variant="muted">
-                                Prefer email? Reach us at{" "}
+                                {t("contactUs.preferEmail")}{" "}
                                 <a className="text-cta-primary font-semibold hover:underline" href={`mailto:${contactEmail}`}>
                                     {contactEmail}
                                 </a>
@@ -172,8 +174,8 @@ const ContactUs = () => {
                         </div>
 <Card className="contact-form space-y-6">
                         <div className="space-y-3 text-center">
-                            <Typography variant="h2">Send us a note</Typography>
-                            <Typography variant="subtitle">Share your trip details and we will reply with tailored options.</Typography>
+                            <Typography variant="h2">{t("contactUs.sendUsNote")}</Typography>
+                            <Typography variant="subtitle">{t("contactUs.formSubtitle")}</Typography>
                         </div>
                         {statusMessage && (
                             <div
@@ -191,43 +193,43 @@ const ContactUs = () => {
                         )}
                         <form onSubmit={handleSubmit} className="space-y-5">
                             <div className="space-y-2">
-                                <label htmlFor="name" className="block text-base font-semibold text-text-primary">Name</label>
+                                <label htmlFor="name" className="block text-base font-semibold text-text-primary">{t("contactUs.nameLabel")}</label>
                                 <Input
                                     id="name"
                                     type="text"
                                     name="name"
-                                    placeholder="Your Name"
+                                    placeholder={t("contactUs.namePlaceholder")}
                                     value={formData.name}
                                     onChange={handleChange}
                                     required
                                 />
                             </div>
                             <div className="space-y-2">
-                                <label htmlFor="email" className="block text-base font-semibold text-text-primary">Email</label>
+                                <label htmlFor="email" className="block text-base font-semibold text-text-primary">{t("checkout.email")}</label>
                                 <Input
                                     id="email"
                                     type="email"
                                     name="email"
-                                    placeholder="your@email.com"
+                                    placeholder={t("contactUs.emailPlaceholder")}
                                     value={formData.email}
                                     onChange={handleChange}
                                     required
                                 />
                             </div>
                             <div className="space-y-2">
-                                <label htmlFor="contactnumber" className="block text-base font-semibold text-text-primary">Phone</label>
+                                <label htmlFor="contactnumber" className="block text-base font-semibold text-text-primary">{t("checkout.phone")}</label>
                                 <Input
                                     id="contactnumber"
                                     type="tel"
                                     name="contactnumber"
-                                    placeholder="Your Contact Number"
+                                    placeholder={t("contactUs.phonePlaceholder")}
                                     value={formData.contactnumber}
                                     onChange={handleChange}
                                     required
                                 />
                             </div>
                             <div className="space-y-2">
-                                <label htmlFor="destination" className="block text-base font-semibold text-text-primary">Destination</label>
+                                <label htmlFor="destination" className="block text-base font-semibold text-text-primary">{t("contactUs.destinationLabel")}</label>
                                 <Input
                                     as="select"
                                     id="destination"
@@ -236,7 +238,7 @@ const ContactUs = () => {
                                     onChange={handleChange}
                                     required
                                 >
-                                    <option value="">Select Destination</option>
+                                    <option value="">{t("contactUs.selectDestination")}</option>
                                     {activeDestinations.map((dest) => (
                                         <option key={dest} value={dest}>
                                             {dest}
@@ -245,12 +247,12 @@ const ContactUs = () => {
                                 </Input>
                             </div>
                             <div className="space-y-2">
-                                <label htmlFor="description" className="block text-base font-semibold text-text-primary">Message</label>
+                                <label htmlFor="description" className="block text-base font-semibold text-text-primary">{t("contactUs.messageLabel")}</label>
                                 <Input
                                     as="textarea"
                                     id="description"
                                     name="description"
-                                    placeholder="Tell us about your stay"
+                                    placeholder={t("contactUs.messagePlaceholder")}
                                     value={formData.description}
                                     onChange={handleChange}
                                     required
@@ -258,18 +260,18 @@ const ContactUs = () => {
                                 />
                             </div>
                             <Button type="submit" fullWidth disabled={statusMessage?.type === "info"} className="mt-6">
-                                Send message
+                                {t("contactUs.sendMessage")}
                             </Button>
                         </form>
                     </Card>
 <Card className="contact-direct flex flex-col space-y-8 h-fit">
                             <div className="space-y-3">
-                                <Typography variant="muted" className="tracking-wider uppercase text-xs font-semibold">Direct lines</Typography>
-                                <Typography variant="h3">Business desk</Typography>
+                                <Typography variant="muted" className="tracking-wider uppercase text-xs font-semibold">{t("contactUs.directLines")}</Typography>
+                                <Typography variant="h3">{t("contactUs.businessDesk")}</Typography>
                             </div>
                             <div className="space-y-6">
                                 <div className="space-y-2">
-                                    <Typography variant="muted" className="text-xs font-semibold uppercase">Call</Typography>
+                                    <Typography variant="muted" className="text-xs font-semibold uppercase">{t("contactUs.callLabel")}</Typography>
                                     <a className="font-semibold text-lg text-cta-primary hover:text-cta-primary/80 transition" href={getTelLink()}>{formatDisplayNumber()}</a>
                                 </div>
                                 <div className="space-y-2">
@@ -278,7 +280,7 @@ const ContactUs = () => {
                                 </div>
                                 {hasEmail && (
                                 <div className="space-y-2">
-                                    <Typography variant="muted" className="text-xs font-semibold uppercase">Email</Typography>
+                                    <Typography variant="muted" className="text-xs font-semibold uppercase">{t("checkout.email")}</Typography>
                                     <a className="font-semibold text-lg text-cta-primary hover:text-cta-primary/80 transition break-all" href={`mailto:${contactEmail}`}>
                                         {contactEmail}
                                     </a>
@@ -286,24 +288,24 @@ const ContactUs = () => {
                                 )}
                             </div>
                             <div className="pt-4 border-t border-border-subtle">
-                                <Typography variant="muted" className="text-sm">Owner contact is reserved for escalations; reach out on the business line first for the fastest help.</Typography>
+                                <Typography variant="muted" className="text-sm">{t("contactUs.ownerEscalationNote")}</Typography>
                             </div>
                         </Card>
 <Card className="contact-quick space-y-8 h-fit">
                         <div className="space-y-3">
-                            <Typography variant="muted" className="tracking-wider uppercase text-xs font-semibold">Quick links</Typography>
-                            <Typography variant="h3">Find answers faster</Typography>
-                            <Typography variant="subtitle">Jump to the most requested pages before you reach out.</Typography>
+                            <Typography variant="muted" className="tracking-wider uppercase text-xs font-semibold">{t("contactUs.quickLinks")}</Typography>
+                            <Typography variant="h3">{t("contactUs.findAnswersFaster")}</Typography>
+                            <Typography variant="subtitle">{t("contactUs.jumpToPages")}</Typography>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
-                            <Link to="/policies" aria-label="Read our guest policies" className="px-4 py-3 rounded-lg border border-border-subtle bg-bg-surface hover:border-cta-primary hover:bg-cta-primary/5 font-semibold text-text-primary transition-colors duration-250 text-center text-sm">Policies</Link>
-                            <Link to="/faq" aria-label="FAQs: frequently asked questions" className="px-4 py-3 rounded-lg border border-border-subtle bg-bg-surface hover:border-cta-primary hover:bg-cta-primary/5 font-semibold text-text-primary transition-colors duration-250 text-center text-sm">FAQs</Link>
-                            <Link to="/terms" aria-label="Read our terms and conditions" className="px-4 py-3 rounded-lg border border-border-subtle bg-bg-surface hover:border-cta-primary hover:bg-cta-primary/5 font-semibold text-text-primary transition-colors duration-250 text-center text-sm">Terms</Link>
-                            <Link to={ctaNav.to} aria-label={`Book now: book a stay with ${tenantLabel}`} className="px-4 py-3 rounded-lg border border-border-subtle bg-bg-surface hover:border-cta-primary hover:bg-cta-primary/5 font-semibold text-text-primary transition-colors duration-250 text-center text-sm">Book now</Link>
+                            <Link to="/policies" aria-label="Read our guest policies" className="px-4 py-3 rounded-lg border border-border-subtle bg-bg-surface hover:border-cta-primary hover:bg-cta-primary/5 font-semibold text-text-primary transition-colors duration-250 text-center text-sm">{t("footer.policies")}</Link>
+                            <Link to="/faq" aria-label="FAQs: frequently asked questions" className="px-4 py-3 rounded-lg border border-border-subtle bg-bg-surface hover:border-cta-primary hover:bg-cta-primary/5 font-semibold text-text-primary transition-colors duration-250 text-center text-sm">{t("footer.navFaqs")}</Link>
+                            <Link to="/terms" aria-label="Read our terms and conditions" className="px-4 py-3 rounded-lg border border-border-subtle bg-bg-surface hover:border-cta-primary hover:bg-cta-primary/5 font-semibold text-text-primary transition-colors duration-250 text-center text-sm">{t("footer.terms")}</Link>
+                            <Link to={ctaNav.to} aria-label={`Book now: book a stay with ${tenantLabel}`} className="px-4 py-3 rounded-lg border border-border-subtle bg-bg-surface hover:border-cta-primary hover:bg-cta-primary/5 font-semibold text-text-primary transition-colors duration-250 text-center text-sm">{t("bookingWidget.book")}</Link>
                         </div>
                         <div className="bg-bg-surface border border-dashed border-cta-primary/30 rounded-lg p-5 text-sm text-text-muted space-y-2">
-                            <p className="font-semibold text-text-primary">Quick response?</p>
-                            <p>WhatsApp us on {formatDisplayNumber()} for booking confirmations.</p>
+                            <p className="font-semibold text-text-primary">{t("contactUs.quickResponse")}</p>
+                            <p>{t("contactUs.whatsappForConfirmations", { phone: formatDisplayNumber() })}</p>
                         </div>
                     </Card>
             </div>

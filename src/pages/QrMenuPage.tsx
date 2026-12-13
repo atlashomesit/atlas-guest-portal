@@ -1170,7 +1170,7 @@ export default function QrMenuPage() {
       data-testid="pos-qr-room-link-notice"
     >
       <AlertCircle size={16} style={{ flexShrink: 0, marginTop: "1px" }} />
-      <span>{roomLinkNoticeText} You can still order here and choose Pay Now (UPI) or Pay on Delivery.</span>
+      <span>{roomLinkNoticeText} {t("qrMenu.stillOrderPayNowOrDelivery")}</span>
     </div>
   ) : activeLock ? (
     <div
@@ -1209,7 +1209,7 @@ export default function QrMenuPage() {
         }}
         data-testid="pos-qr-room-lock-recheck"
       >
-        Check again
+        {t("checkout.checkAgain")}
       </button>
     </div>
   ) : activeRoomFolioBlocked ? (
@@ -1301,7 +1301,7 @@ export default function QrMenuPage() {
           </h1>
 
           <p style={{ margin: 0, fontSize: "14px", color: "#e5ded7" }}>
-            Order fresh in-house dining, bonfire experiences, or transfers straight to your stay.
+            {t("qrMenu.heroSubtitle")}
           </p>
         </div>
       </header>
@@ -1361,15 +1361,15 @@ export default function QrMenuPage() {
             <label
               style={{ display: "block", fontSize: "13px", fontWeight: 700, color: "#1e1b18", marginBottom: "4px" }}
             >
-              Security Verification for {targetHeading}:
+              {t("qrMenu.securityVerificationFor", { target: targetHeading })}
             </label>
             <p style={{ margin: "0 0 8px 0", fontSize: "12px", color: "#786a63" }}>
-              Enter the last 4 digits of your booking&apos;s registered phone number OR 4-digit Stay PIN to charge dining to your room.
+              {t("qrMenu.securityVerificationDiningHint")}
             </p>
             <input
               type="text"
               maxLength={8}
-              placeholder="e.g. 4829 or Stay PIN"
+              placeholder={t("qrMenu.verificationCodePlaceholder")}
               value={verificationCode}
               onChange={(e) => { setVerificationCode(e.target.value); setVerificationError(null); }}
               style={{
@@ -1389,7 +1389,7 @@ export default function QrMenuPage() {
               style={{ display: "none" }}
               data-testid="pos-qr-charge-to-room-disabled"
             >
-              Post to Room
+              {t("qrMenu.postToRoom")}
             </button>
           </div>
         )}
@@ -1409,7 +1409,7 @@ export default function QrMenuPage() {
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <div>
                 <span style={{ fontSize: "12px", color: "#8a7b73", textTransform: "uppercase", fontWeight: 700 }}>
-                  Order Placed Successfully
+                  {t("qrMenu.orderPlacedSuccessfully")}
                 </span>
                 <h2 style={{ margin: "2px 0 0 0", fontSize: "20px", fontWeight: 800 }}>
                   {activeOrder.orderNumber}
@@ -1428,7 +1428,7 @@ export default function QrMenuPage() {
                   gap: "4px",
                 }}
               >
-                <Clock size={14} /> Est. {activeOrder.estimatedMinutes} mins
+                <Clock size={14} /> {t("qrMenu.estMinutes", { minutes: activeOrder.estimatedMinutes })}
               </span>
             </div>
 
@@ -1437,13 +1437,13 @@ export default function QrMenuPage() {
                 style={{ margin: "12px 0", padding: "10px 12px", borderRadius: "8px", backgroundColor: "#eff6ff", color: "#1e40af", fontSize: "13px" }}
                 data-testid="pos-qr-scheduled-note"
               >
-                Scheduled for{" "}
+                {t("qrMenu.scheduledFor")}{" "}
                 <strong>
                   {activeOrder.scheduledFor
                     ? new Date(activeOrder.scheduledFor).toLocaleString("en-IN", { weekday: "short", hour: "numeric", minute: "2-digit" })
-                    : "later"}
+                    : t("qrMenu.later")}
                 </strong>
-                . The kitchen starts preparing shortly before that time.
+                {t("qrMenu.kitchenPreparesShortlyBefore")}
               </div>
             )}
 
@@ -1513,25 +1513,25 @@ export default function QrMenuPage() {
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "6px" }}>
-                <span style={{ color: "#64748b" }}>Location / Folio:</span>
+                <span style={{ color: "#64748b" }}>{t("qrMenu.locationFolioLabel")}</span>
                 <span style={{ fontWeight: 700 }}>{activeOrder.targetLabel}</span>
               </div>
               {activeOrder.chargedStayLabel && (
                 <div data-testid="pos-qr-charge-attribution" style={{ borderTop: "1px solid #e2e8f0", paddingTop: "8px", marginBottom: "10px", overflowWrap: "anywhere" }}>
-                  <div><strong>Charged to {activeOrder.chargedStayLabel}</strong></div>
+                  <div><strong>{t("qrMenu.chargedTo", { stay: activeOrder.chargedStayLabel })}</strong></div>
                   {activeOrder.orderedFromLabel ? (
-                    <div style={{ marginTop: "4px", color: "#475569" }}>Ordered from {activeOrder.orderedFromLabel}</div>
+                    <div style={{ marginTop: "4px", color: "#475569" }}>{t("qrMenu.orderedFrom", { source: activeOrder.orderedFromLabel })}</div>
                   ) : activeOrder.bedLabel ? (
                     <div style={{ marginTop: "4px", color: "#475569" }}>{activeOrder.bedLabel}</div>
                   ) : null}
                 </div>
               )}
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "6px" }}>
-                <span style={{ color: "#64748b" }}>Kitchen Ticket (KOT):</span>
+                <span style={{ color: "#64748b" }}>{t("qrMenu.kitchenTicketKotLabel")}</span>
                 <span style={{ fontWeight: 700 }}>{activeOrder.kotNumber || "KOT-Pending"}</span>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "#64748b" }}>Payment Mode:</span>
+                <span style={{ color: "#64748b" }}>{t("qrMenu.paymentModeLabel")}</span>
                 <span style={{ fontWeight: 700 }}>
                   {activeOrder.settlementMethod === "POST_TO_ROOM"
                     ? "Posted to Room Stay Folio"
@@ -1570,7 +1570,7 @@ export default function QrMenuPage() {
                 style={{ display: "flex", justifyContent: "space-between", margin: "0 4px 16px 4px", fontSize: "14px", fontWeight: 800 }}
                 data-testid="pos-qr-order-total"
               >
-                <span>Order total</span>
+                <span>{t("qrMenu.orderTotal")}</span>
                 <span>₹{formatRupees(activeOrder.totalAmount)}</span>
               </div>
             )}
@@ -1602,7 +1602,7 @@ export default function QrMenuPage() {
                 }}
               >
                 <MessageSquare size={16} />
-                <span>Live status updates are active on your WhatsApp.</span>
+                <span>{t("qrMenu.whatsappUpdatesActive")}</span>
               </div>
             )}
 
@@ -1619,7 +1619,7 @@ export default function QrMenuPage() {
                 cursor: "pointer",
               }}
             >
-              Order More Items
+              {t("qrMenu.orderMoreItems")}
             </button>
           </section>
         ) : null}
@@ -1646,10 +1646,14 @@ export default function QrMenuPage() {
           >
             <Clock size={18} style={{ flexShrink: 0, marginTop: "1px" }} />
             <div>
-              <div>Kitchen is currently closed{menu.nextOpenLabel ? ` — ${menu.nextOpenLabel}` : "."}</div>
+              <div>
+                {menu.nextOpenLabel
+                  ? t("qrMenu.kitchenClosedNextOpen", { nextOpen: menu.nextOpenLabel })
+                  : t("qrMenu.kitchenClosed")}
+              </div>
               {menu.kitchenHoursSummary && (
                 <div style={{ fontSize: "12px", fontWeight: 500, color: "#6b7280", marginTop: "2px" }}>
-                  Kitchen hours: {menu.kitchenHoursSummary}
+                  {t("qrMenu.kitchenHours", { hours: menu.kitchenHoursSummary })}
                 </div>
               )}
             </div>
@@ -1681,8 +1685,12 @@ export default function QrMenuPage() {
           >
             <Clock size={16} style={{ flexShrink: 0 }} />
             <span>
-              Kitchen closes in {menu.kitchenClosesInMinutes} {menu.kitchenClosesInMinutes === 1 ? "min" : "mins"}
-              {menu.lastOrderCutoffMinutes ? ` (last order ${menu.lastOrderCutoffMinutes} mins before close)` : ""}
+              {menu.kitchenClosesInMinutes === 1
+                ? t("qrMenu.kitchenClosesInMin", { minutes: menu.kitchenClosesInMinutes })
+                : t("qrMenu.kitchenClosesInMins", { minutes: menu.kitchenClosesInMinutes })}
+              {menu.lastOrderCutoffMinutes
+                ? ` ${t("qrMenu.lastOrderCutoff", { minutes: menu.lastOrderCutoffMinutes })}`
+                : ""}
             </span>
           </div>
         )}
@@ -1761,7 +1769,7 @@ export default function QrMenuPage() {
               cursor: "pointer",
             }}
           >
-            All Items
+            {t("qrMenu.allItems")}
           </button>
           {allCategories.map((c) => (
             <button
@@ -1864,7 +1872,7 @@ export default function QrMenuPage() {
                 onClick={() => handleDismissSuggestion(orderStartSuggestion.id)}
                 style={{ minHeight: "44px", padding: "0 10px", borderRadius: "8px", border: "1px solid #d8c7b8", backgroundColor: "#fff", color: "#4a3e39", fontWeight: 600, fontSize: "12px", cursor: "pointer" }}
               >
-                No thanks
+                {t("qrMenu.noThanks")}
               </button>
             </div>
           </div>
@@ -1875,7 +1883,7 @@ export default function QrMenuPage() {
           {dietaryFilter !== "ALL" &&
             visibleCategories.every((c) => c.items.every((i) => i.isSoldOut86 || !matchesDietaryFilter(i.dietary, dietaryFilter))) && (
               <p data-testid="qr-dietary-empty" style={{ margin: 0, fontSize: "13px", color: "#786a63" }}>
-                No dishes are marked for this filter yet. Choose All to see the full menu.
+                {t("qrMenu.dietaryFilterEmpty")}
               </p>
             )}
           {visibleCategories.map((cat) => {
@@ -2143,7 +2151,7 @@ export default function QrMenuPage() {
                                         : chrome.add}
                               </button>
                               {hasModifiers && inCartQty > 0 && (
-                                <span style={{ fontSize: "11px", fontWeight: 700, color: "#9e402a" }}>{inCartQty} in your order</span>
+                                <span style={{ fontSize: "11px", fontWeight: 700, color: "#9e402a" }}>{t("qrMenu.inYourOrder", { count: inCartQty })}</span>
                               )}
                             </div>
                           )}
@@ -2194,7 +2202,7 @@ export default function QrMenuPage() {
                               onClick={() => handleDismissSuggestion(inlineSuggestionForLastItem.id)}
                               style={{ minHeight: "44px", padding: "0 10px", borderRadius: "8px", border: "1px solid #d8c7b8", backgroundColor: "#fff", color: "#4a3e39", fontWeight: 600, fontSize: "12px", cursor: "pointer" }}
                             >
-                              No thanks
+                              {t("qrMenu.noThanks")}
                             </button>
                           </div>
                         </div>
@@ -2232,7 +2240,7 @@ export default function QrMenuPage() {
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                   <Receipt size={18} color="#9e402a" />
-                  <span style={{ fontWeight: 800, fontSize: "16px" }}>{chrome.yourOrder} ({cartCount} items)</span>
+                  <span style={{ fontWeight: 800, fontSize: "16px" }}>{t("qrMenu.yourOrderWithCount", { title: chrome.yourOrder, count: cartCount })}</span>
                 </div>
                 <span style={{ fontWeight: 800, fontSize: "18px", color: "#9e402a" }} data-testid="pos-qr-total">
                   ₹{cartSubtotal.toLocaleString("en-IN")}
@@ -2291,7 +2299,7 @@ export default function QrMenuPage() {
               {takeawayOffered && (
                 <div style={{ marginBottom: "14px" }} data-testid="pos-qr-fulfilment">
                   <span style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#64748b", marginBottom: "6px" }}>
-                    HOW WOULD YOU LIKE IT?
+                    {t("qrMenu.howWouldYouLikeIt")}
                   </span>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
                     {[
@@ -2329,8 +2337,7 @@ export default function QrMenuPage() {
                   role="note"
                   data-testid="pos-qr-takeaway-note"
                 >
-                  You will pay at the counter when you collect your order. Please give your name and mobile number so we can call you when it is ready.
-                  Delivery is not available from this menu.
+                  {t("qrMenu.takeawayCounterNote")}
                 </div>
               )}
 
@@ -2338,7 +2345,7 @@ export default function QrMenuPage() {
               {!takeawayActive && (
               <div style={{ marginBottom: "14px" }}>
                 <span style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#64748b", marginBottom: "6px" }}>
-                  HOW WOULD YOU LIKE TO PAY?
+                  {t("qrMenu.howWouldYouLikeToPay")}
                 </span>
 
                 <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.max(1, payMethodCount)}, 1fr)`, gap: "8px" }}>
@@ -2418,7 +2425,7 @@ export default function QrMenuPage() {
                     data-testid="settle-pay-on-delivery"
                   >
                     <Utensils size={18} />
-                    Pay on Delivery
+                    {t("qrMenu.payOnDelivery")}
                   </button>
                   )}
                 </div>
@@ -2441,17 +2448,17 @@ export default function QrMenuPage() {
                     htmlFor="pos-qr-verification-code"
                     style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#1e1b18", marginBottom: "4px" }}
                   >
-                    Security Verification for {targetHeading}:
+                    {t("qrMenu.securityVerificationFor", { target: targetHeading })}
                   </label>
                   <p style={{ margin: "0 0 8px 0", fontSize: "11px", color: "#786a63" }}>
-                    Enter the last 4 digits of your booking&apos;s registered phone number OR 4-digit Stay PIN to post charges to your room folio.
+                    {t("qrMenu.securityVerificationFolioHint")}
                   </p>
                   <input
                     id="pos-qr-verification-code"
                     type="text"
                     required
                     maxLength={8}
-                    placeholder="e.g. 4829 or Stay PIN"
+                    placeholder={t("qrMenu.verificationCodePlaceholder")}
                     value={verificationCode}
                     onChange={(e) => { setVerificationCode(e.target.value); setVerificationError(null); }}
                     style={{
@@ -2468,13 +2475,13 @@ export default function QrMenuPage() {
                   {verifiedRoom && (
                     <div style={{ marginTop: "12px" }} data-testid="pos-qr-verified-stay">
                       <p style={{ margin: "0 0 8px", fontSize: "12px", overflowWrap: "anywhere" }}>
-                        Verified stay: <strong>{verifiedRoom.chargedStayLabel}</strong>. Choose which bed this order belongs to.
+                        {t("qrMenu.verifiedStayLabel")} <strong>{verifiedRoom.chargedStayLabel}</strong>{t("qrMenu.chooseBedForOrder")}
                       </p>
-                      <label htmlFor="pos-qr-bed" style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px" }}>Bed to charge</label>
+                      <label htmlFor="pos-qr-bed" style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px" }}>{t("qrMenu.bedToCharge")}</label>
                       <select id="pos-qr-bed" data-testid="pos-qr-bed-select" required value={selectedBed}
                         onChange={(e) => { setSelectedBed(e.target.value); setVerificationError(null); }}
                         style={{ width: "100%", minHeight: "44px", padding: "8px", borderRadius: "6px", border: "1px solid #cbd5e1", backgroundColor: "#fff", fontSize: "14px" }}>
-                        <option value="">Choose a bed</option>
+                        <option value="">{t("qrMenu.chooseBedOption")}</option>
                         {verifiedRoom.bedOptions.map((bed) => <option key={bed} value={bed}>{bed}</option>)}
                       </select>
                     </div>
@@ -2522,7 +2529,7 @@ export default function QrMenuPage() {
               {settlementMethod !== "POST_TO_ROOM" && (
                 <div style={{ marginBottom: "12px" }}>
                   <label style={{ display: "block", fontSize: "12px", color: "#475569", marginBottom: "4px" }} htmlFor="pos-qr-promo-code">
-                    Promo code (optional)
+                    {t("qrMenu.promoCodeOptional")}
                   </label>
                   <input
                     id="pos-qr-promo-code"
@@ -2530,7 +2537,7 @@ export default function QrMenuPage() {
                     autoCapitalize="characters"
                     autoComplete="off"
                     maxLength={32}
-                    placeholder="Have a code from the restaurant?"
+                    placeholder={t("qrMenu.promoCodePlaceholder")}
                     value={promoCode}
                     onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
                     style={{
@@ -2545,7 +2552,7 @@ export default function QrMenuPage() {
                     data-testid="pos-qr-promo-code"
                   />
                   <div style={{ fontSize: "11px", color: "#64748b", marginTop: "4px" }}>
-                    The discount comes off the food total before GST. You will see the final total once the order is placed.
+                    {t("qrMenu.promoDiscountHint")}
                   </div>
                 </div>
               )}
@@ -2553,7 +2560,7 @@ export default function QrMenuPage() {
               {/* Special Instructions & WhatsApp Option */}
               <div style={{ marginBottom: "12px" }}>
                 <label style={{ display: "block", fontSize: "12px", color: "#475569", marginBottom: "4px" }} htmlFor="pos-qr-fulfill-at">
-                  Fulfill at
+                  {t("qrMenu.fulfillAt")}
                 </label>
                 <select
                   id="pos-qr-fulfill-at"
@@ -2571,13 +2578,13 @@ export default function QrMenuPage() {
                   }}
                   data-testid="pos-qr-fulfill-at"
                 >
-                  <option value="NOW">As soon as possible (Now)</option>
+                  <option value="NOW">{t("qrMenu.fulfillAsap")}</option>
                   {FULFILL_SLOTS.map((s) => (
                     <option key={s.mode} value={s.mode}>
-                      Schedule for Later: {s.label}
+                      {t("qrMenu.scheduleForLaterSlot", { label: s.label })}
                     </option>
                   ))}
-                  <option value="CUSTOM">Schedule for Later: Custom time</option>
+                  <option value="CUSTOM">{t("qrMenu.scheduleForLaterCustom")}</option>
                 </select>
                 {fulfillAt === "CUSTOM" && (
                   <input
@@ -2599,7 +2606,7 @@ export default function QrMenuPage() {
                 )}
                 <input
                   type="text"
-                  placeholder="Kitchen instructions (e.g. less spicy, extra cutlery)"
+                  placeholder={t("qrMenu.kitchenInstructionsPlaceholder")}
                   value={orderNotes}
                   onChange={(e) => setOrderNotes(e.target.value)}
                   style={{
@@ -2620,7 +2627,7 @@ export default function QrMenuPage() {
                     checked={whatsAppUpdates}
                     onChange={(e) => setWhatsAppUpdates(e.target.checked)}
                   />
-                  Receive live preparation and dispatch updates on WhatsApp
+                  {t("qrMenu.receiveWhatsappUpdates")}
                 </label>
               </div>
 
@@ -2637,7 +2644,7 @@ export default function QrMenuPage() {
                   }}
                 >
                   <div style={{ fontSize: "12px", fontWeight: 700, color: "#786a63", marginBottom: "6px" }}>
-                    Add to your order
+                    {t("qrMenu.addToYourOrder")}
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                     {cartSuggestionRows.map((s) => (
@@ -2659,7 +2666,7 @@ export default function QrMenuPage() {
                             onClick={() => handleDismissSuggestion(s.id)}
                             style={{ minHeight: "44px", padding: "0 10px", borderRadius: "8px", border: "1px solid #d8c7b8", backgroundColor: "#fff", color: "#4a3e39", fontWeight: 600, fontSize: "12px", cursor: "pointer" }}
                           >
-                            No thanks
+                            {t("qrMenu.noThanks")}
                           </button>
                         </div>
                       </div>
@@ -2688,7 +2695,9 @@ export default function QrMenuPage() {
                   <span>{verificationError}</span>
                   {attemptsRemaining !== null && attemptsRemaining > 0 && (
                     <span style={{ fontWeight: 700 }} data-testid="pos-qr-attempts-remaining">
-                      You have {attemptsRemaining} {attemptsRemaining === 1 ? "try" : "tries"} left before charging to the room is paused.
+                      {attemptsRemaining === 1
+                        ? t("qrMenu.attemptsRemainingOne", { count: attemptsRemaining })
+                        : t("qrMenu.attemptsRemainingMany", { count: attemptsRemaining })}
                     </span>
                   )}
                 </div>

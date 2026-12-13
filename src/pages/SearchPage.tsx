@@ -1321,7 +1321,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
           )}
           {collectionNotFound && (
             <p className="text-sm text-text-secondary" role="status" data-testid="search-collection-missing">
-              That shortlist is no longer available, so every room is shown.
+              {t("searchPage.shortlistUnavailable")}
             </p>
           )}
           <h1 className="text-3xl font-bold text-text-primary sm:text-4xl" data-testid="search-results-h1">
@@ -1460,7 +1460,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                       >
                         <span>{formatShortDateWindow(m.checkIn, m.checkOut)}</span>
                         {typeof m.allInTotal === "number" && (
-                          <span>· ₹{Math.round(m.allInTotal).toLocaleString("en-IN")} total</span>
+                          <span>· {t("searchPage.amountTotal", { amount: `₹${Math.round(m.allInTotal).toLocaleString("en-IN")}` })}</span>
                         )}
                       </Link>
                     ))}
@@ -1633,7 +1633,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
 
           {listings.some((u) => isHostelDormType(u.accommodationType)) && (
             <div className="search-filters__chips" data-testid="search-dorm-bunk-filters">
-              <span className="search-filters__chip-label">Dorm bunk</span>
+              <span className="search-filters__chip-label">{t("searchPage.dormBunk")}</span>
               {Object.entries(DORM_BUNK_LABELS).map(([code, label]) => (
                 <button
                   key={code}
@@ -1673,7 +1673,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
             ))}
           </div>
           <p className="text-xs text-text-muted">
-            Host-declared features only. Homes without a declaration stay visible until you filter.
+            {t("searchPage.hostDeclaredFeaturesNote")}
           </p>
 
           <div className="search-filters__chips">
@@ -1784,7 +1784,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
             className="flex items-center gap-3 rounded-xl border border-border-subtle bg-bg-muted/60 px-4 py-3 text-sm text-text-secondary"
             data-testid="search-sample-listings-banner"
           >
-            Showing sample homes while we refresh live prices and availability…
+            {t("searchPage.showingSampleHomesRefresh")}
           </div>
         )}
 
@@ -1795,8 +1795,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
           >
             <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
             <span>
-              We couldn&apos;t verify availability for your dates. Results may include homes that are
-              already booked — please confirm with the host before paying.
+              {t("searchPage.couldNotVerifyAvailability")}
             </span>
           </div>
         )}
@@ -1808,7 +1807,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
             aria-live="polite"
           >
             <div className="h-5 w-5 shrink-0 rounded-full border-2 border-border-subtle border-t-cta-primary animate-spin" aria-hidden />
-            <span>Checking tonight&apos;s availability…</span>
+            <span>{t("searchPage.checkingTonightAvailability")}</span>
           </div>
         )}
 
@@ -1824,7 +1823,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
 
         {hasInvalidDates && (
           <div className="rounded-xl border border-support-error/40 bg-support-error/10 px-4 py-3 text-support-error">
-            Check-out date must be after check-in. Please update your search to continue.
+            {t("searchPage.checkoutAfterCheckinError")}
           </div>
         )}
 
@@ -1899,7 +1898,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               </div>
               {!isMarketplaceSearch && getTelLink() && (
                 <p className="mt-4 text-sm text-text-muted">
-                  {t("stayPage.needHelp")} <a href={getTelLink()} className="font-semibold underline underline-offset-4">Call {getTenantBrandName()} · {formatDisplayNumber()}</a>
+                  {t("stayPage.needHelp")} <a href={getTelLink()} className="font-semibold underline underline-offset-4">{t("searchPage.callBrandPhone", { brand: getTenantBrandName(), phone: formatDisplayNumber() })}</a>
                 </p>
               )}
               {!isMarketplaceSearch && checkInParam && checkOutParam && !hasInvalidDates && (
@@ -1986,7 +1985,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                             className="w-fit inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 border border-emerald-200"
                             data-testid="search-suggestion-online-payment-chip"
                           >
-                            Online checkout
+                            {t("searchPage.onlineCheckout")}
                           </span>
                         )}
                         <Link
@@ -2010,7 +2009,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
             data-testid="search-still-loading-banner"
             role="status"
           >
-            Still loading live homes and prices — sample results will not appear until the refresh finishes or fails.
+            {t("searchPage.stillLoadingLiveHomes")}
           </div>
         )}
 
@@ -2037,7 +2036,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               )}
               {showEmptyState && (
                 <div className="absolute inset-x-0 top-4 z-10 mx-auto w-fit rounded-xl border border-border-subtle bg-bg-surface/95 px-4 py-3 text-sm text-text-secondary shadow-md text-center">
-                  No matches in this area — try wider search or clear filters
+                  {t("searchPage.noMatchesInArea")}
                 </div>
               )}
               <Suspense
@@ -2046,7 +2045,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                     className="flex min-h-[50vh] items-center justify-center rounded-2xl border border-border-subtle bg-bg-surface text-text-muted"
                     data-testid="search-map-suspense"
                   >
-                    Loading map…
+                    {t("searchPage.loadingMap")}
                   </div>
                 }
               >
@@ -2097,7 +2096,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
 
         {imageSearchMode && imageSearchListings !== null ? (
           <p className="text-sm text-text-muted mb-4" data-testid="image-search-results-banner">
-            Found {imageSearchListings.length} listings similar to your image
+            {t("searchPage.foundSimilarListings", { count: imageSearchListings.length })}
           </p>
         ) : null}
 
@@ -2108,7 +2107,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
             role="status"
           >
             <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
-            <span>Showing sample homes — loading live prices and availability…</span>
+            <span>{t("searchPage.showingSampleHomesLoading")}</span>
           </div>
         )}
 
@@ -2123,8 +2122,8 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               <div className="flex flex-col items-center justify-center gap-3 text-center">
                 <div className="h-8 w-8 rounded-full border-4 border-border-subtle border-t-cta-primary animate-spin" aria-hidden />
                 <div className="space-y-1">
-                  <p className="font-semibold text-text-primary">Checking availability</p>
-                  <p className="text-sm text-text-muted">Finding homes for your dates...</p>
+                  <p className="font-semibold text-text-primary">{t("searchPage.checkingAvailability")}</p>
+                  <p className="text-sm text-text-muted">{t("searchPage.findingHomes")}</p>
                 </div>
               </div>
             </div>
@@ -2195,7 +2194,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                           className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold bg-emerald-100 text-emerald-800"
                           data-testid="search-listing-availability-chip"
                         >
-                          Available
+                          {t("bookingWidget.available")}
                         </span>
                       ) : null
                     ) : (() => {
@@ -2230,17 +2229,17 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                   <div className="flex flex-wrap gap-1.5">
                     {unit.wifiSpeedMbps && unit.wifiSpeedMbps >= 25 && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">
-                        <Wifi className="h-3 w-3" /> {unit.wifiSpeedMbps}Mbps
+                        <Wifi className="h-3 w-3" /> {t("searchPage.wifiSpeedMbps", { speed: unit.wifiSpeedMbps })}
                       </span>
                     )}
                     {unit.hasCoworkingDesk && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
-                        <Briefcase className="h-3 w-3" /> Desk
+                        <Briefcase className="h-3 w-3" /> {t("searchPage.desk")}
                       </span>
                     )}
                     {unit.hasVerifiedPhotos && (
                       <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">
-                        Verified photos
+                        {t("marketplace.verifiedPhotos")}
                       </span>
                     )}
                     {unit.isGstRegistered && (
@@ -2254,7 +2253,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                         className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 border border-emerald-200"
                         data-testid="search-listing-online-payment-chip"
                       >
-                        Online checkout
+                        {t("searchPage.onlineCheckout")}
                       </span>
                     )}
                   </div>
@@ -2273,7 +2272,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                           data-testid="guest-listing-small-homes-link"
                           onClick={() => updateParam("sortBy", "price_asc")}
                         >
-                          See homes for two from {formatDisplayCurrency(smallHomesFrom)}
+                          {t("searchPage.seeHomesForTwoFrom", { price: formatDisplayCurrency(smallHomesFrom) })}
                         </button>
                       )}
                     </div>
@@ -2310,7 +2309,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                           className="inline-flex items-center rounded-md bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-xs font-semibold text-indigo-700 mb-1"
                           data-testid="hostel-per-bed-indicator"
                         >
-                          Starting from per bed
+                          {t("marketplace.startingPerBed")}
                         </span>
                       )}
                       {quoteStay ? (
@@ -2328,7 +2327,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                             )}
                             {stayQuote.standardNightly != null && stayQuote.savingsPercent > 0 && (
                               <p className="text-xs" data-testid="guest-listing-direct-saving" style={{ margin: 0 }}>
-                                <span className="sr-only">Standard price </span>
+                                <span className="sr-only">{t("marketplace.standardPrice")} </span>
                                 <span style={{ textDecoration: 'line-through', color: 'var(--text-muted, #6b5a55)' }}>
                                   {formatDisplayCurrency(stayQuote.standardNightly)}
                                 </span>{' '}
@@ -2341,10 +2340,10 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                               {formatDisplayCurrency(stayQuote.realNightly)}
                             </p>
                             {isConverted && (
-                              <p className="mt-0.5 text-xs text-text-muted">{formatINR(stayQuote.realNightly)} on payment</p>
+                              <p className="mt-0.5 text-xs text-text-muted">{t("favorites.amountOnPayment", { amount: formatINR(stayQuote.realNightly) })}</p>
                             )}
                             <p className="mt-0.5 text-sm text-text-muted" data-testid="guest-listing-unit-label">
-                              {isHostel ? 'per bed / night' : 'per night'}
+                              {isHostel ? t("searchPage.perBedNight") : t("listingDetail.perNight")}
                             </p>
                             <p className="text-xs text-text-muted" data-testid="guest-listing-stay-total">
                               {allInTotalLabel(formatDisplayCurrency(stayQuote.total), stayQuote.nights)}
@@ -2352,7 +2351,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                           </>
                         ) : (
                           <p className="text-sm text-text-muted" data-testid="guest-listing-price-unavailable">
-                            Open to see the price for your dates
+                            {t("searchPage.openToSeePriceForDates")}
                           </p>
                         )
                       ) : (
@@ -2376,7 +2375,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                             </span>
                           )}
                           <p className="text-xs" data-testid="guest-listing-direct-saving" style={{ margin: 0 }}>
-                            <span className="sr-only">Standard price </span>
+                            <span className="sr-only">{t("marketplace.standardPrice")} </span>
                             <span style={{ textDecoration: 'line-through', color: 'var(--text-muted, #6b5a55)' }}>
                               {formatDisplayCurrency(dailyBreakdown.originalNightlyRate ?? dailyBreakdown.baseAmount)}
                             </span>{' '}
@@ -2398,10 +2397,10 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                             {formatDisplayCurrency(displayedPrice)}
                           </p>
                           {isConverted && (
-                            <p className="mt-0.5 text-xs text-text-muted">{formatINR(displayedPrice)} on payment</p>
+                            <p className="mt-0.5 text-xs text-text-muted">{t("favorites.amountOnPayment", { amount: formatINR(displayedPrice) })}</p>
                           )}
                           <p className="mt-0.5 text-sm text-text-muted" data-testid="guest-listing-unit-label">
-                            {isHostel ? 'per bed / night' : 'per night'}
+                            {isHostel ? t("searchPage.perBedNight") : t("listingDetail.perNight")}
                           </p>
                           <p className="text-xs text-text-muted">
                             {formatEstTotalInclGst(displayedPrice, estimateNights, formatDisplayCurrency, processingFeePercent, unit.isGstRegistered)}
@@ -2409,7 +2408,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                         </>
                       ) : (
                         <p className="text-sm font-medium text-text-muted" data-testid="guest-listing-nightly-price">
-                          See the price for your dates
+                          {t("homeLocations.seePriceForDates")}
                         </p>
                       )}
                       </>
@@ -2473,7 +2472,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                   onClick={() => setVisibleCount((prev) => prev + ITEMS_PER_PAGE)}
                   className="min-h-[44px] w-full max-w-sm rounded-xl bg-cta-primary px-6 py-3 text-base font-semibold text-[var(--text-on-cta)] shadow hover:bg-cta-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cta-secondary sm:w-auto"
                 >
-                  Load more
+                  {t("searchPage.loadMore")}
                 </button>
               </div>
             )}

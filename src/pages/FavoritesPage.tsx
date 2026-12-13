@@ -32,6 +32,7 @@ import {
 import SharedWishlistBoard from "../components/favorites/SharedWishlistBoard"; // GUEST-091
 import { createTripWishlist, toggleListingInTripWishlist } from "../utils/tripWishlists";
 import { resolveAmenityLabel } from "@/utils/amenityCodes";
+import { useTranslation } from "@/hooks/useTranslation";
 
 type FavoriteListing = PublicListing & { tenantSlug?: string } & MarketplaceCompareFacts;
 
@@ -88,6 +89,7 @@ function compareCancellationLabel(f: FavoriteListing): string | undefined {
 }
 
 export default function FavoritesPage() {
+  const { t } = useTranslation();
   const brandName = getTenantBrandName();
   const { format: formatDisplayCurrency, formatINR, isConverted } = useCurrency();
   const processingFeePercent = useTenantProcessingFee();
@@ -358,12 +360,15 @@ export default function FavoritesPage() {
       {/* TASK-1299: Shared wishlist banner */}
       {sharedWishlistIds && (
         <div className="rounded-xl border border-brand-primary/30 bg-brand-primary/5 px-4 py-3 text-sm text-text-primary">
-          👥 Someone shared their wishlist with you — {sharedWishlistIds.length} saved home{sharedWishlistIds.length !== 1 ? "s" : ""}.
-          <Link to="/favorites" className="ml-2 text-brand-primary underline underline-offset-2">View your own wishlist</Link>
+          👥{" "}
+          {sharedWishlistIds.length === 1
+            ? t("favorites.sharedBannerSingle", { count: sharedWishlistIds.length })
+            : t("favorites.sharedBannerPlural", { count: sharedWishlistIds.length })}
+          <Link to="/favorites" className="ml-2 text-brand-primary underline underline-offset-2">{t("favorites.viewOwnWishlist")}</Link>
         </div>
       )}
       <div className="flex items-baseline justify-between gap-2 flex-wrap">
-        <h1 className="text-2xl font-bold text-text-primary">Saved homes</h1>
+        <h1 className="text-2xl font-bold text-text-primary">{t("favorites.savedHomesHeading")}</h1>
         <div className="flex items-center gap-3">
           {/* TASK-4010 / MKT-124: Sync status indicator */}
           {syncStatus === "synced" && (
@@ -371,7 +376,7 @@ export default function FavoritesPage() {
               className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-xs text-emerald-700 font-semibold"
               data-testid="favorites-sync-status"
             >
-              ✓ Synced to account
+              ✓ {t("favorites.syncedToAccount")}
             </span>
           )}
           {syncStatus === "local" && (
@@ -379,7 +384,7 @@ export default function FavoritesPage() {
               className="inline-flex items-center gap-1 rounded-full bg-bg-muted border border-border-subtle px-2.5 py-1 text-xs text-text-muted font-medium"
               data-testid="favorites-sync-status"
             >
-              Local only
+              {t("favorites.localOnly")}
             </span>
           )}
           {/* TASK-1299: Share wishlist via WhatsApp / native share / clipboard */}
@@ -389,7 +394,11 @@ export default function FavoritesPage() {
               onClick={handleShareWishlist}
               className="min-h-11 text-sm font-medium text-brand-primary border border-brand-primary rounded-lg px-3 py-1.5 hover:bg-brand-primary/5 transition-colors"
             >
-              {shareState === "copied" ? "✓ Link copied!" : (sharedWishlistIds ? "Share this wishlist" : "Share wishlist")}
+              {shareState === "copied"
+                ? `✓ ${t("favorites.linkCopied")}`
+                : sharedWishlistIds
+                  ? t("favorites.shareThisWishlist")
+                  : t("favorites.shareWishlist")}
             </button>
           )}
           <Link
@@ -397,10 +406,10 @@ export default function FavoritesPage() {
             className="text-sm text-text-muted underline underline-offset-2 hover:text-text-primary"
             data-testid="favorites-manage-preferences-hint"
           >
-            Manage preferences
+            {t("favorites.managePreferences")}
           </Link>
           <Link to={(() => { const p = new URLSearchParams(); for (const [k, v] of new URLSearchParams(window.location.search).entries()) { if (k === "brand" || k.startsWith("utm_")) p.set(k, v); } const q = p.toString(); return q ? `/?${q}` : "/"; })()} className="text-sm text-brand-primary underline underline-offset-2">
-            Back to home
+            {t("favorites.backToHome")}
           </Link>
         </div>
       </div>
@@ -455,7 +464,7 @@ export default function FavoritesPage() {
       />
 
       {loading ? (
-        <LoadingState kind="skeleton-grid" count={6} message="Loading saved homes…" />
+        <LoadingState kind="skeleton-grid" count={6} message={t("favorites.loadingSavedHomes")} />
       ) : error ? (
         <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 space-y-3">
           <p className="text-text-secondary">{error}</p>
@@ -464,7 +473,7 @@ export default function FavoritesPage() {
             onClick={() => loadListings()}
             className="inline-flex min-h-[48px] items-center justify-center rounded-lg bg-brand-primary text-white text-base font-medium px-5 py-3 hover:opacity-95 transition-opacity"
           >
-            Retry
+            {t("confirmation.retry")}
           </button>
         </div>
       ) : favorites.length === 0 ? (
@@ -473,18 +482,18 @@ export default function FavoritesPage() {
             <FaHeart className="h-5 w-5" />
           </div>
           <div className="space-y-1">
-            <h2 className="text-lg font-semibold text-text-primary">Your shortlist is empty</h2>
-            <p className="text-sm text-text-secondary">No saved homes yet. Tap “Save” on a listing.</p>
+            <h2 className="text-lg font-semibold text-text-primary">{t("favorites.shortlistEmptyTitle")}</h2>
+            <p className="text-sm text-text-secondary">{t("favorites.shortlistEmptyBody")}</p>
           </div>
           <Link
             to={(() => { const p = new URLSearchParams(); for (const [k, v] of new URLSearchParams(window.location.search).entries()) { if (k === "brand" || k.startsWith("utm_")) p.set(k, v); } const q = p.toString(); const isMkt = p.get("brand") === "atlastays" || window.location.hostname.toLowerCase().includes("atlastays"); return isMkt ? (q ? `/?${q}` : "/") : (q ? `/search?${q}` : "/search"); })()}
             className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-primary text-white text-sm font-semibold px-6 py-3 hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50 focus-visible:ring-offset-2"
           >
-            Browse {brandName}
+            {t("favorites.browseBrand", { brand: brandName })}
           </Link>
           {recent.length > 0 && (
             <p className="text-xs text-text-muted">
-              Tip: you can also revisit recent homes via the “Recently viewed” section on listing pages.
+              {t("favorites.recentlyViewedTip")}
             </p>
           )}
         </div>
@@ -573,7 +582,7 @@ export default function FavoritesPage() {
                         <span className="text-text-secondary"> / night</span>
                       </p>
                       {isConverted && (
-                        <p className="text-xs text-text-muted">{formatINR(displayedPrice)} on payment</p>
+                        <p className="text-xs text-text-muted">{t("favorites.amountOnPayment", { amount: formatINR(displayedPrice) })}</p>
                       )}
                       <p className="text-xs text-text-muted">
                         {formatEstTotalInclGst(
@@ -590,14 +599,14 @@ export default function FavoritesPage() {
                 <div className="mt-auto px-4 pb-4 space-y-2">
                   {/* TASK-2578: re-engagement nudge for saved-but-not-booked listings */}
                   <p className="text-xs text-text-secondary">
-                    You saved this — still available for your dates?
+                    {t("favorites.stillAvailableNudge")}
                   </p>
                   <div className="flex items-center gap-2 flex-wrap">
                     <Link
                       to={path}
                       className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-primary text-white text-sm font-semibold px-4 py-2.5 hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50"
                     >
-                      Book now
+                      {t("bookingWidget.book")}
                     </Link>
                     <PriceDropAlertControl
                       listingId={l.id}

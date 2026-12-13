@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { getTenantContext } from '@/tenant/tenantContext';
 import { formatCurrency } from '@/utils/formatting';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface GroupHoldRoomDto {
   memberId: number;
@@ -41,6 +42,7 @@ export interface ClaimGroupRoomResponse {
 }
 
 const GroupHoldBookingPage: React.FC = () => {
+  const { t } = useTranslation();
   const { token } = useParams<{ token: string }>();
   const navigate = useNavigate();
 
@@ -258,7 +260,7 @@ const GroupHoldBookingPage: React.FC = () => {
           boxSizing: 'border-box',
         }}
       >
-        <p>Loading group rooms…</p>
+        <p>{t('groupHold.loadingRooms')}</p>
       </div>
     );
   }
@@ -275,10 +277,10 @@ const GroupHoldBookingPage: React.FC = () => {
         }}
       >
         <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 8 }}>
-          Book from your group block
+          {t('groupHold.bookFromGroupBlock')}
         </h1>
         <p style={{ color: '#475569', fontSize: 15, marginBottom: 20 }}>
-          Enter the group code shared by your host or event organizer to view held rooms and group rates.
+          {t('groupHold.enterGroupCodeHint')}
         </p>
         <form
           data-testid="group-code-lookup-form"
@@ -289,7 +291,7 @@ const GroupHoldBookingPage: React.FC = () => {
           style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
         >
           <label htmlFor="group-code-input" style={{ fontSize: 14, fontWeight: 600 }}>
-            Group code
+            {t('groupHold.groupCodeLabel')}
           </label>
           <input
             id="group-code-input"
@@ -338,7 +340,7 @@ const GroupHoldBookingPage: React.FC = () => {
               cursor: lookingUpCode ? 'not-allowed' : 'pointer',
             }}
           >
-            {lookingUpCode ? 'Finding group rooms…' : 'View group rooms'}
+            {lookingUpCode ? t('groupHold.findingRooms') : t('groupHold.viewGroupRooms')}
           </button>
         </form>
       </div>
@@ -358,10 +360,10 @@ const GroupHoldBookingPage: React.FC = () => {
         }}
       >
         <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 8 }}>
-          This group link has ended
+          {t('groupHold.linkEndedTitle')}
         </h1>
         <p style={{ color: '#64748b', fontSize: 15 }}>
-          Contact the host if you still need a room for this group stay.
+          {t('groupHold.contactHostForRoom')}
         </p>
       </div>
     );
@@ -385,10 +387,10 @@ const GroupHoldBookingPage: React.FC = () => {
         }}
       >
         <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 8 }}>
-          This group link has ended
+          {t('groupHold.linkEndedTitle')}
         </h1>
         <p style={{ color: '#64748b', fontSize: 15, marginBottom: 16 }}>
-          The hold for {group.groupName} is no longer active.
+          {t('groupHold.holdNoLongerActive', { groupName: group.groupName })}
         </p>
         {hostWaHref && (
           <a
@@ -406,7 +408,7 @@ const GroupHoldBookingPage: React.FC = () => {
               textDecoration: 'none',
             }}
           >
-            Message host on WhatsApp
+            {t('groupHold.messageHostWhatsapp')}
           </a>
         )}
       </div>
@@ -426,10 +428,10 @@ const GroupHoldBookingPage: React.FC = () => {
         }}
       >
         <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 8 }}>
-          All rooms in this group are booked
+          {t('groupHold.allRoomsBookedTitle')}
         </h1>
         <p style={{ color: '#64748b', fontSize: 15, marginBottom: 16 }}>
-          Every held room in {group.groupName} has already been claimed.
+          {t('groupHold.everyRoomClaimed', { groupName: group.groupName })}
         </p>
         {hostWaHref && (
           <a
@@ -447,7 +449,7 @@ const GroupHoldBookingPage: React.FC = () => {
               textDecoration: 'none',
             }}
           >
-            Message host on WhatsApp
+            {t('groupHold.messageHostWhatsapp')}
           </a>
         )}
       </div>
@@ -520,7 +522,7 @@ const GroupHoldBookingPage: React.FC = () => {
         {/* Left column: Held rooms grid */}
         <section aria-label="Held rooms for your group">
           <h2 style={{ margin: '0 0 12px 0', fontSize: 18, fontWeight: 700, color: '#1e293b' }}>
-            Pick your room
+            {t('groupHold.pickYourRoom')}
           </h2>
           <div
             data-testid="group-hold-rooms-grid"
@@ -567,11 +569,13 @@ const GroupHoldBookingPage: React.FC = () => {
                         color: isSelected ? '#b8472f' : '#64748b',
                       }}
                     >
-                      {isSelected ? 'Selected' : 'Select'}
+                      {isSelected ? t('groupHold.selected') : t('groupHold.select')}
                     </span>
                   </div>
                   <p style={{ margin: '0 0 8px 0', fontSize: 13, color: '#64748b' }}>
-                    Up to {room.maxGuests} {room.maxGuests === 1 ? 'guest' : 'guests'}
+                    {room.maxGuests === 1
+                      ? t('groupHold.upToGuest', { count: room.maxGuests })
+                      : t('groupHold.upToGuests', { count: room.maxGuests })}
                   </p>
                   <p
                     data-testid={`group-room-price-${room.memberId}`}
@@ -580,7 +584,9 @@ const GroupHoldBookingPage: React.FC = () => {
                     {formatCurrency(room.amountInr)}
                     <span style={{ fontSize: 12, fontWeight: 400, color: '#64748b' }}>
                       {' '}
-                      total for {group.nights} {group.nights === 1 ? 'night' : 'nights'}
+                      {group.nights === 1
+                        ? t('groupHold.totalForNight', { count: group.nights })
+                        : t('groupHold.totalForNights', { count: group.nights })}
                     </span>
                   </p>
                 </button>
@@ -602,7 +608,7 @@ const GroupHoldBookingPage: React.FC = () => {
           }}
         >
           <h2 style={{ margin: '0 0 12px 0', fontSize: 18, fontWeight: 700, color: '#1e293b' }}>
-            Claim &amp; pay for your room
+            {t('groupHold.claimAndPayHeading')}
           </h2>
           {selectedRoom && (
             <div
@@ -617,13 +623,13 @@ const GroupHoldBookingPage: React.FC = () => {
               <div style={{ fontWeight: 700, color: '#0f172a' }}>{selectedRoom.listingName}</div>
               <div style={{ color: '#475569', marginTop: 2 }}>
                 {group.checkIn} → {group.checkOut} ({group.nights}{' '}
-                {group.nights === 1 ? 'night' : 'nights'})
+                {group.nights === 1 ? t('bookingWidget.night') : t('bookingWidget.nights')})
               </div>
               <div
                 data-testid="group-selected-room-total"
                 style={{ fontWeight: 700, color: '#b8472f', marginTop: 6, fontSize: 16 }}
               >
-                Group price: {formatCurrency(selectedRoom.amountInr)}
+                {t('groupHold.groupPrice', { price: formatCurrency(selectedRoom.amountInr) })}
               </div>
             </div>
           )}
@@ -631,13 +637,13 @@ const GroupHoldBookingPage: React.FC = () => {
           <form onSubmit={handleClaimAndPay} noValidate data-testid="group-claim-form">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, fontWeight: 600 }}>
-                <span>Your full name</span>
+                <span>{t('groupHold.yourFullName')}</span>
                 <input
                   type="text"
                   data-testid="group-claim-name"
                   value={guestName}
                   onChange={(e) => setGuestName(e.target.value)}
-                  placeholder="Enter guest name"
+                  placeholder={t('groupHold.enterGuestNamePlaceholder')}
                   style={{
                     width: '100%',
                     padding: '10px 12px',
@@ -650,13 +656,13 @@ const GroupHoldBookingPage: React.FC = () => {
               </label>
 
               <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, fontWeight: 600 }}>
-                <span>WhatsApp / mobile number</span>
+                <span>{t('groupHold.whatsappOrMobile')}</span>
                 <input
                   type="tel"
                   data-testid="group-claim-phone"
                   value={guestPhone}
                   onChange={(e) => setGuestPhone(e.target.value)}
-                  placeholder="10-digit mobile number"
+                  placeholder={t('quickPay.mobilePlaceholder')}
                   style={{
                     width: '100%',
                     padding: '10px 12px',
@@ -669,13 +675,13 @@ const GroupHoldBookingPage: React.FC = () => {
               </label>
 
               <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, fontWeight: 600 }}>
-                <span>Email (optional)</span>
+                <span>{t('groupHold.emailOptional')}</span>
                 <input
                   type="email"
                   data-testid="group-claim-email"
                   value={guestEmail}
                   onChange={(e) => setGuestEmail(e.target.value)}
-                  placeholder="you@example.com"
+                  placeholder={t('yourBooking.directPassEmailPlaceholder')}
                   style={{
                     width: '100%',
                     padding: '10px 12px',
@@ -705,10 +711,10 @@ const GroupHoldBookingPage: React.FC = () => {
                 }}
               >
                 {claiming
-                  ? 'Holding your room…'
+                  ? t('groupHold.holdingYourRoom')
                   : selectedRoom
-                    ? `Pay ${formatCurrency(selectedRoom.amountInr)} via UPI / Razorpay`
-                    : 'Pay via UPI / Razorpay'}
+                    ? t('groupHold.payAmountViaUpiRazorpay', { amount: formatCurrency(selectedRoom.amountInr) })
+                    : t('groupHold.payViaUpiRazorpay')}
               </button>
             </div>
           </form>

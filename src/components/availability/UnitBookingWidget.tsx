@@ -2941,7 +2941,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
               </span>
             </div>
             <p className="lv-booking-sub">
-              Reserve is paused until the price loads.{' '}
+              {t('bookingWidget.reservePausedUntilPriceLoads')}{' '}
               <button
                 type="button"
                 onClick={retryPricing}
@@ -2973,7 +2973,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                 className="inline-block rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 mb-1"
                 data-testid="bw-private-offer-badge"
               >
-                Private offer applied
+                {t('bookingWidget.privateOfferApplied')}
               </span>
             )}
             <div className="lv-booking-total">
@@ -3000,7 +3000,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
               <DirectSavingRow display={tonightDirectPrice} formatAmount={(n) => formatCurrency(n, { locale: intlLocale, maximumFractionDigits: 0 })} />
             )}
             <div className="lv-booking-total">
-              <span className="lv-booking-from-prefix">From </span>
+              <span className="lv-booking-from-prefix">{t('bookingWidget.fromPrefix')} </span>
               <b data-testid="bw-per-night-price">
                 {hasSelectedRange && perNightForDisplay > 0
                   ? formatCurrency(perNightForDisplay, { locale: intlLocale, maximumFractionDigits: 0 })
@@ -3078,7 +3078,9 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             style={{ marginBottom: 8 }}
             data-testid="min-stay-badge"
           >
-            Minimum {effectiveMinStayNights} night{effectiveMinStayNights !== 1 ? 's' : ''}
+            {effectiveMinStayNights === 1
+              ? t('bookingWidget.minimumNight', { count: effectiveMinStayNights })
+              : t('bookingWidget.minimumNights', { count: effectiveMinStayNights })}
           </p>
         )}
         {/* v2 date card */}
@@ -3277,9 +3279,9 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                   >
                     <div className="bw-guest-row">
                       <div>
-                        <div className="bw-guest-label">Children</div>
+                        <div className="bw-guest-label">{t('bookingWidget.children')}</div>
                         <div className="bw-guest-sub">
-                          Ages 0–17 · {policyHint ?? `Up to ${maxChildrenAllowed} within ${effectiveMaxGuests} guests`}
+                          {t('bookingWidget.agesZeroToSeventeen')} · {policyHint ?? t('bookingWidget.upToChildrenWithinGuests', { maxChildren: maxChildrenAllowed, maxGuests: effectiveMaxGuests })}
                         </div>
                       </div>
                       <div className="bw-counter">
@@ -3334,7 +3336,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                               color: 'var(--text-muted, #6b5a55)',
                             }}
                           >
-                            <span>Child {idx + 1} age</span>
+                            <span>{t('bookingWidget.childAgeLabel', { index: idx + 1 })}</span>
                             <select
                               aria-label={`Child ${idx + 1} age`}
                               data-testid={`bw-child-age-${idx}`}
@@ -3374,14 +3376,14 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                   data-testid="bw-dorm-age-notice"
                 >
                   <span>
-                    No children or infants — {dormMinAge}+ only in shared dorms.{' '}
+                    {t('bookingWidget.noChildrenDormNotice', { minAge: dormMinAge })}{' '}
                   </span>
                   <a
                     href={privateRoomsHref ?? (propertySlug ? `/homes/${propertySlug}` : '/search')}
                     className="font-semibold underline text-rose-900 hover:text-rose-700"
                     data-testid="bw-dorm-private-rooms-link"
                   >
-                    View private rooms
+                    {t('bookingWidget.viewPrivateRooms')}
                   </a>
                 </div>
               )}
@@ -3437,7 +3439,9 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         {dormOverBeds && (
           <div className="text-xs text-support-error space-y-1.5" role="alert" data-testid="dorm-over-beds" style={{ margin: '4px 0 0' }}>
             <p style={{ margin: 0 }}>
-              Only {dormBedsLeft} {dormBedsLeft === 1 ? 'bed' : 'beds'} left on these dates. Please choose fewer beds or split your group across multiple dorms &amp; private rooms.
+              {dormBedsLeft === 1
+                ? t('bookingWidget.onlyOneBedLeft', { count: dormBedsLeft })
+                : t('bookingWidget.onlyBedsLeft', { count: dormBedsLeft })}
             </p>
             <button
               type="button"
@@ -3445,7 +3449,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
               onClick={() => setMultiRoomOpen(true)}
               className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-50"
             >
-              Book across multiple dorms &amp; rooms (1 booking, 1 payment)
+              {t('bookingWidget.bookAcrossMultipleDorms')}
             </button>
           </div>
         )}
@@ -3456,7 +3460,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             style={{ border: 'none', padding: 0, margin: '12px 0', display: 'grid', gap: 8 }}
           >
             <legend style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', marginBottom: 4 }}>
-              Dorm room type
+              {t('bookingWidget.dormRoomType')}
             </legend>
             <div role="radiogroup" aria-label="Dorm room type" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               <button
@@ -3479,9 +3483,9 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                   cursor: flexGenderSelection.mixedOpen ? 'pointer' : 'not-allowed',
                 }}
               >
-                <div style={{ fontWeight: 600, fontSize: 13, color: '#0f172a' }}>Mixed</div>
+                <div style={{ fontWeight: 600, fontSize: 13, color: '#0f172a' }}>{t('bookingWidget.mixed')}</div>
                 <div style={{ fontSize: 11, color: flexGenderSelection.mixedOpen ? '#475569' : '#b45309' }}>
-                  {flexGenderSelection.mixedClosedReason ?? 'Open for mixed guests'}
+                  {flexGenderSelection.mixedClosedReason ?? t('bookingWidget.openForMixedGuests')}
                 </div>
               </button>
               <button
@@ -3504,15 +3508,15 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                   cursor: flexGenderSelection.femaleOnlyOpen ? 'pointer' : 'not-allowed',
                 }}
               >
-                <div style={{ fontWeight: 600, fontSize: 13, color: '#0f172a' }}>Female-Only</div>
+                <div style={{ fontWeight: 600, fontSize: 13, color: '#0f172a' }}>{t('bookingWidget.femaleOnly')}</div>
                 <div style={{ fontSize: 11, color: flexGenderSelection.femaleOnlyOpen ? '#475569' : '#b45309' }}>
-                  {flexGenderSelection.femaleOnlyClosedReason ?? 'Open for female guests'}
+                  {flexGenderSelection.femaleOnlyClosedReason ?? t('bookingWidget.openForFemaleGuests')}
                 </div>
               </button>
             </div>
             {flexibleDormBothClosed && (
               <p role="alert" style={{ margin: 0, fontSize: 12, color: '#b91c1c' }}>
-                Selected dates span both Mixed and Female-Only locks. Please choose dates with one dorm type.
+                {t('bookingWidget.dormMixedFemaleSpanError')}
               </p>
             )}
           </fieldset>
@@ -3639,7 +3643,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                             }}
                             style={{ fontSize: 11, fontWeight: 600, color: 'var(--accent-primary, #0f172a)', textDecoration: 'underline', cursor: 'pointer', alignSelf: 'flex-start' }}
                           >
-                            See what&apos;s included
+                            {t('bookingWidget.seeWhatsIncluded')}
                           </span>
                         </div>
                       </div>
@@ -3686,7 +3690,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                     onClick={() => setOpenPackageModal(null)}
                     style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary, #64748b)', background: 'transparent', border: 'none', cursor: 'pointer' }}
                   >
-                    Close
+                    {t('common.close')}
                   </button>
                 </div>
                 {openPackageModal.description && (
@@ -3716,7 +3720,9 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             className="text-xs text-text-secondary"
             style={{ marginTop: 8 }}
           >
-            Select your check-out date (minimum {effectiveMinStayNights > 1 ? `${effectiveMinStayNights} nights` : 'one night'} after check-in).
+            {effectiveMinStayNights > 1
+              ? t('bookingWidget.selectCheckoutMinNights', { count: effectiveMinStayNights })
+              : t('bookingWidget.selectCheckoutMinOneNight')}
           </p>
         )}
         {/* v2 block (4): Price breakdown — hidden until both dates are selected (TASK-4276)
@@ -3737,7 +3743,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
               <span className="inline-block h-4 w-24 animate-pulse rounded bg-[#f0e6dc]" aria-hidden="true" />
               <span className="lv-num inline-block h-4 w-12 animate-pulse rounded bg-[#f0e6dc]" aria-hidden="true" />
             </div>
-            <p className="text-xs text-text-muted" style={{ marginTop: 4 }}>Fetching latest prices…</p>
+            <p className="text-xs text-text-muted" style={{ marginTop: 4 }}>{t('bookingWidget.fetchingPrices')}</p>
           </div>
         )}
         {hasSelectedRange && !invalidIstStayRange && datesUnavailable && displayFinalTotal > 0 && !rangePricingPending && (
@@ -3746,7 +3752,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             data-testid="bw-unavailable-price-hint"
             style={{ marginTop: 8, lineHeight: 1.45 }}
           >
-            These dates would be ~{displayPrice(displayFinalTotal)} — pick available dates to book.
+            {t('bookingWidget.datesWouldBeHint', { price: displayPrice(displayFinalTotal) })}
           </p>
         )}
         {hasSelectedRange && !invalidIstStayRange && !datesUnavailable && !rangePricingPending && pricingRefusedMessage != null && (
@@ -3833,7 +3839,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                       data-testid="bw-bd-direct-saving-note"
                       style={{ color: '#157046', margin: '2px 0 0' }}
                     >
-                      Includes {directDiscountPercent}% off for booking direct — you save {displayPrice(directDiscountAmount)}
+                      {t('bookingWidget.includesDirectDiscountSave', { percent: directDiscountPercent, savings: displayPrice(directDiscountAmount) })}
                     </p>
                   )}
                 </>
@@ -3861,7 +3867,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                   </div>
                   {standardStay != null && (
                     <div className="lv-price-row" data-testid="bw-bd-direct-discount" data-sign="negative">
-                      <span style={{ color: '#157046' }}>Direct booking discount ({directDiscountPercent}%)</span>
+                      <span style={{ color: '#157046' }}>{t('bookingWidget.directBookingDiscount', { percent: directDiscountPercent })}</span>
                       <span className="lv-num" style={{ color: '#157046' }}>−{displayPrice(directDiscountAmount)}</span>
                     </div>
                   )}
@@ -3898,7 +3904,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                   data-testid="bw-add-breakfast-checkbox"
                 />
                 <span>
-                  Add breakfast ({displayPrice(breakfastPricePerPerson)}/person/night)
+                  {t('bookingWidget.addBreakfastOption', { price: displayPrice(breakfastPricePerPerson) })}
                 </span>
               </span>
               <span className="lv-num" style={{ fontSize: 13, fontWeight: 600 }}>
@@ -3929,7 +3935,13 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           {breakfastExtraLineAmount > 0 && (
             <div className="lv-price-row" data-testid="bw-bd-breakfast-extra-row">
               <span>
-                Breakfast ({displayPrice(breakfastPricePerPerson)} × {guests} {guests === 1 ? 'guest' : 'guests'} × {priceDetails.nights} {priceDetails.nights === 1 ? 'night' : 'nights'})
+                {t('bookingWidget.breakfastLineItem', {
+                  price: displayPrice(breakfastPricePerPerson),
+                  guests,
+                  guestUnit: guests === 1 ? t('bookingWidget.guest') : t('bookingWidget.guestsLower'),
+                  nights: priceDetails.nights,
+                  nightUnit: priceDetails.nights === 1 ? t('bookingWidget.night') : t('bookingWidget.nights'),
+                })}
               </span>
               <span className="lv-num">{displayPrice(breakfastExtraLineAmount)}</span>
             </div>
@@ -3938,7 +3950,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           {/* HSL-119: Lower-bunk surcharge line item matching RazorpayPaymentService.TotalBunkSurcharge. */}
           {appliedLowerBunkFee > 0 && (
             <div className="lv-price-row" data-testid="bw-bd-lower-bunk-row">
-              <span>Lower bunk preference</span>
+              <span>{t('bookingWidget.lowerBunkPreference')}</span>
               <span className="lv-num">{displayPrice(appliedLowerBunkFee)}</span>
             </div>
           )}
@@ -4114,7 +4126,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           data-testid="guest-booking-availability-error"
           style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}
         >
-          <span>We couldn’t check availability for these dates. Please retry before reserving.</span>
+          <span>{t('bookingWidget.couldNotCheckAvailability')}</span>
           <button
             type="button"
             onClick={listingLookupFailed ? () => window.location.reload() : handleAvailabilityRetry}
@@ -4260,7 +4272,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                   {wholeRoomName || `Private room for ${cap}`}
                 </div>
                 <div className="text-sm font-bold text-text-primary mt-0.5">
-                  The whole dorm, just your group
+                  {t('bookingWidget.wholeDormJustYourGroup')}
                 </div>
               </div>
               {wholeRoomNightlyRate != null && (
@@ -4278,7 +4290,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             </div>
             {bedsTaken ? (
               <p className="mt-2 text-xs text-text-secondary" data-testid="hsl029-whole-room-unavailable">
-                Not free on these dates because some beds are booked. Beds are still free in the shared dorm.
+                {t('bookingWidget.wholeRoomUnavailable')}
               </p>
             ) : (
               <button
@@ -4288,7 +4300,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                 data-testid="hsl029-whole-room-cta"
                 onClick={() => navigate(wholeHref)}
               >
-                Book the whole room
+                {t('bookingWidget.bookWholeRoom')}
               </button>
             )}
           </div>

@@ -4,6 +4,7 @@ import SEO from '@/components/SEO';
 import { loadRazorpayCheckout } from '@/components/qrmenu/payNow';
 import { getTenantContext } from '@/tenant/tenantContext';
 import { getTenantSlug } from '@/tenant/tenantResolver';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface GiftCertificateConfig {
   tenantSlug: string;
@@ -63,6 +64,7 @@ function formatInr(amount: number): string {
  * Never invents amounts client-side and never displays a certificate code before server-verified Razorpay capture.
  */
 export default function GiftCertificatesPage() {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(true);
   const [config, setConfig] = useState<GiftCertificateConfig | null>(null);
   const [unavailableReason, setUnavailableReason] = useState<string>(DEFAULT_UNAVAILABLE_MESSAGE);
@@ -309,11 +311,12 @@ export default function GiftCertificatesPage() {
   return (
     <div className="min-h-screen bg-bg-page">
       <main className="mx-auto max-w-lg px-4 py-8" data-testid="gift-certificates-page">
-        <SEO title="Gift a Stay" description="Purchase a stay gift certificate." />
-        <h1 className="text-2xl font-bold text-gray-900">Gift a Stay</h1>
+        <SEO title={t('giftCertificates.heading')} description={t('giftCertificates.seoDescription')} />
+        <h1 className="text-2xl font-bold text-gray-900">{t('giftCertificates.heading')}</h1>
       {config?.tenantName && (
         <p className="mt-1 text-sm text-gray-600">
-          Send a stay gift certificate for <span className="font-medium text-gray-900">{config.tenantName}</span>.
+          {t('giftCertificates.sendForPrefix')}{' '}
+          <span className="font-medium text-gray-900">{config.tenantName}</span>.
         </p>
       )}
 
@@ -323,7 +326,7 @@ export default function GiftCertificatesPage() {
           role="status"
           data-testid="gift-certificates-loading"
         >
-          Loading gift certificate options...
+          {t('giftCertificates.loadingOptions')}
         </div>
       ) : !config ? (
         <div
@@ -339,20 +342,23 @@ export default function GiftCertificatesPage() {
           role="status"
           data-testid="gift-certificate-confirmation"
         >
-          <h2 className="text-lg font-bold text-emerald-900">Gift certificate issued</h2>
+          <h2 className="text-lg font-bold text-emerald-900">{t('giftCertificates.issuedHeading')}</h2>
           <p className="mt-1 text-sm text-emerald-800">
-            {`Emailed to ${issuedCert.recipientEmail}`}
+            {t('giftCertificates.emailedTo', { email: issuedCert.recipientEmail })}
           </p>
           <div className="mt-4 rounded-xl border border-emerald-300 bg-white p-4 text-center">
-            <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Certificate code</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{t('giftCertificates.certificateCode')}</p>
             <p className="mt-1 font-mono text-xl font-bold tracking-wider text-gray-900">
               {issuedCert.code}
             </p>
             <p className="mt-2 text-sm text-gray-700">
-              Remaining balance: <span className="font-semibold">{formatInr(issuedCert.remainingBalance)}</span>
+              {t('giftCertificates.remainingBalance')}{' '}
+              <span className="font-semibold">{formatInr(issuedCert.remainingBalance)}</span>
             </p>
             {issuedCert.expiresOn && (
-              <p className="mt-1 text-xs text-gray-500">Valid until {issuedCert.expiresOn}</p>
+              <p className="mt-1 text-xs text-gray-500">
+                {t('giftCertificates.validUntil', { date: issuedCert.expiresOn })}
+              </p>
             )}
           </div>
         </section>
@@ -369,7 +375,7 @@ export default function GiftCertificatesPage() {
           )}
 
           <fieldset>
-            <legend className="text-sm font-semibold text-gray-900">Choose an amount</legend>
+            <legend className="text-sm font-semibold text-gray-900">{t('giftCertificates.chooseAmount')}</legend>
             <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {config.allowedAmounts.map((amt) => {
                 const isSelected = selectedAmount === amt;
@@ -397,7 +403,7 @@ export default function GiftCertificatesPage() {
           <div className="space-y-4">
             <div>
               <label htmlFor="gc-recipient-name" className="block text-sm font-medium text-gray-900">
-                Recipient name
+                {t('giftCertificates.recipientName')}
               </label>
               <input
                 id="gc-recipient-name"
@@ -406,14 +412,14 @@ export default function GiftCertificatesPage() {
                 value={recipientName}
                 onChange={(e) => setRecipientName(e.target.value)}
                 disabled={submitting}
-                placeholder="e.g. Asha Menon"
+                placeholder={t('giftCertificates.recipientNamePlaceholder')}
                 className="mt-1 block min-h-11 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20"
               />
             </div>
 
             <div>
               <label htmlFor="gc-recipient-email" className="block text-sm font-medium text-gray-900">
-                Recipient email
+                {t('giftCertificates.recipientEmail')}
               </label>
               <input
                 id="gc-recipient-email"
@@ -422,14 +428,14 @@ export default function GiftCertificatesPage() {
                 value={recipientEmail}
                 onChange={(e) => setRecipientEmail(e.target.value)}
                 disabled={submitting}
-                placeholder="asha@example.com"
+                placeholder={t('giftCertificates.recipientEmailPlaceholder')}
                 className="mt-1 block min-h-11 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20"
               />
             </div>
 
             <div>
               <label htmlFor="gc-buyer-name" className="block text-sm font-medium text-gray-900">
-                Your name (optional)
+                {t('giftCertificates.yourNameOptional')}
               </label>
               <input
                 id="gc-buyer-name"
@@ -437,14 +443,14 @@ export default function GiftCertificatesPage() {
                 value={buyerName}
                 onChange={(e) => setBuyerName(e.target.value)}
                 disabled={submitting}
-                placeholder="e.g. Ravi"
+                placeholder={t('giftCertificates.buyerNamePlaceholder')}
                 className="mt-1 block min-h-11 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20"
               />
             </div>
 
             <div>
               <label htmlFor="gc-buyer-email" className="block text-sm font-medium text-gray-900">
-                Your email (optional, for receipt)
+                {t('giftCertificates.yourEmailOptional')}
               </label>
               <input
                 id="gc-buyer-email"
@@ -452,14 +458,14 @@ export default function GiftCertificatesPage() {
                 value={buyerEmail}
                 onChange={(e) => setBuyerEmail(e.target.value)}
                 disabled={submitting}
-                placeholder="you@example.com"
+                placeholder={t('yourBooking.directPassEmailPlaceholder')}
                 className="mt-1 block min-h-11 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20"
               />
             </div>
 
             <div>
               <label htmlFor="gc-buyer-message" className="block text-sm font-medium text-gray-900">
-                Personal message (optional)
+                {t('giftCertificates.personalMessageOptional')}
               </label>
               <textarea
                 id="gc-buyer-message"
@@ -467,7 +473,7 @@ export default function GiftCertificatesPage() {
                 value={buyerMessage}
                 onChange={(e) => setBuyerMessage(e.target.value)}
                 disabled={submitting}
-                placeholder="Add a warm note for the recipient..."
+                placeholder={t('giftCertificates.personalMessagePlaceholder')}
                 className="mt-1 block w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20"
               />
             </div>
@@ -480,10 +486,10 @@ export default function GiftCertificatesPage() {
             className="min-h-11 w-full rounded-xl bg-gray-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting
-              ? 'Processing payment...'
+              ? t('giftCertificates.processingPayment')
               : selectedAmount !== null
-                ? `Pay ${formatInr(selectedAmount)} & send gift certificate`
-                : 'Pay & send gift certificate'}
+                ? t('giftCertificates.payAmountAndSend', { amount: formatInr(selectedAmount) })
+                : t('giftCertificates.payAndSend')}
           </button>
         </form>
       )}
