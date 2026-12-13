@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { buildApiUrl, getApiHeaders } from "../../api/client";
+import { useTranslation } from '@/hooks/useTranslation';
+import { translate } from '@/i18n/i18n';
 
 /**
  * GUEST-137: a companion's own check-in on their private link. Shows only this guest's slot: no booking lookup,
@@ -17,14 +19,15 @@ interface OwnSlot {
 }
 
 const ID_TYPES = [
-  { value: "aadhaar", label: "Aadhaar" },
-  { value: "passport", label: "Passport" },
-  { value: "driving_licence", label: "Driving licence" },
+  { value: "aadhaar", get label() { return translate('selfCheckIn.idTypeAadhaar'); } },
+  { value: "passport", get label() { return translate('selfCheckIn.idTypePassport'); } },
+  { value: "driving_licence", get label() { return translate('sweep.drivingLicence'); } },
   { value: "voter_id", label: "Voter ID" },
-  { value: "other", label: "Other government ID" },
+  { value: "other", get label() { return translate('sweep.otherGovernmentId'); } },
 ];
 
 export const CompanionIdCheckIn: React.FC<CompanionIdCheckInProps> = ({ bookingId, guestToken }) => {
+  const { t } = useTranslation();
   const url = buildApiUrl(`/api/public/bookings/${bookingId}/guest-checkin-submit?guestToken=${encodeURIComponent(guestToken)}`);
   const [slot, setSlot] = useState<OwnSlot | null>(null);
   const [loading, setLoading] = useState(true);
@@ -63,11 +66,11 @@ export const CompanionIdCheckIn: React.FC<CompanionIdCheckInProps> = ({ bookingI
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!idNumber.trim()) {
-      setError("Please enter your ID number.");
+      setError(t('sweep.pleaseEnterYourIdNumber'));
       return;
     }
     if (!consent) {
-      setError("Please tick the box to agree.");
+      setError(t('sweep.pleaseTickTheBoxToAgree2'));
       return;
     }
     setBusy(true);
@@ -83,7 +86,7 @@ export const CompanionIdCheckIn: React.FC<CompanionIdCheckInProps> = ({ bookingI
       setIdNumber("");
       setDone(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save your details.");
+      setError(err instanceof Error ? err.message : t('sweep.couldNotSaveYourDetails'));
     } finally {
       setBusy(false);
     }
@@ -91,22 +94,22 @@ export const CompanionIdCheckIn: React.FC<CompanionIdCheckInProps> = ({ bookingI
 
   return (
     <main className="mx-auto max-w-md p-4" data-testid="companion-id-checkin">
-      <h1 className="text-lg font-semibold text-neutral-900">Your check-in details</h1>
+      <h1 className="text-lg font-semibold text-neutral-900">{t('sweep.yourCheckInDetails')}</h1>
       {loading ? (
         <p role="status" className="mt-3 text-sm text-neutral-600">Loading...</p>
       ) : invalid ? (
         <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-800" data-testid="companion-id-invalid">
-          This check-in link is not valid. Please ask the person who booked to send it again.
+          {t('sweep.thisCheckInLinkIsNot')}
         </p>
       ) : done ? (
         <p role="status" className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800" data-testid="companion-id-done">
-          Thank you{slot?.guestName ? `, ${slot.guestName}` : ""}. Your details are saved.
+          {t('sweep.thankYou2')}{slot?.guestName ? `, ${slot.guestName}` : ""}. {t('sweep.yourDetailsAreSaved')}
         </p>
       ) : (
         <form onSubmit={submit} className="mt-3 space-y-3">
           {slot?.guestName && <p className="text-sm text-neutral-700">Guest: {slot.guestName}</p>}
           <label className="block text-sm">
-            ID type
+            {t('sweep.idType')}
             <select
               className="mt-1 w-full rounded-lg border border-neutral-300 p-2"
               value={idType}
@@ -121,7 +124,7 @@ export const CompanionIdCheckIn: React.FC<CompanionIdCheckInProps> = ({ bookingI
             </select>
           </label>
           <label className="block text-sm">
-            ID number
+            {t('sweep.idNumber')}
             <input
               className="mt-1 w-full rounded-lg border border-neutral-300 p-2"
               value={idNumber}
@@ -132,7 +135,7 @@ export const CompanionIdCheckIn: React.FC<CompanionIdCheckInProps> = ({ bookingI
           </label>
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} data-testid="companion-id-consent" />
-            <span>I agree that the host may use my ID details for check-in, as required by law. Only the last 4 characters are kept.</span>
+            <span>{t('sweep.iAgreeThatTheHostMay')}</span>
           </label>
           {error && (
             <p className="text-sm text-red-700" role="alert" data-testid="companion-id-error">

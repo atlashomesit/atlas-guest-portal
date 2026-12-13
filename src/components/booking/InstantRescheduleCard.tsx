@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { formatCurrency } from '@/utils/formatting';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface InstantRescheduleQuote {
   eligible: boolean;
@@ -31,6 +32,7 @@ export const InstantRescheduleCard: React.FC<InstantRescheduleCardProps> = ({
   currentCheckOut,
   onRescheduled,
 }) => {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [newCheckIn, setNewCheckIn] = useState(currentCheckIn || '');
   const [newCheckOut, setNewCheckOut] = useState(currentCheckOut || '');
@@ -45,7 +47,7 @@ export const InstantRescheduleCard: React.FC<InstantRescheduleCardProps> = ({
   const handleCheckQuote = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCheckIn || !newCheckOut) {
-      setError('Please select both check-in and check-out dates.');
+      setError(t('sweep.pleaseSelectBothCheckInAnd'));
       return;
     }
     setLoading(true);
@@ -62,13 +64,13 @@ export const InstantRescheduleCard: React.FC<InstantRescheduleCardProps> = ({
       );
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        setError(body?.error || body?.message || 'Could not quote these dates. You can still request a date change from the host.');
+        setError(body?.error || body?.message || t('sweep.couldNotQuoteTheseDatesYou'));
         return;
       }
       const data: InstantRescheduleQuote = await res.json();
       setQuote(data);
     } catch {
-      setError('Unable to check reschedule availability right now.');
+      setError(t('sweep.unableToCheckRescheduleAvailabilityRight'));
     } finally {
       setLoading(false);
     }
@@ -89,13 +91,13 @@ export const InstantRescheduleCard: React.FC<InstantRescheduleCardProps> = ({
       );
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        setError(body?.error || body?.message || 'Could not confirm reschedule.');
+        setError(body?.error || body?.message || t('sweep.couldNotConfirmReschedule'));
         return;
       }
       setConfirmedMsg(`Your stay has been rescheduled to ${quote.newCheckIn} – ${quote.newCheckOut}.`);
       onRescheduled?.(quote.newCheckIn, quote.newCheckOut);
     } catch {
-      setError('Unable to confirm reschedule right now.');
+      setError(t('sweep.unableToConfirmRescheduleRightNow'));
     } finally {
       setConfirming(false);
     }
@@ -108,9 +110,9 @@ export const InstantRescheduleCard: React.FC<InstantRescheduleCardProps> = ({
     >
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h3 className="text-base font-bold text-slate-900">Change dates</h3>
+          <h3 className="text-base font-bold text-slate-900">{t('searchPage.changeDates')}</h3>
           <p className="text-xs text-slate-600">
-            Flexible direct bookings can reschedule instantly when new dates are open.
+            {t('sweep.flexibleDirectBookingsCanRescheduleInsta')}
           </p>
         </div>
         <button
@@ -134,7 +136,7 @@ export const InstantRescheduleCard: React.FC<InstantRescheduleCardProps> = ({
         <form onSubmit={handleCheckQuote} className="space-y-3 pt-2 border-t border-slate-100">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block text-xs font-medium text-slate-700">
-              New check-in
+              {t('confirmation.newCheckIn')}
               <input
                 type="date"
                 data-testid="reschedule-checkin-input"
@@ -144,7 +146,7 @@ export const InstantRescheduleCard: React.FC<InstantRescheduleCardProps> = ({
               />
             </label>
             <label className="block text-xs font-medium text-slate-700">
-              New check-out
+              {t('confirmation.newCheckOut')}
               <input
                 type="date"
                 data-testid="reschedule-checkout-input"
@@ -174,9 +176,7 @@ export const InstantRescheduleCard: React.FC<InstantRescheduleCardProps> = ({
             <div data-testid="reschedule-quote-result" className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
               {quote.eligible ? (
                 <>
-                  <p className="text-sm font-semibold text-slate-900">
-                    New total: {formatCurrency(quote.newTotalInr)}
-                  </p>
+                  <p className="text-sm font-semibold text-slate-900">{t('sweep.newTotal', { formatCurrency: formatCurrency(quote.newTotalInr) })}</p>
                   <p className="text-xs text-slate-700">
                     {quote.deltaInr > 0
                       ? `Price difference to pay: ${formatCurrency(quote.deltaInr)}`

@@ -1,3 +1,4 @@
+import { useTranslation } from '@/hooks/useTranslation';
 export interface QrMenuLocaleOption {
   code: string;
   label: string;
@@ -40,10 +41,11 @@ export function QrMenuLanguageSwitcher({
   onChange: (code: string) => void;
   locales?: QrMenuLocaleOption[];
 }) {
+  const { t } = useTranslation();
   return (
     <div
       role="group"
-      aria-label="Menu language"
+      aria-label={t('sweep.menuLanguage')}
       data-testid="qr-menu-language-switcher"
       style={{
         display: "flex",

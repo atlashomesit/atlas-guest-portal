@@ -1204,7 +1204,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       chips.push({ key: "availableNow", label: t("r5.search.availableTonight"), onRemove: () => del("availableNow") });
     }
     if (nomadWifi) {
-      chips.push({ key: "nomadWifi", label: "WiFi 50+ Mbps", onRemove: () => del("nomadWifi") });
+      chips.push({ key: "nomadWifi", label: t('sweep.wifiMbps'), onRemove: () => del("nomadWifi") });
     }
     if (nomadWorkspace) {
       chips.push({ key: "nomadWorkspace", label: t("r5.search.dedicatedWorkspace"), onRemove: () => del("nomadWorkspace") });
@@ -1214,7 +1214,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     }
     if (categoryParam && categoryParam !== "all") {
       const catLabel = categoryParam.charAt(0).toUpperCase() + categoryParam.slice(1);
-      chips.push({ key: "category", label: `Category: ${catLabel}`, onRemove: () => del("category") });
+      chips.push({ key: "category", label: t('sweep.category', { catLabel }), onRemove: () => del("category") });
     }
     return chips;
   }, [
@@ -1509,7 +1509,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                 id="filter-min-price"
                 type="number"
                 min={0}
-                placeholder="₹ Any"
+                placeholder={t('sweep.rupeeAnyPlaceholder')}
                 value={minPrice ?? ""}
                 onChange={(e) => updateParam("minPrice", e.target.value)}
               />
@@ -1520,7 +1520,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                 id="filter-max-price"
                 type="number"
                 min={0}
-                placeholder="₹ Any"
+                placeholder={t('sweep.rupeeAnyPlaceholder')}
                 value={maxPrice ?? ""}
                 onChange={(e) => updateParam("maxPrice", e.target.value)}
               />
@@ -2074,7 +2074,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                   <div className="h-16 w-full overflow-hidden rounded-lg bg-bg-muted">
                     <OptimizedImage
                       src={unit.imageUrl?.trim() ? unit.imageUrl : getPropertyDesignImage(unit.numericId)}
-                      alt={unit.title ?? "Listing"}
+                      alt={unit.title ?? t('sweep.listing2')}
                       className="h-full w-full object-cover"
                       wrapperClassName="h-full"
                       sizes="128px"

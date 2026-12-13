@@ -11,6 +11,8 @@ import { getAdminPortalBaseUrl, getAdminPortalLoginUrl } from "../config/adminPo
 import { getTenantBrandNameLong, getTenantContactEmail } from "../tenant/displayBrand";
 import { messageFromApiResponse } from "../utils/serverErrorFromResponse";
 import { logUserAction, reportError } from "../lib/monitoring";
+import { useTranslation } from '@/hooks/useTranslation';
+import { translate } from '@/i18n/i18n';
 
 const PROPERTY_TYPES = [
   "Apartment",
@@ -40,10 +42,10 @@ const TOTAL_STEPS = 3;
 // Left as it was, for the founder: the hero line "so you earn more while staying in control" (no data
 // behind "earn more") and "Get started in under 5 minutes" (nobody has measured it).
 const HERO_BADGES = [
-  { icon: "🌐", label: "Multi-platform listing (paid add-on)" },
-  { icon: "📈", label: "Dynamic pricing" },
-  { icon: "💬", label: "Automated guest messages" },
-  { icon: "₹0", label: "No setup fee on packages" },
+  { icon: "🌐", get label() { return translate('sweep.multiPlatformListingPaidAddOn'); } },
+  { icon: "📈", get label() { return translate('sweep.dynamicPricing'); } },
+  { icon: "💬", get label() { return translate('sweep.automatedGuestMessages'); } },
+  { icon: "₹0", get label() { return translate('sweep.noSetupFeeOnPackages'); } },
 ];
 
 const COMPARISON_FEATURES = [
@@ -224,6 +226,7 @@ function StepIndicator({ current }: { current: number }) {
 const DRAFT_KEY = "becomehost_draft";
 
 const BecomeHost = () => {
+  const { t } = useTranslation();
   const location = useLocation();
   const pmsLabel = `${getTenantBrandNameLong()} PMS`;
   const partnerBrand = getTenantBrandNameLong();
@@ -360,7 +363,7 @@ const BecomeHost = () => {
   const handleAirbnbPrefill = async () => {
     const input = airbnb.url.trim() || airbnb.pastedText.trim();
     if (!input) {
-      toast.info("Paste an Airbnb listing URL or text to import.");
+      toast.info(t('sweep.pasteAnAirbnbListingUrlOr'));
       return;
     }
 
@@ -400,14 +403,14 @@ const BecomeHost = () => {
       // with no usable fields (e.g. an unparseable listing) is not a success from the host's
       // point of view. Surface API warnings either way so hosts see why extraction was thin.
       if (Object.keys(prefilled).length > 0) {
-        toast.success("Listing details imported!");
+        toast.success(t('sweep.listingDetailsImported'));
         for (const w of warnings) toast.info(w);
       } else {
         const warnText = warnings.length > 0 ? warnings.join(" ") : "";
         toast.info(
           warnText
-            ? `Could not extract listing details. ${warnText} You can still fill in details manually.`
-            : "Could not extract listing details from that input. You can still fill in details manually.",
+            ? t('sweep.couldNotExtractListingDetailsYou', { warnText })
+            : t('sweep.couldNotExtractListingDetailsFrom'),
         );
       }
       logUserAction("onboarding_airbnb_prefill", { status: "success", feature: "become-host" });
@@ -482,7 +485,7 @@ const BecomeHost = () => {
 
       setSubmitStatus("success");
       localStorage.removeItem(DRAFT_KEY);
-      toast.success("Your property has been registered!");
+      toast.success(t('sweep.yourPropertyHasBeenRegistered'));
       logUserAction("onboarding_started", { status: "success", feature: "become-host", propertyId: data?.propertyId });
     } catch (err) {
       reportError(err, { feature: "become-host-submit" });
@@ -505,16 +508,15 @@ const BecomeHost = () => {
               <div style={styles.successIcon} aria-hidden>
                 ✓
               </div>
-              <Typography variant="h2">Welcome aboard!</Typography>
+              <Typography variant="h2">{t('sweep.welcomeAboard')}</Typography>
               <Typography variant="subtitle" className="mt-2">
-                Your property has been registered. Head over to the admin portal
-                to set up pricing, upload photos, and go live.
+                {t('sweep.yourPropertyHasBeenRegisteredHead')}
               </Typography>
               <a
                 href={adminPortalUrl ?? `${getAdminPortalBaseUrl()}/onboarding/setup?auto_login=1`}
                 style={styles.adminLink}
               >
-                Open Admin Portal
+                {t('sweep.openAdminPortal')}
               </a>
               <div className="mt-4">
                 <Link
@@ -522,7 +524,7 @@ const BecomeHost = () => {
                   className="text-sm"
                   style={{ color: "var(--cta-primary, #2563eb)" }}
                 >
-                  Back to homepage
+                  {t('selfCheckIn.backToHomepage')}
                 </Link>
               </div>
             </div>
@@ -540,22 +542,19 @@ const BecomeHost = () => {
           className="text-4xl sm:text-5xl font-extrabold tracking-tight leading-tight"
           style={{ color: "var(--text-primary, #1e293b)" }}
         >
-          Turn Your Property Into a{" "}
-          <span style={{ color: "var(--cta-primary, #2563eb)" }}>Thriving Homestay</span>
+          {t('sweep.turnYourPropertyIntoA')}{" "}
+          <span style={{ color: "var(--cta-primary, #2563eb)" }}>{t('sweep.thrivingHomestay')}</span>
         </h1>
         <p
           className="mt-4 text-lg"
           style={{ color: "var(--text-muted, #6b5a55)", maxWidth: 560, margin: "16px auto 0" }}
-        >
-          {pmsLabel} gives you the tools to manage guest bookings, pricing, and
-          channels — so you earn more while staying in control.
-        </p>
+        >{t('sweep.givesYouTheToolsToManage', { pmsLabel })}</p>
         <a
           href="#host-signup-form"
           className="inline-block mt-6 px-8 py-3 rounded-xl text-white font-semibold text-lg shadow-lg hover:shadow-xl transition-all"
           style={{ background: "var(--cta-primary, #2563eb)" }}
         >
-          Start your 7-day free trial
+          {t('sweep.startYourDayFreeTrial')}
         </a>
         <div className="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-4">
           {HERO_BADGES.map((b) => (
@@ -594,12 +593,8 @@ const BecomeHost = () => {
             <h2
               className="text-2xl font-bold"
               style={{ color: "var(--text-primary, #1e293b)" }}
-            >
-              DIY vs {pmsLabel} Software
-            </h2>
-            <p className="text-sm mt-1" style={{ color: "var(--text-muted, #6b5a55)" }}>
-              See what you get with {pmsLabel} software
-            </p>
+            >{t('sweep.diyVsSoftware', { pmsLabel })}</h2>
+            <p className="text-sm mt-1" style={{ color: "var(--text-muted, #6b5a55)" }}>{t('sweep.seeWhatYouGetWithSoftware', { pmsLabel })}</p>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -609,13 +604,13 @@ const BecomeHost = () => {
                     className="text-left p-3 pl-6 font-semibold"
                     style={{ color: "var(--text-muted, #6b5a55)" }}
                   >
-                    Feature
+                    {t('sweep.feature')}
                   </th>
                   <th
                     className="p-3 text-center font-semibold"
                     style={{ color: "var(--text-muted, #475569)" }}
                   >
-                    Self-managed
+                    {t('sweep.selfManaged')}
                   </th>
                   <th
                     className="p-3 pr-6 text-center font-semibold"
@@ -676,25 +671,25 @@ const BecomeHost = () => {
             style={{ background: "#f0fdf4", borderColor: "#4ade80" }}
           >
             <span style={{ fontSize: 14, color: "#166534", fontWeight: 600 }}>
-              Welcome back — continue where you left off.
+              {t('sweep.welcomeBackContinueWhereYouLeft')}
             </span>
             <button
               type="button"
               onClick={resetForm}
               style={{ fontSize: 13, color: "#6b7280", background: "none", border: "none", cursor: "pointer", textDecoration: "underline", minHeight: 44, padding: "0 8px" }}
             >
-              Clear and start over
+              {t('sweep.clearAndStartOver')}
             </button>
           </div>
         )}
 
         <div style={styles.header}>
-          <Typography variant="h2">Get started in under 5 minutes</Typography>
+          <Typography variant="h2">{t('sweep.getStartedInUnderMinutes')}</Typography>
           <Typography variant="subtitle" className="mt-2">
-            First 7 days free. No credit card. No setup fee on packages.
+            {t('sweep.firstDaysFreeNoCreditCard')}
           </Typography>
           <p style={{ ...styles.hint, marginTop: 8 }} data-testid="host-signup-go-live-note">
-            Your listing goes live for guests once you publish it and start a paid plan.
+            {t('sweep.yourListingGoesLiveForGuests')}
           </p>
         </div>
 
@@ -704,19 +699,19 @@ const BecomeHost = () => {
           {/* ── Step 1: Contact Info ── */}
           {step === 0 && (
             <>
-              <Typography variant="h3">Your contact details</Typography>
+              <Typography variant="h3">{t('selfCheckIn.yourContactDetails')}</Typography>
               <p style={{ ...styles.hint, marginBottom: 12 }}>
-                Use the email and phone you want for guest messages and payout notifications.
+                {t('sweep.useTheEmailAndPhoneYou')}
               </p>
               <div style={styles.fieldGroup}>
                 <label htmlFor="displayName" style={styles.label}>
-                  Display name
+                  {t('sweep.displayName')}
                 </label>
                 <Input
                   id="displayName"
                   name="displayName"
                   type="text"
-                  placeholder="e.g. Priya's Getaway"
+                  placeholder={t('sweep.eGPriyaSGetaway')}
                   value={contact.displayName}
                   onChange={updateContact}
                   required
@@ -725,13 +720,13 @@ const BecomeHost = () => {
               </div>
               <div style={styles.fieldGroup}>
                 <label htmlFor="email" style={styles.label}>
-                  Email
+                  {t('checkout.email')}
                 </label>
                 <Input
                   id="email"
                   name="email"
                   type="email"
-                  placeholder="you@example.com"
+                  placeholder={t('yourBooking.directPassEmailPlaceholder')}
                   value={contact.email}
                   onChange={updateContact}
                   required
@@ -740,7 +735,7 @@ const BecomeHost = () => {
               </div>
               <div style={styles.fieldGroup}>
                 <label htmlFor="phone" style={styles.label}>
-                  Phone
+                  {t('checkout.phone')}
                 </label>
                 <Input
                   id="phone"
@@ -755,13 +750,13 @@ const BecomeHost = () => {
               </div>
               <div style={styles.fieldGroup}>
                 <label htmlFor="password" style={styles.label}>
-                  Password
+                  {t('stayPage.password')}
                 </label>
                 <Input
                   id="password"
                   name="password"
                   type="password"
-                  placeholder="Min 8 characters"
+                  placeholder={t('sweep.minCharacters')}
                   value={contact.password}
                   onChange={updateContact}
                   required
@@ -769,25 +764,23 @@ const BecomeHost = () => {
                   data-testid="host-onboard-password"
                 />
                 <p style={styles.hint}>
-                  You'll use this to log in to the admin portal.
+                  {t('sweep.youLlUseThisToLog')}
                 </p>
               </div>
               <div style={styles.fieldGroup}>
                 <label htmlFor="referralCode" style={styles.label}>
-                  Referral code (optional)
+                  {t('sweep.referralCodeOptional')}
                 </label>
                 <Input
                   id="referralCode"
                   name="referralCode"
                   type="text"
-                  placeholder="Partner code, if you have one"
+                  placeholder={t('sweep.partnerCodeIfYouHaveOne')}
                   value={referralCode}
                   onChange={(e) => setReferralCode(e.target.value.toUpperCase().slice(0, 32))}
                   data-testid="host-onboard-referral-code"
                 />
-                <p style={styles.hint}>
-                  Referred by a {partnerBrand} partner? Enter their code to claim your sign-up discount.
-                </p>
+                <p style={styles.hint}>{t('sweep.referredByAPartnerEnterTheir', { partnerBrand })}</p>
               </div>
             </>
           )}
@@ -795,13 +788,13 @@ const BecomeHost = () => {
           {/* ── Step 2: Property Basics ── */}
           {step === 1 && (
             <>
-              <Typography variant="h3">Property details</Typography>
+              <Typography variant="h3">{t('sweep.propertyDetails')}</Typography>
               <p style={{ ...styles.hint, marginBottom: 12 }}>
-                You can refine photos and pricing later in the admin portal before going live.
+                {t('sweep.youCanRefinePhotosAndPricing')}
               </p>
               <div style={styles.fieldGroup}>
                 <label htmlFor="propertyType" style={styles.label}>
-                  Property type
+                  {t('sweep.propertyType')}
                 </label>
                 <Input
                   as="select"
@@ -811,7 +804,7 @@ const BecomeHost = () => {
                   onChange={updateProperty}
                   required
                 >
-                  <option value="">Select type</option>
+                  <option value="">{t('sweep.selectType')}</option>
                   {PROPERTY_TYPES.map((t) => (
                     <option key={t} value={t}>
                       {t}
@@ -828,13 +821,13 @@ const BecomeHost = () => {
               >
                 <div style={styles.fieldGroup}>
                   <label htmlFor="city" style={styles.label}>
-                    City
+                    {t('sweep.city')}
                   </label>
                   <Input
                     id="city"
                     name="city"
                     type="text"
-                    placeholder="e.g. Lonavala"
+                    placeholder={t('sweep.egLonavala')}
                     value={property.city}
                     onChange={updateProperty}
                     required
@@ -842,14 +835,14 @@ const BecomeHost = () => {
                 </div>
                 <div style={styles.fieldGroup}>
                   <label htmlFor="pincode" style={styles.label}>
-                    Pincode
+                    {t('sweep.pincode')}
                   </label>
                   <Input
                     id="pincode"
                     name="pincode"
                     type="text"
                     inputMode="numeric"
-                    placeholder="e.g. 410401"
+                    placeholder={t('sweep.egPincode')}
                     value={property.pincode}
                     onChange={updateProperty}
                     required
@@ -859,13 +852,13 @@ const BecomeHost = () => {
               </div>
               <div style={styles.fieldGroup}>
                 <label htmlFor="address" style={styles.label}>
-                  Full address
+                  {t('sweep.fullAddress')}
                 </label>
                 <Input
                   as="textarea"
                   id="address"
                   name="address"
-                  placeholder="House no, street, landmark..."
+                  placeholder={t('sweep.houseNoStreetLandmark')}
                   value={property.address}
                   onChange={updateProperty}
                   required
@@ -874,7 +867,7 @@ const BecomeHost = () => {
               </div>
               <div style={styles.fieldGroup}>
                 <label htmlFor="roomCount" style={styles.label}>
-                  Number of rooms
+                  {t('sweep.numberOfRooms')}
                 </label>
                 <Input
                   id="roomCount"
@@ -894,25 +887,24 @@ const BecomeHost = () => {
           {step === 2 && (
             <>
               <Typography variant="h3">
-                Import from Airbnb{" "}
+                {t('sweep.importFromAirbnb')}{" "}
                 <span style={{ fontSize: 13, fontWeight: 400, color: "var(--text-muted, #475569)" }}>
-                  (optional)
+                  {t('reviewSubmit.optionalParen')}
                 </span>
               </Typography>
               <Typography variant="muted">
-                Already have an Airbnb listing? Paste the URL or listing text
-                and we'll pre-fill your property details.
+                {t('sweep.alreadyHaveAnAirbnbListingPaste')}
               </Typography>
 
               <div style={styles.fieldGroup}>
                 <label htmlFor="airbnbUrl" style={styles.label}>
-                  Airbnb listing URL
+                  {t('sweep.airbnbListingUrl')}
                 </label>
                 <Input
                   id="airbnbUrl"
                   name="airbnbUrl"
                   type="url"
-                  placeholder="https://www.airbnb.com/rooms/..."
+                  placeholder={t('sweep.httpsWwwAirbnbComRooms')}
                   value={airbnb.url}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                     setAirbnb((prev) => ({ ...prev, url: e.target.value }))
@@ -921,13 +913,13 @@ const BecomeHost = () => {
               </div>
               <div style={styles.fieldGroup}>
                 <label htmlFor="airbnbText" style={styles.label}>
-                  Or paste listing text
+                  {t('sweep.orPasteListingText')}
                 </label>
                 <Input
                   as="textarea"
                   id="airbnbText"
                   name="airbnbText"
-                  placeholder="Copy-paste your Airbnb listing description here..."
+                  placeholder={t('sweep.copyPasteYourAirbnbListingDescription')}
                   value={airbnb.pastedText}
                   onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
                     setAirbnb((prev) => ({ ...prev, pastedText: e.target.value }))
@@ -957,7 +949,7 @@ const BecomeHost = () => {
                     className="mb-2"
                     style={{ fontWeight: 600 }}
                   >
-                    Imported fields (applied to Step 2):
+                    {t('sweep.importedFieldsAppliedToStep')}
                   </Typography>
                   {Object.entries(airbnb.prefilled).map(([key, val]) => (
                     <div key={key} style={styles.prefillItem}>
@@ -978,7 +970,7 @@ const BecomeHost = () => {
                 }}
               />
 
-              <Typography variant="h3">Confirm your details</Typography>
+              <Typography variant="h3">{t('checkout.confirmYourDetails')}</Typography>
               <div
                 style={{
                   display: "grid",
@@ -988,35 +980,35 @@ const BecomeHost = () => {
                 }}
               >
                 <div>
-                  <span style={{ color: "var(--text-muted, #6b5a55)" }}>Name</span>
+                  <span style={{ color: "var(--text-muted, #6b5a55)" }}>{t('contactUs.nameLabel')}</span>
                   <p style={{ fontWeight: 600 }}>{contact.displayName}</p>
                 </div>
                 <div>
-                  <span style={{ color: "var(--text-muted, #6b5a55)" }}>Email</span>
+                  <span style={{ color: "var(--text-muted, #6b5a55)" }}>{t('checkout.email')}</span>
                   <p style={{ fontWeight: 600 }}>{contact.email}</p>
                 </div>
                 <div>
-                  <span style={{ color: "var(--text-muted, #6b5a55)" }}>Phone</span>
+                  <span style={{ color: "var(--text-muted, #6b5a55)" }}>{t('checkout.phone')}</span>
                   <p style={{ fontWeight: 600 }}>{contact.phone}</p>
                 </div>
                 <div>
-                  <span style={{ color: "var(--text-muted, #6b5a55)" }}>Type</span>
+                  <span style={{ color: "var(--text-muted, #6b5a55)" }}>{t('sweep.type')}</span>
                   <p style={{ fontWeight: 600 }}>{property.propertyType}</p>
                 </div>
                 <div>
-                  <span style={{ color: "var(--text-muted, #6b5a55)" }}>City</span>
+                  <span style={{ color: "var(--text-muted, #6b5a55)" }}>{t('sweep.city')}</span>
                   <p style={{ fontWeight: 600 }}>{property.city}</p>
                 </div>
                 <div>
-                  <span style={{ color: "var(--text-muted, #6b5a55)" }}>Pincode</span>
+                  <span style={{ color: "var(--text-muted, #6b5a55)" }}>{t('sweep.pincode')}</span>
                   <p style={{ fontWeight: 600 }}>{property.pincode}</p>
                 </div>
                 <div style={{ gridColumn: "1 / -1" }}>
-                  <span style={{ color: "var(--text-muted, #6b5a55)" }}>Address</span>
+                  <span style={{ color: "var(--text-muted, #6b5a55)" }}>{t('sweep.address')}</span>
                   <p style={{ fontWeight: 600 }}>{property.address}</p>
                 </div>
                 <div>
-                  <span style={{ color: "var(--text-muted, #6b5a55)" }}>Rooms</span>
+                  <span style={{ color: "var(--text-muted, #6b5a55)" }}>{t('searchPage.rooms')}</span>
                   <p style={{ fontWeight: 600 }}>{property.roomCount}</p>
                 </div>
               </div>
@@ -1031,12 +1023,12 @@ const BecomeHost = () => {
                 onClick={goBack}
                 disabled={submitStatus === "submitting"}
               >
-                Back
+                {t('common.back')}
               </Button>
             )}
             <div style={{ flex: 1 }} />
             {step < TOTAL_STEPS - 1 ? (
-              <Button onClick={goNext} data-testid="host-onboard-continue">Continue</Button>
+              <Button onClick={goNext} data-testid="host-onboard-continue">{t('selfCheckIn.continueAction')}</Button>
             ) : (
               <Button
                 onClick={handleSubmit}
@@ -1056,12 +1048,12 @@ const BecomeHost = () => {
           className="text-center mt-4"
           style={{ fontSize: 12 }}
         >
-          Already a host?{" "}
+          {t('sweep.alreadyAHost')}{" "}
           <a
             href={getAdminPortalLoginUrl()}
             style={{ color: "var(--cta-primary, #2563eb)", fontWeight: 600 }}
           >
-            Sign in to the admin portal
+            {t('sweep.signInToTheAdminPortal')}
           </a>
         </Typography>
       </div>
@@ -1092,16 +1084,16 @@ class BecomeHostErrorBoundary extends React.Component<
           <div style={styles.container}>
             <Card>
               <div style={{ textAlign: "center", padding: "40px 20px" }}>
-                <Typography variant="h2">We couldn&apos;t load host onboarding</Typography>
+                <Typography variant="h2">{translate('sweep.weCouldnTLoadHostOnboarding')}</Typography>
                 <Typography variant="subtitle" className="mt-2">
                   {this.state.error?.message?.trim()
                     ? this.state.error.message
                     : "We hit an unexpected error. Try again or return home."}
                 </Typography>
                 <div style={{ marginTop: 24, display: "flex", gap: 12, justifyContent: "center" }}>
-                  <Button onClick={() => window.location.reload()}>Try again</Button>
+                  <Button onClick={() => window.location.reload()}>{translate('yourBooking.tryAgain')}</Button>
                   <Button variant="ghost" onClick={() => (window.location.href = "/")}>
-                    Back to home
+                    {translate('favorites.backToHome')}
                   </Button>
                 </div>
               </div>

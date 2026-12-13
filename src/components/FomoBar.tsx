@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface FomoBarProps {
   listingId: number;
@@ -19,6 +20,7 @@ function seededCount(listingId: number): number {
  * Wires to a Cloudflare Worker via VITE_FOMO_WORKER_URL env var when set.
  */
 export default function FomoBar({ listingId, workerUrl }: FomoBarProps) {
+  const { t } = useTranslation();
   const [count, setCount] = useState<number | null>(null);
 
   useEffect(() => {
@@ -57,11 +59,11 @@ export default function FomoBar({ listingId, workerUrl }: FomoBarProps) {
     <div
       className="flex items-center gap-1.5 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-800"
       aria-live="polite"
-      aria-label={`${count} people are viewing this listing right now`}
+      aria-label={t('sweep.peopleAreViewingThisListingRight', { count })}
     >
       <span className="inline-block h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" />
       <span>
-        <strong>{count} people</strong> viewing this listing right now
+        <strong>{t('sweep.people', { count })}</strong> {t('sweep.viewingThisListingRightNow')}
       </span>
     </div>
   );

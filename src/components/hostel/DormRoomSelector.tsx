@@ -1,6 +1,8 @@
 import React from 'react';
 import HostelDormBadge, { formatBedType } from './HostelDormBadge';
 import { dormNeedsAgeAcknowledgement, type DormGenderPolicy } from '@/utils/dormListing';
+import { useTranslation } from '@/hooks/useTranslation';
+import { translate } from '@/i18n/i18n';
 
 const DORM_GENDER_FILTERS = ['All', 'Mixed Dorm', 'Female Only', 'Male Only'] as const;
 export type DormGenderFilter = (typeof DORM_GENDER_FILTERS)[number];
@@ -8,10 +10,10 @@ export type DormGenderFilter = (typeof DORM_GENDER_FILTERS)[number];
 /** HSL-083: Standard backpacker bunk & dorm amenity filter chips */
 export const BACKPACKER_AMENITY_FILTERS = [
   { key: 'en-suite', label: 'En-suite', matchTerms: ['en-suite', 'ensuite', 'en-suite bathroom'] },
-  { key: 'privacy-curtain', label: 'Privacy curtain', matchTerms: ['privacy curtain', 'curtain'] },
-  { key: 'locker', label: 'Locker', matchTerms: ['locker', 'under-bed locker', 'personal locker'] },
-  { key: 'reading-light', label: 'Reading light', matchTerms: ['reading light', 'light'] },
-  { key: 'power-socket', label: 'Power socket', matchTerms: ['power socket', 'socket'] },
+  { key: 'privacy-curtain', get label() { return translate('sweep.privacyCurtain'); }, matchTerms: ['privacy curtain', 'curtain'] },
+  { key: 'locker', get label() { return translate('sweep.locker'); }, matchTerms: ['locker', 'under-bed locker', 'personal locker'] },
+  { key: 'reading-light', get label() { return translate('sweep.readingLight'); }, matchTerms: ['reading light', 'light'] },
+  { key: 'power-socket', get label() { return translate('sweep.powerSocket'); }, matchTerms: ['power socket', 'socket'] },
 ] as const;
 
 export type BackpackerAmenityKey = (typeof BACKPACKER_AMENITY_FILTERS)[number]['key'];
@@ -95,6 +97,7 @@ export const DormRoomSelector: React.FC<DormRoomSelectorProps> = ({
   onAmenityFiltersChange,
   className = '',
 }) => {
+  const { t } = useTranslation();
   const [internalGenderFilter, setInternalGenderFilter] = React.useState<string>('All');
   const activeFilter = selectedGenderFilter ?? internalGenderFilter;
 
@@ -165,7 +168,7 @@ export const DormRoomSelector: React.FC<DormRoomSelectorProps> = ({
             {roomName}
           </h3>
           <p className="text-xs text-neutral-500 mt-0.5">
-            Select bed preference and quantity for your stay
+            {t('sweep.selectBedPreferenceAndQuantityFor')}
           </p>
         </div>
         <HostelDormBadge
@@ -181,16 +184,14 @@ export const DormRoomSelector: React.FC<DormRoomSelectorProps> = ({
           role="note"
           data-testid="dorm-age-restriction-notice"
         >
-          <span>
-            Children and infants are not permitted in {dormMinAge}+ shared dorms. Guests under {dormMinAge} must book a private room.
-          </span>
+          <span>{t('sweep.childrenAndInfantsAreNotPermitted', { dormMinAge, dormMinAge2: dormMinAge })}</span>
           {privateRoomsHref && (
             <a
               href={privateRoomsHref}
               className="font-semibold underline text-rose-900 hover:text-rose-700 shrink-0"
               data-testid="dorm-view-private-rooms-link"
             >
-              View private rooms →
+              {t('sweep.viewPrivateRooms')}
             </a>
           )}
         </div>
@@ -199,9 +200,9 @@ export const DormRoomSelector: React.FC<DormRoomSelectorProps> = ({
       {/* Gender filter selector (TASK-10299109 & TASK-1039779) */}
       <div className="space-y-2 pt-1" data-testid="dorm-gender-filter-selector">
         <span className="text-xs font-semibold uppercase tracking-wider text-neutral-500 block">
-          Filter Dorm Beds by Gender
+          {t('sweep.filterDormBedsByGender')}
         </span>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Gender filter">
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t('sweep.genderFilter')}>
           {DORM_GENDER_FILTERS.map((filter) => {
             const isActive = activeFilter === filter;
             const filterKey = filter.toLowerCase().replace(/\s+/g, '-');
@@ -228,9 +229,9 @@ export const DormRoomSelector: React.FC<DormRoomSelectorProps> = ({
       {/* HSL-083: Backpacker amenity filter chips */}
       <div className="space-y-2 pt-1" data-testid="dorm-amenity-filter-selector">
         <span className="text-xs font-semibold uppercase tracking-wider text-neutral-500 block">
-          Filter by Backpacker Amenities
+          {t('sweep.filterByBackpackerAmenities')}
         </span>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Amenity filter">
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t('sweep.amenityFilter')}>
           {BACKPACKER_AMENITY_FILTERS.map((chip) => {
             const isActive = activeAmenityFilters.includes(chip.key);
             return (
@@ -254,23 +255,23 @@ export const DormRoomSelector: React.FC<DormRoomSelectorProps> = ({
       </div>
 
       {/* Bed Type Selection Options */}
-      <div className="space-y-3" role="radiogroup" aria-label="Bed type selection">
+      <div className="space-y-3" role="radiogroup" aria-label={t('sweep.bedTypeSelection')}>
         <span className="text-xs font-semibold uppercase tracking-wider text-neutral-500 block">
-          Choose Bed Type
+          {t('sweep.chooseBedType')}
         </span>
         {displayedBedOptions.length === 0 ? (
           <div
             className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-center text-xs text-neutral-600 space-y-2"
             data-testid="dorm-amenity-filter-empty"
           >
-            <p>No dorm beds match all selected amenities.</p>
+            <p>{t('sweep.noDormBedsMatchAllSelected')}</p>
             <button
               type="button"
               onClick={handleClearAmenityFilters}
               className="font-semibold text-indigo-600 underline hover:text-indigo-700"
               data-testid="dorm-amenity-filter-clear"
             >
-              Clear amenity filters
+              {t('sweep.clearAmenityFilters')}
             </button>
           </div>
         ) : (
@@ -340,7 +341,7 @@ export const DormRoomSelector: React.FC<DormRoomSelectorProps> = ({
                   {option.pricePerBed != null && (
                     <span className="font-semibold text-neutral-900 ml-auto flex items-center gap-1" data-testid="dorm-bed-price">
                       <span className="text-[10px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 rounded px-1.5 py-0.5" data-testid="per-bed-indicator">
-                        per bed
+                        {t('sweep.perBed')}
                       </span>
                       <span>
                         {option.currency || '₹'}{option.pricePerBed}
@@ -359,7 +360,7 @@ export const DormRoomSelector: React.FC<DormRoomSelectorProps> = ({
       {/* Amenity tag alignment */}
       <div className="space-y-2 pt-2 border-t border-neutral-100" data-testid="dorm-amenity-tags">
         <span className="text-xs font-semibold uppercase tracking-wider text-neutral-500 block">
-          Dorm Amenities & Features
+          {t('sweep.dormAmenitiesFeatures')}
         </span>
         <div className="flex flex-wrap items-center gap-2">
           {(dormAmenities && dormAmenities.length > 0 ? dormAmenities : DEFAULT_DORM_AMENITIES).map((amenity) => (
@@ -380,14 +381,14 @@ export const DormRoomSelector: React.FC<DormRoomSelectorProps> = ({
         data-testid="dorm-bed-stepper"
       >
         <div>
-          <span className="text-sm font-medium text-neutral-900 block">Number of Beds</span>
-          <span className="text-xs text-neutral-500">1 bed per guest</span>
+          <span className="text-sm font-medium text-neutral-900 block">{t('sweep.numberOfBeds')}</span>
+          <span className="text-xs text-neutral-500">{t('sweep.bedPerGuest')}</span>
         </div>
         <div className="flex items-center gap-3">
           <button
             type="button"
             className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-300 bg-white text-sm font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            aria-label="Decrease bed count"
+            aria-label={t('sweep.decreaseBedCount')}
             disabled={selectedBedsCount <= 1}
             onClick={handleDecrease}
             data-testid="dorm-beds-decrease"
@@ -403,7 +404,7 @@ export const DormRoomSelector: React.FC<DormRoomSelectorProps> = ({
           <button
             type="button"
             className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-300 bg-white text-sm font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            aria-label="Increase bed count"
+            aria-label={t('sweep.increaseBedCount')}
             disabled={selectedBedsCount >= maxBedsSelectable}
             onClick={handleIncrease}
             data-testid="dorm-beds-increase"

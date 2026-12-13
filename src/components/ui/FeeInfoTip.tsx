@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Info } from 'lucide-react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 /**
  * TASK-102113: shared (?) info tooltip for guest-facing price breakdown fee lines.
@@ -45,6 +46,7 @@ interface FeeInfoTipProps {
 }
 
 export const FeeInfoTip: React.FC<FeeInfoTipProps> = ({ fee, label, testId }) => {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLSpanElement>(null);
   const tipId = useId();
@@ -72,7 +74,7 @@ export const FeeInfoTip: React.FC<FeeInfoTipProps> = ({ fee, label, testId }) =>
     <span ref={rootRef} className="group/fee-info relative inline-flex items-center">
       <button
         type="button"
-        aria-label={`More info about ${label}`}
+        aria-label={t('sweep.moreInfoAbout', { label })}
         aria-expanded={open}
         aria-describedby={tipId}
         data-testid={testId}

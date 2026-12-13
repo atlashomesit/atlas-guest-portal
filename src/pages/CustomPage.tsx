@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { buildApiUrl, getApiHeaders } from '../api/client';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface CustomPageData {
   slug: string;
@@ -9,6 +10,7 @@ interface CustomPageData {
 }
 
 export const CustomPage: React.FC = () => {
+  const { t } = useTranslation();
   const { slug } = useParams<{ slug: string }>();
   const [page, setPage] = useState<CustomPageData | null>(null);
   const [notFound, setNotFound] = useState(false);
@@ -27,7 +29,7 @@ export const CustomPage: React.FC = () => {
   if (notFound) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-semibold text-slate-900">Page not found</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">{t('sweep.pageNotFound')}</h1>
       </div>
     );
   }

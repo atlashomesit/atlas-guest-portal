@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface PhotoTourSpace {
   spaceLabel: string;
@@ -54,6 +55,7 @@ export interface PhotoTourSectionProps {
  * Falls back cleanly (renders nothing) when no tagged spaces are provided.
  */
 export const PhotoTourSection: React.FC<PhotoTourSectionProps> = ({ photoTour }) => {
+  const { t } = useTranslation();
   const validSpaces = (photoTour ?? []).filter(
     (s) => s && typeof s.spaceLabel === 'string' && s.spaceLabel.trim().length > 0 && Array.isArray(s.photoUrls) && s.photoUrls.length > 0,
   );
@@ -67,12 +69,12 @@ export const PhotoTourSection: React.FC<PhotoTourSectionProps> = ({ photoTour })
   return (
     <section
       data-testid="photo-tour-section"
-      aria-label="Room-by-room photo tour"
+      aria-label={t('sweep.roomByRoomPhotoTour')}
       className="rounded-2xl border border-border-subtle bg-bg-surface p-4 sm:p-6 space-y-4 shadow-level1"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg sm:text-xl font-bold text-text-primary">
-          Explore photo tour
+          {t('sweep.explorePhotoTour')}
         </h2>
         <span className="inline-flex items-center rounded-full bg-bg-muted px-2.5 py-1 text-xs font-medium text-text-secondary">
           {validSpaces.length} {validSpaces.length === 1 ? 'space' : 'spaces'}
@@ -82,7 +84,7 @@ export const PhotoTourSection: React.FC<PhotoTourSectionProps> = ({ photoTour })
       {/* Space jump pills */}
       <div
         role="tablist"
-        aria-label="Spaces in this stay"
+        aria-label={t('sweep.spacesInThisStay')}
         data-testid="photo-tour-space-pills"
         className="flex flex-nowrap sm:flex-wrap gap-2 overflow-x-auto pb-1 -mx-1 px-1"
       >

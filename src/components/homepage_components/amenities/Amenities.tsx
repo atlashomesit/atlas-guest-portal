@@ -3,6 +3,7 @@ import { FaCar, FaMusic, FaTv, FaWifi } from "react-icons/fa";
 import { MdWifiCalling3 } from "react-icons/md";
 import { TbAirConditioning } from "react-icons/tb";
 import { Link } from "react-router-dom";
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface AmenitiesData {
     id: number,
@@ -11,37 +12,38 @@ interface AmenitiesData {
 }
 
 const Amenities = () => {
+  const { t } = useTranslation();
 
     const amenitiesData: AmenitiesData[] = [
         {
             id: 1,
             icon: <TbAirConditioning />,
-            title: "Air conditioning",
+            title: t('amenitiesPage.items.ac.name'),
         },
         {
             id: 2,
             icon: <MdWifiCalling3 />,
-            title: "Service on call",
+            title: t('sweep.serviceOnCall'),
         },
         {
             id: 3,
             icon: <FaTv />,
-            title: "Flat-screen TV",
+            title: t('amenitiesPage.items.tv.name'),
         },
         {
             id: 4,
             icon: <FaWifi />,
-            title: "Wi-Fi access",
+            title: t('sweep.wiFiAccess'),
         },
         {
             id: 5,
             icon: <FaCar />,
-            title: "Parking area",
+            title: t('sweep.parkingArea'),
         },
         {
             id: 6,
             icon: <FaMusic />,
-            title: "Sound system",
+            title: t('sweep.soundSystem'),
         },
     ]
 
@@ -51,9 +53,9 @@ const Amenities = () => {
                 {/* content  */}
                 <div className="image w-full h-full flex-1 flex justify-center items-center gap-6">
                     <div className="flex flex-col gap-10">
-                        <h3 className='text-2xl sm:text-3xl md:text-6xl font-medium'>The Essentials</h3>
-                        <p className="text-base text-justify md:text-xl font-light">Experience the outstanding amenities that make your stay at Soumil Stay's truly unforgettable! Whether you're here to relax, explore, or enjoy the perfect mix of both, our hotels offer a carefully curated range of modern comforts and services, ensuring a seamless and delightful experience every time.</p>
-                        <Link to="/contact" className="text-primary font-semibold text-sm md:text-2xl">Know More...</Link>
+                        <h3 className='text-2xl sm:text-3xl md:text-6xl font-medium'>{t('sweep.theEssentials')}</h3>
+                        <p className="text-base text-justify md:text-xl font-light">{t('sweep.experienceTheOutstandingAmenitiesThatMak')}</p>
+                        <Link to="/contact" className="text-primary font-semibold text-sm md:text-2xl">{t('sweep.knowMore')}</Link>
                     </div>
                 </div>
                 {/* Amenities  */}

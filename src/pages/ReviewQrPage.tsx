@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import SEO from "../components/SEO";
 import { buildApiUrl, getApiHeaders } from "../api/client";
+import { useTranslation } from '@/hooks/useTranslation';
 
 /**
  * REV-046 (founder ruling 2026-10-28): the page a guest reaches by scanning the host's review QR code,
@@ -154,6 +155,7 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export default function ReviewQrPage() {
+  const { t } = useTranslation();
   const { tenantSlug = "", code = "" } = useParams<{ tenantSlug: string; code: string }>();
 
   const [load, setLoad] = useState<LoadState>({ kind: "loading" });
@@ -229,9 +231,9 @@ export default function ReviewQrPage() {
 
   if (load.kind === "loading") {
     return (
-      <Shell title="How was your stay?">
+      <Shell title={t('reviewSubmit.howWasStay')}>
         <div role="status" data-testid="review-qr-loading" className="py-16 text-center text-sm text-text-secondary">
-          Loading&hellip;
+          {t('reviewSubmit.loading')}
         </div>
       </Shell>
     );
@@ -239,10 +241,10 @@ export default function ReviewQrPage() {
 
   if (load.kind === "inactive") {
     return (
-      <Shell title="Review code not active">
+      <Shell title={t('sweep.reviewCodeNotActive')}>
         <div data-testid="review-qr-inactive" className="space-y-2 py-12 text-center">
           <p className="text-lg font-semibold text-text-primary">
-            This review code is not active. Please ask the front desk.
+            {t('sweep.thisReviewCodeIsNotActive')}
           </p>
         </div>
       </Shell>
@@ -251,17 +253,17 @@ export default function ReviewQrPage() {
 
   if (load.kind === "error") {
     return (
-      <Shell title="How was your stay?">
+      <Shell title={t('reviewSubmit.howWasStay')}>
         <div data-testid="review-qr-load-error" role="alert" className="space-y-4 py-12 text-center">
           <p className="text-base text-text-primary">
-            We couldn&apos;t load this page just now. Please check your connection and try again.
+            {t('sweep.weCouldnTLoadThisPage')}
           </p>
           <button
             type="button"
             onClick={() => setReloadKey((key) => key + 1)}
             className={`${primaryButtonClassName} mx-auto max-w-xs`}
           >
-            Try again
+            {t('yourBooking.tryAgain')}
           </button>
         </div>
       </Shell>
@@ -328,8 +330,8 @@ export default function ReviewQrPage() {
     }
     setMessage(
       reason === "invalid"
-        ? "We couldn't save that. Please check what you entered and try again."
-        : "We couldn't send that just now. Please check your connection and try again. What you typed is still here.",
+        ? t('sweep.weCouldnTSaveThatPlease')
+        : t('sweep.weCouldnTSendThatJust'),
     );
   };
 
@@ -377,7 +379,7 @@ export default function ReviewQrPage() {
     event.preventDefault();
     if (posting) return;
     if (!comment.trim() && !phone.trim()) {
-      setMessage("Please tell us what went wrong, or leave your phone number, so the owner can help.");
+      setMessage(t('sweep.pleaseTellUsWhatWentWrong'));
       return;
     }
     await submitAndFinish(() => ({ kind: "low" }));
@@ -400,7 +402,7 @@ export default function ReviewQrPage() {
     event.preventDefault();
     if (posting) return;
     if (!note.trim()) {
-      setMessage("Please write a short note first.");
+      setMessage(t('sweep.pleaseWriteAShortNoteFirst'));
       return;
     }
     if (rating >= 4) {
@@ -426,7 +428,7 @@ export default function ReviewQrPage() {
   const nameField = (
     <div className="space-y-1.5">
       <label htmlFor="review-qr-name" className={labelClassName}>
-        Your name <span className={optionalClassName}>(optional)</span>
+        {t('quickPay.yourNamePlaceholder')} <span className={optionalClassName}>{t('reviewSubmit.optionalParen')}</span>
       </label>
       <input
         id="review-qr-name"
@@ -444,7 +446,7 @@ export default function ReviewQrPage() {
   /** 1-3 stars: a readable link in the open, next to the private form. Never behind a toggle or behind sending. */
   const googleSecondaryLink = googleUrl ? (
     <div className="space-y-1 border-t border-border-subtle pt-4 text-center">
-      <p className="text-sm text-text-secondary">Prefer to post publicly?</p>
+      <p className="text-sm text-text-secondary">{t('sweep.preferToPostPublicly')}</p>
       <a
         href={googleUrl}
         target="_blank"
@@ -453,8 +455,8 @@ export default function ReviewQrPage() {
         data-testid="review-qr-google-link"
         className="inline-flex min-h-11 items-center text-base font-semibold text-text-primary underline underline-offset-4"
       >
-        Post a public review on Google
-        <span className="sr-only"> (opens in a new tab)</span>
+        {t('sweep.postAPublicReviewOnGoogle')}
+        <span className="sr-only"> {t('sweep.opensInANewTab')}</span>
       </a>
     </div>
   ) : null;
@@ -469,8 +471,8 @@ export default function ReviewQrPage() {
       data-testid="review-qr-google-cta"
       className="flex min-h-14 w-full items-center justify-center rounded-2xl bg-blue-600 px-5 py-4 text-lg font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
     >
-      <span>Post on Google (takes 5 sec)</span>
-      <span className="sr-only"> (opens in a new tab)</span>
+      <span>{t('sweep.postOnGoogleTakesSec')}</span>
+      <span className="sr-only"> {t('sweep.opensInANewTab')}</span>
     </a>
   ) : null;
 
@@ -482,14 +484,14 @@ export default function ReviewQrPage() {
     >
       <div className="space-y-1">
         <h2 id="review-qr-low-heading" className="text-xl font-bold text-text-primary">
-          Sorry your stay wasn&apos;t perfect.
+          {t('sweep.sorryYourStayWasnTPerfect')}
         </h2>
-        <p className="text-base text-text-secondary">Tell us what went wrong &mdash; the owner will contact you.</p>
+        <p className="text-base text-text-secondary">{t('sweep.tellUsWhatWentWrongThe')}</p>
       </div>
       <form onSubmit={handleSendToOwner} noValidate className="space-y-4">
         <div className="space-y-1.5">
           <label htmlFor="review-qr-comment" className={labelClassName}>
-            What went wrong?
+            {t('sweep.whatWentWrong')}
           </label>
           <textarea
             id="review-qr-comment"
@@ -503,7 +505,7 @@ export default function ReviewQrPage() {
         </div>
         <div className="space-y-1.5">
           <label htmlFor="review-qr-phone" className={labelClassName}>
-            Your phone number <span className={optionalClassName}>(optional)</span> &mdash; so the owner can call you back
+            {t('sweep.yourPhoneNumber')} <span className={optionalClassName}>{t('reviewSubmit.optionalParen')}</span> {t('sweep.soTheOwnerCanCallYou')}
           </label>
           <input
             id="review-qr-phone"
@@ -537,9 +539,9 @@ export default function ReviewQrPage() {
     <section data-testid="review-qr-high" aria-labelledby="review-qr-high-heading" className={panelClassName}>
       <div className="space-y-1 text-center">
         <h2 id="review-qr-high-heading" className="text-2xl font-bold text-text-primary">
-          Thank you!
+          {t('sweep.thankYou')}
         </h2>
-        <p className="text-base text-text-secondary">We&apos;re so glad you enjoyed your stay.</p>
+        <p className="text-base text-text-secondary">{t('sweep.weReSoGladYouEnjoyed')}</p>
       </div>
       {googleCta}
       <form
@@ -549,7 +551,7 @@ export default function ReviewQrPage() {
       >
         <div className="space-y-1.5">
           <label htmlFor="review-qr-note" className={labelClassName}>
-            Leave a note on our website too <span className={optionalClassName}>(optional)</span>
+            {t('sweep.leaveANoteOnOurWebsite')} <span className={optionalClassName}>{t('reviewSubmit.optionalParen')}</span>
           </label>
           <textarea
             id="review-qr-note"
@@ -562,7 +564,7 @@ export default function ReviewQrPage() {
             className={`${fieldClassName} resize-none`}
           />
           <p id="review-qr-note-help" className="text-xs text-text-muted">
-            Your note will be shown on our website, with your first name if you add one.
+            {t('sweep.yourNoteWillBeShownOn')}
           </p>
         </div>
         {nameField}
@@ -617,24 +619,24 @@ export default function ReviewQrPage() {
   const showRoomPicker = config.rooms.length > 1 && !sent;
 
   return (
-    <Shell title={config.propertyName ? `How was your stay? | ${config.propertyName}` : "How was your stay?"}>
+    <Shell title={config.propertyName ? t('sweep.howWasYourStay', { propertyName: config.propertyName }) : t('reviewSubmit.howWasStay')}>
       <header className="space-y-2 text-center">
         {propertyLine ? (
           <p data-testid="review-qr-property" className="text-base font-semibold text-text-secondary">
             {propertyLine}
           </p>
         ) : null}
-        <h1 className="text-3xl font-bold text-text-primary">How was your stay?</h1>
+        <h1 className="text-3xl font-bold text-text-primary">{t('reviewSubmit.howWasStay')}</h1>
       </header>
 
       <div className="space-y-2 text-center">
-        <div role="group" aria-label="Your rating" className="flex justify-center gap-1">
+        <div role="group" aria-label={t('sweep.yourRating')} className="flex justify-center gap-1">
           {[1, 2, 3, 4, 5].map((value) => (
             <button
               key={value}
               type="button"
               data-testid={`review-qr-star-${value}`}
-              aria-label={`Overall rating: ${value} of 5 stars`}
+              aria-label={t('sweep.overallRatingOfStars', { value })}
               aria-pressed={value === rating}
               disabled={sent !== null}
               onClick={() => handlePickStar(value)}
@@ -656,7 +658,7 @@ export default function ReviewQrPage() {
       {showRoomPicker ? (
         <div className="space-y-1.5">
           <label htmlFor="review-qr-room" className={labelClassName}>
-            Which room did you stay in? <span className={optionalClassName}>(optional)</span>
+            {t('sweep.whichRoomDidYouStayIn')} <span className={optionalClassName}>{t('reviewSubmit.optionalParen')}</span>
           </label>
           <select
             id="review-qr-room"
@@ -665,7 +667,7 @@ export default function ReviewQrPage() {
             onChange={(e) => setRoomValue(e.target.value)}
             className={fieldClassName}
           >
-            <option value="">Choose a room</option>
+            <option value="">{t('sweep.chooseARoom')}</option>
             {config.rooms.map((room) => (
               <option key={room.listingId} value={String(room.listingId)}>
                 {room.name}

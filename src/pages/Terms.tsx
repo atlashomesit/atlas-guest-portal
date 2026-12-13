@@ -5,8 +5,10 @@ import SectionNav from "../components/legal/SectionNav";
 import SEO from "../components/SEO";
 import { paymentDataSharingNote, termsMetadata, termsSections } from "../content/legal/terms";
 import { getTenantBrandName, MARKETPLACE_BRAND_BASELINE } from "../tenant/displayBrand";
+import { useTranslation } from '@/hooks/useTranslation';
 
 const Terms = () => {
+  const { t } = useTranslation();
   const brandName = getTenantBrandName();
   const localizedSections = useMemo(
     () =>
@@ -57,7 +59,7 @@ const Terms = () => {
     <LegalLayout
       current="terms"
       className="terms-page"
-      title="Terms of Service"
+      title={t('sweep.termsOfService')}
       description="The definitive legal contract governing bookings, payments, conduct, and liabilities."
       lastUpdated={termsMetadata.lastUpdated}
     >
@@ -78,7 +80,7 @@ const Terms = () => {
             if (!desktopTopics) setTopicsOpen(false);
             requestAnimationFrame(() => { target.focus({ preventScroll: true }); target.scrollIntoView({ block: "start" }); });
           }}>
-          <summary hidden={desktopTopics}>Terms topics ({sectionNav.length})</summary>
+          <summary hidden={desktopTopics}>{t('sweep.termsTopics', { length: sectionNav.length })}</summary>
           <SectionNav sections={sectionNav} />
         </details>
 
@@ -89,21 +91,21 @@ const Terms = () => {
               onClick={() => setOpen(new Set(localizedSections.map((section) => section.id)))}
               className="min-h-11 px-5 py-3 rounded-full border border-border-subtle text-base font-semibold text-primary-dark hover:border-primary"
             >
-              Expand all
+              {t('sweep.expandAll')}
             </button>
             <button
               type="button"
               onClick={() => setOpen(new Set())}
               className="min-h-11 px-5 py-3 rounded-full border border-border-subtle text-base font-semibold text-primary-dark hover:border-primary"
             >
-              Collapse all
+              {t('sweep.collapseAll')}
             </button>
             <button
               type="button"
               onClick={printPage}
               className="min-h-11 px-5 py-3 rounded-full border border-border-subtle text-base font-semibold text-text-primary hover:border-border-strong"
             >
-              Print-friendly view
+              {t('sweep.printFriendlyView')}
             </button>
           </div>
 
@@ -117,7 +119,7 @@ const Terms = () => {
               >
                 <header className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
                   <div>
-                    <p className="text-xs uppercase tracking-[0.2em] text-primary-dark">Legal</p>
+                    <p className="text-xs uppercase tracking-[0.2em] text-primary-dark">{t('sweep.legal')}</p>
                     <h2 className="text-2xl font-bold text-text-primary">{section.title}</h2>
                     {section.summary && <p className="text-text-muted mt-1">{section.summary}</p>}
                   </div>
@@ -151,7 +153,7 @@ const Terms = () => {
           </div>
 
           <div className="bg-bg-muted border border-border-subtle rounded-2xl p-6 text-text-primary">
-            <p className="text-sm uppercase tracking-[0.2em] text-primary-dark">Payment data sharing</p>
+            <p className="text-sm uppercase tracking-[0.2em] text-primary-dark">{t('sweep.paymentDataSharing')}</p>
             <p className="mt-2">{localizedPaymentNote}</p>
           </div>
         </div>

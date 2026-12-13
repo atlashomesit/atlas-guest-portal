@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface ParsedNearPlace {
   /** Display name with any trailing "(distance)" hint stripped. */
@@ -155,6 +156,7 @@ type LocalGuideAccordionProps = {
  * "(distance)" suffix parsing with those fields.
  */
 export default function LocalGuideAccordion({ places }: LocalGuideAccordionProps) {
+  const { t } = useTranslation();
   const groups = groupNearPlaces(places ?? []);
   const [openIndex, setOpenIndex] = useState(0);
 
@@ -165,14 +167,14 @@ export default function LocalGuideAccordion({ places }: LocalGuideAccordionProps
   return (
     <section
       className="pp-section"
-      aria-label="Explore the Neighborhood"
+      aria-label={t('sweep.exploreTheNeighborhood')}
       data-testid="property-local-guide-section"
     >
       <div className="pp-section-head">
-        <h2>Explore the Neighborhood</h2>
+        <h2>{t('sweep.exploreTheNeighborhood')}</h2>
       </div>
       <p className="pp-prose" data-testid="local-guide-source-note">
-        Spots listed for this property, with distances as listed.
+        {t('sweep.spotsListedForThisPropertyWith')}
       </p>
       <div className="pp-guide-accordion">
         {groups.map((group, index) => {
@@ -225,9 +227,7 @@ export default function LocalGuideAccordion({ places }: LocalGuideAccordionProps
                       >
                         <span className="pp-guide-spot-name">{spot.name}</span>
                         {spot.distance ? (
-                          <span className="pp-guide-spot-distance">
-                            {spot.distance} away
-                          </span>
+                          <span className="pp-guide-spot-distance">{t('sweep.away', { distance: spot.distance })}</span>
                         ) : null}
                       </li>
                     ))}

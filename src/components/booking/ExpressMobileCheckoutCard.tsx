@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { buildApiUrl, getApiHeaders } from "@/api/client";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface ExpressCheckoutLineItem {
   id: string;
@@ -29,6 +30,7 @@ export default function ExpressMobileCheckoutCard({
   onPayBalance,
   onCheckedOut,
 }: ExpressMobileCheckoutCardProps) {
+  const { t } = useTranslation();
   const [departureSlot, setDepartureSlot] = useState("10:00");
   const [submitting, setSubmitting] = useState(false);
   const [checkedOut, setCheckedOut] = useState(Boolean(alreadyCheckedOut));
@@ -37,7 +39,7 @@ export default function ExpressMobileCheckoutCard({
   if (!enabled) {
     return (
       <section data-testid="htl064-express-checkout-disabled" style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: 16, marginTop: 16 }}>
-        Please check out at the front desk.
+        {t('sweep.pleaseCheckOutAtTheFront')}
       </section>
     );
   }
@@ -63,17 +65,17 @@ export default function ExpressMobileCheckoutCard({
         },
       );
       if (res.status === 409) {
-        setError("A balance is still due on your folio. Please pay the remaining amount before checking out.");
+        setError(t('sweep.aBalanceIsStillDueOn'));
         return;
       }
       if (!res.ok) {
-        setError("Could not complete online check-out right now. Please visit the front desk.");
+        setError(t('sweep.couldNotCompleteOnlineCheckOut'));
         return;
       }
       setCheckedOut(true);
       onCheckedOut?.();
     } catch {
-      setError("Could not reach the check-out service. Please try again shortly.");
+      setError(t('sweep.couldNotReachTheCheckOut'));
     } finally {
       setSubmitting(false);
     }
@@ -82,7 +84,7 @@ export default function ExpressMobileCheckoutCard({
   return (
     <section
       data-testid="htl064-express-checkout"
-      aria-label="Express mobile check-out"
+      aria-label={t('sweep.expressMobileCheckOut')}
       style={{
         background: "#fff",
         border: "1px solid #e2e8f0",
@@ -92,7 +94,7 @@ export default function ExpressMobileCheckoutCard({
       }}
     >
       <h3 style={{ fontSize: 17, fontWeight: 700, color: "#0f172a", margin: "0 0 10px" }}>
-        Check out from your phone
+        {t('sweep.checkOutFromYourPhone')}
       </h3>
 
       <ul style={{ listStyle: "none", padding: 0, margin: "0 0 12px", display: "grid", gap: 6 }}>
@@ -117,17 +119,17 @@ export default function ExpressMobileCheckoutCard({
         }}
       >
         <span>{balanceDueInr > 0 ? `Left to pay ₹${balanceDueInr.toLocaleString("en-IN")}` : "Nothing left to pay"}</span>
-        <span>Total ₹{totalInr.toLocaleString("en-IN")}</span>
+        <span>{t('sweep.total2', { toLocaleString: totalInr.toLocaleString("en-IN") })}</span>
       </div>
 
       {checkedOut ? (
         <div role="status" style={{ color: "#15803d", fontWeight: 600, fontSize: 14 }}>
-          Checked out online. Thank you for staying with us!
+          {t('sweep.checkedOutOnlineThankYouFor')}
         </div>
       ) : (
         <div style={{ display: "grid", gap: 10 }}>
           <label style={{ display: "grid", gap: 4, fontSize: 13, fontWeight: 600 }}>
-            Approximate departure time
+            {t('sweep.approximateDepartureTime')}
             <input
               type="time"
               value={departureSlot}
@@ -153,7 +155,7 @@ export default function ExpressMobileCheckoutCard({
                 cursor: "pointer",
               }}
             >
-              Pay ₹{balanceDueInr.toLocaleString("en-IN")} by UPI
+              {t('sweep.payAmountByUpi', { amount: `₹${balanceDueInr.toLocaleString("en-IN")}` })}
             </button>
           )}
 

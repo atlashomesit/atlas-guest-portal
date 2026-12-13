@@ -4293,7 +4293,7 @@ const GuestDetailsPage: React.FC = () => {
                                 <button
                                   type="button"
                                   className="gd-addon-qty-btn"
-                                  aria-label={`Decrease ${ao.name}`}
+                                  aria-label={t('sweep.decrease', { name: ao.name })}
                                   disabled={qty <= 0}
                                   onClick={() => setSelectedAddOns((p) => ({
                                     ...p,
@@ -4306,7 +4306,7 @@ const GuestDetailsPage: React.FC = () => {
                                 <button
                                   type="button"
                                   className="gd-addon-qty-btn"
-                                  aria-label={`Increase ${ao.name}`}
+                                  aria-label={t('sweep.increase', { name: ao.name })}
                                   disabled={qty >= ADD_ON_MAX_QTY}
                                   onClick={() => setSelectedAddOns((p) => ({
                                     ...p,

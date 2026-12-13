@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { buildApiUrl, getApiHeaders } from '../../api/client';
+import { useTranslation } from '@/hooks/useTranslation';
 
 /**
  * BNB-009: the guest's meal choices, saved to the host through the booking-link token
@@ -150,6 +151,7 @@ interface MealFormProps {
 }
 
 const MealForm: React.FC<MealFormProps> = ({ bookingId, token, prefs, checkinDate, checkoutDate, className }) => {
+  const { t } = useTranslation();
   const knownTagIds = prefs.options.dietaryTags.map((o) => o.id);
   const knownSlotIds = prefs.options.breakfastTimeSlots.map((o) => o.id);
   const maxAllergies = prefs.options.maxFoodAllergiesLength || 1000;
@@ -282,16 +284,16 @@ const MealForm: React.FC<MealFormProps> = ({ bookingId, token, prefs, checkinDat
       <div className="space-y-1">
         <div className="flex items-center gap-2">
           <span className="text-2xl" aria-hidden="true">🍳</span>
-          <h3 className="text-lg font-bold text-emerald-950">Breakfast and food preferences</h3>
+          <h3 className="text-lg font-bold text-emerald-950">{t('sweep.breakfastAndFoodPreferences')}</h3>
         </div>
         <p className="text-xs text-emerald-800 leading-relaxed">
-          Tell your host what you eat and when you would like breakfast. Your choices go straight to the kitchen before you arrive.
+          {t('sweep.tellYourHostWhatYouEat')}
         </p>
       </div>
 
       <div className="space-y-3">
         <label className="block text-xs font-bold uppercase tracking-wider text-emerald-900">
-          What do you eat? (select all that apply)
+          {t('sweep.whatDoYouEatSelectAll')}
         </label>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {prefs.options.dietaryTags.map((item) => {
@@ -332,7 +334,7 @@ const MealForm: React.FC<MealFormProps> = ({ bookingId, token, prefs, checkinDat
           htmlFor="breakfast-time-select"
           className="block text-xs font-bold uppercase tracking-wider text-emerald-900"
         >
-          When would you like breakfast?
+          {t('sweep.whenWouldYouLikeBreakfast')}
         </label>
         <select
           id="breakfast-time-select"
@@ -344,7 +346,7 @@ const MealForm: React.FC<MealFormProps> = ({ bookingId, token, prefs, checkinDat
           data-testid="breakfast-time-select"
           className="w-full sm:w-72 rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs font-medium text-emerald-950 shadow-2xs focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
         >
-          <option value="">No preference</option>
+          <option value="">{t('bunkPreference.noPreference')}</option>
           {prefs.options.breakfastTimeSlots.map((s) => (
             <option key={s.id} value={s.id}>
               {s.label}
@@ -361,7 +363,7 @@ const MealForm: React.FC<MealFormProps> = ({ bookingId, token, prefs, checkinDat
             }}
             className="h-4 w-4 rounded border-emerald-400 text-emerald-700 focus:ring-emerald-500"
           />
-          <span>I leave early, please pack my breakfast to take away</span>
+          <span>{t('sweep.iLeaveEarlyPleasePackMy')}</span>
         </label>
       </div>
 
@@ -370,7 +372,7 @@ const MealForm: React.FC<MealFormProps> = ({ bookingId, token, prefs, checkinDat
           htmlFor="dietary-notes"
           className="block text-xs font-bold uppercase tracking-wider text-emerald-900"
         >
-          Food allergies or other notes (optional)
+          {t('sweep.foodAllergiesOrOtherNotesOptional')}
         </label>
         <textarea
           id="dietary-notes"
@@ -382,7 +384,7 @@ const MealForm: React.FC<MealFormProps> = ({ bookingId, token, prefs, checkinDat
             touch();
           }}
           data-testid="dietary-notes-input"
-          placeholder="e.g. nut allergy, lactose intolerance, mild spice for children"
+          placeholder={t('sweep.eGNutAllergyLactoseIntolerance')}
           className="w-full rounded-xl border border-emerald-300 bg-white p-3 text-xs text-emerald-950 shadow-2xs focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
         />
       </div>
@@ -392,7 +394,7 @@ const MealForm: React.FC<MealFormProps> = ({ bookingId, token, prefs, checkinDat
           htmlFor="dietary-dinner-order"
           className="block text-xs font-bold uppercase tracking-wider text-emerald-900"
         >
-          Home-cooked dinner request (optional — order by 4:00 PM)
+          {t('sweep.homeCookedDinnerRequestOptionalOrder')}
         </label>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <input
@@ -405,12 +407,12 @@ const MealForm: React.FC<MealFormProps> = ({ bookingId, token, prefs, checkinDat
               touch();
             }}
             data-testid="dietary-dinner-order-input"
-            placeholder="e.g. 2 Veg Thalis, Phulkas & Dal"
+            placeholder={t('sweep.eGVegThalisPhulkasDal')}
             className="sm:col-span-2 rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs text-emerald-950 shadow-2xs focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
           />
           <select
             id="dietary-dinner-date"
-            aria-label="Dinner evening"
+            aria-label={t('sweep.dinnerEvening')}
             value={dinnerDate}
             onChange={(e) => {
               setDinnerDate(e.target.value);
@@ -419,7 +421,7 @@ const MealForm: React.FC<MealFormProps> = ({ bookingId, token, prefs, checkinDat
             data-testid="dietary-dinner-date-select"
             className="rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs font-medium text-emerald-950 shadow-2xs focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
           >
-            <option value="">Every evening of stay</option>
+            <option value="">{t('sweep.everyEveningOfStay')}</option>
             {stayEvenings.map((d) => (
               <option key={d} value={d}>
                 {d}
@@ -428,7 +430,7 @@ const MealForm: React.FC<MealFormProps> = ({ bookingId, token, prefs, checkinDat
           </select>
         </div>
         <p className="text-[11px] text-emerald-700/90">
-          Same-day home-cooked dinner requests close at 4:00 PM property time so the kitchen can source fresh ingredients.
+          {t('sweep.sameDayHomeCookedDinnerRequests')}
         </p>
       </div>
 
@@ -450,7 +452,7 @@ const MealForm: React.FC<MealFormProps> = ({ bookingId, token, prefs, checkinDat
             role="status"
           >
             <span>✓</span>
-            <span>Saved. Your host's kitchen will see this before you arrive.</span>
+            <span>{t('sweep.savedYourHostSKitchenWill')}</span>
           </span>
         )}
 

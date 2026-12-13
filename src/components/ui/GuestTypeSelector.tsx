@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Users, ChevronDown, Minus, Plus, Info } from 'lucide-react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface GuestCounts {
   adults: number;
@@ -29,6 +30,7 @@ interface GuestTypeRowProps {
 }
 
 const InfoTip: React.FC<{ text: string }> = ({ text }) => {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -47,7 +49,7 @@ const InfoTip: React.FC<{ text: string }> = ({ text }) => {
     <div ref={rootRef} className="group/info relative">
       <button
         type="button"
-        aria-label="More info"
+        aria-label={t('sweep.moreInfo')}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         onFocus={() => setOpen(true)}
@@ -82,6 +84,7 @@ const GuestTypeRow: React.FC<GuestTypeRowProps> = ({
   disabled = false,
   info,
 }) => {
+  const { t } = useTranslation();
   const isAtMin = value <= min;
   const isAtMax = max !== undefined && value >= max;
 
@@ -100,7 +103,7 @@ const GuestTypeRow: React.FC<GuestTypeRowProps> = ({
           onClick={() => onChange(value - 1)}
           disabled={isAtMin || disabled}
           className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--text-primary)] transition-all hover:border-[var(--cta-primary)] hover:bg-[var(--bg-muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cta-primary)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[var(--border-subtle)] disabled:hover:bg-transparent"
-          aria-label={`Decrease ${label.toLowerCase()}`}
+          aria-label={t('sweep.decrease2', { toLowerCase: label.toLowerCase() })}
         >
           <Minus className="h-4 w-4" />
         </button>
@@ -110,7 +113,7 @@ const GuestTypeRow: React.FC<GuestTypeRowProps> = ({
           onClick={() => onChange(value + 1)}
           disabled={isAtMax || disabled}
           className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--text-primary)] transition-all hover:border-[var(--cta-primary)] hover:bg-[var(--bg-muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cta-primary)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[var(--border-subtle)] disabled:hover:bg-transparent"
-          aria-label={`Increase ${label.toLowerCase()}`}
+          aria-label={t('sweep.increase2', { toLowerCase: label.toLowerCase() })}
         >
           <Plus className="h-4 w-4" />
         </button>
@@ -127,6 +130,7 @@ export const GuestTypeSelector: React.FC<GuestTypeSelectorProps> = ({
   onToggle,
   onClose,
 }) => {
+  const { t } = useTranslation();
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   // Calculate total occupancy (adults + children, excluding infants)
@@ -205,7 +209,7 @@ export const GuestTypeSelector: React.FC<GuestTypeSelectorProps> = ({
       >
         <span className="hf-field-label flex items-center gap-2 text-xs font-bold uppercase tracking-[0.10em] text-[var(--text-muted)]">
           <Users className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
-          <span>Guests</span>
+          <span>{t('searchPage.guests')}</span>
         </span>
         <span className="guest-value flex items-center justify-between gap-2 font-medium text-[var(--text-primary)]">
           <span className="hf-value-text">{summary}</span>
@@ -213,7 +217,7 @@ export const GuestTypeSelector: React.FC<GuestTypeSelectorProps> = ({
         </span>
         {isAtCapacity && (
           <p className="text-[12px] leading-snug text-[var(--support-error)] font-medium">
-            Maximum {maxCapacity} guest{maxCapacity === 1 ? '' : 's'}
+            {t('sweep.maximum')} {maxCapacity} {t('bookingWidget.guest')}{maxCapacity === 1 ? '' : 's'}
           </p>
         )}
       </button>
@@ -221,13 +225,13 @@ export const GuestTypeSelector: React.FC<GuestTypeSelectorProps> = ({
       {isOpen && (
         <div
           role="dialog"
-          aria-label="Guest selector"
+          aria-label={t('sweep.guestSelector')}
           data-testid="hero-guest-dropdown"
           className="absolute top-full left-0 mt-2 w-[min(22rem,calc(100vw-2rem))] bg-[var(--bg-surface)] rounded-xl shadow-[var(--shadow-level-3)] border border-[var(--border-subtle)] p-5 z-[80] pointer-events-auto"
         >
           <div className="flex flex-col">
             <GuestTypeRow
-              label="Adults"
+              label={t('sweep.adults')}
               sublabel="Ages 13+"
               value={value.adults}
               min={1}
@@ -237,7 +241,7 @@ export const GuestTypeSelector: React.FC<GuestTypeSelectorProps> = ({
             />
             
             <GuestTypeRow
-              label="Children"
+              label={t('bookingWidget.children')}
               sublabel="Ages 2-12"
               value={value.children}
               min={0}
@@ -247,7 +251,7 @@ export const GuestTypeSelector: React.FC<GuestTypeSelectorProps> = ({
             />
             
             <GuestTypeRow
-              label="Infants"
+              label={t('sweep.infants')}
               sublabel="Under 2"
               value={value.infants}
               min={0}
@@ -256,7 +260,7 @@ export const GuestTypeSelector: React.FC<GuestTypeSelectorProps> = ({
             />
             
             <GuestTypeRow
-              label="Pets"
+              label={t('sweep.pets')}
               value={value.pets}
               min={0}
               onChange={handlePetsChange}
@@ -267,7 +271,7 @@ export const GuestTypeSelector: React.FC<GuestTypeSelectorProps> = ({
           {isAtCapacity && (
             <div className="mt-3 pt-3 border-t border-[var(--border-subtle)]">
               <p className="text-[13px] text-[var(--support-error)] font-medium">
-                Maximum capacity reached ({maxCapacity} guest{maxCapacity === 1 ? '' : 's'})
+                {maxCapacity === 1 ? t('sweep.maxCapacityGuestOne', { count: maxCapacity }) : t('sweep.maxCapacityGuestMany', { count: maxCapacity })}
               </p>
             </div>
           )}

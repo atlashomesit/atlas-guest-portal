@@ -15,6 +15,7 @@ import {
 } from '@/utils/tripWishlists';
 import { estimateStayNights, formatEstTotalInclGst } from '@/utils/guestPriceEstimate';
 import { clampMin, toEditableInt } from '@/utils/numericInput';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export type WishlistListingMeta = {
   id: number;
@@ -40,6 +41,7 @@ export const CollaborativeTripWishlistBoard: React.FC<CollaborativeTripWishlistB
   formatMoney,
   processingFeePercent = 0,
 }) => {
+  const { t } = useTranslation();
   const [epoch, setEpoch] = useState(0);
   const [newListTitle, setNewListTitle] = useState('');
   const [participantName, setParticipantName] = useState('You');
@@ -106,20 +108,20 @@ export const CollaborativeTripWishlistBoard: React.FC<CollaborativeTripWishlistB
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-text-primary">Collaborative trip wishlists</h2>
+          <h2 className="text-lg font-bold text-text-primary">{t('sweep.collaborativeTripWishlists')}</h2>
           <p className="text-xs text-text-muted">
-            Plan trips together — vote stays up or down, add shared notes, and sync trip dates.
+            {t('sweep.planTripsTogetherVoteStaysUp')}
           </p>
         </div>
 
         <form onSubmit={handleCreateList} className="flex flex-wrap items-center gap-2" data-testid="create-trip-wishlist-form">
           <input
             type="text"
-            aria-label="New trip list name"
+            aria-label={t('sweep.newTripListName')}
             data-testid="new-trip-wishlist-title"
             value={newListTitle}
             onChange={(e) => setNewListTitle(e.target.value)}
-            placeholder="e.g. Goa NYE 2026"
+            placeholder={t('sweep.eGGoaNye')}
             maxLength={80}
             className="min-h-[44px] rounded-xl border border-border px-3 py-2 text-sm text-text-primary"
           />
@@ -129,13 +131,13 @@ export const CollaborativeTripWishlistBoard: React.FC<CollaborativeTripWishlistB
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-black px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
           >
             <Plus className="h-4 w-4" aria-hidden />
-            New trip list
+            {t('sweep.newTripList')}
           </button>
         </form>
       </div>
 
       {wishlists.length > 0 && (
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Trip wishlists">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label={t('sweep.tripWishlists')}>
           {wishlists.map((wl) => {
             const active = activeWishlist?.id === wl.id;
             return (
@@ -165,7 +167,7 @@ export const CollaborativeTripWishlistBoard: React.FC<CollaborativeTripWishlistB
             <div className="flex flex-wrap items-end gap-3">
               <div>
                 <label htmlFor="wl-checkin" className="block text-xs font-semibold text-text-muted">
-                  Check-in
+                  {t('searchPage.checkIn')}
                 </label>
                 <input
                   id="wl-checkin"
@@ -181,7 +183,7 @@ export const CollaborativeTripWishlistBoard: React.FC<CollaborativeTripWishlistB
               </div>
               <div>
                 <label htmlFor="wl-checkout" className="block text-xs font-semibold text-text-muted">
-                  Check-out
+                  {t('searchPage.checkOut')}
                 </label>
                 <input
                   id="wl-checkout"
@@ -197,7 +199,7 @@ export const CollaborativeTripWishlistBoard: React.FC<CollaborativeTripWishlistB
               </div>
               <div>
                 <label htmlFor="wl-guests" className="block text-xs font-semibold text-text-muted">
-                  Guests
+                  {t('searchPage.guests')}
                 </label>
                 <input
                   id="wl-guests"
@@ -226,7 +228,7 @@ export const CollaborativeTripWishlistBoard: React.FC<CollaborativeTripWishlistB
               </div>
               <div>
                 <label htmlFor="wl-participant" className="block text-xs font-semibold text-text-muted">
-                  Your name
+                  {t('quickPay.yourNamePlaceholder')}
                 </label>
                 <input
                   id="wl-participant"
@@ -257,15 +259,13 @@ export const CollaborativeTripWishlistBoard: React.FC<CollaborativeTripWishlistB
                 className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
               >
                 <Share2 className="h-4 w-4" aria-hidden />
-                Share on WhatsApp
+                {t('confirmation.shareOnWhatsapp')}
               </button>
             </div>
           </div>
 
           {activeWishlist.items.length === 0 ? (
-            <p className="text-sm text-text-muted">
-              No stays in &ldquo;{activeWishlist.title}&rdquo; yet. Tap the heart on any listing on Atlas Stays to add it here.
-            </p>
+            <p className="text-sm text-text-muted">{t('sweep.noStaysInYetTapThe', { title: activeWishlist.title })}</p>
           ) : (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {activeWishlist.items.map((item) => {
@@ -360,14 +360,14 @@ export const CollaborativeTripWishlistBoard: React.FC<CollaborativeTripWishlistB
                     >
                       <input
                         type="text"
-                        aria-label="Add shared note"
+                        aria-label={t('sweep.addSharedNote')}
                         data-testid={`wishlist-note-input-${item.listingId}`}
                         maxLength={MAX_WISHLIST_NOTE_LEN}
                         value={noteDrafts[item.listingId] ?? ''}
                         onChange={(e) =>
                           setNoteDrafts((prev) => ({ ...prev, [item.listingId]: e.target.value }))
                         }
-                        placeholder="Add a note for your group…"
+                        placeholder={t('sweep.addANoteForYourGroup')}
                         className="min-h-[44px] flex-1 rounded-lg border border-border px-3 py-1.5 text-xs"
                       />
                       <button
@@ -375,7 +375,7 @@ export const CollaborativeTripWishlistBoard: React.FC<CollaborativeTripWishlistB
                         data-testid={`wishlist-note-submit-${item.listingId}`}
                         className="min-h-[44px] rounded-lg bg-black px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
                       >
-                        Add note
+                        {t('sweep.addNote')}
                       </button>
                     </form>
                   </div>

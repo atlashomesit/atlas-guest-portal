@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { buildApiUrl, getApiHeaders } from "@/api/client";
 import DirectBookingTrustCallout from "./DirectBookingTrustCallout";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface DirectVsOtaChannelRow {
   channelCode: string;
@@ -46,6 +47,7 @@ export default function DirectVsOtaComparisonCard({
   directDiscountLabel,
   formatAmount,
 }: DirectVsOtaComparisonCardProps) {
+  const { t } = useTranslation();
   const [comparison, setComparison] = useState<DirectVsOtaComparisonResponse | null>(null);
 
   useEffect(() => {
@@ -117,17 +119,15 @@ export default function DirectVsOtaComparisonCard({
       className="w-full min-w-0 break-words rounded-xl border border-emerald-200/90 bg-emerald-50/90 px-3 py-2.5 text-left space-y-2"
       data-testid="direct-vs-ota-comparison-card"
       role="region"
-      aria-label="Direct versus OTA price comparison"
+      aria-label={t('sweep.directVersusOtaPriceComparison')}
     >
       <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <span className="text-xs font-semibold text-emerald-950">Direct vs OTA total</span>
+        <span className="text-xs font-semibold text-emerald-950">{t('sweep.directVsOtaTotal')}</span>
         {maxSavings > 0 && (
           <span
             className="inline-flex items-center rounded-full bg-emerald-700 px-2 py-0.5 text-[11px] font-semibold text-white"
             data-testid="direct-vs-ota-savings-badge"
-          >
-            Save {formatAmount(maxSavings)} by booking direct
-          </span>
+          >{t('sweep.saveByBookingDirect', { formatAmount: formatAmount(maxSavings) })}</span>
         )}
       </div>
 
@@ -136,7 +136,7 @@ export default function DirectVsOtaComparisonCard({
           className="flex items-center justify-between gap-2 rounded-lg bg-white/90 border border-emerald-300 px-2.5 py-1.5"
           data-testid="direct-vs-ota-row-direct"
         >
-          <span className="font-semibold text-emerald-900 truncate">Book direct</span>
+          <span className="font-semibold text-emerald-900 truncate">{t('sweep.bookDirect')}</span>
           <span className="font-bold text-emerald-900 shrink-0">
             {formatAmount(comparison.directTotalInr)}
           </span>
@@ -168,7 +168,7 @@ export default function DirectVsOtaComparisonCard({
       ) : null}
 
       <p className="text-[10px] text-emerald-800/80 leading-snug">
-        Compared against this host&apos;s live connected channel rates.
+        {t('sweep.comparedAgainstThisHostSLive')}
       </p>
     </div>
   );

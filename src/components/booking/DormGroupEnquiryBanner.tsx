@@ -1,3 +1,4 @@
+import { useTranslation } from '@/hooks/useTranslation';
 export interface DormGroupEnquiryBannerProps {
   requestedBeds: number;
   maxOnlineBeds: number;
@@ -27,6 +28,7 @@ export default function DormGroupEnquiryBanner({
   checkOut,
   enquiryUrl = "/contact",
 }: DormGroupEnquiryBannerProps) {
+  const { t } = useTranslation();
   if (requestedBeds <= maxOnlineBeds) return null;
   const href = buildGroupEnquiryUrl(enquiryUrl, {
     beds: requestedBeds,
@@ -47,12 +49,8 @@ export default function DormGroupEnquiryBanner({
         margin: "12px 0",
       }}
     >
-      <div style={{ fontWeight: 700, fontSize: 15, color: "#1e3a8a", marginBottom: 4 }}>
-        Booking {requestedBeds} dorm beds? Let our team arrange your group stay.
-      </div>
-      <p style={{ fontSize: 13, color: "#1e40af", margin: "0 0 12px" }}>
-        Online dorm checkout supports up to {maxOnlineBeds} beds per booking so we can keep your group together in the same dorm.
-      </p>
+      <div style={{ fontWeight: 700, fontSize: 15, color: "#1e3a8a", marginBottom: 4 }}>{t('sweep.bookingDormBedsLetOurTeam', { requestedBeds })}</div>
+      <p style={{ fontSize: 13, color: "#1e40af", margin: "0 0 12px" }}>{t('sweep.onlineDormCheckoutSupportsUpTo', { maxOnlineBeds })}</p>
       <a
         href={href}
         style={{
@@ -68,7 +66,7 @@ export default function DormGroupEnquiryBanner({
           textDecoration: "none",
         }}
       >
-        Send prefilled group enquiry →
+        {t('sweep.sendPrefilledGroupEnquiry')}
       </a>
     </aside>
   );

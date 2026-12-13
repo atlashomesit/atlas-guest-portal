@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { api } from "../api/client";
 import SEO from "../components/SEO";
+import { useTranslation } from '@/hooks/useTranslation';
 
 function formatStayDate(value?: string | null): string {
   if (!value) return "—";
@@ -35,6 +36,7 @@ export interface PublicTripSummaryDto {
 }
 
 export const TripSummarySharePage: React.FC = () => {
+  const { t } = useTranslation();
   const { shareToken } = useParams<{ shareToken: string }>();
   const [summary, setSummary] = useState<PublicTripSummaryDto | null>(null);
   const [loading, setLoading] = useState(true);
@@ -73,9 +75,9 @@ export const TripSummarySharePage: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-bg-page">
-        <SEO title="Shared trip summary" description="Privacy-safe shared stay summary." robots="noindex, nofollow" />
+        <SEO title={t('sweep.sharedTripSummary')} description="Privacy-safe shared stay summary." robots="noindex, nofollow" />
         <main className="mx-auto max-w-lg px-4 py-12 text-center" data-testid="trip-summary-loading">
-          <p role="status" className="text-sm text-text-secondary">Loading shared trip summary…</p>
+          <p role="status" className="text-sm text-text-secondary">{t('sweep.loadingSharedTripSummary')}</p>
         </main>
       </div>
     );
@@ -84,11 +86,11 @@ export const TripSummarySharePage: React.FC = () => {
   if (notFound || !summary) {
     return (
       <div className="min-h-screen bg-bg-page">
-        <SEO title="Shared trip summary" description="Privacy-safe shared stay summary." robots="noindex, nofollow" />
+        <SEO title={t('sweep.sharedTripSummary')} description="Privacy-safe shared stay summary." robots="noindex, nofollow" />
         <main role="alert" className="mx-auto max-w-lg px-4 py-12 text-center" data-testid="trip-summary-not-found">
-          <h1 className="text-xl font-bold text-text-primary">Trip summary link unavailable</h1>
+          <h1 className="text-xl font-bold text-text-primary">{t('sweep.tripSummaryLinkUnavailable')}</h1>
           <p className="mt-2 text-sm text-text-secondary">
-            This shared link may have been disabled or expired by the guest.
+            {t('sweep.thisSharedLinkMayHaveBeen')}
           </p>
         </main>
       </div>
@@ -103,14 +105,14 @@ export const TripSummarySharePage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-bg-page">
-      <SEO title="Shared trip summary" description="Privacy-safe shared stay summary." robots="noindex, nofollow" />
+      <SEO title={t('sweep.sharedTripSummary')} description="Privacy-safe shared stay summary." robots="noindex, nofollow" />
       <main
         data-testid="trip-summary-page"
         className="mx-auto max-w-lg px-4 py-8 sm:py-12"
       >
       <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-sm">
         <div className="inline-flex items-center gap-1.5 rounded-full bg-brand-primary/10 px-3 py-1 text-xs font-semibold text-brand-primary">
-          Shared trip summary
+          {t('sweep.sharedTripSummary')}
         </div>
 
         {summary.tenantBrand && (
@@ -127,12 +129,12 @@ export const TripSummarySharePage: React.FC = () => {
         )}
 
         <p className="mt-2 text-xs text-text-secondary">
-          Privacy-safe view: door codes, Wi-Fi passwords, and prices are hidden.
+          {t('sweep.privacySafeViewDoorCodesWi')}
         </p>
 
         <div className="mt-5 grid grid-cols-2 gap-3 rounded-xl bg-bg-page border border-border-subtle p-4">
           <div>
-            <div className="text-xs font-medium text-text-secondary">Check-in</div>
+            <div className="text-xs font-medium text-text-secondary">{t('searchPage.checkIn')}</div>
             <div className="mt-0.5 text-sm font-semibold text-text-primary" data-testid="trip-summary-checkin">
               {formatStayDate(summary.checkInDate)}
             </div>
@@ -141,7 +143,7 @@ export const TripSummarySharePage: React.FC = () => {
             )}
           </div>
           <div>
-            <div className="text-xs font-medium text-text-secondary">Check-out</div>
+            <div className="text-xs font-medium text-text-secondary">{t('searchPage.checkOut')}</div>
             <div className="mt-0.5 text-sm font-semibold text-text-primary" data-testid="trip-summary-checkout">
               {formatStayDate(summary.checkOutDate)}
             </div>
@@ -153,7 +155,7 @@ export const TripSummarySharePage: React.FC = () => {
 
         {summary.propertyAddress && (
           <div className="mt-4 rounded-xl bg-bg-page border border-border-subtle p-4">
-            <div className="text-xs font-medium text-text-secondary">Address</div>
+            <div className="text-xs font-medium text-text-secondary">{t('sweep.address')}</div>
             <p className="mt-1 text-sm text-text-primary break-words" data-testid="trip-summary-address">
               {summary.propertyAddress}
             </p>
@@ -169,7 +171,7 @@ export const TripSummarySharePage: React.FC = () => {
               data-testid="trip-summary-maps-btn"
               className="min-h-[44px] flex-1 inline-flex items-center justify-center rounded-xl bg-brand-primary px-4 py-2.5 text-sm font-semibold text-white hover:opacity-95 transition text-center"
             >
-              Open in Google Maps
+              {t('confirmation.openInGoogleMaps')}
             </a>
           )}
           {summary.hostPhone && (
@@ -178,7 +180,7 @@ export const TripSummarySharePage: React.FC = () => {
               data-testid="trip-summary-call-btn"
               className="min-h-[44px] flex-1 inline-flex items-center justify-center rounded-xl border border-border-subtle bg-bg-page px-4 py-2.5 text-sm font-semibold text-text-primary hover:border-brand-primary transition text-center"
             >
-              Call host
+              {t('sweep.callHost')}
             </a>
           )}
         </div>

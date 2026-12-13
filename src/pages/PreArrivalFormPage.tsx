@@ -171,7 +171,7 @@ export default function PreArrivalFormPage() {
               {t('selfCheckIn.estimatedArrival')}
               <input
                 type="text"
-                placeholder="e.g. 14:30"
+                placeholder={t('sweep.egTime24h')}
                 maxLength={40}
                 value={estimatedArrivalTime}
                 onChange={(e) => setEstimatedArrivalTime(e.target.value)}

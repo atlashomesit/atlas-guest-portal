@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { buildApiUrl } from "../../api/client";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface GatePassVehicleInput {
   plateNumber: string;
@@ -27,6 +28,7 @@ export const GatedCommunityGatePassSection: React.FC<GatedCommunityGatePassSecti
   initialPassengerNames,
   initialConsentAccepted = false,
 }) => {
+  const { t } = useTranslation();
   const [vehicles, setVehicles] = useState<GatePassVehicleInput[]>(() =>
     initialVehicles && initialVehicles.length > 0
       ? initialVehicles.map((v) => ({ plateNumber: v.plateNumber, model: v.model ?? "" }))
@@ -101,9 +103,9 @@ export const GatedCommunityGatePassSection: React.FC<GatedCommunityGatePassSecti
       data-testid="clu121-guest-gate-pass-section"
       className="rounded-xl border border-border-subtle bg-bg-surface p-4 text-left"
     >
-      <h3 className="text-sm font-semibold text-text-primary">Society security gate pass (vehicles &amp; passengers)</h3>
+      <h3 className="text-sm font-semibold text-text-primary">{t('sweep.societySecurityGatePassVehiclesPassenger')}</h3>
       <p className="mt-1 text-xs text-text-secondary">
-        This gated villa requires car registration numbers and passenger names for smooth entry at the society gate.
+        {t('sweep.thisGatedVillaRequiresCarRegistration')}
       </p>
 
       <div className="mt-3 space-y-2">
@@ -111,8 +113,8 @@ export const GatedCommunityGatePassSection: React.FC<GatedCommunityGatePassSecti
           <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]">
             <input
               type="text"
-              placeholder="Vehicle plate (e.g. MH-01-AB-1234)"
-              aria-label={`Vehicle ${idx + 1} plate number`}
+              placeholder={t('sweep.vehiclePlateEGMhAb')}
+              aria-label={t('sweep.vehiclePlateNumber', { value1: idx + 1 })}
               data-testid={`clu121-plate-input-${idx}`}
               value={v.plateNumber}
               onChange={(e) => updateVehicle(idx, "plateNumber", e.target.value)}
@@ -120,8 +122,8 @@ export const GatedCommunityGatePassSection: React.FC<GatedCommunityGatePassSecti
             />
             <input
               type="text"
-              placeholder="Car model (e.g. Toyota Innova)"
-              aria-label={`Vehicle ${idx + 1} model`}
+              placeholder={t('sweep.carModelEGToyotaInnova')}
+              aria-label={t('sweep.vehicleModel', { value1: idx + 1 })}
               data-testid={`clu121-model-input-${idx}`}
               value={v.model}
               onChange={(e) => updateVehicle(idx, "model", e.target.value)}
@@ -134,7 +136,7 @@ export const GatedCommunityGatePassSection: React.FC<GatedCommunityGatePassSecti
                 data-testid={`clu121-remove-vehicle-${idx}`}
                 className="rounded-lg border border-border-subtle px-3 py-2 text-xs text-text-secondary"
               >
-                Remove
+                {t('payLink.remove')}
               </button>
             )}
           </div>
@@ -145,18 +147,18 @@ export const GatedCommunityGatePassSection: React.FC<GatedCommunityGatePassSecti
           data-testid="clu121-add-vehicle-btn"
           className="text-xs font-medium text-brand-primary underline"
         >
-          + Add another vehicle
+          {t('sweep.addAnotherVehicle')}
         </button>
       </div>
 
       <div className="mt-3">
         <label htmlFor="clu121-passengers" className="block text-xs font-medium text-text-secondary">
-          Passenger full names (comma-separated)
+          {t('sweep.passengerFullNamesCommaSeparated')}
         </label>
         <input
           id="clu121-passengers"
           type="text"
-          placeholder="e.g. Meera Kulkarni, Kabir Kulkarni"
+          placeholder={t('sweep.eGMeeraKulkarniKabirKulkarni')}
           data-testid="clu121-passengers-input"
           value={passengersText}
           onChange={(e) => setPassengersText(e.target.value)}
@@ -173,7 +175,7 @@ export const GatedCommunityGatePassSection: React.FC<GatedCommunityGatePassSecti
           className="mt-0.5"
         />
         <span>
-          I consent to share these vehicle plate numbers and passenger names with the property&apos;s society security for gate entry (deleted on DPDP erasure).
+          {t('sweep.iConsentToShareTheseVehicle')}
         </span>
       </label>
 

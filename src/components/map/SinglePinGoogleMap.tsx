@@ -4,6 +4,7 @@ import OptimizedImage from "@/components/ui/OptimizedImage";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { isMapsAuthFailed, loadGoogleMapsJs, MAPS_AUTH_FAILURE_EVENT } from "@/components/map/googleMapsJsLoader";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface SinglePinGoogleMapProps {
   lat: number;
@@ -27,6 +28,7 @@ export default function SinglePinGoogleMap({
   heightClassName = "h-64 sm:h-96",
   className,
 }: SinglePinGoogleMapProps) {
+  const { t } = useTranslation();
   const mapRef = useRef<HTMLDivElement | null>(null);
   const hasInit = useRef(false);
   // Initialise as failed immediately if billing error already fired this tab.
@@ -102,14 +104,14 @@ export default function SinglePinGoogleMap({
         <div
           className={`absolute inset-0 flex flex-col items-center justify-center gap-2 bg-bg-muted ${heightClassName}`}
         >
-          <Typography className="text-text-muted text-sm">Loading map…</Typography>
+          <Typography className="text-text-muted text-sm">{t('searchPage.loadingMap')}</Typography>
         </div>
       )}
 
       {status === "failed" && (
         <div className={`flex flex-col items-center justify-center gap-4 px-4 py-8 text-center ${heightClassName}`}>
           <OptimizedImage
-            alt="Map preview"
+            alt={t('sweep.mapPreview')}
             className="h-[180px] w-full max-w-2xl object-cover sm:h-[240px]"
             src={staticMapUrl}
             wrapperClassName="w-full max-w-2xl rounded-xl overflow-hidden border border-border-subtle"
@@ -120,7 +122,7 @@ export default function SinglePinGoogleMap({
           <div className="flex flex-col sm:flex-row gap-3 items-center">
             {!isMapsAuthFailed() && (
               <Button type="button" variant="secondary" onClick={() => setRetryCount((c) => c + 1)}>
-                Retry loading map
+                {t('sweep.retryLoadingMap')}
               </Button>
             )}
             <a

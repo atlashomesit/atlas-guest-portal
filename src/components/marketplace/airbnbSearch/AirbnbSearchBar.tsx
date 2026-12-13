@@ -26,6 +26,7 @@ import {
   parseFlexMonths,
   type FlexLength,
 } from '@/utils/flexibleSearch';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export const MAX_GUESTS = 20;
 const DEBOUNCE_MS = 300;
@@ -99,6 +100,7 @@ export default function AirbnbSearchBar({
   preserveFlowPointerTargets = false,
   compactMobile = false,
 }: AirbnbSearchBarProps) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -198,7 +200,7 @@ export default function AirbnbSearchBar({
       const lat = Number(nearLatRaw);
       const lng = Number(nearLngRaw);
       if (Number.isFinite(lat) && Number.isFinite(lng)) {
-        setNearLandmark({ lat, lng, label: nearLabelRaw?.trim() || dest || 'Selected area' });
+        setNearLandmark({ lat, lng, label: nearLabelRaw?.trim() || dest || t('sweep.selectedArea') });
       }
     } else {
       setNearLandmark(null);
@@ -303,11 +305,11 @@ export default function AirbnbSearchBar({
     const start = selection.startDate ? startOfCalendarDay(selection.startDate) : null;
     const end = selection.endDate ? startOfCalendarDay(selection.endDate) : null;
     if (start && start < today) {
-      setDateError('Please select valid travel dates.');
+      setDateError(t('sweep.pleaseSelectValidTravelDates'));
       return;
     }
     if (start && end && end <= start) {
-      setDateError('Please select valid travel dates.');
+      setDateError(t('sweep.pleaseSelectValidTravelDates'));
       setDateRange({ startDate: start, endDate: null });
       return;
     }
@@ -322,13 +324,13 @@ export default function AirbnbSearchBar({
   const validate = (): AirbnbSearchValues | null => {
     let ok = true;
     if (!destination.trim()) {
-      setDestinationError('Please select a destination.');
+      setDestinationError(t('sweep.pleaseSelectADestination'));
       ok = false;
     }
     const hasAnyDate = dateMode === 'dates' && Boolean(dateRange.startDate || dateRange.endDate);
     if (hasAnyDate) {
       if (!dateRange.startDate || !dateRange.endDate || dateRange.endDate <= dateRange.startDate) {
-        setDateError('Please select valid travel dates.');
+        setDateError(t('sweep.pleaseSelectValidTravelDates'));
         ok = false;
       }
     }
@@ -507,7 +509,7 @@ export default function AirbnbSearchBar({
           className="relative flex-1 border-b border-border px-6 py-4 md:border-b-0 md:border-r"
         >
           <label htmlFor="airbnb-search-destination" className="block text-xs font-semibold text-text-primary">
-            Where
+            {t('sweep.where')}
           </label>
           <input
             ref={destinationInputRef}
@@ -519,7 +521,7 @@ export default function AirbnbSearchBar({
             aria-invalid={destinationError ? true : undefined}
             aria-describedby={destinationError ? destinationErrorId : undefined}
             autoComplete="off"
-            placeholder="Search destinations"
+            placeholder={t('sweep.searchDestinations')}
             value={destinationQuery}
             onChange={(e) => handleDestinationInput(e.target.value)}
             onFocus={() => setIsDestinationOpen(true)}
@@ -539,7 +541,7 @@ export default function AirbnbSearchBar({
               className="absolute left-0 right-0 top-full z-50 mt-2 max-h-72 overflow-auto rounded-2xl border border-border bg-bg-surface py-2 shadow-lg"
             >
               {filteredDestinations.length === 0 ? (
-                <li className="px-4 py-3 text-sm text-text-muted">No destinations found</li>
+                <li className="px-4 py-3 text-sm text-text-muted">{t('sweep.noDestinationsFound')}</li>
               ) : (
                 filteredDestinations.map((item, index) => (
                   <li key={`${item.kind}-${item.label}`} role="none">
@@ -568,7 +570,7 @@ export default function AirbnbSearchBar({
           ref={whenRef}
           className="relative flex-1 border-b border-border px-6 py-4 md:border-b-0 md:border-r"
         >
-          <span className="block text-xs font-semibold text-text-primary">When</span>
+          <span className="block text-xs font-semibold text-text-primary">{t('sweep.when2')}</span>
           <button
             type="button"
             aria-expanded={isCalendarOpen}
@@ -625,9 +627,9 @@ export default function AirbnbSearchBar({
             afterCalendar={
               <div className="mt-3 flex flex-col gap-3 border-t border-border pt-3" data-testid="date-picker-mode-footer">
                 {/* MKT-059: ±1 / ±2 / ±3 day flexibility chips */}
-                <div className="flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Date flexibility" data-testid="flex-days-chips">
+                <div className="flex flex-wrap items-center justify-center gap-2" role="group" aria-label={t('sweep.dateFlexibility')} data-testid="flex-days-chips">
                   {[
-                    { value: 0, label: 'Exact dates' },
+                    { value: 0, label: t('sweep.exactDates') },
                     { value: 1, label: '±1 day' },
                     { value: 2, label: '±2 days' },
                     { value: 3, label: '±3 days' },
@@ -651,7 +653,7 @@ export default function AirbnbSearchBar({
                     );
                   })}
                 </div>
-                <div className="inline-flex self-center rounded-full bg-bg-muted p-1" role="tablist" aria-label="Date search mode">
+                <div className="inline-flex self-center rounded-full bg-bg-muted p-1" role="tablist" aria-label={t('sweep.dateSearchMode')}>
                   <button
                     type="button"
                     role="tab"
@@ -660,7 +662,7 @@ export default function AirbnbSearchBar({
                     onClick={() => setDateMode('dates')}
                     className="min-h-[36px] rounded-full bg-bg-surface px-4 py-1.5 text-xs font-semibold text-text-primary shadow-sm"
                   >
-                    Choose dates
+                    {t('checkout.chooseDates')}
                   </button>
                   <button
                     type="button"
@@ -673,7 +675,7 @@ export default function AirbnbSearchBar({
                     }}
                     className="min-h-[36px] rounded-full px-4 py-1.5 text-xs font-semibold text-text-muted hover:text-text-primary"
                   >
-                    I&apos;m flexible
+                    {t('sweep.iMFlexible')}
                   </button>
                 </div>
               </div>
@@ -683,12 +685,12 @@ export default function AirbnbSearchBar({
             <div
               id={calendarContentId}
               role="dialog"
-              aria-label="Flexible trip dates"
+              aria-label={t('sweep.flexibleTripDates')}
               data-testid="flexible-dates-popover"
               className="absolute left-0 right-0 top-full z-50 mt-2 w-full min-w-[280px] rounded-2xl border border-border bg-bg-surface p-4 shadow-xl md:min-w-[380px]"
             >
               <div className="mb-4 flex justify-center">
-                <div className="inline-flex rounded-full bg-bg-muted p-1" role="tablist" aria-label="Date search mode">
+                <div className="inline-flex rounded-full bg-bg-muted p-1" role="tablist" aria-label={t('sweep.dateSearchMode')}>
                   <button
                     type="button"
                     role="tab"
@@ -697,7 +699,7 @@ export default function AirbnbSearchBar({
                     onClick={() => setDateMode('dates')}
                     className="min-h-[36px] rounded-full px-4 py-1.5 text-xs font-semibold text-text-muted hover:text-text-primary"
                   >
-                    Choose dates
+                    {t('checkout.chooseDates')}
                   </button>
                   <button
                     type="button"
@@ -707,14 +709,14 @@ export default function AirbnbSearchBar({
                     onClick={() => setDateMode('flexible')}
                     className="min-h-[36px] rounded-full bg-bg-surface px-4 py-1.5 text-xs font-semibold text-text-primary shadow-sm"
                   >
-                    I&apos;m flexible
+                    {t('sweep.iMFlexible')}
                   </button>
                 </div>
               </div>
 
               <div className="mb-4">
-                <p className="mb-2 text-xs font-semibold text-text-primary">How long would you like to stay?</p>
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Flexible stay length">
+                <p className="mb-2 text-xs font-semibold text-text-primary">{t('sweep.howLongWouldYouLikeTo')}</p>
+                <div className="flex flex-wrap gap-2" role="group" aria-label={t('sweep.flexibleStayLength')}>
                   {FLEX_LENGTH_OPTIONS.map((opt) => {
                     const active = flexLength === opt.value;
                     return (
@@ -738,8 +740,8 @@ export default function AirbnbSearchBar({
               </div>
 
               <div className="mb-4">
-                <p className="mb-2 text-xs font-semibold text-text-primary">Go anytime in</p>
-                <div className="grid grid-cols-3 gap-2" role="group" aria-label="Flexible travel months">
+                <p className="mb-2 text-xs font-semibold text-text-primary">{t('sweep.goAnytimeIn')}</p>
+                <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('sweep.flexibleTravelMonths')}>
                   {upcomingMonths.map((m) => {
                     const active = flexMonths.includes(m.key);
                     return (
@@ -769,7 +771,7 @@ export default function AirbnbSearchBar({
                   onClick={() => setIsCalendarOpen(false)}
                   className="min-h-[40px] rounded-full bg-[var(--cta-primary,#222)] px-4 py-1.5 text-xs font-semibold text-[var(--text-on-cta,#fff)]"
                 >
-                  Done
+                  {t('sweep.done')}
                 </button>
               </div>
             </div>
@@ -779,7 +781,7 @@ export default function AirbnbSearchBar({
         {/* Who */}
         <div className="relative flex flex-1 items-center gap-3 px-6 py-4 md:pr-2">
           <div className="min-w-0 flex-1">
-            <span className="block text-xs font-semibold text-text-primary">Who</span>
+            <span className="block text-xs font-semibold text-text-primary">{t('sweep.whoLabel')}</span>
             <AirbnbGuestSelector
               value={guestCounts}
               onChange={setGuestCounts}
@@ -798,7 +800,7 @@ export default function AirbnbSearchBar({
 
           <button
             type="submit"
-            aria-label="Search"
+            aria-label={t('searchPage.search')}
             className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--cta-primary,#222)] text-[var(--text-on-cta,#fff)] shadow-md transition hover:scale-105 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cta-primary,#222)] md:h-14 md:w-14"
             data-testid="airbnb-search-submit"
           >
@@ -815,7 +817,7 @@ export default function AirbnbSearchBar({
             className="inline-flex items-center gap-1 text-sm font-medium text-text-muted hover:text-text-primary md:hidden"
             data-testid="airbnb-search-mobile-collapse"
           >
-            Hide search
+            {t('sweep.hideSearch')}
           </button>
         )}
         <button
@@ -825,7 +827,7 @@ export default function AirbnbSearchBar({
           data-testid="airbnb-search-clear"
         >
           <X className="h-4 w-4" aria-hidden />
-          Clear all
+          {t('sweep.clearAll')}
         </button>
       </div>
     </form>

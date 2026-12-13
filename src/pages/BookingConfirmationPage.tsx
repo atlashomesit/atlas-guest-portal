@@ -392,11 +392,11 @@ interface BookingSummary {
 }
 
 const statusLabel: Record<string, { label?: string; labelKey?: string; color: string }> = {
-  Confirmed: { label: "Confirmed", color: "text-green-700 bg-green-50 border-green-200" },
+  Confirmed: { get label() { return translate('sweep.confirmed'); }, color: "text-green-700 bg-green-50 border-green-200" },
   "Awaiting approval": { labelKey: 'r5.bookingConfirm.statusAwaitingApproval', color: "text-amber-800 bg-amber-50 border-amber-200" },
   CheckedIn: { labelKey: 'r5.bookingConfirm.statusCheckedIn', color: "text-blue-700 bg-blue-50 border-blue-200" },
   CheckedOut: { labelKey: 'r5.bookingConfirm.statusCheckedOut', color: "text-gray-700 bg-gray-50 border-gray-200" },
-  Cancelled: { label: "Cancelled", color: "text-red-700 bg-red-50 border-red-200" },
+  Cancelled: { get label() { return translate('myBookings.tabCancelled'); }, color: "text-red-700 bg-red-50 border-red-200" },
 };
 
 function StatusBadge({ status }: { status: string }) {
@@ -426,7 +426,7 @@ const PRE_ARRIVAL_STRINGS: Record<string, {
   landmarksLabel: string; viewListing: string; t1Hint: (date: string) => string; t1Fallback: string;
 }> = {
   en: {
-    heading: "Before you arrive", intro: "You are checking in soon. Here is a quick reference for your stay — save this page or add to calendar below.",
+    get heading() { return translate('r5.bookingConfirm.beforeYouArrive'); }, intro: "You are checking in soon. Here is a quick reference for your stay — save this page or add to calendar below.",
     checkinLabel: "Check-in & check-out times", addressLabel: "Address", hostLabel: "Host contact",
     hostDesc: "Questions before you arrive? Message the property team.", chatBtn: "Send message",
     wifiLabel: "WiFi", landmarksLabel: "Nearby landmarks", viewListing: "View full listing & photos",

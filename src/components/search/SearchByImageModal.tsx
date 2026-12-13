@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { buildApiUrl, getApiHeaders } from '../../api/client';
 import type { PublicListing } from '../../api/listingClient';
 import { Modal } from '../ui/Modal';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export type ImageSearchMatch = {
   listing: PublicListing;
@@ -15,13 +16,14 @@ type SearchByImageModalProps = {
 };
 
 export function SearchByImageModal({ isOpen, onClose, onResults }: SearchByImageModalProps) {
+  const { t } = useTranslation();
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async () => {
     if (!file) {
-      setError('Choose a photo to search.');
+      setError(t('sweep.chooseAPhotoToSearch'));
       return;
     }
     setLoading(true);
@@ -53,14 +55,14 @@ export function SearchByImageModal({ isOpen, onClose, onResults }: SearchByImage
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Search by photo">
+    <Modal isOpen={isOpen} onClose={onClose} title={t('searchPage.searchByPhoto')}>
       <div className="space-y-4">
         <p className="text-sm text-text-body">
-          Upload a photo of a property and we&apos;ll find similar listings from this host.
+          {t('sweep.uploadAPhotoOfAProperty')}
         </p>
         <div>
           <label htmlFor="search-by-image-file" className="block text-sm font-medium text-text-body mb-1">
-            Property photo
+            {t('sweep.propertyPhoto')}
           </label>
           <input
             id="search-by-image-file"
@@ -77,7 +79,7 @@ export function SearchByImageModal({ isOpen, onClose, onResults }: SearchByImage
         {error ? <p id="search-by-image-error" role="alert" className="text-sm text-red-600">{error}</p> : null}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onClose} disabled={loading}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button type="button" className="btn-primary" onClick={() => void handleSubmit()} disabled={loading || !file}>
             {loading ? 'Searching…' : 'Find similar'}

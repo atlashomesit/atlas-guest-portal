@@ -1,19 +1,21 @@
 import React from 'react';
 import { PAYMENT_METHOD_BADGES } from './paymentMethodBadges';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface GuestCheckoutPaymentBadgesProps {
   className?: string;
 }
 
 export const GuestCheckoutPaymentBadges: React.FC<GuestCheckoutPaymentBadgesProps> = React.memo(({ className }) => {
+  const { t } = useTranslation();
   return (
     <div
       className={`gd-pay-rail${className ? ` ${className}` : ''}`}
       data-testid="checkout-payment-rail-badges"
-      aria-label="Supported payment methods"
+      aria-label={t('sweep.supportedPaymentMethods')}
     >
-      <span className="gd-pay-rail-label">Pay with</span>
-      <div className="gd-pay-rail-badges" role="list" aria-label="Available payment methods">
+      <span className="gd-pay-rail-label">{t('bookingWidget.payWith')}</span>
+      <div className="gd-pay-rail-badges" role="list" aria-label={t('sweep.availablePaymentMethods')}>
         {PAYMENT_METHOD_BADGES.map((badge) => (
           <span
             key={badge.id}

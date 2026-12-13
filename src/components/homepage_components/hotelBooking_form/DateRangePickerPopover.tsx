@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface DateRangePickerPopoverProps {
   anchorRef: React.RefObject<HTMLElement | null>;
@@ -55,6 +56,7 @@ export const DateRangePickerPopover: React.FC<DateRangePickerPopoverProps> = ({
   popoverClassName,
   activeField,
 }) => {
+  const { t } = useTranslation();
   const localPopoverRef = useRef<HTMLDivElement | null>(null);
   const isMobile = useMediaQuery('(max-width: 768px)');
 
@@ -106,8 +108,8 @@ export const DateRangePickerPopover: React.FC<DateRangePickerPopoverProps> = ({
               </p>
               <span
                 className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[10px] font-semibold text-[var(--text-muted)]"
-                title="Click a date for check-in, then a later date for check-out."
-                aria-label={instructionAriaLabel ?? 'Click a date for check-in, then a later date for check-out.'}
+                title={t('sweep.clickADateForCheckIn')}
+                aria-label={instructionAriaLabel ?? t('sweep.clickADateForCheckIn')}
               >
                 ?
               </span>
@@ -120,7 +122,7 @@ export const DateRangePickerPopover: React.FC<DateRangePickerPopoverProps> = ({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close date picker"
+              aria-label={t('sweep.closeDatePicker')}
               style={{ minWidth: 44, minHeight: 44 }}
               className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-base font-semibold text-[var(--text-primary)] shadow-sm"
             >
@@ -168,13 +170,13 @@ export const DateRangePickerPopover: React.FC<DateRangePickerPopoverProps> = ({
           </p>
           <span
             className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[10px] font-semibold text-[var(--text-muted)]"
-            title="Click a date for check-in, then a later date for check-out."
-            aria-label={instructionAriaLabel ?? 'Click a date for check-in, then a later date for check-out.'}
+            title={t('sweep.clickADateForCheckIn')}
+            aria-label={instructionAriaLabel ?? t('sweep.clickADateForCheckIn')}
           >
             ?
           </span>
         </div>
-        <button type="button" onClick={onClose} aria-label="Close date picker" className="adr-close">×</button>
+        <button type="button" onClick={onClose} aria-label={t('sweep.closeDatePicker')} className="adr-close">×</button>
         {showInstruction && instructionText ? (
           <p className="ml-3 text-xs text-[var(--text-muted)]" aria-live="polite">
             {instructionText}

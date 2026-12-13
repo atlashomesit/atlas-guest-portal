@@ -5,8 +5,10 @@ import { getLocalizedBlogPosts } from "../../data/blogPosts";
 import { getTenantBrandName } from "../../tenant/displayBrand";
 import { getTenantContext } from "../../tenant/tenantContext";
 import { getTenantOverrides, getUnitNoun } from "../../tenant/tenantOverrides";
+import { useTranslation } from '@/hooks/useTranslation';
 
 const BlogPostPage = () => {
+  const { t } = useTranslation();
   // TASK-4307: this component serves both /blog/:category/:slug and the canonical
   // /blog/:slug (dispatched from BlogCategory when the segment is a post slug, not a
   // category). Resolve the slug from whichever param carries it.
@@ -22,12 +24,12 @@ const BlogPostPage = () => {
     return (
       <div className="px-4 md:px-10 lg:px-20 py-28">
         <SEO
-          title={`Post not found | ${brandName}`}
+          title={t('sweep.postNotFound', { brandName })}
           description={`This blog post is not available on ${brandName}.`}
         />
-        <h1 className="text-3xl font-bold text-text-primary">Post not found</h1>
+        <h1 className="text-3xl font-bold text-text-primary">{t('sweep.postNotFound2')}</h1>
         <Link to="/blog" className="text-primary font-semibold mt-4 inline-block">
-          Back to Blog
+          {t('sweep.backToBlog')}
         </Link>
       </div>
     );
@@ -68,7 +70,7 @@ const BlogPostPage = () => {
       <div className="max-w-4xl mx-auto space-y-6 bg-bg-surface p-6 md:p-10 rounded-2xl border border-border-subtle shadow-level1">
         <div className="space-y-2">
           <Link to="/blog" className="text-primary font-semibold">
-            Back to Blog
+            {t('sweep.backToBlog')}
           </Link>
           <p className="text-base uppercase tracking-[0.18em] text-primary font-semibold">
             {post.category === "guest-guides" ? "Guest Guides" : "Hospitality Tech & AI"}
@@ -85,13 +87,11 @@ const BlogPostPage = () => {
         )}
         <p className="text-text-muted leading-relaxed text-lg">{post.content}</p>
         <div className="bg-bg-muted border border-border-subtle rounded-xl p-4">
-          <p className="text-sm text-text-muted">
-            For booking offers and property policies, explore {brandName}&apos;s listings, Offers, and Policies pages.
-          </p>
+          <p className="text-sm text-text-muted">{t('sweep.forBookingOffersAndPropertyPolicies', { brandName })}</p>
           <div className="flex gap-3 mt-3 flex-wrap">
             <Link to="/#our-homes" className="btn-chip">{listingsLabel}</Link>
-            <Link to="/offers" className="btn-chip">Offers</Link>
-            <Link to="/policies" className="btn-chip">Policies</Link>
+            <Link to="/offers" className="btn-chip">{t('footer.navOffers')}</Link>
+            <Link to="/policies" className="btn-chip">{t('footer.policies')}</Link>
           </div>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from '@/hooks/useTranslation';
 export interface BunkPinReleaseGateBannerProps {
   isCheckedIn: boolean;
   balanceDueInr: number;
@@ -11,12 +12,13 @@ export default function BunkPinReleaseGateBanner({
   bunkLabel,
   doorPin,
 }: BunkPinReleaseGateBannerProps) {
+  const { t } = useTranslation();
   const canReveal = isCheckedIn && balanceDueInr <= 0;
 
   return (
     <section
       data-testid="hsl042-bunk-pin-gate"
-      aria-label="Bunk assignment and door PIN"
+      aria-label={t('sweep.bunkAssignmentAndDoorPin')}
       style={{
         background: canReveal ? "#f0fdf4" : "#fffbeb",
         border: canReveal ? "1px solid #86efac" : "1px solid #fde68a",
@@ -28,23 +30,23 @@ export default function BunkPinReleaseGateBanner({
       {canReveal ? (
         <div>
           <div style={{ fontWeight: 700, fontSize: 15, color: "#166534", marginBottom: 6 }}>
-            Your bunk &amp; door access are ready
+            {t('sweep.yourBunkDoorAccessAreReady')}
           </div>
           {bunkLabel && (
             <div style={{ fontSize: 14, color: "#14532d" }}>
-              <strong>Assigned bunk:</strong> {bunkLabel}
+              <strong>{t('sweep.assignedBunk')}</strong> {bunkLabel}
             </div>
           )}
           {doorPin && (
             <div style={{ fontSize: 14, color: "#14532d", marginTop: 4 }}>
-              <strong>Door PIN:</strong> <code style={{ fontWeight: 700 }}>{doorPin}</code>
+              <strong>{t('sweep.doorPin')}</strong> <code style={{ fontWeight: 700 }}>{doorPin}</code>
             </div>
           )}
         </div>
       ) : (
         <div>
           <div style={{ fontWeight: 700, fontSize: 15, color: "#92400e", marginBottom: 4 }}>
-            Bunk label &amp; door PIN locked until check-in
+            {t('sweep.bunkLabelDoorPinLockedUntil')}
           </div>
           <p style={{ fontSize: 13, color: "#92400e", margin: 0 }}>
             {balanceDueInr > 0

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { buildApiUrl, getApiHeaders } from "../../api/client";
 import { clampMin, toEditableInt } from "../../utils/numericInput";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface LuggageRequestCardProps {
   bookingId: string | number;
@@ -11,6 +12,7 @@ export const LuggageRequestCard: React.FC<LuggageRequestCardProps> = ({
   bookingId,
   bookingToken,
 }) => {
+  const { t } = useTranslation();
   const [direction, setDirection] = useState<"drop_off" | "pick_up">("drop_off");
   const [requestedTime, setRequestedTime] = useState("11:00");
   const [bagCount, setBagCount] = useState<number | "">(2);
@@ -24,7 +26,7 @@ export const LuggageRequestCard: React.FC<LuggageRequestCardProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!requestedTime.trim()) {
-      setError("Please select a preferred time.");
+      setError(t('sweep.pleaseSelectAPreferredTime'));
       return;
     }
     setSubmitting(true);
@@ -47,7 +49,7 @@ export const LuggageRequestCard: React.FC<LuggageRequestCardProps> = ({
       }
       setSubmitted(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not submit luggage request.");
+      setError(err instanceof Error ? err.message : t('sweep.couldNotSubmitLuggageRequest'));
     } finally {
       setSubmitting(false);
     }
@@ -56,18 +58,17 @@ export const LuggageRequestCard: React.FC<LuggageRequestCardProps> = ({
   return (
     <section
       className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm"
-      aria-label="Luggage and bag drop"
+      aria-label={t('sweep.luggageAndBagDrop')}
       data-testid="luggage-request-card"
     >
-      <h3 className="text-base font-semibold text-neutral-900">Luggage &amp; bag drop</h3>
+      <h3 className="text-base font-semibold text-neutral-900">{t('sweep.luggageBagDrop')}</h3>
       <p className="mt-1 text-xs text-neutral-600">
-        Arriving early or departing late? Let the host know your bag count and time.
+        {t('sweep.arrivingEarlyOrDepartingLateLet')}
       </p>
 
       {submitted ? (
         <div className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800" data-testid="luggage-request-success">
-          Request sent ({direction === "drop_off" ? "Early bag drop" : "Post-checkout storage"}, {resolvedBagCount}{" "}
-          {resolvedBagCount === 1 ? "bag" : "bags"} at {requestedTime}). The host has been notified.
+          {t('sweep.luggageRequestSent', { direction: direction === "drop_off" ? t('sweep.earlyBagDrop') : t('sweep.postCheckoutStorage'), bags: resolvedBagCount === 1 ? t('sweep.bagCountOne', { count: resolvedBagCount }) : t('sweep.bagCountMany', { count: resolvedBagCount }), time: requestedTime })} {t('sweep.theHostHasBeenNotified')}
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="mt-3 space-y-3">
@@ -81,7 +82,7 @@ export const LuggageRequestCard: React.FC<LuggageRequestCardProps> = ({
                   : "border-neutral-300 bg-white text-neutral-700"
               }`}
             >
-              Early bag drop
+              {t('sweep.earlyBagDrop')}
             </button>
             <button
               type="button"
@@ -92,14 +93,14 @@ export const LuggageRequestCard: React.FC<LuggageRequestCardProps> = ({
                   : "border-neutral-300 bg-white text-neutral-700"
               }`}
             >
-              Post-checkout storage
+              {t('sweep.postCheckoutStorage')}
             </button>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor="luggage-time" className="block text-xs font-medium text-neutral-700 mb-1">
-                Time
+                {t('sweep.time')}
               </label>
               <input
                 id="luggage-time"
@@ -112,7 +113,7 @@ export const LuggageRequestCard: React.FC<LuggageRequestCardProps> = ({
             </div>
             <div>
               <label htmlFor="luggage-bags" className="block text-xs font-medium text-neutral-700 mb-1">
-                Bags
+                {t('sweep.bags')}
               </label>
               <input
                 id="luggage-bags"
@@ -130,14 +131,14 @@ export const LuggageRequestCard: React.FC<LuggageRequestCardProps> = ({
 
           <div>
             <label htmlFor="luggage-notes" className="block text-xs font-medium text-neutral-700 mb-1">
-              Notes (optional)
+              {t('sweep.notesOptional')}
             </label>
             <input
               id="luggage-notes"
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g. 2 suitcases + 1 stroller"
+              placeholder={t('sweep.eGSuitcasesStroller')}
               className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm"
             />
           </div>

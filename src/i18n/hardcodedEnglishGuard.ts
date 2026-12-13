@@ -5,6 +5,8 @@ export interface HardcodedEnglishFinding {
   line: number;
   kind: 'jsx-text' | 'placeholder' | 'attr-literal' | 'prop-literal' | 'setter-literal';
   text: string;
+  /** Character offset of the flagged node (JsxText / string literal / template) in the source. */
+  start?: number;
 }
 
 const ENGLISH_WORD_RE = /[A-Za-z]{2,}/g;
@@ -53,8 +55,12 @@ function isHardcodedEnglishPhrase(raw: string): boolean {
   // indicates an unextracted user-facing phrase rather than a brand/code token.
   if (words.length >= 2) return true;
 
-  // Single-word English headings/CTAs >= 4 chars inside JSX text (excluding URLs/paths/tokens).
-  if (words.length === 1 && words[0].length >= 4 && !/[/:_@.]/.test(text)) {
+  // Single-word English headings/CTAs >= 4 chars (or >= 3 chars when Capitalised, e.g. "Due", "Map", "Who") inside JSX text.
+  if (
+    words.length === 1 &&
+    (words[0].length >= 4 || (/^[A-Z][a-z]{2}$/.test(words[0]) && !BRAND_TOKENS.has(words[0].toLowerCase()))) &&
+    !/[/:_@.]/.test(text)
+  ) {
     return true;
   }
 
@@ -62,10 +68,11 @@ function isHardcodedEnglishPhrase(raw: string): boolean {
 }
 
 /** JSX props whose string value is read by a guest (screen readers, tooltips, labels). */
-const USER_VISIBLE_JSX_PROPS = new Set(['aria-label', 'title', 'alt', 'label', 'aria-placeholder', 'aria-description']);
+const USER_VISIBLE_JSX_PROPS = new Set(['aria-label', 'title', 'alt', 'label', 'aria-placeholder', 'aria-description', 'aria-roledescription', 'aria-valuetext', 'placeholder']);
 /** Object-literal keys whose string value is rendered to the guest. */
 const USER_VISIBLE_PROP_KEYS = new Set([
   'label', 'title', 'alt', 'ariaLabel', 'aria-label', 'error', 'otpError', 'message', 'description', 'subtitle', 'helperText',
+  'placeholder', 'tooltip', 'heading', 'hint', 'caption', 'errorMessage', 'successMessage', 'buttonLabel', 'ctaLabel', 'emptyText',
 ]);
 /** Calls that surface their first string argument to the guest. */
 const USER_VISIBLE_CALL_RE = /^(set\w*Error|set\w*Message|set\w*Notice|toast|showToast|notify)$/;
@@ -80,6 +87,7 @@ const USER_VISIBLE_CONST_RE = /(MESSAGE|ERROR|LABEL|TITLE|COPY)$/;
  */
 const NON_USER_FACING_ALLOWLIST: ReadonlySet<string> = new Set<string>([
   '- (Change language)', // deliberate English hint beside translated language label
+  'Guest feedback', // canonical English identity constant (GUEST_FEEDBACK_LABEL); components render t('sweep.guestFeedback')
   'The Razorpay payment window did not open or closed without telling the page', // diagnostic payload sent to server, never shown to guest
 ]);
 
@@ -112,14 +120,31 @@ function literalText(node: ts.Node): string {
   return (node as ts.StringLiteral).text;
 }
 
+/** Brand / product / acronym tokens that are never translated (lower-case). */
+const BRAND_TOKENS = new Set([
+  'atlas', 'atlastays', 'whatsapp', 'upi', 'otp', 'qr', 'razorpay', 'google', 'gpay', 'phonepe', 'paytm',
+  'instagram', 'facebook', 'airbnb', 'agoda', 'visa', 'mastercard', 'rupay', 'amex', 'gst', 'pdf', 'sms',
+  'id', 'inr', 'usd', 'eur', 'gbp', 'pm', 'am', 'ist', 'utc',
+  // AI voice persona proper names and the English endonym (language names are shown in their own language by design)
+  'saanvi', 'arjun', 'meera', 'rohan', 'english',
+]);
+
+/**
+ * A literal is user-visible English when it has 2+ real English words (brand tokens
+ * excluded), OR is a single Capitalised word (3+ letters, e.g. "Tonight"), OR is an
+ * "e.g." example. Single lower-case / camelCase / snake / kebab / UPPER tokens are
+ * treated as enum-like identifiers (CSS classes, keys, event names) and skipped.
+ */
 function isUserVisibleLiteral(raw: string): boolean {
   const text = normalizeText(raw);
   if (!text || NON_USER_FACING_ALLOWLIST.has(text)) return false;
-  if (!/\s/.test(text) || !/[A-Za-z]/.test(text)) return false;
-  const words = (text.match(ENGLISH_WORD_RE) ?? []).filter(
-    (w) => !IGNORED_STANDALONE_TOKENS.has(w.toLowerCase()),
-  );
-  return words.length >= 2;
+  if (!/[A-Za-z]/.test(text)) return false;
+  if (/^(https?:|\/|#|\.|data:|mailto:|tel:)/i.test(text)) return false;
+  if (/^e\.g\./i.test(text)) return true;
+  const words = (text.match(ENGLISH_WORD_RE) ?? []).filter((w) => !BRAND_TOKENS.has(w.toLowerCase()));
+  if (/\s/.test(text)) return words.length >= 2;
+  const bare = text.replace(/[.!?:]$/, '');
+  return /^[A-Z][a-z]{2,}$/.test(bare) && !BRAND_TOKENS.has(bare.toLowerCase());
 }
 /**
  * Inspects a TSX module via the TypeScript compiler AST and reports hardcoded
@@ -134,7 +159,7 @@ export function findHardcodedJsxEnglish(
     sourceText,
     ts.ScriptTarget.Latest,
     true,
-    ts.ScriptKind.TSX,
+    fileName.endsWith('.ts') ? ts.ScriptKind.TS : ts.ScriptKind.TSX,
   );
   const findings: HardcodedEnglishFinding[] = [];
 
@@ -145,13 +170,15 @@ export function findHardcodedJsxEnglish(
         const text = literalText(lit);
         if (!isUserVisibleLiteral(text)) continue;
         const { line } = sourceFile.getLineAndCharacterOfPosition(lit.getStart(sourceFile));
-        findings.push({ file: fileName, line: line + 1, kind, text: normalizeText(text) });
+        findings.push({ file: fileName, line: line + 1, kind, text: normalizeText(text), start: lit.getStart(sourceFile) });
       }
     };
     if (ts.isJsxAttribute(node) && ts.isIdentifier(node.name) || (ts.isJsxAttribute(node) && ts.isJsxNamespacedName(node.name))) {
       const attrName = node.name.getText(sourceFile);
       if (USER_VISIBLE_JSX_PROPS.has(attrName) && node.initializer) {
-        if (ts.isStringLiteral(node.initializer)) pushLiterals(node.initializer, 'attr-literal');
+        if (ts.isStringLiteral(node.initializer)) {
+          if (attrName !== 'placeholder') pushLiterals(node.initializer, 'attr-literal'); // placeholder literals reported below as 'placeholder'
+        }
         else if (ts.isJsxExpression(node.initializer)) pushLiterals(node.initializer.expression, 'attr-literal');
       }
     } else if (ts.isPropertyAssignment(node)) {
@@ -178,6 +205,7 @@ export function findHardcodedJsxEnglish(
           line: line + 1,
           kind: 'jsx-text',
           text: normalized,
+          start: node.getStart(sourceFile),
         });
       }
     } else if (
@@ -188,7 +216,7 @@ export function findHardcodedJsxEnglish(
       ts.isStringLiteral(node.initializer)
     ) {
       const normalized = normalizeText(node.initializer.text);
-      if (isHardcodedEnglishPhrase(normalized)) {
+      if (isHardcodedEnglishPhrase(normalized) || isUserVisibleLiteral(normalized)) {
         const { line } = sourceFile.getLineAndCharacterOfPosition(
           node.initializer.getStart(sourceFile),
         );
@@ -197,6 +225,7 @@ export function findHardcodedJsxEnglish(
           line: line + 1,
           kind: 'placeholder',
           text: normalized,
+          start: node.initializer.getStart(sourceFile),
         });
       }
     }

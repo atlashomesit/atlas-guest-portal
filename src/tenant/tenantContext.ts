@@ -154,7 +154,8 @@ export interface TenantInfo {
   websiteHostPhotoUrl?: string;
   websiteAboutPhotoUrls?: string[];
   websitePages?: Array<{ slug: string; title: string; sortOrder: number }>;
-  websiteLanguages?: { enabledLocales: string[]; autoTranslateEnabled: boolean };
+  defaultLanguage?: string;
+  websiteLanguages?: { enabledLocales: string[]; autoTranslateEnabled: boolean; defaultLocale?: string };
 }
 
 /** RA-006 §3.5: legal/contact identity returned by /tenants/from-domain.LegalContactPack. */

@@ -21,6 +21,8 @@ import { type AtlasDateRangePickerValue } from '@/components/date/AtlasDateRange
 import { toCalendarISO } from '@/utils/date';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import './AtlasBookingCalendar.css';
+import { useTranslation } from '@/hooks/useTranslation';
+import { translate } from '@/i18n/i18n';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -135,11 +137,11 @@ interface Preset {
 }
 
 const PRESETS: Preset[] = [
-  { id: 'tonight',      label: 'Tonight' },
-  { id: 'this-weekend', label: 'This weekend' },
-  { id: 'next-weekend', label: 'Next weekend' },
-  { id: 'this-week',    label: 'This week' },
-  { id: 'next-month',   label: 'Next month' },
+  { id: 'tonight',      get label() { return translate('selfCheckIn.tonight'); } },
+  { id: 'this-weekend', get label() { return translate('sweep.thisWeekend'); } },
+  { id: 'next-weekend', get label() { return translate('sweep.nextWeekend'); } },
+  { id: 'this-week',    get label() { return translate('sweep.thisWeek'); } },
+  { id: 'next-month',   get label() { return translate('sweep.nextMonth'); } },
 ];
 
 // TASK-4847: exported so the preset date-math can be unit-tested (pure function, no DOM).
@@ -467,6 +469,7 @@ export const AtlasBookingCalendar: React.FC<AtlasBookingCalendarProps> = ({
   notice,
   dayHints,
 }) => {
+  const { t } = useTranslation();
   const [hover, setHover] = useState<Date | null>(null);
   const [activePreset, setActivePreset] = useState<string | null>(null);
   const [focusedDate, setFocusedDate] = useState<Date | null>(null);
@@ -804,23 +807,23 @@ export const AtlasBookingCalendar: React.FC<AtlasBookingCalendarProps> = ({
       className="bc-popover"
       style={positionStyle}
       role="dialog"
-      aria-label="Select dates"
+      aria-label={t('sweep.selectDates')}
     >
       <div className="bc-root">
         <div className="bc-heading">
           <div>
-            <h2>Choose your dates</h2>
+            <h2>{t('sweep.chooseYourDates')}</h2>
             <p aria-live="polite">{value.startDate && value.endDate
               ? `${differenceInCalendarDays(value.endDate, value.startDate)} night${differenceInCalendarDays(value.endDate, value.startDate) === 1 ? '' : 's'} selected`
               : value.startDate ? 'Now choose your check-out date' : 'Select check-in, then check-out'}</p>
           </div>
-          <button type="button" className="bc-close" onClick={onClose} aria-label="Close date picker">
+          <button type="button" className="bc-close" onClick={onClose} aria-label={t('sweep.closeDatePicker')}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
           </button>
         </div>
         <div className="bc-selection" data-testid="booking-calendar-selection">
-          <div data-active={!value.startDate}><span>Check-in</span><strong>{value.startDate ? format(value.startDate, 'd MMM yyyy') : 'Add date'}</strong></div>
-          <div data-active={!!value.startDate && !value.endDate}><span>Check-out</span><strong>{value.endDate ? format(value.endDate, 'd MMM yyyy') : 'Add date'}</strong></div>
+          <div data-active={!value.startDate}><span>{t('searchPage.checkIn')}</span><strong>{value.startDate ? format(value.startDate, 'd MMM yyyy') : 'Add date'}</strong></div>
+          <div data-active={!!value.startDate && !value.endDate}><span>{t('searchPage.checkOut')}</span><strong>{value.endDate ? format(value.endDate, 'd MMM yyyy') : 'Add date'}</strong></div>
         </div>
 
         {/* Quick presets */}
@@ -845,7 +848,7 @@ export const AtlasBookingCalendar: React.FC<AtlasBookingCalendarProps> = ({
               className="bc-nav-btn bc-nav-prev"
               onClick={goPrev}
               disabled={!canPrev}
-              aria-label="Previous month"
+              aria-label={t('sweep.previousMonth')}
             >
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="15 18 9 12 15 6" />
@@ -856,7 +859,7 @@ export const AtlasBookingCalendar: React.FC<AtlasBookingCalendarProps> = ({
               className="bc-nav-btn bc-nav-next"
               onClick={goNext}
               disabled={!canNext}
-              aria-label="Next month"
+              aria-label={t('sweep.nextMonth')}
             >
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="9 18 15 12 9 6" />
@@ -917,15 +920,15 @@ export const AtlasBookingCalendar: React.FC<AtlasBookingCalendarProps> = ({
         <div className="bc-legend">
           <div className="bc-legend-item">
             <span className="bc-sw bc-sw-available" />
-            Available
+            {t('bookingWidget.available')}
           </div>
           <div className="bc-legend-item">
             <span className="bc-sw bc-sw-unavail" />
-            Not available
+            {t('bookingWidget.notAvailable')}
           </div>
           <div className="bc-legend-item">
             <span className="bc-sw bc-sw-selected" />
-            Your stay
+            {t('payLink.yourStayFallback')}
           </div>
         </div>
         {/* GUEST-048: the per-day figures come from the calendar rates, which do not include every adjustment the
@@ -933,7 +936,7 @@ export const AtlasBookingCalendar: React.FC<AtlasBookingCalendarProps> = ({
             neutral line; the founder may reword it. */}
         {calendarDailyPrices.size > 0 && (
           <p className="bc-price-note" data-testid="booking-calendar-price-note" style={{ margin: '0 0 8px', fontSize: 11, lineHeight: 1.4, color: 'var(--text-muted, #6b5a55)' }}>
-            Prices per night are a guide. The price you pay is shown in the booking box once you pick your dates.
+            {t('sweep.pricesPerNightAreAGuide')}
           </p>
         )}
         {notice && (
@@ -942,8 +945,8 @@ export const AtlasBookingCalendar: React.FC<AtlasBookingCalendarProps> = ({
           </p>
         )}
         <div className="bc-footer">
-          <button type="button" className="bc-clear" disabled={!value.startDate && !value.endDate} onClick={() => { setActivePreset(null); onChange({ startDate: null, endDate: null }); }}>Clear dates</button>
-          <button type="button" className="bc-apply" disabled={!value.startDate || !value.endDate} onClick={onClose}>Use dates</button>
+          <button type="button" className="bc-clear" disabled={!value.startDate && !value.endDate} onClick={() => { setActivePreset(null); onChange({ startDate: null, endDate: null }); }}>{t('sweep.clearDates')}</button>
+          <button type="button" className="bc-apply" disabled={!value.startDate || !value.endDate} onClick={onClose}>{t('sweep.useDates')}</button>
         </div>
       </div>
     </div>

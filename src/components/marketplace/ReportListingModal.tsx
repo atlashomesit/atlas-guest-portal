@@ -1,6 +1,7 @@
 import { FormEvent, useState } from "react";
 import { createPortal } from "react-dom";
 import { buildApiUrl } from "@/api/client";
+import { useTranslation } from '@/hooks/useTranslation';
 
 const REASONS = [
   "Misleading photos or description",
@@ -19,6 +20,7 @@ export default function ReportListingModal({
   open: boolean;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const [reason, setReason] = useState<string>(REASONS[0]);
   const [note, setNote] = useState("");
   const [status, setStatus] = useState<"idle" | "submitting" | "done" | "error">("idle");
@@ -53,10 +55,10 @@ export default function ReportListingModal({
         data-testid="report-listing-modal"
       >
         <h2 id="report-listing-title" className="text-lg font-semibold text-text-primary mb-3">
-          Report this listing
+          {t('sweep.reportThisListing')}
         </h2>
         <label className="block text-sm font-medium mb-1" htmlFor="report-reason">
-          Reason
+          {t('sweep.reason')}
         </label>
         <select
           id="report-reason"
@@ -71,7 +73,7 @@ export default function ReportListingModal({
           ))}
         </select>
         <label className="block text-sm font-medium mb-1" htmlFor="report-note">
-          Details (optional)
+          {t('sweep.detailsOptional')}
         </label>
         <textarea
           id="report-note"
@@ -83,17 +85,17 @@ export default function ReportListingModal({
         />
         {status === "done" && (
           <p className="text-sm text-green-700 mb-3" role="status">
-            Thanks — our team will review this listing.
+            {t('sweep.thanksOurTeamWillReviewThis')}
           </p>
         )}
         {status === "error" && (
           <p className="text-sm text-red-700 mb-3" role="alert">
-            Could not send report. Try again in a moment.
+            {t('sweep.couldNotSendReportTryAgain')}
           </p>
         )}
         <div className="flex gap-2 justify-end">
           <button type="button" className="min-h-[44px] px-4 text-sm font-medium" onClick={onClose}>
-            Close
+            {t('common.close')}
           </button>
           <button
             type="submit"

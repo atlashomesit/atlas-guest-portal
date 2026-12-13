@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { X, Scale } from 'lucide-react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export const MAX_COMPARE_LISTINGS = 3;
 
@@ -35,6 +36,7 @@ export const CompareListingsDrawer: React.FC<CompareListingsDrawerProps> = ({
   onRemove,
   onClear,
 }) => {
+  const { t } = useTranslation();
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -66,9 +68,7 @@ export const CompareListingsDrawer: React.FC<CompareListingsDrawerProps> = ({
                 />
               ))}
             </div>
-            <span className="truncate text-xs sm:text-sm font-semibold text-text-primary">
-              {items.length}/{MAX_COMPARE_LISTINGS} selected
-            </span>
+            <span className="truncate text-xs sm:text-sm font-semibold text-text-primary">{t('sweep.selected', { length: items.length, MAX_COMPARE_LISTINGS })}</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -78,7 +78,7 @@ export const CompareListingsDrawer: React.FC<CompareListingsDrawerProps> = ({
               onClick={onClear}
               className="min-h-[44px] rounded-xl border border-border px-3 py-1.5 text-xs font-medium text-text-muted hover:bg-bg-muted hover:text-text-primary"
             >
-              Clear
+              {t('searchPage.clear')}
             </button>
             <button
               type="button"
@@ -86,9 +86,7 @@ export const CompareListingsDrawer: React.FC<CompareListingsDrawerProps> = ({
               disabled={items.length < 2}
               onClick={onOpen}
               className="min-h-[44px] rounded-xl bg-cta-primary px-4 py-1.5 text-xs sm:text-sm font-semibold text-[var(--text-on-cta,#fff)] shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Compare ({items.length})
-            </button>
+            >{t('sweep.compare', { length: items.length })}</button>
           </div>
         </div>
       </div>
@@ -99,7 +97,7 @@ export const CompareListingsDrawer: React.FC<CompareListingsDrawerProps> = ({
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4"
           role="dialog"
           aria-modal="true"
-          aria-label="Compare rooms and homes"
+          aria-label={t('sweep.compareRoomsAndHomes')}
           data-testid="compare-listings-drawer"
           onClick={(e) => {
             if (e.target === e.currentTarget) onClose();
@@ -108,11 +106,9 @@ export const CompareListingsDrawer: React.FC<CompareListingsDrawerProps> = ({
           <div className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-bg-surface shadow-2xl">
             <div className="flex items-center justify-between border-b border-border px-4 py-3 sm:px-6">
               <div>
-                <h2 className="text-base sm:text-lg font-bold text-text-primary">
-                  Compare stays ({items.length})
-                </h2>
+                <h2 className="text-base sm:text-lg font-bold text-text-primary">{t('sweep.compareStays2', { length: items.length })}</h2>
                 <p className="text-xs text-text-muted">
-                  Side-by-side comparison of price, capacity, amenities, meals, and cancellation
+                  {t('sweep.sideBySideComparisonOfPrice')}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -124,11 +120,11 @@ export const CompareListingsDrawer: React.FC<CompareListingsDrawerProps> = ({
                   }}
                   className="min-h-[44px] rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text-muted hover:bg-bg-muted"
                 >
-                  Clear all
+                  {t('sweep.clearAll')}
                 </button>
                 <button
                   type="button"
-                  aria-label="Close comparison"
+                  aria-label={t('sweep.closeComparison')}
                   data-testid="compare-listings-close"
                   onClick={onClose}
                   className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border text-text-primary hover:bg-bg-muted"
@@ -144,7 +140,7 @@ export const CompareListingsDrawer: React.FC<CompareListingsDrawerProps> = ({
                   <thead>
                     <tr className="border-b border-border align-top">
                       <th className="w-36 py-3 pr-3 text-xs font-semibold uppercase tracking-wide text-text-muted">
-                        Feature
+                        {t('sweep.feature')}
                       </th>
                       {items.map((item) => (
                         <th key={item.id} className="min-w-[180px] px-3 py-3 align-top">
@@ -156,7 +152,7 @@ export const CompareListingsDrawer: React.FC<CompareListingsDrawerProps> = ({
                             />
                             <button
                               type="button"
-                              aria-label={`Remove ${item.title} from comparison`}
+                              aria-label={t('sweep.removeFromComparison', { title: item.title })}
                               data-testid={`compare-remove-${item.id}`}
                               onClick={() => onRemove(item.id)}
                               className="absolute right-1.5 top-1.5 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/70 text-white hover:bg-black"
@@ -171,7 +167,7 @@ export const CompareListingsDrawer: React.FC<CompareListingsDrawerProps> = ({
                   </thead>
                   <tbody className="divide-y divide-border">
                     <tr data-testid="compare-row-price">
-                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">All-in total</th>
+                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">{t('sweep.allInTotal')}</th>
                       {items.map((item) => (
                         <td key={item.id} className="px-3 py-3">
                           <div className="font-bold text-text-primary">{item.allInTotalLabel}</div>
@@ -182,15 +178,15 @@ export const CompareListingsDrawer: React.FC<CompareListingsDrawerProps> = ({
                       ))}
                     </tr>
                     <tr data-testid="compare-row-guests">
-                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">Max guests</th>
+                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">{t('sweep.maxGuests')}</th>
                       {items.map((item) => (
                         <td key={item.id} className="px-3 py-3 text-text-body">
-                          Up to {item.maxGuests} {item.maxGuests === 1 ? 'guest' : 'guests'}
+                          {t('sweep.upTo')} {item.maxGuests} {item.maxGuests === 1 ? 'guest' : 'guests'}
                         </td>
                       ))}
                     </tr>
                     <tr data-testid="compare-row-beds">
-                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">Bed layout</th>
+                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">{t('sweep.bedLayout')}</th>
                       {items.map((item) => (
                         <td key={item.id} className="px-3 py-3 text-text-body">
                           {item.bedLayoutLabel}
@@ -198,7 +194,7 @@ export const CompareListingsDrawer: React.FC<CompareListingsDrawerProps> = ({
                       ))}
                     </tr>
                     <tr data-testid="compare-row-amenities">
-                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">Amenities</th>
+                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">{t('listingDetail.amenities')}</th>
                       {items.map((item) => (
                         <td key={item.id} className="px-3 py-3 text-text-body">
                           {item.amenities.length > 0 ? item.amenities.join(', ') : 'Standard essentials'}
@@ -206,7 +202,7 @@ export const CompareListingsDrawer: React.FC<CompareListingsDrawerProps> = ({
                       ))}
                     </tr>
                     <tr data-testid="compare-row-meals">
-                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">Meals</th>
+                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">{t('sweep.meals')}</th>
                       {items.map((item) => (
                         <td key={item.id} className="px-3 py-3 text-text-body">
                           {item.mealPlansLabel}
@@ -214,7 +210,7 @@ export const CompareListingsDrawer: React.FC<CompareListingsDrawerProps> = ({
                       ))}
                     </tr>
                     <tr data-testid="compare-row-cancellation">
-                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">Cancellation</th>
+                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">{t('confirmation.cancellation')}</th>
                       {items.map((item) => (
                         <td key={item.id} className="px-3 py-3 text-text-body">
                           {item.cancellationLabel}
@@ -222,7 +218,7 @@ export const CompareListingsDrawer: React.FC<CompareListingsDrawerProps> = ({
                       ))}
                     </tr>
                     <tr>
-                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">Book</th>
+                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">{t('sweep.book')}</th>
                       {items.map((item) => (
                         <td key={item.id} className="px-3 py-3">
                           <Link
@@ -231,7 +227,7 @@ export const CompareListingsDrawer: React.FC<CompareListingsDrawerProps> = ({
                             data-testid={`compare-book-${item.id}`}
                             className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-cta-primary px-4 py-2 text-xs font-semibold text-[var(--text-on-cta,#fff)] hover:opacity-90"
                           >
-                            View &amp; book
+                            {t('sweep.viewBook')}
                           </Link>
                         </td>
                       ))}

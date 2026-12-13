@@ -11,6 +11,7 @@ import {
   type IdScanDocumentType,
   type IdScanFields,
 } from "./idScanTypes";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export type IdScanNotice =
   | { kind: "unavailable" | "rate_limited" | "network" | "unreadable" | "rejected"; message?: string }
@@ -61,6 +62,7 @@ export interface IdScanReviewProps {
 }
 
 export default function IdScanReview(props: IdScanReviewProps) {
+  const { t } = useTranslation();
   const {
     documentType,
     onDocumentTypeChange,
@@ -96,27 +98,27 @@ export default function IdScanReview(props: IdScanReviewProps) {
     <div data-testid="id-scan-review" className="grid grid-cols-1 md:grid-cols-12 gap-4">
       <div className="md:col-span-5 rounded-xl border border-neutral-200 bg-neutral-50 p-3 flex flex-col gap-2 self-start">
         {backFile && (
-          <div className="inline-flex self-center rounded-lg border border-neutral-200 bg-white p-0.5" role="group" aria-label="Captured side">
+          <div className="inline-flex self-center rounded-lg border border-neutral-200 bg-white p-0.5" role="group" aria-label={t('sweep.capturedSide')}>
             <button
               type="button"
               onClick={() => setShown("front")}
               className={`px-3 py-1.5 rounded-md text-xs font-medium ${shown === "front" ? "bg-brand-primary text-white" : "text-neutral-700"}`}
             >
-              Front
+              {t('sweep.front')}
             </button>
             <button
               type="button"
               onClick={() => setShown("back")}
               className={`px-3 py-1.5 rounded-md text-xs font-medium ${shown === "back" ? "bg-brand-primary text-white" : "text-neutral-700"}`}
             >
-              Back
+              {t('common.back')}
             </button>
           </div>
         )}
         {imageUrl ? (
           <img
             src={imageUrl}
-            alt={shown === "back" ? "Captured ID, back" : "Captured ID, front"}
+            alt={shown === "back" ? t('sweep.capturedIdBack') : t('sweep.capturedIdFront')}
             data-testid="id-scan-preview"
             className="w-full max-h-56 md:max-h-80 object-contain rounded-lg bg-white"
           />
@@ -165,7 +167,7 @@ export default function IdScanReview(props: IdScanReviewProps) {
             >
               {ID_SCAN_CONFIDENCE_LABEL[band]}
             </span>
-            <span className="text-xs text-neutral-500">Check each field against your ID before continuing.</span>
+            <span className="text-xs text-neutral-500">{t('sweep.checkEachFieldAgainstYourId')}</span>
           </div>
         )}
 
@@ -189,7 +191,7 @@ export default function IdScanReview(props: IdScanReviewProps) {
         )}
 
         <div>
-          <label className="block text-xs font-medium text-neutral-700 mb-1">Document type</label>
+          <label className="block text-xs font-medium text-neutral-700 mb-1">{t('sweep.documentType')}</label>
           <select
             value={documentType === "unknown" ? "aadhaar_front" : documentType}
             onChange={(e) => onDocumentTypeChange(e.target.value as IdScanDocumentType)}
@@ -206,7 +208,7 @@ export default function IdScanReview(props: IdScanReviewProps) {
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-neutral-700 mb-1">Full name</label>
+          <label className="block text-xs font-medium text-neutral-700 mb-1">{t('checkout.fullName')}</label>
           <input
             type="text"
             value={fields.fullName}
@@ -221,7 +223,7 @@ export default function IdScanReview(props: IdScanReviewProps) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-medium text-neutral-700 mb-1">Date of birth</label>
+            <label className="block text-xs font-medium text-neutral-700 mb-1">{t('selfCheckIn.dateOfBirth')}</label>
             <input
               type="date"
               value={fields.dateOfBirth}
@@ -231,11 +233,11 @@ export default function IdScanReview(props: IdScanReviewProps) {
               className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-brand-primary"
             />
             {!fields.dateOfBirth && yearOfBirth && (
-              <p className="text-[11px] text-neutral-500 mt-1">Only the year of birth ({yearOfBirth}) is printed on this ID.</p>
+              <p className="text-[11px] text-neutral-500 mt-1">{t('sweep.onlyTheYearOfBirthIs', { yearOfBirth })}</p>
             )}
           </div>
           <div>
-            <label className="block text-xs font-medium text-neutral-700 mb-1">Gender</label>
+            <label className="block text-xs font-medium text-neutral-700 mb-1">{t('sweep.gender')}</label>
             <select
               value={fields.gender}
               onChange={(e) => onFieldsChange({ gender: e.target.value as IdScanFields["gender"] })}
@@ -243,16 +245,16 @@ export default function IdScanReview(props: IdScanReviewProps) {
               data-testid="id-scan-field-gender"
               className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-brand-primary"
             >
-              <option value="">Not stated</option>
-              <option value="Male">Male</option>
-              <option value="Female">Female</option>
-              <option value="Other">Other</option>
+              <option value="">{t('sweep.notStated')}</option>
+              <option value="Male">{t('sweep.male')}</option>
+              <option value="Female">{t('sweep.female')}</option>
+              <option value="Other">{t('selfCheckIn.visaOther')}</option>
             </select>
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-neutral-700 mb-1">ID number — last 4 characters</label>
+          <label className="block text-xs font-medium text-neutral-700 mb-1">{t('sweep.idNumberLastCharacters')}</label>
           <div className="flex items-center rounded-lg border border-neutral-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-brand-primary">
             <span className="px-3 py-2 bg-neutral-100 text-xs font-mono text-neutral-600 border-r border-neutral-300">
               {idMaskPrefix(documentType)}
@@ -268,11 +270,11 @@ export default function IdScanReview(props: IdScanReviewProps) {
               className="flex-1 px-3 py-2 text-sm font-mono text-neutral-900 focus:outline-none"
             />
           </div>
-          <p className="text-[11px] text-neutral-500 mt-1">Only the last four characters are kept. The full number is never saved.</p>
+          <p className="text-[11px] text-neutral-500 mt-1">{t('sweep.onlyTheLastFourCharactersAre')}</p>
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-neutral-700 mb-1">Nationality</label>
+          <label className="block text-xs font-medium text-neutral-700 mb-1">{t('checkout.nationality')}</label>
           <input
             type="text"
             value={fields.nationalityName}
@@ -280,18 +282,18 @@ export default function IdScanReview(props: IdScanReviewProps) {
             disabled={disabled}
             maxLength={100}
             data-testid="id-scan-field-nationality"
-            placeholder="e.g. India"
+            placeholder={t('sweep.egIndia')}
             className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-brand-primary"
           />
           <p className="text-[11px] text-neutral-500 mt-1">
             {isAadhaar
-              ? "Citizenship country. An Aadhaar card is not proof of citizenship — change it if you hold another passport."
-              : "Citizenship country."}
+              ? t('sweep.citizenshipCountryAadhaarHint')
+              : t('sweep.citizenshipCountry')}
           </p>
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-neutral-700 mb-1">Address (for checking only)</label>
+          <label className="block text-xs font-medium text-neutral-700 mb-1">{t('sweep.addressForCheckingOnly')}</label>
           <textarea
             rows={2}
             value={fields.address}
@@ -304,7 +306,7 @@ export default function IdScanReview(props: IdScanReviewProps) {
         </div>
 
         <div className="sm:max-w-48">
-          <label className="block text-xs font-medium text-neutral-700 mb-1">Pincode</label>
+          <label className="block text-xs font-medium text-neutral-700 mb-1">{t('sweep.pincode')}</label>
           <input
             type="text"
             inputMode="numeric"

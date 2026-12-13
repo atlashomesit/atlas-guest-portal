@@ -1,3 +1,4 @@
+import { useTranslation } from '@/hooks/useTranslation';
 // REV-135: the host's own post-stay questions. Answers are private to the host.
 export interface CustomQuestion {
   id: string;
@@ -18,11 +19,12 @@ interface Props {
 }
 
 export default function CustomReviewQuestions({ questions, answers, onChange }: Props) {
+  const { t } = useTranslation();
   if (questions.length === 0) return null;
   const set = (answer: CustomAnswer) => onChange({ ...answers, [answer.questionId]: answer });
   return (
     <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-4" data-testid="custom-review-questions">
-      <p className="text-sm text-text-secondary">A few questions from your host (optional, only they see the answers).</p>
+      <p className="text-sm text-text-secondary">{t('sweep.aFewQuestionsFromYourHost')}</p>
       {questions.map((q) => (
         <fieldset key={q.id} className="space-y-2">
           <legend className="text-sm font-medium text-text-primary break-words">{q.text}</legend>

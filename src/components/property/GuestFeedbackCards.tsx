@@ -14,11 +14,11 @@
  */
 import { useState } from 'react';
 import {
-  GUEST_FEEDBACK_LABEL,
   ANONYMOUS_GUEST_NAME,
   formatGuestFeedbackDate,
   type GuestFeedbackItem,
 } from './guestFeedback';
+import { useTranslation } from '@/hooks/useTranslation';
 
 /** Cards shown before "Show more guest feedback". */
 const INITIAL_VISIBLE = 6;
@@ -37,18 +37,19 @@ const labelStyle = {
 } as const;
 
 export default function GuestFeedbackSection({ items }: { items: GuestFeedbackItem[] }) {
+  const { t } = useTranslation();
   const [showAll, setShowAll] = useState(false);
   if (items.length === 0) return null;
 
   const visible = showAll ? items : items.slice(0, INITIAL_VISIBLE);
 
   return (
-    <section className="pp-section" aria-label={GUEST_FEEDBACK_LABEL} data-testid="guest-feedback-section">
+    <section className="pp-section" aria-label={t('sweep.guestFeedback')} data-testid="guest-feedback-section">
       <div className="pp-section-head">
-        <h2>{GUEST_FEEDBACK_LABEL}</h2>
+        <h2>{t('sweep.guestFeedback')}</h2>
       </div>
       <p style={{ margin: '0 0 4px', fontSize: 13, color: 'var(--text-muted, #6b5a55)' }}>
-        Notes shared by guests. These are not part of the star rating.
+        {t('sweep.notesSharedByGuestsTheseAre')}
       </p>
       <div className="pp-v2-review-grid" data-testid="guest-feedback-grid">
         {visible.map((item) => {
@@ -57,10 +58,10 @@ export default function GuestFeedbackSection({ items }: { items: GuestFeedbackIt
           return (
             <article key={item.key} className="pp-v2-review-card" data-testid="guest-feedback-card">
               <span className="pp-v2-review-quote" aria-hidden="true">&ldquo;</span>
-              <span style={labelStyle} data-testid="guest-feedback-label">{GUEST_FEEDBACK_LABEL}</span>
+              <span style={labelStyle} data-testid="guest-feedback-label">{t('sweep.guestFeedback')}</span>
               <div
                 style={{ marginBottom: 8, fontSize: 13, color: 'var(--text-primary, #4a3535)' }}
-                aria-label={`${item.rating} out of 5 stars`}
+                aria-label={t('sweep.outOfStars2', { rating: item.rating })}
               >
                 {'★'.repeat(item.rating)}{'☆'.repeat(Math.max(0, 5 - item.rating))}
               </div>

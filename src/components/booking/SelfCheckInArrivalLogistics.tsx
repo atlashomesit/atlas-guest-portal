@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export type ParkingNeedOption = 'none' | 'car' | 'two_wheeler' | 'ev_charging';
 
@@ -26,6 +27,7 @@ export const SelfCheckInArrivalLogistics: React.FC<SelfCheckInArrivalLogisticsPr
   initialPickupRequested = false,
   initialPickupNotes = '',
 }) => {
+  const { t } = useTranslation();
   const [parkingNeed, setParkingNeed] = useState<ParkingNeedOption>(initialParkingNeed ?? 'none');
   const [vehicleRegistration, setVehicleRegistration] = useState(initialVehicleRegistration ?? '');
   const [arrivalTransitNumber, setArrivalTransitNumber] = useState(initialArrivalTransitNumber ?? '');
@@ -82,35 +84,35 @@ export const SelfCheckInArrivalLogistics: React.FC<SelfCheckInArrivalLogisticsPr
       {/* GUEST-115: Arriving by vehicle? */}
       <div data-testid="vehicle-parking-section" className="space-y-3">
         <div>
-          <h3 className="text-base font-bold text-slate-900">Arriving by vehicle?</h3>
+          <h3 className="text-base font-bold text-slate-900">{t('sweep.arrivingByVehicle')}</h3>
           <p className="text-xs text-slate-600">
-            Optional — share your parking or EV charging need and vehicle number for faster gate entry.
+            {t('sweep.optionalShareYourParkingOrEv')}
           </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="block text-xs font-medium text-slate-700">
-            Parking need
+            {t('sweep.parkingNeed')}
             <select
               data-testid="parking-need-select"
               value={parkingNeed}
               onChange={(e) => setParkingNeed(e.target.value as ParkingNeedOption)}
               className="mt-1 w-full min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm bg-white"
             >
-              <option value="none">No parking needed</option>
-              <option value="car">Car parking</option>
-              <option value="two_wheeler">Two-wheeler parking</option>
-              <option value="ev_charging">Car + EV charging</option>
+              <option value="none">{t('sweep.noParkingNeeded')}</option>
+              <option value="car">{t('sweep.carParking')}</option>
+              <option value="two_wheeler">{t('sweep.twoWheelerParking')}</option>
+              <option value="ev_charging">{t('sweep.carEvCharging')}</option>
             </select>
           </label>
 
           <label className="block text-xs font-medium text-slate-700">
-            Vehicle number (optional)
+            {t('sweep.vehicleNumberOptional')}
             <input
               type="text"
               data-testid="vehicle-registration-input"
               maxLength={24}
-              placeholder="e.g. KA01AB1234"
+              placeholder={t('sweep.eGKaAb')}
               value={vehicleRegistration}
               onChange={(e) => setVehicleRegistration(e.target.value.toUpperCase())}
               className="mt-1 w-full min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm uppercase"
@@ -122,20 +124,20 @@ export const SelfCheckInArrivalLogistics: React.FC<SelfCheckInArrivalLogisticsPr
       {/* GUEST-116: Flight / train & pickup */}
       <div data-testid="flight-pickup-section" className="space-y-3 pt-4 border-t border-slate-100">
         <div>
-          <h3 className="text-base font-bold text-slate-900">Flight / train &amp; pickup</h3>
+          <h3 className="text-base font-bold text-slate-900">{t('sweep.flightTrainPickup')}</h3>
           <p className="text-xs text-slate-600">
-            Optional — share your incoming flight or train number if you would like to request a pickup transfer.
+            {t('sweep.optionalShareYourIncomingFlightOr')}
           </p>
         </div>
 
         <div className="space-y-3">
           <label className="block text-xs font-medium text-slate-700">
-            Flight or train number (optional)
+            {t('sweep.flightOrTrainNumberOptional')}
             <input
               type="text"
               data-testid="arrival-transit-number-input"
               maxLength={32}
-              placeholder="e.g. 6E 2145 or 12028 Shatabdi"
+              placeholder={t('sweep.eGEOrShatabdi')}
               value={arrivalTransitNumber}
               onChange={(e) => setArrivalTransitNumber(e.target.value)}
               className="mt-1 w-full min-h-[44px] rounded-lg border border-slate-300 px-3 text-sm"
@@ -150,17 +152,17 @@ export const SelfCheckInArrivalLogistics: React.FC<SelfCheckInArrivalLogisticsPr
               onChange={(e) => setPickupRequested(e.target.checked)}
               className="w-4 h-4 rounded border-slate-300"
             />
-            <span>Request airport / railway station pickup transfer</span>
+            <span>{t('sweep.requestAirportRailwayStationPickupTransf')}</span>
           </label>
 
           {pickupRequested && (
             <label className="block text-xs font-medium text-slate-700">
-              Pickup notes (terminal, luggage, arrival time)
+              {t('sweep.pickupNotesTerminalLuggageArrivalTime')}
               <textarea
                 data-testid="pickup-notes-input"
                 maxLength={240}
                 rows={2}
-                placeholder="e.g. Terminal 2, 2 suitcases, landing around 10:30 PM"
+                placeholder={t('sweep.eGTerminalSuitcasesLandingAround')}
                 value={pickupNotes}
                 onChange={(e) => setPickupNotes(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"

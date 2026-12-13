@@ -22,7 +22,7 @@ export const CustomWebsitePage: React.FC<{ tenantSlug?: string; apiBaseUrl?: str
 }) => {
   const { slug, pageSlug } = useParams<{ slug?: string; pageSlug?: string }>();
   const effectivePageSlug = (slug || pageSlug || '').trim();
-  const { language } = useTranslation();
+  const { t, language } = useTranslation();
   const activeLocale = language && language !== 'en' ? language : undefined;
   const [page, setPage] = useState<WebsitePageData | null>(null);
   const [heroFailed, setHeroFailed] = useState(false);
@@ -79,8 +79,8 @@ export const CustomWebsitePage: React.FC<{ tenantSlug?: string; apiBaseUrl?: str
     };
   }, [resolvedSlug, effectivePageSlug, apiBaseUrl, activeLocale]);
 
-  if (loading) return <div role="status" className="mx-auto max-w-3xl p-8 text-gray-500">Loading page...</div>;
-  if (!page) return <div className="mx-auto max-w-3xl p-8 text-gray-600">Page not found.</div>;
+  if (loading) return <div role="status" className="mx-auto max-w-3xl p-8 text-gray-500">{t('sweep.loadingPage')}</div>;
+  if (!page) return <div className="mx-auto max-w-3xl p-8 text-gray-600">{t('sweep.pageNotFound2')}</div>;
 
   const description = page.bodyMarkdown
     ? page.bodyMarkdown.replace(/\s+/g, ' ').trim().slice(0, 160)
@@ -107,7 +107,7 @@ export const CustomWebsitePage: React.FC<{ tenantSlug?: string; apiBaseUrl?: str
           className="mt-2 inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600"
           data-testid="custom-page-auto-translated"
         >
-          Auto-translated
+          {t('sweep.autoTranslated')}
         </p>
       )}
       <div className="mt-6 whitespace-pre-wrap text-base leading-relaxed text-gray-700">

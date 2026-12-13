@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n';
 /**
  * POS-013 — the guest QR menu's dietary marks and filter chips.
  * The host classifies each dish (VEG, NON_VEG, EGG, VEGAN, JAIN). A dish the host has not classified arrives as "NA" and
@@ -7,9 +8,9 @@ export type QrDietary = "VEG" | "NON_VEG" | "EGG" | "VEGAN" | "JAIN" | "NA";
 export type DietaryFilterKey = "ALL" | "PURE_VEG" | "JAIN" | "NON_VEG";
 
 export const DIETARY_FILTER_CHIPS: ReadonlyArray<{ key: DietaryFilterKey; label: string }> = [
-  { key: "ALL", label: "All" },
-  { key: "PURE_VEG", label: "Pure Veg" },
-  { key: "JAIN", label: "Jain" },
+  { key: "ALL", get label() { return translate('searchPage.all'); } },
+  { key: "PURE_VEG", get label() { return translate('marketplace.mealPlanPureVeg'); } },
+  { key: "JAIN", get label() { return translate('sweep.jain'); } },
   { key: "NON_VEG", label: "Non-Veg" },
 ];
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { buildApiUrl, getApiHeaders } from "@/api/client";
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface CleanerRoomItem {
   listingId: number;
@@ -13,6 +14,7 @@ interface CleanerRoomItem {
  * with 1-tap "Mark Clean" calling POST /api/public/cleaner/{token}/rooms/{listingId}/clean.
  */
 export default function CleanerRoomListPage() {
+  const { t } = useTranslation();
   const { token = "" } = useParams<{ token: string }>();
   const [date, setDate] = useState<string>("");
   const [rooms, setRooms] = useState<CleanerRoomItem[]>([]);
@@ -26,7 +28,7 @@ export default function CleanerRoomListPage() {
       setRooms([]);
       setDate("");
       setActionError(null);
-      setError("Invalid cleaning link.");
+      setError(t('sweep.invalidCleaningLink'));
       setLoading(false);
       return;
     }
@@ -53,7 +55,7 @@ export default function CleanerRoomListPage() {
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : "Could not load today's cleaning list.");
+        setError(err instanceof Error ? err.message : t('sweep.couldNotLoadTodaySCleaning'));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -77,7 +79,7 @@ export default function CleanerRoomListPage() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setRooms((prev) => prev.map((r) => (r.listingId === listingId ? { ...r, status: "Clean" } : r)));
     } catch {
-      setActionError("Could not update room status. Please try again.");
+      setActionError(t('sweep.couldNotUpdateRoomStatusPlease'));
     } finally {
       setBusyId(null);
     }
@@ -86,12 +88,12 @@ export default function CleanerRoomListPage() {
   return (
     <main className="mx-auto max-w-md px-4 py-6" data-testid="cleaner-room-list-page">
       <header className="mb-4">
-        <h1 className="text-xl font-bold text-text-primary">Today&apos;s cleaning list</h1>
+        <h1 className="text-xl font-bold text-text-primary">{t('sweep.todaySCleaningList')}</h1>
         {date ? <p className="text-xs text-text-muted mt-0.5">{date}</p> : null}
       </header>
 
       {loading ? (
-        <p className="text-sm text-text-muted">Loading rooms…</p>
+        <p className="text-sm text-text-muted">{t('sweep.loadingRooms')}</p>
       ) : error ? (
         <div
           className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
@@ -101,7 +103,7 @@ export default function CleanerRoomListPage() {
           {error}
         </div>
       ) : rooms.length === 0 ? (
-        <p className="text-sm text-text-muted">No rooms assigned for today.</p>
+        <p className="text-sm text-text-muted">{t('sweep.noRoomsAssignedForToday')}</p>
       ) : (
         <>
           {actionError && (

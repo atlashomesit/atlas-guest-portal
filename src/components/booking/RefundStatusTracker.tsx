@@ -1,5 +1,7 @@
 import { CheckCircle2, Clock, AlertCircle, HelpCircle } from 'lucide-react';
 import { formatCurrency } from '../../utils/formatting';
+import { useTranslation } from '@/hooks/useTranslation';
+import { translate } from '@/i18n/i18n';
 
 /**
  * PAY-009: one refund as the API reports it (`GuestBookingSummaryDto.refunds`).
@@ -35,35 +37,35 @@ function present(status: string): Presentation {
   switch (status) {
     case 'processing':
       return {
-        label: 'Processing by bank',
+        label: translate('sweep.processingByBank'),
         tone: 'bg-amber-50 text-amber-800 border-amber-200',
         Icon: Clock,
         copy: 'Your refund has been started. Refunds usually reflect in your account within 5–7 business days.',
       };
     case 'processed':
       return {
-        label: 'Sent to your bank',
+        label: translate('sweep.sentToYourBank'),
         tone: 'bg-emerald-50 text-emerald-800 border-emerald-200',
         Icon: CheckCircle2,
         copy: 'The payment gateway has sent this refund to your bank. It usually shows in your account within 5–7 business days. If it does not, give your bank the reference number below.',
       };
     case 'failed':
       return {
-        label: 'Refund failed',
+        label: translate('sweep.refundFailed'),
         tone: 'bg-red-50 text-red-800 border-red-200',
         Icon: AlertCircle,
         copy: 'Your bank did not accept this refund, so no money has left. Please contact the host so they can send it again.',
       };
     case 'recorded_by_host':
       return {
-        label: 'Recorded by your host',
+        label: translate('sweep.recordedByYourHost'),
         tone: 'bg-slate-50 text-slate-800 border-slate-200',
         Icon: CheckCircle2,
         copy: 'Your host recorded this refund outside the online payment gateway. Contact the host for transfer details.',
       };
     default:
       return {
-        label: 'Status unavailable',
+        label: translate('sweep.statusUnavailable'),
         tone: 'bg-slate-50 text-slate-700 border-slate-200',
         Icon: HelpCircle,
         copy: 'We could not confirm the status of this refund. Please contact the host.',
@@ -73,6 +75,7 @@ function present(status: string): Presentation {
 
 /** PAY-009: guest-facing refund status card on the booking page. Renders nothing when there is no refund. */
 export default function RefundStatusTracker({ refunds, currency = 'INR' }: RefundStatusTrackerProps) {
+  const { t } = useTranslation();
   if (!Array.isArray(refunds) || refunds.length === 0) return null;
 
   return (
@@ -108,19 +111,19 @@ export default function RefundStatusTracker({ refunds, currency = 'INR' }: Refun
             <dl className="grid grid-cols-[auto,1fr] gap-x-3 gap-y-0.5 text-xs text-text-secondary">
               {initiated && (
                 <>
-                  <dt>Refund started</dt>
+                  <dt>{t('sweep.refundStarted')}</dt>
                   <dd data-testid="refund-initiated">{initiated}</dd>
                 </>
               )}
               {processed && (
                 <>
-                  <dt>Sent to bank</dt>
+                  <dt>{t('sweep.sentToBank')}</dt>
                   <dd data-testid="refund-processed">{processed}</dd>
                 </>
               )}
               {r.status === 'processed' && (
                 <>
-                  <dt>Bank reference (ARN)</dt>
+                  <dt>{t('sweep.bankReferenceArn')}</dt>
                   <dd data-testid="refund-bank-reference" className="font-mono text-text-primary break-all">
                     {reference ?? 'Not available yet'}
                   </dd>
@@ -128,7 +131,7 @@ export default function RefundStatusTracker({ refunds, currency = 'INR' }: Refun
               )}
               {hostReference && (
                 <>
-                  <dt>Transfer reference (UTR)</dt>
+                  <dt>{t('sweep.transferReferenceUtr')}</dt>
                   <dd data-testid="refund-host-reference" className="font-mono text-text-primary break-all">
                     {hostReference}
                   </dd>

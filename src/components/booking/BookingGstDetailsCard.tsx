@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Receipt, Download, CheckCircle2 } from 'lucide-react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { normalizeGstin, validateCompanyGstInput } from '@/utils/gstin';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface BookingGstDetailsCardProps {
   bookingId: number | string;
@@ -25,6 +26,7 @@ export const BookingGstDetailsCard: React.FC<BookingGstDetailsCardProps> = ({
   invoicePdfUrl,
   onUpdated,
 }) => {
+  const { t } = useTranslation();
   const [editing, setEditing] = useState(!initialGuestGstin && !initialCompanyName);
   const [companyName, setCompanyName] = useState(initialCompanyName ?? '');
   const [guestGstin, setGuestGstin] = useState(initialGuestGstin ? normalizeGstin(initialGuestGstin) : '');
@@ -73,10 +75,10 @@ export const BookingGstDetailsCard: React.FC<BookingGstDetailsCardProps> = ({
       setCompanyName(trimmedName);
       setGuestGstin(normalized);
       setEditing(false);
-      setSavedMessage('GST details saved. Your B2B tax invoice PDF is ready.');
+      setSavedMessage(t('sweep.gstDetailsSavedYourBB'));
       onUpdated?.({ companyName: trimmedName, guestGstin: normalized });
     } catch (err) {
-      setServerError(err instanceof Error ? err.message : 'Could not update GST invoice details.');
+      setServerError(err instanceof Error ? err.message : t('sweep.couldNotUpdateGstInvoiceDetails'));
     } finally {
       setSubmitting(false);
     }
@@ -86,12 +88,12 @@ export const BookingGstDetailsCard: React.FC<BookingGstDetailsCardProps> = ({
     <section
       className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-3"
       data-testid="booking-gst-details-card"
-      aria-label="Company GST invoice details"
+      aria-label={t('sweep.companyGstInvoiceDetails')}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Receipt className="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true" />
-          <h2 className="text-sm font-semibold text-text-primary">B2B GST Tax Invoice</h2>
+          <h2 className="text-sm font-semibold text-text-primary">{t('sweep.bBGstTaxInvoice')}</h2>
         </div>
         {!editing && !gstLocked && (
           <button
@@ -103,27 +105,27 @@ export const BookingGstDetailsCard: React.FC<BookingGstDetailsCardProps> = ({
             className="text-xs font-medium text-accent-primary hover:underline"
             data-testid="booking-gst-edit-btn"
           >
-            Edit GSTIN
+            {t('sweep.editGstin')}
           </button>
         )}
       </div>
 
       {gstLocked ? (
         <p className="text-xs text-text-secondary">
-          GST details are locked for GSTR-1 filing.
+          {t('sweep.gstDetailsAreLockedForGstr')}
           {companyName && guestGstin ? ` (${companyName} · ${guestGstin})` : ''}
         </p>
       ) : editing ? (
         <form onSubmit={handleSave} className="space-y-3" data-testid="booking-gst-form">
           <div>
             <label htmlFor="booking-company-name" className="block text-xs font-medium text-text-secondary mb-1">
-              Company name
+              {t('profile.companyName')}
             </label>
             <input
               id="booking-company-name"
               type="text"
               maxLength={120}
-              placeholder="e.g. Acme Technologies Pvt Ltd"
+              placeholder={t('sweep.eGAcmeTechnologiesPvtLtd')}
               value={companyName}
               onChange={(e) => {
                 setCompanyName(e.target.value);
@@ -141,13 +143,13 @@ export const BookingGstDetailsCard: React.FC<BookingGstDetailsCardProps> = ({
 
           <div>
             <label htmlFor="booking-company-gstin" className="block text-xs font-medium text-text-secondary mb-1">
-              Company GSTIN
+              {t('sweep.companyGstin')}
             </label>
             <input
               id="booking-company-gstin"
               type="text"
               maxLength={15}
-              placeholder="29ABCDE1234F1Z5"
+              placeholder={t('sweep.abcdeFZ')}
               value={guestGstin}
               onChange={(e) => {
                 setGuestGstin(normalizeGstin(e.target.value));
@@ -184,7 +186,7 @@ export const BookingGstDetailsCard: React.FC<BookingGstDetailsCardProps> = ({
                 onClick={() => setEditing(false)}
                 className="text-xs text-text-secondary hover:underline px-2 py-2"
               >
-                Cancel
+                {t('common.cancel')}
               </button>
             )}
           </div>
@@ -209,7 +211,7 @@ export const BookingGstDetailsCard: React.FC<BookingGstDetailsCardProps> = ({
             data-testid="booking-gst-download-pdf"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
-            Download GST Invoice PDF
+            {t('sweep.downloadGstInvoicePdf')}
           </a>
         </div>
       )}

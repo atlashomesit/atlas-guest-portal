@@ -3,6 +3,7 @@
 
 import enLocale from './locales/en.json';
 import { parseDate } from '../utils/formatting';
+import { getTenantContext } from '@/tenant/tenantContext';
 
 /**
  * Every locale this portal can LOAD. Not the same thing as what it advertises —
@@ -103,16 +104,89 @@ const DEFAULT_LANGUAGE: Language = 'en';
  */
 export const LANGUAGE_SWITCHER_ENABLED = true;
 
-function isLanguage(value: string | null): value is Language {
-  return value !== null && (SUPPORTED_LANGUAGES as readonly string[]).includes(value);
+// PERF-002: Static list of 100%-translated locales (verified exhaustively in i18n.test.ts)
+// so we don't eagerly load or scan ~693 KB of non-English JSON at boot time.
+export const COMPLETE_LANGUAGES: readonly Language[] = ['en', 'hi', 'te', 'mr', 'bn', 'ta', 'kn', 'ml'];
+
+function parseCompleteLanguage(candidate: string | null | undefined): Language | null {
+  if (!candidate) return null;
+  const base = candidate.trim().toLowerCase().split(/[-_]/)[0];
+  return (COMPLETE_LANGUAGES as readonly string[]).includes(base) ? (base as Language) : null;
 }
 
 /**
- * Get the current user language preference from localStorage, or default to EN
+ * Guests must only ever land in a FULLY translated language. Every source of a
+ * language code (localStorage, URL param, browser detection, tenant default) must
+ * pass through this resolver; stub locales and junk fall back to English.
+ * Accepts region tags (hi-IN) and any case.
  */
-export function getCurrentLanguage(): Language {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  return isLanguage(saved) ? saved : DEFAULT_LANGUAGE;
+export function resolveGuestLanguage(candidate: string | null | undefined): Language {
+  return parseCompleteLanguage(candidate) ?? DEFAULT_LANGUAGE;
+}
+
+export interface LanguageResolutionInput {
+  search?: string | null;
+  storedLanguage?: string | null;
+  tenantDefault?: string | null;
+  browserLanguages?: readonly string[] | null;
+}
+
+/**
+ * Resolve the active guest language across URL (`?lang=`), localStorage (`atlas_language`),
+ * tenant default, and browser language detection. Every candidate is validated against
+ * `COMPLETE_LANGUAGES` so guests never land in stub locales like `es` (falling back to `en`).
+ */
+export function getCurrentLanguage(overrides?: LanguageResolutionInput): Language {
+  const search =
+    overrides?.search !== undefined
+      ? (overrides.search ?? '')
+      : typeof window !== 'undefined'
+        ? (window.location?.search ?? '')
+        : '';
+  if (search) {
+    const urlLang = new URLSearchParams(search).get('lang');
+    if (urlLang && urlLang.trim()) {
+      return resolveGuestLanguage(urlLang);
+    }
+  }
+
+  const saved =
+    overrides?.storedLanguage !== undefined
+      ? overrides.storedLanguage
+      : typeof localStorage !== 'undefined'
+        ? localStorage.getItem(STORAGE_KEY)
+        : null;
+  if (saved && saved.trim()) {
+    return resolveGuestLanguage(saved);
+  }
+
+  const tenant = getTenantContext();
+  const tenantCandidate =
+    overrides?.tenantDefault !== undefined
+      ? overrides.tenantDefault
+      : (tenant?.defaultLanguage ??
+         tenant?.websiteLanguages?.defaultLocale ??
+         tenant?.websiteLanguages?.enabledLocales?.[0] ??
+         null);
+  if (tenantCandidate && tenantCandidate.trim()) {
+    return resolveGuestLanguage(tenantCandidate);
+  }
+
+  const browserList =
+    overrides?.browserLanguages !== undefined
+      ? overrides.browserLanguages
+      : typeof navigator !== 'undefined'
+        ? (Array.isArray(navigator.languages) && navigator.languages.length > 0
+            ? navigator.languages
+            : navigator.language
+              ? [navigator.language]
+              : null)
+        : null;
+  if (browserList && browserList.length > 0) {
+    return resolveGuestLanguage(browserList[0]);
+  }
+
+  return DEFAULT_LANGUAGE;
 }
 
 function dispatchLanguageChanged(lang: Language): void {
@@ -126,8 +200,18 @@ function dispatchLanguageChanged(lang: Language): void {
  * Loads the locale chunk on demand when not yet cached so subscribers re-render with
  * real translations instead of flashing English.
  */
-export function setLanguage(lang: Language): void {
+export function setLanguage(requested: Language): void {
+  const lang = resolveGuestLanguage(requested);
   localStorage.setItem(STORAGE_KEY, lang);
+  if (typeof window !== 'undefined' && window.location?.search) {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('lang')) {
+      params.set('lang', lang);
+      const qs = params.toString();
+      const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash ?? ''}`;
+      window.history?.replaceState?.(window.history.state, '', nextUrl);
+    }
+  }
   if (loadedLocales[lang]) {
     dispatchLanguageChanged(lang);
     return;
@@ -154,7 +238,7 @@ function getNestedValue(obj: Record<string, any>, path: string): string | undefi
   return typeof current === 'string' ? current : undefined;
 }
 
-export type TranslationParams = Record<string, string | number>;
+export type TranslationParams = Record<string, string | number | null | undefined>;
 
 function interpolate(template: string, params?: TranslationParams): string {
   if (!params) return template;
@@ -242,9 +326,6 @@ export function isLocaleFullyTranslated(lang: Language): boolean {
   return ENGLISH_ENTRIES.length > 0 && translatedCount >= Math.ceil(ENGLISH_ENTRIES.length * 0.9);
 }
 
-// PERF-002: Static list of 100%-translated locales (verified exhaustively in i18n.test.ts)
-// so we don't eagerly load or scan ~693 KB of non-English JSON at boot time.
-const COMPLETE_LANGUAGES: readonly Language[] = ['en', 'hi', 'te', 'mr', 'bn', 'ta', 'kn', 'ml'];
 
 const INTL_LOCALE_MAP: Record<Language, string> = {
   en: 'en-IN',

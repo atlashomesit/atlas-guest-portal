@@ -1,4 +1,5 @@
 import React, { Suspense, useEffect, useState } from "react"
+import { useTranslation } from "@/hooks/useTranslation"
 import { captureVoiceCallId } from "./utils/voiceCallAttribution"
 import { captureDirectLeadAttribution } from "./utils/directLeadAttribution"
 import { BrowserRouter as Router, Routes, Route, useLocation, matchPath, Navigate, useParams } from "react-router-dom"
@@ -137,6 +138,7 @@ const PreArrivalFormPage = React.lazy(() => import("./pages/PreArrivalFormPage")
 const StayExtensionPage = React.lazy(() => import("./pages/StayExtensionPage"))
 
 function LazyFallback() {
+  const { t } = useTranslation();
   // TASK-7822: 50vh left the site footer in the first desktop viewport. Home then
   // replaced this fallback and shoved `footer.pt-16` down the page — that single
   // shift is CLS 0.377 of the measured 0.385 (Lighthouse 13.4 desktop on
@@ -146,13 +148,13 @@ function LazyFallback() {
     <div
       role="status"
       aria-live="polite"
-      aria-label="Loading page"
+      aria-label={t('sweep.loadingPage2')}
       data-testid="lazy-route-fallback"
       style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}
     >
       <div style={{ textAlign: 'center' }}>
         <div style={{ width: 40, height: 40, border: '4px solid #f5ebe0', borderTopColor: 'var(--cta-primary, #b8472f)', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto 1rem' }} />
-        <p style={{ color: 'var(--text-muted, #6b5a55)', fontSize: '14px' }}>Loading page...</p>
+        <p style={{ color: 'var(--text-muted, #6b5a55)', fontSize: '14px' }}>{t('sweep.loadingPage')}</p>
       </div>
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
@@ -160,11 +162,12 @@ function LazyFallback() {
 }
 
 export function PropertyDetailsLazyFallback() {
+  const { t } = useTranslation();
   return (
     <div
       role="status"
       aria-live="polite"
-      aria-label="Loading property details"
+      aria-label={t('propertyDetails.loadingDetailsAria')}
       data-testid="property-details-lazy-fallback"
       className="min-h-screen bg-bg-primary px-4 py-8"
     >
@@ -182,7 +185,7 @@ export function PropertyDetailsLazyFallback() {
             aria-hidden="true"
             className="inline-block h-5 w-5 rounded-full border-2 border-border-subtle border-t-cta-primary animate-spin"
           />
-          <span>Loading property details...</span>
+          <span>{t('sweep.loadingPropertyDetails')}</span>
         </div>
       </div>
     </div>
@@ -253,6 +256,7 @@ export function LegacyPropertyRedirect() {
 }
 
 function AppWrapper() {
+  const { t } = useTranslation();
   const location = useLocation();
   const [, setLanguageVersion] = useState(0);
   const [tenantSearchEmpty, setTenantSearchEmpty] = useState(false);
@@ -337,7 +341,7 @@ function AppWrapper() {
       <InternalTenantRobotsMeta />
       <GuestNativeHooks />
       <a href="#main-content" className="skip-to-main">
-        Skip to main content
+        {t('sweep.skipToMainContent')}
       </a>
       {!shouldHideNavbar && <Navbar />}
       {isTenantNotTakingBookings(getTenantContext()) && (

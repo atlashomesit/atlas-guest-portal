@@ -6,6 +6,7 @@ import { ArrowLeft, Calendar, MapPin, Search, Users } from 'lucide-react';
 import { filterDestinations } from '../../marketplace/airbnbSearch/destinationData';
 import { readRecentSearches } from '../../marketplace/airbnbSearch/recentSearches';
 import { trackEvent } from '../../../utils/analytics';
+import { useTranslation } from '@/hooks/useTranslation';
 
 /**
  * DESIGN-026: Full-screen mobile search overlay.
@@ -27,6 +28,7 @@ interface MobileSearchOverlayProps {
 }
 
 const MobileSearchOverlay = ({ onClose }: MobileSearchOverlayProps) => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   const [destination, setDestination] = useState('');
@@ -110,7 +112,7 @@ const MobileSearchOverlay = ({ onClose }: MobileSearchOverlayProps) => {
       className="mobile-search-overlay"
       role="dialog"
       aria-modal="true"
-      aria-label="Search stays"
+      aria-label={t('nav.searchStays')}
       data-testid="mobile-search-overlay"
     >
       {/* Header */}
@@ -119,12 +121,12 @@ const MobileSearchOverlay = ({ onClose }: MobileSearchOverlayProps) => {
           type="button"
           className="mobile-search-overlay__back"
           onClick={onClose}
-          aria-label="Close search"
+          aria-label={t('sweep.closeSearch')}
           data-testid="mobile-search-overlay-close"
         >
           <ArrowLeft size={20} aria-hidden="true" />
         </button>
-        <h2 className="mobile-search-overlay__title">Search stays</h2>
+        <h2 className="mobile-search-overlay__title">{t('nav.searchStays')}</h2>
       </div>
 
       {/* Body — scrollable for keyboard avoidance */}
@@ -136,14 +138,14 @@ const MobileSearchOverlay = ({ onClose }: MobileSearchOverlayProps) => {
             className="mobile-search-overlay__field-label"
           >
             <MapPin size={18} aria-hidden="true" />
-            Where to?
+            {t('nav.whereTo')}
           </label>
           <input
             ref={inputRef}
             id="mobile-search-destination"
             type="text"
             className="mobile-search-overlay__input"
-            placeholder="Search destinations"
+            placeholder={t('sweep.searchDestinations')}
             value={destination}
             autoComplete="off"
             role="combobox"
@@ -164,7 +166,7 @@ const MobileSearchOverlay = ({ onClose }: MobileSearchOverlayProps) => {
               id={listId}
               className="mobile-search-overlay__suggestions"
               role="listbox"
-              aria-label="Destination suggestions"
+              aria-label={t('sweep.destinationSuggestions')}
             >
               {filteredDestinations.map((opt) => (
                 <li key={`${opt.kind}-${opt.label}`} role="none">
@@ -201,21 +203,21 @@ const MobileSearchOverlay = ({ onClose }: MobileSearchOverlayProps) => {
           >
             <span className="mobile-search-overlay__field-label">
               <Calendar size={18} aria-hidden="true" />
-              When?
+              {t('sweep.when')}
             </span>
             <span className="mobile-search-overlay__accordion-hint">
-              I'm flexible
+              {t('sweep.iMFlexible')}
             </span>
           </button>
           {step === 'dates' && (
             <p className="mobile-search-overlay__flexible-note">
-              Dates are optional — browse available stays anytime.
+              {t('sweep.datesAreOptionalBrowseAvailableStays')}
               <button
                 type="button"
                 className="mobile-search-overlay__skip-link"
                 onClick={() => setStep('guests')}
               >
-                Skip to guests →
+                {t('sweep.skipToGuests')}
               </button>
             </p>
           )}
@@ -233,15 +235,15 @@ const MobileSearchOverlay = ({ onClose }: MobileSearchOverlayProps) => {
           >
             <span className="mobile-search-overlay__field-label">
               <Users size={18} aria-hidden="true" />
-              Who?
+              {t('sweep.whoQuestion')}
             </span>
             <span className="mobile-search-overlay__accordion-hint">
-              Add guests
+              {t('sweep.addGuests')}
             </span>
           </button>
           {step === 'guests' && (
             <p className="mobile-search-overlay__flexible-note">
-              Guest count is optional — you can set it on the results page.
+              {t('sweep.guestCountIsOptionalYouCan')}
             </p>
           )}
         </div>
@@ -259,7 +261,7 @@ const MobileSearchOverlay = ({ onClose }: MobileSearchOverlayProps) => {
             inputRef.current?.focus();
           }}
         >
-          Clear all
+          {t('sweep.clearAll')}
         </button>
         <button
           type="button"
@@ -268,7 +270,7 @@ const MobileSearchOverlay = ({ onClose }: MobileSearchOverlayProps) => {
           data-testid="mobile-search-submit"
         >
           <Search size={18} aria-hidden="true" />
-          Search
+          {t('searchPage.search')}
         </button>
       </div>
     </div>, document.body

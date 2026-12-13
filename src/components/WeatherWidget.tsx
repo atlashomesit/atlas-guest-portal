@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface DayForecast {
   date: string;   // YYYY-MM-DD
@@ -56,6 +57,7 @@ function formatDay(dateStr: string): string {
 }
 
 export default function WeatherWidget({ lat, lng, fromDate, toDate }: Props) {
+  const { t } = useTranslation();
   const [days, setDays] = useState<DayForecast[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -119,7 +121,7 @@ export default function WeatherWidget({ lat, lng, fromDate, toDate }: Props) {
 
   return (
     <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-3" data-testid="weather-widget">
-      <h2 className="text-sm font-semibold text-text-primary">Weather at check-in</h2>
+      <h2 className="text-sm font-semibold text-text-primary">{t('sweep.weatherAtCheckIn')}</h2>
       <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
         {days.map((day) => (
           <div
@@ -141,7 +143,7 @@ export default function WeatherWidget({ lat, lng, fromDate, toDate }: Props) {
           </div>
         ))}
       </div>
-      <p className="text-[10px] text-text-muted">Forecast via Open-Meteo. Conditions may change.</p>
+      <p className="text-[10px] text-text-muted">{t('sweep.forecastViaOpenMeteoConditionsMay')}</p>
     </div>
   );
 }

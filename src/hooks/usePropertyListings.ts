@@ -4,6 +4,7 @@ import { getTenantContext } from '../tenant/tenantContext';
 import { getTenantOverrides, getTenantPublicListingIdAllowlist } from '../tenant/tenantOverrides';
 import { buildHomeUnitPath, getPropertySlug } from '../utils/navigation';
 import { getCurrentLanguage } from '../i18n/i18n';
+import { translate } from '@/i18n/i18n';
 
 export type HomeLink = {
   roomNo: string;
@@ -31,7 +32,7 @@ function mapPublicListingToHomeLink(listing: {
   });
   return {
     roomNo: String(listing.id),
-    title: listing.name?.trim() || `Listing ${listing.id}`,
+    title: listing.name?.trim() || translate('sweep.listing3', { id: listing.id }),
     href: buildHomeUnitPath(propertySlug, listing.id),
   };
 }

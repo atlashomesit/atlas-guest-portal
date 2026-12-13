@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Receipt, RotateCcw } from "lucide-react";
 import { buildApiUrl, getApiHeaders } from "../../api/client";
 import QrPayNow from "./QrPayNow";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface TableBillLine {
   lineId: number;
@@ -61,6 +62,7 @@ export const QrTableBillAndRepeatPanel: React.FC<Props> = ({
   isKitchenOpen = true,
   onOrderAgain,
 }) => {
+  const { t } = useTranslation();
   const [bill, setBill] = useState<TableBillSummary | null>(null);
   const [repeatItems, setRepeatItems] = useState<RepeatRoundItem[]>([]);
 
@@ -123,10 +125,10 @@ export const QrTableBillAndRepeatPanel: React.FC<Props> = ({
           <div className="flex items-center justify-between gap-2 mb-2">
             <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-900">
               <RotateCcw className="w-4 h-4" />
-              Order again
+              {t('sweep.orderAgain')}
             </span>
             {!isKitchenOpen && (
-              <span className="text-xs text-rose-700 font-medium">Kitchen closed</span>
+              <span className="text-xs text-rose-700 font-medium">{t('sweep.kitchenClosed')}</span>
             )}
           </div>
           <div className="flex flex-wrap gap-2">
@@ -151,10 +153,10 @@ export const QrTableBillAndRepeatPanel: React.FC<Props> = ({
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900">
               <Receipt className="w-4 h-4 text-emerald-600" />
-              Live Table Bill ({bill.tableCode})
+              {t('sweep.liveTableBillTable', { table: bill.tableCode })}
             </span>
             <span className="text-sm font-bold text-slate-900">
-              Due ₹{bill.balanceDueInr.toFixed(2)}
+              {t('sweep.dueAmount', { amount: `₹${bill.balanceDueInr.toFixed(2)}` })}
             </span>
           </div>
 
@@ -184,7 +186,7 @@ export const QrTableBillAndRepeatPanel: React.FC<Props> = ({
                 ))}
             </div>
           ) : (
-            <p className="mt-2 text-xs text-slate-600">To pay, ask your server or visit the counter.</p>
+            <p className="mt-2 text-xs text-slate-600">{t('sweep.toPayAskYourServerOr')}</p>
           )}
         </div>
       )}

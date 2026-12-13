@@ -83,6 +83,7 @@ import { OUR_HOMES_ANCHOR_ID } from '@/config/navigation'; // TASK-10299142
 import './marketplace-homepage.css';
 import { useScrollToHash } from '@/hooks/useScrollToHash'; // TASK-10299142
 import { useTranslation } from '@/i18n';
+import { translate } from '@/i18n/i18n';
 
 // TL-PROP: shape from GET /marketplace/properties (powers the map view).
 type MarketplacePropertyApi = {
@@ -350,14 +351,14 @@ export type MarketplaceCategoryOption =
   | 'rooms';
 
 const MARKETPLACE_CATEGORIES: { id: MarketplaceCategoryOption; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'homestays', label: 'Homestays' },
-  { id: 'villas', label: 'Villas' },
+  { id: 'all', get label() { return translate('searchPage.all'); } },
+  { id: 'homestays', get label() { return translate('sweep.homestays'); } },
+  { id: 'villas', get label() { return translate('searchPage.villas'); } },
   { id: 'bnb', label: 'B&Bs' },
-  { id: 'hotels', label: 'Hotels' },
-  { id: 'hostels', label: 'Hostels' },
-  { id: 'homes', label: 'Homes' },
-  { id: 'rooms', label: 'Rooms' },
+  { id: 'hotels', get label() { return translate('sweep.hotels'); } },
+  { id: 'hostels', get label() { return translate('sweep.hostels'); } },
+  { id: 'homes', get label() { return translate('searchPage.homes'); } },
+  { id: 'rooms', get label() { return translate('searchPage.rooms'); } },
 ];
 
 // MKT-082: Curated thematic stay categories synced to ?theme=
@@ -1473,7 +1474,7 @@ export default function MarketplaceHomepage() {
         id: `mp-${row.propertyId}`,
         lat: Number(row.latitude),
         lng: Number(row.longitude),
-        title: row.propertyName || row.listingName || `Property ${row.propertyId}`,
+        title: row.propertyName || row.listingName || t('sweep.property', { propertyId: row.propertyId }),
         subtitle: row.propertyAddress ?? undefined,
         priceLabel,
         coverImageUrl: matchedListing ? (sanitizeGuestImageUrl(matchedListing.coverImageUrl) ?? undefined) : undefined,
@@ -1484,7 +1485,7 @@ export default function MarketplaceHomepage() {
           ? marketplaceListingPath(
               {
                 id: row.listingId,
-                title: row.listingName || row.propertyName || `Listing ${row.listingId}`,
+                title: row.listingName || row.propertyName || t('sweep.listing', { listingId: row.listingId }),
                 tenantSlug: row.tenantSlug,
               },
               searchSuffix,
@@ -1836,11 +1837,11 @@ export default function MarketplaceHomepage() {
           <span className="text-xs font-semibold text-text-muted">{t('marketplace.hostLanguages')}:</span>
           {(
             [
-              { code: 'en', label: 'English' },
-              { code: 'hi', label: 'Hindi' },
-              { code: 'te', label: 'Telugu' },
-              { code: 'ta', label: 'Tamil' },
-              { code: 'kn', label: 'Kannada' },
+              { code: 'en', label: t('sweep.english') },
+              { code: 'hi', label: t('sweep.hindi') },
+              { code: 'te', label: t('sweep.telugu') },
+              { code: 'ta', label: t('sweep.tamil') },
+              { code: 'kn', label: t('sweep.kannada') },
             ] as const
           ).map((lang) => {
             const selected = (searchParams.get('languages') ?? '')

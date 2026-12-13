@@ -1860,7 +1860,7 @@ export default function QrMenuPage() {
                 onClick={() => handleAcceptSuggestion(orderStartSuggestion)}
                 style={{ minHeight: "44px", padding: "0 14px", borderRadius: "8px", border: "none", backgroundColor: "#9e402a", color: "#fff", fontWeight: 700, fontSize: "13px", cursor: "pointer" }}
               >
-                + Add
+                {t('sweep.plusAdd')}
               </button>
               <button
                 type="button"
@@ -2490,7 +2490,7 @@ export default function QrMenuPage() {
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginBottom: "12px" }}>
                   <input
                     type="text"
-                    placeholder={takeawayActive ? "Your Name" : "Your Name (Optional)"}
+                    placeholder={takeawayActive ? t('contactUs.namePlaceholder') : t('sweep.yourNameOptional')}
                     aria-required={takeawayActive}
                     value={guestName}
                     onChange={(e) => setGuestName(e.target.value)}
@@ -2505,7 +2505,7 @@ export default function QrMenuPage() {
                   />
                   <input
                     type="tel"
-                    placeholder={takeawayActive ? "Mobile Number" : "Mobile Number (Optional)"}
+                    placeholder={takeawayActive ? t('sweep.mobileNumber2') : t('sweep.mobileNumberOptional')}
                     aria-required={takeawayActive}
                     value={guestPhone}
                     onChange={(e) => setGuestPhone(e.target.value)}
@@ -2655,7 +2655,7 @@ export default function QrMenuPage() {
                             onClick={() => handleAcceptSuggestion(s)}
                             style={{ minHeight: "44px", padding: "0 12px", borderRadius: "8px", border: "none", backgroundColor: "#9e402a", color: "#fff", fontWeight: 700, fontSize: "12px", cursor: "pointer" }}
                           >
-                            + Add
+                            {t('sweep.plusAdd')}
                           </button>
                           <button
                             type="button"

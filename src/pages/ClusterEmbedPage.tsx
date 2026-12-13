@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { buildApiUrl, getApiHeaders } from "@/api/client";
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface ClusterEmbedUnit {
   listingId: number;
@@ -30,6 +31,7 @@ function isoDateOffset(days: number): string {
 }
 
 export default function ClusterEmbedPage() {
+  const { t } = useTranslation();
   const { clusterId } = useParams<{ clusterId: string }>();
   const navigate = useNavigate();
   const [checkIn, setCheckIn] = useState(() => isoDateOffset(1));
@@ -41,7 +43,7 @@ export default function ClusterEmbedPage() {
   useEffect(() => {
     if (!clusterId || !clusterId.trim()) {
       setData(null);
-      setError("Invalid cluster embed link.");
+      setError(t('sweep.invalidClusterEmbedLink'));
       setLoading(false);
       return;
     }
@@ -65,7 +67,7 @@ export default function ClusterEmbedPage() {
       })
       .catch(() => {
         if (live && !controller.signal.aborted) {
-          setError("Unable to load cluster availability for these dates.");
+          setError(t('sweep.unableToLoadClusterAvailabilityFor'));
         }
       })
       .finally(() => {
@@ -99,7 +101,7 @@ export default function ClusterEmbedPage() {
 
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
         <label style={{ display: "flex", flexDirection: "column", fontSize: 12, gap: 4 }}>
-          Check-in
+          {t('searchPage.checkIn')}
           <input
             type="date"
             value={checkIn}
@@ -109,7 +111,7 @@ export default function ClusterEmbedPage() {
           />
         </label>
         <label style={{ display: "flex", flexDirection: "column", fontSize: 12, gap: 4 }}>
-          Check-out
+          {t('searchPage.checkOut')}
           <input
             type="date"
             value={checkOut}
@@ -120,7 +122,7 @@ export default function ClusterEmbedPage() {
         </label>
       </div>
 
-      {loading && <p data-testid="cluster-embed-loading">Checking live availability…</p>}
+      {loading && <p data-testid="cluster-embed-loading">{t('sweep.checkingLiveAvailability')}</p>}
       {error && <p role="alert" style={{ color: "#b91c1c" }}>{error}</p>}
 
       {!loading && data && (
@@ -140,12 +142,8 @@ export default function ClusterEmbedPage() {
               }}
             >
               <div>
-                <div style={{ fontWeight: 700, fontSize: 16 }}>
-                  {data.wholeVilla.name} (Whole Villa)
-                </div>
-                <div style={{ fontSize: 13, color: "#475569" }}>
-                  Up to {data.wholeVilla.maxGuests} guests · ₹{data.wholeVilla.totalPriceInr.toLocaleString("en-IN")} for {data.wholeVilla.nights} night(s)
-                </div>
+                <div style={{ fontWeight: 700, fontSize: 16 }}>{t('sweep.wholeVilla', { name: data.wholeVilla.name })}</div>
+                <div style={{ fontSize: 13, color: "#475569" }}>{t('sweep.upToGuestsForNightS', { maxGuests: data.wholeVilla.maxGuests, toLocaleString: data.wholeVilla.totalPriceInr.toLocaleString("en-IN"), nights: data.wholeVilla.nights })}</div>
               </div>
               <button
                 type="button"
@@ -184,9 +182,7 @@ export default function ClusterEmbedPage() {
             >
               <div>
                 <div style={{ fontWeight: 600 }}>{room.name}</div>
-                <div style={{ fontSize: 13, color: "#475569" }}>
-                  Up to {room.maxGuests} guests · ₹{room.totalPriceInr.toLocaleString("en-IN")} for {room.nights} night(s)
-                </div>
+                <div style={{ fontSize: 13, color: "#475569" }}>{t('sweep.upToGuestsForNightS', { maxGuests: room.maxGuests, toLocaleString: room.totalPriceInr.toLocaleString("en-IN"), nights: room.nights })}</div>
               </div>
               <button
                 type="button"

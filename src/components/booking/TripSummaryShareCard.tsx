@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { api } from "../../api/client";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface TripSummaryShareCardProps {
   bookingId: number | string;
@@ -14,6 +15,7 @@ export const TripSummaryShareCard: React.FC<TripSummaryShareCardProps> = ({
   propertyName,
   initialShareToken = null,
 }) => {
+  const { t } = useTranslation();
   const [shareToken, setShareToken] = useState<string | null>(initialShareToken);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -95,10 +97,10 @@ export const TripSummaryShareCard: React.FC<TripSummaryShareCardProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-base font-semibold text-text-primary">
-            Share trip summary (hides codes &amp; prices)
+            {t('sweep.shareTripSummaryHidesCodesPrices')}
           </h3>
           <p className="text-xs text-text-secondary mt-0.5">
-            Safe to send to cab drivers, family, or your travel desk — only shares address, map, dates, and host phone.
+            {t('sweep.safeToSendToCabDrivers')}
           </p>
         </div>
         {!shareUrl && (
@@ -139,7 +141,7 @@ export const TripSummaryShareCard: React.FC<TripSummaryShareCardProps> = ({
                 data-testid="trip-summary-whatsapp-btn"
                 className="min-h-[44px] inline-flex items-center rounded-xl border border-border-subtle bg-bg-page px-4 py-2 text-xs font-semibold text-text-primary hover:border-brand-primary transition"
               >
-                Share on WhatsApp
+                {t('confirmation.shareOnWhatsapp')}
               </a>
             )}
             <button
@@ -149,7 +151,7 @@ export const TripSummaryShareCard: React.FC<TripSummaryShareCardProps> = ({
               data-testid="trip-summary-disable-btn"
               className="min-h-[44px] rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-60 transition"
             >
-              Disable link
+              {t('sweep.disableLink')}
             </button>
           </div>
         </div>

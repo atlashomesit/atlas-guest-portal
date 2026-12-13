@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface OfflineGuidebookData {
   propertyName: string;
@@ -59,6 +60,7 @@ export const OfflineGuidebookDownloadButton: React.FC<OfflineGuidebookDownloadBu
   guidebook,
   onDownload,
 }) => {
+  const { t } = useTranslation();
   const handleDownload = () => {
     const html = buildPrintableGuidebookHtml(guidebook);
     if (onDownload) {
@@ -81,7 +83,7 @@ export const OfflineGuidebookDownloadButton: React.FC<OfflineGuidebookDownloadBu
       onClick={handleDownload}
       className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-900 hover:bg-slate-50"
     >
-      Download Offline Guidebook (PDF/HTML)
+      {t('sweep.downloadOfflineGuidebookPdfHtml')}
     </button>
   );
 };

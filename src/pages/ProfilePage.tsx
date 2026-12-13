@@ -8,6 +8,7 @@ import { toast } from "react-toastify";
 import { messageFromApiResponse } from "../utils/serverErrorFromResponse";
 import { isValidPhoneNumber } from "libphonenumber-js";
 import { normalizeGstin, validateCompanyGstInput } from "../utils/gstin";
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface GuestProfile {
   id: number;
@@ -43,6 +44,7 @@ function initialsFromName(name: string): string {
 }
 
 export default function ProfilePage() {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const bookingId = searchParams.get("bookingId");
   const token = searchParams.get("t");
@@ -74,11 +76,11 @@ export default function ProfilePage() {
     e.target.value = "";
     if (!file || !bookingId || !token) return;
     if (!file.type.startsWith("image/")) {
-      setAvatarError("Please choose a JPG, PNG, or WebP image.");
+      setAvatarError(t('sweep.pleaseChooseAJpgPngOr'));
       return;
     }
     if (file.size > MAX_AVATAR_BYTES) {
-      setAvatarError("Photo must be under 512 KB.");
+      setAvatarError(t('sweep.photoMustBeUnderKb'));
       return;
     }
 
@@ -93,7 +95,7 @@ export default function ProfilePage() {
         body: form,
       });
       if (res.status === 503) {
-        setAvatarError("We couldn't upload your photo right now. The upload could not be confirmed. Please try again in a moment.");
+        setAvatarError(t('sweep.weCouldnTUploadYourPhoto'));
         return;
       }
       if (!res.ok) throw new Error(await messageFromApiResponse(res));
@@ -101,10 +103,10 @@ export default function ProfilePage() {
       const nextUrl = data.photoUrl ?? data.url ?? null;
       setAvatarUrl(nextUrl);
       setProfile((prev) => (prev ? { ...prev, photoUrl: nextUrl } : prev));
-      toast.success("Profile photo updated.");
+      toast.success(t('sweep.profilePhotoUpdated'));
     } catch (err: unknown) {
       console.error("Profile photo upload failed:", err);
-      setAvatarError("We couldn't upload your photo. Please try a smaller JPG or PNG.");
+      setAvatarError(t('sweep.weCouldnTUploadYourPhoto2'));
     } finally {
       setAvatarUploading(false);
     }
@@ -123,10 +125,10 @@ export default function ProfilePage() {
       if (!res.ok) throw new Error(await messageFromApiResponse(res));
       setAvatarUrl(null);
       setProfile((prev) => (prev ? { ...prev, photoUrl: null } : prev));
-      toast.success("Profile photo removed.");
+      toast.success(t('sweep.profilePhotoRemoved'));
     } catch (err: unknown) {
       console.error("Profile photo remove failed:", err);
-      setAvatarError("We couldn't remove your photo right now. Please try again.");
+      setAvatarError(t('sweep.weCouldnTRemoveYourPhoto'));
     } finally {
       setAvatarUploading(false);
     }
@@ -134,7 +136,7 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (!bookingId || !token) {
-      setError("Profile link is missing booking details. Please use the link from your booking confirmation.");
+      setError(t('sweep.profileLinkIsMissingBookingDetails'));
       setLoading(false);
       return;
     }
@@ -156,7 +158,7 @@ export default function ProfilePage() {
       })
       .catch((err: Error) => {
         console.error(err);
-        setError("We couldn't load your profile — please try again.");
+        setError(t('sweep.weCouldnTLoadYourProfile'));
       })
       .finally(() => setLoading(false));
   }, [bookingId, token, profileQuery]);
@@ -169,7 +171,7 @@ export default function ProfilePage() {
 
     const trimPhone = phone.trim();
     if (trimPhone && !isValidGuestPhone(trimPhone)) {
-      setPhoneError("Enter a valid phone number (include + and country code for non-Indian numbers).");
+      setPhoneError(t('sweep.enterAValidPhoneNumberInclude'));
       return;
     }
 
@@ -205,10 +207,10 @@ export default function ProfilePage() {
       const updated = await res.json() as GuestProfile;
       setProfile(updated);
       setAvatarUrl(updated.photoUrl ?? null);
-      toast.success("Profile updated.");
+      toast.success(t('sweep.profileUpdated'));
     } catch (err: unknown) {
       console.error("Profile update failed:", err);
-      toast.error("We couldn't save your profile right now. Please check your details and try again.");
+      toast.error(t('sweep.weCouldnTSaveYourProfile'));
     } finally {
       setSaving(false);
     }
@@ -219,7 +221,7 @@ export default function ProfilePage() {
       <div className="min-h-[60vh] flex items-center justify-center">
         <div role="status" className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 border-2 border-border-subtle border-t-brand-primary rounded-full animate-spin" aria-hidden="true" />
-          <p className="text-sm text-text-secondary">Loading&hellip;</p>
+          <p className="text-sm text-text-secondary">{t('reviewSubmit.loading')}</p>
         </div>
       </div>
     );
@@ -230,10 +232,10 @@ export default function ProfilePage() {
       <StateMessage
         data-testid="profile-missing-token-state"
         icon="👤"
-        title="Open your booking profile"
+        title={t('sweep.openYourBookingProfile')}
         message="Your profile is linked to a booking. Open it from your booking confirmation email or My Bookings."
-        primaryAction={{ label: "My bookings", to: "/my-bookings" }}
-        secondaryActions={[{ label: "Return to homepage", to: "/" }]}
+        primaryAction={{ label: t('nav.myBookings'), to: "/my-bookings" }}
+        secondaryActions={[{ label: t('myBookings.returnHomepage'), to: "/" }]}
       />
     );
   }
@@ -243,12 +245,12 @@ export default function ProfilePage() {
       <StateMessage
         data-testid="profile-error-state"
         icon="👤"
-        title="Profile not found"
+        title={t('sweep.profileNotFound')}
         message={error ?? "We couldn’t load your profile right now. Please try again in a moment."}
-        primaryAction={{ label: "Try again", onClick: () => window.location.reload() }}
+        primaryAction={{ label: t('yourBooking.tryAgain'), onClick: () => window.location.reload() }}
         secondaryActions={[
-          { label: "My bookings", to: "/my-bookings" },
-          { label: "Return to homepage", to: "/" },
+          { label: t('nav.myBookings'), to: "/my-bookings" },
+          { label: t('myBookings.returnHomepage'), to: "/" },
         ]}
       />
     );
@@ -256,22 +258,22 @@ export default function ProfilePage() {
 
   return (
     <>
-      <SEO title={`My Profile | ${getTenantBrandName()}`} description={`Update your contact information for ${getTenantBrandName()} bookings.`} />
+      <SEO title={t('sweep.myProfile', { getTenantBrandName: getTenantBrandName() })} description={`Update your contact information for ${getTenantBrandName()} bookings.`} />
       <div className="max-w-lg mx-auto px-4 sm:px-6 py-10 space-y-6">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight text-text-primary">My Profile</h1>
-          <p className="text-sm text-text-secondary">Update your contact details below.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-text-primary">{t('sweep.myProfile2')}</h1>
+          <p className="text-sm text-text-secondary">{t('sweep.updateYourContactDetailsBelow')}</p>
         </div>
 
         <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 sm:p-6 shadow-level1 space-y-6">
         <div className="flex flex-col items-center gap-3 pb-5 border-b border-border-subtle" id="profile-photo" data-testid="profile-photo-section">
           <div
             className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-primary/15 text-xl font-semibold tracking-tight text-brand-primary"
-            title={avatarUrl ? "Your profile photo" : "From your name"}
+            title={avatarUrl ? t('sweep.yourProfilePhoto') : t('sweep.fromYourName')}
             aria-label={
               avatarUrl
-                ? "Your profile photo"
-                : `Profile initials: ${initialsFromName((name || profile?.name || "").trim() || "Guest")}`
+                ? t('sweep.yourProfilePhoto')
+                : t('sweep.profileInitials', { initialsFromName: initialsFromName((name || profile?.name || "").trim() || "Guest") })
             }
           >
             {avatarUrl ? (
@@ -298,19 +300,19 @@ export default function ProfilePage() {
                 disabled={avatarUploading}
                 className="inline-flex min-h-11 items-center justify-center rounded-full px-4 py-2.5 text-sm font-semibold text-text-muted hover:text-text-primary disabled:opacity-60"
               >
-                Remove
+                {t('payLink.remove')}
               </button>
             ) : null}
           </div>
           <p className="text-center text-xs text-text-muted max-w-xs">
-            Optional — JPG or PNG up to 512 KB. Saved to your guest profile across bookings.
+            {t('sweep.optionalJpgOrPngUpTo')}
           </p>
           {avatarError ? <p className="text-xs text-red-600" role="alert">{avatarError}</p> : null}
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-1.5">
-            <label htmlFor="profile-name" className="text-sm font-medium text-text-primary">Full Name</label>
+            <label htmlFor="profile-name" className="text-sm font-medium text-text-primary">{t('sweep.fullName')}</label>
             <input
               id="profile-name"
               type="text"
@@ -324,7 +326,7 @@ export default function ProfilePage() {
 
           <div className="space-y-1.5">
             <label htmlFor="profile-email" className="text-sm font-medium text-text-primary">
-              Email <span className="text-text-muted font-normal">(optional)</span>
+              {t('checkout.email')} <span className="text-text-muted font-normal">{t('reviewSubmit.optionalParen')}</span>
             </label>
             <input
               id="profile-email"
@@ -337,7 +339,7 @@ export default function ProfilePage() {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="profile-phone" className="text-sm font-medium text-text-primary">Phone</label>
+            <label htmlFor="profile-phone" className="text-sm font-medium text-text-primary">{t('checkout.phone')}</label>
             <input
               id="profile-phone"
               type="tel"
@@ -347,7 +349,7 @@ export default function ProfilePage() {
               inputMode="tel"
               aria-invalid={Boolean(phoneError)}
               aria-describedby={phoneError ? "profile-phone-error" : undefined}
-              placeholder="9876543210 or +7 916 123 4567"
+              placeholder={t('sweep.phoneExampleIntl')}
               className={`w-full rounded-xl border bg-bg-surface px-4 py-3 text-base text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary ${phoneError ? "border-red-400" : "border-border-subtle"}`}
             />
             {phoneError && <p id="profile-phone-error" className="text-xs text-red-600" role="alert">{phoneError}</p>}
@@ -355,14 +357,14 @@ export default function ProfilePage() {
 
           <div className="pt-4 border-t border-border-subtle space-y-4" data-testid="profile-company-gst-section">
             <div>
-              <h2 className="text-sm font-semibold text-text-primary">Company GST Invoice Details (optional)</h2>
+              <h2 className="text-sm font-semibold text-text-primary">{t('sweep.companyGstInvoiceDetailsOptional')}</h2>
               <p className="text-xs text-text-muted mt-0.5">
-                Saved for automatic pre-fill on future business bookings.
+                {t('sweep.savedForAutomaticPreFillOn')}
               </p>
             </div>
             <div className="space-y-1.5">
               <label htmlFor="profile-company-name" className="text-sm font-medium text-text-primary">
-                Company Name
+                {t('sweep.companyName')}
               </label>
               <input
                 id="profile-company-name"
@@ -372,7 +374,7 @@ export default function ProfilePage() {
                 maxLength={120}
                 aria-invalid={Boolean(companyNameError)}
                 aria-describedby={companyNameError ? "profile-company-name-error" : undefined}
-                placeholder="e.g. Acme Travels Pvt Ltd"
+                placeholder={t('sweep.eGAcmeTravelsPvtLtd')}
                 data-testid="profile-company-name-input"
                 className={`w-full rounded-xl border bg-bg-surface px-4 py-3 text-base text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary ${companyNameError ? "border-red-400" : "border-border-subtle"}`}
               />
@@ -381,7 +383,7 @@ export default function ProfilePage() {
 
             <div className="space-y-1.5">
               <label htmlFor="profile-gstin" className="text-sm font-medium text-text-primary">
-                Company GSTIN
+                {t('sweep.companyGstin')}
               </label>
               <input
                 id="profile-gstin"
@@ -391,7 +393,7 @@ export default function ProfilePage() {
                 maxLength={15}
                 aria-invalid={Boolean(gstinError)}
                 aria-describedby={gstinError ? "profile-gstin-error" : undefined}
-                placeholder="e.g. 29ABCDE1234F1Z5"
+                placeholder={t('sweep.egGstin')}
                 data-testid="profile-gstin-input"
                 className={`w-full rounded-xl border bg-bg-surface px-4 py-3 text-base text-text-primary uppercase placeholder:normal-case placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary ${gstinError ? "border-red-400" : "border-border-subtle"}`}
               />
@@ -404,7 +406,7 @@ export default function ProfilePage() {
             disabled={saving}
             className="w-full min-h-[48px] rounded-xl bg-brand-primary hover:bg-brand-primary/90 text-white font-semibold py-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50 focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            {saving ? "Saving…" : "Save changes"}
+            {saving ? t('sweep.savingEllipsis') : t('sweep.saveChangesBtn')}
           </button>
         </form>
         </div>
@@ -415,7 +417,7 @@ export default function ProfilePage() {
               to={`/booking/${bookingId}?t=${encodeURIComponent(token)}`}
               className="inline-flex min-h-[44px] items-center text-sm text-text-muted underline underline-offset-2 hover:text-text-primary"
             >
-              ← Back to booking
+              {t('sweep.backToBooking')}
             </Link>
           </div>
         )}

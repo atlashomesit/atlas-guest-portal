@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, type MouseEvent } from "react";
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface SectionNavProps {
   sections: { id: string; label: string }[];
@@ -8,6 +9,7 @@ interface SectionNavProps {
 }
 
 const SectionNav = ({ sections, collapsibleOnMobile = false, toggleLabel = "Jump to a topic", nativeDisclosure = false }: SectionNavProps) => {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const [desktop, setDesktop] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches);
   useEffect(() => {
@@ -35,7 +37,7 @@ const SectionNav = ({ sections, collapsibleOnMobile = false, toggleLabel = "Jump
   if (!sections.length) return null;
 
   if (nativeDisclosure) return (
-    <nav aria-label="Section navigation" className="privacy-topics sticky top-24 bg-bg-surface border border-border-subtle rounded-xl shadow-sm h-fit z-[var(--z-sticky)]">
+    <nav aria-label={t('sweep.sectionNavigation')} className="privacy-topics sticky top-24 bg-bg-surface border border-border-subtle rounded-xl shadow-sm h-fit z-[var(--z-sticky)]">
       <details open={desktop || expanded} onToggle={event => { if (!desktop) setExpanded(event.currentTarget.open); }}>
         <summary>{toggleLabel}</summary>
         <ul className="space-y-2 text-sm">
@@ -47,7 +49,7 @@ const SectionNav = ({ sections, collapsibleOnMobile = false, toggleLabel = "Jump
 
   return (
     <nav
-      aria-label="Section navigation"
+      aria-label={t('sweep.sectionNavigation')}
       className={`sticky top-24 bg-bg-surface border border-border-subtle rounded-xl p-4 shadow-sm h-fit z-[var(--z-sticky)] ${collapsibleOnMobile ? "section-nav--collapsible" : ""} ${expanded ? "section-nav--expanded" : ""}`}
     >
       <p className="section-nav-label text-sm font-semibold text-text-primary mb-3">{collapsibleOnMobile ? toggleLabel : "Jump to section"}</p>

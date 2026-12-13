@@ -4,6 +4,7 @@
  * does no money maths. Fail-safe: any refusal is returned in plain words and the order simply stays unpaid.
  */
 import { buildApiUrl, getApiHeaders } from "../../api/client";
+import { translate } from '@/i18n/i18n';
 
 export interface PayNowOrder {
   /** The Razorpay order id the API created. */
@@ -115,7 +116,7 @@ export function openCheckout(order: PayNowOrder, tenantName: string): Promise<Pa
       amount: order.amountInPaise,
       currency: order.currency,
       name: tenantName,
-      description: order.orderNumber ? `Order ${order.orderNumber}` : "Order payment",
+      description: order.orderNumber ? translate('sweep.order', { orderNumber: order.orderNumber }) : translate('sweep.orderPayment'),
       handler: (result: PayNowCheckoutResult) => resolve(result),
       modal: { ondismiss: () => reject(new PayNowError("Payment was not completed. You have not been charged. You can try again.", "DISMISSED")) },
       theme: { color: "#9e402a" },

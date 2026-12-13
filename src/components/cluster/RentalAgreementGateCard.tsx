@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface RentalAgreementSignatureRecord {
   signedBy: string;
@@ -23,6 +24,7 @@ export const RentalAgreementGateCard: React.FC<RentalAgreementGateCardProps> = (
   onSign,
   children,
 }) => {
+  const { t } = useTranslation();
   const [signerName, setSignerName] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [signature, setSignature] = useState<RentalAgreementSignatureRecord | null>(existingSignature);
@@ -32,7 +34,7 @@ export const RentalAgreementGateCard: React.FC<RentalAgreementGateCardProps> = (
     return (
       <div data-testid="rental-agreement-unlocked" className="space-y-3">
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
-          Rental agreement ({signature.agreementVersion}) signed by{' '}
+          {t('sweep.rentalAgreementSignedBy', { version: signature.agreementVersion })}{' '}
           <span className="font-semibold">{signature.signedBy}</span>
         </div>
         {children}
@@ -65,11 +67,9 @@ export const RentalAgreementGateCard: React.FC<RentalAgreementGateCardProps> = (
       data-testid="rental-agreement-gate"
       className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
     >
-      <h3 className="text-base font-semibold text-slate-900">
-        Sign {villaName} Rental Agreement to unlock check-in instructions
-      </h3>
+      <h3 className="text-base font-semibold text-slate-900">{t('sweep.signRentalAgreementToUnlockCheck', { villaName })}</h3>
       <p className="mt-1 text-xs text-slate-600">
-        Door access codes and check-in details are revealed immediately after signing.
+        {t('sweep.doorAccessCodesAndCheckIn')}
       </p>
       <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-slate-700">
         {clauses.map((clause, idx) => (
@@ -83,18 +83,18 @@ export const RentalAgreementGateCard: React.FC<RentalAgreementGateCardProps> = (
           onChange={(e) => setAgreed(e.target.checked)}
           className="mt-0.5"
         />
-        <span>I have read and agree to the villa rental terms ({agreementVersion}).</span>
+        <span>{t('sweep.iHaveReadAndAgreeTo', { agreementVersion })}</span>
       </label>
       <div className="mt-3">
         <label className="block text-xs font-medium text-slate-700" htmlFor="rental-signer-name">
-          Full legal name (e-signature)
+          {t('sweep.fullLegalNameESignature')}
         </label>
         <input
           id="rental-signer-name"
           type="text"
           value={signerName}
           onChange={(e) => setSignerName(e.target.value)}
-          placeholder="Type your full name"
+          placeholder={t('sweep.typeYourFullName')}
           className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
         />
       </div>

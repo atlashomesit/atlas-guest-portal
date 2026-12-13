@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, PropsWithChildren } from "react";
 import "./ui.css";
+import { useTranslation } from '@/hooks/useTranslation';
 
 type ButtonVariant = "primary" | "secondary" | "ghost";
 type ButtonSize = "sm" | "md" | "lg";
@@ -25,6 +26,7 @@ function buildClassName({ variant, size, fullWidth, loading, className }: { vari
 }
 
 export function Button({ variant = "primary", size = "md", fullWidth, loading = false, className, children, disabled, ...rest }: ButtonProps) {
+  const { t } = useTranslation();
   return (
     <button
       className={buildClassName({ variant, size, fullWidth, loading, className })}
@@ -35,7 +37,7 @@ export function Button({ variant = "primary", size = "md", fullWidth, loading = 
       {loading && (
         <>
           <span className="rb-button__spinner" aria-hidden="true" />
-          <span className="sr-only">Loading…</span>
+          <span className="sr-only">{t('reviewSubmit.loading')}</span>
         </>
       )}
       {children}

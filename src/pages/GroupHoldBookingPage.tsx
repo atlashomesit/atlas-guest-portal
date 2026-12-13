@@ -298,7 +298,7 @@ const GroupHoldBookingPage: React.FC = () => {
             type="text"
             value={codeInput}
             onChange={(e) => setCodeInput(e.target.value)}
-            placeholder="e.g. WEDDING26"
+            placeholder={t('sweep.egWeddingCode')}
             data-testid="group-code-input"
             style={{
               minHeight: 44,

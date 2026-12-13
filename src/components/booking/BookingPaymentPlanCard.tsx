@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface GuestBookingInstalment {
   id: number;
@@ -63,6 +64,7 @@ export const BookingPaymentPlanCard: React.FC<BookingPaymentPlanCardProps> = ({
   mandateOptInAccepted = false,
   onMandateOptInChange,
 }) => {
+  const { t } = useTranslation();
   const isRnpl = paymentPlan === "DepositNow" || paymentPlan === "ZeroDeposit";
   const isMonthly = paymentPlan === "Monthly" && Array.isArray(instalments) && instalments.length > 0;
   if (!isRnpl && !isMonthly) return null;
@@ -80,11 +82,9 @@ export const BookingPaymentPlanCard: React.FC<BookingPaymentPlanCardProps> = ({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <h2 className="text-sm font-semibold text-text-primary">Your payments</h2>
+          <h2 className="text-sm font-semibold text-text-primary">{t('sweep.yourPayments')}</h2>
           {isMonthly && activeInstalments.length > 0 && (
-            <span className="text-xs text-text-muted tabular-nums">
-              {paidInstalmentsCount} of {activeInstalments.length} paid
-            </span>
+            <span className="text-xs text-text-muted tabular-nums">{t('sweep.ofPaid', { paidInstalmentsCount, length: activeInstalments.length })}</span>
           )}
         </div>
         <span className="inline-flex items-center rounded-full bg-brand-primary/10 text-brand-primary px-2.5 py-0.5 text-xs font-medium">
@@ -99,11 +99,11 @@ export const BookingPaymentPlanCard: React.FC<BookingPaymentPlanCardProps> = ({
       {isRnpl && (
         <div className="space-y-2.5 text-sm text-text-secondary">
           <div className="flex items-center justify-between">
-            <span>Paid so far</span>
+            <span>{t('payLink.paidSoFar')}</span>
             <span className="font-medium tabular-nums text-text-primary">{formatInr(amountReceived, currency)}</span>
           </div>
           <div className="flex items-center justify-between">
-            <span>Remaining balance</span>
+            <span>{t('sweep.remainingBalance')}</span>
             <span className="font-semibold tabular-nums text-text-primary">{formatInr(balanceDue, currency)}</span>
           </div>
           {totalRnpl > 0 && (
@@ -113,7 +113,7 @@ export const BookingPaymentPlanCard: React.FC<BookingPaymentPlanCardProps> = ({
               aria-valuenow={rnplProgressPct}
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-label={`Payment progress: ${rnplProgressPct}% paid`}
+              aria-label={t('sweep.paymentProgressPaid', { rnplProgressPct })}
             >
               <div
                 className="h-full rounded-full bg-emerald-600 transition-all duration-300"
@@ -123,11 +123,11 @@ export const BookingPaymentPlanCard: React.FC<BookingPaymentPlanCardProps> = ({
           )}
           {balanceDue > 0 && formattedBalanceDue && (
             <p className="rounded-lg border border-amber-200/70 bg-amber-50/70 px-3 py-2 text-xs leading-relaxed text-amber-950">
-              Due by{" "}
+              {t('sweep.dueBy')}{" "}
               <strong className="text-amber-950">
                 {formattedBalanceDue} IST
               </strong>
-              . Please pay it yourself by then; nothing is charged automatically. Your host may contact you about an unpaid balance.
+              . {t('sweep.pleasePayItYourselfByThen')}
             </p>
           )}
           {!isCancelled && balanceDue > 0 && payLinkToken && (
@@ -136,9 +136,7 @@ export const BookingPaymentPlanCard: React.FC<BookingPaymentPlanCardProps> = ({
                 to={`/pay/${encodeURIComponent(payLinkToken)}`}
                 className="inline-flex items-center justify-center rounded-lg bg-brand-primary text-white text-sm font-medium px-4 py-2.5 min-h-[44px] hover:bg-brand-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 transition-colors"
                 data-testid="rnpl-pay-balance-btn"
-              >
-                Pay remaining balance ({formatInr(balanceDue, currency)})
-              </Link>
+              >{t('sweep.payRemainingBalance', { formatInr: formatInr(balanceDue, currency) })}</Link>
             </div>
           )}
           {offSessionMandateEnabled && !isCancelled && balanceDue > 0 && (
@@ -154,7 +152,7 @@ export const BookingPaymentPlanCard: React.FC<BookingPaymentPlanCardProps> = ({
                 className="mt-0.5 h-4 w-4 shrink-0"
               />
               <span>
-                Optional: Authorize an RBI-compliant Razorpay recurring mandate for remaining balance or approved incidentals. You will always receive a mandatory 24-hour advance pre-debit notice before any charge.
+                {t('sweep.optionalAuthorizeAnRbiCompliantRazorpay')}
               </span>
             </label>
           )}
@@ -174,11 +172,9 @@ export const BookingPaymentPlanCard: React.FC<BookingPaymentPlanCardProps> = ({
                 data-testid={`guest-instalment-row-${inst.monthNumber}`}
               >
                 <div>
-                  <p className="font-medium text-text-primary">
-                    Month {inst.monthNumber}: {inst.periodStart} to {inst.periodEnd}
-                  </p>
+                  <p className="font-medium text-text-primary">{t('sweep.monthTo', { monthNumber: inst.monthNumber, periodStart: inst.periodStart, periodEnd: inst.periodEnd })}</p>
                   <p className="text-xs text-text-muted tabular-nums">
-                    {formatInr(inst.amount, currency)} · Due {inst.dueDate}
+                    {formatInr(inst.amount, currency)} · {t('sweep.dueOnDate', { date: inst.dueDate })}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -217,7 +213,7 @@ export const BookingPaymentPlanCard: React.FC<BookingPaymentPlanCardProps> = ({
                       className="inline-flex items-center justify-center rounded-lg border border-brand-primary text-brand-primary text-xs font-medium px-3 py-2 min-h-[44px] hover:bg-brand-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 transition-colors"
                       data-testid={`guest-instalment-pay-${inst.monthNumber}`}
                     >
-                      Pay by UPI
+                      {t('sweep.payByUpi')}
                     </Link>
                   )}
                 </div>

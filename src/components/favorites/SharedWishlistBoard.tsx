@@ -7,6 +7,7 @@ import {
   getTripWishlistByToken,
   voteTripWishlistItem,
 } from "../../utils/tripWishlists";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export const SHARED_WISHLIST_MAX_NOTE_LEN = 200;
 const VISITOR_SESSION_KEY = "atlas_wishlist_visitor_id_v1";
@@ -68,6 +69,7 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
   listingsById,
   defaultVisitorName,
 }) => {
+  const { t } = useTranslation();
   const [board, setBoard] = useState<SharedWishlistBoardDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [visitorName, setVisitorName] = useState(defaultVisitorName || "Guest");
@@ -303,7 +305,7 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
         className="rounded-2xl border border-border-subtle bg-bg-surface p-5 text-sm text-text-secondary"
         data-testid="shared-wishlist-loading"
       >
-        Loading shared wishlist…
+        {t('sweep.loadingSharedWishlist')}
       </div>
     );
   }
@@ -314,7 +316,7 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
         className="rounded-2xl border border-border-subtle bg-bg-surface p-5 text-sm text-text-secondary"
         data-testid="shared-wishlist-not-found"
       >
-        This shared wishlist link could not be found or has expired.
+        {t('sweep.thisSharedWishlistLinkCouldNot')}
       </div>
     );
   }
@@ -323,14 +325,12 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
     <section
       className="rounded-2xl border border-brand-primary/30 bg-bg-surface p-4 sm:p-5 space-y-4 overflow-hidden"
       data-testid="shared-wishlist-board"
-      aria-label="Collaborative shared wishlist"
+      aria-label={t('sweep.collaborativeSharedWishlist')}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-lg font-bold text-text-primary break-words">{board.title}</h2>
-          <p className="text-xs text-text-secondary">
-            Upvote your favourite stays and leave a short note (max {SHARED_WISHLIST_MAX_NOTE_LEN} chars) to decide together.
-          </p>
+          <p className="text-xs text-text-secondary">{t('sweep.upvoteYourFavouriteStaysAndLeave', { SHARED_WISHLIST_MAX_NOTE_LEN })}</p>
         </div>
         <button
           type="button"
@@ -344,7 +344,7 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
 
       <div className="flex flex-wrap items-center gap-2">
         <label className="text-xs font-medium text-text-secondary" htmlFor="shared-wishlist-visitor-name">
-          Your name:
+          {t('sweep.yourName2')}
         </label>
         <input
           id="shared-wishlist-visitor-name"
@@ -354,7 +354,7 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
           onChange={(e) => setVisitorName(e.target.value)}
           data-testid="shared-wishlist-visitor-input"
           className="rounded-md border border-border-subtle bg-bg-page px-2.5 py-1.5 text-sm text-text-primary w-44 max-w-full"
-          placeholder="Your name"
+          placeholder={t('quickPay.yourNamePlaceholder')}
         />
       </div>
 
@@ -443,7 +443,7 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
                 {isExpanded && (
                   <div className="space-y-2" data-testid={`wishlist-notes-panel-${item.listingId}`}>
                     {item.notes.length === 0 ? (
-                      <p className="text-xs text-text-muted">No notes yet. Add a quick thought below.</p>
+                      <p className="text-xs text-text-muted">{t('sweep.noNotesYetAddAQuick')}</p>
                     ) : (
                       <ul className="space-y-1.5">
                         {item.notes.map((n) => (
@@ -471,7 +471,7 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
                             [item.listingId]: e.target.value.slice(0, SHARED_WISHLIST_MAX_NOTE_LEN),
                           }))
                         }
-                        placeholder="Add a short note (max 200 chars)…"
+                        placeholder={t('sweep.addAShortNoteMaxChars')}
                         data-testid={`wishlist-note-input-${item.listingId}`}
                         className="flex-1 min-w-0 rounded-md border border-border-subtle bg-bg-surface px-2.5 py-2 text-sm text-text-primary"
                       />
@@ -481,7 +481,7 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
                         data-testid={`wishlist-note-submit-${item.listingId}`}
                         className="min-h-11 rounded-md bg-brand-primary px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
                       >
-                        Post note
+                        {t('sweep.postNote')}
                       </button>
                     </form>
                   </div>

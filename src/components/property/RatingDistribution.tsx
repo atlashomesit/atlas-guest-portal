@@ -18,6 +18,7 @@
  * - Counts, not percentages: "1 of 3" reads honestly where "33%" overstates a small sample.
  */
 import { starDistribution } from './starDistribution';
+import { useTranslation } from '@/hooks/useTranslation';
 
 const reviewsLabel = (count: number) => `${count} ${count === 1 ? 'review' : 'reviews'}`;
 const starsLabel = (star: number) => `${star} ${star === 1 ? 'star' : 'stars'}`;
@@ -40,6 +41,7 @@ export default function RatingDistribution({
   otherSourcesCount?: number;
   starCounts?: readonly number[] | null;
 }) {
+  const { t } = useTranslation();
   const blendedTotal =
     starCounts && Array.isArray(starCounts) && starCounts.length === 5
       ? starCounts.reduce((sum, n) => sum + (Number.isFinite(n) ? n : 0), 0)
@@ -64,13 +66,11 @@ export default function RatingDistribution({
   return (
     <figure className="pp-rating-distribution" aria-labelledby={captionId} data-testid="rating-distribution" style={{ margin: 0 }}>
       <figcaption id={captionId} className="pp-rating-distribution-caption">
-        <span aria-hidden="true">Star ratings</span>
-        <span className="sr-only">Star ratings from {reviewsLabel(effectiveTotal)}{blendedTotal !== null ? '' : ' on this site'}</span>
-        <span aria-hidden="true" className="pp-rating-distribution-source"> · from {reviewsLabel(effectiveTotal)}{blendedTotal !== null ? '' : ' on this site'}</span>
+        <span aria-hidden="true">{t('sweep.starRatings')}</span>
+        <span className="sr-only">{t('sweep.starRatingsFrom')} {reviewsLabel(effectiveTotal)}{blendedTotal !== null ? '' : ' on this site'}</span>
+        <span aria-hidden="true" className="pp-rating-distribution-source"> · {t('sweep.from')} {reviewsLabel(effectiveTotal)}{blendedTotal !== null ? '' : ' on this site'}</span>
         {otherSourcesCount > 0 && blendedTotal === null && (
-          <span className="pp-rating-distribution-source" style={{ display: 'block', marginTop: 2 }}>
-            {reviewsLabel(otherSourcesCount)} from other sites not included
-          </span>
+          <span className="pp-rating-distribution-source" style={{ display: 'block', marginTop: 2 }}>{t('sweep.fromOtherSitesNotIncluded', { reviewsLabel: reviewsLabel(otherSourcesCount) })}</span>
         )}
       </figcaption>
       <ul className="pp-v2-rating-bars" style={{ listStyle: 'none', margin: 0, padding: 0 }}>

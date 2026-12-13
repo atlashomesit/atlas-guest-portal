@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { getTenantContext } from '../../tenant/tenantContext';
 import { getTenantOverrides, shouldHideAtlasBranding } from '../../tenant/tenantOverrides';
 import '../homepage_components/atlas-home-v2.css';
+import { useTranslation } from '@/hooks/useTranslation';
 
 type AtlasNeighbourhoodRibbonProps = {
   /** "ribbon" (default) is the full strip between hero and grid; "closer" is the calm one-liner under the grid. */
@@ -18,6 +19,7 @@ type AtlasNeighbourhoodRibbonProps = {
  * (RA-006) where neighbourhood data isn't yet wired through.
  */
 const AtlasNeighbourhoodRibbon: React.FC<AtlasNeighbourhoodRibbonProps> = ({ variant = 'ribbon', homeCount }) => {
+  const { t } = useTranslation();
   const tenant = getTenantContext();
   // KPHB copy applies to Atlas surfaces (marketplace root + the `atlas` tenant)
   // only — hidden on white-label tenants, matching the rest of the page (RA-006).
@@ -45,10 +47,10 @@ const AtlasNeighbourhoodRibbon: React.FC<AtlasNeighbourhoodRibbonProps> = ({ var
   if (variant === 'closer') {
     if (typeof homeCount === 'number' && homeCount < 2) return null;
     return (
-      <section className="ahv2-ribbon ahv2-ribbon--closer" aria-label="Neighbourhood note">
+      <section className="ahv2-ribbon ahv2-ribbon--closer" aria-label={t('sweep.neighbourhoodNote')}>
         <span className="ahv2-ribbon-left">
           <span className="ahv2-dot" aria-hidden="true" />
-          The homes are all within a 4-minute walk of each other
+          {t('sweep.theHomesAreAllWithinA')}
         </span>
       </section>
     );
@@ -58,19 +60,19 @@ const AtlasNeighbourhoodRibbon: React.FC<AtlasNeighbourhoodRibbonProps> = ({ var
     <section
       ref={ref}
       className={`ahv2-ribbon${visible ? ' ahv2-in' : ''}`}
-      aria-label="Neighbourhood quick facts"
+      aria-label={t('sweep.neighbourhoodQuickFacts')}
     >
       <span className="ahv2-ribbon-left">
         <span className="ahv2-dot" aria-hidden="true" />
-        Neighbourhood
+        {t('sweep.neighbourhood')}
       </span>
       <div className="ahv2-ribbon-middle">
-        <span className="ahv2-ribbon-stat">2 min to metro</span>
-        <span className="ahv2-ribbon-stat">8 min to HITEC City</span>
-        <span className="ahv2-ribbon-stat">24/7 owner on-call</span>
+        <span className="ahv2-ribbon-stat">{t('sweep.minToMetro')}</span>
+        <span className="ahv2-ribbon-stat">{t('sweep.minToHitecCity')}</span>
+        <span className="ahv2-ribbon-stat">{t('sweep.ownerOnCall')}</span>
       </div>
       <Link className="ahv2-ribbon-right" to="/location">
-        See the neighbourhood
+        {t('sweep.seeTheNeighbourhood')}
         <span className="ahv2-arrow" aria-hidden="true">→</span>
       </Link>
     </section>

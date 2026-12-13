@@ -7,6 +7,7 @@ import { LoadingState } from "@/components/LoadingState";
 import { getTenantBrandName } from "@/tenant/displayBrand";
 import { messageFromApiResponse } from "@/utils/serverErrorFromResponse";
 import { normalizeCommunicationPreferences } from "@/utils/communicationPreferencesMapping";
+import { useTranslation } from '@/hooks/useTranslation';
 
 type PurposeRow = {
   purpose: string;
@@ -21,6 +22,7 @@ type PurposeRow = {
  * TASK-5138: also lists itemized DPDP consent purposes with one-tap withdrawal.
  */
 export default function CommunicationPreferences() {
+  const { t } = useTranslation();
   const brandName = getTenantBrandName();
   const { guestToken } = useParams();
   const [params] = useSearchParams();
@@ -93,8 +95,8 @@ export default function CommunicationPreferences() {
         if (cancelled) return;
         console.error("Communication preferences load failed:", e);
         setError(loadAttempt > 0
-          ? "Your saved preferences are still unavailable. Please try loading again."
-          : "Your saved preferences are temporarily unavailable. Retry loading before changing them.");
+          ? t('sweep.yourSavedPreferencesAreStillUnavailable')
+          : t('sweep.yourSavedPreferencesAreTemporarilyUnavai'));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -129,7 +131,7 @@ export default function CommunicationPreferences() {
       .catch((e: unknown) => {
         if (cancelled) return;
         console.error("Consent status load failed:", e);
-        setConsentError("We couldn't load your consent choices right now.");
+        setConsentError(t('sweep.weCouldnTLoadYourConsent'));
       })
       .finally(() => {
         if (!cancelled) setConsentLoading(false);
@@ -180,7 +182,7 @@ export default function CommunicationPreferences() {
       setSaved(true);
     } catch (e: unknown) {
       console.error("Communication preferences save failed:", e);
-      setError("We couldn't save your preferences right now. Please try again in a moment.");
+      setError(t('sweep.weCouldnTSaveYourPreferences'));
     } finally {
       setLoading(false);
     }
@@ -203,7 +205,7 @@ export default function CommunicationPreferences() {
       setConsentSaved(purpose);
     } catch (e: unknown) {
       console.error("Consent withdrawal failed:", e);
-      setConsentError("We couldn't withdraw that consent right now. Please try again.");
+      setConsentError(t('sweep.weCouldnTWithdrawThatConsent'));
     }
   };
 
@@ -218,17 +220,17 @@ export default function CommunicationPreferences() {
             : channel ?? "";
     return (
       <>
-      <SEO title={`Preferences updated | ${brandName}`} description={`Marketing preferences for ${brandName} guests.`} />
+      <SEO title={t('sweep.preferencesUpdated', { brandName })} description={`Marketing preferences for ${brandName} guests.`} />
       <div className="max-w-xl mx-auto px-4 py-12">
         <div className="rounded-2xl border border-border-subtle bg-bg-surface shadow-level1 p-5">
-          <h1 className="text-xl font-bold text-text-primary mb-3">Preferences updated</h1>
+          <h1 className="text-xl font-bold text-text-primary mb-3">{t('sweep.preferencesUpdated2')}</h1>
           <p className="text-text-secondary leading-relaxed">
-            You have been unsubscribed from marketing messages
-            {channelLabel ? ` on ${channelLabel}` : ""}. Transactional messages about your bookings may still be sent where required.
+            {t('sweep.youHaveBeenUnsubscribedFromMarketing')}
+            {channelLabel ? ` on ${channelLabel}` : ""}. {t('sweep.transactionalMessagesAboutYourBookingsMa')}
           </p>
           {channel === "whatsapp" && (
             <p className="text-text-muted text-sm mt-3 leading-relaxed">
-              This also stops promotional WhatsApp messages and post-stay review requests on WhatsApp.
+              {t('sweep.thisAlsoStopsPromotionalWhatsappMessages')}
             </p>
           )}
         </div>
@@ -240,19 +242,19 @@ export default function CommunicationPreferences() {
   if (guestToken) {
     return (
       <>
-      <SEO title={`Communication preferences | ${brandName}`} description={`Manage email and WhatsApp preferences for ${brandName}.`} />
+      <SEO title={t('sweep.communicationPreferences', { brandName })} description={`Manage email and WhatsApp preferences for ${brandName}.`} />
       <div className="max-w-xl mx-auto px-4 py-12 space-y-6">
         <div className="rounded-2xl border border-border-subtle bg-bg-surface shadow-level1 p-5">
-          <h1 ref={headingRef} tabIndex={-1} className="text-xl font-bold text-text-primary mb-4">Communication preferences</h1>
+          <h1 ref={headingRef} tabIndex={-1} className="text-xl font-bold text-text-primary mb-4">{t('sweep.communicationPreferences2')}</h1>
           {error && <p role="alert" className="text-support-error text-sm mb-3">{error}</p>}
-          {saved && <p className="text-support-success text-sm mb-3">Preferences updated.</p>}
+          {saved && <p className="text-support-success text-sm mb-3">{t('sweep.preferencesUpdated3')}</p>}
           {loading ? (
             <LoadingState kind="skeleton-form" message="Loading preferences…" />
           ) : (
             <div className="flex flex-col gap-3">
               <label className="flex items-center gap-3 min-h-11 cursor-pointer text-sm text-text-secondary py-1 -my-1">
                 <input type="checkbox" checked disabled className="h-5 w-5 min-h-[24px] min-w-[24px] shrink-0 accent-[color:var(--cta-primary)]" />
-                <span>Transactional messages (required)</span>
+                <span>{t('sweep.transactionalMessagesRequired')}</span>
               </label>
               <label className="flex items-center gap-3 min-h-11 cursor-pointer text-sm text-text-secondary py-1 -my-1">
                 {preferencesLoaded ? <input
@@ -260,8 +262,8 @@ export default function CommunicationPreferences() {
                   checked={form.checkInCheckoutReminders}
                   onChange={(e) => setForm((f) => ({ ...f, checkInCheckoutReminders: e.target.checked }))}
                   className="h-5 w-5 min-h-[24px] min-w-[24px] shrink-0 accent-[color:var(--cta-primary)]"
-                /> : <span className="text-[11px] min-w-[68px] font-semibold text-text-muted">Unavailable</span>}
-                <span>Check-in/check-out reminders</span>
+                /> : <span className="text-[11px] min-w-[68px] font-semibold text-text-muted">{t('bookingWidget.unavailable')}</span>}
+                <span>{t('sweep.checkInCheckOutReminders')}</span>
               </label>
               <label className="flex items-start gap-3 min-h-11 cursor-pointer text-sm text-text-secondary py-1 -my-1">
                 {preferencesLoaded ? <input
@@ -270,22 +272,22 @@ export default function CommunicationPreferences() {
                   onChange={(e) => setForm((f) => ({ ...f, postStayReviewRequest: e.target.checked }))}
                   className="h-5 w-5 min-h-[24px] min-w-[24px] shrink-0 accent-[color:var(--cta-primary)] mt-0.5"
                   data-testid="review-request-toggle"
-                /> : <span className="text-[11px] min-w-[68px] font-semibold text-text-muted">Unavailable</span>}
+                /> : <span className="text-[11px] min-w-[68px] font-semibold text-text-muted">{t('bookingWidget.unavailable')}</span>}
                 <span>
-                  Post-stay review requests
+                  {t('sweep.postStayReviewRequests')}
                   <span className="block text-text-muted text-xs mt-0.5 leading-snug">
-                    Invitations to review your stay after check-out. Changing this does not change your promotional marketing settings.
+                    {t('sweep.invitationsToReviewYourStayAfter')}
                   </span>
                 </span>
               </label>
 
               <div className="pt-2 border-t border-border-subtle space-y-3" data-testid="marketing-channels-group">
                 <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-                  Promotional offers by channel
+                  {t('sweep.promotionalOffersByChannel')}
                 </p>
                 {form.isErased && (
                   <p className="text-xs text-text-muted">
-                    Marketing channels are permanently stopped after data erasure and cannot be turned back on.
+                    {t('sweep.marketingChannelsArePermanentlyStoppedAf')}
                   </p>
                 )}
 
@@ -301,9 +303,9 @@ export default function CommunicationPreferences() {
                     }}
                     className="h-5 w-5 min-h-[24px] min-w-[24px] shrink-0 accent-[color:var(--cta-primary)] mt-0.5"
                     data-testid="marketing-whatsapp-toggle"
-                  /> : <span className="text-[11px] min-w-[68px] font-semibold text-text-muted">Unavailable</span>}
+                  /> : <span className="text-[11px] min-w-[68px] font-semibold text-text-muted">{t('bookingWidget.unavailable')}</span>}
                   <span>
-                    WhatsApp promotional offers
+                    {t('sweep.whatsappPromotionalOffers')}
                     <span className="block text-text-muted text-xs mt-0.5 leading-snug">
                       {!initialChannels.marketingWhatsApp
                         ? `Stopped (for example via STOP or unsubscribe). Turn this switch on only if you explicitly want promotional WhatsApp messages from ${brandName} again.`
@@ -324,9 +326,9 @@ export default function CommunicationPreferences() {
                     }}
                     className="h-5 w-5 min-h-[24px] min-w-[24px] shrink-0 accent-[color:var(--cta-primary)] mt-0.5"
                     data-testid="marketing-email-toggle"
-                  /> : <span className="text-[11px] min-w-[68px] font-semibold text-text-muted">Unavailable</span>}
+                  /> : <span className="text-[11px] min-w-[68px] font-semibold text-text-muted">{t('bookingWidget.unavailable')}</span>}
                   <span>
-                    Email promotional offers
+                    {t('sweep.emailPromotionalOffers')}
                     <span className="block text-text-muted text-xs mt-0.5 leading-snug">
                       {!initialChannels.marketingEmail
                         ? `Stopped. Turn this switch on only if you explicitly want promotional emails from ${brandName} again.`
@@ -347,9 +349,9 @@ export default function CommunicationPreferences() {
                     }}
                     className="h-5 w-5 min-h-[24px] min-w-[24px] shrink-0 accent-[color:var(--cta-primary)] mt-0.5"
                     data-testid="marketing-sms-toggle"
-                  /> : <span className="text-[11px] min-w-[68px] font-semibold text-text-muted">Unavailable</span>}
+                  /> : <span className="text-[11px] min-w-[68px] font-semibold text-text-muted">{t('bookingWidget.unavailable')}</span>}
                   <span>
-                    SMS promotional offers
+                    {t('sweep.smsPromotionalOffers')}
                     <span className="block text-text-muted text-xs mt-0.5 leading-snug">
                       {!initialChannels.marketingSms
                         ? `Stopped. Turn this switch on only if you explicitly want promotional SMS from ${brandName} again.`
@@ -363,7 +365,7 @@ export default function CommunicationPreferences() {
                 disabled={loading}
                 className="mt-2 rounded-full bg-[color:var(--cta-primary)] px-5 py-3 text-sm font-semibold text-white shadow-level1 transition hover:opacity-90 disabled:opacity-60 w-fit"
               >
-                Save preferences
+                {t('sweep.savePreferences')}
               </button> : (
                 <button
                   type="button"
@@ -376,7 +378,7 @@ export default function CommunicationPreferences() {
                   disabled={loading}
                   className="mt-2 rounded-full bg-[color:var(--cta-primary)] px-5 py-3 text-sm font-semibold text-white shadow-level1 transition hover:opacity-90 disabled:opacity-60 w-fit"
                 >
-                  Retry loading preferences
+                  {t('sweep.retryLoadingPreferences')}
                 </button>
               )}
             </div>
@@ -384,13 +386,13 @@ export default function CommunicationPreferences() {
         </div>
 
         <div className="rounded-2xl border border-border-subtle bg-bg-surface shadow-level1 p-5" data-testid="dpdp-consent-purposes">
-          <h2 className="text-lg font-bold text-text-primary mb-2">Your consent choices (DPDP)</h2>
+          <h2 className="text-lg font-bold text-text-primary mb-2">{t('sweep.yourConsentChoicesDpdp')}</h2>
           <p className="text-text-secondary text-sm mb-4 leading-relaxed">
-            Withdrawing a purpose stops future processing tied to it. Booking contact consent cannot be withdrawn while you have an active stay.
+            {t('sweep.withdrawingAPurposeStopsFutureProcessing')}
           </p>
           {consentError && <p className="text-support-error text-sm mb-3">{consentError}</p>}
           {consentSaved && (
-            <p className="text-support-success text-sm mb-3">Consent withdrawn — it will apply to the next message we send.</p>
+            <p className="text-support-success text-sm mb-3">{t('sweep.consentWithdrawnItWillApplyTo')}</p>
           )}
           {consentLoading ? (
             <LoadingState kind="skeleton-form" message="Loading consent status…" />
@@ -411,7 +413,7 @@ export default function CommunicationPreferences() {
                         className="text-xs font-semibold text-brand-primary underline underline-offset-2"
                         data-testid={`withdraw-consent-${p.purpose}`}
                       >
-                        Withdraw
+                        {t('sweep.withdraw')}
                       </button>
                     )}
                   </div>
@@ -421,7 +423,7 @@ export default function CommunicationPreferences() {
           )}
           <p className="text-text-muted text-xs mt-4">
             <Link to={`/my-data/${guestToken}`} className="text-brand-primary underline underline-offset-2">
-              View or correct your data
+              {t('sweep.viewOrCorrectYourData')}
             </Link>
           </p>
         </div>
@@ -432,24 +434,23 @@ export default function CommunicationPreferences() {
 
   return (
     <>
-    <SEO title={`Communication preferences | ${brandName}`} description={`Manage how ${brandName} contacts you about bookings and offers.`} />
+    <SEO title={t('sweep.communicationPreferences', { brandName })} description={`Manage how ${brandName} contacts you about bookings and offers.`} />
     <div className="max-w-xl mx-auto px-4 py-12">
       <div className="rounded-2xl border border-border-subtle bg-bg-surface shadow-level1 p-5 space-y-4">
-        <h1 className="text-xl font-bold text-text-primary">Communication preferences</h1>
+        <h1 className="text-xl font-bold text-text-primary">{t('sweep.communicationPreferences2')}</h1>
         <p className="text-text-secondary text-sm leading-relaxed">
-          Open the secure link from your booking confirmation email or SMS — it contains your personal
-          preferences token. You can also reach it from{' '}
+          {t('sweep.openTheSecureLinkFromYour')}{' '}
           <Link to="/my-bookings" className="text-brand-primary underline underline-offset-2">
-            My bookings
+            {t('nav.myBookings')}
           </Link>
           ,{' '}
           <Link to="/favorites" className="text-brand-primary underline underline-offset-2">
-            Saved homes
+            {t('favorites.savedHomesHeading')}
           </Link>
-          , or your booking confirmation after you follow a booking link.
+          , {t('sweep.orYourBookingConfirmationAfterYou')}
         </p>
         <p className="text-text-secondary text-sm leading-relaxed">
-          Need help opting out? WhatsApp us at{' '}
+          {t('sweep.needHelpOptingOutWhatsappUs')}{' '}
           <a
             href={getWhatsAppLink()}
             target="_blank"
@@ -458,7 +459,7 @@ export default function CommunicationPreferences() {
           >
             {formatDisplayNumber()}
           </a>{' '}
-          or email{' '}
+          {t('confirmation.orEmail')}{' '}
           <a href={`mailto:${getContactEmail()}`} className="text-brand-primary underline underline-offset-2">
             {getContactEmail()}
           </a>

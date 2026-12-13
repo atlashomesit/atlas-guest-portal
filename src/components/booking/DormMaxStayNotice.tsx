@@ -1,3 +1,4 @@
+import { useTranslation } from '@/hooks/useTranslation';
 export interface DormMaxStayNoticeProps {
   maxNights: number;
   rollingWindowDays: number;
@@ -9,6 +10,7 @@ export default function DormMaxStayNotice({
   rollingWindowDays,
   requestedNights,
 }: DormMaxStayNoticeProps) {
+  const { t } = useTranslation();
   if (maxNights <= 0 || rollingWindowDays <= 0) return null;
   const exceeds = typeof requestedNights === "number" && requestedNights > maxNights;
 
@@ -26,8 +28,8 @@ export default function DormMaxStayNotice({
         margin: "10px 0",
       }}
     >
-      <strong>Dorm stay limit:</strong> Guests can stay up to <strong>{maxNights} nights</strong> in any rolling{" "}
-      <strong>{rollingWindowDays}-day</strong> period in our dorms.
+      <strong>{t('sweep.dormStayLimit')}</strong> {t('sweep.guestsCanStayUpTo')} <strong>{t('sweep.nights', { maxNights })}</strong> {t('sweep.inAnyRolling')}{" "}
+      <strong>{rollingWindowDays}-day</strong> {t('sweep.periodInOurDorms')}
       {exceeds && ` Your current selection (${requestedNights} nights) exceeds this limit.`}
     </div>
   );

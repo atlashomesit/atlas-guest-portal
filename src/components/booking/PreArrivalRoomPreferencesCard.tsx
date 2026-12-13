@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface PreArrivalRoomPreferences {
   bedSetup: "default" | "king" | "twin";
@@ -14,6 +15,7 @@ export interface PreArrivalRoomPreferencesCardProps {
 }
 
 export default function PreArrivalRoomPreferencesCard({ value, onChange }: PreArrivalRoomPreferencesCardProps) {
+  const { t } = useTranslation();
   const [prefs, setPrefs] = useState<PreArrivalRoomPreferences>({
     bedSetup: value?.bedSetup ?? "default",
     extraPillows: Boolean(value?.extraPillows),
@@ -31,7 +33,7 @@ export default function PreArrivalRoomPreferencesCard({ value, onChange }: PreAr
   return (
     <section
       data-testid="bnb036-room-preferences-card"
-      aria-label="Pre-arrival room preferences"
+      aria-label={t('sweep.preArrivalRoomPreferences')}
       style={{
         background: "#fff",
         border: "1px solid #e2e8f0",
@@ -41,23 +43,23 @@ export default function PreArrivalRoomPreferencesCard({ value, onChange }: PreAr
       }}
     >
       <h3 style={{ fontSize: 16, fontWeight: 700, color: "#0f172a", margin: "0 0 6px" }}>
-        Room preferences (subject to availability)
+        {t('sweep.roomPreferencesSubjectToAvailability')}
       </h3>
       <p style={{ fontSize: 13, color: "#475569", margin: "0 0 12px" }}>
-        Let the host prepare your room before arrival.
+        {t('sweep.letTheHostPrepareYourRoom')}
       </p>
 
       <div style={{ display: "grid", gap: 10 }}>
         <label style={{ display: "grid", gap: 4, fontSize: 13, fontWeight: 600, color: "#0f172a" }}>
-          Preferred bed setup
+          {t('sweep.preferredBedSetup')}
           <select
             value={prefs.bedSetup}
             onChange={(e) => update({ bedSetup: e.target.value as PreArrivalRoomPreferences["bedSetup"] })}
             style={{ minHeight: 40, padding: "8px 10px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 14 }}
           >
-            <option value="default">No preference</option>
-            <option value="king">Double / King bed</option>
-            <option value="twin">Twin separate beds</option>
+            <option value="default">{t('bunkPreference.noPreference')}</option>
+            <option value="king">{t('sweep.doubleKingBed')}</option>
+            <option value="twin">{t('sweep.twinSeparateBeds')}</option>
           </select>
         </label>
 
@@ -67,7 +69,7 @@ export default function PreArrivalRoomPreferencesCard({ value, onChange }: PreAr
             checked={prefs.extraPillows}
             onChange={(e) => update({ extraPillows: e.target.checked })}
           />
-          Extra pillows
+          {t('sweep.extraPillows')}
         </label>
 
         <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14 }}>
@@ -76,7 +78,7 @@ export default function PreArrivalRoomPreferencesCard({ value, onChange }: PreAr
             checked={prefs.babyCrib}
             onChange={(e) => update({ babyCrib: e.target.checked })}
           />
-          Baby crib / cot
+          {t('sweep.babyCribCot')}
         </label>
 
         <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14 }}>
@@ -85,16 +87,16 @@ export default function PreArrivalRoomPreferencesCard({ value, onChange }: PreAr
             checked={prefs.groundFloor}
             onChange={(e) => update({ groundFloor: e.target.checked })}
           />
-          Ground-floor / step-free access
+          {t('sweep.groundFloorStepFreeAccess')}
         </label>
 
         <label style={{ display: "grid", gap: 4, fontSize: 13, fontWeight: 600, color: "#0f172a" }}>
-          Additional room notes (optional)
+          {t('sweep.additionalRoomNotesOptional')}
           <input
             type="text"
             value={prefs.notes}
             onChange={(e) => update({ notes: e.target.value })}
-            placeholder="e.g. Late arrival around 10 PM"
+            placeholder={t('sweep.eGLateArrivalAroundPm')}
             style={{ minHeight: 40, padding: "8px 12px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 14 }}
           />
         </label>

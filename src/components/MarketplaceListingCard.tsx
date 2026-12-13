@@ -7,6 +7,7 @@ import { resolveAmenityLabel } from '@/utils/amenityCodes';
 import { alignPromotionLabelPercent } from '@/utils/directBookingPrice';
 import { isHostelDormType } from '@/utils/dormListing';
 import { preloadGuestRouteNow, scheduleGuestRoutePreload } from '@/router/routePrefetch';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface MarketplaceListingCardProps {
   id?: number | string | null;
@@ -67,6 +68,7 @@ export const MarketplaceListingCard: React.FC<MarketplaceListingCardProps> = ({
   onClick,
   className,
 }) => {
+  const { t } = useTranslation();
   const displayTitle = resolveMarketplaceListingDisplayName({
     id,
     name,
@@ -167,7 +169,7 @@ export const MarketplaceListingCard: React.FC<MarketplaceListingCardProps> = ({
               className="inline-flex items-center self-start rounded-md bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-xs font-semibold text-indigo-700"
               data-testid="hostel-per-bed-indicator"
             >
-              Starting from per bed
+              {t('marketplace.startingPerBed')}
             </span>
           )}
           {(hasFreeCancellation || hasBreakfastIncluded || hasBreakfastOptional) && (
@@ -196,7 +198,7 @@ export const MarketplaceListingCard: React.FC<MarketplaceListingCardProps> = ({
 
         {maxGuests != null && (
           <p className="text-sm text-text-body">
-            Sleeps up to {maxGuests} guest{maxGuests === 1 ? '' : 's'}
+            {t('propertyDetails.sleepsUpTo')} {maxGuests} {t('bookingWidget.guest')}{maxGuests === 1 ? '' : 's'}
           </p>
         )}
 

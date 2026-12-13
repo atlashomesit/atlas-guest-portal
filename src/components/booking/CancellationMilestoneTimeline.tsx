@@ -9,6 +9,7 @@ import {
   resolveEffectiveCancellationTier,
 } from '@/utils/cancellationPolicy';
 import { format } from 'date-fns';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface CancellationMilestoneTimelineProps {
   checkInDate: Date | string | null | undefined;
@@ -30,6 +31,7 @@ const CancellationMilestoneTimeline: React.FC<CancellationMilestoneTimelineProps
   bookingCreatedAt = new Date(),
   className = '',
 }) => {
+  const { t } = useTranslation();
   if (!checkInDate) return null;
 
   const checkIn = typeof checkInDate === 'string' ? new Date(checkInDate) : checkInDate;
@@ -47,7 +49,7 @@ const CancellationMilestoneTimeline: React.FC<CancellationMilestoneTimelineProps
       >
         <div className="flex items-center justify-between mb-3">
           <h4 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-            Cancellation policy (Non-Refundable)
+            {t('sweep.cancellationPolicyNonRefundable')}
           </h4>
         </div>
         <div className="flex items-start gap-2.5" data-testid="cancellation-non-refundable-notice">
@@ -55,9 +57,9 @@ const CancellationMilestoneTimeline: React.FC<CancellationMilestoneTimelineProps
             <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
           </div>
           <div>
-            <div className="text-xs font-semibold text-text-primary">Non-refundable rate plan</div>
+            <div className="text-xs font-semibold text-text-primary">{t('sweep.nonRefundableRatePlan')}</div>
             <div className="text-[11px] text-text-secondary mt-0.5">
-              This booking is non-refundable upon confirmation. No refund is issued for cancellations.
+              {t('sweep.thisBookingIsNonRefundableUpon')}
             </div>
           </div>
         </div>
@@ -85,9 +87,7 @@ const CancellationMilestoneTimeline: React.FC<CancellationMilestoneTimelineProps
       data-testid="cancellation-milestone-timeline"
     >
       <div className="flex items-center justify-between mb-3">
-        <h4 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-          Cancellation policy timeline ({effectiveTier})
-        </h4>
+        <h4 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">{t('sweep.cancellationPolicyTimeline', { effectiveTier })}</h4>
       </div>
 
       <div className="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-border-subtle">
@@ -97,7 +97,7 @@ const CancellationMilestoneTimeline: React.FC<CancellationMilestoneTimelineProps
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
           </div>
           <div>
-            <div className="text-xs font-semibold text-text-primary">Today / Booking confirmed</div>
+            <div className="text-xs font-semibold text-text-primary">{t('sweep.todayBookingConfirmed')}</div>
             <div className="text-[11px] text-text-muted">
               {isActive ? 'Full refund window begins upon booking.' : 'Standard policy applied.'}
             </div>
@@ -115,18 +115,18 @@ const CancellationMilestoneTimeline: React.FC<CancellationMilestoneTimelineProps
           </div>
           <div>
             <div className="text-xs font-semibold text-text-primary flex items-center gap-1.5 flex-wrap">
-              <span>Full refund cutoff:</span>
+              <span>{t('sweep.fullRefundCutoff')}</span>
               <span className="font-bold text-[color:var(--status-positive-text)]">{deadlineFormatted}</span>
             </div>
             <div className="text-[11px] text-text-secondary mt-0.5">
               {effectiveTier === 'Strict' && (
-                <span>Cancel before this cutoff for a 100% refund. Cancellations after this are non-refundable.</span>
+                <span>{t('sweep.cancelBeforeThisCutoffForA')}</span>
               )}
               {effectiveTier === 'Moderate' && (
-                <span>Cancel before this cutoff for a 100% refund. Cancellations after receive a 50% partial refund.</span>
+                <span>{t('sweep.cancelBeforeThisCutoffForA2')}</span>
               )}
               {effectiveTier === 'Flexible' && (
-                <span>Cancel before this cutoff for a full 100% refund.</span>
+                <span>{t('sweep.cancelBeforeThisCutoffForA3')}</span>
               )}
             </div>
           </div>
@@ -139,7 +139,7 @@ const CancellationMilestoneTimeline: React.FC<CancellationMilestoneTimelineProps
           </div>
           <div>
             <div className="text-xs font-semibold text-text-primary flex items-center gap-1.5 flex-wrap">
-              <span>Non-refundable cutoff:</span>
+              <span>{t('sweep.nonRefundableCutoff')}</span>
               <span className="font-bold text-[color:var(--status-negative-text)]">
                 {effectiveTier === 'Strict' ? deadlineFormatted : checkInFormatted}
               </span>

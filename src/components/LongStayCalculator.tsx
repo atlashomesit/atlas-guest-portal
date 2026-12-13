@@ -6,6 +6,7 @@
  * Only renders when at least one discount tier is configured.
  */
 import { useState } from "react";
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface LongStayCalculatorProps {
   /** Base nightly price in INR. */
@@ -48,6 +49,7 @@ export default function LongStayCalculator({
   tier2MinNights,
   tier2Percent,
 }: LongStayCalculatorProps) {
+  const { t } = useTranslation();
   const [selected, setSelected] = useState<(typeof PRESETS)[number]>(1);
 
   // Only show when at least one tier is configured
@@ -68,7 +70,7 @@ export default function LongStayCalculator({
   return (
     <div className="mt-2 rounded-xl border border-border-subtle bg-bg-muted px-3 py-2">
       <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-text-muted">
-        Stay calculator
+        {t('sweep.stayCalculator')}
       </p>
       <div className="flex gap-1.5">
         {PRESETS.map((nights) => {
@@ -106,9 +108,7 @@ export default function LongStayCalculator({
           )}
         </span>
         {discountPct > 0 && (
-          <span className="text-xs font-medium text-emerald-600">
-            Save {discountPct}%
-          </span>
+          <span className="text-xs font-medium text-emerald-600">{t('sweep.save', { discountPct })}</span>
         )}
       </div>
     </div>

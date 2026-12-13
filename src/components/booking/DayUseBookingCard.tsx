@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { buildApiUrl, getApiHeaders } from "@/api/client";
 import { toISODate } from "@/utils/dateRange";
 import { toSafeRedirectUrl } from "@/utils/safeUrl";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface PublicDayUseSlot {
   startHour: number;
@@ -50,6 +51,7 @@ export default function DayUseBookingCard({
   initialDate,
   onNavigateToPay,
 }: DayUseBookingCardProps) {
+  const { t } = useTranslation();
   const numericListingId =
     typeof listingId === "number"
       ? listingId > 0 ? listingId : null
@@ -111,7 +113,7 @@ export default function DayUseBookingCard({
   async function handleReserveDayUse() {
     if (!numericListingId || !activeSlot || submitting) return;
     if (!guestName.trim() || !guestPhone.trim()) {
-      setError("Please enter your name and phone number.");
+      setError(t('sweep.pleaseEnterYourNameAndPhone'));
       return;
     }
     setSubmitting(true);
@@ -139,7 +141,7 @@ export default function DayUseBookingCard({
         message?: string;
       };
       if (!res.ok) {
-        setError(body.message || body.error || "Selected day-use slot is no longer available.");
+        setError(body.message || body.error || t('sweep.selectedDayUseSlotIsNo'));
         return;
       }
 
@@ -159,7 +161,7 @@ export default function DayUseBookingCard({
         }
       }
     } catch {
-      setError("Could not reserve this day-use slot right now. Please try again.");
+      setError(t('sweep.couldNotReserveThisDayUse'));
     } finally {
       setSubmitting(false);
     }
@@ -168,7 +170,7 @@ export default function DayUseBookingCard({
   return (
     <section
       data-testid="guest-day-use-booking-card"
-      aria-label="Book day-use hourly stay"
+      aria-label={t('sweep.bookDayUseHourlyStay')}
       style={{
         background: "#fff",
         border: "1px solid #e2e8f0",
@@ -181,17 +183,16 @@ export default function DayUseBookingCard({
     >
       <div>
         <h3 style={{ margin: "0 0 4px", fontSize: 16, fontWeight: 700, color: "#0f172a" }}>
-          Need a room for a few hours? Book Day-Use
+          {t('sweep.needARoomForAFew')}
         </h3>
         <p style={{ margin: 0, fontSize: 13, color: "#475569" }}>
           {listingName ? `${listingName} · ` : ""}
-          ₹{(availability.dayUseHourlyRate ?? 0).toLocaleString("en-IN")}/hour · minimum {availability.dayUseMinHours ?? 3} hours.
-          Payment confirms your slot; unpaid holds expire automatically after 10 minutes.
+          ₹{(availability.dayUseHourlyRate ?? 0).toLocaleString("en-IN")}{t('sweep.hourMinimum')} {availability.dayUseMinHours ?? 3} {t('sweep.hoursPaymentConfirmsYourSlotUnpaid')}
         </p>
       </div>
 
       <label style={{ display: "grid", gap: 4, fontSize: 13, fontWeight: 600 }}>
-        Day-use date
+        {t('sweep.dayUseDate')}
         <input
           type="date"
           min={todayIso()}
@@ -207,9 +208,7 @@ export default function DayUseBookingCard({
       </label>
 
       {availability.availableSlots.length === 0 ? (
-        <p data-testid="guest-day-use-no-slots" style={{ margin: 0, fontSize: 13, color: "#b45309" }}>
-          No day-use slots available on {date}. Try another date.
-        </p>
+        <p data-testid="guest-day-use-no-slots" style={{ margin: 0, fontSize: 13, color: "#b45309" }}>{t('sweep.noDayUseSlotsAvailableOn', { date })}</p>
       ) : (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           {availability.availableSlots.map((slot) => {
@@ -243,7 +242,7 @@ export default function DayUseBookingCard({
         <div style={{ display: "grid", gap: 8 }}>
           <input
             type="text"
-            placeholder="Your full name"
+            placeholder={t('groupHold.yourFullName')}
             value={guestName}
             onChange={(e) => setGuestName(e.target.value)}
             data-testid="guest-day-use-name"
@@ -251,7 +250,7 @@ export default function DayUseBookingCard({
           />
           <input
             type="tel"
-            placeholder="Mobile / WhatsApp number"
+            placeholder={t('sweep.mobileWhatsappNumber')}
             value={guestPhone}
             onChange={(e) => setGuestPhone(e.target.value)}
             data-testid="guest-day-use-phone"
@@ -259,7 +258,7 @@ export default function DayUseBookingCard({
           />
           <input
             type="email"
-            placeholder="Email (optional)"
+            placeholder={t('groupHold.emailOptional')}
             value={guestEmail}
             onChange={(e) => setGuestEmail(e.target.value)}
             data-testid="guest-day-use-email"
@@ -290,11 +289,11 @@ export default function DayUseBookingCard({
 
       {pendingBooking && (
         <div role="status" data-testid="guest-day-use-pending" style={{ fontSize: 13, color: "#1d4ed8", fontWeight: 600 }}>
-          Slot held for 10 minutes (Booking #{pendingBooking.bookingId}, ₹{pendingBooking.totalAmount.toLocaleString("en-IN")}). Complete payment to confirm.
+          {t('sweep.slotHeldBooking', { bookingId: pendingBooking.bookingId, amount: `₹${pendingBooking.totalAmount.toLocaleString("en-IN")}` })} {t('sweep.completePaymentToConfirm')}
           {pendingBooking.payUrl && (
             <div style={{ marginTop: 8 }}>
               <a href={pendingBooking.payUrl} style={{ color: "#2563eb", textDecoration: "underline" }}>
-                Open payment page
+                {t('sweep.openPaymentPage')}
               </a>
             </div>
           )}

@@ -133,7 +133,7 @@ export default function GuestLoginPage() {
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center bg-bg-page px-4 py-10 sm:py-16">
-      <SEO title="Login" description="Sign in to view your bookings." robots="noindex, nofollow" />
+      <SEO title={t('sweep.login')} description="Sign in to view your bookings." robots="noindex, nofollow" />
       <div className="w-full max-w-md">
         <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 sm:p-8 shadow-level2">
           {/* 2-step progress indicator */}

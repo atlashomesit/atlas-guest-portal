@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { buildApiUrl, getApiHeaders } from "../../api/client";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface RegisterExtraGuestCardProps {
   bookingId: string | number;
@@ -10,6 +11,7 @@ export const RegisterExtraGuestCard: React.FC<RegisterExtraGuestCardProps> = ({
   bookingId,
   bookingToken,
 }) => {
+  const { t } = useTranslation();
   const [guestType, setGuestType] = useState<"daytime_visitor" | "overnight_guest">("daytime_visitor");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -22,7 +24,7 @@ export const RegisterExtraGuestCard: React.FC<RegisterExtraGuestCardProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !phone.trim()) {
-      setError("Please enter the guest's full name and phone number.");
+      setError(t('sweep.pleaseEnterTheGuestSFull'));
       return;
     }
     setSubmitting(true);
@@ -48,15 +50,15 @@ export const RegisterExtraGuestCard: React.FC<RegisterExtraGuestCardProps> = ({
       const fee = typeof body?.extraGuestFeeInr === "number" ? body.extraGuestFeeInr : 0;
       setResultMessage(
         fee > 0
-          ? `${name.trim()} registered. Extra-guest charge of ₹${fee.toLocaleString("en-IN")} is ready for payment.`
-          : `${name.trim()} has been registered for your stay.`
+          ? t('sweep.registeredExtraGuestChargeOfIs', { trim: name.trim(), toLocaleString: fee.toLocaleString("en-IN") })
+          : t('sweep.hasBeenRegisteredForYourStay', { trim: name.trim() })
       );
       setName("");
       setPhone("");
       setVisitWindow("");
       setIdDocumentRef("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not register guest.");
+      setError(err instanceof Error ? err.message : t('sweep.couldNotRegisterGuest'));
     } finally {
       setSubmitting(false);
     }
@@ -65,12 +67,12 @@ export const RegisterExtraGuestCard: React.FC<RegisterExtraGuestCardProps> = ({
   return (
     <section
       className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm"
-      aria-label="Add guest or visitor"
+      aria-label={t('sweep.addGuestOrVisitor')}
       data-testid="register-extra-guest-card"
     >
-      <h3 className="text-base font-semibold text-neutral-900">Add guest or visitor</h3>
+      <h3 className="text-base font-semibold text-neutral-900">{t('sweep.addGuestOrVisitor')}</h3>
       <p className="mt-1 text-xs text-neutral-600">
-        Register a daytime visitor or add an overnight guest with ID details.
+        {t('sweep.registerADaytimeVisitorOrAdd')}
       </p>
 
       <form onSubmit={handleSubmit} className="mt-3 space-y-3">
@@ -84,7 +86,7 @@ export const RegisterExtraGuestCard: React.FC<RegisterExtraGuestCardProps> = ({
                 : "border-neutral-300 bg-white text-neutral-700"
             }`}
           >
-            Daytime visitor
+            {t('sweep.daytimeVisitor')}
           </button>
           <button
             type="button"
@@ -95,28 +97,28 @@ export const RegisterExtraGuestCard: React.FC<RegisterExtraGuestCardProps> = ({
                 : "border-neutral-300 bg-white text-neutral-700"
             }`}
           >
-            Overnight guest
+            {t('sweep.overnightGuest')}
           </button>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor="extra-guest-name" className="block text-xs font-medium text-neutral-700 mb-1">
-              Full name
+              {t('checkout.fullName')}
             </label>
             <input
               id="extra-guest-name"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Guest full name"
+              placeholder={t('sweep.guestFullName')}
               className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm"
               required
             />
           </div>
           <div>
             <label htmlFor="extra-guest-phone" className="block text-xs font-medium text-neutral-700 mb-1">
-              Phone number
+              {t('checkout.phoneNumber')}
             </label>
             <input
               id="extra-guest-phone"
@@ -133,14 +135,14 @@ export const RegisterExtraGuestCard: React.FC<RegisterExtraGuestCardProps> = ({
         {guestType === "daytime_visitor" && (
           <div>
             <label htmlFor="extra-guest-window" className="block text-xs font-medium text-neutral-700 mb-1">
-              Visit window
+              {t('sweep.visitWindow')}
             </label>
             <input
               id="extra-guest-window"
               type="text"
               value={visitWindow}
               onChange={(e) => setVisitWindow(e.target.value)}
-              placeholder="e.g. 2:00 PM – 6:00 PM"
+              placeholder={t('sweep.egVisitWindow')}
               className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm"
             />
           </div>
@@ -148,14 +150,14 @@ export const RegisterExtraGuestCard: React.FC<RegisterExtraGuestCardProps> = ({
 
         <div>
           <label htmlFor="extra-guest-id" className="block text-xs font-medium text-neutral-700 mb-1">
-            Government ID number / reference (optional)
+            {t('sweep.governmentIdNumberReferenceOptional')}
           </label>
           <input
             id="extra-guest-id"
             type="text"
             value={idDocumentRef}
             onChange={(e) => setIdDocumentRef(e.target.value)}
-            placeholder="Aadhaar / Passport / Driving Licence"
+            placeholder={t('sweep.aadhaarPassportDrivingLicence')}
             className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm"
           />
         </div>

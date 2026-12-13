@@ -4,6 +4,7 @@
  */
 import React from "react";
 import { QRCodeSVG } from "qrcode.react";
+import { useTranslation } from '@/hooks/useTranslation';
 
 /** The characters the WIFI: QR format reserves are backslash-escaped, so a password like `a;b"c` still scans. */
 // eslint-disable-next-line react-refresh/only-export-components -- co-located QR helper
@@ -103,6 +104,7 @@ export const CopyableInfoRow: React.FC<CopyableInfoRowProps> = ({
 
 /** "Scan to Connect": reveals a Wi-Fi QR so a second phone joins without typing the password. */
 export const WifiScanToConnect: React.FC<{ ssid: string; passphrase?: string | null }> = ({ ssid, passphrase }) => {
+  const { t } = useTranslation();
   const [open, setOpen] = React.useState(false);
   if (!ssid) return null;
   const payload = buildWifiQrPayload(ssid, passphrase);
@@ -121,7 +123,7 @@ export const WifiScanToConnect: React.FC<{ ssid: string; passphrase?: string | n
         <div className="mt-3 flex flex-col items-center gap-2 rounded-xl border border-border-subtle bg-white p-4" data-testid="wifi-qr-card">
           <span data-testid="wifi-qr-payload" data-payload={payload} className="sr-only">{payload}</span>
           <QRCodeSVG value={payload} size={176} level="M" includeMargin />
-          <p className="text-center text-xs text-text-secondary">Open your phone camera and point it here to join {ssid}.</p>
+          <p className="text-center text-xs text-text-secondary">{t('sweep.openYourPhoneCameraAndPoint', { ssid })}</p>
         </div>
       )}
     </div>

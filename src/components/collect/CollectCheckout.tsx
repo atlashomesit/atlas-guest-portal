@@ -8,6 +8,7 @@ import type { RazorpayCheckoutResult } from '../../api/payLink';
 import { openPayLinkCheckout } from '../../utils/payLinkCheckout';
 import { brandButtonStyle } from '../../utils/brandButtonStyle';
 import { UpiPaymentPanel } from '../checkout/UpiPaymentPanel';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export const formatInr = (amount: number) => `₹${amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
@@ -24,6 +25,7 @@ export function CollectCheckout({
   orderBody: () => unknown;
   disabled?: boolean;
 }) {
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [upi, setUpi] = useState<CollectOrder | null>(null);
@@ -39,7 +41,7 @@ export function CollectCheckout({
       setDone({ receiptNumber: verified.receiptNumber, reported: false });
     } catch (e) {
       setUnconfirmed(result);
-      setError(e instanceof Error ? e.message : 'We could not confirm your payment.');
+      setError(e instanceof Error ? e.message : t('sweep.weCouldNotConfirmYourPayment'));
     } finally {
       setBusy(false);
     }
@@ -63,10 +65,10 @@ export function CollectCheckout({
         );
         await confirm(result);
       } else {
-        setError('We could not start the payment. Please contact the host.');
+        setError(t('payLink.startPaymentHostError'));
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'We could not start the payment.');
+      setError(e instanceof Error ? e.message : t('sweep.weCouldNotStartThePayment'));
     } finally {
       setBusy(false);
     }
@@ -80,7 +82,7 @@ export function CollectCheckout({
       const res = await reportCollectUpi(kind, id, upi.reference);
       setDone({ receiptNumber: res.receiptNumber, reported: true });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not tell the host.');
+      setError(e instanceof Error ? e.message : t('sweep.couldNotTellTheHost'));
     } finally {
       setBusy(false);
     }
@@ -107,9 +109,7 @@ export function CollectCheckout({
             <p className="font-semibold">
               {done.reported ? 'Thank you. Your host will confirm the payment.' : 'Payment received. Thank you.'}
             </p>
-            <p className="mt-1.5 inline-flex items-center rounded-md bg-white/80 px-2.5 py-1 text-xs font-medium text-stone-800 border border-stone-200/80">
-              Reference {done.receiptNumber}
-            </p>
+            <p className="mt-1.5 inline-flex items-center rounded-md bg-white/80 px-2.5 py-1 text-xs font-medium text-stone-800 border border-stone-200/80">{t('sweep.reference', { receiptNumber: done.receiptNumber })}</p>
           </div>
         </div>
       </div>
@@ -148,14 +148,14 @@ export function CollectCheckout({
           <div className="min-w-0 flex-1">
             <p className="leading-relaxed">{error}</p>
             {unconfirmed && (
-              <p className="mt-1 text-xs text-red-700">If money was debited, do not pay again — tap below to re-check.</p>
+              <p className="mt-1 text-xs text-red-700">{t('sweep.ifMoneyWasDebitedDoNot')}</p>
             )}
           </div>
         </div>
       )}
       {host.mode === 'UNAVAILABLE' ? (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900">
-          Online payment is not available right now. Please contact your host.
+          {t('sweep.onlinePaymentIsNotAvailableRight')}
         </div>
       ) : unconfirmed ? (
         <button
@@ -180,7 +180,7 @@ export function CollectCheckout({
           {busy ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-              <span>Starting checkout…</span>
+              <span>{t('sweep.startingCheckout')}</span>
             </>
           ) : (
             `Pay ${formatInr(amountInr)}`
@@ -190,7 +190,7 @@ export function CollectCheckout({
       {host.mode !== 'UNAVAILABLE' && (
         <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-stone-500">
           <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
-          <span>Secure payment processed directly for {host.hostName}</span>
+          <span>{t('sweep.securePaymentProcessedDirectlyFor', { hostName: host.hostName })}</span>
         </p>
       )}
     </div>

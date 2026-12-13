@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { buildSisterListingHref } from '@/api/sisterAvailabilityClient';
 import type { SisterListingOffer, SisterPropertyCard, SisterSpillover } from '@/api/sisterAvailabilityClient';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface SisterPropertySpilloverProps {
   /** The API answer; null (no answer / failed) renders nothing. */
@@ -42,6 +43,7 @@ export default function SisterPropertySpillover({
   tenantSlug,
   className = '',
 }: SisterPropertySpilloverProps) {
+  const { t } = useTranslation();
   if (!data || !data.sourceSoldOut || data.properties.length === 0) return null;
 
   return (
@@ -51,7 +53,7 @@ export default function SisterPropertySpillover({
       aria-labelledby="sister-spillover-headline"
     >
       <h4 id="sister-spillover-headline" className="text-sm font-bold text-teal-900 leading-snug" data-testid="sister-spillover-headline">
-        This property is full for your dates. Available at our sister property
+        {t('sweep.thisPropertyIsFullForYour')}
       </h4>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -69,17 +71,17 @@ export default function SisterPropertySpillover({
                   {placeLine(property) ? ` · ${placeLine(property)}` : ''}
                 </p>
                 <p className="text-teal-800 font-medium">
-                  {formatAmount(offer.totalAmount, offer.currency)} total
+                  {formatAmount(offer.totalAmount, offer.currency)} {t('sweep.total')}
                   {offer.averagePerNight > 0 ? ` · ${formatAmount(offer.averagePerNight, offer.currency)} / night` : ''}
                 </p>
               </div>
               <Link
                 to={buildSisterListingHref(property, offer.listingId, checkIn, checkOut, guests, tenantSlug)}
                 data-testid={`sister-offer-link-${offer.listingId}`}
-                aria-label={`View ${offer.listingName} at ${property.propertyName}`}
+                aria-label={t('sweep.viewAt', { listingName: offer.listingName, propertyName: property.propertyName })}
                 className="flex-shrink-0 rounded-md bg-teal-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-teal-700 transition"
               >
-                View
+                {t('sweep.view2')}
               </Link>
             </div>
           )),

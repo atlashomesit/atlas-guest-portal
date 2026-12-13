@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, Image as ImageIcon, Loader2 } from "lucide-react";
 import { analyzeFrame, computeGuideRect, FrameStabilityTracker } from "./cardEdgeDetector";
 import { useIdCamera, type IdCameraErrorKind } from "./useIdCamera";
+import { useTranslation } from '@/hooks/useTranslation';
 
 const ANALYSIS_INTERVAL_MS = 150;
 
@@ -31,6 +32,7 @@ export interface IdCameraStageProps {
 }
 
 export default function IdCameraStage({ side, aspect, onFile, disabled = false }: IdCameraStageProps) {
+  const { t } = useTranslation();
   const { status, errorKind, videoRef, videoSize, start, stop, capture, grabAnalysisFrame } = useIdCamera();
 
   const [autoCapture, setAutoCapture] = useState(true);
@@ -66,7 +68,7 @@ export default function IdCameraStage({ side, aspect, onFile, disabled = false }
       const file = await capture(guide, side);
       onFileRef.current(file);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not capture a picture. Use the photo picker instead.");
+      setError(err instanceof Error ? err.message : t('sweep.couldNotCaptureAPictureUse'));
     } finally {
       shootingRef.current = false;
     }
@@ -130,7 +132,7 @@ export default function IdCameraStage({ side, aspect, onFile, disabled = false }
       className="min-h-12 inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50"
     >
       <ImageIcon className="w-4 h-4" />
-      Choose a photo instead
+      {t('sweep.chooseAPhotoInstead')}
     </button>
   );
 
@@ -150,7 +152,7 @@ export default function IdCameraStage({ side, aspect, onFile, disabled = false }
           className="min-h-12 inline-flex items-center justify-center gap-2 rounded-xl bg-brand-primary px-4 py-3 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
         >
           <Camera className="w-4 h-4" />
-          Take photo
+          {t('sweep.takePhoto')}
         </button>
         {chooseButton}
       </div>
@@ -186,7 +188,7 @@ export default function IdCameraStage({ side, aspect, onFile, disabled = false }
           muted
           autoPlay
           className="w-full h-full object-contain block"
-          aria-label={`Camera preview — ${side} of the ID`}
+          aria-label={t('sweep.cameraPreviewOfTheId', { side })}
         />
         {live && (
           <svg
@@ -204,7 +206,7 @@ export default function IdCameraStage({ side, aspect, onFile, disabled = false }
         {!live && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-white">
             <Loader2 className="w-7 h-7 animate-spin" />
-            <span className="text-sm">Starting camera…</span>
+            <span className="text-sm">{t('sweep.startingCamera')}</span>
           </div>
         )}
         {live && progress > 0 && (
@@ -232,7 +234,7 @@ export default function IdCameraStage({ side, aspect, onFile, disabled = false }
             onChange={(e) => setAutoCapture(e.target.checked)}
             className="h-4 w-4 accent-brand-primary"
           />
-          Auto-capture when steady
+          {t('sweep.autoCaptureWhenSteady')}
         </label>
         <div className="flex flex-col sm:flex-row gap-2">
           {chooseButton}
@@ -244,7 +246,7 @@ export default function IdCameraStage({ side, aspect, onFile, disabled = false }
             className="min-h-12 inline-flex items-center justify-center gap-2 rounded-xl bg-brand-primary px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
           >
             <Camera className="w-4 h-4" />
-            Take photo
+            {t('sweep.takePhoto')}
           </button>
         </div>
       </div>

@@ -7,6 +7,7 @@ import {
   type GuestConversationMessage,
 } from "@/api/guestMessagesClient";
 import { parseStayIssueCategory, STAY_ISSUE_CATEGORIES, stayIssuePrefix } from './stayIssueCategories';
+import { useTranslation } from '@/hooks/useTranslation';
 
 /** TASK-4333: polling cadence for the guest message thread (matches admin ConversationsPage.tsx). */
 const POLL_INTERVAL_MS = 30_000;
@@ -174,6 +175,7 @@ export default function GuestMessageThread(props: GuestMessageThreadProps) {
 }
 
 function BookingMessageThread({ bookingId, token, issueCategory, issueRequestKey, hostPhone }: GuestMessageThreadProps) {
+  const { t } = useTranslation();
   const [messages, setMessages] = useState<GuestConversationMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -244,7 +246,7 @@ function BookingMessageThread({ bookingId, token, issueCategory, issueRequestKey
       } catch (err) {
         if ((err as { name?: string })?.name === "AbortError") return;
         console.error("Failed to load guest message thread:", err);
-        setLoadError("Couldn't load messages. Please try again shortly.");
+        setLoadError(t('sweep.couldnTLoadMessagesPleaseTry'));
       } finally {
         setLoading(false);
       }
@@ -332,14 +334,14 @@ function BookingMessageThread({ bookingId, token, issueCategory, issueRequestKey
     setSendError(null);
     const remainingSlots = MAX_ATTACHED_PHOTOS - pendingPhotos.length;
     if (remainingSlots <= 0) {
-      setSendError(`You can attach up to ${MAX_ATTACHED_PHOTOS} photos per message.`);
+      setSendError(t('sweep.youCanAttachUpToPhotos', { MAX_ATTACHED_PHOTOS }));
       return;
     }
     const selected = Array.from(files)
       .filter((f) => f.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|heic)$/i.test(f.name))
       .slice(0, remainingSlots);
     if (selected.length === 0) {
-      setSendError("Please choose an image file (JPG, PNG, or WebP).");
+      setSendError(t('sweep.pleaseChooseAnImageFileJpg'));
       return;
     }
     try {
@@ -347,7 +349,7 @@ function BookingMessageThread({ bookingId, token, issueCategory, issueRequestKey
       const valid = encoded.filter((u) => u.length > 0);
       setPendingPhotos((prev) => [...prev, ...valid].slice(0, MAX_ATTACHED_PHOTOS));
     } catch {
-      setSendError("Couldn't attach photo. Please try another image.");
+      setSendError(t('sweep.couldnTAttachPhotoPleaseTry'));
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
@@ -381,7 +383,7 @@ function BookingMessageThread({ bookingId, token, issueCategory, issueRequestKey
       setPendingPhotos([]);
     } catch (err) {
       console.error("Failed to send guest message:", err);
-      setSendError("Couldn't send your message. Please try again.");
+      setSendError(t('sweep.couldnTSendYourMessagePlease'));
     } finally {
       sendingRef.current = false;
       setSending(false);
@@ -394,7 +396,7 @@ function BookingMessageThread({ bookingId, token, issueCategory, issueRequestKey
         role="status"
         aria-live="polite"
         aria-atomic="true"
-        aria-label="Host reply announcements"
+        aria-label={t('sweep.hostReplyAnnouncements')}
         className="sr-only"
         data-testid="guest-messages-live-region"
       >
@@ -402,11 +404,11 @@ function BookingMessageThread({ bookingId, token, issueCategory, issueRequestKey
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <h2 className="text-sm font-semibold text-text-primary">Messages</h2>
+          <h2 className="text-sm font-semibold text-text-primary">{t('sweep.messages')}</h2>
           {hasUnreadMessages && (
             <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full" data-testid="messages-unread-badge">
               <span className="w-1.5 h-1.5 bg-blue-500 rounded-full" />
-              New reply
+              {t('sweep.newReply')}
             </span>
           )}
           {hostTyping && (
@@ -414,14 +416,14 @@ function BookingMessageThread({ bookingId, token, issueCategory, issueRequestKey
               className="inline-flex items-center gap-1 text-xs px-2 py-0.5 text-text-secondary"
               data-testid="host-typing-indicator"
               role="status"
-              aria-label="Host is typing"
+              aria-label={t('sweep.hostIsTyping')}
             >
               <span className="flex gap-0.5" aria-hidden="true">
                 <span className="w-1 h-1 bg-current rounded-full animate-bounce" />
                 <span className="w-1 h-1 bg-current rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
                 <span className="w-1 h-1 bg-current rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
               </span>
-              Host typing…
+              {t('sweep.hostTyping')}
             </span>
           )}
         </div>
@@ -431,24 +433,24 @@ function BookingMessageThread({ bookingId, token, issueCategory, issueRequestKey
             className="inline-flex items-center gap-1 text-xs font-medium text-brand-primary hover:underline"
             data-testid="guest-message-urgent-call"
           >
-            📞 Urgent? Call host
+            {t('sweep.urgentCallHost')}
           </a>
         )}
       </div>
       <div className="space-y-0.5">
-        <p className="text-sm text-text-secondary">Ask your host a question or read past replies.</p>
+        <p className="text-sm text-text-secondary">{t('sweep.askYourHostAQuestionOr')}</p>
         <p className="text-xs text-text-muted" data-testid="guest-message-reply-guidance">
-          Typical host reply time: under 1 hour during daytime
+          {t('sweep.typicalHostReplyTimeUnderHour')}
         </p>
       </div>
 
       {loading ? (
-        <p className="text-sm text-text-secondary" data-testid="guest-messages-loading">Loading messages…</p>
+        <p className="text-sm text-text-secondary" data-testid="guest-messages-loading">{t('sweep.loadingMessages')}</p>
       ) : loadError ? (
         <p className="text-sm text-red-600" role="alert" data-testid="guest-messages-error">{loadError}</p>
       ) : messages.length === 0 ? (
         <p className="text-sm text-text-secondary" data-testid="guest-messages-empty">
-          No messages yet. Send your host a question below.
+          {t('sweep.noMessagesYetSendYourHost')}
         </p>
       ) : (
         <div
@@ -481,12 +483,12 @@ function BookingMessageThread({ bookingId, token, issueCategory, issueRequestKey
                           type="button"
                           onClick={() => setLightboxPhoto(photoUrl)}
                           className="overflow-hidden rounded-lg border border-white/25 focus:outline-none focus:ring-2 focus:ring-white"
-                          aria-label={`View attached photo ${pIdx + 1}`}
+                          aria-label={t('sweep.viewAttachedPhoto', { value1: pIdx + 1 })}
                           data-testid="guest-message-photo-thumb"
                         >
                           <img
                             src={photoUrl}
-                            alt={`Attached photo ${pIdx + 1}`}
+                            alt={t('sweep.attachedPhoto', { value1: pIdx + 1 })}
                             className="h-16 w-16 object-cover block"
                           />
                         </button>
@@ -500,7 +502,7 @@ function BookingMessageThread({ bookingId, token, issueCategory, issueRequestKey
                         data-testid="guest-message-ticks"
                         data-state={receipt}
                         role="img"
-                        aria-label={`Message ${receipt}`}
+                        aria-label={t('sweep.message', { receipt })}
                         className={`ml-1 ${receiptClassName(receipt)}`}
                       >
                         {receiptGlyph(receipt)}
@@ -523,14 +525,14 @@ function BookingMessageThread({ bookingId, token, issueCategory, issueRequestKey
 
       <div className="space-y-3" data-testid="guest-message-composer">
       <div className="space-y-1">
-        <label htmlFor="guest-message-category" className="block text-sm font-medium">Message category</label>
+        <label htmlFor="guest-message-category" className="block text-sm font-medium">{t('sweep.messageCategory')}</label>
         <select id="guest-message-category" value={category} disabled={sending}
           onChange={(event) => setCategory(parseStayIssueCategory(event.target.value))}
           className="min-h-11 w-full rounded-lg border border-border-subtle bg-bg-surface px-3 py-2 text-sm">
-          <option value="">General message</option>
+          <option value="">{t('sweep.generalMessage')}</option>
           {STAY_ISSUE_CATEGORIES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
         </select>
-        {category && <p className="text-xs text-text-secondary">Your message will start with {prefix.trim()}. It is sent when you choose Send.</p>}
+        {category && <p className="text-xs text-text-secondary">{t('sweep.yourMessageWillStartWithIt', { trim: prefix.trim() })}</p>}
       </div>
 
       {pendingPhotos.length > 0 && (
@@ -539,13 +541,13 @@ function BookingMessageThread({ bookingId, token, issueCategory, issueRequestKey
             <div key={`pending-photo-${idx}`} className="relative inline-block">
               <img
                 src={photoUrl}
-                alt={`Selected photo ${idx + 1}`}
+                alt={t('sweep.selectedPhoto', { value1: idx + 1 })}
                 className="h-14 w-14 rounded-lg object-cover border border-border-subtle"
               />
               <button
                 type="button"
                 onClick={() => handleRemovePendingPhoto(idx)}
-                aria-label={`Remove photo ${idx + 1}`}
+                aria-label={t('sweep.removePhoto', { value1: idx + 1 })}
                 data-testid={`guest-message-photo-remove-${idx}`}
                 className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-slate-900 text-white text-xs leading-none"
               >
@@ -573,8 +575,8 @@ function BookingMessageThread({ bookingId, token, issueCategory, issueRequestKey
               if (!e.repeat) void handleSend();
             }
           }}
-          placeholder="Type a message to your host…"
-          aria-label="Message to your host"
+          placeholder={t('sweep.typeAMessageToYourHost')}
+          aria-label={t('sweep.messageToYourHost')}
           aria-describedby="guest-message-length"
           disabled={sending}
           rows={2}
@@ -598,11 +600,11 @@ function BookingMessageThread({ bookingId, token, issueCategory, issueRequestKey
             disabled={sending || pendingPhotos.length >= MAX_ATTACHED_PHOTOS}
             onClick={() => fileInputRef.current?.click()}
             className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border-subtle bg-bg-surface text-text-primary text-sm font-medium px-3 py-2 hover:bg-bg-muted transition-colors disabled:opacity-50"
-            aria-label="Attach photo"
-            title={`Attach photo (up to ${MAX_ATTACHED_PHOTOS})`}
+            aria-label={t('sweep.attachPhoto')}
+            title={t('sweep.attachPhotoUpTo', { MAX_ATTACHED_PHOTOS })}
             data-testid="guest-message-attach-photo"
           >
-            📷 Photo{pendingPhotos.length > 0 ? ` (${pendingPhotos.length}/${MAX_ATTACHED_PHOTOS})` : ""}
+            {t('sweep.photo')}{pendingPhotos.length > 0 ? ` (${pendingPhotos.length}/${MAX_ATTACHED_PHOTOS})` : ""}
           </button>
           <button
             type="button"
@@ -616,7 +618,7 @@ function BookingMessageThread({ bookingId, token, issueCategory, issueRequestKey
         </div>
       </div>
       <p id="guest-message-length" className={`text-xs ${messageTooLong ? 'text-red-600' : 'text-text-muted'}`} role={messageTooLong ? 'alert' : undefined}>
-        {messageTooLong ? 'Shorten your message to send. ' : ''}{prefix.length + draft.length}/{MAX_MESSAGE_LENGTH} characters including category. Shift+Enter adds a new line.
+        {messageTooLong ? 'Shorten your message to send. ' : ''}{prefix.length + draft.length}/{MAX_MESSAGE_LENGTH} {t('sweep.charactersIncludingCategoryShiftEnterAdd')}
       </p>
       </div>
 
@@ -624,7 +626,7 @@ function BookingMessageThread({ bookingId, token, issueCategory, issueRequestKey
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Attached photo preview"
+          aria-label={t('sweep.attachedPhotoPreview')}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
           onClick={() => setLightboxPhoto(null)}
           data-testid="guest-message-photo-lightbox"
@@ -632,13 +634,13 @@ function BookingMessageThread({ bookingId, token, issueCategory, issueRequestKey
           <div className="relative max-h-[90vh] max-w-[90vw]" onClick={(e) => e.stopPropagation()}>
             <img
               src={lightboxPhoto}
-              alt="Full size attachment"
+              alt={t('sweep.fullSizeAttachment')}
               className="max-h-[85vh] max-w-[90vw] rounded-xl object-contain"
             />
             <button
               type="button"
               onClick={() => setLightboxPhoto(null)}
-              aria-label="Close photo preview"
+              aria-label={t('sweep.closePhotoPreview')}
               data-testid="guest-message-photo-lightbox-close"
               className="absolute -top-3 -right-3 flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-900 font-bold shadow"
             >

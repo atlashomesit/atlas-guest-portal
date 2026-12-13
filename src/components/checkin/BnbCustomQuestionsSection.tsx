@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { buildApiUrl, getApiHeaders } from "@/api/client";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface BnbCustomQuestion {
   id: string;
@@ -20,6 +21,7 @@ interface BnbCustomQuestionsSectionProps {
  * and persists guest answers via POST /api/guest/bookings/{id}/custom-answers?t=<token>.
  */
 export default function BnbCustomQuestionsSection({ bookingId, token }: BnbCustomQuestionsSectionProps) {
+  const { t } = useTranslation();
   const [questions, setQuestions] = useState<BnbCustomQuestion[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -52,7 +54,7 @@ export default function BnbCustomQuestionsSection({ bookingId, token }: BnbCusto
   const handleSave = async () => {
     const missing = questions.find((q) => q.required && !(answers[q.id] ?? "").trim());
     if (missing) {
-      setError(`Please answer "${missing.label}".`);
+      setError(t('sweep.pleaseAnswer', { label: missing.label }));
       return;
     }
     setSaving(true);
@@ -70,7 +72,7 @@ export default function BnbCustomQuestionsSection({ bookingId, token }: BnbCusto
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setSaved(true);
     } catch {
-      setError("Could not save your preferences. Please try again.");
+      setError(t('sweep.couldNotSaveYourPreferencesPlease'));
     } finally {
       setSaving(false);
     }
@@ -80,9 +82,9 @@ export default function BnbCustomQuestionsSection({ bookingId, token }: BnbCusto
     <section
       className="mb-5 rounded-xl border border-border-subtle bg-bg-surface p-4"
       data-testid="bnb-custom-questions-section"
-      aria-label="Host check-in questions"
+      aria-label={t('sweep.hostCheckInQuestions')}
     >
-      <h3 className="text-sm font-semibold text-text-primary mb-3">Quick stay questions from your host</h3>
+      <h3 className="text-sm font-semibold text-text-primary mb-3">{t('sweep.quickStayQuestionsFromYourHost')}</h3>
       <div className="space-y-3">
         {questions.map((q) => {
           const val = answers[q.id] ?? "";
@@ -117,7 +119,7 @@ export default function BnbCustomQuestionsSection({ bookingId, token }: BnbCusto
                   onChange={(e) => setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))}
                   className="w-full rounded-lg border border-border-subtle bg-bg-surface px-3 py-2 text-sm text-text-primary"
                 >
-                  <option value="">Select an option</option>
+                  <option value="">{t('sweep.selectAnOption')}</option>
                   {q.options.map((opt) => (
                     <option key={opt} value={opt}>
                       {opt}
@@ -131,7 +133,7 @@ export default function BnbCustomQuestionsSection({ bookingId, token }: BnbCusto
                   value={val}
                   onChange={(e) => setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))}
                   className="w-full rounded-lg border border-border-subtle bg-bg-surface px-3 py-2 text-sm text-text-primary"
-                  placeholder="Your answer"
+                  placeholder={t('sweep.yourAnswer')}
                 />
               )}
             </div>
@@ -139,7 +141,7 @@ export default function BnbCustomQuestionsSection({ bookingId, token }: BnbCusto
         })}
       </div>
       {error && <p role="alert" className="mt-2 text-xs text-red-600">{error}</p>}
-      {saved && <p role="status" className="mt-2 text-xs text-emerald-700" data-testid="bnb-custom-questions-saved">Preferences saved.</p>}
+      {saved && <p role="status" className="mt-2 text-xs text-emerald-700" data-testid="bnb-custom-questions-saved">{t('sweep.preferencesSaved2')}</p>}
       <button
         type="button"
         disabled={saving}

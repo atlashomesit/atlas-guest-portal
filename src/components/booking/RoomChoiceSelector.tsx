@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { buildApiUrl, getApiHeaders } from "../../api/client";
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface UnitChoice {
   label: string;
@@ -18,6 +19,7 @@ interface Props {
 
 /** BNB-105: optional pick of a named room, shown only when the host allows it and a room is free for the dates. */
 const RoomChoiceSelector: React.FC<Props> = ({ listingId, checkIn, checkOut, tenantSlug, value, onChange }) => {
+  const { t } = useTranslation();
   const [loaded, setLoaded] = useState<{ key: string; choices: UnitChoice[] }>({ key: "", choices: [] });
   const key = checkIn && checkOut && listingId > 0 ? `${listingId}:${checkIn}:${checkOut}` : "";
 
@@ -49,7 +51,7 @@ const RoomChoiceSelector: React.FC<Props> = ({ listingId, checkIn, checkOut, ten
 
   return (
     <fieldset className="my-3 min-w-0 space-y-2" data-testid="room-choice-selector">
-      <legend className="text-sm font-semibold text-text-primary">Choose your room (optional)</legend>
+      <legend className="text-sm font-semibold text-text-primary">{t('sweep.chooseYourRoomOptional')}</legend>
       {[{ label: "", note: "We pick a room for you" }, ...choices].map((choice) => {
         const selected = (value ?? "") === choice.label;
         return (

@@ -3,6 +3,7 @@ import { buildApiUrl, getApiHeaders } from '../api/client';
 import { dedupedAvailabilityCalendarFetch } from '../api/availabilityCalendarClient';
 import { messageFromApiResponse } from '../utils/serverErrorFromResponse';
 import { useBooking } from '../contexts/BookingContext';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface DayEntry {
   date: string; // yyyy-MM-dd
@@ -64,6 +65,7 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
 const FULL_DATE = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
 export default function AvailabilityCalendar({ listingId, onDateSelect, onRetry }: Props) {
+  const { t } = useTranslation();
   const { booking, updateBooking } = useBooking();
   const [calData, setCalData] = useState<Map<string, DayEntry['status']>>(new Map());
   const [loading, setLoading] = useState(true);
@@ -207,7 +209,7 @@ export default function AvailabilityCalendar({ listingId, onDateSelect, onRetry 
         }
         // TASK-102485: fail CLOSED — record the error so the grid below renders the retry
         // UI instead of the empty map as all-available.
-        setLoadError(error instanceof Error ? error.message : 'Availability temporarily unavailable.');
+        setLoadError(error instanceof Error ? error.message : t('propertyDetails.availabilityTempUnavailable'));
       })
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -324,12 +326,12 @@ export default function AvailabilityCalendar({ listingId, onDateSelect, onRetry 
           onKeyDown={(event) => handleGridKeyDown(ymd, event)}
           title={
             holdActive
-              ? 'Dates locked while payment completes'
+              ? t('sweep.datesLockedWhilePaymentCompletes')
               : isPast
                 ? undefined
                 : status === 'available' || status === 'turnover'
-                  ? `Check in ${ymd}`
-                  : 'Unavailable'
+                  ? t('sweep.checkIn', { ymd })
+                  : t('bookingWidget.unavailable')
           }
           className={`flex items-center justify-center rounded-lg border text-xs font-medium h-8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${bg} ${text} ${extra} ${
             holdActive ? 'pointer-events-none opacity-60' : ''
@@ -392,12 +394,12 @@ export default function AvailabilityCalendar({ listingId, onDateSelect, onRetry 
           aria-live="polite"
           data-testid="availability-calendar-hold-banner"
         >
-          <span className="font-semibold">On Hold - {countdownLabel} min</span>
-          <span className="block text-xs text-amber-900/90 mt-0.5">Payment in progress. Calendar locked until checkout finishes or the hold expires.</span>
+          <span className="font-semibold">{t('sweep.onHoldMin', { countdownLabel })}</span>
+          <span className="block text-xs text-amber-900/90 mt-0.5">{t('sweep.paymentInProgressCalendarLockedUntil')}</span>
         </div>
       )}
-      <h3 className="text-base font-semibold text-text-primary mb-3">Availability</h3>
-      <p id={keyboardHintId} className="sr-only">Use arrow keys to move by day or week, Home and End for Monday and Sunday, and Enter or Space to select check-in. Unavailable dates are skipped.</p>
+      <h3 className="text-base font-semibold text-text-primary mb-3">{t('sweep.availability')}</h3>
+      <p id={keyboardHintId} className="sr-only">{t('sweep.useArrowKeysToMoveBy')}</p>
       {/* TASK-102485: fail CLOSED — on a terminal fetch failure render the error + retry UI
           instead of the grid, whose empty map would otherwise read as all-available. */}
       {loadError && !loading ? (
@@ -406,15 +408,15 @@ export default function AvailabilityCalendar({ listingId, onDateSelect, onRetry 
           role="alert"
           data-testid="availability-calendar-error"
         >
-          <p className="font-semibold">Availability is currently unavailable.</p>
-          <p className="mt-1 text-xs text-text-muted">Please retry — dates are hidden until availability loads.</p>
+          <p className="font-semibold">{t('sweep.availabilityIsCurrentlyUnavailable')}</p>
+          <p className="mt-1 text-xs text-text-muted">{t('sweep.pleaseRetryDatesAreHiddenUntil')}</p>
           <button
             type="button"
             onClick={handleRetry}
             data-testid="availability-calendar-retry"
             className="mt-3 rounded-lg border px-3 py-1.5 text-[13px] font-semibold"
           >
-            Retry
+            {t('confirmation.retry')}
           </button>
         </div>
       ) : (
@@ -432,10 +434,10 @@ export default function AvailabilityCalendar({ listingId, onDateSelect, onRetry 
       )}
       <div className="flex flex-wrap items-center gap-3 mt-3 text-xs text-text-muted">
         <span className="flex items-center gap-1">
-          <span className="inline-block w-3 h-3 rounded bg-white border border-green-200" /> Available
+          <span className="inline-block w-3 h-3 rounded bg-white border border-green-200" /> {t('bookingWidget.available')}
         </span>
         <span className="flex items-center gap-1">
-          <span className="inline-block w-3 h-3 rounded bg-gray-100" /> Not available
+          <span className="inline-block w-3 h-3 rounded bg-gray-100" /> {t('bookingWidget.notAvailable')}
         </span>
       </div>
     </div>
