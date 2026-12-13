@@ -67,10 +67,11 @@ export function track(eventName: string, listingId?: number, options?: TrackFunn
   try {
     const sessionId = getSessionId();
 
-    // TANA-099: Deduplicate site_visit once per session and view_listing once per (session, listingId)
-    // so React StrictMode re-renders or PropertyDetails + UnitBookingWidget co-mounting do not inflate counts.
+    // TANA-099: Deduplicate site_visit once per (session, tenantSlug) and view_listing once per (session, listingId)
+    // so React StrictMode re-renders do not inflate counts and a marketplace '/' visit never suppresses a tenant site_visit.
     if (eventName === 'site_visit') {
-      const key = `${SITE_VISIT_SENT_KEY}:${sessionId}`;
+      const slugScope = (options?.tenantSlug ?? '').trim().toLowerCase() || 'default';
+      const key = `${SITE_VISIT_SENT_KEY}:${sessionId}:${slugScope}`;
       if (sessionStorage.getItem(key) === '1') return;
       sessionStorage.setItem(key, '1');
     } else if (eventName === 'view_listing') {
