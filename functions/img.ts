@@ -92,13 +92,16 @@ export const onRequest = async (context: PagesContext): Promise<Response> => {
   }
 
   const contentType = upstream.headers.get("Content-Type") ?? "image/jpeg";
-  if (!contentType.toLowerCase().startsWith("image/")) {
-    return deny(502, "Origin did not return an image");
+  const normalizedMime = contentType.split(";")[0]?.trim().toLowerCase() ?? "";
+  if (!normalizedMime.startsWith("image/") || normalizedMime === "image/svg+xml" || normalizedMime.includes("xml")) {
+    return deny(502, "Origin did not return a safe raster image");
   }
 
   const headers = new Headers();
   headers.set("Content-Type", contentType);
   headers.set("Cache-Control", CACHE_CONTROL);
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Content-Security-Policy", "default-src 'none'; sandbox");
   headers.set("X-Atlas-Image-Proxy", "1");
   headers.set("X-Atlas-Image-Width", String(width));
   const acceptRanges = upstream.headers.get("Accept-Ranges");

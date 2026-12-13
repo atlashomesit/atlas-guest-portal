@@ -119,11 +119,12 @@ export interface AbandonedCheckoutCapturePayload {
   name?: string;
   email?: string;
   phone?: string;
+  tenantSlug?: string | null;
 }
 
 /**
- * GUEST-131: Fire-and-forget contact capture for abandoned checkout recovery.
- * Only fires when at least email or phone was entered by the guest.
+ * GUEST-131 / GUEST-160: Fire-and-forget contact capture for abandoned checkout recovery.
+ * Fires when at least email OR phone was entered by the guest (never holds inventory).
  */
 export async function captureAbandonedCheckoutContact(
   payload: AbandonedCheckoutCapturePayload
@@ -132,11 +133,12 @@ export async function captureAbandonedCheckoutContact(
   if (!hasContact || !payload.listingId || payload.listingId <= 0) {
     return false;
   }
+  const { tenantSlug, ...body } = payload;
   try {
     const res = await fetch(buildApiUrl("/api/public/checkout/abandon-capture"), {
       method: "POST",
-      headers: { ...getApiHeaders(), "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      headers: { ...getApiHeaders(tenantSlug), "Content-Type": "application/json" },
+      body: JSON.stringify(body),
       keepalive: true,
     });
     return res.ok;

@@ -25,6 +25,14 @@ export function ListingPhotosProvider({ children }: { children: React.ReactNode 
   const setCachedPhotos = useCallback(
     (listingId: number, urls: string[]) => {
       setByListingId((prev) => {
+        const existing = prev.get(listingId);
+        if (
+          existing &&
+          existing.length === urls.length &&
+          existing.every((url, index) => url === urls[index])
+        ) {
+          return prev;
+        }
         const next = new Map(prev);
         next.set(listingId, urls);
         return next;

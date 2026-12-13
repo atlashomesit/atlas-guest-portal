@@ -13,7 +13,7 @@
  * `?locale=` for every later test in the same worker.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import enLocale from './locales/en.json';
 import {
   LANGUAGE_SWITCHER_ENABLED,
@@ -27,6 +27,7 @@ import {
   getMissingOrEmptyKeys,
   getSupportedLanguages,
   isLocaleFullyTranslated,
+  loadLocale,
   translate,
   type Language,
 } from './i18n';
@@ -51,6 +52,10 @@ const ALL_LOCALES: Language[] = [
 ];
 
 let savedLanguage: string | null = null;
+
+beforeAll(async () => {
+  await Promise.all(ALL_LOCALES.map((lang) => loadLocale(lang)));
+});
 
 beforeEach(() => {
   savedLanguage = localStorage.getItem(STORAGE_KEY);
@@ -245,6 +250,26 @@ describe('TASK-8103: script/glyph coverage — endonyms and translated strings u
     expect(formatLocaleDate('2026-12-10', { day: 'numeric', month: 'short', year: 'numeric' }, 'hi')).toContain('2026');
     expect(formatLocaleNumber(12500, undefined, 'en')).toBe('12,500');
     expect(formatLocaleCurrency(5600, 'INR', 'hi')).toContain('5,600');
+  });
+
+  it('PERF-006: caches Intl.DateTimeFormat and Intl.NumberFormat instances across repeated calls', () => {
+    const dateSpy = vi.spyOn(Intl, 'DateTimeFormat');
+    const numSpy = vi.spyOn(Intl, 'NumberFormat');
+    try {
+      const opts: Intl.DateTimeFormatOptions = { day: '2-digit', month: '2-digit', year: 'numeric' };
+      formatLocaleDate('2026-12-10', opts, 'ta');
+      formatLocaleDate('2026-12-11', opts, 'ta');
+      formatLocaleDate('2026-12-12', opts, 'ta');
+      expect(dateSpy).toHaveBeenCalledTimes(1);
+
+      formatLocaleCurrency(4000, 'INR', 'kn');
+      formatLocaleCurrency(5000, 'INR', 'kn');
+      formatLocaleCurrency(6000, 'INR', 'kn');
+      expect(numSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      dateSpy.mockRestore();
+      numSpy.mockRestore();
+    }
   });
 });
 

@@ -48,7 +48,7 @@ import { TfiBrushAlt } from "react-icons/tfi";
 import { LiaNewspaper } from "react-icons/lia";
 import { MdOutlineEmojiFoodBeverage, MdOutlineLocalLaundryService, MdOutlineDone } from "react-icons/md";
 import { FaCcMastercard } from "react-icons/fa6";
-import { X, ShieldCheck, CalendarClock, CreditCard } from 'lucide-react';
+import { X, ShieldCheck, CalendarClock, CreditCard, Share2, Heart, ImageOff } from 'lucide-react';
 import { useEffect, useMemo, useState, useCallback, Suspense, lazy } from 'react';
 import { useTenantListings } from '@/hooks/useTenantListings';
 import { usePropertyListings } from '@/hooks/usePropertyListings';
@@ -299,8 +299,8 @@ function PropertyDetailsSkeleton() {
             aria-busy="true"
             aria-label="Loading property details"
         >
-            <div className="pt-10 pl-32">
-                <div className="h-4 w-32 rounded bg-bg-muted" />
+            <div className="max-w-[85rem] mx-auto px-4 sm:px-8 lg:px-16 pt-10">
+                <div className="h-4 w-32 rounded bg-bg-muted animate-pulse" />
             </div>
             <div className="max-w-[85rem] flex flex-col gap-10 mx-auto px-4 sm:px-8 lg:px-16 py-8">
                 <div className="space-y-3">
@@ -2135,6 +2135,7 @@ useEffect(() => {
                   }}
                   aria-label={`Share ${data.property_name}`}
                 >
+                  <Share2 size={14} aria-hidden="true" />
                   Share
                 </button>
                 <button
@@ -2146,14 +2147,21 @@ useEffect(() => {
                     setFav(toggleFavorite(lid));
                   }}
                   aria-label={fav ? 'Remove from saved' : 'Save listing'}
+                  aria-pressed={fav}
                 >
-                  {fav ? '♥ Saved' : '♡ Save'}
+                  <Heart size={14} fill={fav ? 'currentColor' : 'none'} aria-hidden="true" />
+                  {fav ? 'Saved' : 'Save'}
                 </button>
               </div>
             </div>
 
             {/* ---- Gallery mosaic ---- */}
-            <div className="pp-gallery" role="region" aria-label="Property photos" data-testid="property-photo-gallery">
+            <div
+              className={`pp-gallery pp-gallery--count-${ppPhotosPending ? 1 : Math.min(galleryUrls.length, 5)}`}
+              role="region"
+              aria-label="Property photos"
+              data-testid="property-photo-gallery"
+            >
               {/* Hero cell */}
               <div
                 className={`pp-cell pp-cell-hero${ppHeroUrl ? ' pp-cell--photo' : ''}`}
@@ -2180,7 +2188,7 @@ useEffect(() => {
                   <div className="pp-gallery-skeleton" data-testid="gallery-skeleton" aria-busy="true" />
                 ) : (
                   <div className="pp-cell-overlay">
-                    <span className="pp-dot" aria-hidden="true" />
+                    <ImageOff size={15} aria-hidden="true" />
                     <span>Photos coming soon</span>
                   </div>
                 )}
@@ -2214,19 +2222,20 @@ useEffect(() => {
                 );
               })}
 
-              <button
-                type="button"
-                className="pp-gallery-more"
-                aria-label="View all photos"
-                onClick={() => {
-                  if (galleryUrls.length === 0) return;
-                  setLightboxIndex(0);
-                  setShowLightbox(true);
-                }}
-              >
-                <PpGridIcon size={13} />
-                {galleryUrls.length > 5 ? `View all ${galleryUrls.length} photos` : 'View gallery'}
-              </button>
+              {!ppPhotosPending && galleryUrls.length > 0 && (
+                <button
+                  type="button"
+                  className="pp-gallery-more"
+                  aria-label="View all photos"
+                  onClick={() => {
+                    setLightboxIndex(0);
+                    setShowLightbox(true);
+                  }}
+                >
+                  <PpGridIcon size={13} />
+                  {galleryUrls.length > 5 ? `View all ${galleryUrls.length} photos` : 'View gallery'}
+                </button>
+              )}
             </div>
 
             {showLightbox && (
@@ -3096,9 +3105,18 @@ useEffect(() => {
               {/* ===== RIGHT COLUMN — sticky booking ===== */}
               <aside className="pp-booking-col" aria-label="Booking">
                 {galleryUrls.length > 0 && !ppPhotosPending && (
-                  <p style={{ fontSize: 13, color: '#64748b', marginBottom: 8 }}>
-                    {galleryUrls.length} photo{galleryUrls.length !== 1 ? 's' : ''}
-                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLightboxIndex(0);
+                      setShowLightbox(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary hover:text-text-primary transition-colors mb-2.5 bg-transparent border-0 p-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand,#c2410c)] focus-visible:ring-offset-2 rounded"
+                    aria-label={`View all ${galleryUrls.length} photos`}
+                  >
+                    <PpGridIcon size={13} />
+                    <span>{galleryUrls.length} photo{galleryUrls.length !== 1 ? 's' : ''}</span>
+                  </button>
                 )}
                 {!ppIsBookable ? (
                   <div
@@ -3352,7 +3370,7 @@ useEffect(() => {
                 <button
                   onClick={() => setShowAmenitiesModal(false)}
                   aria-label="Close"
-                  className="p-2 hover:bg-bg-muted rounded-full transition"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-bg-muted rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand,#c2410c)]"
                 >
                   <X className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
                 </button>

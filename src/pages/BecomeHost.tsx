@@ -423,10 +423,13 @@ const BecomeHost = () => {
   };
 
   const handleSubmit = async () => {
-    const error = validateStep(step);
-    if (error) {
-      toast.error(error);
-      return;
+    for (let s = 0; s < TOTAL_STEPS; s += 1) {
+      const error = validateStep(s);
+      if (error) {
+        setStep(s);
+        toast.error(error);
+        return;
+      }
     }
 
     setSubmitStatus("submitting");

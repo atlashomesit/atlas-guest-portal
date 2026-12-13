@@ -30,7 +30,7 @@ export async function fetchUpgradeWaterfallOffer(
     url.searchParams.set('units', '1');
     const res = await fetch(url.toString(), {
       method: 'GET',
-      headers: getApiHeaders(tenantSlug ? { tenantSlug } : undefined),
+      headers: getApiHeaders(tenantSlug),
       signal,
     });
     if (!res.ok) return null;

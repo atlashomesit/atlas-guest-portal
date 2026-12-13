@@ -49,6 +49,9 @@ export interface YourBookingData {
   marketingWhatsAppOptIn?: boolean | null;
   /** BNB-122: explicit DPDP opt-in for the post-checkout repeat-guest direct rebook pass. */
   directRebookConsentGranted?: boolean | null;
+  /** MKT-125: Signed, expiring Rebooking Assist token & URL emitted ONLY when booking is cancelled. */
+  rebookingAssistToken?: string | null;
+  rebookingAssistUrl?: string | null;
 }
 
 export interface DirectPassOptInRequest {

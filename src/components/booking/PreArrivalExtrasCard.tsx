@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ShoppingBag, Check, Plus } from 'lucide-react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { useTranslation } from '@/i18n';
+import { toSafeRedirectUrl } from '@/utils/safeUrl';
 
 export interface PreArrivalAddOn {
   addOnServiceId: number;
@@ -114,7 +115,8 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
     }
   };
 
-  const addedTotal = Object.values(purchasedTotals).reduce((sum, amt) => sum + amt, 0);
+  const addedTotal =
+    Math.round(Object.values(purchasedTotals).reduce((sum, amt) => sum + amt, 0) * 100) / 100;
 
   return (
     <section
@@ -147,7 +149,7 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
           const isBusy = busyId === addOn.addOnServiceId;
           const exactTotal = computePreArrivalExtraTotal(addOn.price, addOn.priceType, nights, guests, 1);
           const priceLabel = formatPriceLabel(addOn.priceType);
-          const payUrl = paymentLinks[addOn.addOnServiceId];
+          const payUrl = toSafeRedirectUrl(paymentLinks[addOn.addOnServiceId]);
 
           return (
             <div

@@ -150,7 +150,7 @@ const CoastalHome = () => {
                 twitterSite={hideAtlasBranding ? undefined : "@atlashomestays"}
                 jsonLd={homepageJsonLd}
             />
-            <section className="relative font-roboto select-none" data-testid="coastal-home">
+            <section className="relative font-roboto" data-testid="coastal-home">
                 <div className="w-full h-fit relative ">
                     <Slider />
                 </div>

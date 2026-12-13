@@ -86,6 +86,34 @@ describe('BNB-122: RepeatGuestPassPage & YourBookingPage direct-pass opt-in', ()
     });
   });
 
+  it('rejects unsafe javascript: directBookingUrl as invalid (SEC-007)', async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          hostBrand: 'Misty Hills B&B',
+          propertyName: 'Misty Hills Villa',
+          discountLabel: '10% off',
+          promoCode: 'BACK10',
+          directBookingUrl: 'javascript:alert(1)',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    render(
+      <MemoryRouter initialEntries={['/repeat-pass/unsafe-tok']}>
+        <Routes>
+          <Route path="/repeat-pass/:token" element={<RepeatGuestPassPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('repeat-pass-invalid')).toBeTruthy();
+    });
+    expect(screen.queryByTestId('repeat-pass-book-cta')).toBeNull();
+  });
+
   it('shows unchecked-by-default direct-pass consent card on YourBookingPage and submits to /direct-pass-opt-in', async () => {
     let submittedPayload: Record<string, unknown> | null = null;
     fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {

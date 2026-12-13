@@ -38,6 +38,7 @@ export const WaitlistSignupForm: React.FC<WaitlistSignupFormProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     if (!guestName.trim()) {
       setError('Please enter your name.');
       return;

@@ -355,8 +355,11 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
                 style={{
                   background: "none",
                   border: 0,
-                  padding: 0,
-                  fontSize: 11,
+                  padding: "6px 0",
+                  minHeight: 44,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  fontSize: 12,
                   textDecoration: "underline",
                   color: "inherit",
                   cursor: "pointer",

@@ -55,7 +55,7 @@ describe('GUEST-099: guestAuthProfileClient', () => {
     const profile = await fetchSignedInGuestProfile();
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     const [url, init] = fetchSpy.mock.calls[0];
-    expect(String(url)).toContain('/api/guest-auth/profile');
+    expect(String(url)).toContain('/api/guest/auth/profile');
     expect((init?.headers as Record<string, string>)?.Authorization).toBe('Bearer guest-jwt-99');
 
     expect(profile).toEqual({
@@ -93,9 +93,49 @@ describe('GUEST-099: guestAuthProfileClient', () => {
     });
 
     expect(fetchSpy).toHaveBeenCalledTimes(1);
-    const [, init] = fetchSpy.mock.calls[0];
+    const [url, init] = fetchSpy.mock.calls[0];
+    expect(String(url)).toContain('/api/guest/auth/profile');
     expect(init?.method).toBe('PUT');
     expect((init?.headers as Record<string, string>)?.Authorization).toBe('Bearer guest-jwt-put');
     expect(updated.defaultGstin).toBe('29ABCDE1234F1Z5');
+  });
+
+  it('fetchSignedInGuestProfile parses backend verifiedIdSummary { hasVerifiedId: true, maskedLast4 } without govtIdType', async () => {
+    window.localStorage.setItem('atlas_guest_token', 'guest-jwt-be');
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          id: 42,
+          name: 'Priya Nair',
+          verifiedIdSummary: { hasVerifiedId: true, maskedLast4: 'XXXX' },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    const profile = await fetchSignedInGuestProfile();
+    expect(profile?.verifiedIdSummary).toEqual({
+      govtIdType: 'Verified ID',
+      maskedLast4: 'XXXX',
+      hasVerifiedId: true,
+      verifiedAtUtc: null,
+      verificationRef: null,
+    });
+  });
+
+  it('fetchSignedInGuestProfile returns null verifiedIdSummary when hasVerifiedId is false', async () => {
+    window.localStorage.setItem('atlas_guest_token', 'guest-jwt-be-false');
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          id: 42,
+          verifiedIdSummary: { hasVerifiedId: false, maskedLast4: 'XXXX' },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    const profile = await fetchSignedInGuestProfile();
+    expect(profile?.verifiedIdSummary).toBeNull();
   });
 });

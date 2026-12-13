@@ -56,9 +56,10 @@ export const formatIsoDateInTimezone = (
   format: string,
   timezoneId: string = 'Asia/Kolkata'
 ): string => {
+  // Anchor civil YYYY-MM-DD at UTC noon so it stays on the same calendar day across UTC-11..UTC+11
+  const dateOnly = /^(\d{4}-\d{2}-\d{2})/.exec(isoDate.trim())?.[1] ?? isoDate.trim();
+  const date = new Date(dateOnly + 'T12:00:00Z');
   try {
-    // Parse the ISO date as a Date object in UTC, then display in the target timezone
-    const date = new Date(isoDate + 'T00:00:00Z');
     const formatter = new Intl.DateTimeFormat('en-US', {
       timeZone: timezoneId,
       weekday: format.includes('EEE') ? 'short' : undefined,
@@ -78,7 +79,6 @@ export const formatIsoDateInTimezone = (
     return date.toLocaleDateString();
   } catch {
     // Fallback to UTC parsing
-    const date = new Date(isoDate + 'T00:00:00Z');
     const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const day = date.getUTCDate();

@@ -78,6 +78,20 @@ export const formatHumanDate = (
   return date.toLocaleDateString(locale, options);
 };
 
+const MAX_CURRENCY_FORMATTER_CACHE = 32;
+const currencyFormatterCache = new Map<string, Intl.NumberFormat>();
+
+function getCurrencyFormatter(locale: string, currency: string, maximumFractionDigits: number): Intl.NumberFormat {
+  const key = `${locale}|${currency}|${maximumFractionDigits}`;
+  let formatter = currencyFormatterCache.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits });
+    if (currencyFormatterCache.size >= MAX_CURRENCY_FORMATTER_CACHE) currencyFormatterCache.clear();
+    currencyFormatterCache.set(key, formatter);
+  }
+  return formatter;
+}
+
 /**
  * Guest/marketing display of money (rounded for readability).
  * Tax invoices and GST line items use server-side rounding — do not rely on this for compliance totals.
@@ -90,9 +104,10 @@ export const formatCurrency = (
     maximumFractionDigits = 0,
   }: { locale?: string; currency?: string; maximumFractionDigits?: number } = {},
 ): string => {
+  const formatter = getCurrencyFormatter(locale, currency, maximumFractionDigits);
   if (!Number.isFinite(amount)) {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits }).format(0);
+    return formatter.format(0);
   }
 
-  return new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits }).format(amount);
+  return formatter.format(amount);
 };

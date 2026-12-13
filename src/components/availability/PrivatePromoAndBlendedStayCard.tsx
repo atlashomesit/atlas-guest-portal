@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { buildApiUrl, getApiHeaders } from '../../api/client';
 
 export interface BlendedNightLine {
   date: string;
@@ -42,7 +43,10 @@ export const PrivatePromoAndBlendedStayCard: React.FC<PrivatePromoAndBlendedStay
     try {
       const params = new URLSearchParams({ promoCode: code.trim() });
       if (checkinDate) params.set('checkinDate', checkinDate);
-      const res = await fetch(`/api/listings/${listingId}/rate-plans/public?${params.toString()}`);
+      const res = await fetch(
+        buildApiUrl(`/api/listings/${listingId}/rate-plans/public?${params.toString()}`),
+        { headers: getApiHeaders() },
+      );
       if (!res.ok) throw new Error('Could not check voucher code.');
       const offers: PublicRatePlanOffer[] = await res.json();
       const privateOnes = offers.filter((o) => o.isPrivatePromoUnlocked);

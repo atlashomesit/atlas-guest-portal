@@ -54,4 +54,24 @@ describe('tripWishlists (MKT-069)', () => {
     expect(imported?.title).toBe('Goa NYE 2026');
     expect(imported?.items.map((i) => i.listingId)).toEqual([101]);
   });
+
+  it('DATA-002: deduplicates IDs, filters non-integers, guards non-string title, and clamps guests on import', () => {
+    const encoded = btoa(
+      unescape(
+        encodeURIComponent(
+          JSON.stringify({
+            t: 12345,
+            ci: '2026-12-30',
+            co: '2027-01-02',
+            g: 99,
+            ids: [101, 101, 202, 1.5, -3, 0, 'bad'],
+          }),
+        ),
+      ),
+    );
+    const imported = importSharedWishlistPayload('wl_test_dedup', encoded);
+    expect(imported?.title).toBe('Shared Trip');
+    expect(imported?.guests).toBe(20);
+    expect(imported?.items.map((i) => i.listingId)).toEqual([101, 202]);
+  });
 });

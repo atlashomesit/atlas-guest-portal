@@ -35,4 +35,17 @@ describe('combined payment page', () => {
     expect((screen.getByTestId('pay-batch-total')).textContent).toBe('₹7,000');
     expect(screen.getByTestId('collect-pay').textContent).toBe('Pay ₹7,000');
   });
+
+  it('shows an error without calling getCollect when token is missing', async () => {
+    render(
+      <MemoryRouter initialEntries={['/pay-batch']}>
+        <Routes>
+          <Route path="/pay-batch" element={<PayBatchPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await settle();
+    expect(collect.getCollect).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(/invalid/i);
+  });
 });

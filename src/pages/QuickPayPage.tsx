@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
+import { AlertCircle, CheckCircle2, Clock, Loader2, Lock, ShieldCheck } from 'lucide-react';
 import SEO from '../components/SEO';
 import { buildApiUrl, getApiHeaders } from '../api/client';
 import { openPayLinkCheckout, PayLinkCheckoutError } from '../utils/payLinkCheckout';
@@ -118,7 +119,7 @@ export default function QuickPayPage() {
   const handlePaySubmit = useCallback(
     async (e: FormEvent) => {
       e.preventDefault();
-      if (!pkg) return;
+      if (!pkg || submitting) return;
 
       setActionError(null);
       if (!guestName.trim()) {
@@ -132,6 +133,10 @@ export default function QuickPayPage() {
       }
       if (pkg.datesRequired && (!checkIn || !checkOut)) {
         setActionError('Please select check-in and check-out dates for this package.');
+        return;
+      }
+      if (pkg.datesRequired && checkOut <= checkIn) {
+        setActionError('Check-out date must be after check-in date.');
         return;
       }
 
@@ -216,7 +221,7 @@ export default function QuickPayPage() {
         setSubmitting(false);
       }
     },
-    [pkg, guestName, guestPhone, guestEmail, checkIn, checkOut],
+    [pkg, submitting, guestName, guestPhone, guestEmail, checkIn, checkOut],
   );
 
   const handleUpiConfirm = useCallback(async () => {
@@ -248,54 +253,57 @@ export default function QuickPayPage() {
   }, [pkg, upiOrder]);
 
   return (
-    <div
+    <main
       data-testid="quick-pay-page"
-      style={{
-        minHeight: '100vh',
-        background: '#f8fafc',
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'flex-start',
-        padding: '32px 16px',
-      }}
+      className="flex min-h-screen items-start justify-center bg-bg-page px-4 py-8 sm:py-12"
     >
       <SEO title={pkg ? `${pkg.title} — ${pkg.propertyName}` : 'Quick Pay'} description="Fast direct payment link" />
 
-      <div
-        style={{
-          width: '100%',
-          maxWidth: 460,
-          background: '#ffffff',
-          borderRadius: 16,
-          border: '1px solid #e2e8f0',
-          boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)',
-          padding: 24,
-        }}
-      >
+      <div className="w-full max-w-[460px] rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1">
         {loading ? (
-          <p data-testid="quick-pay-loading" style={{ textAlign: 'center', color: '#64748b' }}>
-            Loading payment details…
-          </p>
+          <div data-testid="quick-pay-loading" role="status">
+            <div className="flex items-center justify-center gap-2 text-sm font-medium text-text-secondary">
+              <Loader2 className="h-4 w-4 animate-spin text-brand motion-reduce:animate-none" aria-hidden="true" />
+              <span>Loading payment details…</span>
+            </div>
+            <div className="mt-5 space-y-3 animate-pulse motion-reduce:animate-none" aria-hidden="true">
+              <div className="h-6 w-3/5 rounded-md bg-bg-muted" />
+              <div className="h-14 w-full rounded-xl bg-bg-muted" />
+              <div className="h-11 w-full rounded-lg bg-bg-muted" />
+              <div className="h-11 w-full rounded-lg bg-bg-muted" />
+              <div className="h-12 w-full rounded-xl bg-bg-muted" />
+            </div>
+          </div>
         ) : loadError || !pkg ? (
-          <div role="alert" data-testid="quick-pay-load-error">
-            <h1 style={{ margin: '0 0 8px', fontSize: 20, color: '#0f172a' }}>Payment link unavailable</h1>
-            <p style={{ margin: 0, color: '#475569', fontSize: 14 }}>
-              {loadError || 'This Quick-Pay link is no longer active.'}
-            </p>
+          <div
+            role="alert"
+            data-testid="quick-pay-load-error"
+            className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-red-900"
+          >
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" aria-hidden="true" />
+            <div>
+              <h1 className="text-lg font-semibold text-red-950">Payment link unavailable</h1>
+              <p className="mt-1 text-sm leading-relaxed text-red-800">
+                {loadError || 'This Quick-Pay link is no longer active.'}
+              </p>
+            </div>
           </div>
         ) : (
           <>
-            <header style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+            <header className="mb-5 flex items-center gap-3">
               {pkg.hostLogoUrl ? (
                 <img
                   src={pkg.hostLogoUrl}
                   alt={pkg.propertyName}
-                  style={{ width: 44, height: 44, borderRadius: 10, objectFit: 'cover' }}
+                  className="h-11 w-11 shrink-0 rounded-xl border border-border-subtle object-cover"
                 />
               ) : null}
-              <div>
-                <p style={{ margin: 0, fontSize: 13, color: '#64748b', fontWeight: 600 }}>{pkg.propertyName}</p>
-                <h1 data-testid="quick-pay-title" style={{ margin: '2px 0 0', fontSize: 20, color: '#0f172a' }}>
+              <div className="min-w-0">
+                <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-text-muted">
+                  <Lock className="h-3 w-3 text-emerald-700" aria-hidden="true" />
+                  <span className="truncate">{pkg.propertyName}</span>
+                </p>
+                <h1 data-testid="quick-pay-title" className="mt-0.5 text-xl font-semibold tracking-tight text-text-primary">
                   {pkg.title}
                 </h1>
               </div>
@@ -303,18 +311,10 @@ export default function QuickPayPage() {
 
             <div
               data-testid="quick-pay-amount-banner"
-              style={{
-                background: '#f1f5f9',
-                borderRadius: 12,
-                padding: '14px 16px',
-                marginBottom: 20,
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
+              className="mb-5 flex items-center justify-between rounded-xl border border-border-subtle bg-bg-subtle px-4 py-3.5"
             >
-              <span style={{ fontSize: 14, color: '#475569' }}>Fixed package price</span>
-              <strong data-testid="quick-pay-fixed-amount" style={{ fontSize: 22, color: '#0f172a' }}>
+              <span className="text-sm font-medium text-text-secondary">Fixed package price</span>
+              <strong data-testid="quick-pay-fixed-amount" className="text-2xl font-bold tabular-nums text-text-primary">
                 {formatInr(pkg.fixedAmountInr, pkg.currency)}
               </strong>
             </div>
@@ -323,57 +323,51 @@ export default function QuickPayPage() {
               <div
                 role="status"
                 data-testid="quick-pay-receipt"
-                style={{
-                  background: '#ecfdf5',
-                  border: '1px solid #6ee7b7',
-                  borderRadius: 12,
-                  padding: 16,
-                  color: '#065f46',
-                }}
+                className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950"
               >
-                <h2 style={{ margin: '0 0 6px', fontSize: 18 }}>Payment confirmed</h2>
-                <p style={{ margin: '0 0 6px', fontSize: 14 }}>
-                  Paid <strong>{formatInr(paidReceipt.amountInr, pkg.currency)}</strong> for {paidReceipt.title}.
-                </p>
-                {paidReceipt.razorpayPaymentId && (
-                  <p style={{ margin: 0, fontSize: 12 }}>Reference: {paidReceipt.razorpayPaymentId}</p>
-                )}
+                <div className="flex items-start gap-3">
+                  <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-700" aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-lg font-semibold">Payment confirmed</h2>
+                    <p className="mt-1 text-sm text-emerald-900">
+                      Paid <strong className="tabular-nums">{formatInr(paidReceipt.amountInr, pkg.currency)}</strong> for {paidReceipt.title}.
+                    </p>
+                    {paidReceipt.razorpayPaymentId && (
+                      <p className="mt-2 inline-flex rounded-md border border-emerald-200 bg-white/80 px-2.5 py-1 text-xs font-medium text-stone-800">
+                        Reference: {paidReceipt.razorpayPaymentId}
+                      </p>
+                    )}
+                  </div>
+                </div>
               </div>
             ) : upiOrder ? (
-              <div data-testid="quick-pay-upi-panel" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <p style={{ margin: 0, fontSize: 14, color: '#334155' }}>
+              <div data-testid="quick-pay-upi-panel" className="flex flex-col gap-3.5">
+                <p className="text-sm leading-relaxed text-text-secondary">
                   Scan the QR code or tap your UPI app to pay{' '}
-                  <strong>{formatInr(upiOrder.amountInr, pkg.currency)}</strong> to{' '}
-                  <strong>{upiOrder.payeeName || pkg.propertyName}</strong>.
+                  <strong className="tabular-nums text-text-primary">{formatInr(upiOrder.amountInr, pkg.currency)}</strong> to{' '}
+                  <strong className="text-text-primary">{upiOrder.payeeName || pkg.propertyName}</strong>.
                 </p>
                 {upiOrder.qrCodeUrl && (
-                  <div style={{ textAlign: 'center' }}>
+                  <div className="flex justify-center">
                     <img
                       src={upiOrder.qrCodeUrl}
                       alt="UPI QR code"
                       data-testid="quick-pay-upi-qr"
-                      style={{ width: 200, height: 200, margin: '0 auto' }}
+                      className="h-48 w-48 rounded-xl border border-border-subtle bg-white p-2 object-contain"
                     />
                   </div>
                 )}
                 {upiOrder.upiVpa && (
-                  <p style={{ margin: 0, fontSize: 13, color: '#475569', textAlign: 'center' }}>
-                    UPI ID: <strong data-testid="quick-pay-upi-vpa">{upiOrder.upiVpa}</strong>
+                  <p className="text-center text-sm text-text-secondary">
+                    UPI ID: <strong data-testid="quick-pay-upi-vpa" className="text-text-primary break-all">{upiOrder.upiVpa}</strong>
                   </p>
                 )}
                 {upiOrder.upiUri && (
                   <a
                     href={upiOrder.upiUri}
                     data-testid="quick-pay-upi-deeplink"
-                    style={{
-                      ...brandButtonStyle(pkg.brandColor),
-                      display: 'block',
-                      textAlign: 'center',
-                      textDecoration: 'none',
-                      padding: '12px 16px',
-                      borderRadius: 10,
-                      fontWeight: 600,
-                    }}
+                    className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-emerald-700 px-4 py-3 text-center text-base font-semibold text-white no-underline shadow-level1 transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2"
+                    style={brandButtonStyle(pkg.brandColor)}
                   >
                     Open UPI App
                   </a>
@@ -382,16 +376,10 @@ export default function QuickPayPage() {
                   <div
                     role="status"
                     data-testid="quick-pay-upi-confirmed"
-                    style={{
-                      background: '#eff6ff',
-                      border: '1px solid #93c5fd',
-                      borderRadius: 10,
-                      padding: 12,
-                      color: '#1e3a8a',
-                      fontSize: 13,
-                    }}
+                    className="flex items-start gap-2.5 rounded-xl border border-blue-200 bg-blue-50 p-3.5 text-sm text-blue-950"
                   >
-                    {upiConfirmedMessage}
+                    <Clock className="mt-0.5 h-4 w-4 shrink-0 text-blue-700" aria-hidden="true" />
+                    <span>{upiConfirmedMessage}</span>
                   </div>
                 ) : (
                   <button
@@ -399,29 +387,36 @@ export default function QuickPayPage() {
                     data-testid="quick-pay-upi-confirm-btn"
                     disabled={upiConfirming}
                     onClick={() => { void handleUpiConfirm(); }}
-                    style={{
-                      width: '100%',
-                      padding: '11px 16px',
-                      borderRadius: 10,
-                      border: '1px solid #cbd5e1',
-                      background: '#ffffff',
-                      color: '#0f172a',
-                      fontWeight: 600,
-                      cursor: upiConfirming ? 'not-allowed' : 'pointer',
-                    }}
+                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-border-default bg-bg-surface px-4 py-3 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-60"
                   >
-                    {upiConfirming ? 'Reporting payment…' : 'I have paid'}
+                    {upiConfirming && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+                    <span>{upiConfirming ? 'Reporting payment…' : 'I have paid'}</span>
                   </button>
+                )}
+                {actionError && (
+                  <div
+                    role="alert"
+                    data-testid="quick-pay-error"
+                    className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
+                    <span>{actionError}</span>
+                  </div>
                 )}
               </div>
             ) : (pkg.mode || '').toUpperCase() === 'UNAVAILABLE' ? (
-              <div role="alert" data-testid="quick-pay-unavailable" style={{ color: '#991b1b', fontSize: 14 }}>
-                Online payment is not enabled for this host right now. Please contact {pkg.propertyName} directly.
+              <div
+                role="alert"
+                data-testid="quick-pay-unavailable"
+                className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+                <span>Online payment is not enabled for this host right now. Please contact {pkg.propertyName} directly.</span>
               </div>
             ) : (
-              <form onSubmit={(e) => { void handlePaySubmit(e); }} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <form onSubmit={(e) => { void handlePaySubmit(e); }} className="flex flex-col gap-3.5">
                 <div>
-                  <label htmlFor="qp-name" style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>
+                  <label htmlFor="qp-name" className="mb-1 block text-xs font-semibold text-text-primary">
                     Full name *
                   </label>
                   <input
@@ -432,29 +427,30 @@ export default function QuickPayPage() {
                     value={guestName}
                     onChange={(e) => setGuestName(e.target.value)}
                     placeholder="Your name"
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #cbd5e1' }}
+                    className="min-h-[44px] w-full rounded-lg border border-border-input bg-bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="qp-phone" style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>
+                  <label htmlFor="qp-phone" className="mb-1 block text-xs font-semibold text-text-primary">
                     Phone number *
                   </label>
                   <input
                     id="qp-phone"
                     data-testid="quick-pay-phone"
                     type="tel"
+                    inputMode="tel"
                     required
                     value={guestPhone}
                     onChange={(e) => setGuestPhone(e.target.value)}
                     placeholder="10-digit mobile number"
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #cbd5e1' }}
+                    className="min-h-[44px] w-full rounded-lg border border-border-input bg-bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="qp-email" style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>
-                    Email (optional)
+                  <label htmlFor="qp-email" className="mb-1 block text-xs font-semibold text-text-primary">
+                    Email <span className="font-normal text-text-muted">(optional)</span>
                   </label>
                   <input
                     id="qp-email"
@@ -463,14 +459,14 @@ export default function QuickPayPage() {
                     value={guestEmail}
                     onChange={(e) => setGuestEmail(e.target.value)}
                     placeholder="you@example.com"
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #cbd5e1' }}
+                    className="min-h-[44px] w-full rounded-lg border border-border-input bg-bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   />
                 </div>
 
                 {pkg.datesRequired && (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="qp-checkin" style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>
+                      <label htmlFor="qp-checkin" className="mb-1 block text-xs font-semibold text-text-primary">
                         Check-in *
                       </label>
                       <input
@@ -480,11 +476,11 @@ export default function QuickPayPage() {
                         required
                         value={checkIn}
                         onChange={(e) => setCheckIn(e.target.value)}
-                        style={{ width: '100%', padding: '9px 10px', borderRadius: 8, border: '1px solid #cbd5e1' }}
+                        className="min-h-[44px] w-full rounded-lg border border-border-input bg-bg-surface px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                       />
                     </div>
                     <div>
-                      <label htmlFor="qp-checkout" style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>
+                      <label htmlFor="qp-checkout" className="mb-1 block text-xs font-semibold text-text-primary">
                         Check-out *
                       </label>
                       <input
@@ -492,9 +488,10 @@ export default function QuickPayPage() {
                         data-testid="quick-pay-checkout"
                         type="date"
                         required
+                        min={checkIn || undefined}
                         value={checkOut}
                         onChange={(e) => setCheckOut(e.target.value)}
-                        style={{ width: '100%', padding: '9px 10px', borderRadius: 8, border: '1px solid #cbd5e1' }}
+                        className="min-h-[44px] w-full rounded-lg border border-border-input bg-bg-surface px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                       />
                     </div>
                   </div>
@@ -504,16 +501,10 @@ export default function QuickPayPage() {
                   <div
                     role="alert"
                     data-testid="quick-pay-error"
-                    style={{
-                      background: '#fef2f2',
-                      border: '1px solid #fecaca',
-                      borderRadius: 8,
-                      padding: '10px 12px',
-                      color: '#991b1b',
-                      fontSize: 13,
-                    }}
+                    className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
                   >
-                    {actionError}
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
+                    <span>{actionError}</span>
                   </div>
                 )}
 
@@ -521,24 +512,22 @@ export default function QuickPayPage() {
                   type="submit"
                   data-testid="quick-pay-submit-btn"
                   disabled={submitting}
-                  style={{
-                    ...brandButtonStyle(pkg.brandColor),
-                    width: '100%',
-                    padding: '12px 16px',
-                    borderRadius: 10,
-                    border: 'none',
-                    fontSize: 15,
-                    fontWeight: 600,
-                    cursor: submitting ? 'not-allowed' : 'pointer',
-                  }}
+                  className="mt-1 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-base font-semibold text-white shadow-level1 transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:opacity-60"
+                  style={brandButtonStyle(pkg.brandColor)}
                 >
-                  {submitting ? 'Starting payment…' : `Pay ${formatInr(pkg.fixedAmountInr, pkg.currency)}`}
+                  {submitting && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+                  <span>{submitting ? 'Starting payment…' : `Pay ${formatInr(pkg.fixedAmountInr, pkg.currency)}`}</span>
                 </button>
+
+                <p className="flex items-center justify-center gap-1.5 text-center text-xs text-text-muted" data-testid="quick-pay-trust-badge">
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                  <span>Protected direct payment · Fixed price verified by host</span>
+                </p>
               </form>
             )}
           </>
         )}
       </div>
-    </div>
+    </main>
   );
 }

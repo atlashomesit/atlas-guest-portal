@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { buildApiUrl } from "@/api/client";
+import { buildApiUrl, getApiHeaders } from "@/api/client";
 
 interface ClusterEmbedUnit {
   listingId: number;
@@ -39,29 +39,41 @@ export default function ClusterEmbedPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!clusterId) return;
+    if (!clusterId || !clusterId.trim()) {
+      setData(null);
+      setError("Invalid cluster embed link.");
+      setLoading(false);
+      return;
+    }
+    const controller = new AbortController();
     let live = true;
     setLoading(true);
     setError(null);
     const url = buildApiUrl(
       `/api/public/embed/cluster/${encodeURIComponent(clusterId)}?checkIn=${encodeURIComponent(checkIn)}&checkOut=${encodeURIComponent(checkOut)}`,
     );
-    fetch(url)
+    fetch(url, {
+      headers: { Accept: "application/json", ...getApiHeaders() },
+      signal: controller.signal,
+    })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json() as Promise<ClusterEmbedData>;
       })
       .then((payload) => {
-        if (live) setData(payload);
+        if (live && !controller.signal.aborted) setData(payload);
       })
       .catch(() => {
-        if (live) setError("Unable to load cluster availability for these dates.");
+        if (live && !controller.signal.aborted) {
+          setError("Unable to load cluster availability for these dates.");
+        }
       })
       .finally(() => {
-        if (live) setLoading(false);
+        if (live && !controller.signal.aborted) setLoading(false);
       });
     return () => {
       live = false;
+      controller.abort();
     };
   }, [clusterId, checkIn, checkOut]);
 

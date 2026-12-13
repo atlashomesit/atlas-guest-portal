@@ -161,4 +161,23 @@ describe('plainMealLabel (TASK-10299260)', () => {
     expect(plainMealLabel('AI')).toBe('All meals and drinks included');
     expect(plainMealLabel('All Inclusive')).toBe('All meals and drinks included');
   });
+
+  it('DATA-010: returns null for non-finite baseAmount in directPriceDisplay', () => {
+    expect(
+      directPriceDisplay({
+        baseAmount: Number.POSITIVE_INFINITY,
+        discountAmount: 0,
+        finalAmount: 5000,
+        nights: 1,
+      }),
+    ).toBeNull();
+    expect(
+      directPriceDisplay({
+        baseAmount: Number.NaN,
+        discountAmount: 0,
+        finalAmount: 5000,
+        nights: 1,
+      }),
+    ).toBeNull();
+  });
 });

@@ -303,6 +303,12 @@ export default defineConfig(({ command }) => ({
             { name: "maps", test: /node_modules[/\\](leaflet|react-leaflet|@react-leaflet)/, priority: 30 },
             { name: "markdown", test: /node_modules[/\\](react-markdown|remark-[^/\\]+|rehype-[^/\\]+|unified|mdast-[^/\\]+|micromark[^/\\]*|hast-[^/\\]+|unist-[^/\\]+|vfile[^/\\]*|decode-named-character-reference|character-entities[^/\\]*|property-information|space-separated-tokens|comma-separated-tokens|trim-lines|trough|bail|devlop|estree-util-[^/\\]+|html-url-attributes|style-to-[^/\\]+|inline-style-parser|is-plain-obj|ccount|markdown-table|longest-streak|zwitch)[/\\]/, priority: 30 },
             { name: "payment", test: /node_modules[/\\](axios|qrcode\.react)[/\\]/, priority: 30 },
+            // Route-only / dynamically-imported libraries: keep out of the monolithic boot vendor chunk.
+            { name: "carousel", test: /node_modules[/\\]swiper[/\\]/, priority: 30 },
+            { name: "panorama", test: /node_modules[/\\]pannellum[/\\]/, priority: 30 },
+            { name: "datepicker", test: /node_modules[/\\]react-date-range[/\\]/, priority: 30 },
+            { name: "phone", test: /node_modules[/\\]libphonenumber-js[/\\]/, priority: 30 },
+            { name: "motion", test: /node_modules[/\\](framer-motion|motion-dom|motion-utils)[/\\]/, priority: 30 },
             { name: "vendor", test: /node_modules/, priority: 10 },
           ],
         },
