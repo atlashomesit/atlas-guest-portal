@@ -49,4 +49,21 @@ describe("public/_headers Content-Security-Policy connect-src (TASK-7705)", () =
       expect(line).toContain("base-uri 'self'");
     }
   });
+
+  it("allows Meta Pixel script and event hosts on every CSP rule when DPDP cookie consent is granted (MKTG-127)", () => {
+    const cspLines = headersFile
+      .split(/\r?\n/)
+      .filter((l) => l.includes("Content-Security-Policy"));
+    expect(cspLines.length).toBeGreaterThanOrEqual(2);
+    for (const line of cspLines) {
+      const scriptSrc = line.match(/script-src ([^;]+);/)?.[1] ?? "";
+      const scriptSrcElem = line.match(/script-src-elem ([^;]+);/)?.[1] ?? "";
+      const ruleConnectSrc = line.match(/connect-src ([^;]+);/)?.[1] ?? "";
+
+      expect(scriptSrc).toContain("https://connect.facebook.net");
+      expect(scriptSrcElem).toContain("https://connect.facebook.net");
+      expect(ruleConnectSrc).toContain("https://www.facebook.com");
+      expect(ruleConnectSrc).toContain("https://connect.facebook.net");
+    }
+  });
 });

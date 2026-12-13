@@ -16,6 +16,23 @@ export interface LinkInBioConfig {
   links: LinkInBioItem[];
 }
 
+export function isSafeHttpsUrl(rawUrl: string | null | undefined): boolean {
+  if (typeof rawUrl !== 'string') return false;
+  const trimmed = rawUrl.trim();
+  if (!/^https:\/\//i.test(trimmed)) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return (
+      parsed.protocol === 'https:' &&
+      Boolean(parsed.hostname) &&
+      parsed.username === '' &&
+      parsed.password === ''
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function isExternalBioLink(item: LinkInBioItem): boolean {
   if (item.key === 'whatsapp' || item.key === 'directions') {
     return true;
@@ -116,7 +133,7 @@ export const LinkInBioPage: React.FC<{
       <h1 className="mb-2 text-center text-xl font-semibold text-slate-900">{config.brandName}</h1>
       <p className="mb-6 text-center text-sm text-slate-500">Direct booking, offers &amp; quick help</p>
       <div className="flex flex-col gap-3">
-        {config.links.map((item) => {
+        {config.links.filter((item) => isSafeHttpsUrl(item.url)).map((item) => {
           const external = isExternalBioLink(item);
           return (
             <a
