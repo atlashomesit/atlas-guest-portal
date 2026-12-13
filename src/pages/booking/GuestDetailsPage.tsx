@@ -1701,7 +1701,7 @@ const GuestDetailsPage: React.FC = () => {
   const metaInitiateFiredRef = useRef(false);
   useEffect(() => {
     if (metaInitiateFiredRef.current) return;
-    const lid = booking.holdListingId ?? booking.listingId;
+    const lid = booking.holdListingId ?? (booking as { listingId?: number }).listingId;
     if (!lid) return;
     metaInitiateFiredRef.current = true;
     trackMetaInitiateCheckout({
@@ -1709,7 +1709,7 @@ const GuestDetailsPage: React.FC = () => {
       value: booking.holdPriceBreakdown?.finalAmount ?? undefined,
       currency: currency || 'INR',
     });
-  }, [booking.holdListingId, booking.listingId, booking.holdPriceBreakdown?.finalAmount, currency]);
+  }, [booking, currency]);
   useEffect(() => {
     return () => {
       if (pollTimerRef.current) {
