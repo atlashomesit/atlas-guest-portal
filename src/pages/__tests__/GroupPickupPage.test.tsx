@@ -171,6 +171,7 @@ describe("GroupPickupPage (HSL-084 / HSL-115)", () => {
 
     const bedsInput = screen.getByRole("spinbutton") as HTMLInputElement;
     fireEvent.change(bedsInput, { target: { value: "9" } });
+    fireEvent.blur(bedsInput);
     expect(bedsInput.value).toBe("2");
   });
 });
