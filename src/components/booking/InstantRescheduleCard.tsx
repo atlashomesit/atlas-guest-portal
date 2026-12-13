@@ -116,6 +116,7 @@ export const InstantRescheduleCard: React.FC<InstantRescheduleCardProps> = ({
         <button
           type="button"
           data-testid="instant-reschedule-toggle"
+          aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
           className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 hover:bg-slate-50"
         >
@@ -124,7 +125,7 @@ export const InstantRescheduleCard: React.FC<InstantRescheduleCardProps> = ({
       </div>
 
       {confirmedMsg && (
-        <div data-testid="instant-reschedule-confirmed" className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-sm text-emerald-900 font-medium">
+        <div role="status" data-testid="instant-reschedule-confirmed" className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-sm text-emerald-900 font-medium">
           {confirmedMsg}
         </div>
       )}
@@ -155,7 +156,7 @@ export const InstantRescheduleCard: React.FC<InstantRescheduleCardProps> = ({
           </div>
 
           {error && (
-            <p data-testid="reschedule-error" className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-2.5">
+            <p role="alert" data-testid="reschedule-error" className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-2.5">
               {error}
             </p>
           )}

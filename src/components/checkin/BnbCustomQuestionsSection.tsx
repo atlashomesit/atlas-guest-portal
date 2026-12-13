@@ -138,8 +138,8 @@ export default function BnbCustomQuestionsSection({ bookingId, token }: BnbCusto
           );
         })}
       </div>
-      {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
-      {saved && <p className="mt-2 text-xs text-emerald-700" data-testid="bnb-custom-questions-saved">Preferences saved.</p>}
+      {error && <p role="alert" className="mt-2 text-xs text-red-600">{error}</p>}
+      {saved && <p role="status" className="mt-2 text-xs text-emerald-700" data-testid="bnb-custom-questions-saved">Preferences saved.</p>}
       <button
         type="button"
         disabled={saving}

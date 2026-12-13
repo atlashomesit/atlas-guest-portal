@@ -156,7 +156,7 @@ export const TripSummaryShareCard: React.FC<TripSummaryShareCardProps> = ({
       )}
 
       {errorMsg && (
-        <p data-testid="trip-summary-share-error" className="mt-2 text-xs text-red-600">
+        <p role="alert" data-testid="trip-summary-share-error" className="mt-2 text-xs text-red-600">
           {errorMsg}
         </p>
       )}
