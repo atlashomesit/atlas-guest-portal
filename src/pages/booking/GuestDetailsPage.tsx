@@ -53,6 +53,7 @@ import { getGuestDataProcessingEntityName, getTenantBrandName } from '@/tenant/d
 import { formatCurrency } from '@/utils/formatting';
 import { formatDateInTimezone } from '@/utils/dateHelpers';
 import { TerminalCheckoutOutcomeEvents, track } from '@/lib/events';
+import { trackMetaInitiateCheckout, trackMetaPurchase } from '@/utils/metaPixel';
 import { mapRazorpayFailureCode } from '@/utils/razorpayGuestErrors';
 import { failureDetailsFromRazorpayEvent, reportPaymentFailure } from '@/api/paymentFailureClient';
 import { createRazorpayWindowWatch, isRazorpayContainerVisible } from '@/utils/razorpayWindowWatch';
@@ -1697,6 +1698,18 @@ const GuestDetailsPage: React.FC = () => {
   }, [serverTotalConfirmRequired]);
 
   // TASK-4537: Clear poll timers on unmount so late navigate() doesn't yank the guest off their page.
+  const metaInitiateFiredRef = useRef(false);
+  useEffect(() => {
+    if (metaInitiateFiredRef.current) return;
+    const lid = booking.holdListingId ?? booking.listingId;
+    if (!lid) return;
+    metaInitiateFiredRef.current = true;
+    trackMetaInitiateCheckout({
+      listingId: lid,
+      value: booking.holdPriceBreakdown?.finalAmount ?? undefined,
+      currency: currency || 'INR',
+    });
+  }, [booking.holdListingId, booking.listingId, booking.holdPriceBreakdown?.finalAmount, currency]);
   useEffect(() => {
     return () => {
       if (pollTimerRef.current) {
@@ -2492,6 +2505,14 @@ const GuestDetailsPage: React.FC = () => {
           });
           const tokenStr = typeof gcData.bookingToken === 'string' ? gcData.bookingToken.trim() : '';
           const confirmedId = Number(gcData.bookingId);
+          if (confirmedId > 0) {
+            trackMetaPurchase({
+              bookingId: confirmedId,
+              listingId: holdListingId ? Number(holdListingId) : undefined,
+              value: booking.holdPriceBreakdown?.finalAmount ?? 0,
+              currency: currency || 'INR',
+            });
+          }
           navigate(tokenStr ? `/booking/${confirmedId}?t=${encodeURIComponent(tokenStr)}` : `/booking/${confirmedId}`, { replace: true });
           setIsSubmitting(false);
           return;
@@ -2905,6 +2926,14 @@ const GuestDetailsPage: React.FC = () => {
                       currentAttemptIdempotencyKeyRef.current = null;
                       // TASK-10087: terminal outcome — anonymous identifiers only, no PII.
                       track(TerminalCheckoutOutcomeEvents.PaymentConfirmed, holdListingId ? Number(holdListingId) : 0);
+                      if (Number(bookingId) > 0) {
+                        trackMetaPurchase({
+                          bookingId: Number(bookingId),
+                          listingId: holdListingId ? Number(holdListingId) : undefined,
+                          value: amountPaise ? Math.round(amountPaise) / 100 : undefined,
+                          currency: currency || 'INR',
+                        });
+                      }
                       updateBooking({
                         holdId: null, holdExpiresAt: null, holdPropertySlug: null,
                         holdUnitSlug: null, holdTenantSlug: null, holdPriceBreakdown: null, holdListingId: null,

@@ -16,13 +16,24 @@ export interface LinkInBioConfig {
   links: LinkInBioItem[];
 }
 
+export function isExternalBioLink(item: LinkInBioItem): boolean {
+  if (item.key === 'whatsapp' || item.key === 'directions') {
+    return true;
+  }
+  return /^https?:\/\/(wa\.me|api\.whatsapp\.com|www\.google\.com\/maps|maps\.google\.|maps\.app\.goo\.gl)/i.test(item.url);
+}
+
 export async function recordLinkInBioClick(apiBase: string, tenantSlug: string, buttonKey: string): Promise<void> {
-  await fetch(`${apiBase}/api/marketing/public/link-in-bio/${encodeURIComponent(tenantSlug)}/click`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ buttonKey }),
-    keepalive: true,
-  });
+  try {
+    await fetch(`${apiBase}/api/marketing/public/link-in-bio/${encodeURIComponent(tenantSlug)}/click`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ buttonKey }),
+      keepalive: true,
+    });
+  } catch {
+    // Non-fatal analytics beacon; navigation must never fail if click tracking fails.
+  }
 }
 
 export async function submitGuestChatFeedback(
@@ -105,20 +116,25 @@ export const LinkInBioPage: React.FC<{
       <h1 className="mb-2 text-center text-xl font-semibold text-slate-900">{config.brandName}</h1>
       <p className="mb-6 text-center text-sm text-slate-500">Direct booking, offers &amp; quick help</p>
       <div className="flex flex-col gap-3">
-        {config.links.map((item) => (
-          <a
-            key={item.key}
-            href={item.url}
-            onClick={() => {
-              setClickedKey(item.key);
-              void recordLinkInBioClick(apiBase, config.tenantSlug, item.key);
-            }}
-            data-testid={`link-bio-btn-${item.key}`}
-            className="flex min-h-[48px] w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-3 text-center text-base font-medium text-slate-900 shadow-sm hover:bg-slate-50"
-          >
-            {item.label}
-          </a>
-        ))}
+        {config.links.map((item) => {
+          const external = isExternalBioLink(item);
+          return (
+            <a
+              key={item.key}
+              href={item.url}
+              target={external ? '_blank' : undefined}
+              rel={external ? 'noopener noreferrer' : undefined}
+              onClick={() => {
+                setClickedKey(item.key);
+                void recordLinkInBioClick(apiBase, config.tenantSlug, item.key);
+              }}
+              data-testid={`link-bio-btn-${item.key}`}
+              className="flex min-h-[48px] w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-3 text-center text-base font-medium text-slate-900 shadow-sm hover:bg-slate-50"
+            >
+              {item.label}
+            </a>
+          );
+        })}
       </div>
       {clickedKey && (
         <p className="mt-4 text-center text-xs text-slate-400" data-testid="link-bio-clicked">

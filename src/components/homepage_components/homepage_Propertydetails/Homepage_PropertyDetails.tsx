@@ -1694,10 +1694,18 @@ useEffect(() => {
             {
                 surface: 'property_details',
                 propertyName: data.property_name,
-                price: nightlyPrice?.finalNightlyPrice ?? data.property_price,
+                price: effectivePrice,
             },
             { listingId: data.listingId ?? data.id, unitCode: data.id, route: propertySlug && (data.listingId ?? listingId) ? buildHomeUnitPath(propertySlug, Number(data.listingId ?? listingId)) : location.pathname },
         );
+        const targetListingId = data.listingId ?? data.id;
+        if (targetListingId != null) {
+            trackMetaViewContent({
+                listingId: targetListingId,
+                value: Number(effectivePrice) || undefined,
+                currency: 'INR',
+            });
+        }
     }, [data, location.pathname, nightlyPrice?.finalNightlyPrice, propertySlug, listingIdParam, listingId]);
 
     /** AMN-001: maps amenity code to a React icon for guest portal display */

@@ -310,6 +310,14 @@ function AppWrapper() {
   );
 
   useEffect(() => {
+    bindMetaPixelConsentListener(() => getTenantContext()?.metaPixelId);
+    const pixelId = getTenantContext()?.metaPixelId;
+    if (pixelId) {
+      initMetaPixel(pixelId);
+    }
+  }, []);
+
+  useEffect(() => {
     trackEvent('page_view', { surface: 'router' }, { route: location.pathname });
     if (!isEmbedRoute && !isQrMenuRoute && !isReviewQrRoute && !isKioskRoute) {
       track('site_visit', undefined, { tenantSlug: getTenantContext()?.slug ?? null });
