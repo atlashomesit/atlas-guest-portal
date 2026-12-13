@@ -28,11 +28,14 @@ const MAX_GUESTS = 20;
 interface SearchAvailabilityWidgetProps {
   mode?: AvailabilityMode;
   listingId?: string | number | null;
+  /** HSL-127: When true for hybrid hostels, default initial search to 1 guest (date-only browse mode). */
+  skipGuestCountInInitialSearch?: boolean;
 }
 
 export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> = ({
   mode = 'search',
   listingId,
+  skipGuestCountInInitialSearch = false,
 }) => {
   if (mode === 'search' && listingId) {
     throw new Error('SearchAvailabilityWidget does not accept listingId in search mode');
@@ -57,7 +60,7 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
     defaultRange,
   );
   const [guestCounts, setGuestCounts] = React.useState<GuestCounts>({
-    adults: 2,
+    adults: skipGuestCountInInitialSearch ? 1 : 2,
     children: 0,
     infants: 0,
     pets: 0,
