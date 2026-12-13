@@ -43,6 +43,7 @@ import { SelfCheckoutCard } from "../components/booking/SelfCheckoutCard"; // GU
 import { GiftCertificateRedeemCard } from "../components/booking/GiftCertificateRedeemCard"; // BNB-085
 import { ArrivalPhotoGuideCard, type ArrivalGuidePhoto } from "../components/booking/ArrivalPhotoGuideCard"; // GUEST-113
 import { InstantRescheduleCard } from "../components/booking/InstantRescheduleCard"; // GUEST-117
+import ListingMismatchClaimDialog from "../components/booking/ListingMismatchClaimDialog"; // MKT-125 / marketplace#1
 import BunkPinReleaseGateBanner from "../components/booking/BunkPinReleaseGateBanner"; // HSL-058
 import ExpressMobileCheckoutCard, { type ExpressCheckoutLineItem } from "../components/booking/ExpressMobileCheckoutCard"; // HTL-068
 import { CompanionArrivalHub } from "../components/booking/CompanionArrivalHub"; // GUEST-106
@@ -335,6 +336,12 @@ interface BookingSummary {
   /** HSL-102: why the door code is held back (hostel check-in gate); null when shown or nothing to hold. */
   doorCodeLockedReason?: string | null;
   doorCodeLabel?: string | null;
+  /** MKT-125 / marketplace#1: Rebooking Assist & listing-mismatch claim fields. */
+  rebookingAssistToken?: string | null;
+  rebookingAssistUrl?: string | null;
+  hasListingMismatchClaim?: boolean | null;
+  listingMismatchCategory?: string | null;
+  canClaimListingMismatch?: boolean | null;
   /** GUEST-138: not_applicable | preparing | ready; the server only sets the last two on check-in day. */
   roomReadinessStatus?: "not_applicable" | "preparing" | "ready" | null;
   /** TASK-2071: ISO 639-1 language code from guest profile. Null defaults to "en". */
@@ -1455,6 +1462,42 @@ export default function BookingConfirmationPage() {
               </a>
             )}
           </div>
+        )}
+
+        {!isCancelled && token && (
+          <ListingMismatchClaimDialog
+            canClaim={
+              booking.canClaimListingMismatch ??
+              (booking.status === "Confirmed" || booking.status === "CheckedIn")
+            }
+            hasExistingClaim={booking.hasListingMismatchClaim}
+            existingRebookingAssistUrl={booking.rebookingAssistUrl}
+            testIdPrefix="confirmation-mismatch"
+            onSubmitClaim={async (payload) => {
+              const res = await fetch(
+                buildApiUrl(`/api/guest/bookings/${booking.bookingId}/mismatch-claim?t=${encodeURIComponent(token)}`),
+                {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json", Accept: "application/json", ...getApiHeaders() },
+                  body: JSON.stringify(payload),
+                },
+              );
+              const body = (await res.json().catch(() => null)) as {
+                rebookingAssistUrl?: string | null;
+                marketplaceRebookingAssistUrl?: string | null;
+                error?: string;
+                message?: string;
+              } | null;
+              if (!res.ok) {
+                return { ok: false, error: body?.error ?? body?.message };
+              }
+              return {
+                ok: true,
+                rebookingAssistUrl: body?.rebookingAssistUrl ?? null,
+                marketplaceRebookingAssistUrl: body?.marketplaceRebookingAssistUrl ?? null,
+              };
+            }}
+          />
         )}
 
         {/* GUEST-139: what is still open before arrival, single click each. */}

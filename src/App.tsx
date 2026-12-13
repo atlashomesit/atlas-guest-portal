@@ -466,6 +466,8 @@ function AppWrapper() {
           <Route path="/your-booking/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><YourBookingPage /></Suspense>, "your-booking-route")} />
           <Route path="/rebooking-assist/:bookingRef" element={withBoundary(<Suspense fallback={<LazyFallback />}><RebookingAssistPage /></Suspense>, "rebooking-assist-ref-route")} />
           <Route path="/rebooking-assist" element={withBoundary(<Suspense fallback={<LazyFallback />}><RebookingAssistPage /></Suspense>, "rebooking-assist-route")} />
+          <Route path="/marketplace/rebooking-assist/:bookingRef" element={withBoundary(<Suspense fallback={<LazyFallback />}><RebookingAssistPage /></Suspense>, "marketplace-rebooking-assist-ref-route")} />
+          <Route path="/marketplace/rebooking-assist" element={withBoundary(<Suspense fallback={<LazyFallback />}><RebookingAssistPage /></Suspense>, "marketplace-rebooking-assist-route")} />
           {/* BNB-060: Plain-text AI-readable overview (/llms.txt and /ai-info) */}
           <Route path="/llms.txt" element={withBoundary(<Suspense fallback={<LazyFallback />}><LlmsTxtPage /></Suspense>, "llms-txt-route")} />
           {/* BNB-071: Public online gift certificate purchase */}
