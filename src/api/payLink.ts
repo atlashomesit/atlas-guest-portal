@@ -1,6 +1,7 @@
 import { buildApiUrl, getApiHeaders } from './client';
 import type { VirtualBankAccount } from '../components/checkout/VirtualBankAccountCard';
 import type { AllowedCheckoutMethods } from '../utils/razorpayCheckoutOptions';
+import type { CustomCheckoutFieldDef } from './customCheckoutFields';
 
 /**
  * PAY-016: the first-party pay link (`/pay/:token`). The signed token in the path is the only credential; the API
@@ -54,6 +55,9 @@ export interface PayLinkSummary {
   /** CRM-157: itemized add-on upsell quantity and flag when paying an in-chat upsell offer. */
   upsellQuantity?: number | null;
   isAddOnUpsell?: boolean;
+  /** PAY-1130: host-configured custom checkout fields (max 3: text, number, dropdown). */
+  customFields?: CustomCheckoutFieldDef[] | null;
+  customFieldsScopeKey?: string | null;
 }
 
 export interface PayLinkOrder {
@@ -115,12 +119,18 @@ export async function createPayLinkOrder(
   token: string,
   instalmentId?: number | null,
   amountInr?: number | null,
+  customFieldValues?: Record<string, string> | null,
 ): Promise<PayLinkOrder> {
   const hasCustomAmount = amountInr != null && Number.isFinite(amountInr) && amountInr > 0;
+  const hasCustomFields = Boolean(customFieldValues && Object.keys(customFieldValues).length > 0);
+  const bodyPayload: Record<string, unknown> = {};
+  if (hasCustomAmount) bodyPayload.amountInr = amountInr;
+  if (hasCustomFields) bodyPayload.customFields = customFieldValues;
+  const hasBody = Object.keys(bodyPayload).length > 0;
   const res = await fetch(buildApiUrl(withInstalment(`${base(token)}/order`, instalmentId)), {
     method: 'POST',
     headers: { ...getApiHeaders(), 'Content-Type': 'application/json' },
-    ...(hasCustomAmount ? { body: JSON.stringify({ amountInr }) } : {}),
+    ...(hasBody ? { body: JSON.stringify(bodyPayload) } : {}),
   });
   if (res.status === 404) throw new PayLinkError('This payment link is not valid any more. Please ask your host for a new one.', 404);
   if (!res.ok) throw await readError(res, 'We could not start the payment. Please try again.');

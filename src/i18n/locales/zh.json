@@ -3913,5 +3913,14 @@
     "whatsappRequiredForArrivalDetails": "Required to receive your Wi-Fi details, arrival directions and door passkey on WhatsApp.",
     "whatsappAlreadyOnFileHint": "We already have a WhatsApp number for you. Add one here only if you want us to use a different number.",
     "egTenDigitPhone": "e.g. 9876543210"
+  },
+  "customCheckoutFields": {
+    "heading": "附加信息",
+    "subheading": "房东为此付款要求填写的信息",
+    "selectOption": "请选择一项",
+    "requiredError": "{{label}}为必填项。",
+    "numberError": "{{label}}必须是有效数字。",
+    "dropdownError": "请为{{label}}选择有效选项。",
+    "fixFieldsError": "付款前请先填写上述必填信息。"
   }
 }

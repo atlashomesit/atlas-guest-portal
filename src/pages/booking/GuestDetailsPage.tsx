@@ -86,6 +86,15 @@ import PricingTierDisplay from '@/components/pricing/PricingTierDisplay';
 import { fetchListingById } from '@/api/listingClient';
 import { fetchGuestPriceBreakdown } from '@/api/pricingClient';
 import { fetchListingCheckoutInfo, type ListingCheckoutInfo } from '@/api/checkoutInfoClient';
+import {
+  fetchCustomCheckoutFields,
+  normalizeCustomCheckoutFields,
+  validateAndStoreCustomCheckoutFields,
+  validateCustomCheckoutFieldValues,
+  type CustomCheckoutFieldDef,
+  type CustomCheckoutFieldValidationCode,
+} from '@/api/customCheckoutFields';
+import { CustomCheckoutFieldsSection } from '@/components/checkout/CustomCheckoutFieldsSection';
 import { HouseRulesAcceptance } from '@/components/checkout/HouseRulesAcceptance';
 import { CompanyGstFields } from '@/components/checkout/CompanyGstFields';
 import { StayingGuestFields, validateStayingGuestInput } from '@/components/checkout/StayingGuestFields';
@@ -900,6 +909,19 @@ const GuestDetailsPage: React.FC = () => {
   // failed-payment fallback, both come from the LISTING OWNER (checkout-info) — never from the site's tenant, which on
   // the atlastays.com marketplace is the platform, and never Atlas's own number.
   const [checkoutInfo, setCheckoutInfo] = useState<ListingCheckoutInfo | null>(null);
+  /** PAY-1130: Host-configured custom checkout fields (max 3: text, number, dropdown). */
+  const [customCheckoutFields, setCustomCheckoutFields] = useState<CustomCheckoutFieldDef[]>([]);
+  const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({});
+  const [customFieldErrors, setCustomFieldErrors] = useState<Record<string, CustomCheckoutFieldValidationCode | string>>({});
+  const handleCustomFieldChange = useCallback((key: string, value: string) => {
+    setCustomFieldValues((prev) => ({ ...prev, [key]: value }));
+    setCustomFieldErrors((prev) => {
+      if (!(key in prev)) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  }, []);
   const [houseRulesAccepted, setHouseRulesAccepted] = useState(false);
   const [houseRulesError, setHouseRulesError] = useState('');
   const houseRulesRowRef = useRef<HTMLDivElement>(null);
@@ -937,6 +959,25 @@ const GuestDetailsPage: React.FC = () => {
     });
     return () => controller.abort();
   }, [holdListingId, effectiveTenantSlug]);
+
+  // PAY-1130: Resolve host-configured custom checkout fields from checkout-info (or configured scopeKey).
+  useEffect(() => {
+    const inline = normalizeCustomCheckoutFields(checkoutInfo?.customFields);
+    if (inline.length > 0) {
+      setCustomCheckoutFields(inline);
+      return;
+    }
+    const scopeKey = checkoutInfo?.customFieldsScopeKey?.trim();
+    if (!scopeKey) {
+      setCustomCheckoutFields([]);
+      return;
+    }
+    const controller = new AbortController();
+    void fetchCustomCheckoutFields(scopeKey, effectiveTenantSlug, controller.signal).then((fetched) => {
+      if (!controller.signal.aborted) setCustomCheckoutFields(fetched);
+    });
+    return () => controller.abort();
+  }, [checkoutInfo?.customFields, checkoutInfo?.customFieldsScopeKey, effectiveTenantSlug]);
 
   // TASK-1039977 / PAY-006: Refundable security deposit resolution & consent + HSL-011 dorm gender policy fallback
   const [listingSecurityDeposit, setListingSecurityDeposit] = useState<number | null>(null);
@@ -2345,6 +2386,21 @@ const GuestDetailsPage: React.FC = () => {
         }
       }
 
+      // PAY-1130: Validate host-configured custom checkout fields (text, number, dropdown) before starting payment.
+      let sanitizedCustomFields: Record<string, string> | undefined;
+      if (customCheckoutFields.length > 0) {
+        const cfValidation = validateCustomCheckoutFieldValues(customCheckoutFields, customFieldValues);
+        if (!cfValidation.valid) {
+          setCustomFieldErrors(cfValidation.errors);
+          setValidationSummary(t('customCheckoutFields.fixFieldsError'));
+          return;
+        }
+        setCustomFieldErrors({});
+        if (Object.keys(cfValidation.sanitized).length > 0) {
+          sanitizedCustomFields = cfValidation.sanitized;
+        }
+      }
+
       setIsSubmitting(true);
       setOrderError(null);
       setOrderErrorIs409(false);
@@ -2427,6 +2483,9 @@ const GuestDetailsPage: React.FC = () => {
           ...(isMarketplaceCheckout ? { channel: 'marketplace', bookingSource: 'marketplace' } : {}),
           ...(isAiReceptionistCheckout ? { channel: 'ai_receptionist', bookingSource: 'ai_receptionist' } : {}),
           ...(isInstagramLinkCheckout ? { channel: 'instagram_link', bookingSource: 'instagram_link' } : {}),
+          ...(sanitizedCustomFields && Object.keys(sanitizedCustomFields).length > 0
+            ? { customFields: sanitizedCustomFields }
+            : {}),
         },
         ...(selectedPaymentPlan !== 'Full' ? { paymentPlan: selectedPaymentPlan } : {}),
         ...(phoneVerificationToken ? { phoneVerificationToken } : {}),
@@ -2436,6 +2495,22 @@ const GuestDetailsPage: React.FC = () => {
       });
 
       try {
+        if (customCheckoutFields.length > 0 && checkoutInfo?.customFieldsScopeKey && sanitizedCustomFields) {
+          const cfRes = await validateAndStoreCustomCheckoutFields(
+            checkoutInfo.customFieldsScopeKey,
+            `listing:${holdListingId ?? 0}`,
+            sanitizedCustomFields,
+            effectiveTenantSlug,
+          );
+          if (!cfRes.ok && cfRes.status === 400) {
+            setOrderError(cfRes.error);
+            setIsSubmitting(false);
+            return;
+          }
+          if (cfRes.ok) {
+            sanitizedCustomFields = cfRes.values;
+          }
+        }
         // ── FOUNDER RULED 2026-10-19: the 10-minute hold starts HERE, at Pay ─────────────────────────
         // Details and house rules carried no clock and closed no OTA night. A live hold is reused as is
         // ("Try again" keeps the same hold — no fresh clock per try). Otherwise the nights are re-checked and the
@@ -3361,6 +3436,7 @@ const GuestDetailsPage: React.FC = () => {
       promoDiscountAmount, referralDiscountAmount, phoneVerificationToken, currency,
       appliedGiftCert, isZeroBalanceGiftCert, netPayableAfterGiftCert,
       offSessionMandateEnabled, offSessionMandateOptIn,
+      customCheckoutFields, customFieldValues, t,
     ],
   );
 
@@ -4001,6 +4077,17 @@ const GuestDetailsPage: React.FC = () => {
                 <div className="gd-input-help" style={{ color: 'var(--gd-faint)', fontSize: 11.5 }}>{t('checkout.requiredForPoliceRecords')}</div>
               </div>
             </div>
+
+            {customCheckoutFields.length > 0 && (
+              <CustomCheckoutFieldsSection
+                fields={customCheckoutFields}
+                values={customFieldValues}
+                errors={customFieldErrors}
+                disabled={isSubmitting}
+                idPrefix="gd-custom-field"
+                onChange={handleCustomFieldChange}
+              />
+            )}
 
             {/* Optional disclosures */}
             <div className="gd-fset">

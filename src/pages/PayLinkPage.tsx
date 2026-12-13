@@ -4,6 +4,15 @@ import { AlertCircle, CheckCircle2, Loader2, Lock, ShieldCheck } from 'lucide-re
 import SEO from '../components/SEO';
 import { UpiPaymentPanel } from '../components/checkout/UpiPaymentPanel';
 import { VirtualBankAccountCard } from '../components/checkout/VirtualBankAccountCard';
+import { CustomCheckoutFieldsSection } from '../components/checkout/CustomCheckoutFieldsSection';
+import {
+  fetchCustomCheckoutFields,
+  normalizeCustomCheckoutFields,
+  validateAndStoreCustomCheckoutFields,
+  validateCustomCheckoutFieldValues,
+  type CustomCheckoutFieldDef,
+  type CustomCheckoutFieldValidationCode,
+} from '../api/customCheckoutFields';
 import {
   createPayLinkOrder,
   getPayLink,
@@ -99,6 +108,10 @@ export default function PayLinkPage() {
   /** PAY-049: live clock for expiry countdown and editable partial payment amount. */
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [partialAmountInput, setPartialAmountInput] = useState<string>('');
+  /** PAY-1130: host-configured custom checkout fields (max 3: text, number, dropdown). */
+  const [customFields, setCustomFields] = useState<CustomCheckoutFieldDef[]>([]);
+  const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({});
+  const [customFieldErrors, setCustomFieldErrors] = useState<Record<string, CustomCheckoutFieldValidationCode | string>>({});
 
   useEffect(() => {
     let cancelled = false;
@@ -110,12 +123,25 @@ export default function PayLinkPage() {
     setUnconfirmed(null);
     setUpsellPaidReceipt(null);
     setPartialAmountInput('');
+    setCustomFields([]);
+    setCustomFieldValues({});
+    setCustomFieldErrors({});
     getPayLink(token, instalmentId)
       .then((s) => {
         if (!cancelled) {
           setSummary(s);
           const rem = typeof s.remainingInr === 'number' ? s.remainingInr : s.amountDueInr;
           setPartialAmountInput(String(rem));
+          const inlineFields = normalizeCustomCheckoutFields(s.customFields);
+          if (inlineFields.length > 0) {
+            setCustomFields(inlineFields);
+          } else if (s.customFieldsScopeKey && s.customFieldsScopeKey.trim().length > 0) {
+            void fetchCustomCheckoutFields(s.customFieldsScopeKey).then((fetched) => {
+              if (!cancelled && fetched.length > 0) {
+                setCustomFields(fetched);
+              }
+            });
+          }
         }
       })
       .catch((e: unknown) => {
@@ -196,13 +222,53 @@ export default function PayLinkPage() {
     [token, instalmentId, navigate, saveUpi, summary, t],
   );
 
+  const handleCustomFieldChange = useCallback((key: string, value: string) => {
+    setCustomFieldValues((prev) => ({ ...prev, [key]: value }));
+    setCustomFieldErrors((prev) => {
+      if (!(key in prev)) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  }, []);
+
   const startPayment = useCallback(async () => {
     if (isLinkExpired || partialValidationError) return;
+    let sanitizedCustomFields: Record<string, string> | undefined;
+    if (customFields.length > 0) {
+      const validation = validateCustomCheckoutFieldValues(customFields, customFieldValues);
+      if (!validation.valid) {
+        setCustomFieldErrors(validation.errors);
+        setActionError(t('customCheckoutFields.fixFieldsError'));
+        return;
+      }
+      setCustomFieldErrors({});
+      if (Object.keys(validation.sanitized).length > 0) {
+        sanitizedCustomFields = validation.sanitized;
+      }
+    }
     setBusy(true);
     setActionError(null);
     try {
+      if (customFields.length > 0 && summary?.customFieldsScopeKey && sanitizedCustomFields) {
+        const refId = `paylink:${summary.bookingId}`;
+        const validationRes = await validateAndStoreCustomCheckoutFields(
+          summary.customFieldsScopeKey,
+          refId,
+          sanitizedCustomFields,
+        );
+        if (!validationRes.ok && validationRes.status === 400) {
+          setActionError(validationRes.error);
+          return;
+        }
+        if (validationRes.ok) {
+          sanitizedCustomFields = validationRes.values;
+        }
+      }
       const requestedAmount = summary?.allowPartialPayments ? effectivePayAmount : null;
-      const order = await createPayLinkOrder(token, instalmentId, requestedAmount);
+      const order = sanitizedCustomFields
+        ? await createPayLinkOrder(token, instalmentId, requestedAmount, sanitizedCustomFields)
+        : await createPayLinkOrder(token, instalmentId, requestedAmount);
       const upiOrder = toUpiOrder(order);
       if (upiOrder) {
         setUpi({ order: upiOrder, raw: order });
@@ -253,7 +319,7 @@ export default function PayLinkPage() {
     } finally {
       setBusy(false);
     }
-  }, [token, summary, confirmPayment, instalmentId, isLinkExpired, partialValidationError, effectivePayAmount, t]);
+  }, [token, summary, confirmPayment, instalmentId, isLinkExpired, partialValidationError, effectivePayAmount, customFields, customFieldValues, t]);
 
   const forgetSavedUpi = useCallback(async () => {
     setActionError(null);
@@ -591,6 +657,17 @@ export default function PayLinkPage() {
                 </div>
               )}
             </section>
+          )}
+
+          {!summary.alreadyPaid && !summary.upgradeHoldLapsed && !isLinkExpired && !upi && customFields.length > 0 && (
+            <CustomCheckoutFieldsSection
+              fields={customFields}
+              values={customFieldValues}
+              errors={customFieldErrors}
+              disabled={busy}
+              idPrefix="pay-link-custom-field"
+              onChange={handleCustomFieldChange}
+            />
           )}
 
           {!summary.alreadyPaid && !summary.upgradeHoldLapsed && !isLinkExpired && summary.mode === 'RAZORPAY' && !unconfirmed && (

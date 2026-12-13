@@ -275,6 +275,16 @@ export type PublicListingRatePlanDto = {
   childFreeMaxAge?: number | null;
   childPaidMaxAge?: number | null;
   childNightlyRate?: number | null;
+  /** MRP-111 / MRP-090..091: Private promo visibility, unlock state, and blended-stay breakdown. */
+  visibilityMode?: string | null;
+  isPrivatePromoUnlocked?: boolean;
+  allowMixedRateBlendedStay?: boolean;
+  blendedNights?: Array<{
+    date: string;
+    rate: number;
+    sourcePlanName: string;
+    isPromoNight: boolean;
+  }> | null;
 };
 
 export type RatePlanPackageInclusionDto = {
@@ -350,6 +360,7 @@ export async function fetchPublicListingRatePlans(
   signal?: AbortSignal,
   tenantSlug?: string | null,
   childAges?: number[] | null,
+  rateCode?: string | null,
 ): Promise<PublicListingRatePlanDto[]> {
   const url = new URL(buildApiUrl(`/api/listings/${Number(listingId)}/rate-plans/public`));
   if (checkIn) url.searchParams.set('checkIn', checkIn);
@@ -362,6 +373,9 @@ export async function fetchPublicListingRatePlans(
       }
     }
   }
+  // MRP-111: Private promo access code unlocks PrivatePromo rate plans on ListingRatePlansController.ListPublic.
+  const trimmedRateCode = rateCode?.trim();
+  if (trimmedRateCode) url.searchParams.set('rateCode', trimmedRateCode);
   // PRICE-016: the agent's link code unlocks the agent-only rate; absent for every ordinary guest.
   const agentCode = getAgentCode();
   if (agentCode) url.searchParams.set('agentCode', agentCode);
@@ -433,6 +447,26 @@ export async function fetchPublicListingRatePlans(
       childNightlyRate: (() => {
         const v = r.childNightlyRate ?? r.ChildNightlyRate;
         return v !== undefined && v !== null && Number.isFinite(Number(v)) ? Number(v) : null;
+      })(),
+      visibilityMode: (() => {
+        const v = r.visibilityMode ?? r.VisibilityMode;
+        return typeof v === 'string' && v.trim() ? v.trim() : null;
+      })(),
+      isPrivatePromoUnlocked: Boolean(r.isPrivatePromoUnlocked ?? r.IsPrivatePromoUnlocked),
+      allowMixedRateBlendedStay: Boolean(r.allowMixedRateBlendedStay ?? r.AllowMixedRateBlendedStay),
+      blendedNights: (() => {
+        const rawNights = r.blendedNights ?? r.BlendedNights;
+        if (!Array.isArray(rawNights)) return null;
+        const mapped = rawNights
+          .filter((n): n is Record<string, unknown> => n != null && typeof n === 'object')
+          .map((n) => ({
+            date: String(n.date ?? n.Date ?? '').slice(0, 10),
+            rate: Number(n.rate ?? n.Rate ?? 0),
+            sourcePlanName: String(n.sourcePlanName ?? n.SourcePlanName ?? ''),
+            isPromoNight: Boolean(n.isPromoNight ?? n.IsPromoNight),
+          }))
+          .filter((n) => n.date.length > 0 && Number.isFinite(n.rate));
+        return mapped.length > 0 ? mapped : null;
       })(),
     };
   });
