@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { buildApiUrl, getApiHeaders } from '@/api/client';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface QrQuickServiceBarProps {
   tenantSlug: string;
@@ -11,23 +13,40 @@ export const QrQuickServiceBar: React.FC<QrQuickServiceBarProps> = ({
   tableOrRoomLabel,
   onServiceCall,
 }) => {
+  const { t } = useTranslation();
   const [status, setStatus] = useState<string | null>(null);
+  const [isError, setIsError] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const sendCall = async (callType: 'CallServer' | 'AskForWater' | 'RequestBill', label: string) => {
     if (busy) return;
     setBusy(true);
+    setIsError(false);
     try {
       if (onServiceCall) {
         await onServiceCall(callType);
       } else {
-        await fetch(`/api/public/qr-menu/${encodeURIComponent(tenantSlug)}/service-call`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ tableOrRoomLabel, callType }),
-        });
+        const res = await fetch(
+          buildApiUrl(`/api/public/qr-menu/${encodeURIComponent(tenantSlug)}/service-call`),
+          {
+            method: 'POST',
+            headers: {
+              ...getApiHeaders(tenantSlug),
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ tableOrRoomLabel, callType }),
+          },
+        );
+        if (!res.ok) {
+          setIsError(true);
+          setStatus(t('guestWaveFeatures.serviceCallFailed'));
+          return;
+        }
       }
-      setStatus(`${label} sent for ${tableOrRoomLabel}`);
+      setStatus(t('guestWaveFeatures.serviceCallSent', { action: label, target: tableOrRoomLabel }));
+    } catch {
+      setIsError(true);
+      setStatus(t('guestWaveFeatures.serviceCallFailed'));
     } finally {
       setBusy(false);
     }
@@ -35,34 +54,38 @@ export const QrQuickServiceBar: React.FC<QrQuickServiceBarProps> = ({
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2" data-testid="qr-quick-service-bar">
-      <div className="text-xs font-semibold text-slate-700">Need quick assistance?</div>
+      <div className="text-xs font-semibold text-slate-700">{t('guestWaveFeatures.needQuickAssistance')}</div>
       <div className="grid grid-cols-3 gap-2">
         <button
           type="button"
           disabled={busy}
-          onClick={() => sendCall('CallServer', 'Call Server')}
+          onClick={() => void sendCall('CallServer', t('guestWaveFeatures.callServer'))}
           className="rounded-lg border border-slate-300 bg-slate-50 px-2 py-2 text-xs font-medium text-slate-900"
         >
-          Call Server
+          {t('guestWaveFeatures.callServer')}
         </button>
         <button
           type="button"
           disabled={busy}
-          onClick={() => sendCall('AskForWater', 'Ask for Water')}
+          onClick={() => void sendCall('AskForWater', t('guestWaveFeatures.askForWater'))}
           className="rounded-lg border border-slate-300 bg-slate-50 px-2 py-2 text-xs font-medium text-slate-900"
         >
-          Ask for Water
+          {t('guestWaveFeatures.askForWater')}
         </button>
         <button
           type="button"
           disabled={busy}
-          onClick={() => sendCall('RequestBill', 'Request Bill')}
+          onClick={() => void sendCall('RequestBill', t('guestWaveFeatures.requestBill'))}
           className="rounded-lg border border-slate-300 bg-slate-50 px-2 py-2 text-xs font-medium text-slate-900"
         >
-          Request Bill
+          {t('guestWaveFeatures.requestBill')}
         </button>
       </div>
-      {status && <p className="text-xs text-emerald-700">{status}</p>}
+      {status && (
+        <p role="status" className={isError ? 'text-xs text-rose-700' : 'text-xs text-emerald-700'}>
+          {status}
+        </p>
+      )}
     </div>
   );
 };

@@ -55,6 +55,7 @@ import { PostBookingExtras } from "../components/booking/PostBookingExtras";
 import { LuggageRequestCard } from "../components/booking/LuggageRequestCard";
 import { PrivateGuestCheckInLinksCard, type PrivateCheckInGuestLink } from "../components/booking/PrivateGuestCheckInLinksCard";
 import { RegisterExtraGuestCard } from "../components/booking/RegisterExtraGuestCard";
+import { GuestPortalWave20Section } from "../components/booking/GuestPortalWave20Cards";
 import { LostItemReportCard, type LostItemReport } from "../components/booking/LostItemReportCard"; // GUEST-093
 import { TripSummaryShareCard } from "../components/booking/TripSummaryShareCard"; // GUEST-098
 import BookingPaymentPlanCard, { type GuestBookingInstalment } from "../components/booking/BookingPaymentPlanCard";
@@ -2649,6 +2650,18 @@ export default function BookingConfirmationPage() {
         {/* GUEST-130: Register daytime visitor or add overnight guest */}
         {!isCancelled && (booking.bookingId ?? bookingId) > 0 && (
           <RegisterExtraGuestCard bookingId={Number(booking.bookingId ?? bookingId)} bookingToken={token} />
+        )}
+
+        {/* GUEST-161..165: Remote smart-lock unlock, arrival condition photos, email opt-in/receipt forwarding & signed registration PDF */}
+        {!isCancelled && effectiveBookingRef && token && !searchParams.get("ct") && (
+          <GuestPortalWave20Section
+            bookingRef={effectiveBookingRef}
+            bookingToken={token}
+            hasSmartLock={Boolean(booking.hasSmartLock)}
+            isActiveStay={booking.status === "CheckedIn" || Boolean(booking.doorCode)}
+            doorLabel={booking.doorCodeLabel ?? undefined}
+            isRegistrationSigned={booking.houseRulesPending === false}
+          />
         )}
 
         {/* Need help — only render contact rows when at least one channel is available */}

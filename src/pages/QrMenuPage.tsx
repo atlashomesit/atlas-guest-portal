@@ -37,6 +37,7 @@ import {
   QR_MENU_LOCALES,
   resolveLocalizedDish,
 } from "../components/pos/QrMenuLanguageSwitcher";
+import QrQuickServiceBar from "../components/pos/QrQuickServiceBar";
 import { canPayNow } from "../components/qrmenu/payNow";
 import {
   buildLineKey,
@@ -1320,6 +1321,12 @@ export default function QrMenuPage() {
               isKitchenOpen={menu.isKitchenOpen !== false}
               onOrderAgain={(rep) => void handleOrderAgain(rep.addOnServiceId)}
             />
+            <div style={{ margin: "12px 0" }}>
+              <QrQuickServiceBar
+                tenantSlug={menu.tenantSlug || tenantSlug}
+                tableOrRoomLabel={targetHeading}
+              />
+            </div>
             {orderAgainNotice && (
               <div
                 role="alert"

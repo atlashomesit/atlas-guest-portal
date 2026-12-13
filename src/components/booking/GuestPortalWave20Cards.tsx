@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { buildApiUrl, getApiHeaders } from '@/api/client';
+import { useTranslation } from '@/hooks/useTranslation';
 
 /** GUEST-161: In-stay remote door/gate unlock button with live lock feedback */
 export const RemoteUnlockCard: React.FC<{
@@ -6,16 +8,17 @@ export const RemoteUnlockCard: React.FC<{
   isActiveStay: boolean;
   doorLabel?: string;
   onUnlock: () => Promise<{ unlocked: boolean; message: string }>;
-}> = ({ hasSmartLock, isActiveStay, doorLabel = 'Main door', onUnlock }) => {
+}> = ({ hasSmartLock, isActiveStay, doorLabel, onUnlock }) => {
+  const { t } = useTranslation();
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   if (!hasSmartLock || !isActiveStay) return null;
 
   return (
-    <section aria-label="Remote door unlock" className="rounded-lg border p-3 space-y-2">
+    <section aria-label={t('guestWaveFeatures.remoteDoorUnlock')} className="rounded-lg border p-3 space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold">{doorLabel}</span>
+        <span className="text-sm font-semibold">{doorLabel || t('guestWaveFeatures.mainDoor')}</span>
         <button
           type="button"
           disabled={busy}
@@ -24,13 +27,15 @@ export const RemoteUnlockCard: React.FC<{
             try {
               const res = await onUnlock();
               setStatus(res.message);
+            } catch {
+              setStatus(t('guestWaveFeatures.unlockFailed'));
             } finally {
               setBusy(false);
             }
           }}
           className="rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
         >
-          {busy ? 'Unlocking...' : 'Unlock door'}
+          {busy ? t('guestWaveFeatures.unlocking') : t('guestWaveFeatures.unlockDoor')}
         </button>
       </div>
       {status && <p role="status" className="text-xs text-emerald-700">{status}</p>}
@@ -44,20 +49,21 @@ export const DeviceTrustOtpPrompt: React.FC<{
   maskedTarget: string;
   onVerifyOtp: (otp: string) => void;
 }> = ({ requiresOtpStepUp, maskedTarget, onVerifyOtp }) => {
+  const { t } = useTranslation();
   const [otp, setOtp] = useState('');
   if (!requiresOtpStepUp) return null;
 
   return (
-    <section aria-label="Verify it's you" className="rounded-lg border border-amber-300 bg-amber-50 p-3 space-y-2">
-      <h4 className="text-sm font-semibold">Verify it&apos;s you to reveal access codes</h4>
-      <p className="text-xs text-slate-700">Enter the 6-digit OTP sent to {maskedTarget}.</p>
+    <section aria-label={t('guestWaveFeatures.verifyItsYou')} className="rounded-lg border border-amber-300 bg-amber-50 p-3 space-y-2">
+      <h4 className="text-sm font-semibold">{t('guestWaveFeatures.verifyAccessCodesTitle')}</h4>
+      <p className="text-xs text-slate-700">{t('guestWaveFeatures.enterOtpSentTo', { target: maskedTarget })}</p>
       <div className="flex gap-2">
         <input
-          aria-label="6-digit OTP"
+          aria-label={t('guestWaveFeatures.sixDigitOtp')}
           maxLength={6}
           value={otp}
           onChange={(e) => setOtp(e.target.value)}
-          placeholder="6-digit OTP"
+          placeholder={t('guestWaveFeatures.sixDigitOtp')}
           className="w-32 rounded border px-2 py-1 text-sm"
         />
         <button
@@ -65,7 +71,7 @@ export const DeviceTrustOtpPrompt: React.FC<{
           onClick={() => otp.trim().length === 6 && onVerifyOtp(otp.trim())}
           className="rounded bg-slate-900 px-3 py-1 text-xs text-white"
         >
-          Verify OTP
+          {t('guestWaveFeatures.verifyOtp')}
         </button>
       </div>
     </section>
@@ -77,18 +83,21 @@ export const ArrivalConditionPhotosCard: React.FC<{
   existingCount?: number;
   onUpload?: (fileName: string, caption: string) => void;
 }> = ({ existingCount = 0, onUpload }) => {
+  const { t } = useTranslation();
   const [count, setCount] = useState(existingCount);
   const [caption, setCaption] = useState('');
 
   return (
-    <section aria-label="Arrival condition photos" className="rounded-lg border p-3 space-y-2">
-      <h4 className="text-sm font-semibold">Arrival condition photos ({count}/5)</h4>
+    <section aria-label={t('guestWaveFeatures.arrivalConditionPhotos')} className="rounded-lg border p-3 space-y-2">
+      <h4 className="text-sm font-semibold">
+        {`${t('guestWaveFeatures.arrivalConditionPhotos')} (${count}/5)`}
+      </h4>
       <div className="flex flex-wrap gap-2">
         <input
-          aria-label="Photo caption"
+          aria-label={t('guestWaveFeatures.photoCaption')}
           value={caption}
           onChange={(e) => setCaption(e.target.value)}
-          placeholder="Optional note (e.g. minor wall scuff)"
+          placeholder={t('guestWaveFeatures.photoCaptionPlaceholder')}
           className="flex-1 rounded border px-2 py-1 text-xs"
         />
         <button
@@ -101,7 +110,7 @@ export const ArrivalConditionPhotosCard: React.FC<{
           }}
           className="rounded bg-slate-900 px-3 py-1 text-xs text-white disabled:opacity-40"
         >
-          Add arrival photo
+          {t('guestWaveFeatures.addArrivalPhoto')}
         </button>
       </div>
     </section>
@@ -113,20 +122,21 @@ export const EmailOptInAndReceiptForwardCard: React.FC<{
   onSaveEmail: (email: string) => void;
   onForwardReceipt: (accountsEmail: string) => void;
 }> = ({ onSaveEmail, onForwardReceipt }) => {
+  const { t } = useTranslation();
   const [guestEmail, setGuestEmail] = useState('');
   const [accountsEmail, setAccountsEmail] = useState('');
 
   return (
-    <section aria-label="Email updates and receipt forwarding" className="rounded-lg border p-3 space-y-3">
+    <section aria-label={t('guestWaveFeatures.emailUpdatesAndForwarding')} className="rounded-lg border p-3 space-y-3">
       <div className="space-y-1">
-        <div className="text-xs font-semibold">Get email updates &amp; invoices</div>
+        <div className="text-xs font-semibold">{t('guestWaveFeatures.getEmailUpdatesAndInvoices')}</div>
         <div className="flex gap-2">
           <input
-            aria-label="Your email"
+            aria-label={t('guestWaveFeatures.yourEmail')}
             type="email"
             value={guestEmail}
             onChange={(e) => setGuestEmail(e.target.value)}
-            placeholder="you@example.com"
+            placeholder={t('guestWaveFeatures.yourEmailPlaceholder')}
             className="flex-1 rounded border px-2 py-1 text-xs"
           />
           <button
@@ -134,19 +144,19 @@ export const EmailOptInAndReceiptForwardCard: React.FC<{
             onClick={() => guestEmail.includes('@') && onSaveEmail(guestEmail.trim())}
             className="rounded border px-2.5 py-1 text-xs"
           >
-            Save email
+            {t('guestWaveFeatures.saveEmail')}
           </button>
         </div>
       </div>
       <div className="space-y-1">
-        <div className="text-xs font-semibold">Email receipt to accounts</div>
+        <div className="text-xs font-semibold">{t('guestWaveFeatures.emailReceiptToAccounts')}</div>
         <div className="flex gap-2">
           <input
-            aria-label="Company accounts email"
+            aria-label={t('guestWaveFeatures.companyAccountsEmail')}
             type="email"
             value={accountsEmail}
             onChange={(e) => setAccountsEmail(e.target.value)}
-            placeholder="accounts@company.com"
+            placeholder={t('guestWaveFeatures.companyAccountsPlaceholder')}
             className="flex-1 rounded border px-2 py-1 text-xs"
           />
           <button
@@ -154,7 +164,7 @@ export const EmailOptInAndReceiptForwardCard: React.FC<{
             onClick={() => accountsEmail.includes('@') && onForwardReceipt(accountsEmail.trim())}
             className="rounded bg-slate-900 px-2.5 py-1 text-xs text-white"
           >
-            Forward receipt
+            {t('guestWaveFeatures.forwardReceipt')}
           </button>
         </div>
       </div>
@@ -167,6 +177,7 @@ export const SignedRegistrationPdfButton: React.FC<{
   isSigned: boolean;
   pdfUrl: string;
 }> = ({ isSigned, pdfUrl }) => {
+  const { t } = useTranslation();
   if (!isSigned) return null;
   return (
     <a
@@ -174,8 +185,166 @@ export const SignedRegistrationPdfButton: React.FC<{
       download
       className="inline-flex items-center rounded border px-3 py-1.5 text-xs font-medium"
     >
-      Download signed registration &amp; agreement PDF
+      {t('guestWaveFeatures.downloadSignedRegistrationPdf')}
     </a>
+  );
+};
+
+/**
+ * Mounted stay-tools container for BookingConfirmationPage (GUEST-161..165).
+ * Fires zero API calls on mount; all actions pass the booking access token via X-Booking-Token / ?t=.
+ */
+export const GuestPortalWave20Section: React.FC<{
+  bookingRef: string;
+  bookingToken: string;
+  hasSmartLock?: boolean;
+  isActiveStay?: boolean;
+  doorLabel?: string;
+  isRegistrationSigned?: boolean;
+}> = ({
+  bookingRef,
+  bookingToken,
+  hasSmartLock = false,
+  isActiveStay = false,
+  doorLabel,
+  isRegistrationSigned = false,
+}) => {
+  const { t } = useTranslation();
+  const [expanded, setExpanded] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  if (!bookingRef || !bookingToken) return null;
+
+  const encodedRef = encodeURIComponent(bookingRef);
+  const encodedToken = encodeURIComponent(bookingToken);
+  const authHeaders = {
+    ...getApiHeaders(),
+    'Content-Type': 'application/json',
+    'X-Booking-Token': bookingToken,
+  };
+
+  const handleUnlock = async (): Promise<{ unlocked: boolean; message: string }> => {
+    try {
+      const res = await fetch(
+        buildApiUrl(`/api/public/bookings/${encodedRef}/smart-lock/unlock?t=${encodedToken}`),
+        {
+          method: 'POST',
+          headers: authHeaders,
+          body: JSON.stringify({ bookingRef, doorLabel }),
+        },
+      );
+      if (!res.ok) {
+        return { unlocked: false, message: t('guestWaveFeatures.unlockFailed') };
+      }
+      const data = (await res.json().catch(() => null)) as { unlocked?: boolean; message?: string } | null;
+      return {
+        unlocked: Boolean(data?.unlocked),
+        message: data?.message || t('guestWaveFeatures.unlockDoor'),
+      };
+    } catch {
+      return { unlocked: false, message: t('guestWaveFeatures.unlockFailed') };
+    }
+  };
+
+  const handleArrivalPhotoUpload = (fileName: string, caption: string) => {
+    void fetch(
+      buildApiUrl(`/api/public/bookings/${encodedRef}/arrival-condition-photos?t=${encodedToken}`),
+      {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({ fileName, base64Content: '', caption }),
+      },
+    )
+      .then((res) => {
+        setFeedback(res.ok ? t('guestWaveFeatures.arrivalPhotoSaved') : t('guestWaveFeatures.requestCouldNotComplete'));
+      })
+      .catch(() => {
+        setFeedback(t('guestWaveFeatures.requestCouldNotComplete'));
+      });
+  };
+
+  const handleSaveEmail = (email: string) => {
+    void fetch(
+      buildApiUrl(`/api/public/bookings/${encodedRef}/email-preferences?t=${encodedToken}`),
+      {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({ email, optInUpdatesAndInvoices: true }),
+      },
+    )
+      .then((res) => {
+        setFeedback(res.ok ? t('guestWaveFeatures.emailSaved') : t('guestWaveFeatures.requestCouldNotComplete'));
+      })
+      .catch(() => {
+        setFeedback(t('guestWaveFeatures.requestCouldNotComplete'));
+      });
+  };
+
+  const handleForwardReceipt = (recipientEmail: string) => {
+    void fetch(
+      buildApiUrl(`/api/public/bookings/${encodedRef}/forward-receipt?t=${encodedToken}`),
+      {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({ recipientEmail, documentType: 'gst_invoice' }),
+      },
+    )
+      .then((res) => {
+        setFeedback(
+          res.ok
+            ? t('guestWaveFeatures.receiptForwarded', { email: recipientEmail })
+            : t('guestWaveFeatures.requestCouldNotComplete'),
+        );
+      })
+      .catch(() => {
+        setFeedback(t('guestWaveFeatures.requestCouldNotComplete'));
+      });
+  };
+
+  const registrationPdfUrl = buildApiUrl(
+    `/api/public/bookings/${encodedRef}/registration-agreement.pdf?t=${encodedToken}`,
+  );
+
+  return (
+    <div data-testid="guest-portal-wave20-section" className="space-y-3">
+      <RemoteUnlockCard
+        hasSmartLock={hasSmartLock}
+        isActiveStay={isActiveStay}
+        doorLabel={doorLabel}
+        onUnlock={handleUnlock}
+      />
+      <div className="rounded-2xl border border-border-subtle bg-bg-surface overflow-hidden">
+        <button
+          type="button"
+          data-testid="toggle-guest-wave20-tools"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((prev) => !prev)}
+          className="w-full px-5 py-3.5 flex items-center justify-between gap-3 text-left"
+        >
+          <span className="text-sm font-semibold text-text-primary">
+            {t('guestWaveFeatures.stayToolsTitle')}
+          </span>
+          <span className="text-xs font-medium text-brand-primary shrink-0">
+            {expanded ? t('guestWaveFeatures.stayToolsHide') : t('guestWaveFeatures.stayToolsOpen')}
+          </span>
+        </button>
+        {expanded && (
+          <div className="px-5 pb-5 space-y-3 border-t border-border-subtle pt-3">
+            <ArrivalConditionPhotosCard onUpload={handleArrivalPhotoUpload} />
+            <EmailOptInAndReceiptForwardCard
+              onSaveEmail={handleSaveEmail}
+              onForwardReceipt={handleForwardReceipt}
+            />
+            <SignedRegistrationPdfButton isSigned={isRegistrationSigned} pdfUrl={registrationPdfUrl} />
+            {feedback && (
+              <p role="status" className="text-xs text-text-secondary">
+                {feedback}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
   );
 };
 
@@ -197,11 +366,12 @@ export const VerifiedTravelerPhotoStrip: React.FC<{
   photos: PublicReviewPhoto[];
   onToggleFilter?: (onlyWithPhotos: boolean) => void;
 }> = ({ photos, onToggleFilter }) => {
+  const { t } = useTranslation();
   const [onlyPhotos, setOnlyPhotos] = useState(false);
   const visible = filterVerifiedReviewPhotos(photos);
 
   return (
-    <section aria-label="Verified traveler photos" className="space-y-2">
+    <section aria-label={t('guestWaveFeatures.verifiedTravelerPhotos')} className="space-y-2">
       <button
         type="button"
         onClick={() => {
@@ -211,14 +381,14 @@ export const VerifiedTravelerPhotoStrip: React.FC<{
         }}
         className={`rounded-full border px-3 py-1 text-xs ${onlyPhotos ? 'bg-slate-900 text-white' : ''}`}
       >
-        With guest photos ({visible.length})
+        {`${t('guestWaveFeatures.withGuestPhotos')} (${visible.length})`}
       </button>
       <div className="flex gap-2 overflow-x-auto">
         {visible.map((p) => (
           <img
             key={`${p.reviewId}-${p.photoUrl}`}
             src={p.photoUrl}
-            alt={`Verified stay photo by ${p.guestName}`}
+            alt={t('guestWaveFeatures.verifiedStayPhotoBy', { guestName: p.guestName })}
             className="h-16 w-16 rounded object-cover"
           />
         ))}
@@ -233,26 +403,29 @@ export const MarketplaceWave20Badges: React.FC<{
   groupMatchLabel?: string | null;
   vibeTags?: string[];
   walkabilitySummary?: string | null;
-}> = ({ replySpeedBadge, includedPerks = [], groupMatchLabel, vibeTags = [], walkabilitySummary }) => (
-  <div className="space-y-2">
-    <div className="flex flex-wrap gap-1.5 text-xs">
-      {replySpeedBadge && (
-        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-800">{replySpeedBadge}</span>
+}> = ({ replySpeedBadge, includedPerks = [], groupMatchLabel, vibeTags = [], walkabilitySummary }) => {
+  const { t } = useTranslation();
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-1.5 text-xs">
+        {replySpeedBadge && (
+          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-800">{replySpeedBadge}</span>
+        )}
+        {includedPerks.slice(0, 3).map((p) => (
+          <span key={p.code} className="rounded-full bg-slate-100 px-2 py-0.5">{p.label}</span>
+        ))}
+      </div>
+      {groupMatchLabel && <div className="text-xs font-medium text-indigo-700">{groupMatchLabel}</div>}
+      {(vibeTags.length > 0 || walkabilitySummary) && (
+        <section aria-label={t('guestWaveFeatures.neighborhoodAndGettingAround')} className="rounded border p-2 text-xs space-y-1">
+          <div className="font-semibold">{t('guestWaveFeatures.neighborhoodAndGettingAroundTitle')}</div>
+          {vibeTags.length > 0 && <div>{vibeTags.join(' · ')}</div>}
+          {walkabilitySummary && <p className="text-slate-600">{walkabilitySummary}</p>}
+        </section>
       )}
-      {includedPerks.slice(0, 3).map((p) => (
-        <span key={p.code} className="rounded-full bg-slate-100 px-2 py-0.5">{p.label}</span>
-      ))}
     </div>
-    {groupMatchLabel && <div className="text-xs font-medium text-indigo-700">{groupMatchLabel}</div>}
-    {(vibeTags.length > 0 || walkabilitySummary) && (
-      <section aria-label="Neighborhood and getting around" className="rounded border p-2 text-xs space-y-1">
-        <div className="font-semibold">Neighborhood &amp; getting around</div>
-        {vibeTags.length > 0 && <div>{vibeTags.join(' · ')}</div>}
-        {walkabilitySummary && <p className="text-slate-600">{walkabilitySummary}</p>}
-      </section>
-    )}
-  </div>
-);
+  );
+};
 
 /** REV-160: Conditional skip logic evaluator for post-stay surveys */
 export interface ConditionalSurveyQuestion {
