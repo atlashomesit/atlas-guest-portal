@@ -198,12 +198,12 @@ export const SelfCheckInStayPreferences: React.FC<SelfCheckInStayPreferencesProp
           {saving ? "Saving…" : "Save preferences"}
         </button>
         {status === "saved" && (
-          <span data-testid="checkin-stay-pref-saved" className="text-xs font-semibold text-green-700">
+          <span role="status" data-testid="checkin-stay-pref-saved" className="text-xs font-semibold text-green-700">
             ✓ Preferences saved
           </span>
         )}
         {status === "error" && errorMsg && (
-          <span data-testid="checkin-stay-pref-error" className="text-xs text-red-600">
+          <span role="alert" data-testid="checkin-stay-pref-error" className="text-xs text-red-600">
             {errorMsg}
           </span>
         )}

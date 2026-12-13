@@ -1,6 +1,6 @@
 // BookingCard.tsx — date-search widget used on location listing pages.
 // Replaces the earlier stub (which threw in PROD and showed fake booking IDs).
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { buildHomeUnitPath } from '../../../utils/navigation';
 import { toEditableInt, clampMin } from '../../../utils/numericInput';
@@ -23,6 +23,10 @@ const tomorrow = () => {
 
 const BookingCard: React.FC<BookingCardProps> = ({ propertyId, supportPadding = false }) => {
   const navigate = useNavigate();
+  const idPrefix = useId();
+  const checkinId = `${idPrefix}-checkin`;
+  const checkoutId = `${idPrefix}-checkout`;
+  const guestsId = `${idPrefix}-guests`;
   const [checkin, setCheckin] = useState(today());
   const [checkout, setCheckout] = useState(tomorrow());
   // Holds '' while the user is mid-edit so the field can be cleared on a mobile keyboard;
@@ -52,8 +56,9 @@ const BookingCard: React.FC<BookingCardProps> = ({ propertyId, supportPadding = 
       <h2 className="text-xl font-bold text-gray-800 mb-4">Find your stay</h2>
       <div className="flex flex-col sm:flex-row gap-3 items-end">
         <div className="flex-1">
-          <label className="block text-xs font-medium text-gray-600 mb-1">Check-in</label>
+          <label htmlFor={checkinId} className="block text-xs font-medium text-gray-600 mb-1">Check-in</label>
           <input
+            id={checkinId}
             type="date"
             value={checkin}
             min={today()}
@@ -62,8 +67,9 @@ const BookingCard: React.FC<BookingCardProps> = ({ propertyId, supportPadding = 
           />
         </div>
         <div className="flex-1">
-          <label className="block text-xs font-medium text-gray-600 mb-1">Check-out</label>
+          <label htmlFor={checkoutId} className="block text-xs font-medium text-gray-600 mb-1">Check-out</label>
           <input
+            id={checkoutId}
             type="date"
             value={checkout}
             min={checkin || today()}
@@ -72,8 +78,9 @@ const BookingCard: React.FC<BookingCardProps> = ({ propertyId, supportPadding = 
           />
         </div>
         <div className="w-28">
-          <label className="block text-xs font-medium text-gray-600 mb-1">Guests</label>
+          <label htmlFor={guestsId} className="block text-xs font-medium text-gray-600 mb-1">Guests</label>
           <input
+            id={guestsId}
             type="number"
             value={guests}
             min={1}

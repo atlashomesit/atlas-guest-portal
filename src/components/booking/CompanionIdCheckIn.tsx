@@ -93,13 +93,13 @@ export const CompanionIdCheckIn: React.FC<CompanionIdCheckInProps> = ({ bookingI
     <main className="mx-auto max-w-md p-4" data-testid="companion-id-checkin">
       <h1 className="text-lg font-semibold text-neutral-900">Your check-in details</h1>
       {loading ? (
-        <p className="mt-3 text-sm text-neutral-600">Loading...</p>
+        <p role="status" className="mt-3 text-sm text-neutral-600">Loading...</p>
       ) : invalid ? (
-        <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-800" data-testid="companion-id-invalid">
+        <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-800" data-testid="companion-id-invalid">
           This check-in link is not valid. Please ask the person who booked to send it again.
         </p>
       ) : done ? (
-        <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800" data-testid="companion-id-done">
+        <p role="status" className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800" data-testid="companion-id-done">
           Thank you{slot?.guestName ? `, ${slot.guestName}` : ""}. Your details are saved.
         </p>
       ) : (

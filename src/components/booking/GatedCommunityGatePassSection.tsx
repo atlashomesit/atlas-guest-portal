@@ -179,6 +179,7 @@ export const GatedCommunityGatePassSection: React.FC<GatedCommunityGatePassSecti
 
       {status && (
         <p
+          role={status.kind === "error" ? "alert" : "status"}
           data-testid="clu121-gate-pass-status"
           className={`mt-2 text-xs ${status.kind === "error" ? "text-red-600" : "text-emerald-700"}`}
         >

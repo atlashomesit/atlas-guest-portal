@@ -229,6 +229,7 @@ export const CoTravellersCard: React.FC<CoTravellersCardProps> = ({
             <input
               type="text"
               maxLength={100}
+              aria-label="Co-traveller name"
               placeholder="Co-traveller name"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -238,6 +239,7 @@ export const CoTravellersCard: React.FC<CoTravellersCardProps> = ({
             <input
               type="text"
               maxLength={160}
+              aria-label="Phone or email (optional)"
               placeholder="Phone or email (optional)"
               value={contact}
               onChange={(e) => setContact(e.target.value)}

@@ -258,11 +258,13 @@ export const LostItemReportCard: React.FC<LostItemReportCardProps> = ({
               data-testid="lost-item-photo"
               type="file"
               accept="image/jpeg,image/png,image/webp"
+              aria-invalid={photoError ? true : undefined}
+              aria-describedby={photoError ? "lost-item-photo-error" : undefined}
               onChange={handlePhotoChange}
               className="w-full text-xs text-text-secondary"
             />
             {photoError && (
-              <p data-testid="lost-item-photo-error" className="mt-1 text-xs text-red-600">
+              <p id="lost-item-photo-error" role="alert" data-testid="lost-item-photo-error" className="mt-1 text-xs text-red-600">
                 {photoError}
               </p>
             )}
@@ -302,7 +304,7 @@ export const LostItemReportCard: React.FC<LostItemReportCardProps> = ({
           </div>
 
           {errorMsg && (
-            <p data-testid="lost-item-error" className="text-xs text-red-600">
+            <p role="alert" data-testid="lost-item-error" className="text-xs text-red-600">
               {errorMsg}
             </p>
           )}

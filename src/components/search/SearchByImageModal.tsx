@@ -58,15 +58,23 @@ export function SearchByImageModal({ isOpen, onClose, onResults }: SearchByImage
         <p className="text-sm text-text-body">
           Upload a photo of a property and we&apos;ll find similar listings from this host.
         </p>
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          onChange={(e) => {
-            setFile(e.target.files?.[0] ?? null);
-            setError(null);
-          }}
-        />
-        {error ? <p className="text-sm text-red-600">{error}</p> : null}
+        <div>
+          <label htmlFor="search-by-image-file" className="block text-sm font-medium text-text-body mb-1">
+            Property photo
+          </label>
+          <input
+            id="search-by-image-file"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'search-by-image-error' : undefined}
+            onChange={(e) => {
+              setFile(e.target.files?.[0] ?? null);
+              setError(null);
+            }}
+          />
+        </div>
+        {error ? <p id="search-by-image-error" role="alert" className="text-sm text-red-600">{error}</p> : null}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onClose} disabled={loading}>
             Cancel
