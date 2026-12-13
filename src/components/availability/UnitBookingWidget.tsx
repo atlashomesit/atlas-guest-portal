@@ -71,6 +71,7 @@ import {
   type BlendedNightLine,
   type PublicRatePlanOffer,
 } from './PrivatePromoAndBlendedStayCard';
+import RatePlanBadgesWave9 from './RatePlanBadgesWave9';
 import { fetchUpgradeWaterfallOffer, type PublicUpgradeWaterfallOffer } from '@/api/upgradeWaterfallClient';
 import { UpgradeWaterfallBanner, resolveUpgradeWaterfallDateAlert } from './UpgradeWaterfallBanner';
 import HostelDormBadge from '../hostel/HostelDormBadge';
@@ -3688,6 +3689,10 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                     >
                       {plainMealLabel(plan.mealPlanLabel || plan.mealPlanCode)}
                     </div>
+                    <RatePlanBadgesWave9
+                      isRecommended={Boolean(plan.isRecommended)}
+                      isTaxInclusive={Boolean(plan.isTaxInclusive ?? planQuoteTotal != null)}
+                    />
                     {plan.isAgentRate && (
                       <div
                         data-testid={`rate-plan-agent-badge-${plan.id}`}

@@ -275,6 +275,9 @@ export type PublicListingRatePlanDto = {
   childFreeMaxAge?: number | null;
   childPaidMaxAge?: number | null;
   childNightlyRate?: number | null;
+  /** MRP-112 / MRP-114: Optional recommended badge & tax-inclusive display metadata. */
+  isRecommended?: boolean;
+  isTaxInclusive?: boolean;
   /** MRP-111 / MRP-090..091: Private promo visibility, unlock state, and blended-stay breakdown. */
   visibilityMode?: string | null;
   isPrivatePromoUnlocked?: boolean;
@@ -451,6 +454,14 @@ export async function fetchPublicListingRatePlans(
       visibilityMode: (() => {
         const v = r.visibilityMode ?? r.VisibilityMode;
         return typeof v === 'string' && v.trim() ? v.trim() : null;
+      })(),
+      isRecommended: (() => {
+        const v = r.isRecommended ?? r.IsRecommended;
+        return typeof v === 'boolean' ? v : undefined;
+      })(),
+      isTaxInclusive: (() => {
+        const v = r.isTaxInclusive ?? r.IsTaxInclusive;
+        return typeof v === 'boolean' ? v : undefined;
       })(),
       isPrivatePromoUnlocked: Boolean(r.isPrivatePromoUnlocked ?? r.IsPrivatePromoUnlocked),
       allowMixedRateBlendedStay: Boolean(r.allowMixedRateBlendedStay ?? r.AllowMixedRateBlendedStay),
