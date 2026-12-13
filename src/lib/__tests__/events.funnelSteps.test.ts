@@ -82,4 +82,21 @@ describe('TANA-099 4-step guest funnel events and mobile/desktop deviceType', ()
     expect(payloads[3].checkIn).toBe('2027-01-10');
     expect(payloads[4].listingId).toBe(101);
   });
+
+  it('scopes site_visit deduplication per tenantSlug so marketplace visits never suppress tenant site_visit', () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    // Marketplace '/' visit (no tenantSlug -> 'default')
+    track('site_visit');
+    track('site_visit');
+
+    // Navigating into tenant storefront in the same session MUST still emit tenant site_visit once
+    track('site_visit', undefined, { tenantSlug: 'coorg-mist' });
+    track('site_visit', undefined, { tenantSlug: 'coorg-mist' });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect((fetchMock.mock.calls[0][1]?.headers as Record<string, string>)['X-Tenant-Slug']).toBe('test-tenant');
+    expect((fetchMock.mock.calls[1][1]?.headers as Record<string, string>)['X-Tenant-Slug']).toBe('coorg-mist');
+  });
 });
