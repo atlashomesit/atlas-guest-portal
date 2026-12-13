@@ -3913,5 +3913,14 @@
     "whatsappRequiredForArrivalDetails": "Required to receive your Wi-Fi details, arrival directions and door passkey on WhatsApp.",
     "whatsappAlreadyOnFileHint": "We already have a WhatsApp number for you. Add one here only if you want us to use a different number.",
     "egTenDigitPhone": "e.g. 9876543210"
+  },
+  "customCheckoutFields": {
+    "heading": "Detalles adicionales",
+    "subheading": "Solicitado por tu anfitrión para este pago",
+    "selectOption": "Selecciona una opción",
+    "requiredError": "{{label}} es obligatorio.",
+    "numberError": "{{label}} debe ser un número válido.",
+    "dropdownError": "Elige una opción válida para {{label}}.",
+    "fixFieldsError": "Completa los detalles obligatorios antes de pagar."
   }
 }

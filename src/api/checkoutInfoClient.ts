@@ -7,6 +7,10 @@
  * Never falls back to Atlas's own number: a host with no number returns null and the portal shows no WhatsApp button.
  */
 import { buildApiUrl, getApiHeaders } from '@/api/client';
+import {
+  normalizeCustomCheckoutFields,
+  type CustomCheckoutFieldDef,
+} from '@/api/customCheckoutFields';
 
 export interface ListingCheckoutInfo {
   listingId: number;
@@ -30,6 +34,9 @@ export interface ListingCheckoutInfo {
   petsAllowed?: boolean;
   /** TASK-10299273: Optional per-stay pet fee configured by the host (null/0 = free). */
   petFeePerStay?: number | null;
+  /** PAY-1130: Optional host-configured custom checkout fields (max 3: text, number, dropdown). */
+  customFields?: CustomCheckoutFieldDef[] | null;
+  customFieldsScopeKey?: string | null;
 }
 
 const asString = (v: unknown): string | null => (typeof v === 'string' && v.trim().length > 0 ? v : null);
@@ -73,6 +80,11 @@ export async function fetchListingCheckoutInfo(
         const n = Number(raw);
         return Number.isFinite(n) && n >= 0 ? n : null;
       })(),
+      customFields: (() => {
+        const normalized = normalizeCustomCheckoutFields(data.customFields ?? data.CustomFields);
+        return normalized.length > 0 ? normalized : null;
+      })(),
+      customFieldsScopeKey: asString(data.customFieldsScopeKey ?? data.CustomFieldsScopeKey),
     };
   } catch {
     return null;

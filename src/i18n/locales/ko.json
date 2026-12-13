@@ -3913,5 +3913,14 @@
     "whatsappRequiredForArrivalDetails": "Required to receive your Wi-Fi details, arrival directions and door passkey on WhatsApp.",
     "whatsappAlreadyOnFileHint": "We already have a WhatsApp number for you. Add one here only if you want us to use a different number.",
     "egTenDigitPhone": "e.g. 9876543210"
+  },
+  "customCheckoutFields": {
+    "heading": "추가 정보",
+    "subheading": "호스트가 이 결제를 위해 요청한 항목입니다",
+    "selectOption": "옵션을 선택하세요",
+    "requiredError": "{{label}} 항목은 필수입니다.",
+    "numberError": "{{label}} 항목은 올바른 숫자여야 합니다.",
+    "dropdownError": "{{label}} 항목의 올바른 옵션을 선택하세요.",
+    "fixFieldsError": "결제 전에 위의 필수 정보를 입력해 주세요."
   }
 }
