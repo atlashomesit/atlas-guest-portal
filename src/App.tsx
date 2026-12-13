@@ -16,6 +16,7 @@ import { GuestAuthProvider, useGuestAuth } from "./contexts/GuestAuthContext"
 import { usePushNotifications } from "./hooks/usePushNotifications"
 import NativeShellBridge from "./native/NativeShellBridge"
 import { trackEvent } from "./utils/analytics"
+import { bindMetaPixelConsentListener, initMetaPixel, trackMetaPageView } from "./utils/metaPixel"
 import { track } from "./lib/events"
 import { isAtlastaysMarketplaceSurface, isMarketplaceMode } from "./tenant/tenantResolver"
 import { getTenantContext } from "./tenant/tenantContext"
@@ -319,6 +320,7 @@ function AppWrapper() {
 
   useEffect(() => {
     trackEvent('page_view', { surface: 'router' }, { route: location.pathname });
+    trackMetaPageView();
     if (!isEmbedRoute && !isQrMenuRoute && !isReviewQrRoute && !isKioskRoute) {
       track('site_visit', undefined, { tenantSlug: getTenantContext()?.slug ?? null });
     }

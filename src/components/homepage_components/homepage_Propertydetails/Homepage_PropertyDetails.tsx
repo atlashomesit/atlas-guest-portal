@@ -45,6 +45,7 @@ import { useFocusTrap } from '../../../hooks/useFocusTrap';
 import { useListingHostDescription } from '../../../hooks/useListingHostDescription';
 import { useTranslation } from '@/hooks/useTranslation';
 import { trackEvent } from '../../../utils/analytics';
+import { trackMetaViewContent } from '../../../utils/metaPixel';
 import { track } from '@/lib/events';
 import { Button } from '../../ui/Button';
 import { PriceDropAlertControl } from '../../PriceDropAlertModal';
@@ -1689,6 +1690,7 @@ useEffect(() => {
             track('view_listing', lid, { tenantSlug: mapTenantSlug ?? null });
         }
 
+        const effectivePrice = nightlyPrice?.finalNightlyPrice ?? data.property_price;
         trackEvent(
             'listing_view',
             {

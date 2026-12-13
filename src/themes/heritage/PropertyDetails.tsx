@@ -65,6 +65,7 @@ import {
   withRatePlanCancellation,
 } from '@/utils/cancellationPolicy';
 import { trackEvent } from '@/utils/analytics';
+import { trackMetaViewContent } from '@/utils/metaPixel';
 import { track } from '@/lib/events';
 import { Button } from '@/components/ui/Button';
 import Lightbox from '@/components/ui/Lightbox';

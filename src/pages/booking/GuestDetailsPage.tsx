@@ -2657,6 +2657,14 @@ const GuestDetailsPage: React.FC = () => {
             });
             const tokenStr = typeof respBookingToken === 'string' ? respBookingToken.trim() : '';
             const confirmedId = Number(respBookingId);
+            if (confirmedId > 0) {
+              trackMetaPurchase({
+                bookingId: confirmedId,
+                listingId: holdListingId ? Number(holdListingId) : undefined,
+                value: typeof respAmountInr === 'number' ? respAmountInr : (booking.holdPriceBreakdown?.finalAmount ?? 0),
+                currency: currency || 'INR',
+              });
+            }
             track(TerminalCheckoutOutcomeEvents.PaymentConfirmed, holdListingId ? Number(holdListingId) : 0);
             if (offSessionMandateEnabled && offSessionMandateOptIn && tokenStr && confirmedId > 0) {
               void axios

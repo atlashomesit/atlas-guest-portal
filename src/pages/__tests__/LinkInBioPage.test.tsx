@@ -1,7 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { LinkInBioPage, type LinkInBioConfig } from '../LinkInBioPage';
+import { LinkInBioPage, isSafeHttpsUrl, type LinkInBioConfig } from '../LinkInBioPage';
 
 describe('MKTG-132 LinkInBioPage external links & keepalive click tracking', () => {
   beforeEach(() => {
@@ -63,5 +63,31 @@ describe('MKTG-132 LinkInBioPage external links & keepalive click tracking', () 
         body: JSON.stringify({ buttonKey: 'whatsapp' }),
       }),
     );
+  });
+
+  it('refuses to render javascript:, data:, or non-https links as href attributes', () => {
+    expect(isSafeHttpsUrl('https://stay.coorghills.in/offers')).toBe(true);
+    expect(isSafeHttpsUrl('javascript:alert(1)')).toBe(false);
+    expect(isSafeHttpsUrl('data:text/html,<script>alert(1)</script>')).toBe(false);
+    expect(isSafeHttpsUrl('http://insecure.example.com')).toBe(false);
+    expect(isSafeHttpsUrl('https://user:pass@evil.example.com')).toBe(false);
+
+    const maliciousConfig: LinkInBioConfig = {
+      tenantSlug: 'coorghills',
+      brandName: 'Coorg Hills Estate',
+      links: [
+        { key: 'book_direct', label: 'Safe Direct Link', url: 'https://stay.coorghills.in/' },
+        { key: 'offers', label: 'XSS Link', url: 'javascript:alert(document.cookie)' },
+        { key: 'whatsapp', label: 'Data Link', url: 'data:text/html;base64,PHNjcmlwdD4=' },
+        { key: 'directions', label: 'HTTP Link', url: 'http://maps.google.com/?q=Goa' },
+      ],
+    };
+
+    render(<LinkInBioPage tenantSlug="coorghills" apiBase="https://api.atlas.test" initialConfig={maliciousConfig} />);
+
+    expect(screen.getByTestId('link-bio-btn-book_direct')).toHaveAttribute('href', 'https://stay.coorghills.in/');
+    expect(screen.queryByTestId('link-bio-btn-offers')).toBeNull();
+    expect(screen.queryByTestId('link-bio-btn-whatsapp')).toBeNull();
+    expect(screen.queryByTestId('link-bio-btn-directions')).toBeNull();
   });
 });
