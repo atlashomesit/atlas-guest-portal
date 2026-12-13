@@ -1,3 +1,4 @@
+import { settle } from '@/test/settle';
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SaveSearchModal } from "./SaveSearchModal";
@@ -53,7 +54,7 @@ describe("SaveSearchModal (UI-009)", () => {
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: /save search & enable alerts/i }));
 
-    const success = await screen.findByTestId("save-search-success");
+    const success = (await settle(), screen.getByTestId("save-search-success"));
     expect(success).toHaveAttribute("role", "status");
 
     rerender(<SaveSearchModal open={false} onClose={vi.fn()} searchCriteria={{ destination: "Goa" }} />);

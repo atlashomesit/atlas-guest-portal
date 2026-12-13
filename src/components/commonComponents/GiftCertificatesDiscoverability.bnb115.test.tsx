@@ -1,5 +1,6 @@
+import { settle } from '@/test/settle';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { BookingProvider } from '@/contexts/BookingContext';
 import Navbar from './navbar/Navbar';
@@ -66,12 +67,12 @@ describe('BNB-115: /gift-certificates discoverability in Navbar, Footer, and sit
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
+    await settle();
       const navLink = screen.getByTestId('navbar-gift-certificates-link');
       expect(navLink).toHaveAttribute('href', '/gift-certificates');
       const footerLink = screen.getByTestId('footer-gift-certificates-link');
       expect(footerLink).toHaveAttribute('href', '/gift-certificates');
-    });
+    ;
 
     const sitemapResp = await sitemapOnRequestGet({
       request: new Request('https://misty-hills.atlastays.com/sitemap.xml'),
@@ -108,9 +109,9 @@ describe('BNB-115: /gift-certificates discoverability in Navbar, Footer, and sit
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
+    await settle();
       expect(fetchMock).toHaveBeenCalled();
-    });
+    ;
     expect(screen.queryByTestId('navbar-gift-certificates-link')).not.toBeInTheDocument();
     expect(screen.queryByTestId('footer-gift-certificates-link')).not.toBeInTheDocument();
 

@@ -1,5 +1,6 @@
+import { settle } from '@/test/settle';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CustomWebsitePage } from './CustomWebsitePage';
 
@@ -13,9 +14,13 @@ vi.mock('@/tenant/tenantResolver', () => ({
 
 let mockLang = 'en';
 
-vi.mock('@/hooks/useTranslation', () => ({
-  useTranslation: () => ({ language: mockLang }),
-}));
+vi.mock('@/hooks/useTranslation', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/hooks/useTranslation')>();
+  return {
+    ...actual,
+    useTranslation: () => ({ ...actual.useTranslation(), language: mockLang }),
+  };
+});
 
 describe('CustomWebsitePage (BNB-116)', () => {
   const fetchMock = vi.fn();
@@ -52,9 +57,9 @@ describe('CustomWebsitePage (BNB-116)', () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
+    await settle();
       expect(screen.getByRole('heading', { name: 'Estate Dining Guide' })).toBeInTheDocument();
-    });
+    ;
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const requestedUrl = String(fetchMock.mock.calls[0][0]);
@@ -84,9 +89,9 @@ describe('CustomWebsitePage (BNB-116)', () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
+    await settle();
       expect(screen.getByText('Page not found.')).toBeInTheDocument();
-    });
+    ;
     expect(screen.queryByTestId('custom-website-page')).not.toBeInTheDocument();
   });
 
@@ -103,9 +108,9 @@ describe('CustomWebsitePage (BNB-116)', () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
+    await settle();
       expect(screen.getByText('Page not found.')).toBeInTheDocument();
-    });
+    ;
   });
 
   it('renders Page not found. without fetching when slug is absent', async () => {
@@ -117,9 +122,9 @@ describe('CustomWebsitePage (BNB-116)', () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
+    await settle();
       expect(screen.getByText('Page not found.')).toBeInTheDocument();
-    });
+    ;
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -147,9 +152,9 @@ describe('CustomWebsitePage (BNB-116)', () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
+    await settle();
       expect(screen.getByRole('heading', { name: 'एस्टेट डाइनिंग गाइड' })).toBeInTheDocument();
-    });
+    ;
 
     const requestedUrl = String(fetchMock.mock.calls[0][0]);
     expect(requestedUrl).toContain('pageSlug=dining-guide');
@@ -189,7 +194,7 @@ describe('CustomWebsitePage (BNB-116)', () => {
       ),
     );
 
-    const img = await screen.findByRole('img', { name: 'Broken Hero Page' });
+    const img = (await settle(), screen.getByRole('img', { name: 'Broken Hero Page' }));
     fireEvent.error(img);
     expect(screen.queryByRole('img', { name: 'Broken Hero Page' })).not.toBeInTheDocument();
     expect(screen.getByText('Content stays readable.')).toBeInTheDocument();

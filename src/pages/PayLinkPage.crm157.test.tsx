@@ -1,3 +1,4 @@
+import { settle } from '@/test/settle';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -58,7 +59,7 @@ describe('PayLinkPage stay add-on upsell offer & receipt (CRM-157)', () => {
       </MemoryRouter>,
     );
 
-    const card = await screen.findByTestId('pay-link-upsell-details');
+    const card = (await settle(), screen.getByTestId('pay-link-upsell-details'));
     expect(card.textContent).toContain('Airport Pickup');
     expect(card.textContent).toContain('Qty: 2');
     expect(card.textContent).toContain('Booking #501');
@@ -92,7 +93,7 @@ describe('PayLinkPage stay add-on upsell offer & receipt (CRM-157)', () => {
       </MemoryRouter>,
     );
 
-    const receipt = await screen.findByTestId('pay-link-upsell-receipt');
+    const receipt = (await settle(), screen.getByTestId('pay-link-upsell-receipt'));
     expect(receipt.textContent).toContain('Airport Pickup');
     expect(receipt.textContent).toContain('Confirmed');
     expect(receipt.textContent).toContain('Booking #501');
@@ -143,10 +144,10 @@ describe('PayLinkPage stay add-on upsell offer & receipt (CRM-157)', () => {
       </MemoryRouter>,
     );
 
-    const payBtn = await screen.findByTestId('pay-link-razorpay-pay');
+    const payBtn = (await settle(), screen.getByTestId('pay-link-razorpay-pay'));
     fireEvent.click(payBtn);
 
-    const receipt = await screen.findByTestId('pay-link-upsell-receipt');
+    const receipt = (await settle(), screen.getByTestId('pay-link-upsell-receipt'));
     expect(receipt.textContent).toContain('Airport Pickup');
     expect(receipt.textContent).toContain('Qty: 2');
     expect(receipt.textContent).toContain('Booking #501');

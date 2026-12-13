@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { settle } from '@/test/settle';
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import BnbCustomQuestionsSection from "./BnbCustomQuestionsSection";
 
@@ -27,14 +28,14 @@ describe("BnbCustomQuestionsSection (BNB-101)", () => {
 
     render(<BnbCustomQuestionsSection bookingId={42} token="tok-abc" />);
 
-    expect(await screen.findByTestId("bnb-custom-questions-section")).toBeInTheDocument();
+    expect((await settle(), screen.getByTestId("bnb-custom-questions-section"))).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("bnb-q-q-park-yes"));
     fireEvent.change(screen.getByLabelText(/Evening tea/i), { target: { value: "Masala" } });
     fireEvent.click(screen.getByTestId("bnb-custom-questions-save"));
 
-    await waitFor(() => {
+    await settle();
       expect(screen.getByTestId("bnb-custom-questions-saved")).toBeInTheDocument();
-    });
+    ;
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(String(fetchMock.mock.calls[1][0])).toContain("/api/guest/bookings/42/custom-answers?t=tok-abc");
   });

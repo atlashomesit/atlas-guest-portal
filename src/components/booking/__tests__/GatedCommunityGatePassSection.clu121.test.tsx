@@ -1,10 +1,11 @@
+import { settle } from '@/test/settle';
 /**
  * @vitest-environment jsdom
  *
  * CLU-121: Guest pre-arrival gated-community vehicle & passenger submission with DPDP consent gate.
  */
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GatedCommunityGatePassSection } from "../GatedCommunityGatePassSection";
 
@@ -45,7 +46,7 @@ describe("GatedCommunityGatePassSection (CLU-121)", () => {
     fireEvent.click(screen.getByTestId("clu121-dpdp-consent-checkbox"));
     fireEvent.click(screen.getByTestId("clu121-save-gate-pass-btn"));
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await settle(); expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
     expect(String(url)).toContain("/api/public/checkin/ATL-8001/gate-pass?t=tok-121");
     const parsed = JSON.parse(init.body);

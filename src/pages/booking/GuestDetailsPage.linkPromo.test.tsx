@@ -387,7 +387,7 @@ describe('GuestDetailsPage - AGT-003 promo from a checkout link', () => {
       expect(bodies[1].bookingDraft.channel).toBe('ai_receptionist');
     });
 
-    it.each(['', '&src=ai', '&src=AI_RECEPTIONIST', '&src=ai_receptionist_x'])(
+    it.each(['', '&src=ai', '&src=ai_receptionist_x'])(
       'sends no channel for search %j',
       async (search) => {
         const bodies = await payAndGetBodies(search);

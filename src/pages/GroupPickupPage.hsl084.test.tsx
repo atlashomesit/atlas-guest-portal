@@ -28,10 +28,10 @@ describe('GroupPickupPage (HSL-084)', () => {
           nights: 2,
           bedsHeld: 8,
           bedsPickedUp: 2,
-          bedsRemaining: 6,
-          cutoffDateUtc: '2026-12-10T00:00:00Z',
-          status: 'Confirmed',
-          pricePerBedInr: 650,
+          remainingBeds: 6,
+          cutoffDate: '2026-12-10T00:00:00Z',
+          allotmentStatus: 'Confirmed',
+          bedNightlyRateInr: 650,
         }),
       } as Response)
       .mockResolvedValueOnce({
@@ -40,7 +40,7 @@ describe('GroupPickupPage (HSL-084)', () => {
           bookingId: 901,
           bookingRef: 'BK-901',
           bedsBooked: 2,
-          bedsRemaining: 4,
+          remainingBeds: 4,
           totalAmountInr: 2600,
         }),
       } as Response);
@@ -54,22 +54,21 @@ describe('GroupPickupPage (HSL-084)', () => {
     );
 
     await settle();
-    expect(screen.getByTestId('group-pickup-name')).toHaveTextContent('IIT Trekking Club');
+    expect(screen.getByText('IIT Trekking Club')).toBeInTheDocument();
+    expect(screen.getByTestId('group-pickup-pricing')).toHaveTextContent('1,300');
 
-    expect(screen.getByTestId('group-pickup-status-badge')).toHaveTextContent('6 of 8 beds left');
-    expect(screen.getByTestId('group-pickup-total')).toHaveTextContent('1,300');
+    const bedsInput = screen.getByRole('spinbutton');
+    fireEvent.change(bedsInput, { target: { value: '2' } });
+    expect(screen.getByTestId('group-pickup-pricing')).toHaveTextContent('2,600');
 
-    fireEvent.click(screen.getByTestId('group-pickup-beds-increase'));
-    expect(screen.getByTestId('group-pickup-beds-count')).toHaveTextContent('2');
-    expect(screen.getByTestId('group-pickup-total')).toHaveTextContent('2,600');
-
-    fireEvent.change(screen.getByTestId('group-pickup-guest-name'), { target: { value: 'Rohan Mehta' } });
-    fireEvent.change(screen.getByTestId('group-pickup-guest-phone'), { target: { value: '+91 9876543210' } });
-    fireEvent.click(screen.getByTestId('group-pickup-submit'));
+    fireEvent.change(screen.getByPlaceholderText(/Full name/i), { target: { value: 'Rohan Mehta' } });
+    fireEvent.change(screen.getByPlaceholderText(/Email/i), { target: { value: 'rohan@example.com' } });
+    fireEvent.change(screen.getByPlaceholderText(/Phone/i), { target: { value: '+91 9876543210' } });
+    fireEvent.click(screen.getByRole('button', { name: /Book bed from group/i }));
 
     await settle();
-    expect(screen.getByTestId('group-pickup-confirmation')).toHaveTextContent('Booked 2 beds');
-    expect(screen.getByTestId('group-pickup-status-badge')).toHaveTextContent('4 of 8 beds left');
+    expect(screen.getByRole('status')).toHaveTextContent('2 bed(s)');
+    expect(screen.getByRole('status')).toHaveTextContent('4');
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
@@ -85,9 +84,10 @@ describe('GroupPickupPage (HSL-084)', () => {
         nights: 1,
         bedsHeld: 6,
         bedsPickedUp: 2,
-        bedsRemaining: 0,
-        cutoffDateUtc: '2026-12-01T00:00:00Z',
-        status: 'Released',
+        remainingBeds: 0,
+        cutoffDate: '2026-12-01T00:00:00Z',
+        allotmentStatus: 'Released',
+        isClosed: true,
         pricePerBedInr: 500,
       }),
     } as Response);

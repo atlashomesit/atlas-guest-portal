@@ -1,5 +1,6 @@
+import { settle } from '@/test/settle';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import StayExtensionPage from '../StayExtensionPage';
 
@@ -56,15 +57,15 @@ describe('NOTIF-176: StayExtensionPage', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText(/Oakwood Homestay/i)).toBeTruthy();
+    expect((await settle(), screen.getByText(/Oakwood Homestay/i))).toBeTruthy();
     expect(screen.getByTestId('stay-extension-savings').textContent).toContain('600');
     expect(screen.getByTestId('stay-extension-total').textContent).toContain('3,808');
 
     fireEvent.click(screen.getByRole('button', { name: /Extend my stay/i }));
 
-    await waitFor(() => {
+    await settle();
       expect(screen.getByTestId('stay-extension-confirmed')).toBeTruthy();
-    });
+    ;
   });
 
   it('renders a clear conflict message when the gap night was already booked (409)', async () => {
@@ -105,10 +106,10 @@ describe('NOTIF-176: StayExtensionPage', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText(/Oakwood Homestay/i)).toBeTruthy();
+    expect((await settle(), screen.getByText(/Oakwood Homestay/i))).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Extend my stay/i }));
 
-    const alert = await screen.findByRole('alert');
+    const alert = (await settle(), screen.getByRole('alert'));
     expect(alert.textContent).toContain('no longer available');
   });
 });

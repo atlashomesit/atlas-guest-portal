@@ -35,7 +35,7 @@ describe('GuestDetailsPage — Razorpay amount unit boundary', () => {
   });
 
   it('routes the divergence gate through the paise-typed helper', () => {
-    expect(content).toContain('isServerTotalConfirmRequired(amountPaise, displayTotal)');
+    expect(content).toContain('isServerTotalConfirmRequired(amountPaise, netPayableAfterGiftCert)');
     // The original inline comparison of RUPEES against PAISE must not return.
     expect(content).not.toContain('Math.abs(amount - clientQuotePaise)');
     expect(content).not.toContain('const clientQuotePaise = Math.round(displayTotal * 100)');

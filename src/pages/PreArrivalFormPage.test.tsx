@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { settle } from '@/test/settle';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import PreArrivalFormPage from './PreArrivalFormPage';
@@ -43,14 +44,14 @@ describe('PreArrivalFormPage (UI-003)', () => {
     renderAt('/pre-arrival?bookingId=55&token=abc');
     expect(screen.getByRole('status')).toHaveTextContent(/loading your stay details/i);
 
-    await waitFor(() => {
+    await settle();
       expect(screen.getByText(/Palm Retreat/i)).toBeInTheDocument();
-    });
+    ;
 
     expect(screen.getByText(/20 Dec 2026 to 23 Dec 2026/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /save arrival details/i }));
 
-    const confirmed = await screen.findByTestId('pre-arrival-confirmed');
+    const confirmed = (await settle(), screen.getByTestId('pre-arrival-confirmed'));
     expect(confirmed).toHaveAttribute('role', 'status');
     expect(confirmed).toHaveTextContent(/pre-arrival details have been saved/i);
   });
@@ -59,7 +60,7 @@ describe('PreArrivalFormPage (UI-003)', () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     renderAt('/pre-arrival?bookingId=0&token=');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/invalid or incomplete/i);
+    expect((await settle(), screen.getByRole('alert'))).toHaveTextContent(/invalid or incomplete/i);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

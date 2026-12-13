@@ -9,7 +9,7 @@
  * BKG-002: Multi-room checkout fallback must use `resolvedBunkPreference`
  * (including `routeNavState.bunkPreference`) instead of context `booking.bunkPreference`.
  */
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import axios from 'axios';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -177,9 +177,9 @@ describe('GuestDetailsPage BKG-001 & BKG-002', () => {
     await settle();
     await settle();
 
-    await waitFor(() => {
+    await settle();
       expect(screen.getByText(/total updated/i)).toBeTruthy();
-    });
+    ;
     expect(postSpy.mock.calls.filter(([u]) => String(u).includes('/api/Razorpay/order'))).toHaveLength(1);
 
     // Switch payment plan -> must invalidate the cached order and clear the warning banner
@@ -195,9 +195,9 @@ describe('GuestDetailsPage BKG-001 & BKG-002', () => {
       });
     }
     await settle();
-    await waitFor(() => {
+    await settle();
       expect(screen.queryByText(/total updated/i)).toBeNull();
-    });
+    ;
   });
 
   it('BKG-002: multi-room checkout sends routeNavState.bunkPreference as resolvedBunkPreference', async () => {
@@ -274,9 +274,9 @@ describe('GuestDetailsPage BKG-001 & BKG-002', () => {
     await settle();
     await settle();
 
-    await waitFor(() => {
+    await settle();
       expect(createMultiRoomOrderMock).toHaveBeenCalledTimes(1);
-    });
+    ;
     const firstArg = createMultiRoomOrderMock.mock.calls[0][0] as {
       rooms: Array<{ bunkPreference?: string }>;
     };

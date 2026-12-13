@@ -74,7 +74,9 @@ describe("layout defaultColorTokens reach the DOM (ADR-0081 D5/D6b)", () => {
 
     // Every declared token lands on the document — the assertion the old tests could not make.
     for (const [property, value] of Object.entries(tokens!)) {
-      expect(normalize(readToken(property)), `${layoutThemeId} ${property}`).toBe(normalize(value));
+      const varRef = value.match(/^var\((--[^)]+)\)$/)?.[1];
+      const expected = varRef && tokens![varRef] ? tokens![varRef] : value;
+      expect(normalize(readToken(property)), `${layoutThemeId} ${property}`).toBe(normalize(expected));
     }
     expect(readToken("--bg-primary")).not.toBe("#fff8e7");
   });

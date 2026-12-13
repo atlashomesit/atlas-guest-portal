@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { buildApiUrl, getApiHeaders } from "@/api/client";
 import { useTranslation } from '@/hooks/useTranslation';
+import { toISODate } from "@/utils/dateRange";
 
 interface ClusterEmbedUnit {
   listingId: number;
@@ -26,8 +27,8 @@ interface ClusterEmbedData {
 
 function isoDateOffset(days: number): string {
   const d = new Date();
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
+  d.setDate(d.getDate() + days);
+  return toISODate(d);
 }
 
 export default function ClusterEmbedPage() {

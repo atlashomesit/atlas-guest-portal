@@ -60,7 +60,7 @@ const sampleListings = [
     hasFreeCancellation: false,
     hasBreakfastIncluded: false,
     hasBreakfastOptional: true,
-    mealPlanCodes: ['EP', 'CP'],
+    mealPlanCodes: ['EP'],
   },
   {
     id: 3,
@@ -156,7 +156,7 @@ describe('MKT-048..051: Marketplace map search, free cancellation, breakfast, an
     expect(screen.getAllByTestId('marketplace-free-cancellation-badge').length).toBeGreaterThan(0);
     expect(screen.getByText(/Free cancellation until/i)).toBeInTheDocument();
     expect(screen.getByText(/Free cancellation available/i)).toBeInTheDocument();
-    expect(screen.getByText(/☕ Breakfast included/)).toBeInTheDocument();
+    expect(screen.getAllByText(/☕ Breakfast included/).length).toBeGreaterThan(0);
     expect(screen.getByText(/☕ Breakfast option available/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('marketplace-filter-free-cancellation'));

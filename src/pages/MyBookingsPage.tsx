@@ -422,16 +422,12 @@ export default function MyBookingsPage() {
                         </p>
                         {/* TASK-4359: unread message indicator on booking card */}
                         {b.hasUnreadMessages && (
-                          <>
-                            <span
-                              aria-hidden="true"
-                              className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700"
-                            >
-                              <span className="inline-flex w-2 h-2 bg-blue-500 rounded-full" aria-hidden="true" data-testid="my-bookings-unread-dot" />
-                              {t("myBookings.unreadMessages")}
-                            </span>
-                            <span className="sr-only">{t("myBookings.unreadMessages")}</span>
-                          </>
+                          <span
+                            className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700"
+                          >
+                            <span className="inline-flex w-2 h-2 bg-blue-500 rounded-full" aria-hidden="true" data-testid="my-bookings-unread-dot" />
+                            {t("myBookings.unreadMessages")}
+                          </span>
                         )}
                       </div>
                       <p className="text-sm text-text-muted">{b.propertyName}</p>

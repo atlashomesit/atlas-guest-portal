@@ -1,5 +1,6 @@
+import { settle } from '@/test/settle';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import QrQuickServiceBar from '../components/pos/QrQuickServiceBar';
 import RatePlanBadgesWave9 from '../components/availability/RatePlanBadgesWave9';
 
@@ -19,7 +20,7 @@ describe('CPO P2 Wave 9 — Guest Portal (MRP-112, MRP-114, POS-210)', () => {
     render(<QrQuickServiceBar tenantSlug="atlas-demo" tableOrRoomLabel="Poolside 2" onServiceCall={onCall} />);
 
     fireEvent.click(screen.getByText('Ask for Water'));
-    await waitFor(() => expect(onCall).toHaveBeenCalledWith('AskForWater'));
+    await settle(); expect(onCall).toHaveBeenCalledWith('AskForWater');
     expect(screen.getByText('Ask for Water sent for Poolside 2')).toBeTruthy();
   });
 });

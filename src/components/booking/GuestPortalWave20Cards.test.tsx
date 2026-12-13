@@ -1,5 +1,6 @@
+import { settle } from '@/test/settle';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import {
   RemoteUnlockCard,
   DeviceTrustOtpPrompt,
@@ -16,7 +17,7 @@ describe('Stage 3 Wave 3 Guest Portal & Marketplace Cards (GUEST-161..165, MKT-1
     const onUnlock = vi.fn().mockResolvedValue({ unlocked: true, message: 'Main door unlocked.' });
     render(<RemoteUnlockCard hasSmartLock isActiveStay onUnlock={onUnlock} />);
     fireEvent.click(screen.getByText('Unlock door'));
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Main door unlocked.'));
+    await settle(); expect(screen.getByRole('status').textContent).toBe('Main door unlocked.');
   });
 
   it('GUEST-162: prompts for 6-digit OTP on older unrecognized device', () => {

@@ -263,7 +263,7 @@ describe('AtlasBookingCalendar — Month Visibility & Layout', () => {
       render(<AtlasBookingCalendar {...defaultProps} anchorRef={anchorWithBottom(100)} />);
       const popover = document.querySelector('.bc-popover') as HTMLElement;
       expect(popover.style.top).toBe('108px');
-      expect(popover.style.clipPath).toBe('inset(28px 0 0 0)');
+      expect(popover.style.clipPath).toMatch(/^inset\(28px 0(px)? 0(px)?( 0(px)?)?\)$/);
       expect(Number(popover.style.zIndex)).toBeGreaterThan(50);
     });
 

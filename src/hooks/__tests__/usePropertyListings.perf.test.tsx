@@ -1,5 +1,6 @@
+import { settle } from '@/test/settle';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { usePropertyListings } from '../usePropertyListings';
 import * as listingClient from '@/api/listingClient';
 
@@ -47,14 +48,14 @@ describe('PERF-005 usePropertyListings abort & stale-response guard', () => {
     act(() => {
       window.dispatchEvent(new Event('i18n-language-changed'));
     });
-    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+    await settle(); expect(fetchSpy).toHaveBeenCalledTimes(2);
 
     // Newer response arrives first.
     await act(async () => {
       resolveSecond([{ id: 2, name: 'Fresh Listing', propertyName: 'Prop' } as listingClient.PublicListing]);
       await Promise.resolve();
     });
-    await waitFor(() => expect(result.current.homes.map((h) => h.title)).toEqual(['Fresh Listing']));
+    await settle(); expect(result.current.homes.map((h) => h.title)).toEqual(['Fresh Listing']);
 
     // Older superseded response arrives late and must NOT overwrite newer data.
     await act(async () => {

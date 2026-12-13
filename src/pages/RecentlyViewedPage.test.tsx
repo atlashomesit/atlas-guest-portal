@@ -1,6 +1,7 @@
+import { settle } from '@/test/settle';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import RecentlyViewedPage from './RecentlyViewedPage';
 
@@ -64,9 +65,9 @@ describe('RecentlyViewedPage (DATA-009)', () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
+    await settle();
       expect(screen.getByTestId('recently-viewed-price-was-102')).toBeTruthy();
-    });
+    ;
 
     // Sub-rupee delta (4500.4 vs 4500) must not render "Was ₹4,500 · ↑ ₹0 higher"
     expect(screen.queryByTestId('recently-viewed-price-was-101')).toBeNull();

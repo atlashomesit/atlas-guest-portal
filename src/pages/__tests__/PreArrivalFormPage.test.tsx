@@ -1,5 +1,6 @@
+import { settle } from '@/test/settle';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import PreArrivalFormPage from '../PreArrivalFormPage';
 
@@ -54,7 +55,7 @@ describe('NOTIF-174: PreArrivalFormPage', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText(/Cedar Retreat/i)).toBeTruthy();
+    expect((await settle(), screen.getByText(/Cedar Retreat/i))).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText(/Estimated arrival time/i), { target: { value: '15:30' } });
     fireEvent.change(screen.getByLabelText(/Number of guests/i), { target: { value: '3' } });
@@ -63,9 +64,9 @@ describe('NOTIF-174: PreArrivalFormPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Save arrival details/i }));
 
-    await waitFor(() => {
+    await settle();
       expect(screen.getByTestId('pre-arrival-confirmed')).toBeTruthy();
-    });
+    ;
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

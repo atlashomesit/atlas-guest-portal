@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { settle } from '@/test/settle';
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { GroupPickupPage } from "../GroupPickupPage";
@@ -39,7 +40,7 @@ describe("GroupPickupPage (HSL-084 / HSL-115)", () => {
       </MemoryRouter>
     );
 
-    await waitFor(() => expect(screen.getByText("IIT Goa Trip")).toBeTruthy());
+    await settle(); expect(screen.getByText("IIT Goa Trip")).toBeTruthy();
     expect(screen.getByText(/4 bed\(s\) left/)).toBeTruthy();
     expect(fetchSpy).toHaveBeenCalledWith(
       "https://api.atlas.test/api/hostel/group-pickup/GRP-1234",
@@ -75,7 +76,7 @@ describe("GroupPickupPage (HSL-084 / HSL-115)", () => {
       </MemoryRouter>
     );
 
-    await waitFor(() => expect(screen.getByTestId("group-pickup-closed-banner")).toBeTruthy());
+    await settle(); expect(screen.getByTestId("group-pickup-closed-banner")).toBeTruthy();
   });
 
   it("HSL-115: submits pickup via buildApiUrl and shows booking confirmation + Pay now link", async () => {
@@ -118,13 +119,13 @@ describe("GroupPickupPage (HSL-084 / HSL-115)", () => {
       </MemoryRouter>
     );
 
-    await waitFor(() => expect(screen.getByText("IIT Goa Trip")).toBeTruthy());
+    await settle(); expect(screen.getByText("IIT Goa Trip")).toBeTruthy();
     fireEvent.change(screen.getByPlaceholderText("Your full name"), { target: { value: "Asha Rao" } });
     fireEvent.change(screen.getByPlaceholderText("Phone"), { target: { value: "+919876543210" } });
     fireEvent.change(screen.getByPlaceholderText("Email"), { target: { value: "asha@example.com" } });
     fireEvent.click(screen.getByRole("button", { name: /Book bed from group/i }));
 
-    await waitFor(() => expect(screen.getByTestId("group-pickup-pay-link")).toBeTruthy());
+    await settle(); expect(screen.getByTestId("group-pickup-pay-link")).toBeTruthy();
     expect(screen.getByTestId("group-pickup-pay-link").getAttribute("href")).toBe("/pay/signed-token-501");
     expect(screen.getByRole("status").textContent).toContain("ATL-501");
     expect(fetchSpy).toHaveBeenNthCalledWith(
@@ -165,7 +166,7 @@ describe("GroupPickupPage (HSL-084 / HSL-115)", () => {
       </MemoryRouter>
     );
 
-    await waitFor(() => expect(screen.getByText("Clamp Test")).toBeTruthy());
+    await settle(); expect(screen.getByText("Clamp Test")).toBeTruthy();
     expect(screen.getByTestId("group-pickup-pricing").textContent).not.toContain("NaN");
 
     const bedsInput = screen.getByRole("spinbutton") as HTMLInputElement;

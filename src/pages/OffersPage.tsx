@@ -91,7 +91,7 @@ function DirectBookingCodeCopy() {
         disabled={copying}
         aria-busy={copying}
         className="self-start sm:self-center inline-flex items-center gap-2 rounded-xl bg-white border border-emerald-300 px-4 py-2 font-mono font-bold text-emerald-700 text-sm hover:bg-emerald-50 transition"
-        aria-label={DIRECT5_CODE + " " + (status === "copied" ? t('confirmation.copied') : t('companion.copy')) + t('sweep.promoCode')}
+        aria-label={DIRECT5_CODE + " " + (status === "copied" ? t('confirmation.copied') : t('companion.copy')) + " " + t('sweep.promoCode')}
       >
         {DIRECT5_CODE}{" "}
         <span className="text-xs font-normal text-emerald-700" aria-live="polite">

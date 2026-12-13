@@ -1,3 +1,4 @@
+import { settle } from '@/test/settle';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -45,7 +46,7 @@ describe('PayLinkPage mobile UPI intent & Dynamic QR fallback (CRM-149)', () => 
       </MemoryRouter>,
     );
 
-    const upiBtn = await screen.findByTestId('pay-link-mobile-upi-intent');
+    const upiBtn = (await settle(), screen.getByTestId('pay-link-mobile-upi-intent'));
     expect(upiBtn).toHaveAttribute('href', 'upi://pay?pa=atlas@razorpay&pn=Hillside&am=12600.00&cu=INR');
     const qrImg = screen.getByTestId('pay-link-dynamic-qr-image');
     expect(qrImg).toHaveAttribute('src', 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=');
