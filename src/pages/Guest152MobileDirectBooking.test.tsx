@@ -86,7 +86,7 @@ describe('GUEST-152: Mobile direct booking UX (375x812 & 393x852)', () => {
 
   it('lifts Ask the host above both sticky Reserve bar and cookie bar, and places mobile stay/price summary directly below hero gallery', () => {
     expect(propertyDetailsSrc).toContain('data-testid="mobile-top-stay-price-summary"');
-    expect(propertyDetailsSrc).toContain('Your stay &amp; price breakdown');
+    expect(propertyDetailsSrc).toMatch(/Your stay &amp; price breakdown|t\('propertyDetails\.yourStayPriceBreakdown'\)/);
     const galleryIdx = propertyDetailsSrc.indexOf('data-testid="property-photo-gallery"');
     const summaryIdx = propertyDetailsSrc.indexOf('data-testid="mobile-top-stay-price-summary"');
     const locationIdx = propertyDetailsSrc.indexOf('pp-v2-location');

@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { buildHomeUnitPath } from '../../../utils/navigation';
 import { toEditableInt, clampMin } from '../../../utils/numericInput';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface BookingCardProps {
   propertyId?: number;
@@ -22,6 +23,7 @@ const tomorrow = () => {
 };
 
 const BookingCard: React.FC<BookingCardProps> = ({ propertyId, supportPadding = false }) => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const idPrefix = useId();
   const checkinId = `${idPrefix}-checkin`;
@@ -53,10 +55,10 @@ const BookingCard: React.FC<BookingCardProps> = ({ propertyId, supportPadding = 
       data-property-id={propertyId}
       className={`mx-auto w-full max-w-3xl p-5 bg-white shadow-lg rounded-2xl ${supportPadding ? 'my-8' : ''}`}
     >
-      <h2 className="text-xl font-bold text-gray-800 mb-4">Find your stay</h2>
+      <h2 className="text-xl font-bold text-gray-800 mb-4">{t('bookingCard.title')}</h2>
       <div className="flex flex-col sm:flex-row gap-3 items-end">
         <div className="flex-1">
-          <label htmlFor={checkinId} className="block text-xs font-medium text-gray-600 mb-1">Check-in</label>
+          <label htmlFor={checkinId} className="block text-xs font-medium text-gray-600 mb-1">{t('searchPage.checkIn')}</label>
           <input
             id={checkinId}
             type="date"
@@ -67,7 +69,7 @@ const BookingCard: React.FC<BookingCardProps> = ({ propertyId, supportPadding = 
           />
         </div>
         <div className="flex-1">
-          <label htmlFor={checkoutId} className="block text-xs font-medium text-gray-600 mb-1">Check-out</label>
+          <label htmlFor={checkoutId} className="block text-xs font-medium text-gray-600 mb-1">{t('searchPage.checkOut')}</label>
           <input
             id={checkoutId}
             type="date"
@@ -78,7 +80,7 @@ const BookingCard: React.FC<BookingCardProps> = ({ propertyId, supportPadding = 
           />
         </div>
         <div className="w-28">
-          <label htmlFor={guestsId} className="block text-xs font-medium text-gray-600 mb-1">Guests</label>
+          <label htmlFor={guestsId} className="block text-xs font-medium text-gray-600 mb-1">{t('searchPage.guests')}</label>
           <input
             id={guestsId}
             type="number"
@@ -96,7 +98,7 @@ const BookingCard: React.FC<BookingCardProps> = ({ propertyId, supportPadding = 
           onClick={handleSearch}
           className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
         >
-          Search
+          {t('searchPage.search')}
         </button>
       </div>
     </div>
