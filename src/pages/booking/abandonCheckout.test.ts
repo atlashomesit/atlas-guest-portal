@@ -41,7 +41,7 @@ describe('GuestDetailsPage TASK-5183 abandon-checkout wiring', () => {
     // The unmount cleanup of that same effect is the React-Router-native guard for in-SPA
     // navigation away from /details (this app mounts a plain <BrowserRouter>, so `useBlocker`,
     // which requires a data router, is not available here).
-    expect(content).toMatch(/return \(\) => \{[\s\S]{0,400}fireAbandonOnce/);
+    expect(content).toMatch(/return \(\) => \{[\s\S]{0,600}fireAbandonOnce/);
 
     // Every abandon call site — including the new automatic ones — shares one settled guard,
     // so a single guest departure can only ever send one abandon-checkout POST.

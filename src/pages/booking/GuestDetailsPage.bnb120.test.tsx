@@ -1,5 +1,6 @@
+import { settle } from '@/test/settle';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react';
+import { render, fireEvent, cleanup, act } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { BookingProvider } from '@/contexts/BookingContext';
 import GuestDetailsPage from './GuestDetailsPage';
@@ -87,20 +88,20 @@ describe('BNB-120: GuestDetailsPage booking-intent capture & recovery prefill', 
       </MemoryRouter>,
     );
 
-    const emailInput = await waitFor(() => {
+    const emailInput = (await settle(), (() => {
       const el = document.getElementById('gd-email');
       expect(el).toBeTruthy();
       return el as HTMLInputElement;
-    });
+    })());
     const phoneInput = document.getElementById('gd-phone') as HTMLInputElement;
 
     fireEvent.change(emailInput, { target: { value: 'guest.abandon@example.com' } });
     fireEvent.change(phoneInput, { target: { value: '9876543210' } });
     fireEvent.blur(emailInput);
 
-    await waitFor(() => {
+    await settle();
       expect(intentCalls.length).toBe(1);
-    });
+    ;
 
     const firstCall = intentCalls[0];
     expect(firstCall.init?.method).toBe('POST');
@@ -150,12 +151,12 @@ describe('BNB-120: GuestDetailsPage booking-intent capture & recovery prefill', 
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
+    await settle();
       expect(prefillCalls.length).toBe(1);
       expect(prefillCalls[0]).toContain('/booking-intents/501/prefill?token=secret-prefill-tok');
       expect((document.getElementById('gd-email') as HTMLInputElement)?.value).toBe('recovered@example.com');
       expect((document.getElementById('gd-phone') as HTMLInputElement)?.value).toBe('9876500111');
-    });
+    ;
   });
 
   it('hydrates real CommunicationSender recovery links using ?prefill={id}&prefillToken={token}', async () => {
@@ -187,11 +188,11 @@ describe('BNB-120: GuestDetailsPage booking-intent capture & recovery prefill', 
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
+    await settle();
       expect(prefillCalls.length).toBe(1);
       expect(prefillCalls[0]).toContain('/booking-intents/502/prefill?token=real-comm-tok');
       expect((document.getElementById('gd-email') as HTMLInputElement)?.value).toBe('comm.recovered@example.com');
       expect((document.getElementById('gd-phone') as HTMLInputElement)?.value).toBe('9876500222');
-    });
+    ;
   });
 });

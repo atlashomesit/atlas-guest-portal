@@ -1,5 +1,6 @@
+import { settle } from '@/test/settle';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { PrivatePromoAndBlendedStayCard } from './PrivatePromoAndBlendedStayCard';
 
 describe('MRP-090 & MRP-091 guest portal card', () => {
@@ -39,9 +40,9 @@ describe('MRP-090 & MRP-091 guest portal card', () => {
     fireEvent.change(screen.getByLabelText('Private offer voucher code'), { target: { value: 'VIP2026' } });
     fireEvent.click(screen.getByText('Unlock Offer'));
 
-    await waitFor(() => {
+    await settle();
       expect(screen.getByTestId('unlocked-private-offers').textContent).toContain('VIP Secret Offer');
-    });
+    ;
     expect(String(fetchSpy.mock.calls[0][0])).toContain(
       'https://api.test/api/listings/7/rate-plans/public?promoCode=VIP2026&checkinDate=2026-12-20',
     );

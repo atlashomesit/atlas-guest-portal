@@ -1,5 +1,6 @@
+import { settle } from '@/test/settle';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import axios from 'axios';
 import { BookingProvider } from '@/contexts/BookingContext';
@@ -116,16 +117,16 @@ describe('BNB-115: GuestDetailsPage gift-certificate preview, partial & 100% che
       </MemoryRouter>,
     );
 
-    const trigger = await screen.findByTestId('gd-gift-cert-trigger');
+    const trigger = (await settle(), screen.getByTestId('gd-gift-cert-trigger'));
     fireEvent.click(trigger);
 
     fireEvent.change(screen.getByTestId('guest-booking-gift-cert'), { target: { value: 'GIFT-PART2000' } });
     fireEvent.click(screen.getByTestId('guest-booking-gift-cert-apply'));
 
-    await waitFor(() => {
+    await settle();
       expect(screen.getByTestId('gift-cert-credit-row')).toHaveTextContent('GIFT-PART2000');
       expect(screen.getByTestId('checkout-total-amount')).toHaveTextContent('3,000');
-    });
+    ;
 
     // Fill guest details & accept consent
     fireEvent.change(document.getElementById('gd-name')!, { target: { value: 'Ananya Rao' } });
@@ -136,14 +137,14 @@ describe('BNB-115: GuestDetailsPage gift-certificate preview, partial & 100% che
 
     fireEvent.click(screen.getByTestId('guest-booking-submit'));
 
-    await waitFor(() => {
+    await settle();
       expect(postSpy).toHaveBeenCalledWith(
         expect.stringContaining('/api/Razorpay/order'),
         expect.objectContaining({ giftCertificateCode: 'GIFT-PART2000' }),
         expect.anything(),
       );
       expect(openSpy).toHaveBeenCalledTimes(1);
-    });
+    ;
     // Regression: partial gift cert reduced server total (3000) matches netPayableAfterGiftCert (3000) -> NO bogus "Total updated" gate!
     expect(screen.queryByTestId('guest-checkout-total-updated')).toBeNull();
   });
@@ -195,13 +196,13 @@ describe('BNB-115: GuestDetailsPage gift-certificate preview, partial & 100% che
       </MemoryRouter>,
     );
 
-    fireEvent.click(await screen.findByTestId('gd-gift-cert-trigger'));
+    fireEvent.click((await settle(), screen.getByTestId('gd-gift-cert-trigger')));
     fireEvent.change(screen.getByTestId('guest-booking-gift-cert'), { target: { value: 'GIFT-FULL5000' } });
     fireEvent.click(screen.getByTestId('guest-booking-gift-cert-apply'));
 
-    await waitFor(() => {
+    await settle();
       expect(screen.getByTestId('guest-booking-submit')).toHaveTextContent(/Confirm with Gift Certificate/i);
-    });
+    ;
 
     fireEvent.change(document.getElementById('gd-name')!, { target: { value: 'Ananya Rao' } });
     fireEvent.change(document.getElementById('gd-email')!, { target: { value: 'ananya@example.com' } });
@@ -209,10 +210,10 @@ describe('BNB-115: GuestDetailsPage gift-certificate preview, partial & 100% che
     fireEvent.click(screen.getByTestId('guest-booking-consent'));
     fireEvent.click(screen.getByTestId('guest-booking-submit'));
 
-    await waitFor(() => {
+    await settle();
       expect(completeCalls.length).toBe(1);
       expect(screen.getByTestId('booking-confirmed-screen')).toBeInTheDocument();
-    });
+    ;
     expect(razorpayCtor).not.toHaveBeenCalled();
   });
 
@@ -285,7 +286,7 @@ describe('BNB-115: GuestDetailsPage gift-certificate preview, partial & 100% che
     );
 
     // Choose DepositNow (₹1,500 due now out of ₹5,000 full stay)
-    const depositRadio = await screen.findByTestId('payment-plan-option-DepositNow');
+    const depositRadio = (await settle(), screen.getByTestId('payment-plan-option-DepositNow'));
     fireEvent.click(depositRadio);
 
     // Apply ₹1,500 gift cert — covers deposit now, NOT the ₹5,000 full stay!
@@ -293,9 +294,9 @@ describe('BNB-115: GuestDetailsPage gift-certificate preview, partial & 100% che
     fireEvent.change(screen.getByTestId('guest-booking-gift-cert'), { target: { value: 'GIFT-DEP1500' } });
     fireEvent.click(screen.getByTestId('guest-booking-gift-cert-apply'));
 
-    await waitFor(() => {
+    await settle();
       expect(screen.getByTestId('gift-cert-credit-row')).toHaveTextContent('GIFT-DEP1500');
-    });
+    ;
 
     // CTA must NOT become "Confirm with Gift Certificate" because full stay still has ₹3,500 remaining!
     expect(screen.getByTestId('guest-booking-submit')).not.toHaveTextContent(/Confirm with Gift Certificate/i);

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Suspense } from 'react';
@@ -199,13 +199,13 @@ describe('GUEST-151: Direct checkout conversion, non-occlusion, 5-photo gallery,
     );
 
     await settle();
-    await waitFor(() => {
+    await settle();
       const gallery = screen.getByTestId('property-photo-gallery');
       expect(gallery.querySelectorAll('img').length).toBe(5);
       expect(
         screen.queryByTestId('property-check-out-time') ?? screen.queryByTestId('property-check-out-pending'),
       ).toHaveTextContent('12:00 PM');
-    });
+    ;
 
     // Render 2: public catalog returns only 1 cover photo (the bug that previously collapsed the collage to 1!)
     mockUseTenantListings.mockReturnValue({

@@ -6,7 +6,7 @@
  * refreshes public rate plans with the unlocked rateCode, and renders blended stay nightly rates.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { addDays } from 'date-fns';
@@ -160,19 +160,19 @@ describe('MRP-111 — UnitBookingWidget PrivatePromoAndBlendedStayCard mounting'
     fireEvent.change(screen.getByLabelText('Private offer voucher code'), { target: { value: 'VIP2026' } });
     fireEvent.click(screen.getByRole('button', { name: 'Unlock Offer' }));
 
-    await waitFor(() => {
+    await settle();
       expect(screen.getByTestId('unlocked-private-offers')).toHaveTextContent('VIP Secret Offer');
-    });
+    ;
 
     const unlockCall = fetchMock.mock.calls.find((c) => String(c[0]).includes('/api/listings/10/rate-plans/public'));
     expect(unlockCall).toBeDefined();
     expect(String(unlockCall![0])).toContain('promoCode=VIP2026');
     expect(String(unlockCall![0])).toContain('rateCode=VIP2026');
 
-    await waitFor(() => {
+    await settle();
       expect(screen.getByTestId('blended-nightly-breakdown')).toHaveTextContent('VIP Secret Offer');
       expect(screen.getByTestId('blended-nightly-breakdown')).toHaveTextContent('Standard BAR');
-    });
+    ;
 
     // Re-fetched public rate plans with the unlocked rateCode as 8th argument
     expect(mocks.fetchPublicListingRatePlans).toHaveBeenLastCalledWith(

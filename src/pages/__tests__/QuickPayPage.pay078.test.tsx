@@ -1,5 +1,6 @@
+import { settle } from '@/test/settle';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import QuickPayPage from '../QuickPayPage';
 
@@ -93,14 +94,14 @@ describe('QuickPayPage — PAY-078', () => {
 
     renderQuickPay('WEEKEND-VILLA');
 
-    expect(await screen.findByTestId('quick-pay-title')).toHaveTextContent('2N Weekend Villa Escape');
+    expect((await settle(), screen.getByTestId('quick-pay-title'))).toHaveTextContent('2N Weekend Villa Escape');
     expect(screen.getByTestId('quick-pay-fixed-amount')).toHaveTextContent('12,000');
 
     fireEvent.change(screen.getByTestId('quick-pay-name'), { target: { value: 'Aarav Mehta' } });
     fireEvent.change(screen.getByTestId('quick-pay-phone'), { target: { value: '9876543210' } });
     fireEvent.click(screen.getByTestId('quick-pay-submit-btn'));
 
-    expect(await screen.findByTestId('quick-pay-receipt')).toHaveTextContent('Payment confirmed');
+    expect((await settle(), screen.getByTestId('quick-pay-receipt'))).toHaveTextContent('Payment confirmed');
     expect(screen.getByTestId('quick-pay-receipt')).toHaveTextContent('pay_qp_verified_78');
     expect(fetchSpy).toHaveBeenCalledTimes(3);
   });
@@ -154,17 +155,17 @@ describe('QuickPayPage — PAY-078', () => {
 
     renderQuickPay('DAY-PASS');
 
-    expect(await screen.findByTestId('quick-pay-title')).toHaveTextContent('Pool & Lunch Day Pass');
+    expect((await settle(), screen.getByTestId('quick-pay-title'))).toHaveTextContent('Pool & Lunch Day Pass');
     fireEvent.change(screen.getByTestId('quick-pay-name'), { target: { value: 'Neha Singh' } });
     fireEvent.change(screen.getByTestId('quick-pay-phone'), { target: { value: '9123456789' } });
     fireEvent.click(screen.getByTestId('quick-pay-submit-btn'));
 
-    expect(await screen.findByTestId('quick-pay-upi-panel')).toBeInTheDocument();
+    expect((await settle(), screen.getByTestId('quick-pay-upi-panel'))).toBeInTheDocument();
     expect(screen.getByTestId('quick-pay-upi-vpa')).toHaveTextContent('cedar@upi');
 
     fireEvent.click(screen.getByTestId('quick-pay-upi-confirm-btn'));
-    await waitFor(() => {
+    await settle();
       expect(screen.getByTestId('quick-pay-upi-confirmed')).toHaveTextContent('pending until host confirms');
-    });
+    ;
   });
 });

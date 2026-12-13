@@ -1,3 +1,4 @@
+import { settle } from '@/test/settle';
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -60,12 +61,12 @@ describe("CLU-131 ClusterEmbedPage", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText("Sunset Villa Cluster")).toBeTruthy();
-    const wholeBtn = await screen.findByTestId("cluster-embed-book-100");
+    expect((await settle(), screen.getByText("Sunset Villa Cluster"))).toBeTruthy();
+    const wholeBtn = (await settle(), screen.getByTestId("cluster-embed-book-100"));
     expect((wholeBtn as HTMLButtonElement).disabled).toBe(true);
     expect(wholeBtn.textContent).toContain("Unavailable");
 
-    const childBtn = await screen.findByTestId("cluster-embed-book-101");
+    const childBtn = (await settle(), screen.getByTestId("cluster-embed-book-101"));
     expect((childBtn as HTMLButtonElement).disabled).toBe(false);
     expect(childBtn.textContent).toContain("Book Room");
     expect(screen.getByTestId("cluster-embed-child-101").textContent).toContain("10,000");
@@ -86,7 +87,7 @@ describe("CLU-131 ClusterEmbedPage", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Invalid cluster embed link.");
+    expect((await settle(), screen.getByRole("alert"))).toHaveTextContent("Invalid cluster embed link.");
     expect(screen.queryByTestId("cluster-embed-loading")).not.toBeInTheDocument();
   });
 
@@ -133,7 +134,7 @@ describe("CLU-131 ClusterEmbedPage", () => {
       target: { value: "2027-01-10" },
     });
 
-    expect(await screen.findByText("Fresh Date Cluster")).toBeTruthy();
+    expect((await settle(), screen.getByText("Fresh Date Cluster"))).toBeTruthy();
 
     resolveFirst({
       ok: true,
@@ -148,7 +149,7 @@ describe("CLU-131 ClusterEmbedPage", () => {
       }),
     } as Response);
 
-    expect(await screen.findByText("Fresh Date Cluster")).toBeTruthy();
+    expect((await settle(), screen.getByText("Fresh Date Cluster"))).toBeTruthy();
     expect(screen.queryByText("Stale Date Cluster")).not.toBeInTheDocument();
     expect(firstAborted).toBe(true);
   });

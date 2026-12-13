@@ -25,11 +25,11 @@ describe('BookingConfirmationPage TASK-102398 — refresh never re-sends email',
       .split('\n')
       .filter((line) => /method:\s*["']POST["']/i.test(line));
     expect(postLines.length).toBeGreaterThan(0);
-    const fetchTargets = content.match(/buildApiUrl\(`([^`]+)`\)/g) ?? [];
+    const fetchTargets = content.match(/buildApiUrl\([`"']([^`"']+)[`"']\)/g) ?? [];
     const postTargets = fetchTargets.filter((t) =>
-      /modification-request|cancellation-request/.test(t),
+      /modification-request|cancellation-request|guest-mandates\/enroll|push\/subscribe|mismatch-claim/.test(t),
     );
-    expect(postTargets.length).toBeGreaterThanOrEqual(postLines.length - 1);
+    expect(postTargets.length).toBeGreaterThanOrEqual(postLines.length);
     expect(content).not.toMatch(/send-email|sendEmail|trigger-email|notify-guest|resend-confirmation/i);
   });
 

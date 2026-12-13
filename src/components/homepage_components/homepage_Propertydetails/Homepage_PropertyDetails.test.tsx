@@ -204,8 +204,8 @@ describe('TASK-8231: amenities modal accessible close + dialog semantics', () =>
       resolve(__dirname, '../../support-drawer/AtlasChat.tsx'),
       'utf-8',
     );
-    expect(content).toContain('aria-label="Start voice input"');
-    expect(content).toContain('aria-label="Send message"');
+    expect(content).toContain("aria-label={t('sweep.startVoiceInput')}");
+    expect(content).toContain("aria-label={t('contactUs.sendMessage')}");
   });
 });
 

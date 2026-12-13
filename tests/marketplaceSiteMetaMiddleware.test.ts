@@ -166,7 +166,13 @@ describe("marketplaceSiteMetaMiddleware (MKT-013)", () => {
 
     // Check JSON-LD injection
     const headAppended = body.appended["head"] || [];
-    expect(headAppended.some((s) => s.includes("LodgingBusiness") && s.includes("The Estate by Grove & Co."))).toBe(true);
+    expect(
+      headAppended.some(
+        (s) =>
+          s.includes("LodgingBusiness") &&
+          (s.includes("The Estate by Grove & Co.") || s.includes("The Estate by Grove \\u0026 Co.")),
+      ),
+    ).toBe(true);
   });
 
   it("TASK-1040071: a home ranked 101+ gets its own title, not 'Home not found' (115 listings over 2 pages)", async () => {

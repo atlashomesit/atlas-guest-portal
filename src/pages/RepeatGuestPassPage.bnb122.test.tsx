@@ -1,5 +1,6 @@
+import { settle } from '@/test/settle';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import RepeatGuestPassPage from './RepeatGuestPassPage';
 import YourBookingPage from './YourBookingPage';
@@ -58,12 +59,12 @@ describe('BNB-122: RepeatGuestPassPage & YourBookingPage direct-pass opt-in', ()
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
+    await settle();
       expect(screen.getByTestId('repeat-pass-card')).toBeTruthy();
       expect(screen.getByText(/Misty Hills B&B/i)).toBeTruthy();
       expect(screen.getByText(/10% off your next direct stay/i)).toBeTruthy();
       expect(screen.getByText(/BACK10ASHA/i)).toBeTruthy();
-    });
+    ;
 
     const cta = screen.getByTestId('repeat-pass-book-cta') as HTMLAnchorElement;
     expect(cta.textContent).toMatch(/Book Direct with Discount/i);
@@ -81,9 +82,9 @@ describe('BNB-122: RepeatGuestPassPage & YourBookingPage direct-pass opt-in', ()
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
+    await settle();
       expect(screen.getByTestId('repeat-pass-invalid')).toBeTruthy();
-    });
+    ;
   });
 
   it('rejects unsafe javascript: directBookingUrl as invalid (SEC-007)', async () => {
@@ -108,9 +109,9 @@ describe('BNB-122: RepeatGuestPassPage & YourBookingPage direct-pass opt-in', ()
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
+    await settle();
       expect(screen.getByTestId('repeat-pass-invalid')).toBeTruthy();
-    });
+    ;
     expect(screen.queryByTestId('repeat-pass-book-cta')).toBeNull();
   });
 
@@ -181,7 +182,8 @@ describe('BNB-122: RepeatGuestPassPage & YourBookingPage direct-pass opt-in', ()
       </MemoryRouter>,
     );
 
-    const checkbox = (await waitFor(() => screen.getByTestId('your-booking-direct-pass-consent'))) as HTMLInputElement;
+    await settle();
+    const checkbox = screen.getByTestId('your-booking-direct-pass-consent') as HTMLInputElement;
     // DPDP invariant: unchecked by default
     expect(checkbox.checked).toBe(false);
 
@@ -190,7 +192,7 @@ describe('BNB-122: RepeatGuestPassPage & YourBookingPage direct-pass opt-in', ()
     fireEvent.click(checkbox);
     fireEvent.click(screen.getByTestId('your-booking-direct-pass-submit'));
 
-    await waitFor(() => {
+    await settle();
       expect(submittedPayload).toEqual(
         expect.objectContaining({
           phone: '+919876543210',
@@ -199,6 +201,6 @@ describe('BNB-122: RepeatGuestPassPage & YourBookingPage direct-pass opt-in', ()
         }),
       );
       expect(screen.getByTestId('your-booking-direct-pass-saved')).toBeTruthy();
-    });
+    ;
   });
 });

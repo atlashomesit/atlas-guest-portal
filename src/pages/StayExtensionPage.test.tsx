@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { settle } from '@/test/settle';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import StayExtensionPage from './StayExtensionPage';
@@ -58,16 +59,16 @@ describe('StayExtensionPage (UI-003)', () => {
     renderAt('/stay-extension/tok-123');
     expect(screen.getByRole('status')).toHaveTextContent(/checking live room availability/i);
 
-    await waitFor(() => {
+    await settle();
       expect(screen.getByText(/Sea Breeze Villa/i)).toBeInTheDocument();
-    });
+    ;
 
     expect(screen.getByText(/16 Dec 2026/)).toBeInTheDocument();
     expect(screen.getByText(/14 Dec 2026 to 17 Dec 2026/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /extend my stay/i }));
 
-    const confirmed = await screen.findByTestId('stay-extension-confirmed');
+    const confirmed = (await settle(), screen.getByTestId('stay-extension-confirmed'));
     expect(confirmed).toHaveAttribute('role', 'status');
     expect(confirmed).toHaveTextContent(/14 Dec 2026 to 17 Dec 2026/);
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -97,7 +98,7 @@ describe('StayExtensionPage (UI-003)', () => {
 
     renderAt('/stay-extension/tok-sold-out');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/no longer available/i);
+    expect((await settle(), screen.getByRole('alert'))).toHaveTextContent(/no longer available/i);
     expect(screen.getByRole('button', { name: /extend my stay/i })).toBeDisabled();
   });
 
@@ -138,12 +139,12 @@ describe('StayExtensionPage (UI-003)', () => {
     });
 
     renderAt('/stay-extension/tok-unsafe-url');
-    await waitFor(() => {
+    await settle();
       expect(screen.getByText(/Palm Villa/i)).toBeInTheDocument();
-    });
+    ;
 
     fireEvent.click(screen.getByRole('button', { name: /extend my stay/i }));
-    const confirmed = await screen.findByTestId('stay-extension-confirmed');
+    const confirmed = (await settle(), screen.getByTestId('stay-extension-confirmed'));
     expect(confirmed).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /complete payment now/i })).not.toBeInTheDocument();
   });

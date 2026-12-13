@@ -1,5 +1,6 @@
+import { settle } from '@/test/settle';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, waitFor } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import WeatherWidget, { _clearWeatherForecastCacheForTests } from './WeatherWidget';
 
 describe('PERF-008 WeatherWidget abort & TTL cache', () => {
@@ -45,13 +46,13 @@ describe('PERF-008 WeatherWidget abort & TTL cache', () => {
     const first = render(
       <WeatherWidget lat={15.2993} lng={74.124} fromDate="2026-12-20" toDate="2026-12-22" />,
     );
-    await waitFor(() => expect(first.getByTestId('weather-widget')).toBeTruthy());
+    await settle(); expect(first.getByTestId('weather-widget')).toBeTruthy();
     first.unmount();
 
     const second = render(
       <WeatherWidget lat={15.2993} lng={74.124} fromDate="2026-12-20" toDate="2026-12-22" />,
     );
-    await waitFor(() => expect(second.getByTestId('weather-widget')).toBeTruthy());
+    await settle(); expect(second.getByTestId('weather-widget')).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

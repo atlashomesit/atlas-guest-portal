@@ -1,5 +1,6 @@
+import { settle } from '@/test/settle';
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import GuestGuidebook from "./GuestGuidebook";
 
 describe("GUEST-141: GuestGuidebook video clips", () => {
@@ -47,9 +48,9 @@ describe("GUEST-141: GuestGuidebook video clips", () => {
 
     render(<GuestGuidebook listingId={42} />);
 
-    await waitFor(() => {
+    await settle();
       expect(screen.getByText("Wi-Fi router reset")).toBeInTheDocument();
-    });
+    ;
     expect(String(fetchSpy.mock.calls[0][0])).toContain(
       "https://api.test/api/public/listings/42/guidebook-videos",
     );

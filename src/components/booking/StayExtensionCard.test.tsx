@@ -1,6 +1,7 @@
+import { settle } from '@/test/settle';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import StayExtensionCard from './StayExtensionCard';
 
 vi.mock('@/runtime-config', () => ({
@@ -56,9 +57,9 @@ describe('StayExtensionCard (DATA-007)', () => {
       json: async () => ({ available: true, extraNights: 1, extraTotalAmount: 4500, currency: 'INR' }),
     } as Response);
 
-    await waitFor(() => {
+    await settle();
       expect(screen.getByTestId('extend-stay-price-diff').textContent).toContain('4,500');
-    });
+    ;
 
     // Now the stale first response resolves — it must NOT overwrite ₹4,500 with ₹9,000
     resolveFirst({

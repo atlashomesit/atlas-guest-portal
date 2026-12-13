@@ -3437,7 +3437,8 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                               data-testid={`bw-child-age-${idx}`}
                               value={age}
                               onChange={(e) => {
-                                const parsed = Math.max(0, Math.min(17, Math.floor(Number(e.target.value) || 0)));
+                                const parsed = Number.parseInt(e.target.value, 10);
+                                if (Number.isNaN(parsed) || parsed < 0 || parsed > 17) return;
                                 const nextAges = activeChildAges.map((v, i) => (i === idx ? parsed : v));
                                 syncChildAges(nextAges);
                               }}

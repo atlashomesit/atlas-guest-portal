@@ -3,7 +3,7 @@
  * GuestDetailsPage requests an OTP via /api/Razorpay/checkout/phone-otp/send, verifies the code via
  * /api/Razorpay/checkout/phone-otp/verify, and forwards phoneVerificationToken on the retry order.
  */
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import axios from 'axios';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -143,14 +143,14 @@ describe('GuestDetailsPage — PAY-099 phone OTP step-up on HTTP 428', () => {
     await settle();
 
     // OTP panel opens and displays dev hint / masked phone
-    expect(await screen.findByTestId('checkout-phone-otp-panel')).toBeInTheDocument();
-    await waitFor(() => {
+    expect((await settle(), screen.getByTestId('checkout-phone-otp-panel'))).toBeInTheDocument();
+    await settle();
       expect(postSpy).toHaveBeenCalledWith(
         expect.stringContaining('/api/Razorpay/checkout/phone-otp/send'),
         expect.objectContaining({ phone: '+919876543210' }),
         expect.any(Object),
       );
-    });
+    ;
 
     fireEvent.change(screen.getByTestId('checkout-phone-otp-input'), { target: { value: '482910' } });
     await act(async () => {
@@ -158,7 +158,7 @@ describe('GuestDetailsPage — PAY-099 phone OTP step-up on HTTP 428', () => {
     });
     await settle();
 
-    expect(await screen.findByTestId('checkout-phone-verified-banner')).toBeInTheDocument();
+    expect((await settle(), screen.getByTestId('checkout-phone-verified-banner'))).toBeInTheDocument();
 
     // Re-tap Pay -> order now carries phoneVerificationToken
     await act(async () => {

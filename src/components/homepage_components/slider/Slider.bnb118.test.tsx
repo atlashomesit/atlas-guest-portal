@@ -1,16 +1,25 @@
+import { settle } from '@/test/settle';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Slider from './Slider';
 
 let mockLanguage = 'en';
 
-vi.mock('../../../hooks/useTranslation', () => ({
-  useTranslation: () => ({ language: mockLanguage }),
-}));
-vi.mock('@/hooks/useTranslation', () => ({
-  useTranslation: () => ({ language: mockLanguage }),
-}));
+vi.mock('../../../hooks/useTranslation', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/hooks/useTranslation')>();
+  return {
+    ...actual,
+    useTranslation: () => ({ ...actual.useTranslation(), language: mockLanguage }),
+  };
+});
+vi.mock('@/hooks/useTranslation', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/hooks/useTranslation')>();
+  return {
+    ...actual,
+    useTranslation: () => ({ ...actual.useTranslation(), language: mockLanguage }),
+  };
+});
 
 vi.mock('../../../tenant/tenantContext', () => ({
   getTenantContext: () => ({
@@ -76,9 +85,9 @@ describe('Slider hero localization (BNB-118)', () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
+    await settle();
       expect(screen.getByTestId('hero-headline')).toHaveTextContent('ऊटी की धुंध भरी सुबहें');
-    });
+    ;
     expect(screen.getByTestId('hero-subline')).toHaveTextContent('परिवार द्वारा संचालित पहाड़ी गेस्टहाउस');
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const url = String(fetchMock.mock.calls[0][0]);
@@ -94,9 +103,9 @@ describe('Slider hero localization (BNB-118)', () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
+    await settle();
       expect(screen.getByTestId('hero-headline')).toHaveTextContent('Misty mornings in Ooty');
-    });
+    ;
     expect(screen.getByTestId('hero-subline')).toHaveTextContent('Family-run hillside guesthouse');
 
     // Re-switch to Hindi -> served from in-memory cache (no second fetch)
@@ -107,9 +116,9 @@ describe('Slider hero localization (BNB-118)', () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
+    await settle();
       expect(screen.getByTestId('hero-headline')).toHaveTextContent('ऊटी की धुंध भरी सुबहें');
-    });
+    ;
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

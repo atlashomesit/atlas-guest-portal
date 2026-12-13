@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { buildApiUrl, getApiHeaders } from "@/api/client";
 import { toSafeRedirectUrl } from "@/utils/safeUrl";
 import { useTranslation } from '@/hooks/useTranslation';
+import { clampMin, toEditableInt } from "@/utils/numericInput";
 
 interface GroupPickupInfo {
   groupName: string;
@@ -35,7 +36,7 @@ export const GroupPickupPage: React.FC = () => {
   const [guestName, setGuestName] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
-  const [beds, setBeds] = useState(1);
+  const [beds, setBeds] = useState<number | "">(1);
   const [submitting, setSubmitting] = useState(false);
   const [confirmation, setConfirmation] = useState<GroupPickupConfirmation | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -64,13 +65,14 @@ export const GroupPickupPage: React.FC = () => {
     setConfirmation(null);
     setSubmitting(true);
     try {
+      const safeBeds = Math.min(Math.max(1, info?.remainingBeds ?? 1), clampMin(beds, 1));
       const res = await fetch(buildApiUrl(`/api/hostel/group-pickup/${encodeURIComponent(code)}/book`), {
         method: "POST",
         headers: {
           ...getApiHeaders(),
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ guestName, guestEmail, guestPhone, beds }),
+        body: JSON.stringify({ guestName, guestEmail, guestPhone, beds: safeBeds }),
       });
       if (!res.ok) {
         let errMsg = "Could not claim beds from this allotment.";
@@ -92,10 +94,10 @@ export const GroupPickupPage: React.FC = () => {
         setInfo({
           ...info,
           remainingBeds: nextRemaining,
-          bedsPickedUp: info.bedsPickedUp + (data.bedsBooked ?? beds),
+          bedsPickedUp: info.bedsPickedUp + (data.bedsBooked ?? safeBeds),
         });
         if (nextRemaining > 0) {
-          setBeds((prev) => Math.min(prev, nextRemaining));
+          setBeds((prev) => Math.min(clampMin(prev, 1), nextRemaining));
         }
       }
     } catch {
@@ -118,7 +120,7 @@ export const GroupPickupPage: React.FC = () => {
         ? rawDiffDays
         : 1;
   const perBedNight = info?.bedNightlyRateInr ?? 0;
-  const estimatedTotal = perBedNight > 0 ? perBedNight * nights * beds : 0;
+  const estimatedTotal = perBedNight > 0 ? perBedNight * nights * clampMin(beds, 1) : 0;
 
   return (
     <div style={{ maxWidth: 480, width: "100%", boxSizing: "border-box", margin: "2rem auto", padding: "1rem" }} data-testid="group-pickup-page">
@@ -227,9 +229,11 @@ export const GroupPickupPage: React.FC = () => {
                   max={Math.max(1, info.remainingBeds)}
                   value={beds}
                   onChange={(e) => {
+                    setBeds(toEditableInt(e.target.value));
+                  }}
+                  onBlur={() => {
                     const maxBeds = Math.max(1, info.remainingBeds);
-                    const parsed = Math.floor(Number(e.target.value) || 1);
-                    setBeds(Math.max(1, Math.min(maxBeds, parsed)));
+                    setBeds((prev) => Math.min(maxBeds, clampMin(prev, 1)));
                   }}
                   style={{ minHeight: 44, padding: "0.5rem 0.75rem", boxSizing: "border-box", width: "100%" }}
                 />

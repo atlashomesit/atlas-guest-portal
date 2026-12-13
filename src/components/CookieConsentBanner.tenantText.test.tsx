@@ -40,7 +40,7 @@ describe('floating cookie banner never covers the phone Reserve bar (GUEST-065)'
   it('sits on top of the Reserve bar: its bottom edge is the height the Reserve bar publishes, not 0', () => {
     renderFloating();
     const dialog = screen.getByRole('dialog', { name: 'Your privacy choice' });
-    expect(dialog.style.bottom).toBe(`var(${STICKY_BAR_OFFSET_VAR}, 0px)`);
+    expect(dialog.style.bottom).toBe(`calc(var(${STICKY_BAR_OFFSET_VAR}, 0px) + env(safe-area-inset-bottom, 0px))`);
     // 0px when no Reserve bar is on the page (and at 768 px and up the bar is not shown), so the banner keeps the bottom edge there.
     expect(dialog).not.toHaveClass('bottom-0');
   });
