@@ -2255,6 +2255,7 @@ const GuestDetailsPage: React.FC = () => {
             sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
             sessionStorage.removeItem(CHECKOUT_HOLD_KEY);
           } catch { /* ignore */ }
+          track(TerminalCheckoutOutcomeEvents.PaymentConfirmed, holdListingId ? Number(holdListingId) : 0);
           updateBooking({
             holdId: null, holdExpiresAt: null, holdPropertySlug: null,
             holdUnitSlug: null, holdTenantSlug: null, holdPriceBreakdown: null, holdListingId: null,
@@ -2480,6 +2481,7 @@ const GuestDetailsPage: React.FC = () => {
             sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
             sessionStorage.removeItem(CHECKOUT_HOLD_KEY);
           } catch { /* ignore */ }
+          track(TerminalCheckoutOutcomeEvents.PaymentConfirmed, holdListingId ? Number(holdListingId) : 0);
           updateBooking({
             holdId: null, holdExpiresAt: null, holdPropertySlug: null,
             holdUnitSlug: null, holdTenantSlug: null, holdPriceBreakdown: null, holdListingId: null,
@@ -2634,6 +2636,7 @@ const GuestDetailsPage: React.FC = () => {
             });
             const tokenStr = typeof respBookingToken === 'string' ? respBookingToken.trim() : '';
             const confirmedId = Number(respBookingId);
+            track(TerminalCheckoutOutcomeEvents.PaymentConfirmed, holdListingId ? Number(holdListingId) : 0);
             if (offSessionMandateEnabled && offSessionMandateOptIn && tokenStr && confirmedId > 0) {
               void axios
                 .post(

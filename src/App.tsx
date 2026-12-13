@@ -16,6 +16,7 @@ import { GuestAuthProvider, useGuestAuth } from "./contexts/GuestAuthContext"
 import { usePushNotifications } from "./hooks/usePushNotifications"
 import NativeShellBridge from "./native/NativeShellBridge"
 import { trackEvent } from "./utils/analytics"
+import { track } from "./lib/events"
 import { isAtlastaysMarketplaceSurface, isMarketplaceMode } from "./tenant/tenantResolver"
 import { getTenantContext } from "./tenant/tenantContext"
 import { isTenantNotTakingBookings, NOT_TAKING_BOOKINGS_COPY } from "./tenant/paymentRail"
@@ -310,7 +311,10 @@ function AppWrapper() {
 
   useEffect(() => {
     trackEvent('page_view', { surface: 'router' }, { route: location.pathname });
-  }, [location.pathname]);
+    if (!isEmbedRoute && !isQrMenuRoute && !isReviewQrRoute && !isKioskRoute) {
+      track('site_visit', undefined, { tenantSlug: getTenantContext()?.slug ?? null });
+    }
+  }, [location.pathname, isEmbedRoute, isQrMenuRoute, isReviewQrRoute, isKioskRoute]);
 
   // PERF-164: Quietly prefetch booking-funnel lazy chunks during browser idle time on non-embed pages.
   useEffect(() => {

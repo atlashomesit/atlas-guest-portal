@@ -1,15 +1,20 @@
 /**
- * TASK-1480 / DYN-039: Conversion funnel event tracking.
+ * TASK-1480 / DYN-039 / TANA-099: Conversion funnel event tracking.
  * Posts events to /api/funnel-events (anonymous, fire-and-forget).
  *
  * TASK-10087: fixed anonymous vocabulary for terminal checkout outcomes. Payloads
- * carry session/listing identifiers only — never guest PII, payment/order IDs,
- * amounts, provider data, or free-text failure reasons.
+ * carry session/listing identifiers and deviceType ("mobile" | "desktop") only —
+ * never guest PII, payment/order IDs, amounts, provider data, or free-text failure reasons.
  */
 
 import { buildApiUrl, getApiHeaders } from '../api/client';
 
 const SESSION_KEY = 'atlas_session_id';
+const SITE_VISIT_SENT_KEY = 'atlas_funnel_site_visit_sent';
+const VIEW_LISTING_PREFIX = 'atlas_funnel_view_listing_';
+const MOBILE_UA_REGEX = /Mobi|Android|iPhone|iPad|iPod|Windows Phone|webOS|BlackBerry/i;
+
+export type FunnelDeviceType = 'mobile' | 'desktop';
 
 function getSessionId(): string {
   let sid = sessionStorage.getItem(SESSION_KEY);
@@ -18,6 +23,22 @@ function getSessionId(): string {
     sessionStorage.setItem(SESSION_KEY, sid);
   }
   return sid;
+}
+
+/**
+ * TANA-099: Classify viewport / User-Agent into anonymous "mobile" | "desktop"
+ * so GET /api/analytics/direct-funnel separates mobile vs desktop conversion across all 4 steps.
+ */
+export function detectDeviceType(): FunnelDeviceType {
+  try {
+    if (typeof window !== 'undefined' && typeof window.innerWidth === 'number' && window.innerWidth > 0 && window.innerWidth < 768) {
+      return 'mobile';
+    }
+    if (typeof navigator !== 'undefined' && MOBILE_UA_REGEX.test(navigator.userAgent ?? '')) {
+      return 'mobile';
+    }
+  } catch { /* ignore */ }
+  return 'desktop';
 }
 
 /**
@@ -44,10 +65,31 @@ export interface TrackFunnelEventOptions {
 
 export function track(eventName: string, listingId?: number, options?: TrackFunnelEventOptions): void {
   try {
+    const sessionId = getSessionId();
+
+    // TANA-099: Deduplicate site_visit once per session and view_listing once per (session, listingId)
+    // so React StrictMode re-renders or PropertyDetails + UnitBookingWidget co-mounting do not inflate counts.
+    if (eventName === 'site_visit') {
+      const key = `${SITE_VISIT_SENT_KEY}:${sessionId}`;
+      if (sessionStorage.getItem(key) === '1') return;
+      sessionStorage.setItem(key, '1');
+    } else if (eventName === 'view_listing') {
+      const normalizedLid = typeof listingId === 'number' && Number.isFinite(listingId) && listingId > 0 ? String(listingId) : 'none';
+      const key = `${VIEW_LISTING_PREFIX}${sessionId}:${normalizedLid}`;
+      if (sessionStorage.getItem(key) === '1') return;
+      sessionStorage.setItem(key, '1');
+    }
+
+    const normalizedListingId =
+      typeof listingId === 'number' && Number.isFinite(listingId) && listingId > 0
+        ? listingId
+        : null;
+
     const payload: Record<string, unknown> = {
       eventName,
-      sessionId: getSessionId(),
-      listingId: listingId ?? null,
+      sessionId,
+      listingId: normalizedListingId,
+      deviceType: detectDeviceType(),
     };
     if (options?.checkIn && options?.checkOut) {
       payload.checkIn = options.checkIn;

@@ -422,6 +422,13 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
     if (typeof window === 'undefined') return;
     captureDirectLeadAttribution(window.location.search, Date.now(), verifiedTenantSlug);
   }, [verifiedTenantSlug, listingId]);
+
+  // TANA-099: Emit session-deduplicated view_listing funnel step with mobile/desktop deviceType.
+  useEffect(() => {
+    const lid = listingId != null ? Number(listingId) : NaN;
+    if (!Number.isFinite(lid) || lid <= 0) return;
+    track('view_listing', lid, { tenantSlug: verifiedTenantSlug });
+  }, [listingId, verifiedTenantSlug]);
   const [shownDate, setShownDate] = useState<Date>(today);
   const shownMonthIso = useMemo(() => toCalendarISO(startOfMonth(shownDate)), [shownDate]);
   const [calendarDailyPrices, setCalendarDailyPrices] = useState<Map<string, number>>(new Map());
