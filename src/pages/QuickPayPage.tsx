@@ -5,6 +5,7 @@ import SEO from '../components/SEO';
 import { buildApiUrl, getApiHeaders } from '../api/client';
 import { openPayLinkCheckout, PayLinkCheckoutError } from '../utils/payLinkCheckout';
 import { brandButtonStyle } from '../utils/brandButtonStyle';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface QuickPayPackageInfo {
   packageCode: string;
@@ -54,6 +55,7 @@ function formatInr(amount: number, currency = 'INR'): string {
  * the fixed package price (`fixedAmountInr`) — the client never accepts an editable amount.
  */
 export default function QuickPayPage() {
+  const { t } = useTranslation();
   const { packageCode = '' } = useParams<{ packageCode: string }>();
 
   const [pkg, setPkg] = useState<QuickPayPackageInfo | null>(null);
@@ -264,7 +266,7 @@ export default function QuickPayPage() {
           <div data-testid="quick-pay-loading" role="status">
             <div className="flex items-center justify-center gap-2 text-sm font-medium text-text-secondary">
               <Loader2 className="h-4 w-4 animate-spin text-brand motion-reduce:animate-none" aria-hidden="true" />
-              <span>Loading payment details…</span>
+              <span>{t('quickPay.loadingPaymentDetails')}</span>
             </div>
             <div className="mt-5 space-y-3 animate-pulse motion-reduce:animate-none" aria-hidden="true">
               <div className="h-6 w-3/5 rounded-md bg-bg-muted" />
@@ -282,9 +284,9 @@ export default function QuickPayPage() {
           >
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" aria-hidden="true" />
             <div>
-              <h1 className="text-lg font-semibold text-red-950">Payment link unavailable</h1>
+              <h1 className="text-lg font-semibold text-red-950">{t('quickPay.linkUnavailable')}</h1>
               <p className="mt-1 text-sm leading-relaxed text-red-800">
-                {loadError || 'This Quick-Pay link is no longer active.'}
+                {loadError || t('quickPay.linkNoLongerActive')}
               </p>
             </div>
           </div>
@@ -313,7 +315,7 @@ export default function QuickPayPage() {
               data-testid="quick-pay-amount-banner"
               className="mb-5 flex items-center justify-between rounded-xl border border-border-subtle bg-bg-subtle px-4 py-3.5"
             >
-              <span className="text-sm font-medium text-text-secondary">Fixed package price</span>
+              <span className="text-sm font-medium text-text-secondary">{t('quickPay.fixedPackagePrice')}</span>
               <strong data-testid="quick-pay-fixed-amount" className="text-2xl font-bold tabular-nums text-text-primary">
                 {formatInr(pkg.fixedAmountInr, pkg.currency)}
               </strong>
@@ -328,13 +330,15 @@ export default function QuickPayPage() {
                 <div className="flex items-start gap-3">
                   <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-700" aria-hidden="true" />
                   <div className="min-w-0 flex-1">
-                    <h2 className="text-lg font-semibold">Payment confirmed</h2>
+                    <h2 className="text-lg font-semibold">{t('quickPay.paymentConfirmed')}</h2>
                     <p className="mt-1 text-sm text-emerald-900">
-                      Paid <strong className="tabular-nums">{formatInr(paidReceipt.amountInr, pkg.currency)}</strong> for {paidReceipt.title}.
+                      {t('quickPay.paidPrefix')}{' '}
+                      <strong className="tabular-nums">{formatInr(paidReceipt.amountInr, pkg.currency)}</strong>{' '}
+                      {t('quickPay.paidForTitle', { title: paidReceipt.title })}
                     </p>
                     {paidReceipt.razorpayPaymentId && (
                       <p className="mt-2 inline-flex rounded-md border border-emerald-200 bg-white/80 px-2.5 py-1 text-xs font-medium text-stone-800">
-                        Reference: {paidReceipt.razorpayPaymentId}
+                        {t('guestLogin.reference', { id: paidReceipt.razorpayPaymentId })}
                       </p>
                     )}
                   </div>
@@ -343,8 +347,9 @@ export default function QuickPayPage() {
             ) : upiOrder ? (
               <div data-testid="quick-pay-upi-panel" className="flex flex-col gap-3.5">
                 <p className="text-sm leading-relaxed text-text-secondary">
-                  Scan the QR code or tap your UPI app to pay{' '}
-                  <strong className="tabular-nums text-text-primary">{formatInr(upiOrder.amountInr, pkg.currency)}</strong> to{' '}
+                  {t('quickPay.scanOrTapToPay')}{' '}
+                  <strong className="tabular-nums text-text-primary">{formatInr(upiOrder.amountInr, pkg.currency)}</strong>{' '}
+                  {t('quickPay.toConnector')}{' '}
                   <strong className="text-text-primary">{upiOrder.payeeName || pkg.propertyName}</strong>.
                 </p>
                 {upiOrder.qrCodeUrl && (
@@ -359,7 +364,8 @@ export default function QuickPayPage() {
                 )}
                 {upiOrder.upiVpa && (
                   <p className="text-center text-sm text-text-secondary">
-                    UPI ID: <strong data-testid="quick-pay-upi-vpa" className="text-text-primary break-all">{upiOrder.upiVpa}</strong>
+                    {t('quickPay.upiIdLabel')}{' '}
+                    <strong data-testid="quick-pay-upi-vpa" className="text-text-primary break-all">{upiOrder.upiVpa}</strong>
                   </p>
                 )}
                 {upiOrder.upiUri && (
@@ -369,7 +375,7 @@ export default function QuickPayPage() {
                     className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-emerald-700 px-4 py-3 text-center text-base font-semibold text-white no-underline shadow-level1 transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2"
                     style={brandButtonStyle(pkg.brandColor)}
                   >
-                    Open UPI App
+                    {t('quickPay.openUpiApp')}
                   </a>
                 )}
                 {upiConfirmedMessage ? (
@@ -390,7 +396,7 @@ export default function QuickPayPage() {
                     className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-border-default bg-bg-surface px-4 py-3 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-60"
                   >
                     {upiConfirming && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
-                    <span>{upiConfirming ? 'Reporting payment…' : 'I have paid'}</span>
+                    <span>{upiConfirming ? t('quickPay.reportingPayment') : t('quickPay.iHavePaid')}</span>
                   </button>
                 )}
                 {actionError && (
@@ -411,13 +417,13 @@ export default function QuickPayPage() {
                 className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-                <span>Online payment is not enabled for this host right now. Please contact {pkg.propertyName} directly.</span>
+                <span>{t('quickPay.onlinePaymentNotEnabled', { property: pkg.propertyName })}</span>
               </div>
             ) : (
               <form onSubmit={(e) => { void handlePaySubmit(e); }} className="flex flex-col gap-3.5">
                 <div>
                   <label htmlFor="qp-name" className="mb-1 block text-xs font-semibold text-text-primary">
-                    Full name *
+                    {t('checkout.fullName')} *
                   </label>
                   <input
                     id="qp-name"
@@ -426,14 +432,14 @@ export default function QuickPayPage() {
                     required
                     value={guestName}
                     onChange={(e) => setGuestName(e.target.value)}
-                    placeholder="Your name"
+                    placeholder={t('quickPay.yourNamePlaceholder')}
                     className="min-h-[44px] w-full rounded-lg border border-border-input bg-bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   />
                 </div>
 
                 <div>
                   <label htmlFor="qp-phone" className="mb-1 block text-xs font-semibold text-text-primary">
-                    Phone number *
+                    {t('checkout.phoneNumber')} *
                   </label>
                   <input
                     id="qp-phone"
@@ -443,14 +449,14 @@ export default function QuickPayPage() {
                     required
                     value={guestPhone}
                     onChange={(e) => setGuestPhone(e.target.value)}
-                    placeholder="10-digit mobile number"
+                    placeholder={t('quickPay.mobilePlaceholder')}
                     className="min-h-[44px] w-full rounded-lg border border-border-input bg-bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   />
                 </div>
 
                 <div>
                   <label htmlFor="qp-email" className="mb-1 block text-xs font-semibold text-text-primary">
-                    Email <span className="font-normal text-text-muted">(optional)</span>
+                    {t('checkout.email')} <span className="font-normal text-text-muted">{t('reviewSubmit.optionalParen')}</span>
                   </label>
                   <input
                     id="qp-email"
@@ -458,7 +464,7 @@ export default function QuickPayPage() {
                     type="email"
                     value={guestEmail}
                     onChange={(e) => setGuestEmail(e.target.value)}
-                    placeholder="you@example.com"
+                    placeholder={t('yourBooking.directPassEmailPlaceholder')}
                     className="min-h-[44px] w-full rounded-lg border border-border-input bg-bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   />
                 </div>
@@ -467,7 +473,7 @@ export default function QuickPayPage() {
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
                       <label htmlFor="qp-checkin" className="mb-1 block text-xs font-semibold text-text-primary">
-                        Check-in *
+                        {t('searchPage.checkIn')} *
                       </label>
                       <input
                         id="qp-checkin"
@@ -481,7 +487,7 @@ export default function QuickPayPage() {
                     </div>
                     <div>
                       <label htmlFor="qp-checkout" className="mb-1 block text-xs font-semibold text-text-primary">
-                        Check-out *
+                        {t('searchPage.checkOut')} *
                       </label>
                       <input
                         id="qp-checkout"
@@ -516,12 +522,16 @@ export default function QuickPayPage() {
                   style={brandButtonStyle(pkg.brandColor)}
                 >
                   {submitting && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
-                  <span>{submitting ? 'Starting payment…' : `Pay ${formatInr(pkg.fixedAmountInr, pkg.currency)}`}</span>
+                  <span>
+                    {submitting
+                      ? t('quickPay.startingPayment')
+                      : t('quickPay.payAmount', { amount: formatInr(pkg.fixedAmountInr, pkg.currency) })}
+                  </span>
                 </button>
 
                 <p className="flex items-center justify-center gap-1.5 text-center text-xs text-text-muted" data-testid="quick-pay-trust-badge">
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
-                  <span>Protected direct payment · Fixed price verified by host</span>
+                  <span>{t('quickPay.protectedDirectPayment')}</span>
                 </p>
               </form>
             )}

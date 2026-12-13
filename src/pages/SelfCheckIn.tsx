@@ -1585,7 +1585,7 @@ function SelfCheckInBooking() {
       <div className="mx-auto max-w-lg">
         {/* Logo / Brand */}
         <p className="text-center text-sm font-semibold uppercase tracking-widest text-text-muted mb-6">
-          {brandName} · Self Check-in
+          {brandName} · {t("selfCheckIn.selfCheckInLabel")}
         </p>
 
         {/* Step dots (auth is hidden once verified) */}
@@ -1614,14 +1614,14 @@ function SelfCheckInBooking() {
             className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1 text-center"
           >
             <h1 className="text-2xl font-bold text-text-primary mb-1">{t("companion.welcome")}</h1>
-            <p className="text-text-secondary text-sm">Opening your check-in…</p>
+            <p className="text-text-secondary text-sm">{t("selfCheckIn.openingCheckIn")}</p>
           </div>
         )}
 
         {step === "auth" && !autoVerifying && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1">
             <h1 className="text-2xl font-bold text-text-primary mb-1">{t("companion.welcome")}</h1>
-            <p className="text-text-secondary text-sm mb-6">Enter your booking details to access check-in instructions.</p>
+            <p className="text-text-secondary text-sm mb-6">{t("selfCheckIn.enterBookingDetailsPrompt")}</p>
 
             {tokenFallbackNotice && (
               <p
@@ -1629,7 +1629,7 @@ function SelfCheckInBooking() {
                 role="status"
                 className="rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3 mb-4"
               >
-                We couldn&apos;t open your check-in from this link — it may have expired. Enter your last name below to continue.
+                {t("selfCheckIn.tokenFallbackNotice")}
               </p>
             )}
 
@@ -1637,7 +1637,7 @@ function SelfCheckInBooking() {
               <p id="checkin-auth-error" role="alert" className="rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 mb-4">{error}</p>
             )}
 
-            <label htmlFor="checkin-booking-ref" className="block text-sm font-medium text-text-primary mb-1">Booking reference</label>
+            <label htmlFor="checkin-booking-ref" className="block text-sm font-medium text-text-primary mb-1">{t("stayPage.bookingReference")}</label>
             <input
               id="checkin-booking-ref"
               type="text"
@@ -1711,7 +1711,7 @@ function SelfCheckInBooking() {
                       className="text-xs font-medium text-text-secondary underline"
                       data-testid="checkin-upgrade-decline"
                     >
-                      No thanks, keep my room
+                      {t("selfCheckIn.noThanksKeepRoom")}
                     </button>
                   )}
                 </div>
@@ -1735,7 +1735,7 @@ function SelfCheckInBooking() {
                       className="mt-1.5 font-semibold underline"
                       data-testid="checkin-upgrade-refresh"
                     >
-                      See what is free now
+                      {t("selfCheckIn.seeWhatsFreeNow")}
                     </button>
                   </div>
                 )}
@@ -1761,7 +1761,7 @@ function SelfCheckInBooking() {
                             <h3 className="text-sm font-semibold text-text-primary">{offer.targetListingName}</h3>
                             {offer.roomsLeft != null && offer.roomsLeft <= 2 && (
                               <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
-                                Only {offer.roomsLeft} left
+                                {t("selfCheckIn.onlyCountLeft", { count: offer.roomsLeft })}
                               </span>
                             )}
                           </div>
@@ -1772,7 +1772,17 @@ function SelfCheckInBooking() {
                             ].join(" · ")}
                           </p>
                           <p className="text-xs font-medium text-text-primary mt-2">
-                            ₹{offer.totalPrice.toLocaleString("en-IN")} more for {offer.nights} {offer.nights === 1 ? "night" : "nights"} (₹{offer.pricePerNight.toLocaleString("en-IN")} a night)
+                            {offer.nights === 1
+                              ? t("selfCheckIn.upgradePriceSingleNight", {
+                                  total: `₹${offer.totalPrice.toLocaleString("en-IN")}`,
+                                  nights: offer.nights,
+                                  perNight: `₹${offer.pricePerNight.toLocaleString("en-IN")}`,
+                                })
+                              : t("selfCheckIn.upgradePriceMultiNight", {
+                                  total: `₹${offer.totalPrice.toLocaleString("en-IN")}`,
+                                  nights: offer.nights,
+                                  perNight: `₹${offer.pricePerNight.toLocaleString("en-IN")}`,
+                                })}
                           </p>
                         </div>
                         <button
@@ -1800,9 +1810,9 @@ function SelfCheckInBooking() {
                 only — future legs never carry a code. */}
             {details.stays && details.stays.length > 1 && (
               <div className="mb-5 rounded-xl bg-bg-page border border-border-subtle p-4 text-sm">
-                <h2 className="font-semibold text-text-primary mb-1">Your rooms</h2>
+                <h2 className="font-semibold text-text-primary mb-1">{t("selfCheckIn.yourRooms")}</h2>
                 <p className="text-text-secondary text-xs mb-3">
-                  You move rooms during this stay. The door code above is for tonight&apos;s room only.
+                  {t("selfCheckIn.moveRoomsDoorCodeNote")}
                 </p>
                 <ul data-testid="self-checkin-stay-legs" className="space-y-2">
                   {[...details.stays]
@@ -1823,7 +1833,7 @@ function SelfCheckInBooking() {
                         </span>
                         {leg.isCurrentLeg && (
                           <span className="shrink-0 rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-800">
-                            Tonight
+                            {t("selfCheckIn.tonight")}
                           </span>
                         )}
                       </li>
@@ -1884,15 +1894,15 @@ function SelfCheckInBooking() {
                 className="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4"
               >
                 <h3 className="text-sm font-bold text-amber-950 mb-1">
-                  Verify your WhatsApp &amp; email
+                  {t("selfCheckIn.verifyWhatsappEmailTitle")}
                 </h3>
                 <p className="text-xs text-amber-900 mb-3">
-                  Your booking site masked your contact details for privacy. Enter your real WhatsApp mobile number and personal email so we can send your arrival guide, Wi-Fi, door passkey, and stay invoice.
+                  {t("selfCheckIn.otaMaskedContactNote")}
                 </p>
                 {details.isOtaMaskedPhone !== false && (
                   <div className="mb-2.5">
                     <label htmlFor="ota-verify-phone" className="block text-xs font-semibold text-amber-950 mb-1">
-                      Your real WhatsApp mobile number *
+                      {t("selfCheckIn.realWhatsappPhoneLabel")} *
                     </label>
                     <input
                       id="ota-verify-phone"
@@ -1912,7 +1922,7 @@ function SelfCheckInBooking() {
                 {details.isOtaMaskedEmail !== false && (
                   <div className="mb-3">
                     <label htmlFor="ota-verify-email" className="block text-xs font-semibold text-amber-950 mb-1">
-                      Your personal email address *
+                      {t("selfCheckIn.personalEmailLabel")} *
                     </label>
                     <input
                       id="ota-verify-email"
@@ -1924,7 +1934,7 @@ function SelfCheckInBooking() {
                         setOtaVerifyEmail(e.target.value);
                         if (otaVerifyError) setOtaVerifyError("");
                       }}
-                      placeholder="name@example.com"
+                      placeholder={t("selfCheckIn.emailExamplePlaceholder")}
                       className="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-primary"
                     />
                   </div>
@@ -2012,11 +2022,11 @@ function SelfCheckInBooking() {
                 data-testid="ota-verify-contact-success"
                 className="mb-5 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs font-medium text-emerald-900"
               >
-                Contact details verified. We will send your check-in details, Wi-Fi, and stay invoice directly to you.
+                {t("selfCheckIn.contactDetailsVerified")}
               </div>
             )}
             <div className="mb-5 pt-4 border-t border-border-subtle" data-testid="checkin-contact-section">
-              <h3 className="text-sm font-semibold text-text-primary mb-3">Your contact details</h3>
+              <h3 className="text-sm font-semibold text-text-primary mb-3">{t("selfCheckIn.yourContactDetails")}</h3>
               <label htmlFor="checkin-contact-phone" className="block text-sm font-medium text-text-primary mb-1">
                 {details.guestHasDeliverablePhone === false ? "WhatsApp mobile number *" : "WhatsApp mobile number (optional)"}
               </label>
@@ -2060,7 +2070,7 @@ function SelfCheckInBooking() {
                   className="mt-0.5 h-4 w-4 shrink-0 rounded border-border-subtle text-brand-primary focus:ring-2 focus:ring-brand-primary"
                 />
                 <span className="text-xs text-text-secondary leading-relaxed">
-                  Send me exclusive direct-booking discounts and repeat-stay offers on WhatsApp (optional)
+                  {t("guidebook.marketingOptInLabel")}
                 </span>
               </label>
 
@@ -2078,12 +2088,12 @@ function SelfCheckInBooking() {
                   className="mt-0.5 h-4 w-4 shrink-0 rounded border-border-subtle text-brand-primary focus:ring-2 focus:ring-brand-primary"
                 />
                 <span className="text-xs text-text-secondary leading-relaxed">
-                  Send me a personal Book-Direct discount pass after my stay
+                  {t("yourBooking.directPassConsentLabel")}
                 </span>
               </label>
 
               <label htmlFor="checkin-contact-email" className="block text-sm font-medium text-text-primary mb-1 mt-3">
-                Email address (optional)
+                {t("selfCheckIn.emailOptionalLabel")}
               </label>
               <input
                 id="checkin-contact-email"
@@ -2097,11 +2107,11 @@ function SelfCheckInBooking() {
                   setContactEmail(e.target.value);
                   if (contactEmailError) setContactEmailError("");
                 }}
-                placeholder="name@example.com"
+                placeholder={t("selfCheckIn.emailExamplePlaceholder")}
                 className="w-full rounded-lg border border-border-subtle px-4 py-2.5 text-sm mb-1 focus:outline-none focus:ring-2 focus:ring-brand-primary"
               />
               <p id="checkin-contact-email-help" className="text-xs text-text-secondary mb-1">
-                Used to send your stay invoice.
+                {t("selfCheckIn.usedToSendInvoice")}
               </p>
               {contactEmailError && (
                 <p id="checkin-contact-email-error" role="alert" className="text-xs text-red-700 mb-2">{contactEmailError}</p>
@@ -2116,7 +2126,7 @@ function SelfCheckInBooking() {
               onClick={handleContinueFromSummary}
               className="w-full rounded-xl bg-brand-primary py-3 text-sm font-semibold text-white transition hover:opacity-90"
             >
-              Continue →
+              {t("selfCheckIn.continueLabel")} →
             </button>
           </div>
         )}
@@ -2132,10 +2142,12 @@ function SelfCheckInBooking() {
               validateEmail={isPlausibleGuestEmail}
               onApply={applyArrivalCorrection}
             />
-            <h2 className="text-xl font-bold text-text-primary mb-1">Government ID Verification</h2>
+            <h2 className="text-xl font-bold text-text-primary mb-1">{t("selfCheckIn.govtIdVerificationHeading")}</h2>
             <p className="text-text-secondary text-sm mb-5">
-              Please provide and verify government-issued ID for all {guests.length} {guests.length === 1 ? "guest" : "guests"}.
-              <span className="block mt-1 text-text-muted">(IDs can be verified via DigiLocker or Mobile OTP connected to the ID)</span>
+              {guests.length === 1
+                ? t("selfCheckIn.provideVerifyIdSingle", { count: guests.length })
+                : t("selfCheckIn.provideVerifyIdPlural", { count: guests.length })}
+              <span className="block mt-1 text-text-muted">{t("selfCheckIn.idsVerifyMethodHint")}</span>
             </p>
 
             {/* GUEST-099: 1-tap reuse of previously verified ID for signed-in returning guests */}
@@ -2163,7 +2175,7 @@ function SelfCheckInBooking() {
                     data-testid="reuse-verified-id-btn"
                     className="shrink-0 min-h-[44px] rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-4 py-2 transition-colors"
                   >
-                    Reuse verified {savedVerifiedId.govtIdType} ending in {savedVerifiedId.maskedLast4}
+                    {t("selfCheckIn.reuseVerifiedIdBtn", { idType: savedVerifiedId.govtIdType, last4: savedVerifiedId.maskedLast4 })}
                   </button>
                 ) : (
                   <button
@@ -2175,14 +2187,14 @@ function SelfCheckInBooking() {
                     data-testid="switch-to-fresh-id-btn"
                     className="shrink-0 min-h-[44px] rounded-lg border border-emerald-300 bg-white text-emerald-900 text-xs font-semibold px-3 py-2 hover:bg-emerald-50 transition-colors"
                   >
-                    Upload fresh ID instead
+                    {t("selfCheckIn.uploadFreshIdInstead")}
                   </button>
                 )}
               </div>
             )}
 
             <label htmlFor="checkin-nationality" className="block text-sm font-medium text-text-primary mb-1">
-              Nationality
+              {t("checkout.nationality")}
             </label>
             <select
               id="checkin-nationality"
@@ -2197,7 +2209,7 @@ function SelfCheckInBooking() {
                 }
               }}
             >
-              <option value="">Select nationality</option>
+              <option value="">{t("selfCheckIn.selectNationality")}</option>
               {ISO_NATIONALITIES.map((c) => (
                 <option key={c} value={c}>
                   {c}
@@ -2209,7 +2221,7 @@ function SelfCheckInBooking() {
               <div className="mb-5 rounded-xl border border-border-subtle bg-bg-page p-4" data-testid="checkin-foreign-guest-fields">
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <p className="text-sm font-semibold text-text-primary">
-                    FRRO Form C Details (Foreign Nationals)
+                    {t("selfCheckIn.frroFormCDetailsTitle")}
                   </p>
                   {passportNumber.trim() &&
                   visaNumber.trim() &&
@@ -2222,26 +2234,26 @@ function SelfCheckInBooking() {
                       data-testid="checkin-form-c-badge"
                       className="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-800"
                     >
-                      ✓ Form C ready
+                      ✓ {t("selfCheckIn.formCReady")}
                     </span>
                   ) : (
                     <span
                       data-testid="checkin-form-c-badge"
                       className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800"
                     >
-                      Form C details required
+                      {t("selfCheckIn.formCDetailsRequired")}
                     </span>
                   )}
                 </div>
 
                 <label htmlFor="checkin-passport" className="block text-sm font-medium text-text-primary mb-1">
-                  Passport number
+                  {t("selfCheckIn.passportNumber")}
                 </label>
                 <input
                   id="checkin-passport"
                   type="text"
                   className="w-full rounded-lg border border-border-subtle px-4 py-2.5 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-brand-primary bg-white"
-                  placeholder="Enter passport number"
+                  placeholder={t("selfCheckIn.enterPassportNumberPlaceholder")}
                   value={passportNumber}
                   onChange={(e) => setPassportNumber(e.target.value)}
                 />
@@ -2249,7 +2261,7 @@ function SelfCheckInBooking() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                   <div>
                     <label htmlFor="checkin-passport-expiry" className="block text-sm font-medium text-text-primary mb-1">
-                      Passport expiry date
+                      {t("selfCheckIn.passportExpiryDate")}
                     </label>
                     <input
                       id="checkin-passport-expiry"
@@ -2270,7 +2282,7 @@ function SelfCheckInBooking() {
                   </div>
                   <div>
                     <label htmlFor="checkin-dob" className="block text-sm font-medium text-text-primary mb-1">
-                      Date of birth
+                      {t("selfCheckIn.dateOfBirth")}
                     </label>
                     <input
                       id="checkin-dob"
@@ -2285,20 +2297,20 @@ function SelfCheckInBooking() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                   <div>
                     <label htmlFor="checkin-visa-number" className="block text-sm font-medium text-text-primary mb-1">
-                      Visa number
+                      {t("selfCheckIn.visaNumber")}
                     </label>
                     <input
                       id="checkin-visa-number"
                       type="text"
                       className="w-full rounded-lg border border-border-subtle px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary bg-white"
-                      placeholder="Enter visa number"
+                      placeholder={t("selfCheckIn.enterVisaNumberPlaceholder")}
                       value={visaNumber}
                       onChange={(e) => setVisaNumber(e.target.value)}
                     />
                   </div>
                   <div>
                     <label htmlFor="checkin-visa-type" className="block text-sm font-medium text-text-primary mb-1">
-                      Visa type
+                      {t("selfCheckIn.visaType")}
                     </label>
                     <select
                       id="checkin-visa-type"
@@ -2306,15 +2318,15 @@ function SelfCheckInBooking() {
                       value={visaType}
                       onChange={(e) => setVisaType(e.target.value)}
                     >
-                      <option value="">Select visa type</option>
-                      <option value="Tourist">Tourist</option>
+                      <option value="">{t("selfCheckIn.selectVisaType")}</option>
+                      <option value="Tourist">{t("selfCheckIn.visaTourist")}</option>
                       <option value="e-Visa">e-Visa</option>
-                      <option value="Business">Business</option>
-                      <option value="Employment">Employment</option>
-                      <option value="Student">Student</option>
-                      <option value="Medical">Medical</option>
+                      <option value="Business">{t("selfCheckIn.visaBusiness")}</option>
+                      <option value="Employment">{t("selfCheckIn.visaEmployment")}</option>
+                      <option value="Student">{t("selfCheckIn.visaStudent")}</option>
+                      <option value="Medical">{t("selfCheckIn.visaMedical")}</option>
                       <option value="OCI">OCI</option>
-                      <option value="Other">Other</option>
+                      <option value="Other">{t("selfCheckIn.visaOther")}</option>
                     </select>
                   </div>
                 </div>
@@ -2322,7 +2334,7 @@ function SelfCheckInBooking() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label htmlFor="checkin-visa-expiry" className="block text-sm font-medium text-text-primary mb-1">
-                      Visa expiry date
+                      {t("selfCheckIn.visaExpiryDate")}
                     </label>
                     <input
                       id="checkin-visa-expiry"
@@ -2343,13 +2355,13 @@ function SelfCheckInBooking() {
                   </div>
                   <div>
                     <label htmlFor="checkin-oci-number" className="block text-sm font-medium text-text-primary mb-1">
-                      OCI card number (optional)
+                      {t("selfCheckIn.ociCardNumberOptional")}
                     </label>
                     <input
                       id="checkin-oci-number"
                       type="text"
                       className="w-full rounded-lg border border-border-subtle px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary bg-white"
-                      placeholder="If applicable"
+                      placeholder={t("selfCheckIn.ifApplicablePlaceholder")}
                       value={ociCardNumber}
                       onChange={(e) => setOciCardNumber(e.target.value)}
                     />
@@ -2435,10 +2447,10 @@ function SelfCheckInBooking() {
                         className="w-full min-h-[44px] rounded-xl border border-brand-primary/30 bg-brand-primary/5 px-4 py-2.5 text-sm font-semibold text-brand-primary hover:bg-brand-primary/10 transition flex items-center justify-center gap-2"
                       >
                         <span>📷</span>
-                        <span>Scan ID with Camera (Auto-fill)</span>
+                        <span>{t("selfCheckIn.scanIdWithCamera")}</span>
                       </button>
                       <p className="mt-1 text-[11px] text-text-muted text-center">
-                        Guided frame with automatic blur &amp; glare check, or upload a photo below.
+                        {t("selfCheckIn.guidedFrameHint")}
                       </p>
                     </div>
 
@@ -2450,7 +2462,7 @@ function SelfCheckInBooking() {
                       >
                         <div className="flex items-center justify-between">
                           <span className="font-semibold text-emerald-900">
-                            Extracted ID details — review &amp; edit below if needed
+                            {t("selfCheckIn.extractedIdDetailsReview")}
                           </span>
                           {g.extractedFields.maskedIdNumber && (
                             <span className="font-mono text-emerald-800 bg-white px-2 py-0.5 rounded border border-emerald-200">
@@ -2472,7 +2484,7 @@ function SelfCheckInBooking() {
                             onChange={(e) => updateGuest(idx, { ocrConfirmed: e.target.checked })}
                             className="h-4 w-4 accent-brand-primary"
                           />
-                          <span>I confirm these extracted details match my ID</span>
+                          <span>{t("selfCheckIn.confirmExtractedDetailsMatch")}</span>
                         </label>
                       </div>
                     )}
@@ -2487,7 +2499,7 @@ function SelfCheckInBooking() {
                       required
                       value={g.name}
                       onChange={(e) => updateGuest(idx, { name: e.target.value })}
-                      placeholder="Enter guest's full name"
+                      placeholder={t("selfCheckIn.enterGuestFullNamePlaceholder")}
                       className="w-full rounded-lg border border-border-subtle px-4 py-2.5 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-brand-primary bg-white"
                     />
 
@@ -2512,12 +2524,12 @@ function SelfCheckInBooking() {
                         });
                       }}
                     >
-                      <option value="">Select ID type</option>
-                      <option value="Aadhaar">Aadhaar</option>
-                      <option value="Passport">Passport</option>
-                      <option value="DrivingLicence">Driving Licence</option>
+                      <option value="">{t("selfCheckIn.selectIdType")}</option>
+                      <option value="Aadhaar">{t("selfCheckIn.idTypeAadhaar")}</option>
+                      <option value="Passport">{t("selfCheckIn.idTypePassport")}</option>
+                      <option value="DrivingLicence">{t("selfCheckIn.idTypeDrivingLicence")}</option>
                       <option value="PAN">PAN</option>
-                      <option value="Voter ID">Voter ID</option>
+                      <option value="Voter ID">{t("selfCheckIn.idTypeVoterId")}</option>
                     </select>
 
                     {/* ID Number */}
@@ -2554,7 +2566,10 @@ function SelfCheckInBooking() {
                         <div className="flex items-center gap-2 text-green-800 text-sm font-medium">
                           <span className="text-lg">✓</span>
                           <span>
-                            {g.govtIdType || "ID"} verified via {g.verificationMethod}
+                            {t("selfCheckIn.idVerifiedVia", {
+                              idType: g.govtIdType || "ID",
+                              method: g.verificationMethod ?? "",
+                            })}
                             {g.maskedNumber ? ` (${g.maskedNumber})` : ""}
                           </span>
                         </div>
@@ -2570,7 +2585,7 @@ function SelfCheckInBooking() {
                           }
                           className="text-xs text-green-700 underline hover:text-green-900"
                         >
-                          Change / Re-verify
+                          {t("selfCheckIn.changeReverify")}
                         </button>
                       </div>
                     ) : (
@@ -2581,10 +2596,10 @@ function SelfCheckInBooking() {
                           data-testid={isFirst ? "aadhaar-vc-panel" : undefined}
                         >
                           <p className="text-sm font-semibold text-text-primary mb-1">
-                            Digital ID Verification
+                            {t("selfCheckIn.digitalIdVerification")}
                           </p>
                           <p className="text-xs text-text-muted mb-3">
-                            Verify instantly with DigiLocker or via the phone number registered with this ID.
+                            {t("selfCheckIn.digitalIdVerificationHint")}
                           </p>
 
                           {/* Mode toggle */}
@@ -2598,7 +2613,7 @@ function SelfCheckInBooking() {
                                   : "bg-bg-page text-text-secondary border border-border-subtle hover:text-text-primary"
                               }`}
                             >
-                              🏛 DigiLocker
+                              🏛 {t("selfCheckIn.digiLocker")}
                             </button>
                             <button
                               type="button"
@@ -2614,8 +2629,8 @@ function SelfCheckInBooking() {
                                   : "bg-bg-page text-text-secondary border border-border-subtle hover:text-text-primary"
                               }`}
                             >
-                              <span>📱 Phone OTP</span>
-                              <span className="text-[10px] font-normal opacity-90">(Recommended)</span>
+                              <span>📱 {t("selfCheckIn.phoneOtp")}</span>
+                              <span className="text-[10px] font-normal opacity-90">{t("selfCheckIn.recommendedParen")}</span>
                             </button>
                           </div>
 
@@ -2644,7 +2659,7 @@ function SelfCheckInBooking() {
                                 data-testid={isFirst ? "aadhaar-photo-fallback-link" : undefined}
                                 className="text-xs text-text-muted underline block text-center mx-auto py-1"
                               >
-                                I can&apos;t scan — upload Aadhaar photo instead
+                                {t("selfCheckIn.cantScanUploadAadhaar")}
                               </button>
                             </div>
                           )}
@@ -2657,10 +2672,10 @@ function SelfCheckInBooking() {
                                     htmlFor={`checkin-phone-${idx}`}
                                     className="block text-xs font-medium text-text-primary mb-1"
                                   >
-                                    Phone number connected to ID
+                                    {t("selfCheckIn.phoneConnectedToId")}
                                   </label>
                                   <p className="text-xs text-text-muted mb-2">
-                                    Click Send OTP to receive a 6-digit verification code on the phone registered with this ID.
+                                    {t("selfCheckIn.clickSendOtpHint")}
                                   </p>
                                   <div className="flex gap-2">
                                     <input
@@ -2676,7 +2691,7 @@ function SelfCheckInBooking() {
                                       onClick={() => handleSendOtp(idx)}
                                       className="rounded-lg bg-brand-primary px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90 whitespace-nowrap"
                                     >
-                                      Send OTP
+                                      {t("guestLogin.sendOtp")}
                                     </button>
                                   </div>
                                   {g.otpError && (
@@ -2687,7 +2702,7 @@ function SelfCheckInBooking() {
                                 <div className="space-y-3">
                                   <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-2.5">
                                     <p className="text-xs text-emerald-800 font-medium">
-                                      ✓ OTP sent to {g.phoneNumber}
+                                      ✓ {t("selfCheckIn.otpSentTo", { phone: g.phoneNumber })}
                                     </p>
                                   </div>
                                   <div>
@@ -2696,7 +2711,7 @@ function SelfCheckInBooking() {
                                         htmlFor={`checkin-otp-${idx}`}
                                         className="block text-xs font-medium text-text-primary"
                                       >
-                                        Enter or paste 6-digit OTP
+                                        {t("selfCheckIn.enterOrPasteOtp")}
                                       </label>
                                       <button
                                         type="button"
@@ -2713,7 +2728,7 @@ function SelfCheckInBooking() {
                                         }}
                                         className="text-xs text-brand-primary hover:underline"
                                       >
-                                        📋 Paste OTP
+                                        📋 {t("selfCheckIn.pasteOtp")}
                                       </button>
                                     </div>
                                     <div className="flex flex-wrap gap-2">
@@ -2734,14 +2749,14 @@ function SelfCheckInBooking() {
                                         onClick={() => handleVerifyOtp(idx)}
                                         className="min-h-[44px] rounded-lg bg-brand-primary px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90 whitespace-nowrap"
                                       >
-                                        Verify OTP
+                                        {t("selfCheckIn.verifyOtp")}
                                       </button>
                                       <button
                                         type="button"
                                         onClick={() => handleSendOtp(idx)}
                                         className="min-h-[44px] rounded-lg border border-border-subtle px-3 py-2 text-xs font-medium text-text-secondary hover:text-text-primary"
                                       >
-                                        Resend
+                                        {t("selfCheckIn.resend")}
                                       </button>
                                     </div>
                                     {g.otpError && (
@@ -2762,14 +2777,14 @@ function SelfCheckInBooking() {
                               : `ID photo (${guestLabel})`}
                           </label>
                           <p id={idPhotoHelpId} className="text-xs text-text-muted mb-3">
-                            JPG, PNG, WebP, or PDF — max 5 MB
+                            {t("selfCheckIn.idFileFormatsHint")}
                           </p>
 
                           {/* Upload Progress Bar & Retry */}
                           {g.uploading && (
                             <div className="mb-3 space-y-1" data-testid={`id-upload-progress-${idx}`}>
                               <div className="flex justify-between text-xs text-text-secondary">
-                                <span>Uploading ID document…</span>
+                                <span>{t("selfCheckIn.uploadingIdDocument")}</span>
                                 <span>{g.uploadProgress ?? 50}%</span>
                               </div>
                               <div
@@ -2796,7 +2811,7 @@ function SelfCheckInBooking() {
                                   onClick={() => void uploadGuestDocumentImmediate(idx, g.idFile!, "front")}
                                   className="font-semibold underline whitespace-nowrap"
                                 >
-                                  Retry
+                                  {t("confirmation.retry")}
                                 </button>
                               )}
                             </div>
@@ -2808,11 +2823,11 @@ function SelfCheckInBooking() {
                               <p className="text-xs text-text-primary font-medium mb-3">{g.idFile?.name}</p>
                               <div className="flex flex-wrap justify-center gap-2">
                                 <label className="cursor-pointer min-h-[44px] inline-flex items-center rounded-lg bg-bg-muted px-4 py-2 text-sm font-medium text-text-primary hover:bg-bg-surface border border-border-subtle transition">
-                                  📸 Retake Photo
+                                  📸 {t("selfCheckIn.retakePhoto")}
                                   <input id={idPhotoInputId} type="file" accept="image/*" capture="environment" onChange={(e) => handleGuestFileSelect(idx, e)} className="hidden" />
                                 </label>
                                 <label className="cursor-pointer min-h-[44px] inline-flex items-center rounded-lg bg-bg-muted px-4 py-2 text-sm font-medium text-text-primary hover:bg-bg-surface border border-border-subtle transition">
-                                  📁 Choose File
+                                  📁 {t("selfCheckIn.chooseFile")}
                                   <input type="file" accept="image/*,.pdf" onChange={(e) => handleGuestFileSelect(idx, e)} className="hidden" />
                                 </label>
                               </div>
@@ -2821,7 +2836,7 @@ function SelfCheckInBooking() {
                             <div className="rounded-lg border border-border-subtle p-4 bg-white text-center">
                               <p className="text-sm text-text-primary font-medium mb-3">📄 {g.idFile.name}</p>
                               <label className="cursor-pointer min-h-[44px] inline-flex items-center rounded-lg bg-bg-muted px-4 py-2 text-sm font-medium text-text-primary hover:bg-bg-surface border border-border-subtle transition">
-                                Replace File
+                                {t("selfCheckIn.replaceFile")}
                                 <input id={idPhotoInputId} type="file" accept="image/*,.pdf" onChange={(e) => handleGuestFileSelect(idx, e)} className="hidden" />
                               </label>
                             </div>
@@ -2829,7 +2844,7 @@ function SelfCheckInBooking() {
                             <div className="flex flex-col sm:flex-row gap-3">
                               <label className="flex-1 min-h-[44px] rounded-xl border-2 border-dashed border-border-subtle p-4 text-center cursor-pointer hover:border-brand-primary transition bg-white flex flex-col items-center justify-center gap-2">
                                 <span className="text-2xl">📸</span>
-                                <span className="text-sm font-medium text-text-primary">Take Photo</span>
+                                <span className="text-sm font-medium text-text-primary">{t("selfCheckIn.takePhoto")}</span>
                                 <input
                                   id={idPhotoInputId}
                                   type="file"
@@ -2845,7 +2860,7 @@ function SelfCheckInBooking() {
                               </label>
                               <label className="flex-1 min-h-[44px] rounded-xl border-2 border-dashed border-border-subtle p-4 text-center cursor-pointer hover:border-brand-primary transition bg-white flex flex-col items-center justify-center gap-2">
                                 <span className="text-2xl">📁</span>
-                                <span className="text-sm font-medium text-text-primary">Upload File</span>
+                                <span className="text-sm font-medium text-text-primary">{t("selfCheckIn.uploadFile")}</span>
                                 <input
                                   type="file"
                                   accept="image/*,.pdf"
@@ -2863,10 +2878,10 @@ function SelfCheckInBooking() {
                             <div className="mt-3 pt-3 border-t border-border-subtle/60">
                               <div className="flex items-center justify-between gap-2">
                                 <span className="text-xs font-medium text-text-secondary">
-                                  Back side ({g.govtIdType}) — optional
+                                  {t("selfCheckIn.backSideOptional", { idType: g.govtIdType })}
                                 </span>
                                 <label className="cursor-pointer rounded-lg border border-border-subtle bg-white px-3 py-1.5 text-xs font-medium text-text-primary hover:border-brand-primary transition">
-                                  {g.backIdFile ? "Replace back" : "Upload back"}
+                                  {g.backIdFile ? t("selfCheckIn.replaceBack") : t("selfCheckIn.uploadBack")}
                                   <input
                                     type="file"
                                     accept="image/*,.pdf"
@@ -2905,7 +2920,7 @@ function SelfCheckInBooking() {
                 data-testid="checkin-id-collected-elsewhere"
               />
               <span className="text-sm text-text-secondary">
-                ID collected through another channel (WhatsApp, front desk, etc.)
+                {t("selfCheckIn.idCollectedElsewhere")}
               </span>
             </label>
 
@@ -2914,13 +2929,13 @@ function SelfCheckInBooking() {
                 onClick={() => setStep("house-rules")}
                 className="flex-1 rounded-xl border border-border-subtle py-3 text-sm font-medium text-text-secondary hover:border-brand-primary transition"
               >
-                Skip
+                {t("selfCheckIn.skip")}
               </button>
               <button
                 onClick={handleContinueFromIdUpload}
                 className="flex-1 rounded-xl bg-brand-primary py-3 text-sm font-semibold text-white transition hover:opacity-90"
               >
-                Continue →
+                {t("selfCheckIn.continueLabel")} →
               </button>
             </div>
           </div>
@@ -2930,18 +2945,18 @@ function SelfCheckInBooking() {
         {step === "house-rules" && details && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1">
             <h2 className="text-xl font-bold text-text-primary mb-1">{t("listingDetail.houseRules")}</h2>
-            <p className="text-text-secondary text-sm mb-4">Please read and acknowledge the house rules.</p>
+            <p className="text-text-secondary text-sm mb-4">{t("selfCheckIn.pleaseReadHouseRules")}</p>
 
             {details.houseRulesText ? (
               <div className="rounded-xl bg-bg-page border border-border-subtle p-4 text-sm text-text-secondary whitespace-pre-line max-h-48 overflow-y-auto mb-5">
                 {details.houseRulesText}
               </div>
             ) : (
-              <p className="text-sm text-text-muted italic mb-5">No specific rules from the host.</p>
+              <p className="text-sm text-text-muted italic mb-5">{t("selfCheckIn.noSpecificRulesFromHost")}</p>
             )}
 
             {alreadySigned ? (
-              <p className="text-sm text-green-700 font-medium mb-4">✓ You already acknowledged the rules.</p>
+              <p className="text-sm text-green-700 font-medium mb-4">✓ {t("selfCheckIn.alreadyAcknowledgedRules")}</p>
             ) : (
               <label className="flex items-start gap-3 cursor-pointer mb-5">
                 <input
@@ -2951,7 +2966,7 @@ function SelfCheckInBooking() {
                   className="mt-0.5 h-4 w-4 accent-brand-primary"
                 />
                 <span className="text-sm text-text-secondary">
-                  I have read and agree to the house rules
+                  {t("selfCheckIn.agreeHouseRulesLabel")}
                 </span>
               </label>
             )}
@@ -2988,9 +3003,9 @@ function SelfCheckInBooking() {
         {/* ── Step: Damage Waiver (TASK-1975) ─────────────────────── */}
         {step === "damage-waiver" && details && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1" data-testid="damage-waiver-step">
-            <h2 className="text-xl font-bold text-text-primary mb-1">Damage waiver</h2>
+            <h2 className="text-xl font-bold text-text-primary mb-1">{t("selfCheckIn.damageWaiverHeading")}</h2>
             <p className="text-text-secondary text-sm mb-4">
-              Please review and sign the property&apos;s standard damage agreement before completing your check-in.
+              {t("selfCheckIn.damageWaiverIntro")}
             </p>
 
             {waiverPdfUrl ? (
@@ -3002,16 +3017,15 @@ function SelfCheckInBooking() {
               />
             ) : (
               <div className="rounded-xl bg-bg-page border border-border-subtle p-4 text-sm text-text-secondary mb-4" data-testid="damage-waiver-default-copy">
-                <p className="font-semibold text-text-primary mb-2">Standard Guest Stay & Care Agreement</p>
+                <p className="font-semibold text-text-primary mb-2">{t("selfCheckIn.standardStayCareAgreement")}</p>
                 <p>
-                  By signing, you acknowledge responsibility for damage to the property beyond normal wear and tear
-                  during your stay, and authorise the host to pursue recovery of reasonably documented repair costs.
+                  {t("selfCheckIn.damageWaiverDefaultBody")}
                 </p>
               </div>
             )}
 
             {waiverAlreadySigned ? (
-              <p className="text-sm text-green-700 font-medium mb-4">✓ Waiver already signed.</p>
+              <p className="text-sm text-green-700 font-medium mb-4">✓ {t("selfCheckIn.waiverAlreadySigned")}</p>
             ) : (
               <label className="flex items-start gap-3 cursor-pointer mb-5">
                 <input
@@ -3021,7 +3035,7 @@ function SelfCheckInBooking() {
                   className="mt-0.5 h-4 w-4 accent-brand-primary"
                   data-testid="damage-waiver-agree"
                 />
-                <span className="text-sm text-text-secondary">I have read and agree to the damage waiver</span>
+                <span className="text-sm text-text-secondary">{t("selfCheckIn.agreeDamageWaiverLabel")}</span>
               </label>
             )}
 
@@ -3052,9 +3066,9 @@ function SelfCheckInBooking() {
         {step === "done" && details && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1 text-center">
             <p className="text-5xl mb-4">🎉</p>
-            <h1 className="text-2xl font-bold text-text-primary mb-2">You're checked in!</h1>
+            <h1 className="text-2xl font-bold text-text-primary mb-2">{t("selfCheckIn.youreCheckedIn")}</h1>
             <p className="text-text-secondary text-sm mb-6">
-              Enjoy your stay at <strong>{details.listingName}</strong>.
+              {t("selfCheckIn.enjoyStayAt")} <strong>{details.listingName}</strong>.
             </p>
 
             {isForeignGuest && (
@@ -3062,7 +3076,7 @@ function SelfCheckInBooking() {
                 data-testid="checkin-form-c-status"
                 className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800"
               >
-                <span>✓ Form C details submitted for FRRO reporting</span>
+                <span>✓ {t("selfCheckIn.formCSubmitted")}</span>
               </div>
             )}
 
@@ -3145,13 +3159,13 @@ function SelfCheckInBooking() {
                 data-testid="update-guest-details-btn"
                 className="inline-block rounded-xl border border-border-subtle px-6 py-3 text-sm font-medium text-text-primary hover:border-brand-primary transition"
               >
-                Update Guest Details
+                {t("selfCheckIn.updateGuestDetails")}
               </button>
               <a
                 href="/"
                 className="inline-block rounded-xl border border-border-subtle px-6 py-3 text-sm font-medium text-text-primary hover:border-brand-primary transition"
               >
-                Back to homepage
+                {t("selfCheckIn.backToHomepage")}
               </a>
             </div>
           </div>

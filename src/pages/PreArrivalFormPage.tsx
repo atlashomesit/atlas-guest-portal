@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import SEO from '../components/SEO';
 import { buildApiUrl, getApiHeaders } from '../api/client';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface PreArrivalContext {
   bookingId: number;
@@ -34,6 +35,7 @@ function formatStayDate(value: string): string {
 }
 
 export default function PreArrivalFormPage() {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const bookingIdParam = searchParams.get('bookingId') ?? '';
   const tokenParam = searchParams.get('token') ?? '';
@@ -133,12 +135,12 @@ export default function PreArrivalFormPage() {
   return (
     <div className="min-h-screen bg-bg-page">
       <main className="mx-auto max-w-lg px-4 py-8" data-testid="pre-arrival-form-page">
-        <SEO title="Pre-arrival details" description="Share your arrival details with your host." robots="noindex, nofollow" />
-        <h1 className="text-xl font-semibold text-stone-900">Share your pre-arrival details</h1>
+        <SEO title={t('preArrival.seoTitle')} description={t('preArrival.seoDescription')} robots="noindex, nofollow" />
+        <h1 className="text-xl font-semibold text-stone-900">{t('preArrival.heading')}</h1>
 
         {loading && (
           <p role="status" className="mt-4 text-sm text-stone-600">
-            Loading your stay details…
+            {t('preArrival.loadingStayDetails')}
           </p>
         )}
 
@@ -156,13 +158,17 @@ export default function PreArrivalFormPage() {
               </p>
               {context.checkInDate && context.checkOutDate && (
                 <p className="mt-0.5 text-xs text-stone-600">
-                  {formatStayDate(context.checkInDate)} to {formatStayDate(context.checkOutDate)} · Booking #{context.bookingId}
+                  {t('preArrival.stayDatesAndBooking', {
+                    checkIn: formatStayDate(context.checkInDate),
+                    checkOut: formatStayDate(context.checkOutDate),
+                    bookingId: context.bookingId,
+                  })}
                 </p>
               )}
             </div>
 
             <label className="block text-sm font-medium text-stone-800">
-              Estimated arrival time
+              {t('selfCheckIn.estimatedArrival')}
               <input
                 type="text"
                 placeholder="e.g. 14:30"
@@ -174,7 +180,7 @@ export default function PreArrivalFormPage() {
             </label>
 
             <label className="block text-sm font-medium text-stone-800">
-              Number of guests
+              {t('selfCheckIn.numberOfGuests')}
               <input
                 type="number"
                 min={1}
@@ -186,11 +192,11 @@ export default function PreArrivalFormPage() {
             </label>
 
             <label className="block text-sm font-medium text-stone-800">
-              Room preference
+              {t('preArrival.roomPreference')}
               <input
                 type="text"
                 maxLength={250}
-                placeholder="e.g. Ground floor, twin beds, quiet room"
+                placeholder={t('preArrival.roomPreferencePlaceholder')}
                 value={roomPreference}
                 onChange={(e) => setRoomPreference(e.target.value)}
                 className="mt-1 block min-h-[44px] w-full rounded-lg border border-stone-300 px-3 text-base text-stone-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
@@ -198,11 +204,11 @@ export default function PreArrivalFormPage() {
             </label>
 
             <label className="block text-sm font-medium text-stone-800">
-              Dietary notes
+              {t('preArrival.dietaryNotes')}
               <textarea
                 rows={3}
                 maxLength={400}
-                placeholder="e.g. Vegetarian breakfast, allergies"
+                placeholder={t('preArrival.dietaryNotesPlaceholder')}
                 value={dietaryNotes}
                 onChange={(e) => setDietaryNotes(e.target.value)}
                 className="mt-1 block min-h-[88px] w-full rounded-lg border border-stone-300 p-3 text-base text-stone-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
@@ -214,7 +220,7 @@ export default function PreArrivalFormPage() {
               disabled={saving}
               className="min-h-[44px] w-full rounded-lg bg-emerald-700 px-4 py-3 text-base font-semibold text-white hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:opacity-60"
             >
-              {saving ? 'Saving…' : 'Save arrival details'}
+              {saving ? t('preArrival.saving') : t('preArrival.saveArrivalDetails')}
             </button>
           </form>
         )}
@@ -225,9 +231,9 @@ export default function PreArrivalFormPage() {
             data-testid="pre-arrival-confirmed"
             className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-950"
           >
-            <p className="text-base font-semibold">Thank you! Your pre-arrival details have been saved.</p>
+            <p className="text-base font-semibold">{t('preArrival.savedTitle')}</p>
             <p className="mt-1 text-xs text-emerald-900">
-              Your host at {context?.propertyName || 'your stay'} now has your arrival time and preferences ready for check-in.
+              {t('preArrival.savedBody', { property: context?.propertyName || t('preArrival.yourStayFallback') })}
             </p>
           </div>
         )}

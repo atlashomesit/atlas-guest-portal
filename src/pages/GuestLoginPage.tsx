@@ -5,6 +5,7 @@ import SEO from '@/components/SEO';
 import { useGuestAuth } from '@/contexts/GuestAuthContext';
 import { getTelLink, getWhatsAppLink } from '@/config/contact';
 import { toast } from 'react-toastify';
+import { useTranslation } from '@/hooks/useTranslation';
 
 /**
  * TASK-4017: Guest email/OTP login flow
@@ -31,6 +32,7 @@ function toastForOtpSend(response: GuestSendOtpResponse): void {
 }
 
 export default function GuestLoginPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { login } = useGuestAuth();
 
@@ -45,8 +47,8 @@ export default function GuestLoginPage() {
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
-    const t = window.setTimeout(() => setResendCooldown((s) => Math.max(0, s - 1)), 1000);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => setResendCooldown((s) => Math.max(0, s - 1)), 1000);
+    return () => window.clearTimeout(timer);
   }, [resendCooldown]);
 
   const applySendResponse = useCallback((response: GuestSendOtpResponse) => {
@@ -148,7 +150,7 @@ export default function GuestLoginPage() {
                 {step === 'otp' ? '✓' : '1'}
               </span>
               <span className={`text-xs font-medium ${step === 'email' ? 'text-text-primary' : 'text-text-muted'}`}>
-                Email
+                {t('checkout.email')}
               </span>
             </div>
             <span className="h-px w-8 bg-border-subtle" aria-hidden="true" />
@@ -164,19 +166,19 @@ export default function GuestLoginPage() {
                 2
               </span>
               <span className={`text-xs font-medium ${step === 'otp' ? 'text-text-primary' : 'text-text-muted'}`}>
-                Verify code
+                {t('guestLogin.verifyCodeStep')}
               </span>
             </div>
           </div>
 
           <div className="text-center mb-6 space-y-1.5">
             <h1 className="text-2xl font-bold tracking-tight text-text-primary">
-              Login to Your Account
+              {t('guestLogin.heading')}
             </h1>
             <p className="text-sm text-text-secondary">
               {step === 'email'
-                ? 'Enter your email to receive a one-time password'
-                : 'Enter the 6-digit OTP sent to your email'}
+                ? t('guestLogin.enterEmailPrompt')
+                : t('guestLogin.enterOtpPrompt')}
             </p>
             {step === 'otp' && email && (
               <p className="text-xs font-medium text-text-primary bg-bg-muted inline-flex items-center rounded-full px-3 py-1 mt-1">
@@ -199,14 +201,14 @@ export default function GuestLoginPage() {
               <div className="space-y-4">
                 <div className="space-y-1.5">
                   <label htmlFor="guest-login-email" className="block text-sm font-medium text-text-primary">
-                    Email Address
+                    {t('guestLogin.emailAddressLabel')}
                   </label>
                   <input
                     id="guest-login-email"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="your@email.com"
+                    placeholder={t('contactUs.emailPlaceholder')}
                     autoComplete="email"
                     disabled={isLoading}
                     aria-invalid={Boolean(error)}
@@ -219,14 +221,14 @@ export default function GuestLoginPage() {
                   disabled={isLoading}
                   className="w-full min-h-[48px] rounded-xl bg-brand-primary px-4 py-3 text-sm font-semibold text-white transition-colors hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {isLoading ? 'Sending…' : 'Send OTP'}
+                  {isLoading ? t('guestLogin.sending') : t('guestLogin.sendOtp')}
                 </button>
               </div>
             ) : (
               <div className="space-y-3">
                 <div className="space-y-1.5">
                   <label htmlFor="guest-login-otp" className="block text-sm font-medium text-text-primary">
-                    One-Time Password
+                    {t('guestLogin.otpLabel')}
                   </label>
                   <input
                     id="guest-login-otp"
@@ -257,7 +259,7 @@ export default function GuestLoginPage() {
                     data-testid="otp-correlation-id"
                     className="text-center font-mono text-xs text-text-muted"
                   >
-                    Reference: {correlationId}
+                    {t('guestLogin.reference', { id: correlationId })}
                   </p>
                 )}
                 <button
@@ -265,7 +267,7 @@ export default function GuestLoginPage() {
                   disabled={isLoading || otp.length !== 6}
                   className="w-full min-h-[48px] rounded-xl bg-brand-primary px-4 py-3 text-sm font-semibold text-white transition-colors hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {isLoading ? 'Verifying…' : 'Verify & Login'}
+                  {isLoading ? t('selfCheckIn.verifying') : t('guestLogin.verifyAndLogin')}
                 </button>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                   <button
@@ -275,7 +277,9 @@ export default function GuestLoginPage() {
                     data-testid="otp-resend-button"
                     className="w-full min-h-[44px] rounded-xl border border-border-subtle bg-bg-surface px-3 py-2.5 text-sm font-semibold text-brand-primary transition-colors hover:bg-bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 disabled:cursor-not-allowed disabled:text-text-muted disabled:opacity-70"
                   >
-                    {resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : 'Resend code'}
+                    {resendCooldown > 0
+                      ? t('guestLogin.resendCodeIn', { seconds: resendCooldown })
+                      : t('guestLogin.resendCode')}
                   </button>
                   <button
                     type="button"
@@ -290,7 +294,7 @@ export default function GuestLoginPage() {
                     disabled={isLoading}
                     className="w-full min-h-[44px] rounded-xl border border-border-subtle bg-bg-surface px-3 py-2.5 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    Edit Email
+                    {t('guestLogin.editEmail')}
                   </button>
                 </div>
                 {contactHref ? (
@@ -298,14 +302,14 @@ export default function GuestLoginPage() {
                     className="pt-1 text-center text-xs text-text-secondary"
                     data-testid="otp-contact-fallback"
                   >
-                    Still nothing?{' '}
+                    {t('guestLogin.stillNothing')}{' '}
                     <a
                       href={contactHref}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="font-semibold text-brand-primary underline underline-offset-2 hover:opacity-80"
                     >
-                      Contact us
+                      {t('guestLogin.contactUs')}
                     </a>
                   </p>
                 ) : null}
@@ -314,7 +318,7 @@ export default function GuestLoginPage() {
           </form>
 
           <p className="mt-6 border-t border-border-subtle pt-4 text-center text-xs text-text-muted">
-            No account needed — we'll create one when you verify your email.
+            {t('guestLogin.noAccountNeeded')}
           </p>
         </div>
       </div>

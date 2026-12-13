@@ -3631,13 +3631,12 @@ const GuestDetailsPage: React.FC = () => {
         <div ref={noHoldDialogRef} className="gd-modal-shade" role="dialog" aria-modal="true" aria-labelledby="gd-nohold-title">
           <div className="gd-modal">
             <div className="gd-modal-icon"><IconClock size={22} /></div>
-            <h3 id="gd-nohold-title">Let's pick your dates again</h3>
+            <h3 id="gd-nohold-title">{t('checkout.pickDatesAgainTitle')}</h3>
             <p>
-              We couldn't find the stay you were booking (the page may have been open for a while). Pick your dates again
-              — any details you entered are saved and will be waiting for you.
+              {t('checkout.pickDatesAgainBody')}
             </p>
             <button type="button" className="gd-modal-cta" onClick={handleBackToProperty}>
-              Choose dates
+              {t('checkout.chooseDates')}
             </button>
           </div>
         </div>
@@ -3717,13 +3716,13 @@ const GuestDetailsPage: React.FC = () => {
             <IconClock size={15}/>
             {holdLive ? (
               <span>
-                Your dates are reserved for the next{' '}
+                {t('checkout.datesReservedForNext')}{' '}
                 <b className="gd-strip-timer">{countdown}</b>.
-                {'  '}Finish payment to confirm — if the time runs out the dates are released.
+                {'  '}{t('checkout.finishPaymentToConfirmNotice')}
               </span>
             ) : (
               <span data-testid="hold-strip-no-clock">
-                Take your time — nothing is held yet. Your dates are held for {CHECKOUT_HOLD_MINUTES} minutes only once you tap Pay.
+                {t('checkout.takeYourTimeHold', { minutes: CHECKOUT_HOLD_MINUTES })}
               </span>
             )}
           </div>
@@ -3740,10 +3739,10 @@ const GuestDetailsPage: React.FC = () => {
                 <span style={{ width: 16, height: 4, borderRadius: 999, background: 'currentColor', opacity: 0.9 }} />
                 <span style={{ width: 16, height: 4, borderRadius: 999, background: 'currentColor', opacity: 0.95 }} />
               </span>
-              <span>Step <b>2</b> of 2 · Details &amp; payment</span>
+              <span>{t('checkout.stepPrefix')} <b>2</b> {t('checkout.ofTwoDetailsPayment')}</span>
             </span>
             <Link to={propertySlug && unitSlug ? `/homes/${propertySlug}/${unitSlug}` : '/'} className="gd-strip-back">
-              ← Back to {propertyName || 'property'}
+              ← {t('checkout.backToProperty', { property: propertyName || t('checkout.propertyFallback') })}
             </Link>
           </div>
         </div>
@@ -3762,14 +3761,14 @@ const GuestDetailsPage: React.FC = () => {
           {holdLive ? (
             <>
               <div className="gd-hold-title">
-                Dates held for <b>{countdown}</b>
+                {t('checkout.datesHeldForLabel')} <b>{countdown}</b>
               </div>
-              <div className="gd-hold-sub">Finish payment to lock them in</div>
+              <div className="gd-hold-sub">{t('checkout.finishPaymentToLockIn')}</div>
             </>
           ) : (
             <>
-              <div className="gd-hold-title" data-testid="hold-header-no-clock">Confirm your details</div>
-              <div className="gd-hold-sub">Nothing is held until you tap Pay</div>
+              <div className="gd-hold-title" data-testid="hold-header-no-clock">{t('checkout.confirmYourDetails')}</div>
+              <div className="gd-hold-sub">{t('checkout.nothingHeldUntilPay')}</div>
             </>
           )}
         </div>
@@ -3786,13 +3785,12 @@ const GuestDetailsPage: React.FC = () => {
         <div ref={expiredDialogRef} className="gd-modal-shade" role="dialog" aria-modal="true" aria-labelledby="gd-expired-title">
           <div className="gd-modal">
             <div className="gd-modal-icon"><IconClock size={22}/></div>
-            <h3 id="gd-expired-title">Your {CHECKOUT_HOLD_MINUTES} minutes are over.</h3>
+            <h3 id="gd-expired-title">{t('checkout.holdMinutesOver', { minutes: CHECKOUT_HOLD_MINUTES })}</h3>
             <p>
-              The dates are open again for other guests. Your details are saved — tap below and we will check the dates
-              again, then you can pay.
+              {t('checkout.holdExpiredBody')}
             </p>
             <button type="button" className="gd-modal-cta" onClick={handleRestartHold} data-testid="hold-expired-check-again">
-              Check the dates again
+              {t('checkout.checkDatesAgain')}
             </button>
           </div>
         </div>
@@ -3817,8 +3815,7 @@ const GuestDetailsPage: React.FC = () => {
 
           <h1 className="gd-page-title">{t('checkout.almostThere')}</h1>
           <p className="gd-page-sub">
-            Two quick minutes. You&apos;ll get an email confirmation once payment goes through
-            {whatsappOptIn ? ', and WhatsApp updates when messaging is enabled for your stay' : ''}.
+            {whatsappOptIn ? t('checkout.twoQuickMinutesWithWhatsapp') : t('checkout.twoQuickMinutes')}
           </p>
 
           {/* Stay recap card */}
@@ -3832,11 +3829,15 @@ const GuestDetailsPage: React.FC = () => {
               </h4>
               <div className="gd-recap-dates">{checkInDisplay} → {checkOutDisplay} · {nights > 0 ? `${nights} ${nights === 1 ? 'night' : 'nights'}` : ''}</div>
               <div className="gd-recap-guests">
-                <span>{booking.guests ?? 1} guest{(booking.guests ?? 1) !== 1 ? 's' : ''}</span>
+                <span>
+                  {(booking.guests ?? 1) === 1
+                    ? `${booking.guests ?? 1} ${t('bookingWidget.guest')}`
+                    : `${booking.guests ?? 1} ${t('bookingWidget.guestsLower')}`}
+                </span>
                 <span style={{ color: '#d6c2a8' }}>·</span>
                 {propertySlug && unitSlug && (
                   <Link to={`/homes/${propertySlug}/${unitSlug}`} className="gd-recap-edit-link">
-                    <IconEdit size={10}/>&nbsp;Edit
+                    <IconEdit size={10}/>&nbsp;{t('checkout.editAction')}
                   </Link>
                 )}
               </div>
@@ -3853,7 +3854,7 @@ const GuestDetailsPage: React.FC = () => {
               <div className="gd-fset-head" style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                 <div>
                   <h3>{t('checkout.whosComing')}</h3>
-                  <small>{t('checkout.policeRecordsHint')} · <span aria-hidden="true" style={{ color: 'var(--gd-accent-text)' }}>*</span> Required</small>
+                  <small>{t('checkout.policeRecordsHint')} · <span aria-hidden="true" style={{ color: 'var(--gd-accent-text)' }}>*</span> {t('checkout.requiredLabel')}</small>
                 </div>
                 {isPrefilledFromSaved && (
                   <button
@@ -3873,7 +3874,7 @@ const GuestDetailsPage: React.FC = () => {
                   className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900"
                   data-testid="saved-verified-id-banner"
                 >
-                  Verified ID on file: <strong>{savedVerifiedIdSummary.govtIdType}</strong> ending in <strong>{savedVerifiedIdSummary.maskedLast4}</strong> — ready to reuse at online check-in.
+                  {t('checkout.verifiedIdOnFileLabel')} <strong>{savedVerifiedIdSummary.govtIdType}</strong> {t('checkout.endingInLabel')} <strong>{savedVerifiedIdSummary.maskedLast4}</strong> {t('checkout.readyToReuseOnlineCheckIn')}
                 </div>
               )}
 
@@ -3910,7 +3911,7 @@ const GuestDetailsPage: React.FC = () => {
                   aria-invalid={formErrors.email ? true : undefined}
                   aria-describedby={formErrors.email ? 'gd-email-help gd-email-error' : 'gd-email-help'}
                   className={`gd-input${formErrors.email ? ' gd-input--error' : ''}`}
-                  placeholder="you@example.com"
+                  placeholder={t('yourBooking.directPassEmailPlaceholder')}
                   value={formData.email}
                   onChange={(e) => { setFormData((p) => ({ ...p, email: e.target.value })); setFormErrors((p) => ({ ...p, email: '' })); }}
                   onFocus={scrollFieldIntoView}
@@ -3999,7 +4000,7 @@ const GuestDetailsPage: React.FC = () => {
                     ].map((n) => <option key={n} value={n}>{n}</option>)}
                   </select>
                 </div>
-                <div className="gd-input-help" style={{ color: 'var(--gd-faint)', fontSize: 11.5 }}>Required for police homestay records.</div>
+                <div className="gd-input-help" style={{ color: 'var(--gd-faint)', fontSize: 11.5 }}>{t('checkout.requiredForPoliceRecords')}</div>
               </div>
             </div>
 
@@ -4024,17 +4025,17 @@ const GuestDetailsPage: React.FC = () => {
                       <span style={{ color: 'var(--gd-accent-text)' }}><IconTag size={14}/></span>
                       {t('checkout.promoCode')}
                       {promoValidating && (
-                        <span className="gd-pill">Checking code…</span>
+                        <span className="gd-pill">{t('checkout.checkingCode')}</span>
                       )}
                       {!promoValidating && (serverPromoLocked || linkPromoActive) && promoDiscountAmount > 0 && (
                         <span className="gd-pill">−{displayPrice(promoDiscountAmount)}</span>
                       )}
                       {!promoValidating && !serverPromoLocked && !linkPromoActive && appliedPromoCode && promoDiscountAmount > 0 && (
-                        <span className="gd-pill">Pending confirmation</span>
+                        <span className="gd-pill">{t('checkout.pendingConfirmation')}</span>
                       )}
                     </span>
                     <span className="gd-disc-side">
-                      {!appliedPromoCode && <span>Got a code?</span>}
+                      {!appliedPromoCode && <span>{t('checkout.gotACode')}</span>}
                       <IconChevronDown size={16}/>
                     </span>
                   </button>
@@ -4068,7 +4069,7 @@ const GuestDetailsPage: React.FC = () => {
                         coupon-clear path (handlePromoRemove). */}
                     {!promoValidating && appliedPromoCode && promoDiscountAmount > 0 && (
                       <div data-testid="promo-savings-chip" role="status" className="gd-promo-chip">
-                        <span>{appliedPromoCode} applied · You saved {displayPrice(promoDiscountAmount)}!</span>
+                        <span>{t('checkout.promoAppliedSaved', { code: appliedPromoCode, amount: displayPrice(promoDiscountAmount) })}</span>
                         <button
                           type="button"
                           onClick={handlePromoRemove}
@@ -4080,14 +4081,14 @@ const GuestDetailsPage: React.FC = () => {
                         </button>
                       </div>
                     )}
-                    {promoValidating && <div className="gd-input-help">Checking code…</div>}
+                    {promoValidating && <div className="gd-input-help">{t('checkout.checkingCode')}</div>}
                     {!promoValidating && promoMessage && (
                       <div id="gd-promo-message" className={`gd-input-help${appliedPromoCode ? ' success' : ' error'}`} role={appliedPromoCode ? undefined : 'alert'}>
                         {promoMessage}
                       </div>
                     )}
                     {!promoValidating && !promoMessage && promoCode && (
-                      <div className="gd-input-help">Codes are case-insensitive. Total updates after apply.</div>
+                      <div className="gd-input-help">{t('checkout.codesCaseInsensitive')}</div>
                     )}
                   </div>
                 </div>
@@ -4104,16 +4105,16 @@ const GuestDetailsPage: React.FC = () => {
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
                       <span style={{ color: 'var(--gd-accent-text)' }}><IconGift size={14}/></span>
-                      Apply gift certificate
+                      {t('checkout.applyGiftCertificate')}
                       {giftCertValidating && (
-                        <span className="gd-pill">Checking…</span>
+                        <span className="gd-pill">{t('selfCheckout.checking')}</span>
                       )}
                       {!giftCertValidating && appliedGiftCert && giftCertAppliedAmount > 0 && (
                         <span className="gd-pill">−{displayPrice(giftCertAppliedAmount)}</span>
                       )}
                     </span>
                     <span className="gd-disc-side">
-                      {!appliedGiftCert && <span>Have a voucher?</span>}
+                      {!appliedGiftCert && <span>{t('checkout.haveAVoucher')}</span>}
                       <IconChevronDown size={16}/>
                     </span>
                   </button>
@@ -4125,7 +4126,7 @@ const GuestDetailsPage: React.FC = () => {
                         aria-label="Gift certificate code"
                         aria-describedby={!giftCertValidating && giftCertMessage ? 'gd-gift-cert-message' : undefined}
                         aria-invalid={!giftCertValidating && giftCertMessageIsError ? true : undefined}
-                        placeholder="Enter gift certificate code"
+                        placeholder={t('checkout.enterGiftCertPlaceholder')}
                         value={giftCertCode}
                         onChange={(e) => {
                           setGiftCertCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 40));
@@ -4146,7 +4147,7 @@ const GuestDetailsPage: React.FC = () => {
                     </div>
                     {!giftCertValidating && appliedGiftCert && giftCertAppliedAmount > 0 && (
                       <div data-testid="gift-cert-savings-chip" role="status" className="gd-promo-chip">
-                        <span>{appliedGiftCert.code} applied · −{displayPrice(giftCertAppliedAmount)} credit</span>
+                        <span>{t('checkout.giftCertAppliedCredit', { code: appliedGiftCert.code, amount: displayPrice(giftCertAppliedAmount) })}</span>
                         <button
                           type="button"
                           onClick={handleGiftCertRemove}
@@ -4158,7 +4159,7 @@ const GuestDetailsPage: React.FC = () => {
                         </button>
                       </div>
                     )}
-                    {giftCertValidating && <div className="gd-input-help">Checking gift certificate…</div>}
+                    {giftCertValidating && <div className="gd-input-help">{t('checkout.checkingGiftCert')}</div>}
                     {!giftCertValidating && giftCertMessage && (
                       <div
                         id="gd-gift-cert-message"
@@ -4185,11 +4186,11 @@ const GuestDetailsPage: React.FC = () => {
                       <span style={{ color: 'var(--gd-accent-text)' }}><IconGift size={14}/></span>
                       {t('checkout.referralCode')}
                       {appliedReferralCode && referralDiscountAmount > 0 && (
-                        <span className="gd-pill">−{displayPrice(referralDiscountAmount)} applied</span>
+                        <span className="gd-pill">{t('checkout.amountApplied', { amount: displayPrice(referralDiscountAmount) })}</span>
                       )}
                     </span>
                     <span className="gd-disc-side">
-                      {!appliedReferralCode && <span>Friend sent you one?</span>}
+                      {!appliedReferralCode && <span>{t('checkout.friendSentYouOne')}</span>}
                       <IconChevronDown size={16}/>
                     </span>
                   </button>
@@ -4201,7 +4202,7 @@ const GuestDetailsPage: React.FC = () => {
                         aria-label="Referral code"
                         aria-describedby={!referralValidating && referralMessage ? 'gd-referral-message' : undefined}
                         aria-invalid={!referralValidating && referralMessage && referralMessage.includes('must be') ? true : undefined}
-                        placeholder="Enter referral code"
+                        placeholder={t('checkout.enterReferralPlaceholder')}
                         value={referralCode}
                         onChange={(e) => {
                           const next = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 32);
@@ -4218,7 +4219,7 @@ const GuestDetailsPage: React.FC = () => {
                         {referralDiscountAmount > 0 ? 'Applied' : 'Apply'}
                       </button>
                     </div>
-                    {referralValidating && <div className="gd-input-help">Validating…</div>}
+                    {referralValidating && <div className="gd-input-help">{t('checkout.validating')}</div>}
                     {!referralValidating && referralMessage && (
                       <div
                         id="gd-referral-message"
@@ -4239,7 +4240,7 @@ const GuestDetailsPage: React.FC = () => {
                     style={{ marginBottom: 14, padding: '12px 16px' }}
                   >
                     <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--gd-faint, #64748b)' }}>
-                      Included in your stay
+                      {t('confirmation.includedInStay')}
                     </div>
                     <div style={{ fontSize: 14, fontWeight: 600, marginTop: 2 }}>{booking.holdPackage.title}</div>
                     <ul style={{ margin: '6px 0 0 18px', padding: 0, fontSize: 13 }}>
@@ -4265,13 +4266,13 @@ const GuestDetailsPage: React.FC = () => {
                     >
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
                         <span style={{ color: 'var(--gd-accent-text)' }}><IconSparkles size={14}/></span>
-                        Add-on services
+                        {t('checkout.addOnServices')}
                         {addOnsTotal > 0 && (
                           <span className="gd-pill">+{displayPrice(addOnsTotal)}</span>
                         )}
                       </span>
                       <span className="gd-disc-side">
-                        <span>{visibleAddOns.length} available</span>
+                        <span>{t('checkout.countAvailable', { count: visibleAddOns.length })}</span>
                         <IconChevronDown size={16}/>
                       </span>
                     </button>
@@ -4345,10 +4346,10 @@ const GuestDetailsPage: React.FC = () => {
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
                       <span style={{ color: 'var(--gd-accent-text)' }}><IconNote size={14}/></span>
-                      Notes or special requests
+                      {t('checkout.notesOrSpecialRequests')}
                     </span>
                     <span className="gd-disc-side">
-                      <span>Anything we should know?</span>
+                      <span>{t('checkout.anythingWeShouldKnow')}</span>
                       <IconChevronDown size={16}/>
                     </span>
                   </button>
@@ -4357,13 +4358,13 @@ const GuestDetailsPage: React.FC = () => {
                       className="gd-input"
                       rows={3}
                       maxLength={500}
-                      placeholder="E.g. early check-in, dietary needs, accessibility requests"
+                      placeholder={t('checkout.notesPlaceholder')}
                       value={formData.notes}
                       onChange={(e) => setFormData((p) => ({ ...p, notes: e.target.value }))}
                       style={{ resize: 'vertical' }}
                       data-testid="guest-booking-notes"
                     />
-                    <div className="gd-input-help">Max 500 characters · we share these with your host directly.</div>
+                    <div className="gd-input-help">{t('checkout.maxCharsHint')}</div>
                   </div>
                 </div>
               </div>
@@ -4438,23 +4439,23 @@ const GuestDetailsPage: React.FC = () => {
             >
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" aria-hidden="true" />
-                <h3 className="text-sm font-semibold text-text-primary">Security Deposit Policy &amp; Terms</h3>
+                <h3 className="text-sm font-semibold text-text-primary">{t('checkout.depositPolicyTermsHeading')}</h3>
               </div>
               <p className="text-xs text-text-secondary">
-                To protect against accidental damage and preserve property care, homestays may collect a standard security deposit.
+                {t('checkout.depositPolicyIntro')}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-border-subtle text-xs">
                 <div className="bg-bg-muted p-3 rounded-xl border border-border-subtle">
-                  <span className="font-semibold text-text-primary block mb-0.5">100% Refundable</span>
-                  <span className="text-text-secondary">Fully refunded if no damages, excess cleaning, or policy violations occur during your stay.</span>
+                  <span className="font-semibold text-text-primary block mb-0.5">{t('checkout.deposit100RefundableTitle')}</span>
+                  <span className="text-text-secondary">{t('checkout.deposit100RefundableBody')}</span>
                 </div>
                 <div className="bg-bg-muted p-3 rounded-xl border border-border-subtle">
-                  <span className="font-semibold text-text-primary block mb-0.5">Payment Method</span>
-                  <span className="text-text-secondary">Collected securely via UPI, card link, or at check-in per host instructions (not charged on this hold).</span>
+                  <span className="font-semibold text-text-primary block mb-0.5">{t('checkout.depositPaymentMethodTitle')}</span>
+                  <span className="text-text-secondary">{t('checkout.depositPaymentMethodBody')}</span>
                 </div>
                 <div className="bg-bg-muted p-3 rounded-xl border border-border-subtle">
-                  <span className="font-semibold text-text-primary block mb-0.5">Return Timeframe</span>
-                  <span className="text-text-secondary">Inspected and credited back to your original payment method within 24–48 hours of checkout.</span>
+                  <span className="font-semibold text-text-primary block mb-0.5">{t('checkout.depositReturnTimeframeTitle')}</span>
+                  <span className="text-text-secondary">{t('checkout.depositReturnTimeframeBody')}</span>
                 </div>
               </div>
             </div>
@@ -4504,7 +4505,7 @@ const GuestDetailsPage: React.FC = () => {
                 {(checkoutInfo as unknown as { minimumPrimaryGuestAge?: number | null })?.minimumPrimaryGuestAge && (
                   <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, marginBottom: 8 }}>
                     <span>
-                      Primary guest age (minimum {(checkoutInfo as unknown as { minimumPrimaryGuestAge?: number }).minimumPrimaryGuestAge}+ required)
+                      {t('checkout.primaryGuestAgeMin', { minAge: (checkoutInfo as unknown as { minimumPrimaryGuestAge?: number }).minimumPrimaryGuestAge ?? '' })}
                     </span>
                     <input
                       type="number"
@@ -4525,7 +4526,7 @@ const GuestDetailsPage: React.FC = () => {
                       onChange={(e) => setPartySizeConfirmed(e.target.checked)}
                       data-testid="party-size-confirm-checkbox"
                     />
-                    <span>I confirm our group meets this villa&apos;s party-size and suitability rules.</span>
+                    <span>{t('checkout.partySizeSuitabilityConfirm')}</span>
                   </label>
                 )}
               </div>
@@ -4576,7 +4577,7 @@ const GuestDetailsPage: React.FC = () => {
                       }}
                       data-testid="checkout-bringing-pet-checkbox"
                     />
-                    Bringing a pet?
+                    {t('checkout.bringingAPet')}
                   </span>
                   <span style={{ fontSize: '0.85rem', color: 'var(--gd-ink-soft, #475569)' }} data-testid="checkout-pet-fee-label">
                     {configuredPetFeePerStay > 0
@@ -4605,11 +4606,10 @@ const GuestDetailsPage: React.FC = () => {
                   <ShieldCheck size={20} style={{ color: 'var(--gd-accent, #0f766e)', marginTop: '2px', flexShrink: 0 }} />
                   <div>
                     <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 600, color: 'var(--gd-ink, #0f172a)' }}>
-                      Refundable Security Deposit: {displayPrice(effectiveSecurityDepositAmount ?? 0)}
+                      {t('checkout.refundableDepositAmountTitle', { amount: displayPrice(effectiveSecurityDepositAmount ?? 0) })}
                     </h4>
                     <p style={{ margin: '0.25rem 0 0.75rem 0', fontSize: '0.85rem', color: 'var(--gd-ink-soft, #475569)', lineHeight: 1.4 }}>
-                      A refundable security deposit of <b>{displayPrice(effectiveSecurityDepositAmount ?? 0)}</b> is required for this stay.
-                      This deposit covers incidental damages and is refunded after checkout inspection according to host policy.
+                      {t('checkout.refundableDepositIntroPrefix')} <b>{displayPrice(effectiveSecurityDepositAmount ?? 0)}</b> {t('checkout.refundableDepositIntroSuffix')}
                     </p>
                   </div>
                 </div>
@@ -4633,10 +4633,10 @@ const GuestDetailsPage: React.FC = () => {
                   />
                   <div className="gd-consent-body">
                     <label htmlFor="gd-deposit-consent">
-                      I understand and accept the refundable security deposit of{' '}
-                      <b>{displayPrice(effectiveSecurityDepositAmount ?? 0)}</b> for this stay.
+                      {t('checkout.acceptDepositPrefix')}{' '}
+                      <b>{displayPrice(effectiveSecurityDepositAmount ?? 0)}</b> {t('checkout.acceptDepositSuffix')}
                     </label>
-                    <span className="gd-consent-tag">Required · Refundable Deposit Policy</span>
+                    <span className="gd-consent-tag">{t('checkout.requiredRefundableDepositTag')}</span>
                   </div>
                 </div>
                 {depositError && (
@@ -4663,9 +4663,9 @@ const GuestDetailsPage: React.FC = () => {
                 />
                 <div className="gd-consent-body">
                   <label htmlFor="gd-mandate-optin">
-                    Save my payment method mandate for scheduled balance or approved incidental charges (RBI 24-hour advance pre-debit notice required before any charge).
+                    {t('checkout.savePaymentMandateLabel')}
                   </label>
-                  <span className="gd-consent-tag">Optional · RBI Recurring Mandate</span>
+                  <span className="gd-consent-tag">{t('checkout.optionalRbiMandateTag')}</span>
                 </div>
               </div>
             )}
@@ -4686,29 +4686,29 @@ const GuestDetailsPage: React.FC = () => {
                   aria-invalid={Boolean(consentError)} aria-describedby={consentError ? 'gd-consent-error' : undefined}
                   data-testid="guest-booking-consent" />
                 <div className="gd-consent-body">
-                  <label htmlFor="gd-consent">I consent to <b>{consentEntityName}</b> collecting and using my name, phone, and email to process this booking and send booking-related communications.</label>{' '}
-                  <Link to="/privacy" className="gd-consent-link">Privacy Policy</Link>{' '}&amp;{' '}
-                  <Link to="/terms" className="gd-consent-link">Guest Terms</Link>.
-                  <span className="gd-consent-tag">Required · booking &amp; contact · DPDP Act, 2023</span>
+                  <label htmlFor="gd-consent">{t('checkout.dpdpConsentPrefix')} <b>{consentEntityName}</b> {t('checkout.dpdpConsentSuffix')}</label>{' '}
+                  <Link to="/privacy" className="gd-consent-link">{t('footer.privacyPolicyTitle')}</Link>{' '}&amp;{' '}
+                  <Link to="/terms" className="gd-consent-link">{t('checkout.guestTerms')}</Link>.
+                  <span className="gd-consent-tag">{t('checkout.requiredDpdpTag')}</span>
                 </div>
               </div>
               {consentError && <div id="gd-consent-error" className="gd-input-help error" role="alert">{consentError}</div>}
               <div className={`gd-consent-row${whatsappOptIn ? ' checked' : ''}`} data-testid="guest-booking-whatsapp-consent-row">
                 <input id="gd-whatsapp-consent" type="checkbox" checked={whatsappOptIn} onChange={(e) => setWhatsappOptIn(e.target.checked)} data-testid="guest-booking-whatsapp-consent" />
-                <label htmlFor="gd-whatsapp-consent" className="gd-consent-body">Send my booking updates on <b>WhatsApp</b> — confirmations, directions, host messages.{' '}
-                  <span style={{ color: 'var(--gd-faint)' }}>(Optional — requires your explicit consent.)</span>
+                <label htmlFor="gd-whatsapp-consent" className="gd-consent-body">{t('checkout.whatsappConsentPrefix')} <b>WhatsApp</b> {t('checkout.whatsappConsentSuffix')}{' '}
+                  <span style={{ color: 'var(--gd-faint)' }}>{t('checkout.optionalExplicitConsent')}</span>
                 </label>
               </div>
               <div className={`gd-consent-row${saveUpiConsent ? ' checked' : ''}`} data-testid="guest-booking-save-upi-row">
                 <input id="gd-save-upi" type="checkbox" checked={saveUpiConsent} onChange={(e) => setSaveUpiConsent(e.target.checked)} data-testid="guest-booking-save-upi" />
-                <label htmlFor="gd-save-upi" className="gd-consent-body">Save my UPI ID for faster future stays.{' '}
-                  <span style={{ color: 'var(--gd-faint)' }}>(Optional — only if you pay by UPI.)</span>
+                <label htmlFor="gd-save-upi" className="gd-consent-body">{t('checkout.saveUpiConsentLabel')}{' '}
+                  <span style={{ color: 'var(--gd-faint)' }}>{t('checkout.optionalOnlyIfUpi')}</span>
                 </label>
               </div>
               <div className={`gd-consent-row${marketingOptIn ? ' checked' : ''}`} data-testid="guest-booking-marketing-consent-row">
                 <input id="gd-marketing-consent" type="checkbox" checked={marketingOptIn} onChange={(e) => setMarketingOptIn(e.target.checked)} data-testid="guest-booking-marketing-consent" />
-                <label htmlFor="gd-marketing-consent" className="gd-consent-body">Send me promotional offers and deals from <b>{consentEntityName}</b>.{' '}
-                  <span style={{ color: 'var(--gd-faint)' }}>(Optional — you can withdraw anytime from your preferences link.)</span>
+                <label htmlFor="gd-marketing-consent" className="gd-consent-body">{t('checkout.marketingConsentPrefix')} <b>{consentEntityName}</b>.{' '}
+                  <span style={{ color: 'var(--gd-faint)' }}>{t('checkout.optionalWithdrawAnytime')}</span>
                 </label>
               </div>
               {/* TASK-1039907: optional ads measurement (Meta). Unticked by default; the label is the API's versioned consent text, word for word. */}
@@ -4718,7 +4718,7 @@ const GuestDetailsPage: React.FC = () => {
                   <label htmlFor="gd-ads-measurement-consent" data-testid="guest-booking-ads-measurement-consent-text">
                     {ADS_MEASUREMENT_CONSENT_SEGMENTS.beforeFirstWho}<b>{resolveAdsMeasurementWho(consentEntityName)}</b>{ADS_MEASUREMENT_CONSENT_SEGMENTS.beforeSecondWho}<b>{resolveAdsMeasurementWho(consentEntityName)}</b>{ADS_MEASUREMENT_CONSENT_SEGMENTS.afterSecondWho}
                   </label>{' '}
-                  <span style={{ color: 'var(--gd-faint)' }}>(Optional — you can withdraw anytime from your preferences link.)</span>
+                  <span style={{ color: 'var(--gd-faint)' }}>{t('checkout.optionalWithdrawAnytime')}</span>
                 </div>
               </div>
             </div>
@@ -4726,7 +4726,7 @@ const GuestDetailsPage: React.FC = () => {
             {/* PAY-010: UPI_QR / UPI_DEEPLINK host — pay by UPI link / QR, then "I have paid" (host confirms). */}
             {upiCheckout?.isRailFallback && (
               <p role="status" className="gd-input-help" data-testid="guest-booking-rail-fallback">
-                Card payment is not working right now. Your dates are still held: please pay by UPI below.
+                {t('checkout.cardPaymentRailFallback')}
               </p>
             )}
             {upiCheckout && (
@@ -4768,16 +4768,16 @@ const GuestDetailsPage: React.FC = () => {
                 role="status"
                 data-testid="guest-checkout-total-updated"
               >
-                <b>Total updated.</b> Final price from our server is{' '}
-                <b>{displayPrice(razorpayAmountPaise / 100)}</b> (your estimate was{' '}
-                {displayPrice(netPayableAfterGiftCert)}). Tap <b>Pay</b> again to confirm and open payment.
+                <b>{t('checkout.totalUpdatedTitle')}</b> {t('checkout.finalPriceFromServerPrefix')}{' '}
+                <b>{displayPrice(razorpayAmountPaise / 100)}</b> {t('checkout.yourEstimateWasPrefix')}{' '}
+                {displayPrice(netPayableAfterGiftCert)}{t('checkout.tapPayPrefix')} <b>{t('checkout.payVerb')}</b> {t('checkout.againToConfirmPayment')}
               </div>
             )}
             {validationSummary && (formErrors.name || formErrors.email || formErrors.phone || consentError || houseRulesError || dormAckError || depositError) && (
               <div className="gd-banner" role="alert" data-testid="guest-checkout-validation-summary">
                 <IconAlert size={16}/>
                 <div>
-                  <b>Almost there.</b><br/>
+                  <b>{t('checkout.almostThereShort')}</b><br/>
                   <span>{validationSummary}</span>
                 </div>
               </div>
@@ -4792,15 +4792,15 @@ const GuestDetailsPage: React.FC = () => {
               >
                 <IconAlert size={16} />
                 <div style={{ flex: 1 }}>
-                  <b>Verify your phone to complete this booking</b>
+                  <b>{t('checkout.verifyPhoneToComplete')}</b>
                   <p style={{ margin: '4px 0 8px', fontSize: 13 }}>
                     {phoneOtpStepUp.sending
-                      ? `Sending a 6-digit code to ${phoneOtpStepUp.maskedPhone || phoneOtpStepUp.phone}…`
-                      : `Enter the 6-digit code sent to ${phoneOtpStepUp.maskedPhone || phoneOtpStepUp.phone}.`}
+                      ? t('checkout.sendingSixDigitCode', { phone: phoneOtpStepUp.maskedPhone || phoneOtpStepUp.phone })
+                      : t('checkout.enterSixDigitCodeSent', { phone: phoneOtpStepUp.maskedPhone || phoneOtpStepUp.phone })}
                   </p>
                   {phoneOtpStepUp.devOtpHint && (
                     <p style={{ margin: '0 0 8px', fontSize: 12, opacity: 0.85 }} data-testid="checkout-phone-otp-dev-hint">
-                      Test code: <strong>{phoneOtpStepUp.devOtpHint}</strong>
+                      {t('checkout.testCodeLabel')} <strong>{phoneOtpStepUp.devOtpHint}</strong>
                     </p>
                   )}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
@@ -4808,7 +4808,7 @@ const GuestDetailsPage: React.FC = () => {
                       type="text"
                       inputMode="numeric"
                       maxLength={6}
-                      placeholder="6-digit code"
+                      placeholder={t('checkout.sixDigitCodePlaceholder')}
                       aria-label="Phone verification code"
                       data-testid="checkout-phone-otp-input"
                       value={phoneOtpStepUp.code}
@@ -4844,7 +4844,7 @@ const GuestDetailsPage: React.FC = () => {
                       onClick={() => { void handleResendPhoneOtp(); }}
                       style={{ background: 'transparent', border: '1px solid #93c5fd', color: '#1e3a8a' }}
                     >
-                      Resend code
+                      {t('guestLogin.resendCode')}
                     </button>
                   </div>
                   {phoneOtpStepUp.error && (
@@ -4864,7 +4864,7 @@ const GuestDetailsPage: React.FC = () => {
                 style={{ background: '#ecfdf5', borderColor: '#6ee7b7', color: '#065f46' }}
               >
                 <div>
-                  <b>Phone verified.</b> Tap Pay now to complete your booking.
+                  <b>{t('checkout.phoneVerifiedTitle')}</b> {t('checkout.tapPayNowToComplete')}
                 </div>
               </div>
             )}
@@ -4904,11 +4904,11 @@ const GuestDetailsPage: React.FC = () => {
                         </button>
                         {paymentFailureWhatsAppUrl ? (
                           <a href={paymentFailureWhatsAppUrl} target="_blank" rel="noopener noreferrer">
-                            <IconWhatsApp size={14} /> WhatsApp us
+                            <IconWhatsApp size={14} /> {t('checkout.whatsappUs')}
                           </a>
                         ) : null}
-                        <a href={paymentFailureTelLink}>Call {formatDisplayNumber()}</a>
-                        <a href={paymentFailureMailto}>Email {paymentFailureEmail}</a>
+                        <a href={paymentFailureTelLink}>{t('contactUs.callLabel')} {formatDisplayNumber()}</a>
+                        <a href={paymentFailureMailto}>{t('checkout.email')} {paymentFailureEmail}</a>
                       </div>
                     </div>
                   )}
@@ -4925,7 +4925,7 @@ const GuestDetailsPage: React.FC = () => {
                   <span>{orderError}</span>
                   <div style={{ marginTop: 10 }}>
                     <button type="button" className="gd-modal-cta" style={{ marginTop: 0 }} onClick={handleBackToProperty}>
-                      Back to {propertyName || 'property'}
+                      {t('checkout.backToProperty', { property: propertyName || t('checkout.propertyFallback') })}
                     </button>
                   </div>
                 </div>
@@ -4937,14 +4937,14 @@ const GuestDetailsPage: React.FC = () => {
               <div className="gd-banner" style={{ background: 'var(--gd-peach)', borderColor: 'var(--gd-line-strong)', color: 'var(--gd-ink-soft)' }} role="status">
                 <IconAlert size={16}/>
                 <div>
-                  <b style={{ color: 'var(--gd-ink)' }}>Payment cancelled — no money taken.</b><br/>
-                  Your dates are still held for{' '}
+                  <b style={{ color: 'var(--gd-ink)' }}>{t('checkout.paymentCancelledNoMoneyTaken')}</b><br/>
+                  {t('checkout.datesStillHeldFor')}{' '}
                   <b style={{ fontFamily: 'ui-monospace, monospace', color: 'var(--gd-accent-text)', fontVariantNumeric: 'tabular-nums', letterSpacing: '0.04em' }}>{countdown}</b>.
-                  {' '}Ready to try again?
+                  {' '}{t('checkout.readyToTryAgain')}
                   {razorpayOrderId && (
                     <span>
                       {' '}<button type="button" className="gd-resume-btn" onClick={handleResume}>
-                        Resume payment
+                        {t('checkout.resumePayment')}
                       </button>
                     </span>
                   )}
@@ -4988,7 +4988,7 @@ const GuestDetailsPage: React.FC = () => {
             <div className="gd-hold-chip" data-testid="aside-no-hold-chip">
               <div className="gd-hold-chip-text">
                 <b>{t('checkout.nothingHeldYet')}</b><br/>
-                We hold your dates for {CHECKOUT_HOLD_MINUTES} minutes when you tap Pay
+                {t('checkout.holdDatesWhenTapPay', { minutes: CHECKOUT_HOLD_MINUTES })}
               </div>
             </div>
           )}
@@ -5001,7 +5001,7 @@ const GuestDetailsPage: React.FC = () => {
             <div>
               <h4 className="gd-aside-stay-name">{propertyName}{distinctUnitName ? ` · ${distinctUnitName}` : ''}</h4>
               <div className="gd-aside-stay-dates">
-                {checkInDisplay} → {checkOutDisplay} · {nights > 0 ? `${nights} ${nights === 1 ? 'night' : 'nights'}` : ''} · {booking.guests ?? 1} guest{(booking.guests ?? 1) !== 1 ? 's' : ''}
+                {checkInDisplay} → {checkOutDisplay} · {nights > 0 ? `${nights} ${nights === 1 ? t('bookingWidget.night') : t('bookingWidget.nights')}` : ''} · {(booking.guests ?? 1) === 1 ? `${booking.guests ?? 1} ${t('bookingWidget.guest')}` : `${booking.guests ?? 1} ${t('bookingWidget.guestsLower')}`}
               </div>
               {isMultiRoomCheckout && booking.holdMultiRoomSelections && (
                 <ul className="mt-2 space-y-1 text-xs text-text-secondary" data-testid="gd-multi-room-list">
@@ -5019,7 +5019,7 @@ const GuestDetailsPage: React.FC = () => {
           {/* Price block */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
             <h3 style={{ margin: 0, fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--gd-faint, #64748b)' }}>
-              Price breakdown
+              {t('checkout.priceBreakdown')}
             </h3>
           </div>
           <div className="gd-price-rows">
@@ -5100,14 +5100,19 @@ const GuestDetailsPage: React.FC = () => {
             {breakfastExtraAmount > 0 && (
               <div className="gd-price-row" data-testid="breakfast-extra-row">
                 <span>
-                  Breakfast ({stayGuestCount} {stayGuestCount === 1 ? 'guest' : 'guests'} × {nights} {nights === 1 ? 'night' : 'nights'})
+                  {t('checkout.breakfastRowLabel', {
+                    guests: stayGuestCount,
+                    guestUnit: stayGuestCount === 1 ? t('bookingWidget.guest') : t('bookingWidget.guestsLower'),
+                    nights,
+                    nightUnit: nights === 1 ? t('bookingWidget.night') : t('bookingWidget.nights'),
+                  })}
                 </span>
                 <span className="num">{displayPrice(breakfastExtraAmount)}</span>
               </div>
             )}
             {lowerBunkSurchargeTotal > 0 && (
               <div className="gd-price-row" data-testid="lower-bunk-surcharge-row">
-                <span>Lower bunk surcharge</span>
+                <span>{t('checkout.lowerBunkSurcharge')}</span>
                 <span className="num">{displayPrice(lowerBunkSurchargeTotal)}</span>
               </div>
             )}
@@ -5163,13 +5168,13 @@ const GuestDetailsPage: React.FC = () => {
             )}
             {promoFeeShrink > 0 && (
               <div className="gd-price-row save" data-testid="promo-fee-shrink-row">
-                <span>Fee and tax on the lower price</span>
+                <span>{t('checkout.feeAndTaxOnLowerPrice')}</span>
                 <span className="num">−{displayPrice(promoFeeShrink)}</span>
               </div>
             )}
             {referralDiscountAmount > 0 && (
               <div className="gd-price-row save">
-                <span>Referral{appliedReferralCode ? ` · ${appliedReferralCode}` : ''}</span>
+                <span>{appliedReferralCode ? t('checkout.referralWithCode', { code: appliedReferralCode }) : t('checkout.referralLabel')}</span>
                 <span className="num">−{displayPrice(referralDiscountAmount)}</span>
               </div>
             )}
@@ -5204,7 +5209,7 @@ const GuestDetailsPage: React.FC = () => {
             )}
             {appliedGiftCert && giftCertAppliedAmount > 0 && (
               <div className="gd-price-row save" data-testid="gift-cert-credit-row">
-                <span>Gift certificate · {appliedGiftCert.code}</span>
+                <span>{t('checkout.giftCertWithCode', { code: appliedGiftCert.code })}</span>
                 <span className="num">−{displayPrice(giftCertAppliedAmount)}</span>
               </div>
             )}
@@ -5257,7 +5262,7 @@ const GuestDetailsPage: React.FC = () => {
                 <span>{displayPrice(effectiveSecurityDepositAmount ?? 0)}</span>
               </div>
               <div style={{ marginTop: '0.25rem', fontSize: '0.78rem', color: 'var(--gd-ink-faint, #64748b)' }}>
-                Held separately per host policy · Refundable upon checkout inspection
+                {t('checkout.depositHeldSeparatelyNote')}
               </div>
             </div>
           )}
@@ -5269,7 +5274,7 @@ const GuestDetailsPage: React.FC = () => {
               data-testid="razorpay-mor-disclosure"
               style={{ fontSize: 11, color: '#64748b', textAlign: 'center', marginBottom: 8, lineHeight: 1.5 }}
             >
-              Payments are processed by Razorpay on behalf of{' '}
+              {t('checkout.paymentsProcessedByRazorpay')}{' '}
               <strong>{tenantCtx.legalContactPack.legalName ?? brandName}</strong>.
             </p>
           )}
@@ -5287,11 +5292,11 @@ const GuestDetailsPage: React.FC = () => {
                 {isSubmitting
                   ? <><IconSpinner size={16}/> {t('checkout.securingBooking')}</>
                   : checkoutPriceKnown && isZeroBalanceGiftCert
-                    ? <><IconGift size={14}/> Confirm with Gift Certificate</>
+                    ? <><IconGift size={14}/> {t('checkout.confirmWithGiftCertificate')}</>
                     : checkoutPriceKnown && selectedPaymentPlan === 'ZeroDeposit'
-                      ? <><IconLock size={14}/> Reserve for ₹0</>
+                      ? <><IconLock size={14}/> {t('checkout.reserveForZero')}</>
                       : checkoutPriceKnown
-                        ? <><IconLock size={14}/> Pay <span className="num">{displayPrice(chargeInr)}</span> to confirm</>
+                        ? <><IconLock size={14}/> {t('checkout.payVerb')} <span className="num">{displayPrice(chargeInr)}</span> {t('checkout.toConfirmSuffix')}</>
                         : <><IconLock size={14}/> {t('checkout.payToConfirm')}</>
                 }
               </button>
@@ -5317,7 +5322,7 @@ const GuestDetailsPage: React.FC = () => {
               )}
               {readyToPay && checkoutPriceKnown && (
                 <div className="gd-pay-microcopy">
-                  You'll be charged <b>{displayPrice(chargeInr)}</b> now to confirm.
+                  {t('checkout.chargedNowPrefix')} <b>{displayPrice(chargeInr)}</b> {t('checkout.chargedNowSuffix')}
                   {freeCancellationCopy?.deadlineFormatted
                     && ` Free cancellation until ${freeCancellationCopy.deadlineFormatted}.`}
                   {freeCancellationCopy?.trustMessage
@@ -5332,7 +5337,7 @@ const GuestDetailsPage: React.FC = () => {
                   {/* PAY-R12-020: Multi-currency checkout disclosure for non-INR shoppers */}
                   {currency !== 'INR' && (
                     <div style={{ marginTop: 8, fontSize: '0.85em', color: '#64748b' }}>
-                      Paying in {currency} (base rate {formatINR(chargeInr)}).
+                      {t('checkout.payingInCurrencyBaseRate', { currency, baseRate: formatINR(chargeInr) })}
                     </div>
                   )}
                 </div>
@@ -5351,7 +5356,7 @@ const GuestDetailsPage: React.FC = () => {
                 <IconAlert size={16}/>
                 <div>
                   <b>{NOT_TAKING_BOOKINGS_COPY}</b><br/>
-                  <span>Checkout is currently disabled for this property.</span>
+                  <span>{t('checkout.checkoutCurrentlyDisabled')}</span>
                 </div>
               </div>
               <button
@@ -5360,7 +5365,7 @@ const GuestDetailsPage: React.FC = () => {
                 disabled
                 data-testid="guest-booking-disabled-cta"
               >
-                Not taking bookings right now
+                {t('checkout.notTakingBookingsRightNow')}
               </button>
             </>
           ) : (
@@ -5368,9 +5373,9 @@ const GuestDetailsPage: React.FC = () => {
               <div className="gd-banner" role={hostOffline ? 'alert' : 'status'} data-testid="guest-booking-offline-notice">
                 <IconWhatsApp size={16}/>
                 <div>
-                  <b>Online payment is not available for this property.</b><br/>
+                  <b>{t('checkout.onlinePaymentUnavailableTitle')}</b><br/>
                   <span>
-                    Online payment is currently not enabled for this property.{' '}
+                    {t('checkout.onlinePaymentNotEnabledPrefix')}{' '}
                     {whatsappHandoffUrl
                       ? 'Contact the host on WhatsApp to confirm your dates.'
                       : hostDirectPhoneLink
@@ -5395,10 +5400,10 @@ const GuestDetailsPage: React.FC = () => {
                     data-testid="guest-booking-whatsapp-cta"
                     aria-label="Contact Host via WhatsApp / Request to Book"
                   >
-                    <IconWhatsApp size={16}/> Contact Host via WhatsApp · Request to Book
-                    <span className="sr-only"> (WhatsApp host to confirm)</span>
+                    <IconWhatsApp size={16}/> {t('checkout.contactHostWhatsappRequest')}
+                    <span className="sr-only"> {t('checkout.whatsappHostToConfirmSr')}</span>
                   </a>
-                  <div className="gd-pay-microcopy">You'll be connected directly to the host — no payment taken on this site.</div>
+                  <div className="gd-pay-microcopy">{t('checkout.connectedDirectlyToHostNote')}</div>
                 </>
               ) : hostDirectPhoneLink ? (
                 <>
@@ -5409,10 +5414,10 @@ const GuestDetailsPage: React.FC = () => {
                     data-testid="guest-booking-phone-cta"
                     aria-label="Contact Host / Request to Book"
                   >
-                    <IconPhone size={16}/> Contact Host (Call) · Request to Book
+                    <IconPhone size={16}/> {t('checkout.contactHostCallRequest')}
                   </a>
                   <div className="gd-pay-microcopy">
-                    Call the host directly to request your booking — no online payment required.
+                    {t('checkout.callHostDirectlyNote')}
                   </div>
                 </>
               ) : (
@@ -5424,10 +5429,10 @@ const GuestDetailsPage: React.FC = () => {
                     data-testid="guest-booking-request-cta"
                     aria-label="Request to Book"
                   >
-                    Request to Book
+                    {t('checkout.requestToBook')}
                   </a>
                   <div className="gd-pay-microcopy" data-testid="guest-booking-no-host-number">
-                    Please contact the host directly to make a reservation.
+                    {t('checkout.pleaseContactHostDirectly')}
                   </div>
                 </>
               )}
@@ -5459,7 +5464,7 @@ const GuestDetailsPage: React.FC = () => {
         {holdLive && (
           <div className="gd-mobile-bar-clock">
             <b>{countdown}</b>
-            <small>Held</small>
+            <small>{t('checkout.heldShort')}</small>
           </div>
         )}
         {hasOnlineRail ? (
@@ -5472,16 +5477,16 @@ const GuestDetailsPage: React.FC = () => {
             data-testid="guest-booking-submit-mobile"
           >
             {isSubmitting
-              ? <><IconSpinner size={14}/> Securing…</>
+              ? <><IconSpinner size={14}/> {t('checkout.securingShort')}</>
               : !checkoutPriceKnown
-                ? <><IconLock size={14}/> Pay</>
+                ? <><IconLock size={14}/> {t('checkout.payVerb')}</>
                 : isZeroBalanceGiftCert
-                  ? <><IconGift size={14}/> Confirm with Gift Certificate</>
+                  ? <><IconGift size={14}/> {t('checkout.confirmWithGiftCertificate')}</>
                   : selectedPaymentPlan === 'ZeroDeposit'
-                    ? <><IconLock size={14}/> Reserve for ₹0</>
+                    ? <><IconLock size={14}/> {t('checkout.reserveForZero')}</>
                     : serverTotalConfirmRequired
-                      ? <><IconLock size={14}/> Confirm <span className="num">{displayPrice(chargeInr)}</span></>
-                      : <><IconLock size={14}/> Pay <span className="num">{displayPrice(chargeInr)}</span></>
+                      ? <><IconLock size={14}/> {t('checkout.confirmVerb')} <span className="num">{displayPrice(chargeInr)}</span></>
+                      : <><IconLock size={14}/> {t('checkout.payVerb')} <span className="num">{displayPrice(chargeInr)}</span></>
             }
           </button>
         ) : notTakingBookings ? (
@@ -5491,7 +5496,7 @@ const GuestDetailsPage: React.FC = () => {
             disabled
             data-testid="guest-booking-disabled-cta-mobile"
           >
-            Not taking bookings right now
+            {t('checkout.notTakingBookingsRightNow')}
           </button>
         ) : whatsappHandoffUrl ? (
           <a
@@ -5503,7 +5508,7 @@ const GuestDetailsPage: React.FC = () => {
             data-testid="guest-booking-whatsapp-cta-mobile"
             aria-label="Contact Host via WhatsApp / Request to Book"
           >
-            <IconWhatsApp size={14}/> Contact Host via WhatsApp · Request to Book
+            <IconWhatsApp size={14}/> {t('checkout.contactHostWhatsappRequest')}
           </a>
         ) : hostDirectPhoneLink ? (
           <a
@@ -5513,7 +5518,7 @@ const GuestDetailsPage: React.FC = () => {
             data-testid="guest-booking-phone-cta-mobile"
             aria-label="Contact Host / Request to Book"
           >
-            <IconPhone size={14}/> Request to Book (Call)
+            <IconPhone size={14}/> {t('checkout.requestToBookCall')}
           </a>
         ) : (
           <a
@@ -5523,7 +5528,7 @@ const GuestDetailsPage: React.FC = () => {
             data-testid="guest-booking-no-host-number-mobile"
             aria-label="Request to Book"
           >
-            Request to Book
+            {t('checkout.requestToBook')}
           </a>
         )}
       </div>
@@ -5539,14 +5544,16 @@ interface TrustBandProps {
   whatsappNumber: string;
   className?: string;
 }
-const TrustBand: React.FC<TrustBandProps> = React.memo(({ freeCancellationCopy, brandName, whatsappNumber, className, feeCopy }) => (
+const TrustBand: React.FC<TrustBandProps> = React.memo(({ freeCancellationCopy, brandName, whatsappNumber, className, feeCopy }) => {
+  const { t } = useTranslation();
+  return (
   <div className={`gd-trust${className ? ` ${className}` : ''}`}>
     <div className="gd-trust-row">
       <IconCheck size={14}/>
       <span>
         {freeCancellationCopy?.deadlineFormatted ? (
           <>
-            <b>Free cancellation</b>
+            <b>{t('cancellation.freeCancellation')}</b>
             {` until ${freeCancellationCopy.deadlineFormatted}.`}
           </>
         ) : freeCancellationCopy?.trustMessage ? (
@@ -5555,7 +5562,7 @@ const TrustBand: React.FC<TrustBandProps> = React.memo(({ freeCancellationCopy, 
           // TASK-7012: tier deadline has lapsed but the universal grace window still applies —
           // disclose the window that IS honoured rather than an unqualified "policy applies".
           <>
-            <b>Free cancellation</b>
+            <b>{t('cancellation.freeCancellation')}</b>
             {` for ${freeCancellationCopy.applicableGraceHours} hours after you book.`}
           </>
         ) : (
@@ -5564,7 +5571,7 @@ const TrustBand: React.FC<TrustBandProps> = React.memo(({ freeCancellationCopy, 
           // either a live deadline or the standard-policy sentence — never this unqualified claim,
           // which would over-promise a refund the server will not issue on a lapsed policy.
           <>
-            <b>Free cancellation</b>
+            <b>{t('cancellation.freeCancellation')}</b>
             {' policy applies.'}
           </>
         )}
@@ -5575,8 +5582,8 @@ const TrustBand: React.FC<TrustBandProps> = React.memo(({ freeCancellationCopy, 
       {/* TASK-7428: Payment copy only when an online payment provider is configured. */}
       <span>
         {hasOnlinePaymentRail()
-          ? <>Direct booking · secure payment via Razorpay · <b>no OTA fee</b> · {feeCopy}</>
-          : <>Direct booking with the host · <b>no OTA fee</b></>}
+          ? <>{t('checkout.directBookingRazorpayPrefix')} <b>{t('checkout.noOtaFee')}</b> · {feeCopy}</>
+          : <>{t('checkout.directBookingHostPrefix')} <b>{t('checkout.noOtaFee')}</b></>}
       </span>
     </div>
     {(() => {
@@ -5592,7 +5599,7 @@ const TrustBand: React.FC<TrustBandProps> = React.memo(({ freeCancellationCopy, 
         <div className="gd-trust-row">
           <span style={{ color: '#25D366' }}><IconWhatsApp size={14}/></span>
           <span>
-            Stuck?{' '}
+            {t('checkout.stuckPrompt')}{' '}
             <a
               href={`https://wa.me/${fullDigits}?text=${prefill}`}
               target="_blank"
@@ -5605,7 +5612,8 @@ const TrustBand: React.FC<TrustBandProps> = React.memo(({ freeCancellationCopy, 
       );
     })()}
   </div>
-));
+  );
+});
 
 // ── SecurityBadges atom (TASK-102074) ──────────────────────────────────────
 // Rendered ONLY while an online payment rail exists (caller gates on hasOnlineRail).
@@ -5614,16 +5622,19 @@ const TrustBand: React.FC<TrustBandProps> = React.memo(({ freeCancellationCopy, 
 interface SecurityBadgesProps {
   className?: string;
 }
-const SecurityBadges: React.FC<SecurityBadgesProps> = React.memo(({ className }) => (
+const SecurityBadges: React.FC<SecurityBadgesProps> = React.memo(({ className }) => {
+  const { t } = useTranslation();
+  return (
   <div className={`gd-sec${className ? ` ${className}` : ''}`} data-testid="guest-checkout-security-badges">
-    <span className="gd-sec-label">Secure checkout</span>
+    <span className="gd-sec-label">{t('checkout.secureCheckoutLabel')}</span>
     <div className="gd-sec-row">
-      <span className="gd-sec-pill"><Lock size={12}/> 256-Bit SSL Encrypted</span>
-      <span className="gd-sec-pill"><ShieldCheck size={12}/> RBI-Regulated Gateway</span>
-      <span className="gd-sec-pill"><IconCheck size={12}/> Instant Booking Confirmation</span>
+      <span className="gd-sec-pill"><Lock size={12}/> {t('checkout.sslEncryptedBadge')}</span>
+      <span className="gd-sec-pill"><ShieldCheck size={12}/> {t('checkout.rbiRegulatedBadge')}</span>
+      <span className="gd-sec-pill"><IconCheck size={12}/> {t('checkout.instantBookingConfirmationBadge')}</span>
     </div>
   </div>
-));
+  );
+});
 
 // ── Inline styles — verbatim .gd-* tokens from bundle styles.css ─────────────
 const gdStyles = `

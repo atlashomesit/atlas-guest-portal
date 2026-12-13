@@ -12,6 +12,7 @@ import {
 } from "../api/securityDepositClient";
 import SEO from "../components/SEO";
 import { HOLD_ENDS_SENTENCE, coversSentence } from "../components/stay/depositHoldCopy";
+import { useTranslation } from "@/hooks/useTranslation";
 
 /**
  * TASK-10299239: the guest's security-deposit page, reached from the pre-arrival message (or the booking link) at
@@ -69,6 +70,7 @@ const readListingString = (listing: Record<string, unknown>, key: string): strin
 };
 
 export default function SecurityDepositPage() {
+  const { t } = useTranslation();
   const { bookingId } = useParams<{ bookingId: string }>();
   const [searchParams] = useSearchParams();
   const token = (searchParams.get("t") ?? "").trim();
@@ -269,11 +271,11 @@ export default function SecurityDepositPage() {
 
   return (
     <main className="min-h-screen bg-bg-page px-4 py-10" data-testid="security-deposit-page">
-      <SEO title="Security deposit" robots="noindex, nofollow" />
+      <SEO title={t("securityDeposit.title")} robots="noindex, nofollow" />
       <div className="mx-auto max-w-lg">
         <p className="mb-6 flex items-center justify-center gap-1.5 text-center text-xs font-semibold uppercase tracking-widest text-text-muted">
           <ShieldCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" />
-          <span>Security deposit</span>
+          <span>{t("securityDeposit.title")}</span>
         </p>
 
         <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1">
@@ -281,7 +283,7 @@ export default function SecurityDepositPage() {
             <div role="status">
               <div className="flex items-center gap-2 text-sm font-medium text-text-secondary">
                 <Loader2 className="h-4 w-4 animate-spin text-brand motion-reduce:animate-none" aria-hidden="true" />
-                <span>Loading your booking…</span>
+                <span>{t("yourBooking.loading")}</span>
               </div>
               <div className="mt-4 space-y-3 animate-pulse motion-reduce:animate-none" aria-hidden="true">
                 <div className="h-6 w-2/3 rounded-md bg-bg-muted" />
@@ -311,7 +313,7 @@ export default function SecurityDepositPage() {
 
           {stay && phase !== "loading" && (
             <div className="mb-5" data-testid="deposit-stay">
-              <h1 className="text-xl font-bold tracking-tight text-text-primary">{stay.propertyName ?? "Your stay"}</h1>
+              <h1 className="text-xl font-bold tracking-tight text-text-primary">{stay.propertyName ?? t("securityDeposit.yourStayFallback")}</h1>
               <p className="mt-0.5 text-sm text-text-secondary">
                 {[stay.listingName, stay.checkinDate && stay.checkoutDate ? `${stay.checkinDate} to ${stay.checkoutDate}` : null]
                   .filter(Boolean)
@@ -325,23 +327,21 @@ export default function SecurityDepositPage() {
               <div className="mb-5 rounded-xl border border-border-subtle bg-bg-page p-4 text-sm text-text-primary">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-semibold">
-                    Refundable deposit hold
+                    {t("securityDeposit.refundableDepositHold")}
                     {depositInr !== null && depositInr > 0 ? (
                       <span data-testid="deposit-amount" className="tabular-nums">: {formatInr(depositInr)}</span>
                     ) : null}
                   </p>
                   <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
-                    Hold only · ₹0 charged now
+                    {t("securityDeposit.holdOnlyZeroCharged")}
                   </span>
                 </div>
                 <p className="mt-3 text-text-secondary leading-relaxed">
-                  This is a hold on your card, not a charge. Nothing is taken from you unless your host files a damage claim, and then
-                  only up to the amount held. The hold covers damage claims for about 3 nights from the day before check-in; after that, or
-                  when your host releases it, your bank frees it. Your bank may take a few more days to show it.
+                  {t("securityDeposit.holdExplanation")}
                 </p>
                 <div className="mt-3 flex items-center gap-2 rounded-lg border border-border-subtle bg-bg-surface px-3 py-2 text-xs text-text-secondary">
                   <CreditCard className="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
-                  <span>Only a credit or debit card can be used, because only a card can be held.</span>
+                  <span>{t("securityDeposit.cardOnlyNote")}</span>
                 </div>
               </div>
               <button
@@ -352,11 +352,19 @@ export default function SecurityDepositPage() {
                 className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-brand py-3 text-sm font-semibold text-white shadow-level1 transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-60"
               >
                 {busy && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
-                <span>{phase === "starting" ? "Preparing…" : phase === "paying" ? "Waiting for the payment window…" : phase === "verifying" ? "Confirming…" : "Hold the deposit on my card"}</span>
+                <span>
+                  {phase === "starting"
+                    ? t("securityDeposit.preparing")
+                    : phase === "paying"
+                      ? t("securityDeposit.waitingForPaymentWindow")
+                      : phase === "verifying"
+                        ? t("securityDeposit.confirming")
+                        : t("securityDeposit.holdDepositCta")}
+                </span>
               </button>
               <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-text-muted">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
-                <span>Encrypted authorization powered by Razorpay</span>
+                <span>{t("securityDeposit.encryptedByRazorpay")}</span>
               </p>
             </>
           )}
@@ -373,7 +381,9 @@ export default function SecurityDepositPage() {
               <div className="min-w-0 flex-1 leading-relaxed">
                 {notice ?? (
                   <>
-                    Your security deposit hold{heldInr !== null ? ` of ${formatInr(heldInr)}` : ""} is in place. It is a hold, not a charge.{" "}
+                    {heldInr !== null
+                      ? t("securityDeposit.holdInPlaceWithAmount", { amount: formatInr(heldInr) })
+                      : t("securityDeposit.holdInPlace")}{" "}
                     {coversSentence(coversUntilUtc)} {HOLD_ENDS_SENTENCE}
                   </>
                 )}
@@ -384,7 +394,7 @@ export default function SecurityDepositPage() {
           {bookingId && token && (
             <p className="mt-5 text-center text-sm">
               <Link to={bookingPath} className="inline-flex min-h-[44px] items-center text-brand underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
-                Back to my booking
+                {t("securityDeposit.backToMyBooking")}
               </Link>
             </p>
           )}

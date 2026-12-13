@@ -8,10 +8,12 @@ import { termsSections } from "../content/legal/terms";
 import { CONTACT } from "../config/contact";
 import { buildWaLink, defaultPrefill } from "../utils/whatsapp";
 import { getTenantBrandName, MARKETPLACE_BRAND_BASELINE } from "../tenant/displayBrand";
+import { useTranslation } from "@/hooks/useTranslation";
 
 import "./Policies.css";
 
 const Policies = () => {
+  const { t } = useTranslation();
   const brandName = getTenantBrandName();
   const localizedPolicies = useMemo(
     () =>
@@ -59,8 +61,8 @@ const Policies = () => {
     <LegalLayout
       className="policies-page"
       current="policies"
-      title="Guest Policies"
-      description="Practical rules for bookings, arrivals, conduct, and how we keep stays predictable."
+      title={t("policiesPage.title")}
+      description={t("policiesPage.description")}
       lastUpdated={policyMetadata.effectiveDate}
     >
       <SEO
@@ -70,15 +72,15 @@ const Policies = () => {
       />
 
       <div className={`policies-grid grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-6 ${sectionNav.length ? "" : "policies-grid--empty"}`}>
-        <SectionNav key={sectionNav.length ? "topics" : "empty"} sections={sectionNav} collapsibleOnMobile toggleLabel="Jump to a policy" />
+        <SectionNav key={sectionNav.length ? "topics" : "empty"} sections={sectionNav} collapsibleOnMobile toggleLabel={t("policiesPage.jumpToPolicy")} />
 
         <div className="policies-body space-y-6">
           <div className="policies-search bg-bg-surface border border-border-subtle rounded-2xl p-6 shadow-level1 space-y-4">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-              <LegalSearch value={search} onChange={setSearch} placeholder="Search policies" />
+              <LegalSearch value={search} onChange={setSearch} placeholder={t("policiesPage.searchPlaceholder")} />
               <div className="bg-[color:color-mix(in_srgb,var(--accent-soft)_65%,var(--bg-surface))] text-text-primary border border-border-subtle rounded-xl p-4 text-sm">
-                <p className="font-semibold">If anything here conflicts with Terms, the Terms apply.</p>
-                <p>Policies summarise how we operationalise the Terms for guests.</p>
+                <p className="font-semibold">{t("policiesPage.termsConflictNotice")}</p>
+                <p>{t("policiesPage.policiesSummaryNotice")}</p>
               </div>
             </div>
           </div>
@@ -92,20 +94,20 @@ const Policies = () => {
               >
                 <header className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
                   <div>
-                    <p className="text-xs uppercase tracking-[0.2em] text-primary-dark">Policy</p>
+                    <p className="text-xs uppercase tracking-[0.2em] text-primary-dark">{t("policiesPage.policyLabel")}</p>
                     <h2 className="text-2xl font-bold text-text-primary">{section.title}</h2>
                     <p className="text-text-muted mt-1">{section.summary}</p>
                   </div>
                   <div className="flex flex-wrap gap-2 items-center">
                     {section.termsRefs.map((ref) => {
-                      const term = termsSections.find((t) => t.id === ref);
+                      const term = termsSections.find((item) => item.id === ref);
                       return (
                         <a
                           key={ref}
                           className="text-base px-4 py-3 min-h-11 inline-flex items-center rounded-full bg-bg-muted text-primary-dark font-semibold hover:bg-primary/10"
                           href={`/terms#${ref}`}
                         >
-                          Terms: {term?.title || ref}
+                          {t("policiesPage.termsRef", { title: term?.title || ref })}
                         </a>
                       );
                     })}
@@ -117,7 +119,7 @@ const Policies = () => {
                       aria-controls={`${section.id}-details`}
                       aria-label={open.has(section.id) ? `Hide details for ${section.title}` : `Read details for ${section.title}`}
                     >
-                      {open.has(section.id) ? "Hide details" : "Read details"}
+                      {open.has(section.id) ? t("policiesPage.hideDetails") : t("policiesPage.readDetails")}
                     </button>
                   </div>
                 </header>
@@ -136,7 +138,7 @@ const Policies = () => {
 
             {filteredPolicies.length === 0 && (
               <div className="bg-bg-surface border border-border-subtle rounded-2xl p-6 text-text-muted shadow-level1">
-                No policies match your search yet. Try a different keyword.
+                {t("policiesPage.noPoliciesMatch")}
               </div>
             )}
           </div>
@@ -144,8 +146,8 @@ const Policies = () => {
           <div className="bg-gradient-to-r from-primary/90 to-primary text-[var(--text-contrast)] rounded-2xl p-6 shadow-level2">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>
-                <h3 className="text-xl font-bold">Need help?</h3>
-                <p className="text-[color-mix(in_srgb,var(--text-contrast)_90%,transparent)]">Chat with us for clarifications before you book.</p>
+                <h3 className="text-xl font-bold">{t("stayPage.needHelp")}</h3>
+                <p className="text-[color-mix(in_srgb,var(--text-contrast)_90%,transparent)]">{t("policiesPage.chatClarifications")}</p>
               </div>
               <a
                 href={whatsappLink}
@@ -154,7 +156,7 @@ const Policies = () => {
                 aria-label={`Message on WhatsApp: contact ${brandName} support`}
                 className="inline-flex min-h-11 items-center gap-2 px-4 py-3 bg-bg-surface text-primary-dark font-semibold rounded-xl shadow-level1 hover:shadow-level2"
               >
-                Message on WhatsApp
+                {t("propertyDetails.messageOnWhatsapp")}
               </a>
             </div>
           </div>
