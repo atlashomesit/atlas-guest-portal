@@ -139,4 +139,37 @@ describe("GroupPickupPage (HSL-084 / HSL-115)", () => {
       })
     );
   });
+
+  it("clamps beds input to remainingBeds and guards invalid dates against NaN totals", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        groupName: "Clamp Test",
+        listingName: "4-Bed Dorm",
+        checkIn: "invalid-date",
+        checkOut: "also-invalid",
+        bedNightlyRateInr: 500,
+        bedsHeld: 4,
+        bedsPickedUp: 2,
+        remainingBeds: 2,
+        allotmentStatus: "Tentative",
+        isClosed: false,
+      }),
+    } as Response);
+
+    render(
+      <MemoryRouter initialEntries={["/group-pickup/GRP-CLAMP"]}>
+        <Routes>
+          <Route path="/group-pickup/:code" element={<GroupPickupPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => expect(screen.getByText("Clamp Test")).toBeTruthy());
+    expect(screen.getByTestId("group-pickup-pricing").textContent).not.toContain("NaN");
+
+    const bedsInput = screen.getByRole("spinbutton") as HTMLInputElement;
+    fireEvent.change(bedsInput, { target: { value: "9" } });
+    expect(bedsInput.value).toBe("2");
+  });
 });

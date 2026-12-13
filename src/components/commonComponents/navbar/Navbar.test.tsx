@@ -500,4 +500,24 @@ describe('TASK-1040483: marketplace navbar preserves brand=atlastays across all 
       '/profile',
     ]);
   });
+
+  it('closes open desktop dropdowns when Escape is pressed (UI-008)', () => {
+    renderNavbar(['/']);
+
+    const tripsBtn = screen.getByTestId('navbar-trips-menu');
+    fireEvent.click(tripsBtn);
+    expect(tripsBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(tripsBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+    const langBtn = screen.getByRole('button', { name: /change language/i });
+    fireEvent.click(langBtn);
+    expect(langBtn).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(langBtn).toHaveAttribute('aria-expanded', 'false');
+  });
 });

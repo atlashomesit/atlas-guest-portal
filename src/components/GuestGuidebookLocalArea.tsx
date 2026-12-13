@@ -118,7 +118,7 @@ export default function GuestGuidebookLocalArea({
             onClick={() => setViewMode("list")}
             aria-pressed={viewMode === "list"}
             data-testid="guidebook-view-list"
-            className={`px-2.5 py-1 rounded-md text-xs font-medium ${
+            className={`px-2.5 py-1 rounded-md text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-1 ${
               viewMode === "list" ? "bg-bg-inverse text-text-inverse" : "text-text-secondary"
             }`}
           >
@@ -129,7 +129,7 @@ export default function GuestGuidebookLocalArea({
             onClick={() => setViewMode("map")}
             aria-pressed={viewMode === "map"}
             data-testid="guidebook-view-map"
-            className={`px-2.5 py-1 rounded-md text-xs font-medium ${
+            className={`px-2.5 py-1 rounded-md text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-1 ${
               viewMode === "map" ? "bg-bg-inverse text-text-inverse" : "text-text-secondary"
             }`}
           >
@@ -144,7 +144,8 @@ export default function GuestGuidebookLocalArea({
             key={c}
             type="button"
             onClick={() => setFilter(c)}
-            className={`px-3 py-1.5 rounded-full text-xs font-medium border ${
+            aria-pressed={filter === c}
+            className={`px-3 py-1.5 rounded-full text-xs font-medium border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-1 ${
               filter === c ? "bg-bg-inverse text-text-inverse border-transparent" : "border-border-subtle text-text-secondary"
             }`}
           >
@@ -186,8 +187,9 @@ export default function GuestGuidebookLocalArea({
                   onClick={() => setSelectedPinId(pin.id)}
                   data-testid={`guidebook-map-pin-${pin.id}`}
                   aria-label={`${pin.name} (${pin.category})`}
+                  aria-pressed={isSelected}
                   style={{ left: `${xPct}%`, top: `${yPct}%` }}
-                  className={`absolute -translate-x-1/2 -translate-y-1/2 px-2 py-1 rounded-full text-[11px] font-semibold border shadow-sm transition-transform ${
+                  className={`absolute -translate-x-1/2 -translate-y-1/2 px-2 py-1 rounded-full text-[11px] font-semibold border shadow-sm transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-1 ${
                     isSelected
                       ? "bg-bg-inverse text-text-inverse border-transparent scale-105 z-10"
                       : "bg-bg-surface text-text-primary border-border-subtle hover:scale-105"
@@ -214,7 +216,7 @@ export default function GuestGuidebookLocalArea({
                 href={mapsDirectionsUrl(selectedPin, propertyLatitude, propertyLongitude)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="shrink-0 px-3 py-1.5 rounded-lg bg-bg-inverse text-text-inverse text-xs font-medium"
+                className="shrink-0 px-3 py-1.5 rounded-lg bg-bg-inverse text-text-inverse text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-1"
               >
                 Directions
               </a>

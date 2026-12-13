@@ -8,7 +8,7 @@ describe('MRP-090 & MRP-091 guest portal card', () => {
   });
 
   it('unlocks private promo offer only when matching code is returned and renders blended nightly breakdown', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
       ok: true,
       json: async () => [
         {
@@ -42,5 +42,8 @@ describe('MRP-090 & MRP-091 guest portal card', () => {
     await waitFor(() => {
       expect(screen.getByTestId('unlocked-private-offers').textContent).toContain('VIP Secret Offer');
     });
+    expect(String(fetchSpy.mock.calls[0][0])).toContain(
+      'https://api.test/api/listings/7/rate-plans/public?promoCode=VIP2026&checkinDate=2026-12-20',
+    );
   });
 });

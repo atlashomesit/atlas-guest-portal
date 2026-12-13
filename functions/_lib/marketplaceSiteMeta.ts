@@ -158,7 +158,27 @@ export function buildMarketplaceMetaValues(
       image,
       url: canonical,
       canonical,
-      jsonLd: null,
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: title,
+        description,
+        url: canonical,
+        about: {
+          "@type": "Place",
+          name: cityName,
+          address: {
+            "@type": "PostalAddress",
+            addressLocality: cityName,
+            addressCountry: "IN",
+          },
+        },
+        isPartOf: {
+          "@type": "WebSite",
+          name: "Atlastays",
+          url: `${origin}/`,
+        },
+      },
     };
   }
 
@@ -173,7 +193,12 @@ export function buildMarketplaceMetaValues(
       image: `${origin}/icons/logo512.png`,
       url: canonical,
       canonical,
-      jsonLd: null,
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: "Homestay Destinations Across India — Atlastays",
+        url: canonical,
+      },
     };
   }
 
@@ -187,7 +212,12 @@ export function buildMarketplaceMetaValues(
       image: `${origin}/icons/logo512.png`,
       url: canonical,
       canonical,
-      jsonLd: null,
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: "Explore Homestays & Villas Across India — Atlastays",
+        url: canonical,
+      },
     };
   }
 
@@ -199,7 +229,19 @@ export function buildMarketplaceMetaValues(
     image: `${origin}/icons/logo512.png`,
     url: `${origin}/`,
     canonical: `${origin}/`,
-    jsonLd: null,
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "Atlastays",
+      url: `${origin}/`,
+      description:
+        "Browse and book vacation homes and homestays across India directly from local hosts with zero platform booking fees.",
+      potentialAction: {
+        "@type": "SearchAction",
+        target: `${origin}/?q={search_term_string}`,
+        "query-input": "required name=search_term_string",
+      },
+    },
   };
 }
 

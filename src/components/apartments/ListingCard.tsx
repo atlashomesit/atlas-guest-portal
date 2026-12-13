@@ -19,6 +19,7 @@ import {
 } from "../../utils/cancellationPolicy";
 import { hasOnlinePaymentRail } from "../../tenant/paymentRail";
 import { getListingDisplayName } from "../../lib/listingDisplayName";
+import { preloadGuestRouteNow, scheduleGuestRoutePreload } from "../../router/routePrefetch";
 
 type ListingCardProps = {
   hostIdentityVerified?: unknown;
@@ -513,6 +514,9 @@ const ListingCard: React.FC<ListingCardProps> = ({
               {href ? (
                 <a
                   href={href}
+                  onMouseEnter={() => scheduleGuestRoutePreload(href)}
+                  onPointerDown={() => preloadGuestRouteNow(href)}
+                  onFocus={() => preloadGuestRouteNow(href)}
                   className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-[color:var(--brand)] px-4 py-3 text-sm font-semibold text-[color:var(--text-on-cta)] transition duration-150 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--brand)]"
                   aria-label={`View room ${name}`}
                 >
@@ -522,6 +526,9 @@ const ListingCard: React.FC<ListingCardProps> = ({
                 <button
                   type="button"
                   className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-[color:var(--brand)] px-4 py-3 text-sm font-semibold text-[color:var(--text-on-cta)] transition duration-150 hover:-translate-y-0.5  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--brand)]"
+                  onMouseEnter={() => scheduleGuestRoutePreload(`/homes/${id}`)}
+                  onPointerDown={() => preloadGuestRouteNow(`/homes/${id}`)}
+                  onFocus={() => preloadGuestRouteNow(`/homes/${id}`)}
                   onClick={(event) => {
                     event.stopPropagation();
                     onClick?.();

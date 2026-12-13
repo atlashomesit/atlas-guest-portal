@@ -32,7 +32,18 @@ export default function ArrivalPassCard({ bookingId, linkToken }: { bookingId: s
           buildApiUrl(`/api/guest/bookings/${bookingId}/arrival-pass?t=${encodeURIComponent(linkToken)}`),
           { method: "POST", headers: { Accept: "application/json", ...getApiHeaders() } },
         );
-        if (!res.ok) throw new Error(String(res.status));
+        if (!res.ok) {
+          if (res.status === 401 || res.status === 403 || res.status === 404 || res.status === 410) {
+            try {
+              window.localStorage.removeItem(storageKey(bookingId));
+            } catch {
+              /* storage blocked */
+            }
+            if (!cancelled) setPass(null);
+            return;
+          }
+          throw new Error(String(res.status));
+        }
         const data = (await res.json()) as { available?: boolean; passToken?: string; expiresAtUtc?: string };
         const next =
           data.available && data.passToken && data.expiresAtUtc

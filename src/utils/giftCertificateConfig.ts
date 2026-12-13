@@ -46,7 +46,7 @@ export async function fetchGiftCertificatesEnabled(tenantSlug: string): Promise<
  * has online gift certificate sales enabled (cached per tenant slug).
  */
 export function useGiftCertificatesEnabled(
-  tenantSlug: string | undefined,
+  tenantSlug: string | null | undefined,
   allowQuery = true,
 ): boolean {
   const norm = (tenantSlug || '').trim().toLowerCase();

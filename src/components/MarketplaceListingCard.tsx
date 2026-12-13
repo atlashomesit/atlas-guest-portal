@@ -6,6 +6,7 @@ import {
 import { resolveAmenityLabel } from '@/utils/amenityCodes';
 import { alignPromotionLabelPercent } from '@/utils/directBookingPrice';
 import { isHostelDormType } from '@/utils/dormListing';
+import { preloadGuestRouteNow, scheduleGuestRoutePreload } from '@/router/routePrefetch';
 
 export interface MarketplaceListingCardProps {
   id?: number | string | null;
@@ -108,40 +109,53 @@ export const MarketplaceListingCard: React.FC<MarketplaceListingCardProps> = ({
     <article
       data-testid="marketplace-card"
       onClick={onClick}
-      className={className || "relative flex flex-col overflow-hidden rounded-2xl border border-border bg-bg-surface shadow-sm transition-all hover:border-border-subtle hover:shadow-md cursor-pointer"}
+      onMouseEnter={() => scheduleGuestRoutePreload(`/homes/${slug ?? id ?? 'detail'}`)}
+      onPointerDown={() => preloadGuestRouteNow(`/homes/${slug ?? id ?? 'detail'}`)}
+      className={className || "group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border-subtle bg-bg-surface shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-border hover:shadow-md focus-within:ring-2 focus-within:ring-[var(--cta-primary)] focus-within:ring-offset-2 cursor-pointer"}
     >
       {coverImageUrl && (
-        <div className="h-40 w-full bg-bg-muted">
+        <div className="relative h-48 w-full overflow-hidden bg-bg-muted">
           <img
             src={coverImageUrl}
             alt={displayTitle}
-            className="h-full w-full object-cover"
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           />
         </div>
       )}
-      <div className="flex flex-1 flex-col gap-2 p-4">
-        <h2 className="text-base font-semibold text-text-primary leading-snug">
-          {displayTitle}
-        </h2>
+      <div className="flex flex-1 flex-col gap-2.5 p-4">
+        <div className="flex items-start justify-between gap-2">
+          <h2 className="text-base font-semibold text-text-primary leading-snug line-clamp-2">
+            {displayTitle}
+          </h2>
+          {rating != null && rating >= 4 && (
+            <p className="shrink-0 inline-flex items-center gap-1 rounded-full bg-bg-muted px-2 py-0.5 text-xs font-semibold text-text-primary">
+              <span aria-hidden="true" className="text-[var(--accent-text)]">★</span>
+              <span>{rating.toFixed(1)}</span>
+              {reviewCount ? <span className="font-normal text-text-muted">({reviewCount})</span> : null}
+            </p>
+          )}
+        </div>
 
         {/* TASK-1039954: Aligned property type badge and amenity chips */}
         <div className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-1.5" data-testid="marketplace-card-tags">
             <span
-              className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-neutral-100 text-neutral-800 border border-neutral-200"
+              className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-bg-muted text-text-primary border border-border-subtle"
               data-testid="property-type-badge"
             >
               {propertyTypeBadge}
             </span>
             {city && (
-              <span className="w-fit rounded-full bg-bg-muted px-2.5 py-0.5 text-xs font-medium text-text-secondary" data-testid="marketplace-city-badge">
+              <span className="w-fit rounded-full bg-bg-muted/70 px-2.5 py-0.5 text-xs font-medium text-text-secondary" data-testid="marketplace-city-badge">
                 {city}
               </span>
             )}
             {amenityChips.map((chip) => (
               <span
                 key={chip}
-                className="inline-flex items-center gap-1 rounded-md bg-neutral-50 border border-neutral-200/80 px-2 py-0.5 text-xs text-neutral-600"
+                className="inline-flex items-center gap-1 rounded-md bg-bg-surface border border-border-subtle px-2 py-0.5 text-xs text-text-body"
                 data-testid="marketplace-amenity-chip"
               >
                 {chip}
@@ -185,13 +199,9 @@ export const MarketplaceListingCard: React.FC<MarketplaceListingCardProps> = ({
             Sleeps up to {maxGuests} guest{maxGuests === 1 ? '' : 's'}
           </p>
         )}
-        {rating != null && rating >= 4 && (
-          <p className="text-sm font-medium text-[var(--accent-text)]">
-            ★ {rating.toFixed(1)} {reviewCount ? `(${reviewCount})` : ''}
-          </p>
-        )}
+
         {pricePerNight != null && pricePerNight > 0 && (
-          <div data-testid="marketplace-card-price-wrap">
+          <div className="mt-auto pt-2.5 border-t border-border-subtle/70" data-testid="marketplace-card-price-wrap">
             {appliedPromotionLabel?.trim() &&
               originalNightlyRate != null &&
               Math.round(originalNightlyRate) > Math.round(pricePerNight) && (
@@ -206,10 +216,10 @@ export const MarketplaceListingCard: React.FC<MarketplaceListingCardProps> = ({
                   )}
                 </span>
               )}
-            <p className="text-sm font-bold text-text-primary" data-testid="marketplace-card-price">
+            <p className="text-base font-bold text-text-primary" data-testid="marketplace-card-price">
               {originalNightlyRate != null && Math.round(originalNightlyRate) > Math.round(pricePerNight) && (
                 <del
-                  className="mr-1.5 font-normal text-text-muted"
+                  className="mr-1.5 text-sm font-normal text-text-muted"
                   data-testid="marketplace-card-original-rate"
                 >
                   ₹{Math.round(originalNightlyRate).toLocaleString('en-IN')}

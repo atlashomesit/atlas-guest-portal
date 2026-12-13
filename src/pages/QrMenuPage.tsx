@@ -17,6 +17,7 @@ import {
   Smartphone,
 } from "lucide-react";
 import { buildApiUrl, getApiHeaders } from "../api/client";
+import { useTranslation } from "../i18n";
 import SEO from "../components/SEO";
 import ModifierPicker from "../components/qrmenu/ModifierPicker";
 import OptimizedImage from "../components/ui/OptimizedImage";
@@ -422,7 +423,21 @@ export default function QrMenuPage() {
 
   // POS-201: Guest QR menu language preference (?lang= -> localStorage -> "en"), never resets cart/verification/dietary.
   const [locale, setLocale] = useState<string>(() => readInitialQrLocale(searchParams.get("lang")));
-  const chrome = QR_CHROME_BY_LOCALE[locale] ?? QR_CHROME_BY_LOCALE.en;
+  const { t, language } = useTranslation();
+  const baseChrome = QR_CHROME_BY_LOCALE[locale];
+  const chrome =
+    baseChrome && (locale !== "en" || language === "en")
+      ? baseChrome
+      : {
+          liveMenu: t("qrMenu.liveMenu"),
+          add: `${t("qrMenu.add")} +`,
+          choose: `${t("qrMenu.choose")} +`,
+          yourOrder: t("qrMenu.yourOrder"),
+          payNow: `${t("qrMenu.payNow")} (UPI)`,
+          postToRoom: t("qrMenu.postToRoom"),
+          chargeToRoom: t("qrMenu.chargeToRoom"),
+          placeOrder: t("qrMenu.placeOrder"),
+        };
   const handleLocaleChange = (nextCode: string) => {
     const normalized = VALID_QR_LOCALE_CODES.has(nextCode) ? nextCode : "en";
     setLocale(normalized);
@@ -558,6 +573,7 @@ export default function QrMenuPage() {
   const [customFulfillTime, setCustomFulfillTime] = useState<string>("");
 
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [verificationError, setVerificationError] = useState<string | null>(null);
 
   // Live order tracker
@@ -666,21 +682,27 @@ export default function QrMenuPage() {
   // Polling tracker for active order
   useEffect(() => {
     if (!activeOrder || activeOrder.liveStep === "Served") return;
+    let cancelled = false;
+    const ac = new AbortController();
 
     const interval = setInterval(async () => {
       try {
         const url = buildApiUrl(`/api/public/qr-menu/${encodeURIComponent(tenantSlug)}/order/${encodeURIComponent(activeOrder.orderNumber)}`);
-        const res = await fetch(url, { headers: getApiHeaders(tenantSlug) });
-        if (res.ok) {
+        const res = await fetch(url, { headers: getApiHeaders(tenantSlug), signal: ac.signal });
+        if (res.ok && !cancelled) {
           const data: OrderStatus = await res.json();
-          setActiveOrder(data);
+          if (!cancelled) setActiveOrder(data);
         }
       } catch {
         // Suppress polling error
       }
     }, 4000);
 
-    return () => clearInterval(interval);
+    return () => {
+      cancelled = true;
+      ac.abort();
+      clearInterval(interval);
+    };
   }, [activeOrder, tenantSlug]);
 
   /** POS-017: add one unit of the item with the given choices; the same choices land on the same line, other choices make a new line. */
@@ -967,7 +989,7 @@ export default function QrMenuPage() {
   // Submit Order
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (cartLines.length === 0) return;
+    if (cartLines.length === 0 || submitting || submittingRef.current) return;
 
     setVerificationError(null);
     if (settlementMethod === "POST_TO_ROOM" && verifiedRoom && !selectedBed) {
@@ -984,6 +1006,7 @@ export default function QrMenuPage() {
       setVerificationError("Please enter your name and a 10-digit mobile number so we can call you when your order is ready.");
       return;
     }
+    submittingRef.current = true;
     setSubmitting(true);
     setAttemptsRemaining(null);
 
@@ -1098,6 +1121,7 @@ export default function QrMenuPage() {
     } catch (err: any) {
       setVerificationError(err?.message || "Failed to submit order. Please try again.");
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };

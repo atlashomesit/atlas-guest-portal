@@ -33,9 +33,16 @@ export default function MarketplaceHostProfilePage() {
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    if (!slug) return;
+    const trimmedSlug = slug?.trim() ?? "";
+    if (!trimmedSlug) {
+      setProfile(null);
+      setError(true);
+      return;
+    }
     const ac = new AbortController();
-    void fetch(buildApiUrl(`/marketplace/hosts/${encodeURIComponent(slug)}`), { signal: ac.signal })
+    setProfile(null);
+    setError(false);
+    void fetch(buildApiUrl(`/marketplace/hosts/${encodeURIComponent(trimmedSlug)}`), { signal: ac.signal })
       .then(async (res) => {
         if (!res.ok) throw new Error("missing");
         return res.json() as Promise<HostProfile>;

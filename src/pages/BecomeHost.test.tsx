@@ -366,3 +366,53 @@ describe("BecomeHost — nothing takes focus on load", () => {
     expect(document.activeElement).toBe(document.body);
   });
 });
+
+describe("BecomeHost — draft resume validates earlier steps before submit", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it("blocks submit and returns to Step 1 when a resumed draft has no password", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    localStorage.setItem(
+      "becomehost_draft",
+      JSON.stringify({
+        step: 2,
+        contact: {
+          displayName: "Priya's Villa",
+          email: "priya@example.com",
+          phone: "9876543210",
+          password: "",
+        },
+        property: {
+          propertyType: "Villa",
+          city: "Lonavala",
+          pincode: "410401",
+          address: "123 Lake View Road",
+          roomCount: 2,
+        },
+      }),
+    );
+
+    render(
+      <MemoryRouter>
+        <BecomeHost />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByTestId("host-onboard-submit"));
+    await settle();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith("Password must be at least 8 characters.");
+    expect(screen.getByTestId("host-onboard-password")).toBeInTheDocument();
+  });
+});

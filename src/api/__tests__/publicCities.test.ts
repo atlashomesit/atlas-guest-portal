@@ -44,4 +44,25 @@ describe('fetchPublicCities (MKT-033)', () => {
     const result = await fetchPublicCities();
     expect(result).toEqual([]);
   });
+
+  it('drops raw pincodes / "Pin Code" labels, strips trailing pincodes, and deduplicates cities', async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        cities: [
+          '144022',
+          '403507',
+          'Pin Code 221005',
+          'Goa',
+          'Goa 403708',
+          'Karnataka 560066',
+          'karnataka 570028',
+          'Hyderabad',
+        ],
+      }),
+    } as unknown as Response);
+
+    const result = await fetchPublicCities();
+    expect(result.map((c) => c.label)).toEqual(['Goa', 'Karnataka', 'Hyderabad']);
+  });
 });

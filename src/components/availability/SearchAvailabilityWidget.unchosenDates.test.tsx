@@ -55,6 +55,9 @@ const Probe: React.FC = () => {
     <>
       <span data-testid="probe-checkin">{booking.checkIn ?? ''}</span>
       <span data-testid="probe-checkout">{booking.checkOut ?? ''}</span>
+      <span data-testid="probe-guests">{booking.guests}</span>
+      <span data-testid="probe-adults">{booking.adults ?? ''}</span>
+      <span data-testid="probe-children">{booking.children ?? ''}</span>
       <span data-testid="probe-search">{location.search}</span>
     </>
   );
@@ -252,5 +255,13 @@ describe('SearchAvailabilityWidget — default dates are display-only until the 
       expect(wireToCivilDate(screen.getByTestId('probe-checkin').textContent)).toBe(TODAY_ISO);
       expect(wireToCivilDate(screen.getByTestId('probe-checkout').textContent)).toBe(TOMORROW_ISO);
     });
+  });
+
+  it('BKG-015: ?guests=3 preserves 3 adults and 0 children instead of losing a guest or inventing children', async () => {
+    renderWidget(`/search?checkIn=${PICKED_ISO}&checkOut=${CHECKOUT_ISO}&guests=3`);
+    await settle();
+    expect(screen.getByTestId('probe-guests').textContent).toBe('3');
+    expect(screen.getByTestId('probe-adults').textContent).toBe('3');
+    expect(screen.getByTestId('probe-children').textContent).toBe('0');
   });
 });

@@ -291,10 +291,10 @@ export default function AmenityFilterPills({
             key={label}
             type="button"
             data-testid={`marketplace-amenity-${label.toLowerCase().replace(/\s+/g, '-')}`}
-            className={`min-h-[38px] rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors border flex items-center gap-1.5 ${
+            className={`min-h-[44px] rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors border flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cta-primary)] focus-visible:ring-offset-1 ${
               isSelected
-                ? 'bg-black text-white border-black'
-                : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'
+                ? 'bg-black text-white border-black shadow-sm'
+                : 'bg-bg-surface text-text-body border-border-subtle hover:border-border hover:bg-bg-muted/60'
             }`}
             aria-pressed={isSelected}
             onClick={() => onSelectAmenity(toggleSelectedAmenity(selectedAmenity, label))}

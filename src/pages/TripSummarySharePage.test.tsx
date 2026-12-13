@@ -53,6 +53,7 @@ describe("TripSummarySharePage & TripSummaryShareCard (GUEST-098)", () => {
       "https://maps.google.com/?q=123+Sunset+Ridge",
     );
     expect(screen.getByTestId("trip-summary-call-btn")).toHaveAttribute("href", "tel:+919876543210");
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute("content")).toContain("noindex");
   });
 
   it("shows unavailable state when share token is disabled / 404", async () => {
@@ -67,7 +68,29 @@ describe("TripSummarySharePage & TripSummaryShareCard (GUEST-098)", () => {
     );
 
     await settle();
-    expect(screen.getByTestId("trip-summary-not-found")).toBeInTheDocument();
+    expect(screen.getByTestId("trip-summary-not-found")).toHaveAttribute("role", "alert");
+  });
+
+  it("formats ISO check-in and check-out dates for en-IN (UI-012)", async () => {
+    vi.mocked(api.get).mockResolvedValueOnce({
+      data: {
+        propertyName: "Hilltop Pool Villa",
+        checkInDate: "2026-12-12",
+        checkOutDate: "2026-12-14",
+      },
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/trip-summary/iso-token"]}>
+        <Routes>
+          <Route path="/trip-summary/:shareToken" element={<TripSummarySharePage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await settle();
+    expect(screen.getByTestId("trip-summary-checkin")).toHaveTextContent("12 Dec 2026");
+    expect(screen.getByTestId("trip-summary-checkout")).toHaveTextContent("14 Dec 2026");
   });
 
   it("generates and disables a privacy-safe trip summary link from TripSummaryShareCard", async () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CustomWebsitePage } from './CustomWebsitePage';
 
@@ -156,5 +156,42 @@ describe('CustomWebsitePage (BNB-116)', () => {
     expect(requestedUrl).toContain('locale=hi');
     expect(screen.getByText('सुबह 7 बजे ताज़ा कॉफ़ी।')).toBeInTheDocument();
     expect(screen.getByTestId('custom-page-auto-translated')).toHaveTextContent(/auto-translated/i);
+  });
+
+  it('hides broken hero image on error and exposes role="status" while loading (UI-004)', async () => {
+    let resolveFetch!: (value: Response) => void;
+    fetchMock.mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        resolveFetch = resolve;
+      }),
+    );
+
+    render(
+      <MemoryRouter initialEntries={['/p/broken-hero']}>
+        <Routes>
+          <Route path="/p/:slug" element={<CustomWebsitePage tenantSlug="misty-hills" />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent(/loading page/i);
+
+    resolveFetch(
+      new Response(
+        JSON.stringify({
+          id: 99,
+          slug: 'broken-hero',
+          title: 'Broken Hero Page',
+          bodyMarkdown: 'Content stays readable.',
+          heroPhotoUrl: 'https://cdn.example.com/missing.jpg',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    const img = await screen.findByRole('img', { name: 'Broken Hero Page' });
+    fireEvent.error(img);
+    expect(screen.queryByRole('img', { name: 'Broken Hero Page' })).not.toBeInTheDocument();
+    expect(screen.getByText('Content stays readable.')).toBeInTheDocument();
   });
 });

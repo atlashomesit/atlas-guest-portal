@@ -224,12 +224,18 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
         : null) || (paramRange.guests && paramRange.guests > 0 ? paramRange.guests : stored?.guests ?? 2);
     const nextPropertyId = stateRange?.propertyId ?? stored?.propertyId ?? null;
     
-    // Initialize guest counts from params or stored values
+    // Initialize guest counts from params or stored values without dropping guests
+    // or inventing phantom children when children is explicitly 0 (BKG-015).
+    const explicitAdults = stateRange?.adults ?? paramRange.adults ?? stored?.adults;
+    const explicitChildren = stateRange?.children ?? paramRange.children ?? stored?.children;
     const nextGuestCounts: GuestCounts = {
-      adults: (stateRange?.adults ?? paramRange.adults ?? stored?.adults) || Math.max(1, Math.floor(nextGuests * 0.6)),
-      children: (stateRange?.children ?? paramRange.children ?? stored?.children) || Math.max(0, Math.floor(nextGuests * 0.4)),
-      infants: (stateRange?.infants ?? paramRange.infants ?? stored?.infants) || 0,
-      pets: (stateRange?.pets ?? paramRange.pets ?? stored?.pets) || 0,
+      adults:
+        explicitAdults != null && explicitAdults > 0
+          ? explicitAdults
+          : Math.max(1, nextGuests - (explicitChildren != null && explicitChildren >= 0 ? explicitChildren : 0)),
+      children: explicitChildren != null && explicitChildren >= 0 ? explicitChildren : 0,
+      infants: stateRange?.infants ?? paramRange.infants ?? stored?.infants ?? 0,
+      pets: stateRange?.pets ?? paramRange.pets ?? stored?.pets ?? 0,
     };
     
     const totalGuests = nextGuestCounts.adults + nextGuestCounts.children;
@@ -633,7 +639,7 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
               <span className="hf-value-text">{checkInLabel}</span>
               <ChevronDown className={`h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform duration-200 ${isCalendarOpen ? 'rotate-180' : ''}`} aria-hidden />
             </span>
-            {dateError && (
+            {dateError && (!dateRange.startDate || activeField !== 'checkout') && (
               <span className="text-sm font-semibold text-support-error" id={dateErrorId} role="alert">
                 {dateError}
               </span>
@@ -662,6 +668,11 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
             <span className="hf-value-text">{checkOutLabel}</span>
             <ChevronDown className={`h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform duration-200 ${isCalendarOpen ? 'rotate-180' : ''}`} aria-hidden />
           </span>
+          {dateError && dateRange.startDate && activeField === 'checkout' && (
+            <span className="text-sm font-semibold text-support-error" id={dateErrorId} role="alert">
+              {dateError}
+            </span>
+          )}
           {dateRange.startDate && dateRange.endDate && calculateNights(dateRange.startDate, dateRange.endDate) > 0 && (
             <span className="hf-night-chip inline-flex items-center text-xs font-semibold text-[var(--accent-text)] bg-[var(--bg-muted)] px-2.5 py-1 rounded-full">
               {formatNightCount(calculateNights(dateRange.startDate, dateRange.endDate))}
@@ -828,7 +839,7 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
             type="button"
             data-testid="hero-browse-all"
             onClick={() => navigate('/search')}
-            className="text-sm text-center text-[color:var(--text-muted)] underline underline-offset-2 hover:text-[color:var(--text-primary)] transition-colors w-full"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl text-sm text-center text-[color:var(--text-muted)] underline underline-offset-2 hover:text-[color:var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cta-primary)] transition-colors"
           >
             {t('confirmation.browseAllHomes')}
           </button>
@@ -836,11 +847,11 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
       </div>
 
       {error && (
-        <p className="text-left text-sm font-semibold text-[var(--lavender-text)]">
+        <p role="alert" className="text-left text-sm font-semibold text-[var(--support-error)]">
           {error}
         </p>
       )}
-      {!error && statusMessage && (
+      {!error && statusMessage && statusMessage !== 'Updated dates.' && (
         <p className="text-left text-sm font-semibold text-text-primary" aria-live="polite">
           {statusMessage}
         </p>

@@ -250,7 +250,8 @@
     "payLinkUnavailable": "ഓൺലൈൻ പേയ്‌മെന്റ് ലിങ്ക് ലഭ്യമല്ല. നിങ്ങൾക്ക് ഇപ്പോഴും ചെക്ക്-ഔട്ട് ചെയ്ത് ഹോസ്റ്റുമായി തീർപ്പാക്കാം.",
     "verifyPaymentError": "പേയ്‌മെന്റ് നില ഇതുവരെ പരിശോധിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.",
     "serverReachError": "പേയ്‌മെന്റ് നില പരിശോധിക്കാൻ സെർവറുമായി ബന്ധപ്പെടാനായില്ല.",
-    "recordCheckoutError": "ചെക്ക്-ഔട്ട് രേഖപ്പെടുത്താനായില്ല. വീണ്ടും ശ്രമിക്കുക."
+    "recordCheckoutError": "ചെക്ക്-ഔട്ട് രേഖപ്പെടുത്താനായില്ല. വീണ്ടും ശ്രമിക്കുക.",
+    "housekeepingQueued": "ഹൗസ്കീപ്പിംഗ് ശുചീകരണ ചുമതല ക്യൂവിൽ ചേർത്തു"
   },
   "nav": {
     "home": "ഹോം",
@@ -274,7 +275,8 @@
     "changeLanguage": "ഭാഷ മാറ്റുക",
     "selectLanguage": "ഭാഷ തിരഞ്ഞെടുക്കുക",
     "toggleNavigation": "നാവിഗേഷൻ മാറ്റുക",
-    "accountMenu": "അക്കൗണ്ട് മെനു"
+    "accountMenu": "അക്കൗണ്ട് മെനു",
+    "giftCertificates": "ഗിഫ്റ്റ് സർട്ടിഫിക്കറ്റുകൾ"
   },
   "staffTip": {
     "title": "സ്റ്റേ ടീമിന് ടിപ്പ് നൽകി നന്ദി പറയൂ",
@@ -333,7 +335,17 @@
     "digitalSignature": "ഡിജിറ്റൽ ഒപ്പ്",
     "agreeHouseRules": "വീട്ടുനിയമങ്ങൾ ഞാൻ അംഗീകരിക്കുന്നു",
     "checkInComplete": "നിങ്ങളുടെ ചെക്ക്-ഇൻ പൂർത്തിയായി!",
-    "numberOfGuests": "അതിഥികളുടെ എണ്ണം"
+    "numberOfGuests": "അതിഥികളുടെ എണ്ണം",
+    "lastName": "കുടുംബപ്പേര്",
+    "asPerBooking": "നിങ്ങളുടെ ബുക്കിംഗ് പ്രകാരം",
+    "verifying": "പരിശോധിക്കുന്നു…",
+    "continueAction": "തുടരുക",
+    "accessInstructions": "പ്രവേശന നിർദ്ദേശങ്ങൾ",
+    "arrivalDetails": "വരവ് വിവരങ്ങൾ",
+    "estimatedArrivalTime": "ഏകദേശ വരവ് സമയം",
+    "emergencyContact": "അടിയന്തര ബന്ധപ്പെടൽ",
+    "upgradeRoom": "നിങ്ങളുടെ മുറി അപ്‌ഗ്രേഡ് ചെയ്യുക",
+    "smartLockPin": "സ്മാർട്ട് ലോക്ക് പിൻ"
   },
   "footer": {
     "aboutUs": "ഞങ്ങളെ കുറിച്ച്",
@@ -419,7 +431,14 @@
     "viewFullHouseRules": "പൂർണ്ണമായ വീട്ടിലെ നിയമങ്ങളുടെ രേഖ കാണുക",
     "otherRules": "മറ്റ് നിയമങ്ങൾ",
     "cancellationPolicy": "റദ്ദാക്കൽ നയം",
-    "questionsCall": "ചോദ്യങ്ങളുണ്ടോ? വിളിക്കുക"
+    "questionsCall": "ചോദ്യങ്ങളുണ്ടോ? വിളിക്കുക",
+    "directPassTitle": "സ്റ്റേ ഗൈഡും വ്യക്തിഗത ഡയറക്ട് ബുക്കിംഗ് പാസും",
+    "directPassBody": "താമസ വിവരങ്ങളും നേരിട്ടുള്ള ബുക്കിംഗ് കിഴിവ് പാസും ലഭിക്കാൻ നിങ്ങളുടെ വ്യക്തിഗത മൊബൈൽ നമ്പറും ഇമെയിലും പരിശോധിക്കുക.",
+    "directPassSaved": "സേവ് ചെയ്തു! നിങ്ങളുടെ വിവരങ്ങൾ അപ്ഡേറ്റ് ചെയ്തു.",
+    "directPassPhoneLabel": "വ്യക്തിഗത മൊബൈൽ നമ്പർ",
+    "directPassEmailLabel": "വ്യക്തിഗത ഇമെയിൽ ഓപ്ഷണൽ",
+    "directPassEmailPlaceholder": "നിങ്ങളുടെ ഇമെയിൽ നൽകുക",
+    "directPassConsentLabel": "എന്റെ താമസത്തിന് ശേഷം വ്യക്തിഗത ഡയറക്ട് ബുക്കിംഗ് കിഴിവ് പാസ് അയയ്ക്കുക"
   },
   "stayModify": {
     "trigger": "തീയതികളോ അതിഥികളോ മാറ്റുക",
@@ -665,6 +684,23 @@
     "standardPrice": "സാധാരണ വില",
     "perNightSlash": "ഒരു രാത്രിക്ക്",
     "monthlyOff": "{{percent}} ശതമാനം പ്രതിമാസ കിഴിവ്",
-    "newWishlistPlaceholder": "പുതിയ യാത്രയുടെ പേര്"
+    "newWishlistPlaceholder": "പുതിയ യാത്രയുടെ പേര്",
+    "mealPlanCp": "പ്രഭാതഭക്ഷണം ഉൾപ്പെടുത്തിയിട്ടുണ്ട്",
+    "mealPlanMap": "പ്രഭാതഭക്ഷണവും ഒരു നേരത്തെ ഭക്ഷണവും",
+    "mealPlanAp": "എല്ലാ ഭക്ഷണവും ഉൾപ്പെടുത്തിയിട്ടുണ്ട്",
+    "mealPlanPureVeg": "ശുദ്ധ സസ്യാഹാരം",
+    "mealPlanInVillaChef": "വില്ലയിൽ സ്വകാര്യ പാചകക്കാരൻ",
+    "freeCancellationUntil": "{{date}} വരെ സൗജന്യ റദ്ദാക്കൽ",
+    "tryFlexibleDates": "വഴക്കമുള്ള തീയതികൾ പരീക്ഷിക്കുക"
+  },
+  "qrMenu": {
+    "liveMenu": "ലൈവ് ഡിജിറ്റൽ മെനു",
+    "add": "ചേർക്കുക",
+    "choose": "തിരഞ്ഞെടുക്കുക",
+    "yourOrder": "നിങ്ങളുടെ ഓർഡർ",
+    "payNow": "ഇപ്പോൾ പണമടയ്ക്കുക",
+    "postToRoom": "മുറി ബില്ലിൽ ചേർക്കുക",
+    "chargeToRoom": "മുറിയിൽ ചാർജ് ചെയ്യുക",
+    "placeOrder": "ഓർഡർ നൽകുക"
   }
 }

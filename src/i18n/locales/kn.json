@@ -250,7 +250,8 @@
     "payLinkUnavailable": "ಆನ್‌ಲೈನ್ ಪಾವತಿ ಲಿಂಕ್ ಲಭ್ಯವಿಲ್ಲ. ನೀವು ಈಗಲೂ ಚೆಕ್-ಔಟ್ ಮಾಡಿ ಹೋಸ್ಟ್ ಜೊತೆ ಪಾವತಿಸಬಹುದು.",
     "verifyPaymentError": "ಪಾವತಿ ಸ್ಥಿತಿಯನ್ನು ಇನ್ನೂ ಪರಿಶೀಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
     "serverReachError": "ಪಾವತಿ ಸ್ಥಿತಿ ಪರಿಶೀಲಿಸಲು ಸರ್ವರ್ ಸಂಪರ್ಕಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.",
-    "recordCheckoutError": "ಚೆಕ್-ಔಟ್ ದಾಖಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
+    "recordCheckoutError": "ಚೆಕ್-ಔಟ್ ದಾಖಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "housekeepingQueued": "ಹೌಸ್‌ಕೀಪಿಂಗ್ ಸ್ವಚ್ಛತಾ ಕಾರ್ಯ ಸರದಿಯಲ್ಲಿ ಸೇರಿಸಲಾಗಿದೆ"
   },
   "nav": {
     "home": "ಮುಖಪುಟ",
@@ -274,7 +275,8 @@
     "changeLanguage": "ಭಾಷೆ ಬದಲಿಸಿ",
     "selectLanguage": "ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ",
     "toggleNavigation": "ನ್ಯಾವಿಗೇಷನ್ ಬದಲಿಸಿ",
-    "accountMenu": "ಖಾತೆ ಮೆನು"
+    "accountMenu": "ಖಾತೆ ಮೆನು",
+    "giftCertificates": "ಉಡುಗೊರೆ ಪ್ರಮಾಣಪತ್ರಗಳು"
   },
   "staffTip": {
     "title": "ಸ್ಟೇ ತಂಡಕ್ಕೆ ಟಿಪ್ ನೀಡಿ ಧನ್ಯವಾದ ತಿಳಿಸಿ",
@@ -333,7 +335,17 @@
     "digitalSignature": "ಡಿಜಿಟಲ್ ಸಹಿ",
     "agreeHouseRules": "ನಾನು ಮನೆಯ ನಿಯಮಗಳಿಗೆ ಒಪ್ಪುತ್ತೇನೆ",
     "checkInComplete": "ನಿಮ್ಮ ಚೆಕ್-ಇನ್ ಪೂರ್ಣಗೊಂಡಿದೆ!",
-    "numberOfGuests": "ಅತಿಥಿಗಳ ಸಂಖ್ಯೆ"
+    "numberOfGuests": "ಅತಿಥಿಗಳ ಸಂಖ್ಯೆ",
+    "lastName": "ಕೊನೆಯ ಹೆಸರು",
+    "asPerBooking": "ನಿಮ್ಮ ಬುಕಿಂಗ್ ಪ್ರಕಾರ",
+    "verifying": "ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…",
+    "continueAction": "ಮುಂದುವರಿಸಿ",
+    "accessInstructions": "ಪ್ರವೇಶ ಸೂಚನೆಗಳು",
+    "arrivalDetails": "ಆಗಮನದ ವಿವರಗಳು",
+    "estimatedArrivalTime": "ಅಂದಾಜು ಆಗಮನದ ಸಮಯ",
+    "emergencyContact": "ತುರ್ತು ಸಂಪರ್ಕ",
+    "upgradeRoom": "ನಿಮ್ಮ ಕೊಠಡಿಯನ್ನು ಅಪ್‌ಗ್ರೇಡ್ ಮಾಡಿ",
+    "smartLockPin": "ಸ್ಮಾರ್ಟ್ ಲಾಕ್ ಪಿನ್"
   },
   "footer": {
     "aboutUs": "ನಮ್ಮ ಬಗ್ಗೆ",
@@ -419,7 +431,14 @@
     "viewFullHouseRules": "ಸಂಪೂರ್ಣ ಮನೆಯ ನಿಯಮಗಳ ದಾಖಲೆಯನ್ನು ವೀಕ್ಷಿಸಿ",
     "otherRules": "ಇತರ ನಿಯಮಗಳು",
     "cancellationPolicy": "ರದ್ದತಿ ನೀತಿ",
-    "questionsCall": "ಪ್ರಶ್ನೆಗಳಿವೆಯೇ? ಕರೆ ಮಾಡಿ"
+    "questionsCall": "ಪ್ರಶ್ನೆಗಳಿವೆಯೇ? ಕರೆ ಮಾಡಿ",
+    "directPassTitle": "ಸ್ಟೇ ಗೈಡ್ ಮತ್ತು ವೈಯಕ್ತಿಕ ನೇರ ಬುಕಿಂಗ್ ಪಾಸ್",
+    "directPassBody": "ವಾಸ್ತವ್ಯದ ವಿವರಗಳು ಮತ್ತು ನೇರ ಬುಕಿಂಗ್ ರಿಯಾಯಿತಿ ಪಾಸ್ ಪಡೆಯಲು ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಮತ್ತು ಇಮೇಲ್ ಪರಿಶೀಲಿಸಿ.",
+    "directPassSaved": "ಉಳಿಸಲಾಗಿದೆ! ನಿಮ್ಮ ವಿವರಗಳನ್ನು ನವೀಕರಿಸಲಾಗಿದೆ.",
+    "directPassPhoneLabel": "ವೈಯಕ್ತಿಕ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ",
+    "directPassEmailLabel": "ವೈಯಕ್ತಿಕ ಇಮೇಲ್ ಐಚ್ಛಿಕ",
+    "directPassEmailPlaceholder": "ನಿಮ್ಮ ಇಮೇಲ್ ನಮೂದಿಸಿ",
+    "directPassConsentLabel": "ನನ್ನ ವಾಸ್ತವ್ಯದ ನಂತರ ನನಗೆ ವೈಯಕ್ತಿಕ ನೇರ ಬುಕಿಂಗ್ ರಿಯಾಯಿತಿ ಪಾಸ್ ಕಳುಹಿಸಿ"
   },
   "stayModify": {
     "trigger": "ದಿನಾಂಕಗಳು ಅಥವಾ ಅತಿಥಿಗಳನ್ನು ಬದಲಾಯಿಸಿ",
@@ -665,6 +684,23 @@
     "standardPrice": "ಸಾಮಾನ್ಯ ಬೆಲೆ",
     "perNightSlash": "ಪ್ರತಿ ರಾತ್ರಿ",
     "monthlyOff": "{{percent}} ಶೇಕಡಾ ಮಾಸಿಕ ರಿಯಾಯಿತಿ",
-    "newWishlistPlaceholder": "ಹೊಸ ಪ್ರವಾಸದ ಹೆಸರು"
+    "newWishlistPlaceholder": "ಹೊಸ ಪ್ರವಾಸದ ಹೆಸರು",
+    "mealPlanCp": "ಉಪಾಹಾರ ಒಳಗೊಂಡಿದೆ",
+    "mealPlanMap": "ಉಪಾಹಾರ ಮತ್ತು ಒಂದು ಊಟ",
+    "mealPlanAp": "ಎಲ್ಲಾ ಊಟಗಳು ಒಳಗೊಂಡಿವೆ",
+    "mealPlanPureVeg": "ಶುದ್ಧ ಸಸ್ಯಾಹಾರಿ",
+    "mealPlanInVillaChef": "ವಿಲ್ಲಾದಲ್ಲಿ ಅಡುಗೆಯವರು",
+    "freeCancellationUntil": "{{date}} ರವರೆಗೆ ಉಚಿತ ರದ್ದತಿ",
+    "tryFlexibleDates": "ಹೊಂದಿಕೊಳ್ಳುವ ದಿನಾಂಕಗಳನ್ನು ಪ್ರಯತ್ನಿಸಿ"
+  },
+  "qrMenu": {
+    "liveMenu": "ಲೈವ್ ಡಿಜಿಟಲ್ ಮೆನು",
+    "add": "ಸೇರಿಸಿ",
+    "choose": "ಆಯ್ಕೆಮಾಡಿ",
+    "yourOrder": "ನಿಮ್ಮ ಆರ್ಡರ್",
+    "payNow": "ಈಗ ಪಾವತಿಸಿ",
+    "postToRoom": "ಕೊಠಡಿ ಬಿಲ್‌ಗೆ ಸೇರಿಸಿ",
+    "chargeToRoom": "ಕೊಠಡಿಗೆ ಶುಲ್ಕ ಸೇರಿಸಿ",
+    "placeOrder": "ಆರ್ಡರ್ ಮಾಡಿ"
   }
 }

@@ -250,7 +250,8 @@
     "payLinkUnavailable": "ऑनलाइन पेमेंट लिंक उपलब्ध नाही. तुम्ही तरीही चेक-आउट करून होस्टकडे देऊ शकता.",
     "verifyPaymentError": "अद्याप पेमेंट स्थिती पडताळता आली नाही. कृपया पुन्हा प्रयत्न करा.",
     "serverReachError": "पेमेंट स्थिती तपासण्यासाठी सर्व्हरशी संपर्क होऊ शकला नाही.",
-    "recordCheckoutError": "चेक-आउट नोंदवता आले नाही. कृपया पुन्हा प्रयत्न करा."
+    "recordCheckoutError": "चेक-आउट नोंदवता आले नाही. कृपया पुन्हा प्रयत्न करा.",
+    "housekeepingQueued": "हाउसकीपिंग स्वच्छता कार्य रांगेत जोडले गेले"
   },
   "nav": {
     "home": "होम",
@@ -274,7 +275,8 @@
     "changeLanguage": "भाषा बदला",
     "selectLanguage": "भाषा निवडा",
     "toggleNavigation": "नेव्हिगेशन उघडा किंवा बंद करा",
-    "accountMenu": "खाते मेनू"
+    "accountMenu": "खाते मेनू",
+    "giftCertificates": "भेट प्रमाणपत्रे"
   },
   "staffTip": {
     "title": "स्टे टीमला टिप देऊन आभार माना",
@@ -333,7 +335,17 @@
     "digitalSignature": "डिजिटल स्वाक्षरी",
     "agreeHouseRules": "मला घराचे नियम मान्य आहेत",
     "checkInComplete": "तुमचे चेक-इन पूर्ण झाले!",
-    "numberOfGuests": "पाहुण्यांची संख्या"
+    "numberOfGuests": "पाहुण्यांची संख्या",
+    "lastName": "आडनाव",
+    "asPerBooking": "तुमच्या बुकिंगनुसार",
+    "verifying": "पडताळणी सुरू आहे…",
+    "continueAction": "पुढे जा",
+    "accessInstructions": "प्रवेश सूचना",
+    "arrivalDetails": "आगमन तपशील",
+    "estimatedArrivalTime": "अंदाजे आगमन वेळ",
+    "emergencyContact": "आपत्कालीन संपर्क",
+    "upgradeRoom": "तुमची खोली अपग्रेड करा",
+    "smartLockPin": "स्मार्ट लॉक पिन"
   },
   "footer": {
     "aboutUs": "आमच्याबद्दल",
@@ -419,7 +431,14 @@
     "viewFullHouseRules": "संपूर्ण घराचे नियम दस्तऐवज पहा",
     "otherRules": "इतर नियम",
     "cancellationPolicy": "रद्दीकरण धोरण",
-    "questionsCall": "काही प्रश्न? कॉल करा"
+    "questionsCall": "काही प्रश्न? कॉल करा",
+    "directPassTitle": "स्टे गाइड आणि वैयक्तिक थेट बुकिंग पास",
+    "directPassBody": "राहण्याचा तपशील आणि थेट बुकिंग सवलत पास मिळवण्यासाठी तुमचा वैयक्तिक मोबाइल क्रमांक आणि ईमेल सत्यापित करा.",
+    "directPassSaved": "जतन केले! तुमचे तपशील अपडेट झाले आहेत.",
+    "directPassPhoneLabel": "वैयक्तिक मोबाइल क्रमांक",
+    "directPassEmailLabel": "वैयक्तिक ईमेल पर्यायी",
+    "directPassEmailPlaceholder": "तुमचा ईमेल लिहा",
+    "directPassConsentLabel": "माझ्या मुक्कामानंतर मला वैयक्तिक थेट बुकिंग सवलत पास पाठवा"
   },
   "stayModify": {
     "trigger": "तारखा किंवा पाहुणे बदला",
@@ -665,6 +684,23 @@
     "standardPrice": "नेहमीची किंमत",
     "perNightSlash": "प्रति रात्र",
     "monthlyOff": "{{percent}} टक्के मासिक सूट",
-    "newWishlistPlaceholder": "नवीन सहलीचे नाव लिहा"
+    "newWishlistPlaceholder": "नवीन सहलीचे नाव लिहा",
+    "mealPlanCp": "नाश्ता समाविष्ट",
+    "mealPlanMap": "नाश्ता आणि एक जेवण",
+    "mealPlanAp": "सर्व जेवण समाविष्ट",
+    "mealPlanPureVeg": "शुद्ध शाकाहारी",
+    "mealPlanInVillaChef": "व्हिलामध्ये स्वयंपाकी",
+    "freeCancellationUntil": "{{date}} पर्यंत मोफत रद्दीकरण",
+    "tryFlexibleDates": "लवचिक तारखा वापरून पहा"
+  },
+  "qrMenu": {
+    "liveMenu": "लाइव्ह डिजिटल मेनू",
+    "add": "जोडा",
+    "choose": "निवडा",
+    "yourOrder": "तुमची ऑर्डर",
+    "payNow": "आत्ताच पैसे भरा",
+    "postToRoom": "खोलीच्या बिलात जोडा",
+    "chargeToRoom": "खोलीवर शुल्क आकारा",
+    "placeOrder": "ऑर्डर द्या"
   }
 }

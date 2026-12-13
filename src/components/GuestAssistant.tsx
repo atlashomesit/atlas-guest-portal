@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { X, HelpCircle, ChevronDown, ChevronUp, ThumbsUp, ThumbsDown } from 'lucide-react';
 import { buildApiUrl, getApiHeaders } from '../api/client';
 import { messageFromApiResponse } from '../utils/serverErrorFromResponse';
+import { toSafeRedirectUrl } from '../utils/safeUrl';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useBookingContentVisible } from '../hooks/useBookingContentVisible';
 import { LISTING_FAQ_BODY_ATTR, OPEN_LISTING_FAQ_EVENT } from './property/propertyHelpEvents';
@@ -77,9 +78,14 @@ function RoomComparisonCards({ rooms }: { rooms: RoomComparisonItem[] }) {
             <span className="font-semibold">
               {new Intl.NumberFormat('en-IN', { style: 'currency', currency: room.currency || 'INR', maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(room.total)} total
             </span>
-            <a href={room.bookingLink} className="inline-flex min-h-[44px] items-center font-semibold text-cta-primary underline">
-              Book
-            </a>
+            {toSafeRedirectUrl(room.bookingLink) && (
+              <a
+                href={toSafeRedirectUrl(room.bookingLink)!}
+                className="inline-flex min-h-[44px] items-center font-semibold text-cta-primary underline"
+              >
+                Book
+              </a>
+            )}
           </div>
         </li>
       ))}
