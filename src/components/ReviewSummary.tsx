@@ -27,6 +27,8 @@ interface ReviewSummaryData {
   sentiment: "positive" | "mixed" | "negative";
   positivePercent: number;
   topKeywords: string[];
+  /** REV-134: "What guests love most" sentence from visible 4★+ reviews; null/absent when no topic repeats. */
+  guestsLove?: string | null;
   /** TASK-10089: native completed-stay reviews verified by Atlas. Absent on older API builds. */
   verifiedStayCount?: number;
   /** TASK-10089: imported external reviews (Google etc.). Absent on older API builds. */
@@ -43,6 +45,8 @@ interface ReviewSummaryProps {
   verifiedStayCount?: number | null;
   /** TASK-1039954: defer the request until the card is near the viewport (card grids). Default: fetch at mount. */
   lazy?: boolean;
+  /** REV-134: property detail page only — adds the "What guests love most" card. */
+  showGuestsLove?: boolean;
 }
 
 const SENTIMENT_STYLES: Record<string, { bg: string; text: string; emoji: string }> = {
@@ -81,7 +85,7 @@ function fetchReviewSummary(listingId: number): Promise<ReviewSummaryData | null
 /** How close to the viewport (px) a lazy card must be before it asks, so the chip is usually there as it scrolls in. */
 const LAZY_ROOT_MARGIN = "300px 0px";
 
-export default function ReviewSummary({ listingId, verifiedStayCount, lazy = false }: ReviewSummaryProps) {
+export default function ReviewSummary({ listingId, verifiedStayCount, lazy = false, showGuestsLove = false }: ReviewSummaryProps) {
   const [data, setData] = useState<ReviewSummaryData | null>(null);
   // Fetch at mount unless the card asked to be lazy AND the browser can tell us when it is near the viewport.
   const [shouldFetch, setShouldFetch] = useState<boolean>(() => !lazy || typeof IntersectionObserver === "undefined");
@@ -147,7 +151,7 @@ export default function ReviewSummary({ listingId, verifiedStayCount, lazy = fal
 
   const style = SENTIMENT_STYLES[data.sentiment] ?? SENTIMENT_STYLES.mixed;
 
-  return (
+  const chips = (
     <div className="mt-1 flex flex-wrap items-center gap-1.5">
       <span
         className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${style.bg} ${style.text}`}
@@ -159,5 +163,17 @@ export default function ReviewSummary({ listingId, verifiedStayCount, lazy = fal
         Guests mention: <span className="font-medium text-text-secondary">{data.topKeywords.join(", ")}</span>
       </span>
     </div>
+  );
+
+  if (!showGuestsLove || !data.guestsLove) return chips;
+
+  return (
+    <>
+      <section className="my-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3" data-testid="guests-love-card">
+        <h4 className="m-0 text-sm font-semibold text-emerald-800">What guests love most</h4>
+        <p className="m-0 mt-1 break-words text-sm text-emerald-900">{data.guestsLove}</p>
+      </section>
+      {chips}
+    </>
   );
 }

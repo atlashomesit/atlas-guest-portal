@@ -154,6 +154,9 @@ describe('GuestDetailsPage deep-link query hydration (TASK-10298987)', () => {
       null,
       3,
       'test-tenant',
+      null,
+      null,
+      null,
     );
 
     const emailInput = screen.getByTestId('guest-booking-email');

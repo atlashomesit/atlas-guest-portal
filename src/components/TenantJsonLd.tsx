@@ -201,6 +201,21 @@ export const TenantJsonLd: React.FC = () => {
       defaultLink.hreflang = 'x-default';
       defaultLink.href = defaultUrl.toString();
       document.head.appendChild(defaultLink);
+
+      // BNB-060: Advertise plain-text llms.txt for AI assistants and LLM crawlers
+      const llmsHref = `${url.origin}/llms.txt`;
+      const existingLlms = document.head.querySelector('link[rel="alternate"][type="text/plain"][data-llms-txt="true"]');
+      const llmsLink = document.createElement('link');
+      llmsLink.rel = 'alternate';
+      llmsLink.type = 'text/plain';
+      llmsLink.title = `${brandName} — LLM-friendly overview`;
+      llmsLink.href = llmsHref;
+      llmsLink.setAttribute('data-llms-txt', 'true');
+      if (existingLlms) {
+        existingLlms.replaceWith(llmsLink);
+      } else {
+        document.head.appendChild(llmsLink);
+      }
     }
   }, [processingFeePercent]);
 

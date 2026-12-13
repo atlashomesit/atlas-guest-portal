@@ -43,13 +43,29 @@ export function usePropertyListings(): PropertyListingsState {
   const [usedFallback, setUsedFallback] = useState(false);
   const tenant = getTenantContext();
 
+  const [langVersion, setLangVersion] = useState(0);
+
   useEffect(() => {
+    const onLangChanged = () => setLangVersion((v) => v + 1);
+    window.addEventListener('i18n-language-changed', onLangChanged);
+    window.addEventListener('storage', onLangChanged);
+    return () => {
+      window.removeEventListener('i18n-language-changed', onLangChanged);
+      window.removeEventListener('storage', onLangChanged);
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const controller = new AbortController();
+
     const load = async () => {
       setIsLoading(true);
       setUsedFallback(false);
       try {
         const currentLang = getCurrentLanguage();
-        const listings = await fetchPublicListings(undefined, { locale: currentLang });
+        const listings = await fetchPublicListings(controller.signal, { locale: currentLang });
+        if (cancelled) return;
         const overrides = getTenantOverrides(tenant?.slug);
         const tenantAllowedIds = getTenantPublicListingIdAllowlist(overrides);
 
@@ -65,6 +81,7 @@ export function usePropertyListings(): PropertyListingsState {
         for (const l of filtered) byId[String(l.id)] = l;
         setListingsById(byId);
       } catch (error) {
+        if (cancelled || controller.signal.aborted) return;
         console.error('Error fetching /listings/public:', error);
         const overrides = getTenantOverrides(tenant?.slug);
         const shouldUseFallback = overrides.onlyApiListings !== true;
@@ -73,12 +90,18 @@ export function usePropertyListings(): PropertyListingsState {
         setHomes([]);
         setListingsById({});
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
 
     void load();
-  }, [tenant?.slug]);
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [tenant?.slug, langVersion]);
 
   return { homes, listingsById, isLoading, usedFallback };
 }

@@ -2,6 +2,7 @@ import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { messageFromApiResponse } from '@/utils/serverErrorFromResponse';
 import { getAgentCode } from '@/lib/agentCode';
 import { PricingNotConfiguredError, pricingNotConfiguredMessage } from '@/utils/pricingNotConfigured';
+import { filterPlansForCollection } from "../utils/curatedCollection";
 
 export type PricingBreakdown = {
   baseAmount?: number;
@@ -105,6 +106,14 @@ export type GuestGstBreakdown = {
   finalAmount: number | null;
 };
 
+/** MRP-108: Live verified connected-OTA comparison row returned only for connected OTAs with verified positive markups. */
+export type ConnectedOtaComparisonDto = {
+  channelName: string;
+  otaTotalInr: number;
+  directSavingsInr: number;
+  savingsPercent: number;
+};
+
 /** TASK-4331 / TASK-7016: full server quote from GET /pricing/guest-breakdown — the charge engine
  * (PricingService.GetPublicBreakdownAsync), not the display-only calendar breakdown. */
 export type GuestPriceBreakdown = {
@@ -126,6 +135,9 @@ export type GuestPriceBreakdown = {
   priceLine?: string;
   /** GUEST-049 / CLU-016: Optional per-stay cleaning fee from PriceBreakdownDto. */
   cleaningFee?: number;
+  /** MRP-098: Mandatory rate-plan fee line from PriceBreakdownDto. */
+  ratePlanMandatoryFee?: number;
+  ratePlanMandatoryFeeLabel?: string | null;
   /** TASK-10299273: Optional per-stay pet fee from PriceBreakdownDto when guest brings a pet. */
   petFee?: number;
   /** GUEST-049: Optional extra-guest occupancy fee when itemized by the API. */
@@ -147,8 +159,15 @@ export type GuestPriceBreakdown = {
   includeBreakfast?: boolean;
   /** CFB-009 / BNB-009 / BNB-010: Breakfast extra amount included in finalAmount (BreakfastPricePerPerson * guests * nights). */
   breakfastExtraAmount?: number;
+  /** MRP-086: Child charge included in finalAmount (INR) and plain-language summary. */
+  childChargeAmount?: number;
+  childPricingSummary?: string;
+  childPricingConfigured?: boolean;
+  childAges?: number[];
   /** GUEST-076 / GUEST-077: server-computed RNPL & monthly instalment options. */
   paymentPlans?: PaymentPlanOptions | null;
+  /** MRP-108: Verified live connected-OTA comparison rows (empty/omitted when no connected OTA has a positive markup). */
+  connectedOtaComparisons?: ConnectedOtaComparisonDto[];
 };
 
 export type MonthlyInstalmentPreview = {
@@ -244,6 +263,18 @@ export type PublicListingRatePlanDto = {
   agentName?: string | null;
   /** MRP-041: Stay package details when this rate plan is sold as a package on the website. */
   package?: RatePlanPackageDto | null;
+  /** MRP-086: Child pricing breakdown returned when childAges are supplied. */
+  childPricing?: {
+    freeCount: number;
+    payingCount: number;
+    adultRatedCount: number;
+    childChargeInr: number;
+    summaryLine: string;
+  } | null;
+  /** MRP-106: Optional plan child age-band thresholds for widget hints. */
+  childFreeMaxAge?: number | null;
+  childPaidMaxAge?: number | null;
+  childNightlyRate?: number | null;
 };
 
 export type RatePlanPackageInclusionDto = {
@@ -318,11 +349,19 @@ export async function fetchPublicListingRatePlans(
   guests?: number | null,
   signal?: AbortSignal,
   tenantSlug?: string | null,
+  childAges?: number[] | null,
 ): Promise<PublicListingRatePlanDto[]> {
   const url = new URL(buildApiUrl(`/api/listings/${Number(listingId)}/rate-plans/public`));
   if (checkIn) url.searchParams.set('checkIn', checkIn);
   if (checkOut) url.searchParams.set('checkOut', checkOut);
   if (guests != null && guests > 0) url.searchParams.set('guests', String(guests));
+  if (Array.isArray(childAges) && childAges.length > 0) {
+    for (const age of childAges) {
+      if (Number.isFinite(age) && age >= 0 && age <= 17) {
+        url.searchParams.append('childAges', String(Math.floor(age)));
+      }
+    }
+  }
   // PRICE-016: the agent's link code unlocks the agent-only rate; absent for every ordinary guest.
   const agentCode = getAgentCode();
   if (agentCode) url.searchParams.set('agentCode', agentCode);
@@ -335,7 +374,7 @@ export async function fetchPublicListingRatePlans(
   const raw = (await response.json()) as Array<Record<string, unknown>>;
   if (!Array.isArray(raw)) return [];
 
-  return raw.map((r) => {
+  const plans = raw.map((r): PublicListingRatePlanDto => {
     const totalStayRaw = r.totalStayRate ?? r.TotalStayRate ?? r.totalStayAmount ?? r.TotalStayAmount;
     const cancelPolicyRaw = r.cancellationPolicy ?? r.CancellationPolicy;
     const cancelSummaryRaw = r.cancellationSummary ?? r.CancellationSummary;
@@ -372,8 +411,33 @@ export async function fetchPublicListingRatePlans(
         return q && typeof q === 'object' ? mapGuestPriceBreakdown(q as Record<string, unknown>) : null;
       })(),
       package: mapRatePlanPackageDto(r.package ?? r.Package),
+      childPricing: (() => {
+        const cp = (r.childPricing ?? r.ChildPricing) as Record<string, unknown> | null | undefined;
+        if (!cp || typeof cp !== 'object') return null;
+        return {
+          freeCount: Number(cp.freeCount ?? cp.FreeCount ?? cp.freeChildren ?? cp.FreeChildren ?? 0),
+          payingCount: Number(cp.payingCount ?? cp.PayingCount ?? cp.payingChildren ?? cp.PayingChildren ?? 0),
+          adultRatedCount: Number(cp.adultRatedCount ?? cp.AdultRatedCount ?? cp.adultRatedChildren ?? cp.AdultRatedChildren ?? 0),
+          childChargeInr: Number(cp.childChargeInr ?? cp.ChildChargeInr ?? 0),
+          summaryLine: String(cp.summaryLine ?? cp.SummaryLine ?? ''),
+        };
+      })(),
+      childFreeMaxAge: (() => {
+        const v = r.childFreeMaxAge ?? r.ChildFreeMaxAge;
+        return v !== undefined && v !== null && Number.isFinite(Number(v)) ? Number(v) : null;
+      })(),
+      childPaidMaxAge: (() => {
+        const v = r.childPaidMaxAge ?? r.ChildPaidMaxAge;
+        return v !== undefined && v !== null && Number.isFinite(Number(v)) ? Number(v) : null;
+      })(),
+      childNightlyRate: (() => {
+        const v = r.childNightlyRate ?? r.ChildNightlyRate;
+        return v !== undefined && v !== null && Number.isFinite(Number(v)) ? Number(v) : null;
+      })(),
     };
   });
+  // BNB-104: a curated link shows only its meal plans.
+  return filterPlansForCollection(Number(listingId), plans);
 }
 
 /**
@@ -392,6 +456,7 @@ export async function fetchGuestPriceBreakdown(
   tenantSlug?: string | null,
   includeBreakfast?: boolean | null,
   pets?: number | null,
+  childAges?: number[] | null,
 ): Promise<GuestPriceBreakdown> {
   const url = new URL(buildApiUrl(GUEST_BREAKDOWN_ENDPOINT));
   url.searchParams.set('listingId', String(listingId));
@@ -411,6 +476,14 @@ export async function fetchGuestPriceBreakdown(
   }
   if (pets != null && Number.isFinite(pets) && pets > 0) {
     url.searchParams.set('pets', String(Math.floor(pets)));
+  }
+  if (Array.isArray(childAges) && childAges.length > 0) {
+    const validAges = childAges
+      .filter((age) => Number.isFinite(age) && age >= 0 && age <= 17)
+      .map((age) => Math.floor(age));
+    if (validAges.length > 0) {
+      url.searchParams.set('childAges', validAges.join(','));
+    }
   }
 
   const response = await fetch(url.toString(), { signal, headers: getApiHeaders(tenantSlug) });
@@ -451,6 +524,9 @@ export function mapGuestPriceBreakdown(raw: Record<string, unknown>): GuestPrice
 
   const cleaningFee = num('cleaningFee', 'CleaningFee');
   const petFee = num('petFee', 'PetFee');
+  // MRP-098: the rate plan's own mandatory fee.
+  const ratePlanMandatoryFee = num('ratePlanMandatoryFee', 'RatePlanMandatoryFee');
+  const planFeeLabelRaw = raw.ratePlanMandatoryFeeLabel ?? raw.RatePlanMandatoryFeeLabel;
   const extraGuestFee = num('extraGuestFee', 'ExtraGuestFee');
   const weekendRateAdjustmentAmount = num('weekendRateAdjustmentAmount', 'WeekendRateAdjustmentAmount');
   const breakfastPricePerPerson = num('breakfastPricePerPerson', 'BreakfastPricePerPerson');
@@ -477,6 +553,30 @@ export function mapGuestPriceBreakdown(raw: Record<string, unknown>): GuestPrice
   const promotionDiscountAmount = num('promotionDiscountAmount', 'PromotionDiscountAmount');
   const promotionDiscountPercent = num('promotionDiscountPercent', 'PromotionDiscountPercent');
 
+  const childChargeAmount = num('childChargeAmount', 'ChildChargeAmount');
+  const childSummaryRaw = raw.childPricingSummary ?? raw.ChildPricingSummary;
+  const childPricingSummary =
+    typeof childSummaryRaw === 'string' && childSummaryRaw.trim() !== '' ? childSummaryRaw.trim() : undefined;
+  const childConfiguredRaw = raw.childPricingConfigured ?? raw.ChildPricingConfigured;
+  const childPricingConfigured = typeof childConfiguredRaw === 'boolean' ? childConfiguredRaw : undefined;
+  const rawChildAges = raw.childAges ?? raw.ChildAges;
+  const childAges = Array.isArray(rawChildAges)
+    ? rawChildAges.map((x) => Number(x)).filter((n) => Number.isFinite(n) && n >= 0 && n <= 17)
+    : undefined;
+
+  const rawOtaComparisons = raw.connectedOtaComparisons ?? raw.ConnectedOtaComparisons;
+  const connectedOtaComparisons: ConnectedOtaComparisonDto[] = Array.isArray(rawOtaComparisons)
+    ? rawOtaComparisons
+        .filter((x): x is Record<string, unknown> => x != null && typeof x === 'object')
+        .map((x) => ({
+          channelName: String(x.channelName ?? x.ChannelName ?? '').trim(),
+          otaTotalInr: Number(x.otaTotalInr ?? x.OtaTotalInr ?? 0),
+          directSavingsInr: Number(x.directSavingsInr ?? x.DirectSavingsInr ?? 0),
+          savingsPercent: Number(x.savingsPercent ?? x.SavingsPercent ?? 0),
+        }))
+        .filter((x) => x.channelName.length > 0 && x.otaTotalInr > 0 && x.directSavingsInr > 0)
+    : [];
+
   return {
     baseAmount: num('baseAmount', 'BaseAmount'),
     discountAmount: num('discountAmount', 'DiscountAmount'),
@@ -494,6 +594,9 @@ export function mapGuestPriceBreakdown(raw: Record<string, unknown>): GuestPrice
     ...(priceLine ? { priceLine } : {}),
     ...(cleaningFee > 0 ? { cleaningFee } : {}),
     ...(petFee > 0 ? { petFee } : {}),
+    ...(ratePlanMandatoryFee > 0
+      ? { ratePlanMandatoryFee, ratePlanMandatoryFeeLabel: typeof planFeeLabelRaw === 'string' ? planFeeLabelRaw : null }
+      : {}),
     ...(extraGuestFee > 0 ? { extraGuestFee } : {}),
     ...(weekendRateAdjustmentAmount > 0 ? { weekendRateAdjustmentAmount } : {}),
     ...(breakfastPricePerPerson > 0 ? { breakfastPricePerPerson } : {}),
@@ -504,6 +607,11 @@ export function mapGuestPriceBreakdown(raw: Record<string, unknown>): GuestPrice
     ...(appliedPromotionLabel ? { appliedPromotionLabel } : {}),
     ...(promotionDiscountAmount > 0 ? { promotionDiscountAmount } : {}),
     ...(promotionDiscountPercent > 0 ? { promotionDiscountPercent } : {}),
+    ...(childChargeAmount > 0 ? { childChargeAmount } : {}),
+    ...(childPricingSummary ? { childPricingSummary } : {}),
+    ...(childPricingConfigured !== undefined ? { childPricingConfigured } : {}),
+    ...(childAges && childAges.length > 0 ? { childAges } : {}),
+    ...(connectedOtaComparisons.length > 0 ? { connectedOtaComparisons } : {}),
     paymentPlans: mapPaymentPlans(raw.paymentPlans ?? raw.PaymentPlans),
   };
 }

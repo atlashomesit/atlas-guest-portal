@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, test, vi, type Mock } from "vitest";
 import SelfCheckIn from "./SelfCheckIn";
@@ -36,7 +36,7 @@ function renderPage() {
 
 afterEach(() => {
   cleanup();
-  vi.restoreAllMocks();
+  vi.resetAllMocks();
 });
 
 describe("SelfCheckIn mandatory guest count & multi-guest ID verification", () => {
@@ -77,13 +77,54 @@ describe("SelfCheckIn mandatory guest count & multi-guest ID verification", () =
     expect(screen.queryByText(/government id verification/i)).not.toBeInTheDocument();
   });
 
-  test("collects and verifies 2 guest IDs when guest count is 2", async () => {
-    (global.fetch as Mock).mockResolvedValueOnce(
-      new Response(JSON.stringify(details), {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      }),
+  test("collects and verifies 2 guest IDs when guest count is 2 via real API flow", async () => {
+    const tinyPng = new File(
+      [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d])],
+      "aadhaar-front.png",
+      { type: "image/png" },
     );
+
+    (global.fetch as Mock)
+      // 1. GET details
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(details), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      )
+      // 2. Guest 1 DigiLocker initiate -> unavailable (honest failure, no fake verified)
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: "DigiLocker is not configured." }), {
+          status: 503,
+          headers: { "content-type": "application/json" },
+        }),
+      )
+      // 3. Guest 1 photo upload fallback
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ fileUrl: "https://blob.example/g1.png" }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      )
+      // 4. Guest 2 Aadhaar e-KYC OTP send
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ success: true, referenceId: "ekyc_ref_guest2" }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      )
+      // 5. Guest 2 Aadhaar e-KYC OTP verify
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            success: true,
+            isSandboxSimulated: false,
+            maskedAadhaar: "XXXX-XXXX-9012",
+            fullName: "Bob Smith",
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      );
 
     renderPage();
 
@@ -122,63 +163,80 @@ describe("SelfCheckIn mandatory guest count & multi-guest ID verification", () =
       target: { value: "123456789012" },
     });
 
-    // Verify Guest 1 via DigiLocker
-    const digilockerBtn = screen.getByTestId("aadhaar-vc-scan-button");
-    fireEvent.click(digilockerBtn);
+    // Try DigiLocker -> shows honest error, does NOT fake verified
+    fireEvent.click(screen.getByTestId("aadhaar-vc-scan-button"));
     await settle();
-    expect(screen.getByText(/aadhaar verified via digilocker/i)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/digilocker is not configured/i);
+    expect(screen.getByTestId("guest-status-badges-0")).toHaveTextContent(/unverified/i);
 
-    // Fill Guest 2 details
+    // Fall back to uploading Guest 1 ID photo
+    const guest1Card = screen.getByTestId("guest-card-0");
+    const guest1FileInput = guest1Card.querySelector('input[type="file"]:not([capture])') as HTMLInputElement;
+    fireEvent.change(guest1FileInput, { target: { files: [tinyPng] } });
+    await settle();
+
+    // Fill Guest 2 details with 12-digit Aadhaar for e-KYC OTP
     const guest2Card = screen.getByTestId("guest-card-1");
     const guest2Name = guest2Card.querySelector("#checkin-guest-name-1") as HTMLInputElement;
     const guest2IdType = guest2Card.querySelector("#checkin-id-type-1") as HTMLSelectElement;
     const guest2IdNumber = guest2Card.querySelector("#checkin-id-number-1") as HTMLInputElement;
 
     fireEvent.change(guest2Name, { target: { value: "Bob Smith" } });
-    fireEvent.change(guest2IdType, { target: { value: "Passport" } });
-    fireEvent.change(guest2IdNumber, { target: { value: "Z9876543" } });
+    fireEvent.change(guest2IdType, { target: { value: "Aadhaar" } });
+    fireEvent.change(guest2IdNumber, { target: { value: "999988889012" } });
 
     // Switch Guest 2 to Phone OTP tab
-    const phoneOtpTab = screen.getByRole("button", { name: /phone otp/i });
+    const phoneOtpTab = within(guest2Card).getByRole("button", { name: /phone otp/i });
     fireEvent.click(phoneOtpTab);
 
     // Enter phone and send OTP
     const guest2Phone = guest2Card.querySelector("#checkin-phone-1") as HTMLInputElement;
     fireEvent.change(guest2Phone, { target: { value: "9876543210" } });
-    const sendOtpBtn = screen.getByRole("button", { name: /send otp/i });
+    const sendOtpBtn = within(guest2Card).getByRole("button", { name: /send otp/i });
     fireEvent.click(sendOtpBtn);
 
     await settle();
-    expect(screen.getByText(/otp sent to 9876543210/i)).toBeInTheDocument();
+    expect(within(guest2Card).getByText(/otp sent to 9876543210/i)).toBeInTheDocument();
 
-    // Enter 6-digit OTP and verify. Verifying the final guest arms SelfCheckIn's 500 ms auto-advance
-    // timer, so own the clock here to assert the verified badge before advancing via Continue.
+    // Enter 6-digit OTP and verify
     const guest2Otp = guest2Card.querySelector("#checkin-otp-1") as HTMLInputElement;
     fireEvent.change(guest2Otp, { target: { value: "123456" } });
-    const verifyOtpBtn = screen.getByRole("button", { name: /verify otp/i });
-    vi.useFakeTimers();
-    try {
-      fireEvent.click(verifyOtpBtn);
+    const verifyOtpBtn = within(guest2Card).getByRole("button", { name: /verify otp/i });
+    fireEvent.click(verifyOtpBtn);
 
-      await settle();
-      expect(screen.getByText(/passport verified via otp/i)).toBeInTheDocument();
+    await settle();
+    expect(within(guest2Card).getByText(/aadhaar verified via otp/i)).toBeInTheDocument();
 
-      // Click Continue to proceed to house rules
-      fireEvent.click(screen.getByRole("button", { name: /continue →/i }));
-      await settle();
-      expect(screen.getByRole("heading", { name: /house rules/i })).toBeInTheDocument();
-    } finally {
-      vi.useRealTimers();
-    }
+    // Click Continue to proceed to house rules (no auto-advance)
+    fireEvent.click(screen.getByRole("button", { name: /continue →/i }));
+    await settle();
+    expect(screen.getByRole("heading", { name: /house rules/i })).toBeInTheDocument();
   });
 
-  test("supports pasting 6-digit OTP and automatically advances to next step on verification", async () => {
-    (global.fetch as Mock).mockResolvedValueOnce(
-      new Response(JSON.stringify({ ...details, guestCount: 1 }), {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      }),
-    );
+  test("supports pasting 6-digit OTP, verifies via e-KYC API without auto-advancing, and advances on Continue", async () => {
+    (global.fetch as Mock)
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ ...details, guestCount: 1 }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ success: true, referenceId: "ekyc_ref_paste" }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            success: true,
+            isSandboxSimulated: false,
+            maskedAadhaar: "XXXX-XXXX-9012",
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      );
 
     renderPage();
 
@@ -231,19 +289,16 @@ describe("SelfCheckIn mandatory guest count & multi-guest ID verification", () =
     });
     expect((otpInput as HTMLInputElement).value).toBe("998877");
 
-    // Click verify OTP. The page advances to house rules from its OWN 500 ms timer (SelfCheckIn.tsx), so the test
-    // owns that clock for this step: fake timers, then advance exactly that delay. (This used to race a 2 s
-    // wall-clock waitFor window, a timeout bump around the same 500 ms timer.)
-    vi.useFakeTimers();
-    try {
-      fireEvent.click(screen.getByRole("button", { name: /verify otp/i }));
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(500);
-      });
-      expect(screen.getByRole("heading", { name: /house rules/i })).toBeInTheDocument();
-    } finally {
-      vi.useRealTimers();
-    }
+    // Verify OTP: stays on ID step so guest can review details (no 500ms auto-advance)
+    fireEvent.click(screen.getByRole("button", { name: /verify otp/i }));
+    await settle();
+    expect(screen.getByText(/aadhaar verified via otp/i)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /house rules/i })).not.toBeInTheDocument();
+
+    // Manual Continue advances to House Rules
+    fireEvent.click(screen.getByRole("button", { name: /continue →/i }));
+    await settle();
+    expect(screen.getByRole("heading", { name: /house rules/i })).toBeInTheDocument();
   });
 });
 

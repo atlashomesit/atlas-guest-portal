@@ -194,7 +194,7 @@ export function getCancellationRefundTiers(
 ): CancellationRefundTier[] {
   const effectiveTier = resolveEffectiveCancellationTier(tier);
   const hours =
-    typeof windowHoursOverride === 'number' && windowHoursOverride > 0
+    typeof windowHoursOverride === 'number' && Number.isFinite(windowHoursOverride) && windowHoursOverride > 0
       ? windowHoursOverride
       : FREE_CANCELLATION_WINDOW_HOURS[effectiveTier];
 
@@ -280,7 +280,7 @@ export function computeCancellationDeadline(
   windowHoursOverride?: number | null,
 ): Date {
   const windowHours =
-    typeof windowHoursOverride === 'number' && windowHoursOverride > 0
+    typeof windowHoursOverride === 'number' && Number.isFinite(windowHoursOverride) && windowHoursOverride > 0
       ? windowHoursOverride
       : isCancellationTier(tier)
         ? FREE_CANCELLATION_WINDOW_HOURS[tier]
@@ -320,7 +320,7 @@ export function resolveApplicableGraceHours(
   bookingCreatedAt: Date,
   graceHours: number | null | undefined,
 ): number | null {
-  if (typeof graceHours !== 'number' || graceHours <= 0) return null;
+  if (typeof graceHours !== 'number' || !Number.isFinite(graceHours) || graceHours <= 0) return null;
   const checkInIstMidnight = DateTime.fromJSDate(checkInDate).setZone('Asia/Kolkata').startOf('day');
   const graceVoided =
     checkInIstMidnight.minus({ hours: graceHours }) < DateTime.fromJSDate(bookingCreatedAt);
@@ -481,7 +481,7 @@ export function resolveFreeCancellationTrustCopy(input: {
   // TASK-1040050: the free window has already passed for these dates, so the line must not read as a free-cancellation promise; it names the policy and what the server does inside it.
   const effectiveTier = resolveEffectiveCancellationTier(input.tier);
   const hours =
-    typeof input.windowHoursOverride === 'number' && input.windowHoursOverride > 0
+    typeof input.windowHoursOverride === 'number' && Number.isFinite(input.windowHoursOverride) && input.windowHoursOverride > 0
       ? input.windowHoursOverride
       : isCancellationTier(input.tier)
         ? FREE_CANCELLATION_WINDOW_HOURS[input.tier]

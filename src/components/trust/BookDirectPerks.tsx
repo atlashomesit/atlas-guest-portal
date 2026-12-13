@@ -20,7 +20,6 @@ const BookDirectPerks: React.FC<BookDirectPerksProps> = React.memo(({ className 
           <Percent className="h-4 w-4 shrink-0 text-emerald-700 mt-0.5" aria-hidden="true" />
           <div>
             <span className="font-semibold text-emerald-900">Zero OTA guest service fee</span>
-            <span className="text-emerald-700 ml-1.5 font-medium">(Save up to 15%)</span>
           </div>
         </div>
         <div className="flex items-start gap-2.5">

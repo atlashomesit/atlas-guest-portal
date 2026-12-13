@@ -7,6 +7,7 @@ import { NETWORK_ERROR_MESSAGE } from './unitBookingPaymentOrderErrors';
 import { ReserveWhatsAppHandoff } from './ReserveWhatsAppHandoff';
 import { buildReserveWhatsAppUrl } from './reserveHandoffLink';
 import { Button } from '@/components/ui/Button';
+import { preloadGuestRouteNow, scheduleGuestRoutePreload } from '@/router/routePrefetch';
 import { type AtlasDateRangePickerValue } from '@/components/date/AtlasDateRangePicker';
 import { AtlasBookingCalendar } from './AtlasBookingCalendar';
 import { useBooking } from '@/contexts/BookingContext';
@@ -34,6 +35,7 @@ import { describeIncludedGuests } from '@/utils/includedGuests';
 import { doesRangeIntersectBlocked } from '@/utils/dateRange';
 import { normalizePromoCodeSubmit } from '@/utils/promoCodeInput';
 import { rememberLinkPromo } from '@/utils/linkPromo';
+import { captureDirectLeadAttribution, resolveDirectLeadSrc } from '@/utils/directLeadAttribution';
 import { formatCurrency } from '@/utils/formatting';
 import { isPricingNotConfiguredError } from '@/utils/pricingNotConfigured';
 import { isSmallParty, SMALL_PARTY_HINT_DEFAULT } from '@/utils/smallParty';
@@ -57,24 +59,35 @@ import { useListingPhotosFromApi } from '@/contexts/ListingPhotosContext';
 import OptimizedImage from '@/components/ui/OptimizedImage';
 import FomoBar from '@/components/FomoBar';
 import BookDirectPerks from '@/components/trust/BookDirectPerks';
+import { useTranslation } from '@/i18n';
 import ParentChildCrossSellBanner, { isParentListing, type ChildRoomPreview } from '../cluster/ParentChildCrossSellBanner';
 import MultiRoomDrawer from './MultiRoomDrawer';
 import { createMultiRoomOrder, fetchMultiRoomOptions, type MultiRoomOption, type MultiRoomOptionsResponse } from '@/api/multiRoomClient';
 import { fetchClusterChildrenAvailability, type ClusterChildrenAvailability } from '@/api/clusterChildrenClient';
 import { fetchSisterAvailability, type SisterSpillover } from '@/api/sisterAvailabilityClient';
 import SisterPropertySpillover from './SisterPropertySpillover';
+import { fetchUpgradeWaterfallOffer, type PublicUpgradeWaterfallOffer } from '@/api/upgradeWaterfallClient';
+import { UpgradeWaterfallBanner, resolveUpgradeWaterfallDateAlert } from './UpgradeWaterfallBanner';
 import HostelDormBadge from '../hostel/HostelDormBadge';
 import { DormNightlyGenderSchedule, type DormNightGenderSlot } from '../hostel/DormNightlyGenderSchedule';
 import BunkPreferenceSelector, { type BunkPositionPreference } from '../booking/BunkPreferenceSelector';
-import { bedsLeftForNights, isHostelDormType, type DormGenderPolicy } from '@/utils/dormListing';
+import RoomChoiceSelector from '../booking/RoomChoiceSelector';
+import {
+  bedsLeftForNights,
+  evaluateFlexibleDormSelection,
+  isHostelDormType,
+  type DormGenderKind,
+  type DormGenderPolicy,
+  type FlexibleDormNightLock,
+} from '@/utils/dormListing';
 import { guestCapacityHint, guestCapacityMismatchMessage } from '@/utils/guestCapacityHint';
 import { track } from '@/lib/events'; // TASK-1480
 import { trackEvent } from '@/utils/analytics';
 import { hasOnlinePaymentRail } from '@/tenant/paymentRail';
 import { getTenantContext, type TenantInfo } from '@/tenant/tenantContext';
 import { isMarketplaceHostname, isMarketplaceMode } from '@/tenant/tenantResolver';
-import {
-} from '@/utils/directBookingPromo';
+import DirectBookingTrustCallout from '@/components/booking/DirectBookingTrustCallout';
+import DirectVsOtaComparisonCard from '@/components/booking/DirectVsOtaComparisonCard';
 
 declare global {
   interface Window {
@@ -137,8 +150,14 @@ export interface UnitBookingWidgetProps {
   dormMinAge?: number | null;
   /** HSL-050: optional pre-loaded night-by-night flexible gender slots for a dorm. */
   flexibleGenderSlots?: DormNightGenderSlot[];
+  /** HSL-117: true when night-by-night flexible Mixed / Female-Only dorm mode is enabled. */
+  flexibleGenderEnabled?: boolean;
   /** HSL-053: optional lower-bunk surcharge in INR for a hostel dorm. */
   lowerBunkFeeInr?: number;
+  /** HSL-109: whether host enabled guest bunk selection on this dorm (false hides selector). */
+  allowGuestBunkSelection?: boolean;
+  /** HSL-109: per-bed per-night lower-bunk surcharge in INR from listing config. */
+  lowerBunkSurchargePerNight?: number | null;
   /** HSL-034: Optional link to private rooms at the same property for families / under-age guests. */
   privateRoomsHref?: string | null;
   /** HSL-029: Linked whole-room private listing info for mixed dorms. */
@@ -297,7 +316,10 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   dormBedCount = null,
   dormMinAge = null,
   flexibleGenderSlots,
+  flexibleGenderEnabled = false,
   lowerBunkFeeInr = 0,
+  allowGuestBunkSelection,
+  lowerBunkSurchargePerNight = null,
   privateRoomsHref = null,
   wholeRoomListingId = null,
   wholeRoomName = null,
@@ -316,7 +338,18 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   }
 
   const navigate = useNavigate();
-  const { booking, updateBooking } = useBooking();
+  const { t, intlLocale } = useTranslation();
+  const { booking, updateBooking, setChildAges: contextSetChildAges } = useBooking();
+  const syncChildAges = useCallback(
+    (nextAges: number[]) => {
+      if (typeof contextSetChildAges === 'function') {
+        contextSetChildAges(nextAges);
+      } else {
+        updateBooking({ childAges: nextAges, children: nextAges.length });
+      }
+    },
+    [contextSetChildAges, updateBooking],
+  );
   const { getUrlsForListingId } = useListingPhotosFromApi();
   const isBookingDisabled = !hasRuntimeConfig();
 
@@ -343,10 +376,34 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   const checkoutCellRef = useRef<HTMLButtonElement | null>(null);
   const dateErrorId = useId();
 
-  const [dateRange, setDateRange] = useState<AtlasDateRangePickerValue>({
-    startDate: null,
-    endDate: null,
-  });
+  // GUEST-151: synchronously hydrate ?checkIn=&checkOut=&guests= from BookingContext OR URL query
+  // params on render 0 so the mount effects NEVER fire an undated GET /api/listings/{id}/rate-plans/public
+  // that immediately aborts (net::ERR_ABORTED) once BookingContext hydrates a tick later.
+  const initialHydratedDates = useMemo<AtlasDateRangePickerValue>(() => {
+    const pickIso = (fromCtx: string | null | undefined, param: string): string | null => {
+      if (fromCtx && fromCtx.trim()) return fromCtx.trim();
+      if (typeof window === 'undefined') return null;
+      try {
+        const raw = new URLSearchParams(window.location.search).get(param);
+        return raw && raw.trim() ? raw.trim() : null;
+      } catch {
+        return null;
+      }
+    };
+    const ci = pickIso(booking.checkIn, 'checkIn');
+    const co = pickIso(booking.checkOut, 'checkOut');
+    if (!ci || !co) return { startDate: null, endDate: null };
+    const start = getIstCalendarDate(new Date(ci));
+    const end = getIstCalendarDate(new Date(co));
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end.getTime() <= start.getTime()) {
+      return { startDate: null, endDate: null };
+    }
+    return { startDate: start, endDate: end };
+    // Run only once on mount — subsequent changes go through the booking context effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const [dateRange, setDateRange] = useState<AtlasDateRangePickerValue>(initialHydratedDates);
   const [openCalendar, setOpenCalendar] = useState(false);
   // TASK-10298823: Listing owner tenant slug for marketplace mode / cross-tenant calls
   const verifiedTenantSlug = useMemo(() => {
@@ -358,6 +415,20 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
       null
     );
   }, [tenantContext?.slug]);
+
+  // AGT-1122: Capture ?src=ai_receptionist|instagram_link on landing even before Reserve is tapped,
+  // scoped to the tenant slug so sibling-room hops retain attribution without bleeding across hosts.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    captureDirectLeadAttribution(window.location.search, Date.now(), verifiedTenantSlug);
+  }, [verifiedTenantSlug, listingId]);
+
+  // TANA-099: Emit session-deduplicated view_listing funnel step with mobile/desktop deviceType.
+  useEffect(() => {
+    const lid = listingId != null ? Number(listingId) : NaN;
+    if (!Number.isFinite(lid) || lid <= 0) return;
+    track('view_listing', lid, { tenantSlug: verifiedTenantSlug });
+  }, [listingId, verifiedTenantSlug]);
   const [shownDate, setShownDate] = useState<Date>(today);
   const shownMonthIso = useMemo(() => toCalendarISO(startOfMonth(shownDate)), [shownDate]);
   const [calendarDailyPrices, setCalendarDailyPrices] = useState<Map<string, number>>(new Map());
@@ -416,7 +487,24 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   const [openPackageModal, setOpenPackageModal] = useState<RatePlanPackageDto | null>(null);
   // CFB-009 / BNB-009 / BNB-010: Optional "Add breakfast" toggle on Room-Only (EP) direct bookings.
   const [includeBreakfast, setIncludeBreakfast] = useState(false);
-  const [guests, setGuests] = useState(2);
+  const [guests, setGuests] = useState<number>(() => {
+    const cap = Math.max(1, maxGuests);
+    if (typeof booking.guests === 'number' && booking.guests >= 1) {
+      return Math.min(cap, Math.floor(booking.guests));
+    }
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = new URLSearchParams(window.location.search).get('guests');
+        const parsed = raw ? Number(raw) : NaN;
+        if (Number.isFinite(parsed) && parsed >= 1) {
+          return Math.min(cap, Math.floor(parsed));
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+    return Math.min(cap, 2);
+  });
   const [guestsOverLimit, setGuestsOverLimit] = useState<number | null>(null);
   const [guestsOpen, setGuestsOpen] = useState(false);
 
@@ -439,6 +527,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   // TASK-1039690: per-date minStayArrival overrides from GET /api/public/listings/{id}/availability-calendar
   // when GapNightDirectMinStay is enabled for the tenant.
   const [perDateMinStayMap, setPerDateMinStayMap] = useState<Map<string, number>>(new Map());
+  const [dayHintMap, setDayHintMap] = useState<Map<string, string>>(new Map());
   // TASK-7491 (Rate Sync Authority opt-out): per-date `bookable` flag from GET
   // /api/pricing/availability-rates. `false` = fail-closed — no usable inbound rate for that
   // date (beyond the carry-forward cap, or none at all) — never render a price or allow
@@ -624,41 +713,92 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   /** Beds the guest may ask for: the dorm's cap, and no more than are free when that is known. */
   const dormMaxBeds = dormBedsLeft != null ? Math.max(1, Math.min(effectiveMaxGuests, dormBedsLeft)) : effectiveMaxGuests;
   const dormOverBeds = isDorm && dormBedsLeft != null && guests > dormBedsLeft;
-  // HSL-050: night-by-night flexible gender slots (from prop or API)
+  // HSL-050 / HSL-117: night-by-night flexible gender locks & selector state
   const [fetchedFlexibleSlots, setFetchedFlexibleSlots] = useState<DormNightGenderSlot[]>([]);
+  const [apiFlexibleGenderEnabled, setApiFlexibleGenderEnabled] = useState(false);
+  const [flexibleNightLocks, setFlexibleNightLocks] = useState<FlexibleDormNightLock[]>([]);
+  const [dormGenderKind, setDormGenderKind] = useState<DormGenderKind>('Mixed');
   const resolvedFlexibleGenderSlots = flexibleGenderSlots && flexibleGenderSlots.length > 0 ? flexibleGenderSlots : fetchedFlexibleSlots;
+  const isFlexibleDorm = isDorm && Boolean(flexibleGenderEnabled || apiFlexibleGenderEnabled);
+  const flexGenderSelection = useMemo(
+    () => evaluateFlexibleDormSelection(flexibleNightLocks),
+    [flexibleNightLocks],
+  );
+  const flexibleDormBothClosed = isFlexibleDorm && !flexGenderSelection.mixedOpen && !flexGenderSelection.femaleOnlyOpen;
   // HSL-053: lower/upper bunk preference state
   const [bunkPreference, setBunkPreference] = useState<BunkPositionPreference>('any');
+  // BNB-105: the named room the guest picked, when the host lets them.
+  const [pickedRoom, setPickedRoom] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isDorm || !listingId || !dateRange.startDate || !dateRange.endDate || (flexibleGenderSlots && flexibleGenderSlots.length > 0)) {
+    if (!isFlexibleDorm) return;
+    if (dormGenderKind === 'Mixed' && !flexGenderSelection.mixedOpen && flexGenderSelection.femaleOnlyOpen) {
+      setDormGenderKind('FemaleOnly');
+    } else if (dormGenderKind === 'FemaleOnly' && !flexGenderSelection.femaleOnlyOpen && flexGenderSelection.mixedOpen) {
+      setDormGenderKind('Mixed');
+    }
+  }, [isFlexibleDorm, dormGenderKind, flexGenderSelection.mixedOpen, flexGenderSelection.femaleOnlyOpen]);
+
+  useEffect(() => {
+    if (!isDorm || !listingId || !dateRange.startDate || !dateRange.endDate) {
       return;
     }
     let cancelled = false;
     const from = format(dateRange.startDate, 'yyyy-MM-dd');
     const to = format(dateRange.endDate, 'yyyy-MM-dd');
-    apiClient
-      .get(`/api/hostel/dorms/${listingId}/flexible-availability`, { params: { from, to } })
-      .then((res) => {
+    fetch(
+      buildApiUrl(`/api/public/dorms/${listingId}/flexible-gender-nights?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
+      { headers: getApiHeaders(verifiedTenantSlug) },
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
         if (cancelled) return;
-        const data = res?.data;
-        const rawSlots = Array.isArray(data) ? data : Array.isArray(data?.slots) ? data.slots : [];
-        const mapped: DormNightGenderSlot[] = rawSlots
-          .filter((s: { date?: string }) => typeof s?.date === 'string')
-          .map((s: { date: string; genderMode?: string; availableBeds?: number }) => ({
-            date: s.date,
-            genderMode: (s.genderMode === 'FemaleOnly' || s.genderMode === 'MaleOnly' ? s.genderMode : 'Mixed'),
-            availableBeds: typeof s.availableBeds === 'number' ? s.availableBeds : 0,
-          }));
-        setFetchedFlexibleSlots(mapped);
+        const enabled = Boolean(data?.flexibleGenderEnabled);
+        setApiFlexibleGenderEnabled(enabled);
+        const rawNights = Array.isArray(data?.nights) ? data.nights : [];
+        const locks: FlexibleDormNightLock[] = rawNights
+          .filter((n: { night?: string }) => typeof n?.night === 'string')
+          .map((n: { night: string; lockedKind?: string | null; openKinds?: string[]; closedKinds?: string[] }) => {
+            const lockedKind: DormGenderKind | null =
+              n.lockedKind === 'FemaleOnly' ? 'FemaleOnly' : n.lockedKind === 'Mixed' ? 'Mixed' : null;
+            const openKinds: DormGenderKind[] = Array.isArray(n.openKinds)
+              ? n.openKinds.filter((k): k is DormGenderKind => k === 'Mixed' || k === 'FemaleOnly')
+              : lockedKind
+                ? [lockedKind]
+                : ['Mixed', 'FemaleOnly'];
+            const closedKinds: DormGenderKind[] = Array.isArray(n.closedKinds)
+              ? n.closedKinds.filter((k): k is DormGenderKind => k === 'Mixed' || k === 'FemaleOnly')
+              : lockedKind === 'Mixed'
+                ? ['FemaleOnly']
+                : lockedKind === 'FemaleOnly'
+                  ? ['Mixed']
+                  : [];
+            return { night: n.night, lockedKind, openKinds, closedKinds };
+          });
+        setFlexibleNightLocks(locks);
+        if (!flexibleGenderSlots || flexibleGenderSlots.length === 0) {
+          const lockedSlots: DormNightGenderSlot[] = locks
+            .filter((l) => l.lockedKind !== null)
+            .map((l) => ({
+              date: l.night,
+              genderMode: l.lockedKind as DormGenderKind,
+              availableBeds: dormBedsLeft ?? dormBedCount ?? 0,
+            }));
+          setFetchedFlexibleSlots(lockedSlots);
+        }
       })
       .catch(() => {
-        if (!cancelled) setFetchedFlexibleSlots([]);
+        if (!cancelled) {
+          setFlexibleNightLocks([]);
+          if (!flexibleGenderSlots || flexibleGenderSlots.length === 0) {
+            setFetchedFlexibleSlots([]);
+          }
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [isDorm, listingId, dateRange.startDate, dateRange.endDate, flexibleGenderSlots]);
+  }, [isDorm, listingId, dateRange.startDate, dateRange.endDate, flexibleGenderSlots, verifiedTenantSlug, dormBedsLeft, dormBedCount]);
   /**
    * The Reserve init-hold answered 422 PAYMENT_PROVIDER_NOT_CONFIGURED_*: this tenant cannot take an online
    * payment (TASK-101182's fail-closed guard), so the guest is handed to the host on WhatsApp instead of
@@ -778,15 +918,25 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   }, []);
 
   // AGT-003: a checkout link's ?promo= code that validates for THIS listing gets one plain line by the price.
-  // Display only: no price on this page is computed from it; checkout applies the code itself.
+  // BNB-081: when hidePublicRatesWhenApplied=true, show only the discounted private rate cleanly as "Private offer applied"
+  // without displaying the standard public rack rate or strike-through clutter alongside it.
   const [linkOfferLine, setLinkOfferLine] = useState<string | null>(null);
+  const [privatePromoOffer, setPrivatePromoOffer] = useState<{
+    hidePublicRatesWhenApplied: boolean;
+    discountedTotalInr?: number | null;
+    percent?: number | null;
+  } | null>(null);
   const bookingRef = useRef(booking);
   bookingRef.current = booking;
   useEffect(() => {
     if (listingId == null) return;
     let promo = '';
     try { promo = normalizePromoCodeSubmit(new URL(window.location.href).searchParams.get('promo') || ''); } catch { /* ignore */ }
-    if (!promo || !booking.checkIn || !booking.checkOut) { setLinkOfferLine(null); return; }
+    if (!promo || !booking.checkIn || !booking.checkOut) {
+      setLinkOfferLine(null);
+      setPrivatePromoOffer(null);
+      return;
+    }
     const ac = new AbortController();
     void (async () => {
       try {
@@ -805,15 +955,30 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
           }),
           signal: ac.signal,
         });
-        if (!res.ok) { setLinkOfferLine(null); return; }
-        const data = (await res.json()) as { valid?: boolean; percent?: number };
-        if (!data.valid) { setLinkOfferLine(null); return; }
-        setLinkOfferLine(
-          Number(data.percent) > 0
-            ? `Your ${Number(data.percent)}% offer is applied at checkout.`
-            : 'Your offer is applied at checkout.',
-        );
-      } catch { if (!ac.signal.aborted) setLinkOfferLine(null); }
+        if (!res.ok) { setLinkOfferLine(null); setPrivatePromoOffer(null); return; }
+        const data = (await res.json()) as {
+          valid?: boolean;
+          percent?: number;
+          hidePublicRatesWhenApplied?: boolean;
+          discountedTotalInr?: number;
+        };
+        if (!data.valid) { setLinkOfferLine(null); setPrivatePromoOffer(null); return; }
+        if (data.hidePublicRatesWhenApplied) {
+          setPrivatePromoOffer({
+            hidePublicRatesWhenApplied: true,
+            discountedTotalInr: typeof data.discountedTotalInr === 'number' ? data.discountedTotalInr : null,
+            percent: typeof data.percent === 'number' ? data.percent : null,
+          });
+          setLinkOfferLine('Private offer applied');
+        } else {
+          setPrivatePromoOffer(null);
+          setLinkOfferLine(
+            Number(data.percent) > 0
+              ? `Your ${Number(data.percent)}% offer is applied at checkout.`
+              : 'Your offer is applied at checkout.',
+          );
+        }
+      } catch { if (!ac.signal.aborted) { setLinkOfferLine(null); setPrivatePromoOffer(null); } }
     })();
     return () => ac.abort();
   }, [listingId, verifiedTenantSlug, booking.checkIn, booking.checkOut, booking.guests]);
@@ -901,12 +1066,25 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
     const end = getIstCalendarDate(new Date(co));
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return;
     if (end.getTime() <= start.getTime()) return;
+    const setRangeIfChanged = (nextStart: Date, nextEnd: Date) => {
+      setDateRange((prev) => {
+        if (
+          prev.startDate &&
+          prev.endDate &&
+          prev.startDate.getTime() === nextStart.getTime() &&
+          prev.endDate.getTime() === nextEnd.getTime()
+        ) {
+          return prev;
+        }
+        return { startDate: nextStart, endDate: nextEnd };
+      });
+    };
     // TASK-4285: URL-param dates (?checkIn=&checkOut=) bypass the calendar's past-date guard.
     // Reject a past-dated check-in — still hydrate the fields so the guest sees what was
     // requested, but surface an explicit error and let `invalidIstStayRange` keep the Reserve
     // button disabled + the price quote hidden (no wasted quote, no past-dated hold).
     if (start.getTime() < today.getTime()) {
-      setDateRange({ startDate: start, endDate: end });
+      setRangeIfChanged(start, end);
       setDateError('Check-in date must be today or in the future.');
       hasHydratedFromContextRef.current = true;
       hydratedRangeRef.current = { start, end };
@@ -916,7 +1094,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
     const nights = calculateNights(start, end);
     const effectiveHydratedMinStay = getEffectiveMinStayForDate(start);
     if (effectiveHydratedMinStay > 1 && nights < effectiveHydratedMinStay) {
-      setDateRange({ startDate: start, endDate: end });
+      setRangeIfChanged(start, end);
       setDateError(`Minimum stay is ${effectiveHydratedMinStay} nights.`);
       hasHydratedFromContextRef.current = true;
       hydratedRangeRef.current = { start, end };
@@ -927,13 +1105,13 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
     // dateStatusMap can still be empty here — see the hydratedRangeRef re-validation effect
     // below, which catches an overlap that only becomes visible once that fetch settles.
     if (checkInteriorNightOverlapRef.current(start, end)) {
-      setDateRange({ startDate: start, endDate: end });
+      setRangeIfChanged(start, end);
       setDateConflictError('These dates overlap an existing booking or hold.');
       hasHydratedFromContextRef.current = true;
       hydratedRangeRef.current = { start, end };
       return;
     }
-    setDateRange({ startDate: start, endDate: end });
+    setRangeIfChanged(start, end);
     hasHydratedFromContextRef.current = true;
     hydratedRangeRef.current = { start, end };
   }, [booking.checkIn, booking.checkOut, today, listingId, minStayNights, getEffectiveMinStayForDate, setDateConflictError, setDateError]);
@@ -1024,7 +1202,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
         }
         const data = await response.json() as unknown;
         const entries = Array.isArray(data)
-          ? (data as Array<{ date?: string; status?: string; minStayArrival?: number | null }>)
+          ? (data as Array<{ date?: string; status?: string; minStayArrival?: number | null; closedToArrival?: boolean; closedToDeparture?: boolean }>)
           : [];
         
         if (!isActive) return;
@@ -1033,6 +1211,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
         const newBlockedDates = new Set<string>();
         const newDateStatusMap = new Map<string, ListingCalendarDayStatus>();
         const newPerDateMinStayMap = new Map<string, number>();
+        const newDayHintMap = new Map<string, string>();
         
         entries.forEach((item) => {
           const dateStr = item?.date;
@@ -1070,6 +1249,13 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
             newPerDateMinStayMap.set(itemISO, Math.max(1, Math.floor(item.minStayArrival)));
           }
 
+          const hints = [
+            item?.closedToArrival ? 'No check-in on this day' : '',
+            item?.closedToDeparture ? 'No check-out on this day' : '',
+            (item?.minStayArrival ?? 0) > 1 ? `${Math.floor(item.minStayArrival!)} nights minimum if you check in on this day` : '',
+          ].filter(Boolean);
+          if (hints.length > 0) newDayHintMap.set(itemISO, hints.join('. '));
+
           // Update blockedSet for backward compatibility with existing logic
           // Booked, Blocked and Hold dates should be in blockedSet (all are non-selectable). Turnover is bookable.
           const isBlocked =
@@ -1084,6 +1270,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
         setBlockedSet(newBlockedDates);
         setDateStatusMap(newDateStatusMap);
         setPerDateMinStayMap(newPerDateMinStayMap);
+        setDayHintMap(newDayHintMap);
         // TASK-4830: a successful load means the maps are authoritative again — clear any
         // prior failure so Reserve is re-enabled (or correctly gated by real blocked dates).
         setAvailabilityFailed(false);
@@ -1353,7 +1540,33 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
 
   const gstRangeStartIso = dateRange?.startDate ? toCalendarISO(dateRange.startDate) : null;
   const gstRangeEndIso = dateRange?.endDate ? toCalendarISO(dateRange.endDate) : null;
-  const quoteKey = gstRangeStartIso && gstRangeEndIso ? `${gstRangeStartIso}|${gstRangeEndIso}|${selectedRatePlanId ?? ''}|${guests}` : null;
+
+  // MRP-086 / MRP-106: Active child ages from BookingContext or ?childAges= URL query param
+  const activeChildAges = useMemo<number[]>(() => {
+    if (Array.isArray(booking.childAges)) {
+      return booking.childAges
+        .filter((a) => Number.isFinite(a) && a >= 0 && a <= 17)
+        .map((a) => Math.floor(a));
+    }
+    try {
+      const raw = new URLSearchParams(window.location.search).get('childAges');
+      if (raw) {
+        return raw
+          .split(',')
+          .map((s) => Number(s.trim()))
+          .filter((a) => Number.isFinite(a) && a >= 0 && a <= 17)
+          .map((a) => Math.floor(a));
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  }, [booking.childAges]);
+  const activeChildAgesKey = activeChildAges.join(',');
+
+  const quoteKey = gstRangeStartIso && gstRangeEndIso
+    ? `${gstRangeStartIso}|${gstRangeEndIso}|${selectedRatePlanId ?? ''}|${guests}|${activeChildAgesKey}`
+    : null;
 
   // TASK-4331: fetch the server's own GST slab/amount for the selected range instead of
   // re-deriving 5%/18% client-side from a pre-adjustment per-night rate. The calendar
@@ -1365,6 +1578,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   // Near the ₹7,500 boundary the two bases can pick different slabs, so we fetch the
   // server's real value here and prefer it; the client-derived slab below remains only as
   // a fallback while this request is in flight or if it fails.
+
   // MRP-002: Fetch active public rate plans for this listing & date range.
   useEffect(() => {
     if (!listingId || String(listingId).trim() === '') {
@@ -1379,8 +1593,10 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
       guests,
       controller.signal,
       verifiedTenantSlug,
+      activeChildAges.length > 0 ? activeChildAges : null,
     )
       .then((plans) => {
+        if (controller.signal.aborted) return;
         setPublicRatePlans(plans);
         setSelectedRatePlanId((prev) => {
           if (prev != null && plans.some((p) => p.id === prev)) return prev;
@@ -1388,14 +1604,25 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
           const agentRate = plans.find((p) => p.isAgentRate);
           if (agentRate) return agentRate.id;
           const def = plans.find((p) => p.isDefault) ?? plans[0];
-          return def ? def.id : null;
+          const nextId = def ? def.id : null;
+          // GUEST-151: when auto-selecting the Default plan on initial hydration, the server's
+          // initial quote (ratePlanId=null) ALREADY priced the Default plan. Carry its settled key
+          // forward onto the resolved default ratePlanId so Reserve activates immediately instead
+          // of stalling behind a second sequential breakdown round-trip.
+          if (prev == null && nextId != null && def?.isDefault && gstRangeStartIso && gstRangeEndIso) {
+            const defaultNullKey = `${gstRangeStartIso}|${gstRangeEndIso}||${guests}|${activeChildAgesKey}`;
+            const adoptedKey = `${gstRangeStartIso}|${gstRangeEndIso}|${nextId}|${guests}|${activeChildAgesKey}`;
+            setServerPriceBreakdownKey((k) => (k === defaultNullKey ? adoptedKey : k));
+            setQuoteSettledKey((k) => (k === defaultNullKey ? adoptedKey : k));
+          }
+          return nextId;
         });
       })
       .catch(() => {
         // Best-effort — keep existing plans or fall back to single-rate flow
       });
     return () => controller.abort();
-  }, [listingId, gstRangeStartIso, gstRangeEndIso, guests, verifiedTenantSlug]);
+  }, [listingId, gstRangeStartIso, gstRangeEndIso, guests, verifiedTenantSlug, activeChildAgesKey]);
 
   useEffect(() => {
     if (!listingId || String(listingId).trim() === '') {
@@ -1417,6 +1644,9 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
       selectedRatePlanId,
       guests,
       verifiedTenantSlug,
+      null,
+      null,
+      activeChildAges.length > 0 ? activeChildAges : null,
     )
       .then((b) => {
         if (controller.signal.aborted) return;
@@ -1433,7 +1663,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
         setQuoteSettledKey(quoteKey);
       });
     return () => controller.abort();
-  }, [listingId, gstRangeStartIso, gstRangeEndIso, selectedRatePlanId, guests, verifiedTenantSlug, quoteKey]);
+  }, [listingId, gstRangeStartIso, gstRangeEndIso, selectedRatePlanId, guests, verifiedTenantSlug, quoteKey, activeChildAgesKey]);
 
   // CLU-038: Multi-room direct website checkout options & selection state.
   const multiRoomTenantAllow = (tenantContext !== undefined ? tenantContext : getTenantContext())?.allowMultiRoomBooking === true;
@@ -1447,7 +1677,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   useEffect(() => {
     setSelectedExtraRooms([]);
     setSelectedParentChildRooms([]);
-    if (!multiRoomTenantAllow || !gstRangeStartIso || !gstRangeEndIso) {
+    if ((!multiRoomTenantAllow && !dormOverBeds) || !gstRangeStartIso || !gstRangeEndIso) {
       setMultiRoomOptions(null);
       return;
     }
@@ -1466,7 +1696,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
         if (!ac.signal.aborted) setMultiRoomLoading(false);
       });
     return () => ac.abort();
-  }, [multiRoomTenantAllow, listingId, gstRangeStartIso, gstRangeEndIso, verifiedTenantSlug]);
+  }, [multiRoomTenantAllow, dormOverBeds, listingId, gstRangeStartIso, gstRangeEndIso, verifiedTenantSlug]);
 
   const isCheckInAllowed = (date: Date) => {
   // `date` is a CALENDAR-basis cell from AtlasBookingCalendar — key it through the same
@@ -1760,19 +1990,51 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
 
   // When API has loaded: use API price (or calendar sum). When API has not loaded: use 0.
   const hasSelectedRange = Boolean(dateRange.startDate && dateRange.endDate);
+  const nightsGenuinelyTaken = availabilityConflict || checkinUnavailable;
+  const crossSellCheckIn = dateRange.startDate ? toCalendarISO(dateRange.startDate) : null;
+  const crossSellCheckOut = dateRange.endDate ? toCalendarISO(dateRange.endDate) : null;
+
+  // HTL-129: when a non-dorm base room tier is sold out, check whether an automatic upgrade waterfall
+  // keeps the stay bookable via a higher room tier (Complimentary or PaidUpgrade).
+  const [upgradeWaterfallOffer, setUpgradeWaterfallOffer] = useState<PublicUpgradeWaterfallOffer | null>(null);
+  useEffect(() => {
+    setUpgradeWaterfallOffer(null);
+    if (!nightsGenuinelyTaken || isDorm || !listingId || !crossSellCheckIn || !crossSellCheckOut) return;
+    const ac = new AbortController();
+    void fetchUpgradeWaterfallOffer(
+      Number(listingId), crossSellCheckIn, crossSellCheckOut, verifiedTenantSlug, ac.signal,
+    ).then((result) => {
+      if (!ac.signal.aborted) setUpgradeWaterfallOffer(result);
+    });
+    return () => ac.abort();
+  }, [nightsGenuinelyTaken, isDorm, listingId, crossSellCheckIn, crossSellCheckOut, verifiedTenantSlug]);
+
+  const hasWaterfallUpgrade = Boolean(
+    nightsGenuinelyTaken &&
+    upgradeWaterfallOffer?.availableViaUpgradeWaterfall &&
+    upgradeWaterfallOffer.upgradeTargetListingName,
+  );
+
+  const dateAlertState = resolveUpgradeWaterfallDateAlert({
+    hasWaterfallUpgrade,
+    dateError,
+    availabilityConflict,
+    checkinUnavailable,
+    availabilityFailed,
+  });
+
   // DESIGN-030: one unavailable posture — do not stack a full purchase summary with conflict alerts.
   // TASK-4277: keyed to `availabilityConflict`, NOT `Boolean(dateError)`. An ordinary validation
   // message (blank date, inverted range, min-stay, advance notice) is not evidence the nights are
   // taken, and must leave Reserve clickable so handleReserve can keep surfacing it.
+  // HTL-129: keep sold-out base room bookable when an active upgrade waterfall target is available.
   const datesUnavailable =
-    availabilityConflict || checkinUnavailable || availabilityFailed || listingLookupFailed;
+    (nightsGenuinelyTaken && !hasWaterfallUpgrade) || availabilityFailed || listingLookupFailed;
 
   // CLU-011: role comes from the public listing payload only (no name guessing).
   const isParentOfCluster =
     isParentListing({ isParentCluster, clusterRole, accommodationType }) ||
     Boolean(clusterId && isParentListing({ isParentCluster, clusterRole, accommodationType }));
-  const crossSellCheckIn = dateRange.startDate ? toCalendarISO(dateRange.startDate) : null;
-  const crossSellCheckOut = dateRange.endDate ? toCalendarISO(dateRange.endDate) : null;
   const [clusterAvailability, setClusterAvailability] = useState<ClusterChildrenAvailability | null>(null);
   useEffect(() => {
     setClusterAvailability(null);
@@ -1789,12 +2051,11 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
   // CHN-012: the chosen nights are genuinely taken (a booking / hold / block - NOT a failed availability read or a failed listing
   // lookup) -> ask for a sister property of the same brand that is free for the same dates and guest count. Read-only: the API
   // answers `sourceSoldOut` itself, and any failure simply shows no cards.
-  const nightsGenuinelyTaken = availabilityConflict || checkinUnavailable;
   const sisterPropertyId = Number(propertyId);
   const [sisterSpillover, setSisterSpillover] = useState<SisterSpillover | null>(null);
   useEffect(() => {
     setSisterSpillover(null);
-    if (!nightsGenuinelyTaken || !Number.isInteger(sisterPropertyId) || sisterPropertyId <= 0 || !crossSellCheckIn || !crossSellCheckOut) return;
+    if (!nightsGenuinelyTaken || hasWaterfallUpgrade || !Number.isInteger(sisterPropertyId) || sisterPropertyId <= 0 || !crossSellCheckIn || !crossSellCheckOut) return;
     const ac = new AbortController();
     void fetchSisterAvailability(
       sisterPropertyId, crossSellCheckIn, crossSellCheckOut, guests, verifiedTenantSlug, ac.signal,
@@ -1933,6 +2194,13 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       ? Math.round(serverPriceBreakdown.cleaningFee)
       : 0;
 
+  const planFeeLineAmount =
+    serverGstMatchesSelection && serverPriceBreakdown?.ratePlanMandatoryFee && serverPriceBreakdown.ratePlanMandatoryFee > 0
+      ? Math.round(serverPriceBreakdown.ratePlanMandatoryFee)
+      : 0;
+  const planFeeLabel =
+    (serverPriceBreakdown?.ratePlanMandatoryFeeLabel?.trim() || "Plan fee") as string;
+
   // CFB-009 / BNB-009 / BNB-010: Breakfast as a paid extra on Room-Only (EP) direct bookings.
   const selectedMealCode = (selectedRatePlan?.mealPlanCode ?? '').trim().toUpperCase();
   const isRoomOnlyRatePlan =
@@ -1953,17 +2221,31 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         : Math.round(breakfastPricePerPerson * guests * priceDetails.nights)
       : 0;
 
-  // TASK-4322 / TASK-102037: Total = discount-net base + Service Fee + tourist tax + cleaning fee + breakfast extra (zero GST on top).
+  // HSL-119: Compute lower-bunk surcharge matching RazorpayPaymentService (surchargePerNight * nights * beds).
+  const bunkNights =
+    dateRange.startDate && dateRange.endDate
+      ? Math.max(1, differenceInCalendarDays(startOfCalendarDay(dateRange.endDate), startOfCalendarDay(dateRange.startDate)))
+      : 1;
+  const computedLowerBunkFee =
+    lowerBunkSurchargePerNight != null && lowerBunkSurchargePerNight > 0
+      ? Math.round(lowerBunkSurchargePerNight * bunkNights * Math.max(1, guests))
+      : Math.round(lowerBunkFeeInr || 0);
+  const appliedLowerBunkFee =
+    isDorm && allowGuestBunkSelection !== false && bunkPreference === 'lower' && computedLowerBunkFee > 0
+      ? computedLowerBunkFee
+      : 0;
+
+  // TASK-4322 / TASK-102037 / HSL-119: Total = discount-net base + Service Fee + tourist tax + cleaning fee + breakfast extra + lower-bunk surcharge (zero GST on top).
   // Offline fallback only — TASK-5184 prefers server FinalAmount (includes tourist tax & cleaning fee).
   // TASK-7428: when online payment is off, never fold a server FinalAmount that still includes the gateway fee.
   const breakdownFinalTotal = Math.max(
     1,
-    taxableBase + breakdownConvenienceFee + touristTaxLineAmount + cleaningFeeLineAmount + breakfastExtraLineAmount,
+    taxableBase + breakdownConvenienceFee + touristTaxLineAmount + cleaningFeeLineAmount + planFeeLineAmount + breakfastExtraLineAmount + appliedLowerBunkFee,
   );
 
   const effectiveServerFinalAmount =
     typeof serverFinalAmount === 'number' && serverFinalAmount > 0
-      ? serverFinalAmount + (serverPriceBreakdown?.includeBreakfast ? 0 : breakfastExtraLineAmount)
+      ? serverFinalAmount + (serverPriceBreakdown?.includeBreakfast ? 0 : breakfastExtraLineAmount) + appliedLowerBunkFee
       : null;
 
   const finalTotal =
@@ -2076,7 +2358,9 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     // TASK-4554 / TASK-1040217: pricing fetch failed — disable Reserve unless authoritative server quote loaded.
     (hasSelectedRange && calendarPricingFailed && !hasAuthoritativeServerQuote) ||
     // TASK-4729: guard against NaN pricing (non-numeric server response)
-    (hasSelectedRange && !rangePricingPending && isNaN(finalTotal));
+    (hasSelectedRange && !rangePricingPending && isNaN(finalTotal)) ||
+    // HSL-117: dates span conflicting Mixed and Female-Only night locks
+    flexibleDormBothClosed;
   const canReviewBooking = hasSelectedRange && !reserveDisabled && !calendarOpenPricingPending && displayFinalTotal > 0;
   // TASK-1040051: the total a guest may be shown — never a calendar fallback for a stay the server refused to price.
   const shownFinalTotal = pricingRefusedMessage != null ? 0 : displayFinalTotal;
@@ -2168,9 +2452,45 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       const tenantFromUrl = typeof window !== 'undefined' ? new URLSearchParams(currentSearch).get('tenant') : null;
       const holdTenantSlug = verifiedTenantSlug || tenantFromUrl || getApiHeaders(verifiedTenantSlug)['X-Tenant-Slug'] || null;
 
+      const anchorEffectiveGuests = dormOverBeds && dormBedsLeft != null ? dormBedsLeft : guests;
+      let remainingGroupGuests = dormOverBeds ? Math.max(0, guests - (isParentOfCluster ? 0 : anchorEffectiveGuests)) : 0;
+      const normalizedBunkPref: 'Lower' | 'Upper' | undefined =
+        isDorm && bunkPreference === 'lower'
+          ? 'Lower'
+          : isDorm && bunkPreference === 'upper'
+            ? 'Upper'
+            : undefined;
       const roomsPayload = [
-        ...(isParentOfCluster ? [] : [{ listingId: idNum, guests, includeBreakfast: Boolean(includeBreakfast), hasPets: false, listingRatePlanId: selectedRatePlanId }]),
-        ...extraRooms.map((r) => ({ listingId: r.listingId, guests: Math.min(r.maxGuests || 2, guests || 2) })),
+        ...(isParentOfCluster
+          ? []
+          : [{
+              listingId: idNum,
+              guests: anchorEffectiveGuests,
+              includeBreakfast: Boolean(includeBreakfast),
+              hasPets: false,
+              listingRatePlanId: selectedRatePlanId,
+              ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
+              ...(isFlexibleDorm ? { dormGenderKind } : {}),
+            }]),
+        ...extraRooms.map((r) => {
+          const cap = typeof r.availableBeds === 'number' && Number.isFinite(r.availableBeds)
+            ? Math.max(1, Math.floor(r.availableBeds))
+            : (r.maxGuests || 2);
+          if (dormOverBeds) {
+            const take = Math.max(1, Math.min(cap, remainingGroupGuests || cap));
+            remainingGroupGuests = Math.max(0, remainingGroupGuests - take);
+            return {
+              listingId: r.listingId,
+              guests: take,
+              ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
+            };
+          }
+          return {
+            listingId: r.listingId,
+            guests: Math.min(cap, guests || 2),
+            ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
+          };
+        }),
       ];
       const orderResp = await createMultiRoomOrder(
         {
@@ -2185,6 +2505,9 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
 
       const nightsCount = Math.max(1, Math.round((dateRange.endDate.getTime() - dateRange.startDate.getTime()) / 86400000));
       updateBooking({
+        bunkPreference: isDorm ? bunkPreference : 'any',
+        dormGenderKind: isFlexibleDorm ? dormGenderKind : null,
+        assignedUnitLabel: null,
         holdId: orderResp.leadBookingId,
         holdToken: orderResp.holdToken ?? orderResp.bookingToken ?? null,
         holdExpiresAt: orderResp.holdExpiresAtUtc,
@@ -2199,6 +2522,8 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           listingName: r.listingName,
           guests: r.guests,
           finalAmount: r.finalAmount,
+          ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
+          ...(isFlexibleDorm && r.listingId === idNum ? { dormGenderKind } : {}),
         })),
         holdPriceBreakdown: {
           baseAmount: orderResp.rooms.reduce((s, r) => s + r.baseAmount, 0),
@@ -2296,19 +2621,20 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     const checkinISO = toCalendarISO(checkinIst);
     const checkinStatus = dateStatusMap.get(checkinISO);
     if (
-      checkinStatus === 'Blocked' ||
-      checkinStatus === 'Hold' ||
-      blockedSet.has(checkinISO) ||
-      // TASK-7491: defense-in-depth, mirrors checkinUnavailable — never create a hold whose
-      // check-in night has no usable inbound rate.
-      dateBookabilityMap.get(checkinISO) === false
+      !hasWaterfallUpgrade &&
+      (checkinStatus === 'Blocked' ||
+        checkinStatus === 'Hold' ||
+        blockedSet.has(checkinISO) ||
+        // TASK-7491: defense-in-depth, mirrors checkinUnavailable — never create a hold whose
+        // check-in night has no usable inbound rate.
+        dateBookabilityMap.get(checkinISO) === false)
     ) {
       setFormError('Check-in date is not available. Please select a different check-in date.');
       return;
     }
 
     // TASK-4726: check interior-night overlaps in handleReserve (like handleRangeChange does)
-    if (checkInteriorNightOverlap(checkinIst, checkoutIst)) {
+    if (!hasWaterfallUpgrade && checkInteriorNightOverlap(checkinIst, checkoutIst)) {
       setDateConflictError('These dates overlap an existing booking or hold.');
       return;
     }
@@ -2316,6 +2642,12 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     // HSL-011: never hand a dorm stay to checkout for more beds than the dates have free.
     if (isDorm && dormBedsLeft != null && guests > dormBedsLeft) {
       setFormError(`Only ${dormBedsLeft} ${dormBedsLeft === 1 ? 'bed' : 'beds'} left on these dates. Please choose fewer beds.`);
+      return;
+    }
+
+    // HSL-117: never hand a flexible dorm stay to checkout when dates span conflicting gender locks.
+    if (flexibleDormBothClosed) {
+      setFormError('Selected dates span both Mixed and Female-Only locks. Please choose dates with one dorm type.');
       return;
     }
 
@@ -2382,8 +2714,27 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         brandParam === 'atlastays' ||
         brandParam === 'marketplace';
 
+      // AGT-1122: ALWAYS capture and resolve explicit AI/Instagram lead attribution FIRST — BEFORE checking isMarketplaceOrigin
+      // (Founder Ruling 2026-12-01/12-08: AI links point to tenant-scoped atlastays.com URLs with ?src=ai_receptionist).
+      captureDirectLeadAttribution(currentSearch, Date.now(), holdTenantSlug);
+      const directSrc = resolveDirectLeadSrc(currentSearch, Date.now(), holdTenantSlug);
+      const resolvedHoldBookingChannel =
+        directSrc === 'ai_receptionist' || directSrc === 'instagram_link'
+          ? directSrc
+          : isMarketplaceOrigin
+            ? 'marketplace'
+            : null;
+
       // Store the stay draft in context and navigate to the details page. holdId / holdToken / holdExpiresAt stay null.
+      // HSL-090: Persist explicit guest bunk preference from selector state (never from raw URL query params).
       updateBooking({
+        bunkPreference: isDorm ? bunkPreference : 'any',
+        dormGenderKind: isFlexibleDorm ? dormGenderKind : null,
+        assignedUnitLabel: isDorm ? null : pickedRoom,
+        guests,
+        adults: Math.max(1, guests - activeChildAges.length),
+        children: activeChildAges.length,
+        childAges: activeChildAges.length > 0 ? activeChildAges : [],
         holdId: null,
         holdToken: null,
         holdExpiresAt: null,
@@ -2392,14 +2743,8 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         holdTenantSlug,
         holdListingId: numericListingId,
         holdListingName: listingName ?? null,
-        // AGT-005 & REV-059: preserve exact attribution src values (ai_receptionist, instagram_link) across the hop to checkout.
-        holdBookingChannel: isMarketplaceOrigin
-          ? 'marketplace'
-          : (() => {
-              const src = new URLSearchParams(currentSearch).get('src');
-              if (src === 'ai_receptionist' || src === 'instagram_link') return src;
-              return null;
-            })(),
+        // AGT-005, REV-059, AGT-1116 & AGT-1122: preserve exact attribution src values (ai_receptionist, instagram_link) over marketplace origin.
+        holdBookingChannel: resolvedHoldBookingChannel,
         holdPriceBreakdown: {
           paymentFeeDisplay: {
             percent: feePercent(Number((convenienceFeePercent * 100).toFixed(2))),
@@ -2416,15 +2761,28 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           currency: 'INR',
           touristTaxAmount: touristTaxLineAmount,
           ...(cleaningFeeLineAmount > 0 ? { cleaningFee: cleaningFeeLineAmount } : {}),
+          ...(planFeeLineAmount > 0
+            ? { ratePlanMandatoryFee: planFeeLineAmount, ratePlanMandatoryFeeLabel: planFeeLabel }
+            : {}),
           ...(breakfastPricePerPerson > 0 ? { breakfastPricePerPerson } : {}),
           ...(includeBreakfast && breakfastExtraLineAmount > 0
             ? { includeBreakfast: true, breakfastExtraAmount: breakfastExtraLineAmount }
             : {}),
+          ...(appliedLowerBunkFee > 0 ? { lowerBunkSurchargeInr: appliedLowerBunkFee } : {}),
           ...(serverGstMatchesSelection && serverPriceBreakdown?.petFee && serverPriceBreakdown.petFee > 0
             ? { petFee: Math.round(serverPriceBreakdown.petFee) }
             : {}),
           ...(serverGstMatchesSelection && serverPriceBreakdown?.extraGuestFee && serverPriceBreakdown.extraGuestFee > 0
             ? { extraGuestFee: Math.round(serverPriceBreakdown.extraGuestFee) }
+            : {}),
+          ...(serverGstMatchesSelection && serverPriceBreakdown?.childChargeAmount && serverPriceBreakdown.childChargeAmount > 0
+            ? { childChargeAmount: Math.round(serverPriceBreakdown.childChargeAmount) }
+            : {}),
+          ...(serverGstMatchesSelection && serverPriceBreakdown?.childPricingSummary
+            ? { childPricingSummary: serverPriceBreakdown.childPricingSummary }
+            : {}),
+          ...(serverGstMatchesSelection && serverPriceBreakdown?.childPricingConfigured !== undefined
+            ? { childPricingConfigured: serverPriceBreakdown.childPricingConfigured }
             : {}),
           ...(serverGstMatchesSelection && serverPriceBreakdown?.weekendRateAdjustmentAmount && serverPriceBreakdown.weekendRateAdjustmentAmount > 0
             ? { weekendRateAdjustmentAmount: Math.round(serverPriceBreakdown.weekendRateAdjustmentAmount) }
@@ -2451,17 +2809,19 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           securityDepositAmount != null && Number(securityDepositAmount) > 0
             ? Number(securityDepositAmount)
             : null,
-        // HSL-011: the checkout page asks the gender-rule tick from this (API value; null for every non-dorm listing).
-        holdDormGenderPolicy: isDorm ? dormGenderPolicy : null,
+        // HSL-011 / HSL-117: the checkout page asks the gender-rule tick from this (API value; null for every non-dorm listing).
+        holdDormGenderPolicy: isDorm ? (isFlexibleDorm ? dormGenderKind : dormGenderPolicy) : null,
         // HSL-034: the checkout page asks the age-rule tick from this (API value; null when unstated).
         holdDormMinAge: isDorm ? dormMinAge : null,
+        // HSL-109: forward bunk preference config to Reserve/checkout.
+        holdAllowGuestBunkSelection: isDorm ? (allowGuestBunkSelection ?? null) : null,
+        holdLowerBunkSurchargePerNight: isDorm ? (lowerBunkSurchargePerNight ?? null) : null,
         // Forward dates/guests into context for the details page. BookingContext's wire format
         // is an ISO instant, and the hydration effect above reads it back as an IST civil date —
         // so emit the IST-midnight instant (unchanged format, correct day) rather than
         // `.toISOString()` on a local-midnight Date, which would not round-trip east of +05:30.
         checkIn: istInstantFromCalendarDate(startOfCalendarDay(dateRange.startDate)).toISOString(),
         checkOut: istInstantFromCalendarDate(startOfCalendarDay(dateRange.endDate)).toISOString(),
-        guests,
         listingRatePlanId: selectedRatePlanId,
         // TASK-10299208: never forward internal/OTA rate plan names; only pass plain meal + cancellation terms when the guest chose between options.
         ratePlanName: null,
@@ -2498,18 +2858,18 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       setIsSubmitting(false);
     }
   }, [
-    isSubmitting, isBookingDisabled, availabilityFailed, dateRange, dateStatusMap, blockedSet,
+    pickedRoom, bunkPreference, isSubmitting, isBookingDisabled, availabilityFailed, dateRange, dateStatusMap, blockedSet,
     dateBookabilityMap, today, tenantContext, verifiedTenantSlug,
-    listingId, guests, propertySlug, unitSlug, listingName, breakdownPrice, breakdownConvenienceFee,
+    listingId, guests, activeChildAges, propertySlug, unitSlug, listingName, breakdownPrice, breakdownConvenienceFee,
     breakdownFinalTotal, finalTotal, updateBooking, navigate, showOnlinePaymentProcessing,
     convenienceFeePercent, touristTaxLineAmount, serverGstMatchesSelection, serverPriceBreakdown,
     resolvedCancellationWindowHours, resolvedGraceHours,
     selectedRatePlanId, selectedRatePlan, effectiveRatePlanCancellationTier, isSelectedRatePlanNonRefundable,
-    isDorm, dormBedsLeft, dormGenderPolicy, dormMinAge,
+    isDorm, isFlexibleDorm, dormGenderKind, flexibleDormBothClosed, dormBedsLeft, dormGenderPolicy, dormMinAge, allowGuestBunkSelection, lowerBunkSurchargePerNight, appliedLowerBunkFee,
     securityDepositAmount, publicRatePlans, cancellationTrustText,
     breakfastExtraLineAmount, breakfastPricePerPerson, checkInteriorNightOverlap,
     cleaningFeeLineAmount, getEffectiveMinStayForDate, includeBreakfast,
-    listingLookupFailed, setDateConflictError, setDateError,
+    listingLookupFailed, setDateConflictError, setDateError, hasWaterfallUpgrade,
   ]);
 
   // Hand-off link for the Reserve 422 above. Derived at render, not captured in handleReserve, so it
@@ -2547,14 +2907,14 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         {hasSelectedRange && !invalidIstStayRange && datesUnavailable ? (
           <>
             <div className="lv-booking-total" data-testid="bw-dates-unavailable-headline">
-              <b style={{ fontWeight: 600 }}>Dates unavailable</b>
+              <b style={{ fontWeight: 600 }}>{t('bookingWidget.datesUnavailable')}</b>
             </div>
             {/* GUEST-065: "all fees included" sat next to a separate "Payment processing (3%)" line and read as a
                 contradiction. The total does include that line; say so, tied to the lines the guest can see. */}
             <p className="lv-booking-sub">
               {dateRange.startDate && dateRange.endDate
                 ? `${format(dateRange.startDate, 'dd MMM')} — ${format(dateRange.endDate, 'dd MMM')} · pick different nights`
-                : 'Pick different nights to continue'}
+                : t('bookingWidget.pickDifferentNights')}
             </p>
           </>
         ) : hasSelectedRange && !invalidIstStayRange && rangePricingPending ? (
@@ -2564,20 +2924,20 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                 className="inline-block h-6 w-24 animate-pulse rounded bg-[#f0e6dc] align-middle"
                 aria-hidden="true"
               />
-              <span>total · {priceDetails.nights} {priceDetails.nights === 1 ? 'night' : 'nights'}</span>
+              <span>{t('bookingWidget.total').toLowerCase()} · {priceDetails.nights} {priceDetails.nights === 1 ? t('bookingWidget.night') : t('bookingWidget.nights')}</span>
             </div>
-            <p className="lv-booking-sub" role="status">Fetching latest prices…</p>
+            <p className="lv-booking-sub" role="status">{t('bookingWidget.fetchingPrices')}</p>
           </>
         ) : hasSelectedRange && !invalidIstStayRange && pricingRefusedMessage != null ? (
           // TASK-1040051: the server refused to price this stay. No amount at all (it used to read "Total INR 1").
           <div className="lv-booking-total" data-testid="bw-pricing-not-configured-headline">
-            <b style={{ fontWeight: 600 }}>Not bookable online yet</b>
+            <b style={{ fontWeight: 600 }}>{t('bookingWidget.notBookableOnline')}</b>
           </div>
         ) : hasSelectedRange && !invalidIstStayRange && calendarPricingFailed ? (
           <div role="alert" data-testid="bw-pricing-error-alert">
             <div className="lv-booking-total">
               <span className="text-sm text-text-warning" data-testid="bw-pricing-error">
-                Couldn't load prices
+                {t('bookingWidget.couldNotLoadPrices')}
               </span>
             </div>
             <p className="lv-booking-sub">
@@ -2588,18 +2948,45 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                 data-testid="bw-pricing-retry"
                 style={{ background: 'transparent', color: '#c2410c', border: '1px solid #c2410c', borderRadius: 8, padding: '2px 10px', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}
               >
-                Try again
+                {t('yourBooking.tryAgain')}
               </button>
             </p>
           </div>
         ) : hasSelectedRange && !invalidIstStayRange && displayFinalTotal > 0 ? (
           <>
-            {headlineDirectPrice && headlineDirectPrice.standardNightly != null && (
-              <DirectSavingRow display={headlineDirectPrice} formatAmount={displayPrice} />
+            {!privatePromoOffer?.hidePublicRatesWhenApplied &&
+              ((headlineDirectPrice && headlineDirectPrice.standardNightly != null) ||
+                (serverGstMatchesSelection &&
+                  Array.isArray(serverPriceBreakdown?.connectedOtaComparisons) &&
+                  serverPriceBreakdown.connectedOtaComparisons.length > 0)) && (
+                <DirectSavingRow
+                  display={headlineDirectPrice}
+                  formatAmount={displayPrice}
+                  connectedOtaComparisons={
+                    serverGstMatchesSelection ? serverPriceBreakdown?.connectedOtaComparisons : undefined
+                  }
+                  directTotalInr={displayFinalTotal}
+                />
+              )}
+            {privatePromoOffer?.hidePublicRatesWhenApplied && (
+              <span
+                className="inline-block rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 mb-1"
+                data-testid="bw-private-offer-badge"
+              >
+                Private offer applied
+              </span>
             )}
             <div className="lv-booking-total">
-              <b data-testid="bw-per-night-price">{displayPrice(displayFinalTotal)}</b>
-              <span>total · {priceDetails.nights} {priceDetails.nights === 1 ? 'night' : 'nights'}</span>
+              <b data-testid="bw-per-night-price">
+                {displayPrice(
+                  privatePromoOffer?.hidePublicRatesWhenApplied && privatePromoOffer.discountedTotalInr != null
+                    ? privatePromoOffer.discountedTotalInr
+                    : privatePromoOffer?.hidePublicRatesWhenApplied && privatePromoOffer.percent != null && privatePromoOffer.percent > 0
+                      ? Math.round(displayFinalTotal * (1 - privatePromoOffer.percent / 100))
+                      : displayFinalTotal,
+                )}
+              </b>
+              <span>{t('bookingWidget.total').toLowerCase()} · {priceDetails.nights} {priceDetails.nights === 1 ? t('bookingWidget.night') : t('bookingWidget.nights')}</span>
             </div>
             <p className="lv-booking-sub">
               {dateRange.startDate && dateRange.endDate
@@ -2610,17 +2997,17 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         ) : (
           <>
             {!hasSelectedRange && tonightDirectPrice && tonightDirectPrice.standardNightly != null && (
-              <DirectSavingRow display={tonightDirectPrice} formatAmount={(n) => formatCurrency(n, { maximumFractionDigits: 0 })} />
+              <DirectSavingRow display={tonightDirectPrice} formatAmount={(n) => formatCurrency(n, { locale: intlLocale, maximumFractionDigits: 0 })} />
             )}
             <div className="lv-booking-total">
               <span className="lv-booking-from-prefix">From </span>
               <b data-testid="bw-per-night-price">
                 {hasSelectedRange && perNightForDisplay > 0
-                  ? formatCurrency(perNightForDisplay, { maximumFractionDigits: 0 })
+                  ? formatCurrency(perNightForDisplay, { locale: intlLocale, maximumFractionDigits: 0 })
                   : effectiveDailyPricing != null
-                    ? formatCurrency(effectiveDailyPricing.actualPrice, { maximumFractionDigits: 0 })
+                    ? formatCurrency(effectiveDailyPricing.actualPrice, { locale: intlLocale, maximumFractionDigits: 0 })
                     : perNightForDisplay > 0
-                      ? formatCurrency(perNightForDisplay, { maximumFractionDigits: 0 })
+                      ? formatCurrency(perNightForDisplay, { locale: intlLocale, maximumFractionDigits: 0 })
                       : dailyPricingLoading
                         ? (
                           <span
@@ -2632,9 +3019,9 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                         )
                         : '—'}
               </b>
-              <span> / night</span>
+              <span> {t('marketplace.perNightSlash')}</span>
             </div>
-            <p className="lv-booking-sub">Select dates to see total price</p>
+            <p className="lv-booking-sub">{t('bookingWidget.selectDatesForTotal')}</p>
           </>
         )}
         {linkOfferLine && (
@@ -2663,9 +3050,9 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         <ErrorBanner className="mt-2" message="Service temporarily unavailable. Booking will return soon." />
       )}
 
-      {/* Price loading state — shown inline in breakdown when loading */}
-      {dailyPricingLoading && (
-        <p className="text-xs text-text-muted" style={{ marginTop: 4 }}>Loading price…</p>
+      {/* Price loading state — shown inline in breakdown when loading (hidden once authoritative stay quote settled, GUEST-151) */}
+      {dailyPricingLoading && !(hasSelectedRange && hasAuthoritativeServerQuote) && (
+        <p className="text-xs text-text-muted" style={{ marginTop: 4 }}>{t('marketplace.loadingPrice')}</p>
       )}
 
       {/* v2 block (2) + (3): Date range card + Guests card */}
@@ -2715,10 +3102,10 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
               setOpenCalendar(true);
             }}
           >
-            <small>Check-in</small>
+            <small>{t('searchPage.checkIn')}</small>
             {dateRange.startDate
               ? <div className="lv-date-val">{timezoneId ? formatDateInTimezone(dateRange.startDate, timezoneId) : format(dateRange.startDate, 'EEE dd MMM')}</div>
-              : <div className="lv-date-placeholder">Add date</div>
+              : <div className="lv-date-placeholder">{t('bookingWidget.addDate')}</div>
             }
           </button>
           <button
@@ -2736,10 +3123,10 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
               setOpenCalendar(true);
             }}
           >
-            <small>Check-out</small>
+            <small>{t('searchPage.checkOut')}</small>
             {dateRange.endDate
               ? <div className="lv-date-val">{timezoneId ? formatDateInTimezone(dateRange.endDate, timezoneId) : format(dateRange.endDate, 'EEE dd MMM')}</div>
-              : <div className="lv-date-placeholder">Add date</div>
+              : <div className="lv-date-placeholder">{t('bookingWidget.addDate')}</div>
             }
           </button>
         </div>
@@ -2754,6 +3141,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             maxDate={maxBookingDate}
             disabledDay={disabledDay}
             dateStatusMap={dateStatusMap}
+            dayHints={dayHintMap}
             calendarDailyPrices={calendarDailyPrices}
             fallbackPrice={effectiveDailyPricing?.actualPrice ?? null}
             pricingLoading={calendarPricingLoading}
@@ -2787,9 +3175,13 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             onClick={(e) => { e.stopPropagation(); setGuestsOpen((o) => !o); }}
           >
             <div>
-              <small style={{ display: 'block', fontSize: '9.5px', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted, #6b5a55)', marginBottom: 4 }}>{isDorm ? 'Beds' : 'Guests'}</small>{' '}
+              <small style={{ display: 'block', fontSize: '9.5px', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted, #6b5a55)', marginBottom: 4 }}>{isDorm ? t('marketplace.beds') : t('searchPage.guests')}</small>{' '}
               <span className="lv-guest-val">
-                {isDorm ? `${guests} ${guests === 1 ? 'bed' : 'beds'}` : `${guests} ${guests === 1 ? 'adult' : 'adults'}`}
+                {isDorm
+                  ? `${guests} ${guests === 1 ? 'bed' : 'beds'}`
+                  : activeChildAges.length > 0
+                    ? `${Math.max(1, guests - activeChildAges.length)} ${Math.max(1, guests - activeChildAges.length) === 1 ? 'adult' : 'adults'}, ${activeChildAges.length} ${activeChildAges.length === 1 ? 'child' : 'children'}`
+                    : `${guests} ${guests === 1 ? t('bookingWidget.guest') : t('searchPage.guests').toLowerCase()}`}
               </span>
               {guests >= effectiveMaxGuests && (
                 <small style={{ display: 'block', fontSize: '10px', color: 'var(--text-muted, #6b5a55)', marginTop: 2 }}>
@@ -2838,19 +3230,143 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                     type="button"
                     className="bw-counter-btn"
                     aria-label={isDorm ? 'Decrease beds' : 'Decrease guests'}
-                    disabled={guests <= 1}
-                    onClick={() => { setGuestsOverLimit(null); setGuests((current) => Math.max(1, current - 1)); }}
+                    disabled={guests <= Math.max(1, (!isDorm ? activeChildAges.length + 1 : 1))}
+                    onClick={() => {
+                      setGuestsOverLimit(null);
+                      const minAllowed = Math.max(1, !isDorm ? activeChildAges.length + 1 : 1);
+                      setGuests((current) => Math.max(minAllowed, current - 1));
+                    }}
                   >−</button>
-                  <span className="bw-counter-val">{guests}</span>
+                  <span className="bw-counter-val">{isDorm ? guests : Math.max(1, guests - activeChildAges.length)}</span>
                   <button
                     type="button"
                     className="bw-counter-btn"
                     aria-label={isDorm ? 'Increase beds' : 'Increase guests'}
-                    disabled={guests >= (isDorm ? dormMaxBeds : effectiveMaxGuests)}
-                    onClick={() => { setGuestsOverLimit(null); setGuests((current) => Math.min(isDorm ? dormMaxBeds : effectiveMaxGuests, current + 1)); }}
+                    disabled={guests >= (isDorm ? Math.max(dormMaxBeds, 12) : effectiveMaxGuests)}
+                    onClick={() => { setGuestsOverLimit(null); setGuests((current) => Math.min(isDorm ? Math.max(dormMaxBeds, 12) : effectiveMaxGuests, current + 1)); }}
                   >+</button>
                 </div>
               </div>
+              {/* MRP-106: Visible Children stepper (0..6) & per-child age dropdowns (0-17) respecting maxGuests */}
+              {!isDorm && effectiveMaxGuests > 1 && (() => {
+                const maxChildrenAllowed = Math.min(6, Math.max(0, effectiveMaxGuests - 1));
+                const canAddChild = activeChildAges.length < maxChildrenAllowed && guests < effectiveMaxGuests;
+                const freeMax = selectedRatePlan?.childFreeMaxAge;
+                const paidMax = selectedRatePlan?.childPaidMaxAge;
+                const childRate = selectedRatePlan?.childNightlyRate;
+                const policyHint =
+                  freeMax != null || (paidMax != null && childRate != null && childRate > 0)
+                    ? [
+                        freeMax != null ? `Ages 0–${freeMax} free` : null,
+                        paidMax != null && childRate != null && childRate > 0
+                          ? `Ages ${(freeMax ?? -1) + 1}–${paidMax} ${displayPrice(childRate)}/night`
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')
+                    : serverPriceBreakdown?.childPricingSummary || null;
+
+                return (
+                  <div
+                    data-testid="bw-children-selector"
+                    style={{
+                      marginTop: 10,
+                      paddingTop: 10,
+                      borderTop: '1px solid var(--border-subtle, #e7dfd8)',
+                    }}
+                  >
+                    <div className="bw-guest-row">
+                      <div>
+                        <div className="bw-guest-label">Children</div>
+                        <div className="bw-guest-sub">
+                          Ages 0–17 · {policyHint ?? `Up to ${maxChildrenAllowed} within ${effectiveMaxGuests} guests`}
+                        </div>
+                      </div>
+                      <div className="bw-counter">
+                        <button
+                          type="button"
+                          className="bw-counter-btn"
+                          aria-label="Decrease children"
+                          data-testid="bw-children-decrease"
+                          disabled={activeChildAges.length <= 0}
+                          onClick={() => {
+                            if (activeChildAges.length <= 0) return;
+                            const nextAges = activeChildAges.slice(0, -1);
+                            syncChildAges(nextAges);
+                            setGuests((current) => Math.max(nextAges.length + 1, current - 1));
+                          }}
+                        >−</button>
+                        <span className="bw-counter-val" data-testid="bw-children-count">
+                          {activeChildAges.length}
+                        </span>
+                        <button
+                          type="button"
+                          className="bw-counter-btn"
+                          aria-label="Increase children"
+                          data-testid="bw-children-increase"
+                          disabled={!canAddChild}
+                          onClick={() => {
+                            if (!canAddChild) return;
+                            const nextAges = [...activeChildAges, 6];
+                            syncChildAges(nextAges);
+                            setGuests((current) => Math.min(effectiveMaxGuests, current + 1));
+                          }}
+                        >+</button>
+                      </div>
+                    </div>
+                    {activeChildAges.length > 0 && (
+                      <div
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(auto-fill, minmax(118px, 1fr))',
+                          gap: 8,
+                          marginTop: 8,
+                        }}
+                      >
+                        {activeChildAges.map((age, idx) => (
+                          <label
+                            key={idx}
+                            style={{
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: 4,
+                              fontSize: 12,
+                              color: 'var(--text-muted, #6b5a55)',
+                            }}
+                          >
+                            <span>Child {idx + 1} age</span>
+                            <select
+                              aria-label={`Child ${idx + 1} age`}
+                              data-testid={`bw-child-age-${idx}`}
+                              value={age}
+                              onChange={(e) => {
+                                const parsed = Math.max(0, Math.min(17, Math.floor(Number(e.target.value) || 0)));
+                                const nextAges = activeChildAges.map((v, i) => (i === idx ? parsed : v));
+                                syncChildAges(nextAges);
+                              }}
+                              style={{
+                                minHeight: 36,
+                                padding: '4px 8px',
+                                borderRadius: 8,
+                                border: '1px solid var(--border-subtle, #d6ccc2)',
+                                background: '#fff',
+                                color: 'var(--text-primary, #3b1f1e)',
+                                fontSize: 13,
+                              }}
+                            >
+                              {Array.from({ length: 18 }, (_, a) => (
+                                <option key={a} value={a}>
+                                  {a === 0 ? 'Under 1 yr' : `${a} ${a === 1 ? 'yr' : 'yrs'}`}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
               {isDorm && dormMinAge != null && dormMinAge >= 18 && (
                 <div
                   className="mt-2.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900"
@@ -2933,12 +3449,91 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             </button>
           </div>
         )}
-        {/* HSL-053: lower/upper bunk preference selector */}
-        {isDorm && (
+        {/* HSL-117: Night-by-night flexible Mixed vs Female-Only dorm selector */}
+        {isFlexibleDorm && (
+          <fieldset
+            data-testid="flexible-dorm-gender-selector"
+            style={{ border: 'none', padding: 0, margin: '12px 0', display: 'grid', gap: 8 }}
+          >
+            <legend style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', marginBottom: 4 }}>
+              Dorm room type
+            </legend>
+            <div role="radiogroup" aria-label="Dorm room type" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <button
+                type="button"
+                role="radio"
+                data-testid="flexible-dorm-kind-mixed"
+                aria-checked={dormGenderKind === 'Mixed'}
+                disabled={!flexGenderSelection.mixedOpen}
+                onClick={() => {
+                  if (flexGenderSelection.mixedOpen) setDormGenderKind('Mixed');
+                }}
+                style={{
+                  textAlign: 'left',
+                  minHeight: 44,
+                  padding: '8px 10px',
+                  borderRadius: 10,
+                  border: dormGenderKind === 'Mixed' && flexGenderSelection.mixedOpen ? '2px solid #0f172a' : '1px solid #cbd5e1',
+                  background: !flexGenderSelection.mixedOpen ? '#f1f5f9' : dormGenderKind === 'Mixed' ? '#f8fafc' : '#fff',
+                  opacity: flexGenderSelection.mixedOpen ? 1 : 0.65,
+                  cursor: flexGenderSelection.mixedOpen ? 'pointer' : 'not-allowed',
+                }}
+              >
+                <div style={{ fontWeight: 600, fontSize: 13, color: '#0f172a' }}>Mixed</div>
+                <div style={{ fontSize: 11, color: flexGenderSelection.mixedOpen ? '#475569' : '#b45309' }}>
+                  {flexGenderSelection.mixedClosedReason ?? 'Open for mixed guests'}
+                </div>
+              </button>
+              <button
+                type="button"
+                role="radio"
+                data-testid="flexible-dorm-kind-femaleonly"
+                aria-checked={dormGenderKind === 'FemaleOnly'}
+                disabled={!flexGenderSelection.femaleOnlyOpen}
+                onClick={() => {
+                  if (flexGenderSelection.femaleOnlyOpen) setDormGenderKind('FemaleOnly');
+                }}
+                style={{
+                  textAlign: 'left',
+                  minHeight: 44,
+                  padding: '8px 10px',
+                  borderRadius: 10,
+                  border: dormGenderKind === 'FemaleOnly' && flexGenderSelection.femaleOnlyOpen ? '2px solid #0f172a' : '1px solid #cbd5e1',
+                  background: !flexGenderSelection.femaleOnlyOpen ? '#f1f5f9' : dormGenderKind === 'FemaleOnly' ? '#f8fafc' : '#fff',
+                  opacity: flexGenderSelection.femaleOnlyOpen ? 1 : 0.65,
+                  cursor: flexGenderSelection.femaleOnlyOpen ? 'pointer' : 'not-allowed',
+                }}
+              >
+                <div style={{ fontWeight: 600, fontSize: 13, color: '#0f172a' }}>Female-Only</div>
+                <div style={{ fontSize: 11, color: flexGenderSelection.femaleOnlyOpen ? '#475569' : '#b45309' }}>
+                  {flexGenderSelection.femaleOnlyClosedReason ?? 'Open for female guests'}
+                </div>
+              </button>
+            </div>
+            {flexibleDormBothClosed && (
+              <p role="alert" style={{ margin: 0, fontSize: 12, color: '#b91c1c' }}>
+                Selected dates span both Mixed and Female-Only locks. Please choose dates with one dorm type.
+              </p>
+            )}
+          </fieldset>
+        )}
+        {/* HSL-053 / HSL-109 / HSL-119: lower/upper bunk preference selector */}
+        {isDorm && allowGuestBunkSelection !== false && (
           <BunkPreferenceSelector
             value={bunkPreference}
-            lowerBunkFeeInr={lowerBunkFeeInr}
+            lowerBunkFeeInr={computedLowerBunkFee}
             onChange={setBunkPreference}
+          />
+        )}
+        {/* BNB-105: optional room choice */}
+        {!isDorm && listingId != null && (
+          <RoomChoiceSelector
+            listingId={Number(listingId)}
+            checkIn={dateRange.startDate ? toCalendarISO(startOfCalendarDay(dateRange.startDate)) : null}
+            checkOut={dateRange.endDate ? toCalendarISO(startOfCalendarDay(dateRange.endDate)) : null}
+            tenantSlug={verifiedTenantSlug}
+            value={pickedRoom}
+            onChange={setPickedRoom}
           />
         )}
         {publicRatePlans.length > 1 && (
@@ -2958,7 +3553,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                 cancellation rule), so each choice is named in plain words — never the internal/OTA plan name —
                 and priced with its own checkout quote, all fees included. */}
             <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary, #475569)' }}>
-              Choose one
+              {t('bookingWidget.chooseOne')}
             </div>
             {publicRatePlans.map((plan) => {
               const isSelected = (selectedRatePlan?.id ?? publicRatePlans[0]?.id) === plan.id;
@@ -3227,7 +3822,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                     );
                   })}
                   <div className="lv-price-row" data-testid="bw-bd-accommodation-subtotal">
-                    <span className="font-semibold">Subtotal</span>
+                    <span className="font-semibold">{t('bookingWidget.subtotal')}</span>
                     <span className="lv-num font-semibold">{displayPrice(breakdownPrice)}</span>
                   </div>
                   {/* Founder ruling 2026-10-21: the nightly rows above already include the direct-booking
@@ -3313,11 +3908,18 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           )}
 
           {/* CFB-006 / CLU-016: Cleaning fee shown honestly as its own line item on the first screen before payment. */}
+          {planFeeLineAmount > 0 && (
+            <div className="lv-price-row" data-testid="mrp-098-plan-fee-row">
+              <span>{planFeeLabel}</span>
+              <span className="lv-num">{displayPrice(planFeeLineAmount)}</span>
+            </div>
+          )}
+
           {cleaningFeeLineAmount > 0 && (
             <div className="lv-price-row" data-testid="bw-bd-cleaning-fee-row">
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                Cleaning fee
-                <FeeInfoTip fee="cleaning" label="Cleaning fee" testId="fee-info-cleaning" />
+                {t('bookingWidget.cleaningFee')}
+                <FeeInfoTip fee="cleaning" label={t('bookingWidget.cleaningFee')} testId="fee-info-cleaning" />
               </span>
               <span className="lv-num">{displayPrice(cleaningFeeLineAmount)}</span>
             </div>
@@ -3333,14 +3935,35 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             </div>
           )}
 
+          {/* HSL-119: Lower-bunk surcharge line item matching RazorpayPaymentService.TotalBunkSurcharge. */}
+          {appliedLowerBunkFee > 0 && (
+            <div className="lv-price-row" data-testid="bw-bd-lower-bunk-row">
+              <span>Lower bunk preference</span>
+              <span className="lv-num">{displayPrice(appliedLowerBunkFee)}</span>
+            </div>
+          )}
+
+          {/* MRP-106: Itemized child age-band fee when server quotes a positive child charge */}
+          {serverGstMatchesSelection &&
+            serverPriceBreakdown?.childChargeAmount != null &&
+            serverPriceBreakdown.childChargeAmount > 0 && (
+              <div className="lv-price-row" data-testid="bw-children-fee-row">
+                <span>
+                  {serverPriceBreakdown.childPricingSummary ||
+                    `Children (${activeChildAges.map((a) => `age ${a}`).join(', ')})`}
+                </span>
+                <span className="lv-num">{displayPrice(Math.round(serverPriceBreakdown.childChargeAmount))}</span>
+              </div>
+            )}
+
           {/* TASK-8293: tourist tax is inside the server FinalAmount the Total prefers, so it
               must appear as its own line or the breakdown does not sum to its own Total. */}
           {touristTaxLineAmount > 0 && (
             <div className="lv-price-row" data-testid="bw-bd-tourist-tax-row">
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                Tourist tax
+                {t('bookingWidget.touristTax')}
                 {/* TASK-102113: (?) tooltip explaining the levy — hover on desktop, tap popover on mobile. */}
-                <FeeInfoTip fee="touristTax" label="Tourist tax" testId="fee-info-tourist-tax" />
+                <FeeInfoTip fee="touristTax" label={t('bookingWidget.touristTax')} testId="fee-info-tourist-tax" />
               </span>
               <span className="lv-num">{displayPrice(touristTaxLineAmount)}</span>
             </div>
@@ -3363,10 +3986,10 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           {showOnlinePaymentProcessing && (
           <div className="lv-price-row" data-testid="bw-bd-service-fee-row">
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-              Payment processing{convenienceFeePctLabel > 0 ? ` (${convenienceFeePctLabel}%)` : ''}
+              {t('bookingWidget.paymentProcessing')}{convenienceFeePctLabel > 0 ? ` (${convenienceFeePctLabel}%)` : ''}
               {/* TASK-102113: (?) tooltip — hover on desktop, tap popover on mobile.
                   Replaces the bare HelpCircle icon (aria-label only, undiscoverable on touch). */}
-              <FeeInfoTip fee="paymentProcessing" label="Payment processing" testId="fee-info-payment-processing" />
+              <FeeInfoTip fee="paymentProcessing" label={t('bookingWidget.paymentProcessing')} testId="fee-info-payment-processing" />
             </span>
             <span className="lv-num">{displayPrice(breakdownConvenienceFee)}</span>
           </div>
@@ -3374,29 +3997,59 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
 
           {referralDiscountApplied > 0 && (
             <div className="lv-price-row">
-              <span style={{ color: '#157046' }}>Referral reward</span>
+              <span style={{ color: '#157046' }}>{t('bookingWidget.referralReward')}</span>
               <span className="lv-num" style={{ color: '#157046' }}>−{displayPrice(referralDiscountApplied)}</span>
             </div>
           )}
 
           {promoDiscountApplied > 0 && (
             <div className="lv-price-row">
-              <span style={{ color: '#157046' }}>Promo discount</span>
+              <span style={{ color: '#157046' }}>{t('bookingWidget.promoDiscount')}</span>
               <span className="lv-num" style={{ color: '#157046' }}>−{displayPrice(promoDiscountApplied)}</span>
             </div>
           )}
 
           {addOnsTotal > 0 && (
             <div className="lv-price-row">
-              <span>Add-ons</span>
+              <span>{t('bookingWidget.addOns')}</span>
               <span className="lv-num">{displayPrice(addOnsTotal)}</span>
             </div>
           )}
 
           <div className="lv-price-row lv-total">
-            <span>Total</span>
+            <span>{t('bookingWidget.total')}</span>
             <span className="lv-num">{displayPrice(isNaN(finalTotal) ? 0 : Math.max(1, finalTotal))}</span>
           </div>
+          {!isMarketplaceMode() && priceDetails.nights > 0 && !Number.isNaN(finalTotal) && finalTotal > 0 && (
+            <div style={{ marginTop: 8 }}>
+              {Number(listingId) > 0 && gstRangeStartIso && gstRangeEndIso ? (
+                <DirectVsOtaComparisonCard
+                  listingId={Number(listingId)}
+                  checkIn={gstRangeStartIso}
+                  checkOut={gstRangeEndIso}
+                  guests={guests}
+                  ratePlanId={selectedRatePlanId}
+                  tenantSlug={verifiedTenantSlug}
+                  allInTotalLabel={displayPrice(Math.max(1, finalTotal))}
+                  directDiscountLabel={
+                    directDiscountAmount > 0
+                      ? `Host direct discount saves ${displayPrice(directDiscountAmount)} on this stay`
+                      : null
+                  }
+                  formatAmount={displayPrice}
+                />
+              ) : (
+                <DirectBookingTrustCallout
+                  allInTotalLabel={displayPrice(Math.max(1, finalTotal))}
+                  directDiscountLabel={
+                    directDiscountAmount > 0
+                      ? `Host direct discount saves ${displayPrice(directDiscountAmount)} on this stay`
+                      : null
+                  }
+                />
+              )}
+            </div>
+          )}
           {/* HSL-011: the all-in Total above divided by the beds, so a group sees what ONE bed costs them. */}
           {isDorm && guests >= 1 && !isNaN(finalTotal) && finalTotal > 0 && (
             <p className="text-xs" data-testid="dorm-per-bed-total" style={{ margin: '4px 0 0', color: 'var(--text-muted, #6b5a55)' }}>
@@ -3415,16 +4068,17 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           and the "your check-in day itself is unavailable" fact became undiscoverable without a
           click. `data-checkin-unavailable` is independent of which copy won, so that reason stays
           detectable from the DOM in BOTH arms of the ternary. */}
-      {(dateError || (checkinUnavailable && !availabilityFailed)) && (
+      {hasWaterfallUpgrade && <UpgradeWaterfallBanner offer={upgradeWaterfallOffer} />}
+      {dateAlertState.show && (
         <p
           id={dateErrorId}
           role="alert"
-          data-testid={checkinUnavailable ? "guest-booking-checkin-unavailable" : "guest-booking-date-error"}
-          data-checkin-unavailable={checkinUnavailable ? 'true' : undefined}
+          data-testid={dateAlertState.isCheckinUnavailableAlert ? "guest-booking-checkin-unavailable" : "guest-booking-date-error"}
+          data-checkin-unavailable={dateAlertState.isCheckinUnavailableAlert ? 'true' : undefined}
           className="text-sm text-support-error"
           style={{ marginTop: 4 }}
         >
-          {dateError ?? "These dates aren’t available. Please select a different check-in date."}
+          {dateAlertState.message}
         </p>
       )}
       {statusMessage && <p className="text-xs text-text-secondary" style={{ marginTop: 4 }}>{statusMessage}</p>}
@@ -3467,15 +4121,18 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             data-testid="guest-booking-availability-retry"
             style={{ background: 'transparent', color: '#c2410c', border: '1px solid #c2410c', borderRadius: 8, padding: '4px 12px', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}
           >
-            Retry
+            {t('confirmation.retry')}
           </button>
         </div>
       )}
 
-      {/* TASK-2612/2623: Reserve button — init-hold mode, navigates to GuestDetailsPage */}
+      {/* TASK-2612/2623 / PERF-164: Reserve button — init-hold mode, preloads GuestDetailsPage chunk on hover/touch */}
       <Button
         type="submit"
         fullWidth
+        onMouseEnter={() => scheduleGuestRoutePreload('/book/p/u/details')}
+        onPointerDown={() => preloadGuestRouteNow('/book/p/u/details')}
+        onFocus={() => preloadGuestRouteNow('/book/p/u/details')}
         // TASK-4277 / TASK-4911: do NOT disable on blank dates — keep Reserve clickable so
         // handleReserve can surface the inline "Add a check-in/check-out date to continue."
         // validation (and focus the missing field) instead of the button silently swallowing
@@ -3487,10 +4144,10 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         style={{ marginTop: 20, width: '100%', background: 'var(--cta-primary, #c04528)', color: 'var(--text-on-cta, #fff)', border: 0, borderRadius: 12, padding: '14px 24px', fontSize: 15, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', transition: 'filter .2s, box-shadow .2s', boxShadow: '0 4px 12px rgba(196, 90, 63, 0.25)' }}
       >
         {isBookingDisabled || datesUnavailable
-          ? 'Unavailable'
+          ? t('bookingWidget.unavailable')
           : isSubmitting
-            ? 'Reserving…'
-            : 'Reserve'}
+            ? t('bookingWidget.reserving')
+            : t('bookingWidget.reserve')}
       </Button>
 
       {multiRoomOptions?.enabled && multiRoomOptions.rooms.length > 0 && !datesUnavailable && !isParentOfCluster && (
@@ -3505,26 +4162,31 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
               ? `Need more space? ${1 + selectedExtraRooms.length} rooms selected`
               : 'Need more space? Add another room'}
           </button>
-          <MultiRoomDrawer
-            open={multiRoomOpen}
-            onClose={() => setMultiRoomOpen(false)}
-            anchorListingName={listingName || 'Primary room'}
-            anchorGuests={guests}
-            anchorTotal={finalTotal}
-            options={multiRoomOptions}
-            loading={multiRoomLoading}
-            selectedExtraRooms={selectedExtraRooms}
-            onToggleRoom={(room) => {
-              setSelectedExtraRooms((prev) =>
-                prev.some((r) => r.listingId === room.listingId)
-                  ? prev.filter((r) => r.listingId !== room.listingId)
-                  : [...prev, room],
-              );
-            }}
-            onBookTogether={() => void handleBookMultiRoomTogether(selectedExtraRooms)}
-            submitting={multiRoomSubmitting}
-          />
         </div>
+      )}
+
+      {((multiRoomOptions?.enabled && multiRoomOptions.rooms.length > 0 && !datesUnavailable && !isParentOfCluster) ||
+        (dormOverBeds && multiRoomOpen)) && (
+        <MultiRoomDrawer
+          open={multiRoomOpen}
+          onClose={() => setMultiRoomOpen(false)}
+          anchorListingName={listingName || 'Primary room'}
+          anchorGuests={dormOverBeds && dormBedsLeft != null ? dormBedsLeft : guests}
+          totalGroupGuests={dormOverBeds ? guests : undefined}
+          anchorTotal={finalTotal}
+          options={multiRoomOptions}
+          loading={multiRoomLoading}
+          selectedExtraRooms={selectedExtraRooms}
+          onToggleRoom={(room) => {
+            setSelectedExtraRooms((prev) =>
+              prev.some((r) => r.listingId === room.listingId)
+                ? prev.filter((r) => r.listingId !== room.listingId)
+                : [...prev, room],
+            );
+          }}
+          onBookTogether={() => void handleBookMultiRoomTogether(selectedExtraRooms)}
+          submitting={multiRoomSubmitting}
+        />
       )}
 
       {/* CLU-004: Parent whole-villa blocked -> available child private rooms cross-sell alert */}
@@ -3637,7 +4299,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       {!datesUnavailable && (
       <p className="bw-charge-note" data-testid="bw-charge-note" style={{ textAlign: 'center', fontSize: 12, color: 'var(--text-muted, #6b5a55)', marginTop: 8 }}>
         {/* GUEST-065: a host with no online payment charges nothing here at all; "not charged yet" implies a later online charge. */}
-        {showOnlinePaymentProcessing ? "You won't be charged yet" : 'Nothing is charged online. The host confirms your booking.'}
+        {showOnlinePaymentProcessing ? t('bookingWidget.wontBeChargedYet') : t('bookingWidget.nothingChargedOnline')}
       </p>
       )}
 
@@ -3652,18 +4314,18 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           <li className="bw-legend-item">
             <span className="bw-legend-label">
               <span className="bc-sw bc-sw-available" aria-hidden="true" />
-              Available
+              {t('bookingWidget.available')}
             </span>
-            <span className="bw-legend-desc">Open for booking</span>
+            <span className="bw-legend-desc">{t('bookingWidget.openForBooking')}</span>
           </li>
           {/* Founder ruling 2026-10-21: no "Turnover" in front of guests — a turnover night is simply a night
               they can book, so it is drawn and described as available. */}
           <li className="bw-legend-item">
             <span className="bw-legend-label">
               <span className="bc-sw bc-sw-unavail" aria-hidden="true" />
-              Not available
+              {t('bookingWidget.notAvailable')}
             </span>
-            <span className="bw-legend-desc">Already booked or closed</span>
+            <span className="bw-legend-desc">{t('bookingWidget.alreadyBookedOrClosed')}</span>
           </li>
         </ul>
       </div>
@@ -3702,11 +4364,11 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       {/* TASK-7428: Razorpay pay rail only when an online payment provider is configured */}
       {showOnlinePaymentProcessing && (
       <div className="lv-pay-rail" data-testid="bw-payment-trust-logos">
-        <span className="lv-pay-label">Pay with</span>
+        <span className="lv-pay-label">{t('bookingWidget.payWith')}</span>
         <img src="/icons/upi.svg" alt="UPI" className="lv-pay-icon lv-pay-icon-upi" loading="lazy" decoding="async" width={32} height={20} />
         <img src="/icons/visa.svg" alt="Visa" className="lv-pay-icon" loading="lazy" decoding="async" width={32} height={20} />
         <img src="/icons/rupay.svg" alt="RuPay" className="lv-pay-icon" loading="lazy" decoding="async" width={32} height={20} />
-        <span className="lv-pay-secure">Secured by Razorpay</span>
+        <span className="lv-pay-secure">{t('bookingWidget.securedByRazorpay')}</span>
       </div>
       )}
     </form>

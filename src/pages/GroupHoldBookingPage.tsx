@@ -16,6 +16,8 @@ export interface GroupHoldRoomDto {
 export interface PublicGroupLinkDto {
   groupId: number;
   groupName: string;
+  groupCode?: string | null;
+  shareToken?: string | null;
   propertyName?: string | null;
   hostWhatsappPhone?: string | null;
   checkIn: string;
@@ -43,9 +45,14 @@ const GroupHoldBookingPage: React.FC = () => {
   const navigate = useNavigate();
 
   const [group, setGroup] = useState<PublicGroupLinkDto | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(Boolean(token));
   const [notFound, setNotFound] = useState<boolean>(false);
   const [selectedMemberId, setSelectedMemberId] = useState<number | null>(null);
+
+  const [codeInput, setCodeInput] = useState<string>('');
+  const [activeGroupCode, setActiveGroupCode] = useState<string | null>(null);
+  const [codeLookupError, setCodeLookupError] = useState<string | null>(null);
+  const [lookingUpCode, setLookingUpCode] = useState<boolean>(false);
 
   const [guestName, setGuestName] = useState<string>('');
   const [guestPhone, setGuestPhone] = useState<string>('');
@@ -53,10 +60,70 @@ const GroupHoldBookingPage: React.FC = () => {
   const [claiming, setClaiming] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const applyLoadedGroup = useCallback((data: PublicGroupLinkDto) => {
+    setGroup(data);
+    setNotFound(false);
+    if (data.rooms && data.rooms.length > 0) {
+      setSelectedMemberId((prev) =>
+        prev && data.rooms.some((r) => r.memberId === prev)
+          ? prev
+          : data.rooms[0].memberId,
+      );
+    } else {
+      setSelectedMemberId(null);
+    }
+  }, []);
+
+  const loadGroupByCode = useCallback(
+    async (rawCode: string) => {
+      const normalized = rawCode.trim().toUpperCase();
+      if (!normalized) {
+        setCodeLookupError('Please enter your group code.');
+        return;
+      }
+      setLookingUpCode(true);
+      setCodeLookupError(null);
+      setErrorMessage(null);
+      try {
+        const res = await fetch(
+          buildApiUrl(`/api/public/group-links/by-code/${encodeURIComponent(normalized)}`),
+          {
+            headers: {
+              ...getApiHeaders(getTenantContext()?.slug),
+              Accept: 'application/json',
+            },
+          },
+        );
+        if (!res.ok) {
+          const body = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
+          setGroup(null);
+          setActiveGroupCode(null);
+          setCodeLookupError(
+            body?.error || body?.message || 'We could not find an active group block for that code.',
+          );
+          return;
+        }
+        const data = (await res.json()) as PublicGroupLinkDto;
+        setActiveGroupCode(normalized);
+        applyLoadedGroup(data);
+      } catch {
+        setGroup(null);
+        setActiveGroupCode(null);
+        setCodeLookupError('Could not look up that group code right now. Please try again.');
+      } finally {
+        setLookingUpCode(false);
+      }
+    },
+    [applyLoadedGroup],
+  );
+
   const loadGroupLink = useCallback(async () => {
     if (!token) {
-      setNotFound(true);
-      setLoading(false);
+      if (activeGroupCode) {
+        await loadGroupByCode(activeGroupCode);
+      } else {
+        setLoading(false);
+      }
       return;
     }
     setLoading(true);
@@ -76,26 +143,21 @@ const GroupHoldBookingPage: React.FC = () => {
         return;
       }
       const data = (await res.json()) as PublicGroupLinkDto;
-      setGroup(data);
-      if (data.rooms && data.rooms.length > 0) {
-        setSelectedMemberId((prev) =>
-          prev && data.rooms.some((r) => r.memberId === prev)
-            ? prev
-            : data.rooms[0].memberId,
-        );
-      } else {
-        setSelectedMemberId(null);
-      }
+      applyLoadedGroup(data);
     } catch {
       setNotFound(true);
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [token, activeGroupCode, loadGroupByCode, applyLoadedGroup]);
 
   useEffect(() => {
-    void loadGroupLink();
-  }, [loadGroupLink]);
+    if (token) {
+      void loadGroupLink();
+    } else {
+      setLoading(false);
+    }
+  }, [token, loadGroupLink]);
 
   const selectedRoom =
     group?.rooms.find((r) => r.memberId === selectedMemberId) ??
@@ -106,7 +168,7 @@ const GroupHoldBookingPage: React.FC = () => {
     e.preventDefault();
     setErrorMessage(null);
 
-    if (!token || !selectedRoom) {
+    if ((!token && !activeGroupCode) || !selectedRoom) {
       setErrorMessage('Please pick a room to continue.');
       return;
     }
@@ -122,24 +184,22 @@ const GroupHoldBookingPage: React.FC = () => {
 
     setClaiming(true);
     try {
-      const res = await fetch(
-        buildApiUrl(
-          `/api/public/group-links/${encodeURIComponent(token)}/rooms/${selectedRoom.memberId}/claim`,
-        ),
-        {
-          method: 'POST',
-          headers: {
-            ...getApiHeaders(getTenantContext()?.slug),
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-          body: JSON.stringify({
-            guestName: guestName.trim(),
-            guestPhone: guestPhone.trim(),
-            guestEmail: guestEmail.trim() || undefined,
-          }),
+      const claimPath = token
+        ? `/api/public/group-links/${encodeURIComponent(token)}/rooms/${selectedRoom.memberId}/claim`
+        : `/api/public/group-links/by-code/${encodeURIComponent(activeGroupCode!)}/rooms/${selectedRoom.memberId}/claim`;
+      const res = await fetch(buildApiUrl(claimPath), {
+        method: 'POST',
+        headers: {
+          ...getApiHeaders(getTenantContext()?.slug),
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
         },
-      );
+        body: JSON.stringify({
+          guestName: guestName.trim(),
+          guestPhone: guestPhone.trim(),
+          guestEmail: guestEmail.trim() || undefined,
+        }),
+      });
 
       if (res.status === 409) {
         let code = '';
@@ -199,6 +259,88 @@ const GroupHoldBookingPage: React.FC = () => {
         }}
       >
         <p>Loading group rooms…</p>
+      </div>
+    );
+  }
+
+  if (!token && !group) {
+    return (
+      <div
+        data-testid="group-code-lookup-page"
+        style={{
+          maxWidth: 560,
+          margin: '0 auto',
+          padding: '32px 16px',
+          boxSizing: 'border-box',
+        }}
+      >
+        <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 8 }}>
+          Book from your group block
+        </h1>
+        <p style={{ color: '#475569', fontSize: 15, marginBottom: 20 }}>
+          Enter the group code shared by your host or event organizer to view held rooms and group rates.
+        </p>
+        <form
+          data-testid="group-code-lookup-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void loadGroupByCode(codeInput);
+          }}
+          style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
+        >
+          <label htmlFor="group-code-input" style={{ fontSize: 14, fontWeight: 600 }}>
+            Group code
+          </label>
+          <input
+            id="group-code-input"
+            type="text"
+            value={codeInput}
+            onChange={(e) => setCodeInput(e.target.value)}
+            placeholder="e.g. WEDDING26"
+            data-testid="group-code-input"
+            style={{
+              minHeight: 44,
+              padding: '10px 12px',
+              borderRadius: 10,
+              border: '1px solid #cbd5e1',
+              fontSize: 16,
+              textTransform: 'uppercase',
+            }}
+          />
+          {codeLookupError && (
+            <div
+              role="alert"
+              data-testid="group-code-error"
+              style={{
+                padding: '10px 12px',
+                borderRadius: 10,
+                background: '#fef2f2',
+                border: '1px solid #fecaca',
+                color: '#991b1b',
+                fontSize: 14,
+              }}
+            >
+              {codeLookupError}
+            </div>
+          )}
+          <button
+            type="submit"
+            disabled={lookingUpCode}
+            data-testid="group-code-lookup-btn"
+            style={{
+              minHeight: 44,
+              borderRadius: 10,
+              border: 'none',
+              background: '#0f172a',
+              color: '#ffffff',
+              fontSize: 15,
+              fontWeight: 600,
+              cursor: lookingUpCode ? 'not-allowed' : 'pointer',
+            }}
+          >
+            {lookingUpCode ? 'Finding group rooms…' : 'View group rooms'}
+          </button>
+        </form>
       </div>
     );
   }

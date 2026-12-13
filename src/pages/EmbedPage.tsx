@@ -62,6 +62,8 @@ type Step = 'select' | 'dates' | 'details' | 'confirmed';
 type BookingResult = {
   bookingId: number;
   bookingToken: string | null;
+  /** PAY-097: the payment is held, not taken, until the host approves. */
+  awaitingApproval?: boolean;
 };
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
@@ -754,12 +756,13 @@ function GuestDetailsForm({
               }),
             });
             if (!verifyRes.ok) throw new Error('Payment verification failed');
+            const verified = (await verifyRes.json().catch(() => null)) as { awaitingApproval?: boolean } | null;
             try {
               localStorage.setItem('atlas_guest_name', name.trim());
               localStorage.setItem('atlas_guest_email', email.trim());
               localStorage.setItem('atlas_guest_phone', phone.trim());
             } catch { /* ignore */ }
-            onBook({ bookingId: order.bookingId, bookingToken: order.bookingToken });
+            onBook({ bookingId: order.bookingId, bookingToken: order.bookingToken, awaitingApproval: verified?.awaitingApproval === true });
           } catch {
             setError('Payment succeeded but confirmation failed. Please contact support.');
             setSubmitting(false);
@@ -1064,7 +1067,9 @@ function ConfirmationView({
   checkIn,
   checkOut,
   brand,
+  awaitingApproval = false,
 }: {
+  awaitingApproval?: boolean;
   bookingId: number;
   bookingToken: string | null;
   listing: EmbedListingSummary;
@@ -1083,9 +1088,13 @@ function ConfirmationView({
   return (
     <div data-testid="embed-confirmed" className="text-center">
       <div className="mb-3 text-3xl">&#10003;</div>
-      <h3 className="mb-1 text-base font-bold">Booking confirmed!</h3>
+      <h3 className="mb-1 text-base font-bold">{awaitingApproval ? 'Awaiting host approval' : 'Booking confirmed!'}</h3>
       <p className="mb-3 text-sm text-text-secondary">
-        Your stay at <strong>{listing.name}</strong> is booked.
+        {awaitingApproval ? (
+          <>Your payment for <strong>{listing.name}</strong> is held, not taken. The host will confirm; if they do not, the money comes back to you.</>
+        ) : (
+          <>Your stay at <strong>{listing.name}</strong> is booked.</>
+        )}
       </p>
       <div className="mb-3 rounded-lg bg-bg-muted p-3 text-xs text-text-secondary">
         <div>Booking #{bookingId}</div>
@@ -1268,6 +1277,7 @@ export default function EmbedPage() {
         <ConfirmationView
           bookingId={bookingResult.bookingId}
           bookingToken={bookingResult.bookingToken}
+          awaitingApproval={bookingResult.awaitingApproval}
           listing={selectedListing}
           checkIn={checkIn}
           checkOut={checkOut}

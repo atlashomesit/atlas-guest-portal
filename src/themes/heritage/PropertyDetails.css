@@ -51,10 +51,11 @@
 .pp-btn-secondary { background: #fff; color: #1a1a2e; border-color: #e5d9ce; }
 .pp-btn-secondary:hover { border-color: #c2410c; color: #c2410c; }
 .pp-btn-ghost { background: transparent; color: #1a1a2e; border-color: #f0e6dc; }
-.pp-btn-ghost:hover { border-color: #1a1a2e; }
+.pp-btn-ghost:hover { border-color: #1a1a2e; background: rgba(26, 26, 46, 0.04); }
+.pp-btn:focus-visible { outline: 2px solid #c2410c; outline-offset: 2px; }
 .pp-btn-whatsapp { background: #075e54; color: #fff; border-color: #075e54; }
 .pp-btn-whatsapp:hover { background: #0a6b62; border-color: #0a6b62; }
-.pp-btn-sm { padding: 8px 14px; font-size: 13px; }
+.pp-btn-sm { padding: 8px 14px; font-size: 13px; min-height: 40px; }
 .pp-btn-block { width: 100%; }
 .pp-btn-lg { padding: 14px 24px; font-size: 15px; }
 
@@ -145,6 +146,38 @@
   position: relative;
 }
 
+/* UX-P-001: adapt gallery grid to actual photo count so sparse listings never show empty voids */
+.pp-gallery--count-0,
+.pp-gallery--count-1 {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+  height: 440px;
+}
+.pp-gallery--count-0 .pp-cell-hero,
+.pp-gallery--count-1 .pp-cell-hero {
+  grid-row: 1;
+  grid-column: 1;
+}
+.pp-gallery--count-2 {
+  grid-template-columns: 3fr 2fr;
+  grid-template-rows: 1fr;
+  height: 460px;
+}
+.pp-gallery--count-2 .pp-cell-hero {
+  grid-row: 1;
+}
+.pp-gallery--count-3 {
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+.pp-gallery--count-4 {
+  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+.pp-gallery--count-4 .pp-cell-4 {
+  grid-column: 2 / span 2;
+}
+
 .pp-cell {
   position: relative; overflow: hidden;
   display: flex; align-items: flex-end; justify-content: flex-start;
@@ -152,6 +185,15 @@
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
+}
+.pp-cell--photo {
+  padding: 0;
+}
+.pp-cell--photo .pp-gallery-img {
+  transition: transform 0.35s cubic-bezier(.4,0,.2,1);
+}
+.pp-cell--photo:hover .pp-gallery-img {
+  transform: scale(1.03);
 }
 
 .pp-cell-hero { grid-row: 1 / span 2; }
@@ -225,15 +267,20 @@
 .pp-gallery-more {
   position: absolute; right: 16px; bottom: 16px;
   background: rgba(255, 250, 245, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   color: #1a1a2e; border: 1px solid #f0e6dc;
   font-size: 12.5px; font-weight: 600;
-  padding: 8px 14px; border-radius: 999px;
+  min-height: 40px;
+  padding: 8px 15px; border-radius: 999px;
   display: inline-flex; align-items: center; gap: 6px;
   z-index: 2; cursor: pointer; text-decoration: none;
-  transition: background .2s;
+  box-shadow: 0 4px 12px rgba(26, 26, 46, 0.1);
+  transition: background .2s, transform .2s, box-shadow .2s;
   font-family: inherit;
 }
-.pp-gallery-more:hover { background: #fff; color: #1a1a2e; }
+.pp-gallery-more:hover { background: #fff; color: #1a1a2e; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(26, 26, 46, 0.14); }
+.pp-gallery-more:focus-visible { outline: 2px solid #c2410c; outline-offset: 2px; }
 
 /* ---------- Main two-column grid ---------------------------------------- */
 .pp-main {
@@ -352,11 +399,15 @@
   color: #c2410c; font-weight: 700;
 }
 .pp-prose-more {
-  display: inline-flex; align-items: center; gap: 4px;
+  display: inline-flex; align-items: center; gap: 5px;
   font-weight: 600; color: #c2410c; font-size: 14px;
-  background: transparent; border: 0; padding: 0;
-  cursor: pointer; margin-top: 10px; font-family: inherit;
+  background: transparent; border: 0; padding: 10px 4px;
+  min-height: 44px; border-radius: 8px;
+  cursor: pointer; margin-top: 6px; font-family: inherit;
+  transition: color 0.15s ease;
 }
+.pp-prose-more:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pp-prose-more:focus-visible { outline: 2px solid #c2410c; outline-offset: 2px; }
 
 /* ---------- Amenities grid ---------------------------------------------- */
 .pp-amenities {
@@ -547,7 +598,12 @@
 @media (max-width: 767px) {
   .pp-shell { padding: 12px 16px 0; }
 
-  .pp-gallery {
+  .pp-gallery,
+  .pp-gallery--count-0,
+  .pp-gallery--count-1,
+  .pp-gallery--count-2,
+  .pp-gallery--count-3,
+  .pp-gallery--count-4 {
     grid-template-columns: 1fr;
     grid-template-rows: 240px;
     height: 240px;
@@ -615,9 +671,10 @@
 }
 .pp-v2-location-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 10px 14px;
   margin-bottom: 14px;
 }
 .pp-v2-location-head h2 {
@@ -629,7 +686,6 @@
   color: #1a1a2e;
   letter-spacing: -0.005em;
   flex-shrink: 0;
-  white-space: nowrap;
 }
 .pp-v2-loc-chip {
   display: inline-flex;
@@ -642,6 +698,8 @@
   font-size: 12.5px;
   font-weight: 600;
   color: #1a1a2e;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 /* ---- Things-to-know 3-card grid (v2) ----------------------------------- */
@@ -706,6 +764,8 @@
   border-radius: 14px;
   padding: 20px 20px 18px;
   position: relative;
+  display: flex;
+  flex-direction: column;
 }
 .pp-v2-review-quote {
   font-family: "Cormorant Garamond", "Georgia", serif;
@@ -729,6 +789,7 @@
   align-items: center;
   gap: 10px;
   padding-top: 12px;
+  margin-top: auto;
   border-top: 1px solid #f0e6dc;
 }
 .pp-v2-review-avatar {

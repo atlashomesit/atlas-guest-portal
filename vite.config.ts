@@ -3,7 +3,24 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 import fs from "fs";
+import { execSync } from "child_process";
 import { randomBytes } from "crypto";
+
+function resolveGuestBuildSha(): string {
+  const fromEnv = (
+    process.env.VITE_BUILD_SHA ||
+    process.env.CF_PAGES_COMMIT_SHA ||
+    process.env.GITHUB_SHA ||
+    ""
+  ).trim();
+  if (fromEnv) return fromEnv.slice(0, 12);
+  try {
+    return execSync("git rev-parse --short HEAD", { encoding: "utf8" }).trim() || "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+const GUEST_BUILD_SHA = resolveGuestBuildSha();
 import { clampTransformWidth, isAllowedBlobImageUrl } from "./functions/_lib/guestImageProxy";
 
 // Dev-server CSP (below) mirrors production's strict script-src (no 'unsafe-inline' — see
@@ -182,7 +199,13 @@ function bootPrefetchScriptPlugin() {
 
 const GUEST_PROXY_RULES = {
   "/tenants": { target: BACKEND_TARGET, changeOrigin: true, secure: false },
-  "/listings": { target: BACKEND_TARGET, changeOrigin: true, secure: false },
+  "/listings": {
+    target: BACKEND_TARGET,
+    changeOrigin: true,
+    secure: false,
+    bypass: (req: { headers?: { accept?: string } }) =>
+      req.headers?.accept?.includes("text/html") ? "/index.html" : undefined,
+  },
   "/availability": { target: BACKEND_TARGET, changeOrigin: true, secure: false },
   "/bookings": { target: BACKEND_TARGET, changeOrigin: true, secure: false },
   "/api": { target: BACKEND_TARGET, changeOrigin: true, secure: false },
@@ -208,6 +231,9 @@ export default defineConfig(({ command }) => ({
     bootPrefetchScriptPlugin(),
   ],
   envPrefix: ["VITE_", "NEXT_PUBLIC_"],
+  define: {
+    "import.meta.env.VITE_BUILD_SHA": JSON.stringify(GUEST_BUILD_SHA),
+  },
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "./src"),
@@ -277,6 +303,12 @@ export default defineConfig(({ command }) => ({
             { name: "maps", test: /node_modules[/\\](leaflet|react-leaflet|@react-leaflet)/, priority: 30 },
             { name: "markdown", test: /node_modules[/\\](react-markdown|remark-[^/\\]+|rehype-[^/\\]+|unified|mdast-[^/\\]+|micromark[^/\\]*|hast-[^/\\]+|unist-[^/\\]+|vfile[^/\\]*|decode-named-character-reference|character-entities[^/\\]*|property-information|space-separated-tokens|comma-separated-tokens|trim-lines|trough|bail|devlop|estree-util-[^/\\]+|html-url-attributes|style-to-[^/\\]+|inline-style-parser|is-plain-obj|ccount|markdown-table|longest-streak|zwitch)[/\\]/, priority: 30 },
             { name: "payment", test: /node_modules[/\\](axios|qrcode\.react)[/\\]/, priority: 30 },
+            // Route-only / dynamically-imported libraries: keep out of the monolithic boot vendor chunk.
+            { name: "carousel", test: /node_modules[/\\]swiper[/\\]/, priority: 30 },
+            { name: "panorama", test: /node_modules[/\\]pannellum[/\\]/, priority: 30 },
+            { name: "datepicker", test: /node_modules[/\\]react-date-range[/\\]/, priority: 30 },
+            { name: "phone", test: /node_modules[/\\]libphonenumber-js[/\\]/, priority: 30 },
+            { name: "motion", test: /node_modules[/\\](framer-motion|motion-dom|motion-utils)[/\\]/, priority: 30 },
             { name: "vendor", test: /node_modules/, priority: 10 },
           ],
         },

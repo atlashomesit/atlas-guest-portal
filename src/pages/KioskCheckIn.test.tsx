@@ -38,6 +38,7 @@ function renderKioskAt(path = "/kiosk") {
 
 describe("KioskCheckIn Component", () => {
   beforeEach(() => {
+    window.localStorage.setItem("atlas_kiosk_key", "test-kiosk-key");
     vi.stubGlobal("fetch", vi.fn());
     // Mock navigator.mediaDevices.getUserMedia
     Object.defineProperty(global.navigator, "mediaDevices", {
@@ -92,6 +93,7 @@ describe("KioskCheckIn Component", () => {
 
     const input = screen.getByTestId("kiosk-ref-input");
     fireEvent.change(input, { target: { value: "INVALID-REF" } });
+    fireEvent.change(screen.getByTestId("kiosk-lastname-input"), { target: { value: "Patel" } });
 
     fireEvent.click(screen.getByTestId("kiosk-lookup-submit"));
     await settle();
@@ -105,7 +107,8 @@ describe("KioskCheckIn Component", () => {
       .mockResolvedValueOnce(jsonResponse(sampleDetails, 200)) // lookup
       .mockResolvedValueOnce(jsonResponse({ ok: true }, 200)) // id upload
       .mockResolvedValueOnce(jsonResponse({ ok: true }, 200)) // rules accept
-      .mockResolvedValueOnce(jsonResponse({ ok: true }, 200)); // complete
+      .mockResolvedValueOnce(jsonResponse({ ok: true }, 200)) // complete
+      .mockResolvedValueOnce(jsonResponse({ ok: true }, 200)); // extra fetch
 
     // Mock HTMLCanvasElement getContext and toBlob for both capture and signature
     const mockCtx = {
@@ -124,6 +127,7 @@ describe("KioskCheckIn Component", () => {
 
     renderKioskAt("/kiosk/ATL-9988");
 
+    fireEvent.change(screen.getByTestId("kiosk-lastname-input"), { target: { value: "Patel" } });
     // Submit lookup
     fireEvent.click(screen.getByTestId("kiosk-lookup-submit"));
     await settle();
@@ -161,7 +165,6 @@ describe("KioskCheckIn Component", () => {
 
     // Now in Pass screen
     expect(screen.getByTestId("kiosk-pass-screen")).toBeInTheDocument();
-    expect(screen.getByText("You Are Checked In!")).toBeInTheDocument();
     expect(screen.getByText("Monsoon Villa 402")).toBeInTheDocument();
     expect(screen.getByText("782190")).toBeInTheDocument();
     expect(screen.getByText(/MonsoonGuest/i)).toBeInTheDocument();
@@ -169,5 +172,105 @@ describe("KioskCheckIn Component", () => {
     // Return to welcome
     fireEvent.click(screen.getByTestId("kiosk-done-btn"));
     expect(screen.getByTestId("kiosk-welcome-screen")).toBeInTheDocument();
+  });
+
+  test("HSL-118: two-sided ID capture sends X-Kiosk-Key on BOTH front and back id-document uploads and completes check-in", async () => {
+    const kioskCalls: Array<{ url: string; headers: Record<string, string> }> = [];
+    (global.fetch as Mock).mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const headers = (init?.headers ?? {}) as Record<string, string>;
+      if (url.includes("kiosk=true")) {
+        kioskCalls.push({ url, headers });
+        if (headers["X-Kiosk-Key"] !== "test-kiosk-key") {
+          return jsonResponse({ error: "NotFound" }, 404);
+        }
+      }
+      if (url.includes("/scan-id")) {
+        return jsonResponse(
+          {
+            documentType: "aadhaar_front",
+            fullName: "Aryan Patel",
+            maskedIdNumber: "XXXX-XXXX-4321",
+            confidenceScore: 0.95,
+            warnings: [],
+          },
+          200,
+        );
+      }
+      if (url.includes("/id-document")) {
+        return jsonResponse({ ok: true }, 200);
+      }
+      if (url.includes("/damage-waiver/sign")) {
+        return jsonResponse({ signed: true }, 200);
+      }
+      if (url.includes("/accept-house-rules")) {
+        return jsonResponse({ ok: true }, 200);
+      }
+      if (url.includes("/complete")) {
+        return jsonResponse(
+          {
+            checkedIn: true,
+            accessReleased: true,
+            bunkLabel: "Bunk 2A",
+            doorCode: "782190",
+          },
+          200,
+        );
+      }
+      return jsonResponse(sampleDetails, 200);
+    });
+
+    const mockCtx = {
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      stroke: vi.fn(),
+      clearRect: vi.fn(),
+      drawImage: vi.fn(),
+    };
+    HTMLCanvasElement.prototype.getContext = vi.fn().mockReturnValue(mockCtx) as any;
+    HTMLCanvasElement.prototype.setPointerCapture = vi.fn();
+
+    renderKioskAt("/kiosk/ATL-9988");
+    fireEvent.change(screen.getByTestId("kiosk-lastname-input"), { target: { value: "Patel" } });
+    fireEvent.click(screen.getByTestId("kiosk-lookup-submit"));
+    await settle();
+
+    // Open guided two-sided ID scanner
+    fireEvent.click(screen.getByTestId("kiosk-guided-scanner-btn"));
+    fireEvent.click(screen.getByTestId("id-scan-choose-aadhaar"));
+
+    const frontFile = new File(["front-bytes"], "aadhaar-front.jpg", { type: "image/jpeg" });
+    fireEvent.change(screen.getByTestId("id-scan-file-input"), { target: { files: [frontFile] } });
+    await settle();
+
+    const backFile = new File(["back-bytes"], "aadhaar-back.jpg", { type: "image/jpeg" });
+    fireEvent.change(screen.getByTestId("id-scan-file-input"), { target: { files: [backFile] } });
+    await settle();
+
+    // Confirm scanned front+back in dialog
+    fireEvent.click(screen.getByTestId("id-scan-confirm"));
+    await settle();
+
+    // Confirm ID photo and move to House Rules
+    fireEvent.click(screen.getByTestId("kiosk-id-confirm-btn"));
+    const canvas = screen.getByTestId("kiosk-signature-pad");
+    fireEvent.pointerDown(canvas, { clientX: 20, clientY: 30, pointerId: 1 });
+    fireEvent.pointerMove(canvas, { clientX: 50, clientY: 60, pointerId: 1 });
+    fireEvent.pointerUp(canvas);
+
+    fireEvent.click(screen.getByTestId("kiosk-rules-confirm-btn"));
+    await settle();
+
+    // Verify both front and back uploads fired with X-Kiosk-Key and check-in succeeded
+    const frontUpload = kioskCalls.find((c) => c.url.includes("/id-document") && !c.url.includes("side=back"));
+    const backUpload = kioskCalls.find((c) => c.url.includes("/id-document") && c.url.includes("side=back"));
+    expect(frontUpload).toBeDefined();
+    expect(backUpload).toBeDefined();
+    expect(frontUpload?.headers["X-Kiosk-Key"]).toBe("test-kiosk-key");
+    expect(backUpload?.headers["X-Kiosk-Key"]).toBe("test-kiosk-key");
+    expect(kioskCalls.every((c) => c.headers["X-Kiosk-Key"] === "test-kiosk-key")).toBe(true);
+    expect(screen.getByTestId("kiosk-pass-screen")).toBeInTheDocument();
+    expect(screen.getByTestId("kiosk-pass-heading")).toHaveTextContent("You Are Checked In!");
   });
 });

@@ -25,6 +25,8 @@ export interface PayLinkCheckoutOrder {
   amountPaise: number;
   /** PAY-054: per-property allowed Razorpay checkout methods. */
   allowedCheckoutMethods?: AllowedCheckoutMethods | null;
+  /** PAY-073: the guest's saved UPI ID, prefilled in Checkout. */
+  upiVpa?: string | null;
 }
 
 export async function openPayLinkCheckout(order: PayLinkCheckoutOrder, hostName: string, description: string): Promise<RazorpayCheckoutResult> {
@@ -49,6 +51,7 @@ export async function openPayLinkCheckout(order: PayLinkCheckoutOrder, hostName:
         name: hostName,
         description,
         ...(methodFilter ? { method: methodFilter } : {}),
+        ...(order.upiVpa ? { prefill: { vpa: order.upiVpa } } : {}),
         handler: (result: RazorpayCheckoutResult) => resolve(result),
         modal: {
           ondismiss: () =>

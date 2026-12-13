@@ -184,6 +184,17 @@ describe('GuestDetailsPage - PAY-010 provider branch (Razorpay vs UPI)', () => {
     expect(screen.queryByTestId('upi-pay-panel')).toBeNull();
   });
 
+  it('PAY-076: gateway down, the backup UPI panel says why', async () => {
+    const post = vi.spyOn(axios, 'post');
+    mockOrderApi(post, { ...upiOrder('UPI_QR'), isRailFallback: true });
+    await renderPage();
+    await tapPay();
+
+    expect(rzp.constructed).toBe(0);
+    expect(screen.getByTestId('guest-booking-rail-fallback')).toHaveTextContent('Card payment is not working');
+    expect(screen.getByTestId('upi-pay-panel')).toBeInTheDocument();
+  });
+
   it('UPI host: shows Pay with UPI (QR, UPI ID, reference, countdown) and NEVER constructs Razorpay', async () => {
     const post = vi.spyOn(axios, 'post');
     mockOrderApi(post, upiOrder('UPI_DEEPLINK'));

@@ -155,7 +155,7 @@ const HeritageHome = () => {
                 // duplicates the tag (breaks the toHaveCount(1) contract). Per-page <SEO robots=…>
                 // is reserved for draft-listing noindex only.
             />
-            <section className="relative font-roboto select-none" data-testid="heritage-home">
+            <section className="relative font-roboto" data-testid="heritage-home">
                 <div className="w-full h-fit relative ">
                     <Slider />
                 </div>

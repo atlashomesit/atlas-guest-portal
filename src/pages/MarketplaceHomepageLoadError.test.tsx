@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('@/api/client', () => ({ buildApiUrl: (p: string) => `https://api.test${p}` }));
+vi.mock('@/api/marketplaceFunnel', () => ({ recordMarketplaceFunnelEvent: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@/components/SEO', () => ({ default: () => null }));
 vi.mock('@/components/map/MultiPinMap', () => ({ default: () => null }));
 vi.mock('@/components/marketplace/airbnbSearch/AirbnbSearchBar', () => ({ default: () => null }));

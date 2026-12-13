@@ -4,6 +4,9 @@ import { HostFrontPageStoryCard } from "../components/bnb/HostFrontPageStoryCard
 import { getPublicSiteOrigin } from "../config/siteOrigin";
 import { getTenantBrandName } from "../tenant/displayBrand";
 import { getTenantContext } from "../tenant/tenantContext";
+import { getTenantSlug } from "../tenant/tenantResolver";
+import { useLocalizedWebsiteStory } from "@/utils/localizedWebsiteStory";
+import { useTranslation } from "@/hooks/useTranslation";
 import "./AboutPage.css";
 
 const stayIllustration = `data:image/svg+xml;utf8,${encodeURIComponent(`
@@ -116,6 +119,7 @@ const missionHighlights = [
 ];
 
 const AboutPage = () => {
+  const { language } = useTranslation();
   const brandName = getTenantBrandName();
   const tenant = getTenantContext() as (ReturnType<typeof getTenantContext> & {
     hostName?: string;
@@ -123,6 +127,11 @@ const AboutPage = () => {
     aboutStory?: string | null;
     city?: string;
   }) | null;
+  const localizedStory = useLocalizedWebsiteStory(tenant?.slug || getTenantSlug() || "", language);
+
+  const effectiveHeadline = localizedStory?.welcomeHeadline?.trim() || tenant?.websiteWelcomeHeadline?.trim() || null;
+  const effectiveAboutStory = localizedStory?.aboutStory?.trim() || tenant?.aboutStory || tenant?.tagline || null;
+
   const origin = getPublicSiteOrigin();
   const aboutUrl = origin ? `${origin}/about` : "/about";
 
@@ -146,7 +155,9 @@ const AboutPage = () => {
       <section className="about-intro bg-bg-surface border border-border-subtle shadow-level2 rounded-3xl p-8 md:p-12 grid gap-10 lg:grid-cols-[1.1fr_0.9fr] items-center" data-testid="mission-section">
         <div className="space-y-6">
           <p className="uppercase tracking-[0.2em] text-primary-dark font-semibold">{brandName}</p>
-          <h1 className="text-3xl md:text-4xl font-bold leading-tight">Where dependable stays meet human hospitality</h1>
+          <h1 className="text-3xl md:text-4xl font-bold leading-tight">
+            {effectiveHeadline || "Where dependable stays meet human hospitality"}
+          </h1>
           <nav className="about-topic-links" aria-label="About page topics">
             {[["about-standards", "Standards"], ["about-host", "Your host"], ["about-promises", "Booking promises"]].map(([id, label]) => (
               <a key={id} href={`#${id}`} onClick={(event) => {
@@ -237,9 +248,23 @@ const AboutPage = () => {
           hostName={tenant?.hostName?.trim() || brandName}
           propertyName={brandName}
           heroPhotoUrl={tenant?.heroPhotoUrl ?? tenant?.logoUrl ?? null}
-          aboutStory={tenant?.aboutStory ?? tenant?.tagline ?? null}
-          city={tenant?.city}
+          aboutStory={effectiveAboutStory}
+          city={tenant?.city ?? tenant?.legalContactPack?.city}
         />
+        {tenant?.websiteAboutPhotoUrls && tenant.websiteAboutPhotoUrls.length > 0 && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="about-saved-photos">
+            {tenant.websiteAboutPhotoUrls.map((url, idx) => (
+              <img
+                key={`${url}-${idx}`}
+                src={url}
+                alt={`${brandName} photo ${idx + 1}`}
+                className="h-48 w-full rounded-2xl object-cover shadow-level1"
+                loading="lazy"
+                decoding="async"
+              />
+            ))}
+          </div>
+        )}
       </section>
 
       <section id="about-promises" tabIndex={-1} className="bg-bg-surface border border-border-subtle rounded-3xl p-8 shadow-level1" data-testid="trust-section">

@@ -1,3 +1,5 @@
+import { useTranslation } from "@/i18n";
+
 export type BunkPositionPreference = "any" | "lower" | "upper";
 
 export interface BunkPreferenceSelectorProps {
@@ -11,14 +13,23 @@ export default function BunkPreferenceSelector({
   lowerBunkFeeInr = 0,
   onChange,
 }: BunkPreferenceSelectorProps) {
+  const { t, formatCurrency } = useTranslation();
+
   const options: { id: BunkPositionPreference; label: string; note: string }[] = [
-    { id: "any", label: "No preference", note: "Free — assigned at check-in" },
+    { id: "any", label: t("bunkPreference.noPreference"), note: t("bunkPreference.freeAtCheckIn") },
     {
       id: "lower",
-      label: "Lower bunk",
-      note: lowerBunkFeeInr > 0 ? `+₹${lowerBunkFeeInr.toLocaleString("en-IN")} per stay` : "Free (subject to availability)",
+      label: t("bunkPreference.lowerBunk"),
+      note:
+        lowerBunkFeeInr > 0
+          ? t("bunkPreference.perStayFee", { amount: formatCurrency(lowerBunkFeeInr) })
+          : t("bunkPreference.freeSubjectToAvailability"),
     },
-    { id: "upper", label: "Upper bunk", note: "Free (subject to availability)" },
+    {
+      id: "upper",
+      label: t("bunkPreference.upperBunk"),
+      note: t("bunkPreference.freeSubjectToAvailability"),
+    },
   ];
 
   return (
@@ -27,9 +38,9 @@ export default function BunkPreferenceSelector({
       style={{ border: "none", padding: 0, margin: "12px 0", display: "grid", gap: 8 }}
     >
       <legend style={{ fontSize: 14, fontWeight: 700, color: "#0f172a", marginBottom: 4 }}>
-        Bunk position preference
+        {t("bunkPreference.legend")}
       </legend>
-      <div role="radiogroup" aria-label="Bunk position preference" style={{ display: "grid", gap: 8 }}>
+      <div role="radiogroup" aria-label={t("bunkPreference.legend")} style={{ display: "grid", gap: 8 }}>
         {options.map((opt) => {
           const active = value === opt.id;
           return (

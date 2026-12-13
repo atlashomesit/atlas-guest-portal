@@ -8,6 +8,7 @@ import {
   removeRecentlyViewed,
   clearRecentlyViewed,
   loadRecentlyViewedIfAuthenticated,
+  loadFavoritesIfAuthenticated,
   resetRecentlyViewedOnLogout,
   _resetRecentlyViewedSyncedForTesting,
   type GuestListingHistoryItem,
@@ -21,7 +22,7 @@ vi.mock('@/storage/guestAuthStorage', () => ({
 
 vi.mock('../api/client', () => ({
   buildApiUrl: (path: string) => `https://api.test${path}`,
-  getApiHeaders: () => ({ Authorization: 'Bearer test-token' }),
+  getApiHeaders: () => ({ 'X-Tenant-Slug': 'test' }),
 }));
 
 describe('GUEST-009: recently viewed listings cross-device sync', () => {
@@ -123,11 +124,16 @@ describe('GUEST-009: recently viewed listings cross-device sync', () => {
     const stored = JSON.parse(storedRaw!);
     expect(stored.length).toBe(3);
 
-    // Ensure sync POST was called with merged items
+    // Ensure sync POST was called with merged items and guest Authorization header
     const postCall = fetchMock.mock.calls.find(
       (c: any[]) => c[0].includes('/api/guest/recently-viewed') && c[1]?.method === 'POST'
     );
     expect(postCall).toBeDefined();
+    expect((postCall![1]?.headers as Record<string, string>)?.Authorization).toBe('Bearer jwt-123');
+    const getCall = fetchMock.mock.calls.find(
+      (c: any[]) => c[0].includes('/api/guest/recently-viewed') && (!c[1]?.method || c[1]?.method === 'GET')
+    );
+    expect((getCall![1]?.headers as Record<string, string>)?.Authorization).toBe('Bearer jwt-123');
   });
 
   it('does nothing when guest is unauthenticated', async () => {
@@ -231,14 +237,96 @@ describe('GUEST-009: recently viewed listings cross-device sync', () => {
     removeRecentlyViewed(42);
     expect(fetchMock).toHaveBeenCalledWith(
       'https://api.test/api/guest/recently-viewed/42',
-      expect.objectContaining({ method: 'DELETE' })
+      expect.objectContaining({
+        method: 'DELETE',
+        headers: expect.objectContaining({ Authorization: 'Bearer jwt-123' }),
+      })
     );
 
     clearRecentlyViewed();
     expect(fetchMock).toHaveBeenCalledWith(
       'https://api.test/api/guest/recently-viewed',
-      expect.objectContaining({ method: 'DELETE' })
+      expect.objectContaining({
+        method: 'DELETE',
+        headers: expect.objectContaining({ Authorization: 'Bearer jwt-123' }),
+      })
     );
+  });
+
+  it('DATA-001: resets recentlyViewedSynced on non-ok response and network failure so retry succeeds', async () => {
+    mockAuthState = {
+      isAuthenticated: true,
+      token: 'jwt-retry',
+      email: 'retry@example.com',
+      guestId: 77,
+    };
+
+    let attempt = 0;
+    const fetchMock = vi.fn().mockImplementation(() => {
+      attempt += 1;
+      if (attempt === 1) {
+        return Promise.resolve({ ok: false, status: 401, statusText: 'Unauthorized' });
+      }
+      if (attempt === 2) {
+        return Promise.reject(new Error('Network offline'));
+      }
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve({
+            items: [{ listingId: 501, viewedAtUtc: '2026-10-01T12:00:00.000Z', path: '/homes/goa/villa-501' }],
+          }),
+      });
+    });
+    global.fetch = fetchMock;
+
+    await loadRecentlyViewedIfAuthenticated();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(getRecentlyViewed()).toEqual([]);
+
+    await loadRecentlyViewedIfAuthenticated();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(getRecentlyViewed()).toEqual([]);
+
+    await loadRecentlyViewedIfAuthenticated();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(getRecentlyViewed().map((x) => x.listingId)).toEqual([501]);
+  });
+
+  it('DATA-001: clears previous guest recently viewed when switching directly without logout', async () => {
+    mockAuthState = { isAuthenticated: true, token: 'jwt-a', email: 'a@example.com', guestId: 1 };
+    const fetchMock = vi.fn().mockImplementation((_url: string, options?: RequestInit) => {
+      if (!options?.method || options.method === 'GET') {
+        const items =
+          mockAuthState?.guestId === 1
+            ? [{ listingId: 301, viewedAtUtc: '2026-10-01T10:00:00.000Z', path: '/homes/goa/a-301' }]
+            : [{ listingId: 302, viewedAtUtc: '2026-10-01T10:00:00.000Z', path: '/homes/goa/b-302' }];
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ items }) });
+      }
+      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ items: [] }) });
+    });
+    global.fetch = fetchMock;
+
+    await loadRecentlyViewedIfAuthenticated();
+    expect(getRecentlyViewed().map((x) => x.listingId)).toEqual([301]);
+
+    // Switch directly to Guest B without calling resetRecentlyViewedOnLogout
+    mockAuthState = { isAuthenticated: true, token: 'jwt-b', email: 'b@example.com', guestId: 2 };
+    await loadRecentlyViewedIfAuthenticated();
+    expect(getRecentlyViewed().map((x) => x.listingId)).toEqual([302]);
+  });
+
+  it('DATA-001: tolerates corrupted non-array localStorage in addRecentlyViewed and removeRecentlyViewed', () => {
+    localStorage.setItem('atlas_recent_listings_v1', JSON.stringify({ corrupted: true }));
+    expect(() =>
+      addRecentlyViewed({ listingId: 88, path: '/homes/goa/ok-88', name: 'Safe Villa' })
+    ).not.toThrow();
+    expect(getRecentlyViewed().map((x) => x.listingId)).toEqual([88]);
+
+    localStorage.setItem('atlas_recent_listings_v1', JSON.stringify('not-an-array'));
+    expect(() => removeRecentlyViewed(88)).not.toThrow();
+    expect(getRecentlyViewed()).toEqual([]);
   });
 
   it('after logout and second login, first account items are absent', async () => {
@@ -291,5 +379,50 @@ describe('GUEST-009: recently viewed listings cross-device sync', () => {
     const user2Viewed = getRecentlyViewed();
     expect(user2Viewed.map((x) => x.listingId)).toContain(202);
     expect(user2Viewed.map((x) => x.listingId)).not.toContain(201);
+  });
+});
+
+describe('MKT-115: saved homes follow the signed-in guest', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    _resetRecentlyViewedSyncedForTesting();
+    resetRecentlyViewedOnLogout();
+    vi.restoreAllMocks();
+    mockAuthState = { isAuthenticated: true, token: 'jwt-fav', email: 'g@example.com', guestId: 7 };
+  });
+
+  it('sends the guest token, merges, and pushes the merged list when longer than the server list', async () => {
+    localStorage.setItem('atlas_favorites_v1', JSON.stringify([3]));
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, init });
+      return { ok: true, statusText: 'OK', json: async () => ({ favoriteListingIds: [1, 2] }) } as Response;
+    }));
+
+    await loadFavoritesIfAuthenticated();
+
+    expect(calls[0].url).toContain('/api/saved-listings/account');
+    expect((calls[0].init?.headers as Record<string, string>).Authorization).toBe('Bearer jwt-fav');
+    const push = calls.find((c) => c.init?.method === 'POST');
+    expect(push).toBeDefined();
+    expect((push!.init?.headers as Record<string, string>).Authorization).toBe('Bearer jwt-fav');
+    expect(JSON.parse(String(push!.init?.body)).favoriteListingIds.sort()).toEqual([1, 2, 3]);
+    vi.unstubAllGlobals();
+  });
+
+  it('DATA-001: filters invalid favorite IDs from server response and caps at 200', async () => {
+    const many = Array.from({ length: 210 }, (_, i) => i + 1);
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true,
+      statusText: 'OK',
+      json: async () => ({ favoriteListingIds: [null, -5, 0, 'bad', ...many] }),
+    }) as unknown as Response));
+
+    await loadFavoritesIfAuthenticated();
+
+    const stored = JSON.parse(localStorage.getItem('atlas_favorites_v1') ?? '[]') as number[];
+    expect(stored).toHaveLength(200);
+    expect(stored.every((id) => typeof id === 'number' && Number.isFinite(id) && id > 0)).toBe(true);
+    vi.unstubAllGlobals();
   });
 });

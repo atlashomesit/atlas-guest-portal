@@ -16,8 +16,15 @@ export type FaqHighlight = {
  * instead of rendering "the owner line is .".
  */
 function buildSupportAnswer(businessPhone: string, ownerPhone: string): string {
-  const base = `Message us on WhatsApp at ${businessPhone} or call the same number for quick help.`;
-  return ownerPhone.trim() ? `${base} For escalations, the owner line is ${ownerPhone}.` : base;
+  const cleanBusiness = businessPhone.trim();
+  const cleanOwner = ownerPhone.trim();
+  if (!cleanBusiness) {
+    return cleanOwner
+      ? `Reach us through the contact page for quick help. For escalations, the owner line is ${cleanOwner}.`
+      : "Reach us through the contact page for quick help.";
+  }
+  const base = `Message us on WhatsApp at ${cleanBusiness} or call the same number for quick help.`;
+  return cleanOwner ? `${base} For escalations, the owner line is ${cleanOwner}.` : base;
 }
 
 /** GUEST-062: the standard times the generic FAQ states; the listing page falls back to the same words. */

@@ -17,7 +17,7 @@ describe('guest portal boot graph', () => {
     const config = read('vite.config.ts');
     expect(config).toContain('codeSplitting');
     expect(config).toContain('includeDependenciesRecursively: false');
-    for (const group of ['maps', 'markdown', 'payment', 'vendor']) {
+    for (const group of ['maps', 'markdown', 'payment', 'carousel', 'panorama', 'datepicker', 'phone', 'motion', 'vendor']) {
       expect(config).toContain(`name: "${group}"`);
     }
   });

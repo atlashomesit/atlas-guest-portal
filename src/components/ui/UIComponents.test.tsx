@@ -42,4 +42,43 @@ describe("UI components", () => {
     expect(screen.getByText("Inside card")).toBeInTheDocument();
     expect(screen.getByText("Inside card")).toHaveClass("rb-typography--h3");
   });
+
+  it("applies loading state semantics on Button", () => {
+    render(<Button loading>Save</Button>);
+
+    const button = screen.getByRole("button", { name: /Save/ });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button).toHaveClass("rb-button--loading");
+    expect(button.querySelector(".rb-button__spinner")).toBeInTheDocument();
+  });
+
+  it("generates unique aria-describedby IDs and applies error state on Input", () => {
+    render(
+      <div>
+        <Input aria-label="Email" error="Invalid email" />
+        <Input aria-label="Phone" error="Invalid phone" />
+        <Input aria-label="Name" helper="As shown on ID" />
+      </div>
+    );
+
+    const email = screen.getByLabelText("Email");
+    const phone = screen.getByLabelText("Phone");
+    const name = screen.getByLabelText("Name");
+
+    const emailDescId = email.getAttribute("aria-describedby");
+    const phoneDescId = phone.getAttribute("aria-describedby");
+    const nameDescId = name.getAttribute("aria-describedby");
+
+    expect(emailDescId).toBeTruthy();
+    expect(phoneDescId).toBeTruthy();
+    expect(nameDescId).toBeTruthy();
+    expect(emailDescId).not.toBe(phoneDescId);
+    expect(email).toHaveClass("rb-input--error");
+    expect(email).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText("Invalid email")).toHaveAttribute("role", "alert");
+    expect(screen.getByText("Invalid email").id).toBe(emailDescId);
+    expect(screen.getByText("Invalid phone").id).toBe(phoneDescId);
+    expect(screen.getByText("As shown on ID").id).toBe(nameDescId);
+  });
 });

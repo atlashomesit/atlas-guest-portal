@@ -2,49 +2,7 @@
 // Supports EN, HI (Hindi), TE (Telugu), MR (Marathi), BN (Bengali), TA (Tamil), KN (Kannada)
 
 import enLocale from './locales/en.json';
-import hiLocale from './locales/hi.json';
-import teLocale from './locales/te.json';
-// TASK-8103: locale-set parity with atlas-admin-portal (added there by TASK-1740…1743).
-import mrLocale from './locales/mr.json'; // TASK-1740: Marathi (Pune market)
-import bnLocale from './locales/bn.json'; // TASK-1741: Bengali (Kolkata + NE markets)
-import taLocale from './locales/ta.json'; // TASK-1742: Tamil (Chennai market)
-import knLocale from './locales/kn.json'; // TASK-1743: Kannada (Bangalore market)
-import mlLocale from './locales/ml.json'; // GUEST-094: Malayalam (Kerala market)
-
-/**
- * TASK-8103 — PROVENANCE OF mr/bn/ta/kn, read before adding keys to those files.
- *
- * These four files are near-empty ON PURPOSE. The brief was to reuse the admin portal's
- * translation files "where keys overlap"; measured against
- * atlas-admin-portal/src/i18n/locales, the real overlap is:
- *
- *   - exact dotted-key overlap ....................... 0 of 12
- *     (the two portals share no namespaces at all: guest has searchPage/listingDetail/
- *      bookingWidget/common, admin has dashboard/calendar/reservations/…)
- *   - guest English value found verbatim in admin en .. 4 of 12
- *   - …and actually TRANSLATED in mr/bn/ta/kn ........ 1 of 12  → searchPage.guests
- *
- * The other three value-matches ("Check-in", "Check-out", "Loading...") are still
- * literal English inside the admin's own mr/bn/ta/kn files — 36 of that corpus's 108
- * keys are untranslated placeholders — so copying them would add nothing the English
- * fallback does not already do, while making these files look more finished than they are.
- *
- * Everything not present here therefore falls back to English by design (done-when #2),
- * which src/i18n/i18n.test.ts asserts exhaustively. Do NOT pad these files with
- * machine-translated or invented copy; add a key only when real translated copy exists.
- */
-const locales = {
-  en: enLocale,
-  hi: hiLocale,
-  te: teLocale,
-  mr: mrLocale,
-  bn: bnLocale,
-  ta: taLocale,
-  kn: knLocale,
-  ml: mlLocale,
-};
-
-export type Language = keyof typeof locales;
+import { parseDate } from '../utils/formatting';
 
 /**
  * Every locale this portal can LOAD. Not the same thing as what it advertises —
@@ -54,7 +12,70 @@ export type Language = keyof typeof locales;
  * `atlas-lang`. They are deliberately NOT shared (different origins, different
  * supported-copy levels) — do not "unify" them without checking both initialisers.
  */
-const SUPPORTED_LANGUAGES: readonly Language[] = ['en', 'hi', 'te', 'mr', 'bn', 'ta', 'kn', 'ml'];
+const SUPPORTED_LANGUAGES = [
+  'en', 'hi', 'te', 'mr', 'bn', 'ta', 'kn', 'ml',
+  'es', 'fr', 'de', 'ar', 'ja', 'zh', 'pt', 'ko', 'it', 'ru',
+] as const;
+
+export type Language = (typeof SUPPORTED_LANGUAGES)[number];
+
+/**
+ * PERF-002: Only English (`en.json`, 29 KB) is bundled eagerly in the entry chunk.
+ * All other 17 locales (~693 KB raw, including 10 incomplete stub locales) are
+ * dynamically imported on demand so English visitors never download them.
+ */
+const LOCALE_LOADERS: Record<Exclude<Language, 'en'>, () => Promise<{ default: Record<string, any> }>> = {
+  hi: () => import('./locales/hi.json'),
+  te: () => import('./locales/te.json'),
+  mr: () => import('./locales/mr.json'),
+  bn: () => import('./locales/bn.json'),
+  ta: () => import('./locales/ta.json'),
+  kn: () => import('./locales/kn.json'),
+  ml: () => import('./locales/ml.json'),
+  es: () => import('./locales/es.json'),
+  fr: () => import('./locales/fr.json'),
+  de: () => import('./locales/de.json'),
+  ar: () => import('./locales/ar.json'),
+  ja: () => import('./locales/ja.json'),
+  zh: () => import('./locales/zh.json'),
+  pt: () => import('./locales/pt.json'),
+  ko: () => import('./locales/ko.json'),
+  it: () => import('./locales/it.json'),
+  ru: () => import('./locales/ru.json'),
+};
+
+const loadedLocales: Partial<Record<Language, Record<string, any>>> = {
+  en: enLocale as unknown as Record<string, any>,
+};
+
+const inflightLocaleLoads = new Map<Language, Promise<void>>();
+
+/**
+ * Load a locale bundle on demand (deduped). Resolves immediately for `en` or any
+ * locale that is already cached in memory.
+ */
+export function loadLocale(lang: Language): Promise<void> {
+  if (loadedLocales[lang]) {
+    return Promise.resolve();
+  }
+  const existing = inflightLocaleLoads.get(lang);
+  if (existing) {
+    return existing;
+  }
+  const loader = LOCALE_LOADERS[lang as Exclude<Language, 'en'>];
+  if (!loader) {
+    return Promise.resolve();
+  }
+  const promise = loader()
+    .then((mod) => {
+      loadedLocales[lang] = mod.default ?? (mod as unknown as Record<string, any>);
+    })
+    .finally(() => {
+      inflightLocaleLoads.delete(lang);
+    });
+  inflightLocaleLoads.set(lang, promise);
+  return promise;
+}
 
 /**
  * The locales the product advertises when the switcher is OFF (kept for the rollback
@@ -94,11 +115,28 @@ export function getCurrentLanguage(): Language {
   return isLanguage(saved) ? saved : DEFAULT_LANGUAGE;
 }
 
+function dispatchLanguageChanged(lang: Language): void {
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(new CustomEvent('i18n-language-changed', { detail: { language: lang } }));
+  }
+}
+
 /**
- * Set the user language preference in localStorage
+ * Set the user language preference in localStorage and notify mounted subscribers.
+ * Loads the locale chunk on demand when not yet cached so subscribers re-render with
+ * real translations instead of flashing English.
  */
 export function setLanguage(lang: Language): void {
   localStorage.setItem(STORAGE_KEY, lang);
+  if (loadedLocales[lang]) {
+    dispatchLanguageChanged(lang);
+    return;
+  }
+  void loadLocale(lang).then(() => {
+    if (getCurrentLanguage() === lang) {
+      dispatchLanguageChanged(lang);
+    }
+  });
 }
 
 /**
@@ -116,20 +154,190 @@ function getNestedValue(obj: Record<string, any>, path: string): string | undefi
   return typeof current === 'string' ? current : undefined;
 }
 
+export type TranslationParams = Record<string, string | number>;
+
+function interpolate(template: string, params?: TranslationParams): string {
+  if (!params) return template;
+  return template.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, (match, token: string) => {
+    const replacement = params[token];
+    return replacement !== undefined && replacement !== null ? String(replacement) : match;
+  });
+}
+
 /**
- * Translate a key (dot-separated path) for the current language.
+ * Translate a key (dot-separated path) for the current language (or an optional explicit locale).
+ * Supports `{{param}}` interpolation via `params`.
  * Falls back to English, then to the key itself — never to an empty string.
  */
-export function translate(key: string): string {
-  const lang = getCurrentLanguage();
-  const locale: Record<string, any> = locales[lang];
+export function translate(
+  key: string,
+  langOrParams?: Language | TranslationParams,
+  explicitLang?: Language,
+): string {
+  const params =
+    langOrParams && typeof langOrParams === 'object' ? langOrParams : undefined;
+  const lang =
+    (typeof langOrParams === 'string' ? langOrParams : explicitLang) ??
+    getCurrentLanguage();
+  const locale: Record<string, any> = loadedLocales[lang] ?? loadedLocales.en!;
   const translated = getNestedValue(locale, key);
   if (translated) {
-    return translated;
+    return interpolate(translated, params);
   }
   // Fallback to English
-  const fallback = getNestedValue(locales.en, key);
-  return fallback || key;
+  const fallback = getNestedValue(loadedLocales.en!, key);
+  return fallback ? interpolate(fallback, params) : key;
+}
+
+function flattenStringLeaves(obj: Record<string, unknown>, prefix = ''): Array<[string, string]> {
+  const out: Array<[string, string]> = [];
+  for (const [k, v] of Object.entries(obj)) {
+    const path = prefix ? `${prefix}.${k}` : k;
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      out.push(...flattenStringLeaves(v as Record<string, unknown>, path));
+    } else if (typeof v === 'string') {
+      out.push([path, v]);
+    }
+  }
+  return out;
+}
+
+const ENGLISH_ENTRIES = flattenStringLeaves(enLocale as unknown as Record<string, unknown>);
+
+/** Short universal tokens that legitimately remain unchanged in other scripts. */
+const INVARIANT_TOKENS = new Set(['UPI', 'INR', 'OTP', 'Wi-Fi', 'WiFi', 'GST', 'AC', 'SMS', 'WhatsApp', 'Email']);
+
+/**
+ * GUEST-134: Returns every English key that is missing or blank in `lang`.
+ */
+export function getMissingOrEmptyKeys(lang: Language): string[] {
+  const bundle = loadedLocales[lang];
+  if (!bundle) return ENGLISH_ENTRIES.map(([k]) => k);
+  const missing: string[] = [];
+  for (const [key] of ENGLISH_ENTRIES) {
+    const val = getNestedValue(bundle, key);
+    if (!val || !val.trim()) {
+      missing.push(key);
+    }
+  }
+  return missing;
+}
+
+/**
+ * GUEST-134: Returns true only when every English key exists in this locale with a non-empty
+ * genuine translation (not a stub where >10% of keys are untranslated English copies).
+ */
+export function isLocaleFullyTranslated(lang: Language): boolean {
+  if (lang === 'en') return true;
+  const bundle = loadedLocales[lang];
+  if (!bundle) return false;
+  let translatedCount = 0;
+  for (const [key, enVal] of ENGLISH_ENTRIES) {
+    const val = getNestedValue(bundle, key);
+    if (!val || !val.trim()) return false;
+    if (val.trim() !== enVal.trim() || INVARIANT_TOKENS.has(enVal.trim())) {
+      translatedCount += 1;
+    }
+  }
+  return ENGLISH_ENTRIES.length > 0 && translatedCount >= Math.ceil(ENGLISH_ENTRIES.length * 0.9);
+}
+
+// PERF-002: Static list of 100%-translated locales (verified exhaustively in i18n.test.ts)
+// so we don't eagerly load or scan ~693 KB of non-English JSON at boot time.
+const COMPLETE_LANGUAGES: readonly Language[] = ['en', 'hi', 'te', 'mr', 'bn', 'ta', 'kn', 'ml'];
+
+const INTL_LOCALE_MAP: Record<Language, string> = {
+  en: 'en-IN',
+  hi: 'hi-IN',
+  te: 'te-IN',
+  mr: 'mr-IN',
+  bn: 'bn-IN',
+  ta: 'ta-IN',
+  kn: 'kn-IN',
+  ml: 'ml-IN',
+  es: 'es-ES',
+  fr: 'fr-FR',
+  de: 'de-DE',
+  ar: 'ar-AE',
+  ja: 'ja-JP',
+  zh: 'zh-CN',
+  pt: 'pt-BR',
+  ko: 'ko-KR',
+  it: 'it-IT',
+  ru: 'ru-RU',
+};
+
+export function getIntlLocale(lang?: Language): string {
+  return INTL_LOCALE_MAP[lang ?? getCurrentLanguage()] ?? 'en-IN';
+}
+
+const MAX_FORMATTER_CACHE = 64;
+const dateFormatterCache = new Map<string, Intl.DateTimeFormat>();
+const numberFormatterCache = new Map<string, Intl.NumberFormat>();
+
+function stableOptionsKey(locale: string, options?: Record<string, unknown>): string {
+  if (!options) return locale;
+  const sorted = Object.keys(options)
+    .sort()
+    .map((k) => `${k}=${String(options[k])}`)
+    .join('&');
+  return `${locale}|${sorted}`;
+}
+
+function getCachedDateFormatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = stableOptionsKey(locale, options as Record<string, unknown>);
+  let fmt = dateFormatterCache.get(key);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(locale, options);
+    if (dateFormatterCache.size >= MAX_FORMATTER_CACHE) dateFormatterCache.clear();
+    dateFormatterCache.set(key, fmt);
+  }
+  return fmt;
+}
+
+function getCachedNumberFormatter(locale: string, options?: Intl.NumberFormatOptions): Intl.NumberFormat {
+  const key = stableOptionsKey(locale, options as Record<string, unknown> | undefined);
+  let fmt = numberFormatterCache.get(key);
+  if (!fmt) {
+    fmt = new Intl.NumberFormat(locale, options);
+    if (numberFormatterCache.size >= MAX_FORMATTER_CACHE) numberFormatterCache.clear();
+    numberFormatterCache.set(key, fmt);
+  }
+  return fmt;
+}
+
+export function formatLocaleDate(
+  date: Date | string,
+  options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' },
+  lang?: Language,
+): string {
+  const d = typeof date === 'string' ? parseDate(date) : date;
+  if (!d || Number.isNaN(d.getTime())) return typeof date === 'string' ? date : '';
+  try {
+    return getCachedDateFormatter(getIntlLocale(lang), options).format(d);
+  } catch {
+    return d.toDateString();
+  }
+}
+
+export function formatLocaleNumber(value: number, options?: Intl.NumberFormatOptions, lang?: Language): string {
+  try {
+    return getCachedNumberFormatter(getIntlLocale(lang), options).format(value);
+  } catch {
+    return String(value);
+  }
+}
+
+export function formatLocaleCurrency(amount: number, currency = 'INR', lang?: Language): string {
+  try {
+    return getCachedNumberFormatter(getIntlLocale(lang), {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: 0,
+    }).format(amount);
+  } catch {
+    return `${currency} ${amount}`;
+  }
 }
 
 /**
@@ -140,17 +348,11 @@ export function getSupportedLanguages(): Language[] {
 }
 
 /**
- * Locales offered to the guest.
- *
- * This is NOT cosmetic and is NOT the same as getSupportedLanguages(): TenantJsonLd.tsx
- * feeds this straight into public hreflang <link rel="alternate"> tags. It tracks
- * LANGUAGE_SWITCHER_ENABLED so the switcher and the SEO hreflang set never diverge —
- * with the flag on (TASK-8103), both advertise the full seven-locale set; if it is ever
- * turned back off, both narrow to ADVERTISED_LANGUAGES together, with no second place to
- * remember to update.
+ * GUEST-134: Honest language picker — offers ONLY languages whose bundle is completely translated
+ * (no English stub locales advertised in the picker or hreflang).
  */
 export function getAvailableLanguages(): Language[] {
-  return LANGUAGE_SWITCHER_ENABLED ? [...SUPPORTED_LANGUAGES] : [...ADVERTISED_LANGUAGES];
+  return LANGUAGE_SWITCHER_ENABLED ? [...COMPLETE_LANGUAGES] : [...ADVERTISED_LANGUAGES];
 }
 
 /**
@@ -166,6 +368,16 @@ export function getLanguageName(lang: Language): string {
     ta: 'தமிழ்',
     kn: 'ಕನ್ನಡ',
     ml: 'മലയാളം',
+    es: 'Español',
+    fr: 'Français',
+    de: 'Deutsch',
+    ar: 'العربية',
+    ja: '日本語',
+    zh: '中文',
+    pt: 'Português',
+    ko: '한국어',
+    it: 'Italiano',
+    ru: 'Русский',
   };
   return names[lang];
 }

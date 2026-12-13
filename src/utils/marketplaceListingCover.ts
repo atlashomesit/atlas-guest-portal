@@ -1,4 +1,5 @@
 import { buildApiUrl } from '@/api/client';
+import { dedupedJsonFetch } from '@/api/dedupedJsonFetch';
 import { filterGuestImageUrls, sanitizeGuestImageUrl } from '@/utils/guestImageUrl';
 
 export type MarketplaceCoverItem = {
@@ -26,11 +27,11 @@ export async function enrichMarketplaceCoverItems<T extends MarketplaceCoverItem
       const slug = item.tenantSlug?.trim();
       if (!slug || item.id <= 0) return;
       try {
-        const res = await fetch(buildApiUrl(`/listings/${item.id}`), {
+        const res = await dedupedJsonFetch(buildApiUrl(`/listings/${item.id}`), {
           headers: { 'X-Tenant-Slug': slug, Accept: 'application/json' },
         });
         if (!res.ok) return;
-        const data = (await res.json()) as ListingCoverResponse;
+        const data = (res.body ?? {}) as ListingCoverResponse;
         const url =
           sanitizeGuestImageUrl(data.coverPhotoUrl) ??
           filterGuestImageUrls(data.photoUrls ?? [])[0];

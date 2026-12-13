@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { buildApiUrl } from '@/api/client';
+import { isMarketplaceMode } from '@/tenant/tenantResolver';
 
 /** TASK-10299419: the API's 404 code for a marketplace listing hidden by its host's billing. */
 export const LISTING_UNAVAILABLE_CODE = 'LISTING_UNAVAILABLE';
@@ -10,7 +11,10 @@ export const LISTING_UNAVAILABLE_CODE = 'LISTING_UNAVAILABLE';
  * hidden by billing (cancelled past its period end, Closed, Blocked). True only on that exact answer, so a slow or failed
  * read never hides a bookable home; the server still refuses payment for such a host on its own.
  */
-export function useMarketplaceListingUnavailable(listingId: number | string | null | undefined, enabled: boolean): boolean {
+export function useMarketplaceListingUnavailable(
+  listingId: number | string | null | undefined,
+  enabled: boolean = isMarketplaceMode(),
+): boolean {
   const id = typeof listingId === 'string' && /^\d+$/.test(listingId) ? Number(listingId) : listingId;
   const validId = typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? id : null;
   const [unavailableId, setUnavailableId] = useState<number | null>(null);

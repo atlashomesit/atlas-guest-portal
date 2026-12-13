@@ -145,6 +145,40 @@ describe('TASK-7428: MOR footer disclosure is gated by half', () => {
     const stays = screen.getAllByRole('link', { name: /^Stays$/i });
     expect(stays.every((l) => l.getAttribute('href') === '/#our-homes')).toBe(true);
   });
+
+  it('TASK-1040483: marketplace footer preserves brand=atlastays on every internal link (Sitemap, More, Help, bottom legal, disclaimer)', async () => {
+    tenantCtxMock.getTenantContext.mockReturnValue(
+      customDomainTenant({ paymentProvider: 'RAZORPAY', bookingMode: 'ONLINE' }),
+    );
+    const { default: Footer } = await import('./Footer');
+    const { container } = render(
+      <MemoryRouter initialEntries={['/?brand=atlastays']}>
+        <Footer />
+      </MemoryRouter>,
+    );
+
+    const internalLinks = Array.from(container.querySelectorAll('a[href]')).filter((a) => {
+      const href = a.getAttribute('href') ?? '';
+      return href.startsWith('/');
+    });
+    expect(internalLinks.length).toBeGreaterThanOrEqual(15);
+
+    const missingBrand = internalLinks
+      .map((a) => a.getAttribute('href') ?? '')
+      .filter((href) => !href.includes('brand=atlastays'));
+    expect(missingBrand).toEqual([]);
+
+    expect(screen.getByRole('link', { name: /^Sitemap$/i })).toHaveAttribute('href', '/sitemap?brand=atlastays');
+    expect(screen.getByRole('link', { name: /^Gallery$/i })).toHaveAttribute('href', '/gallery?brand=atlastays');
+    expect(screen.getByRole('link', { name: /^Amenities$/i })).toHaveAttribute('href', '/amenities?brand=atlastays');
+    expect(screen.getByRole('link', { name: /^About Us$/i })).toHaveAttribute('href', '/about?brand=atlastays');
+    expect(screen.getByRole('link', { name: /^Articles$/i })).toHaveAttribute('href', '/blog?brand=atlastays');
+    expect(screen.getByRole('link', { name: /^Offers$/i })).toHaveAttribute('href', '/offers?brand=atlastays');
+    expect(screen.getByRole('link', { name: /^FAQs$/i })).toHaveAttribute('href', '/faq?brand=atlastays');
+    for (const link of screen.getAllByRole('link', { name: /Policies|Terms|Privacy|Contact/i })) {
+      expect(link.getAttribute('href')).toContain('brand=atlastays');
+    }
+  });
 });
 
 describe('renderEmailWrappableAfterAt', () => {

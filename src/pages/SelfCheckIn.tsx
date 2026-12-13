@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { buildApiUrl, getApiHeaders } from "../api/client";
+import LateArrivalPanel, { type LateArrivalInfo } from "../components/booking/LateArrivalPanel";
 import SEO from "../components/SEO";
 import ArrivalDetailsEditor, { type ArrivalDetailsDraft } from "../components/ArrivalDetailsEditor";
 import { getTenantBrandName } from "../tenant/displayBrand";
@@ -9,10 +10,18 @@ import { getPoweredBySlug } from "../tenant/poweredByAtlas";
 import GuestGuidebook from "../components/GuestGuidebook"; // TASK-4510
 import GuestDietarySelector from "../components/bnb/GuestDietarySelector"; // BNB-002
 import { SelfCheckInStayPreferences } from "../components/booking/StayPreferenceChips"; // GUEST-090
+import { SelfCheckInArrivalLogistics, type ParkingNeedOption } from "../components/booking/SelfCheckInArrivalLogistics"; // GUEST-115, GUEST-116
+import { GatedCommunityGatePassSection } from "../components/booking/GatedCommunityGatePassSection"; // CLU-121
 import DamageWaiverSignature, { type SignatureMode } from "../components/DamageWaiverSignature"; // TASK-1975
 import { prepareIdFile } from "../utils/idUploadImage";
+import IdScannerDialog, { type IdScanConfirmed } from "../components/idscan/IdScannerDialog";
 import { CopyableInfoRow, WifiScanToConnect } from "@/components/stay/StayAccessCopy"; // GUEST-039
 import { fetchSignedInGuestProfile, type VerifiedIdSummary } from "@/api/guestAuthProfileClient"; // GUEST-099
+import { CustomCheckInQuestions, type CustomCheckInQuestion } from "../components/booking/CustomCheckInQuestions"; // GUEST-137
+import BnbCustomQuestionsSection from "../components/checkin/BnbCustomQuestionsSection"; // BNB-101
+import { useTranslation } from "../i18n";
+import CompanionIdCheckIn from "../components/booking/CompanionIdCheckIn"; // GUEST-137
+import { toSafeHttpsUrl } from "../utils/safeUrl";
 
 interface CheckinDetails {
   /** BNB-009: lets the page reach the booking-link-token guest endpoints (meal preferences). */
@@ -25,11 +34,16 @@ interface CheckinDetails {
   checkinTime: string;
   checkoutTime: string;
   checkinInstructions: string;
+  lateArrival?: LateArrivalInfo | null;
   wifiName: string;
   wifiPassword: string;
   houseRulesText: string;
   emergencyContactPhone: string;
   doorCode: string;
+  /** GUEST-158: True only when the booked listing has smart-lock hardware configured. */
+  hasSmartLock?: boolean;
+  isDoorCodeLocked?: boolean;
+  doorCodeLockedReason?: string | null;
   idUploadRequired: boolean;
   /**
    * ISO-8601 UTC timestamp (from atlas-api `SelfCheckinDetailsDto.HouseRulesSignedAt`, a
@@ -50,6 +64,13 @@ interface CheckinDetails {
    */
   guestHasDeliverablePhone?: boolean;
   guestHasUsableEmail?: boolean;
+  /** CRM-150: whether guest already opted in to repeat-stay WhatsApp marketing offers. */
+  marketingWhatsAppOptIn?: boolean;
+  /** CHX-164: pre-arrival masked OTA contact verification flags. */
+  isOtaBooking?: boolean;
+  isOtaMaskedPhone?: boolean;
+  isOtaMaskedEmail?: boolean;
+  needsContactVerification?: boolean;
   /**
    * TASK-102915: split-stay legs, in date order. The public check-in endpoint
    * returns every leg with its dates plus the door code for the CURRENT leg
@@ -68,6 +89,9 @@ interface CheckinDetails {
   isHostelDorm?: boolean;
   bedsBooked?: number | null;
   occupantIdUploadedSlots?: number[] | null;
+  /** GUEST-128 / GUEST-137: Host-configured custom check-in questions & saved answers. */
+  customCheckInQuestions?: CustomCheckInQuestion[] | null;
+  customCheckInAnswers?: Array<{ questionId: string; value: string }> | null;
 }
 
 /**
@@ -84,6 +108,27 @@ export interface StayLeg {
   isCurrentLeg?: boolean;
 }
 
+export type DocumentExtractionStatus = "NotScanned" | "Extracted" | "Partial" | "Failed" | "Manual";
+export type IdentityVerificationStatus =
+  | "Unverified"
+  | "DigiLockerVerified"
+  | "OAuthOnly"
+  | "OtpPhoneVerifiedOnly"
+  | "GovtEkycVerified"
+  | "VerificationFailed";
+export type StaffApprovalStatus = "Pending" | "Approved" | "Rejected" | "ReuploadRequested";
+
+export interface ExtractedIdFieldsDraft {
+  fullName?: string;
+  dateOfBirth?: string;
+  gender?: string;
+  maskedIdNumber?: string;
+  address?: string;
+  pincode?: string;
+  expiryDate?: string;
+  warnings?: string[];
+}
+
 export interface GuestInfo {
   name: string;
   govtIdType: string;
@@ -91,10 +136,24 @@ export interface GuestInfo {
   phoneNumber: string;
   isVerified: boolean;
   verificationMethod?: "DigiLocker" | "OTP" | "Photo";
+  documentExtractionStatus?: DocumentExtractionStatus;
+  identityVerificationStatus?: IdentityVerificationStatus;
+  staffApprovalStatus?: StaffApprovalStatus;
+  rejectionReason?: string;
   maskedNumber?: string;
   idFile?: File | null;
   idFilePreview?: string | null;
   uploadedFileUrl?: string | null;
+  backIdFile?: File | null;
+  backIdFilePreview?: string | null;
+  uploadedBackFileUrl?: string | null;
+  uploading?: boolean;
+  uploadProgress?: number | null;
+  uploadError?: string | null;
+  digilockerBusy?: boolean;
+  digilockerError?: string | null;
+  ocrConfirmed?: boolean;
+  extractedFields?: ExtractedIdFieldsDraft;
   otpSent?: boolean;
   otpCode?: string;
   enteredOtp?: string;
@@ -272,25 +331,41 @@ export interface RoomUpgradeOffer {
   status: string;
 }
 
+/**
+ * GUEST-137: a companion's private link `/check-in/{id}?guestToken=` (no `t` / `token`) shows ONLY the companion's own ID form:
+ * no booking lookup, no lead-booker data.
+ */
 export default function SelfCheckIn() {
+  const { bookingRef } = useParams<{ bookingRef: string }>();
+  const [searchParams] = useSearchParams();
+  const guestToken = (searchParams.get("guestToken") ?? "").trim();
+  const bookingToken = (searchParams.get("t") ?? searchParams.get("token") ?? "").trim();
+  if (guestToken && !bookingToken && bookingRef) {
+    return <CompanionIdCheckIn bookingId={bookingRef} guestToken={guestToken} />;
+  }
+  return <SelfCheckInBooking />;
+}
+
+function SelfCheckInBooking() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const brandName = getTenantBrandName();
   const poweredBySlug = getPoweredBySlug();
   const { bookingRef: urlRef } = useParams<{ bookingRef: string }>();
   const [searchParams] = useSearchParams();
-  const token = (searchParams.get("t") ?? searchParams.get("token") ?? "").trim();
-  const tokenQuery = token ? `&t=${encodeURIComponent(token)}` : "";
+  const guestToken = (searchParams.get("guestToken") ?? "").trim();
+  const token = (searchParams.get("t") ?? searchParams.get("token") ?? guestToken).trim();
+  const tokenQuery = token
+    ? `&t=${encodeURIComponent(token)}${guestToken ? `&guestToken=${encodeURIComponent(guestToken)}` : ""}`
+    : "";
 
   const [bookingRef, setBookingRef] = useState(urlRef ?? "");
   const [lastName, setLastName] = useState("");
   const [details, setDetails] = useState<CheckinDetails | null>(null);
   const [step, setStep] = useState<Step>(urlRef ? "auth" : "auth");
-  // The 500 ms hop to house rules below is cleared on unmount, so a page that goes away first never sets state late.
-  const advanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const continueFromIdUploadRef = useRef<() => void>(() => {});
-  useEffect(() => () => {
-    if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
-  }, []);
+  const digilockerOutcome = (searchParams.get("digilocker") ?? "").trim().toLowerCase();
+  const [scannerGuestIndex, setScannerGuestIndex] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   // GUEST-030: a /check-in/{ref}?t=... link opens straight into the stay summary on the token
@@ -302,6 +377,8 @@ export default function SelfCheckIn() {
   const [govtIdNumber, setGovtIdNumber] = useState("");
   const [rulesAccepted, setRulesAccepted] = useState(false);
   const [alreadySigned, setAlreadySigned] = useState(false);
+  const [customQuestions, setCustomQuestions] = useState<CustomCheckInQuestion[]>([]);
+  const [customAnswers, setCustomAnswers] = useState<Record<string, string>>({});
   // TASK-1975
   const [waiverPdfUrl, setWaiverPdfUrl] = useState<string | null>(null);
   const [waiverAlreadySigned, setWaiverAlreadySigned] = useState(false);
@@ -317,11 +394,20 @@ export default function SelfCheckIn() {
   // TASK-4514: Collect arrival time and guest count in canonical flow
   const [arrivalTime, setArrivalTime] = useState("");
   const [guestCount, setGuestCount] = useState("");
-  // NOTIF-048: contact details typed on the summary step. Held in memory only (never logged or stored).
+  // NOTIF-048 / CRM-150: contact details + optional UNCHECKED DPDP repeat-stay consent. Held in memory only (never logged or stored).
   const [contactPhone, setContactPhone] = useState("");
   const [contactEmail, setContactEmail] = useState("");
+  const [marketingWhatsAppOptIn, setMarketingWhatsAppOptIn] = useState(false);
+  // BNB-122: DPDP-compliant explicitly UNCHECKED optional repeat-guest Book-Direct pass consent. Held in memory only.
+  const [directRebookConsent, setDirectRebookConsent] = useState(false);
   const [contactPhoneError, setContactPhoneError] = useState("");
   const [contactEmailError, setContactEmailError] = useState("");
+  // CHX-164: dedicated pre-arrival masked OTA phone/email verification card state.
+  const [otaVerifyPhone, setOtaVerifyPhone] = useState("");
+  const [otaVerifyEmail, setOtaVerifyEmail] = useState("");
+  const [otaVerifySaving, setOtaVerifySaving] = useState(false);
+  const [otaVerifyError, setOtaVerifyError] = useState("");
+  const [otaVerifySuccess, setOtaVerifySuccess] = useState(false);
   // TASK-5125 / TASK-101110: do not default to India — a blank field must not overwrite a
   // host-set foreign nationality on complete (API also preserves host-set when nationality omitted).
   const [nationality, setNationality] = useState("");
@@ -523,47 +609,49 @@ export default function SelfCheckIn() {
   const handleSendOtp = async (idx: number) => {
     const guest = guests[idx];
     if (!guest) return;
-    const cleanPhone = guest.phoneNumber.trim().replace(/\D/g, "");
     const cleanId = (guest.govtIdNumber || "").trim().replace(/\D/g, "");
-    if (cleanPhone.length < 10 && cleanId.length !== 12) {
-      updateGuest(idx, { otpError: "Please enter a valid 10-digit mobile number." });
+    if (cleanId.length !== 12) {
+      updateGuest(idx, {
+        otpError: "Enter a valid 12-digit Aadhaar number for e-KYC OTP, or scan/upload your ID photo below.",
+      });
+      return;
+    }
+    if (!bookingRef.trim()) {
+      updateGuest(idx, {
+        otpError: "Booking reference is required for Aadhaar e-KYC OTP.",
+      });
       return;
     }
 
-    const tokenQuery = token ? `&t=${encodeURIComponent(token)}` : "";
-
-    if (bookingRef && cleanId.length === 12) {
-      try {
-        const res = await fetch(
-          buildApiUrl(`/api/public/checkin/${encodeURIComponent(bookingRef.trim())}/ekyc/aadhaar/otp?lastName=${encodeURIComponent(lastName.trim())}${tokenQuery}`),
-          {
-            method: "POST",
-            headers: { ...getApiHeaders(), "Content-Type": "application/json" },
-            body: JSON.stringify({ aadhaarNumber: cleanId }),
-          }
-        );
-        if (res.ok) {
-          const data = (await res.json()) as { success?: boolean; referenceId?: string; message?: string };
-          if (data.success && data.referenceId) {
-            updateGuest(idx, {
-              otpSent: true,
-              otpCode: data.referenceId,
-              otpError: "",
-            });
-            return;
-          }
+    updateGuest(idx, { otpError: "" });
+    try {
+      const res = await fetch(
+        buildApiUrl(`/api/public/checkin/${encodeURIComponent(bookingRef.trim())}/ekyc/aadhaar/otp?lastName=${encodeURIComponent(lastName.trim())}${tokenQuery}`),
+        {
+          method: "POST",
+          headers: { ...getApiHeaders(), "Content-Type": "application/json" },
+          body: JSON.stringify({ aadhaarNumber: cleanId }),
         }
-      } catch {
-        // Fall back to client simulation
+      );
+      const data = (await res.json().catch(() => null)) as { success?: boolean; referenceId?: string; message?: string; error?: string } | null;
+      if (res.ok && data?.success && data.referenceId) {
+        updateGuest(idx, {
+          otpSent: true,
+          otpCode: data.referenceId,
+          otpError: "",
+        });
+        return;
       }
+      updateGuest(idx, {
+        otpSent: false,
+        otpError: data?.message || data?.error || "Aadhaar e-KYC OTP is unavailable right now. Please scan or upload your ID photo below.",
+      });
+    } catch {
+      updateGuest(idx, {
+        otpSent: false,
+        otpError: "Could not reach Aadhaar e-KYC service. Please scan or upload your ID photo below.",
+      });
     }
-
-    const mockCode = String(Math.floor(100000 + Math.random() * 900000));
-    updateGuest(idx, {
-      otpSent: true,
-      otpCode: mockCode,
-      otpError: "",
-    });
   };
 
   const handlePasteOtp = (idx: number, e: React.ClipboardEvent<HTMLInputElement>) => {
@@ -579,7 +667,7 @@ export default function SelfCheckIn() {
     const guest = guests[idx];
     if (!guest) return;
     const entered = (guest.enteredOtp || "").trim();
-    if (entered.length < 4) {
+    if (!/^\d{6}$/.test(entered)) {
       updateGuest(idx, { otpError: "Please enter or paste the 6-digit OTP." });
       return;
     }
@@ -592,151 +680,206 @@ export default function SelfCheckIn() {
       updateGuest(idx, { otpError: "Please enter the guest ID number before verifying." });
       return;
     }
-
-    const tokenQuery = token ? `&t=${encodeURIComponent(token)}` : "";
-
-    if (bookingRef && guest.otpCode && guest.otpCode.startsWith("ekyc_")) {
-      try {
-        const res = await fetch(
-          buildApiUrl(`/api/public/checkin/${encodeURIComponent(bookingRef.trim())}/ekyc/aadhaar/verify?lastName=${encodeURIComponent(lastName.trim())}${tokenQuery}`),
-          {
-            method: "POST",
-            headers: { ...getApiHeaders(), "Content-Type": "application/json" },
-            body: JSON.stringify({ referenceId: guest.otpCode, otp: entered }),
-          }
-        );
-        if (res.ok) {
-          const data = (await res.json()) as { success?: boolean; fullName?: string; maskedAadhaar?: string; documentUrl?: string; message?: string };
-          if (data.success) {
-            const masked = data.maskedAadhaar || `XXXX-XXXX-${guest.govtIdNumber.slice(-4)}`;
-            const nextGuests = [...guests];
-            nextGuests[idx] = {
-              ...guest,
-              name: data.fullName && !guest.name ? data.fullName : guest.name,
-              isVerified: true,
-              verificationMethod: "OTP",
-              maskedNumber: masked,
-              uploadedFileUrl: data.documentUrl || guest.uploadedFileUrl,
-              otpError: "",
-            };
-            setGuests(nextGuests);
-            if (idx === 0) {
-              setGovtIdType("Aadhaar");
-              setGovtIdNumber(masked);
-              setAadhaarVcVerified(true);
-              setAadhaarMasked(masked);
-            }
-            setError("");
-            const foreignInvalid = Boolean(isForeignGuest && checkoutDateStr && (isVisaExpiredForStay || isPassportExpiredForStay));
-            const allGuestsValid = nextGuests.every(
-              (g) => g.name.trim() && g.govtIdType && g.govtIdNumber.trim() && (g.isVerified || g.idFile || idCollectedElsewhere)
-            );
-            if (allGuestsValid && !foreignInvalid) {
-              if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
-              advanceTimerRef.current = setTimeout(() => {
-                setStep("house-rules");
-              }, 500);
-            }
-            return;
-          } else {
-            updateGuest(idx, { otpError: data.message || "Invalid OTP code." });
-            return;
-          }
-        }
-      } catch {
-        // Fall back to client verification
-      }
+    if (!bookingRef.trim() || !guest.otpCode) {
+      updateGuest(idx, { otpError: "Please request an OTP first or upload your ID photo below." });
+      return;
     }
 
-    if (guest.otpCode && !guest.otpCode.startsWith("ekyc_")) {
-      if (!/^\d{4,6}$/.test(entered)) {
-        updateGuest(idx, { otpError: "Invalid OTP code. Please enter the 6-digit code sent to your phone." });
+    try {
+      const res = await fetch(
+        buildApiUrl(`/api/public/checkin/${encodeURIComponent(bookingRef.trim())}/ekyc/aadhaar/verify?lastName=${encodeURIComponent(lastName.trim())}${tokenQuery}`),
+        {
+          method: "POST",
+          headers: { ...getApiHeaders(), "Content-Type": "application/json" },
+          body: JSON.stringify({ referenceId: guest.otpCode, otp: entered }),
+        }
+      );
+      const data = (await res.json().catch(() => null)) as {
+        success?: boolean;
+        fullName?: string;
+        maskedAadhaar?: string;
+        documentUrl?: string;
+        isSandboxSimulated?: boolean;
+        message?: string;
+        error?: string;
+      } | null;
+
+      if (res.ok && data?.success) {
+        const masked = data.maskedAadhaar || `XXXX-XXXX-${guest.govtIdNumber.trim().slice(-4)}`;
+        const genuineVerified = data.isSandboxSimulated !== true;
+        updateGuest(idx, {
+          name: data.fullName && !guest.name.trim() ? data.fullName : guest.name,
+          isVerified: genuineVerified,
+          verificationMethod: genuineVerified ? "OTP" : undefined,
+          identityVerificationStatus: genuineVerified ? "GovtEkycVerified" : "Unverified",
+          staffApprovalStatus: guest.staffApprovalStatus ?? "Pending",
+          maskedNumber: masked,
+          uploadedFileUrl: data.documentUrl || guest.uploadedFileUrl,
+          otpError: genuineVerified
+            ? ""
+            : "Sandbox e-KYC mode active — identity remains unverified until reviewed by staff or verified via DigiLocker.",
+        });
+        if (idx === 0) {
+          setGovtIdType("Aadhaar");
+          setGovtIdNumber(masked);
+          setAadhaarVcVerified(genuineVerified);
+          setAadhaarMasked(masked);
+        }
+        setError("");
         return;
       }
-    }
 
-    const last4 = guest.govtIdNumber.trim().slice(-4) || (guest.phoneNumber.trim().slice(-4) || "0000");
-    const masked = `XXXX-XXXX-${last4}`;
-    const nextGuests = [...guests];
-    nextGuests[idx] = {
-      ...guest,
-      isVerified: true,
-      verificationMethod: "OTP",
-      maskedNumber: masked,
-      otpError: "",
-    };
-    setGuests(nextGuests);
-
-    if (idx === 0) {
-      setGovtIdType(nextGuests[0].govtIdType || "Aadhaar");
-      setGovtIdNumber(nextGuests[0].govtIdNumber || masked);
-      setAadhaarVcVerified(true);
-      setAadhaarMasked(masked);
-    }
-    setError("");
-
-    // Advance to next step once all guests are complete and verified
-    const foreignInvalid = Boolean(isForeignGuest && checkoutDateStr && (isVisaExpiredForStay || isPassportExpiredForStay));
-    const allGuestsValid = nextGuests.every(
-      (g) => g.name.trim() && g.govtIdType && g.govtIdNumber.trim() && (g.isVerified || g.idFile || idCollectedElsewhere)
-    );
-    if (allGuestsValid && !foreignInvalid) {
-      if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
-      advanceTimerRef.current = setTimeout(() => {
-        setStep("house-rules");
-      }, 500);
+      updateGuest(idx, {
+        identityVerificationStatus: "VerificationFailed",
+        otpError: data?.message || data?.error || "Invalid or expired OTP code.",
+      });
+    } catch {
+      updateGuest(idx, {
+        identityVerificationStatus: "VerificationFailed",
+        otpError: "Could not verify OTP right now. Please try again or upload your ID photo.",
+      });
     }
   };
 
-  const handleVerifyDigiLocker = (idx: number) => {
+  const handleVerifyDigiLocker = async (idx: number) => {
     const guest = guests[idx];
     if (!guest) return;
     if (!guest.name.trim()) {
-      setError(`Please enter the full name for Guest ${idx + 1} before verifying.`);
+      updateGuest(idx, { digilockerError: `Please enter the full name for Guest ${idx + 1} before verifying.` });
       return;
-    }
-    const num = guest.govtIdNumber.trim();
-    if (num.length < 4) {
-      setError(`Please enter the ID number for Guest ${idx + 1} before verifying.`);
-      return;
-    }
-    setError("");
-    const last4 = num.slice(-4);
-    const masked = `XXXX-XXXX-${last4}`;
-    const nextGuests = [...guests];
-    nextGuests[idx] = {
-      ...guest,
-      isVerified: true,
-      verificationMethod: "DigiLocker",
-      maskedNumber: masked,
-    };
-    setGuests(nextGuests);
-    if (idx === 0) {
-      setGovtIdType(nextGuests[0].govtIdType || "Aadhaar");
-      setGovtIdNumber(masked);
-      setAadhaarVcVerified(true);
-      setAadhaarMasked(masked);
     }
 
-    const foreignInvalid = Boolean(isForeignGuest && checkoutDateStr && (isVisaExpiredForStay || isPassportExpiredForStay));
-    const allGuestsValid = nextGuests.every(
-      (g) => g.name.trim() && g.govtIdType && g.govtIdNumber.trim() && (g.isVerified || g.idFile || idCollectedElsewhere)
-    );
-    if (allGuestsValid && !foreignInvalid) {
-      if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
-      advanceTimerRef.current = setTimeout(() => {
-        setStep("house-rules");
-      }, 500);
+    updateGuest(idx, { digilockerBusy: true, digilockerError: null });
+    try {
+      if (details?.bookingId && token) {
+        const res = await fetch(
+          buildApiUrl(`/api/public/digilocker/authorize?bookingId=${encodeURIComponent(String(details.bookingId))}&t=${encodeURIComponent(token)}`),
+          { headers: getApiHeaders() }
+        );
+        if (res.ok) {
+          const data = (await res.json().catch(() => null)) as { authUrl?: string | null; message?: string } | null;
+          const safeAuthUrl = toSafeHttpsUrl(data?.authUrl);
+          if (safeAuthUrl) {
+            window.location.href = safeAuthUrl;
+            return;
+          }
+          updateGuest(idx, {
+            digilockerBusy: false,
+            digilockerError: data?.message || "DigiLocker is not configured for this property. Please scan or upload your ID photo below.",
+          });
+          return;
+        }
+      }
+
+      if (bookingRef.trim()) {
+        const res = await fetch(
+          buildApiUrl(`/api/public/checkin/${encodeURIComponent(bookingRef.trim())}/ekyc/digilocker/initiate?lastName=${encodeURIComponent(lastName.trim())}${tokenQuery}`),
+          {
+            method: "POST",
+            headers: { ...getApiHeaders(), "Content-Type": "application/json" },
+            body: JSON.stringify({ redirectUrl: window.location.href }),
+          }
+        );
+        const data = (await res.json().catch(() => null)) as { authUrl?: string | null; message?: string; error?: string } | null;
+        const safeAuthUrl = toSafeHttpsUrl(data?.authUrl);
+        if (res.ok && safeAuthUrl) {
+          window.location.href = safeAuthUrl;
+          return;
+        }
+        updateGuest(idx, {
+          digilockerBusy: false,
+          digilockerError: data?.error || data?.message || "DigiLocker is currently unavailable. Please scan or upload your ID photo below.",
+        });
+        return;
+      }
+
+      updateGuest(idx, {
+        digilockerBusy: false,
+        digilockerError: "DigiLocker is unavailable for this session. Please scan or upload your ID photo below.",
+      });
+    } catch {
+      updateGuest(idx, {
+        digilockerBusy: false,
+        digilockerError: "Could not start DigiLocker verification. Please scan or upload your ID photo below.",
+      });
     }
   };
 
-  const handleGuestFileSelect = async (idx: number, e: React.ChangeEvent<HTMLInputElement>) => {
+  const uploadGuestDocumentImmediate = async (idx: number, file: File, side: "front" | "back" = "front") => {
+    const ref = (details?.bookingRef || bookingRef || urlRef || "").trim();
+    if (!ref) return;
+
+    if (side === "front") {
+      updateGuest(idx, { uploading: true, uploadProgress: 35, uploadError: null });
+    } else {
+      updateGuest(idx, { uploading: true, uploadProgress: 35, uploadError: null });
+    }
+
+    try {
+      const isDormBooking = details?.isHostelDorm === true;
+      const bedCount = details?.bedsBooked ?? 0;
+      const form = new FormData();
+      form.append("file", file);
+
+      let endpoint = `/api/public/checkin/${encodeURIComponent(ref)}/id-document?lastName=${encodeURIComponent(lastName.trim())}${tokenQuery}`;
+      if (isDormBooking && idx + 1 <= bedCount && side === "front") {
+        const idType = guests[idx]?.govtIdType || govtIdType;
+        const idTypeQuery = idType ? `&idType=${encodeURIComponent(idType)}` : "";
+        endpoint = `/api/public/checkin/${encodeURIComponent(ref)}/occupants/${idx + 1}/id-document?lastName=${encodeURIComponent(lastName.trim())}${idTypeQuery}${tokenQuery}`;
+      }
+
+      updateGuest(idx, { uploadProgress: 70 });
+      const res = await fetch(buildApiUrl(endpoint), {
+        method: "POST",
+        headers: getApiHeaders(),
+        body: form,
+      });
+
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
+        updateGuest(idx, {
+          uploading: false,
+          uploadProgress: null,
+          uploadError: body?.error || body?.message || "Could not upload ID document. Please retry.",
+        });
+        return;
+      }
+
+      const data = (await res.json().catch(() => null)) as { url?: string } | null;
+      if (side === "front") {
+        updateGuest(idx, {
+          uploading: false,
+          uploadProgress: 100,
+          uploadError: null,
+          uploadedFileUrl: data?.url || "uploaded",
+          staffApprovalStatus: guests[idx]?.staffApprovalStatus ?? "Pending",
+        });
+      } else {
+        updateGuest(idx, {
+          uploading: false,
+          uploadProgress: 100,
+          uploadError: null,
+          uploadedBackFileUrl: data?.url || "uploaded",
+          staffApprovalStatus: guests[idx]?.staffApprovalStatus ?? "Pending",
+        });
+      }
+    } catch {
+      updateGuest(idx, {
+        uploading: false,
+        uploadProgress: null,
+        uploadError: "Network error while uploading ID document. Please retry.",
+      });
+    }
+  };
+
+  const handleGuestFileSelect = async (idx: number, e: React.ChangeEvent<HTMLInputElement>, side: "front" | "back" = "front") => {
     const picked = e.target.files?.[0];
     if (!picked) return;
 
     const prepared = await prepareIdFile(picked);
     if (!prepared.ok) {
       setError(prepared.error);
+      updateGuest(idx, { uploadError: prepared.error });
       return;
     }
     const file = prepared.file;
@@ -745,17 +888,131 @@ export default function SelfCheckIn() {
     if (file.type.startsWith("image/")) {
       const reader = new FileReader();
       reader.onload = (evt) => {
-        updateGuest(idx, {
-          idFile: file,
-          idFilePreview: evt.target?.result as string,
-        });
+        if (side === "front") {
+          updateGuest(idx, {
+            idFile: file,
+            idFilePreview: evt.target?.result as string,
+            documentExtractionStatus: guests[idx]?.documentExtractionStatus ?? "Manual",
+            identityVerificationStatus: guests[idx]?.identityVerificationStatus ?? "Unverified",
+            staffApprovalStatus: guests[idx]?.staffApprovalStatus ?? "Pending",
+          });
+        } else {
+          updateGuest(idx, {
+            backIdFile: file,
+            backIdFilePreview: evt.target?.result as string,
+          });
+        }
       };
       reader.readAsDataURL(file);
     } else {
-      updateGuest(idx, {
-        idFile: file,
-        idFilePreview: null,
+      if (side === "front") {
+        updateGuest(idx, {
+          idFile: file,
+          idFilePreview: null,
+          documentExtractionStatus: guests[idx]?.documentExtractionStatus ?? "Manual",
+          identityVerificationStatus: guests[idx]?.identityVerificationStatus ?? "Unverified",
+          staffApprovalStatus: guests[idx]?.staffApprovalStatus ?? "Pending",
+        });
+      } else {
+        updateGuest(idx, {
+          backIdFile: file,
+          backIdFilePreview: null,
+        });
+      }
+    }
+
+    void uploadGuestDocumentImmediate(idx, file, side);
+  };
+
+  const mapScanDocTypeToGovtIdType = (docType: IdScanConfirmed["documentType"]): string => {
+    switch (docType) {
+      case "aadhaar_front":
+      case "aadhaar_back":
+        return "Aadhaar";
+      case "passport":
+        return "Passport";
+      case "driving_licence":
+        return "DrivingLicence";
+      case "voter_id":
+        return "Voter ID";
+      default:
+        return "";
+    }
+  };
+
+  const handleScannerConfirm = async (idx: number, result: IdScanConfirmed) => {
+    const mappedType = mapScanDocTypeToGovtIdType(result.documentType);
+    const hasExtractedCore = Boolean(result.fields.fullName.trim() || result.fields.maskedIdNumber.trim());
+    const extractionStatus: DocumentExtractionStatus = !result.scanned
+      ? "Manual"
+      : (result.fields.fullName.trim() && result.fields.maskedIdNumber.trim())
+        ? "Extracted"
+        : hasExtractedCore
+          ? "Partial"
+          : "Failed";
+
+    const readPreview = (file: File): Promise<string | null> =>
+      new Promise((resolve) => {
+        if (!file.type.startsWith("image/")) {
+          resolve(null);
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (evt) => resolve((evt.target?.result as string) ?? null);
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(file);
       });
+
+    const [frontPreview, backPreview] = await Promise.all([
+      readPreview(result.front),
+      result.back ? readPreview(result.back) : Promise.resolve(null),
+    ]);
+
+    const current = guests[idx];
+    updateGuest(idx, {
+      name: result.fields.fullName.trim() || current?.name || "",
+      govtIdType: mappedType || current?.govtIdType || "",
+      govtIdNumber: result.fields.maskedIdNumber.trim() || current?.govtIdNumber || "",
+      maskedNumber: result.fields.maskedIdNumber.trim() || current?.maskedNumber,
+      idFile: result.front,
+      idFilePreview: frontPreview,
+      backIdFile: result.back ?? null,
+      backIdFilePreview: backPreview,
+      documentExtractionStatus: extractionStatus,
+      // OCR extraction never implies government identity verification.
+      identityVerificationStatus: current?.identityVerificationStatus === "DigiLockerVerified" || current?.identityVerificationStatus === "GovtEkycVerified"
+        ? current.identityVerificationStatus
+        : "Unverified",
+      staffApprovalStatus: current?.staffApprovalStatus ?? "Pending",
+      ocrConfirmed: true,
+      extractedFields: {
+        fullName: result.fields.fullName,
+        dateOfBirth: result.fields.dateOfBirth,
+        gender: result.fields.gender,
+        maskedIdNumber: result.fields.maskedIdNumber,
+        address: result.fields.address,
+        pincode: result.fields.pincode,
+        expiryDate: result.fields.expiryDate,
+        warnings: result.warnings,
+      },
+    });
+
+    if (idx === 0) {
+      if (result.fields.nationalityName.trim()) {
+        setNationality(result.fields.nationalityName.trim());
+      }
+      if (result.fields.dateOfBirth.trim() && !dateOfBirth) {
+        setDateOfBirth(result.fields.dateOfBirth.trim());
+      }
+      if (result.fields.expiryDate.trim() && mappedType === "Passport" && !passportExpiryDate) {
+        setPassportExpiryDate(result.fields.expiryDate.trim());
+      }
+    }
+
+    setScannerGuestIndex(null);
+    await uploadGuestDocumentImmediate(idx, result.front, "front");
+    if (result.back) {
+      await uploadGuestDocumentImmediate(idx, result.back, "back");
     }
   };
 
@@ -804,11 +1061,6 @@ export default function SelfCheckIn() {
   };
 
   const applyArrivalCorrection = (next: ArrivalDetailsDraft) => {
-    // A guest-count correction must not inherit a pending auto-advance from earlier ID verification.
-    if (advanceTimerRef.current !== null) {
-      clearTimeout(advanceTimerRef.current);
-      advanceTimerRef.current = null;
-    }
     setArrivalTime(next.arrivalTime);
     setGuestCount(next.guestCount);
     setContactPhone(next.contactPhone);
@@ -821,10 +1073,6 @@ export default function SelfCheckIn() {
   };
 
   const handleContinueFromIdUpload = () => {
-    if (advanceTimerRef.current !== null) {
-      clearTimeout(advanceTimerRef.current);
-      advanceTimerRef.current = null;
-    }
     if (idCollectedElsewhere) {
       setError("");
       setStep("house-rules");
@@ -878,9 +1126,48 @@ export default function SelfCheckIn() {
 
   const proceedFromHouseRules = async () => {
     if (!details) return;
+    if (customQuestions.length > 0) {
+      const missingRequired = customQuestions.find(
+        (q) => q.required && !(customAnswers[q.id] ?? "").trim()
+      );
+      if (missingRequired) {
+        setError(`Please answer "${missingRequired.label}".`);
+        return;
+      }
+    }
     setBusy(true);
     setError("");
     try {
+      if (customQuestions.length > 0 && details.bookingId) {
+        const answersPayload = customQuestions
+          .map((q) => ({ questionId: q.id, value: (customAnswers[q.id] ?? "").trim() }))
+          .filter((a) => a.value.length > 0);
+        if (answersPayload.length > 0) {
+          const effectiveRef = (details.bookingRef || bookingRef || urlRef || "").trim();
+          const effectiveLastName = (
+            lastName ||
+            (details.guestName ?? "").trim().split(/\s+/).filter(Boolean).pop() ||
+            ""
+          ).trim();
+          const qQs = token
+            ? `?token=${encodeURIComponent(token)}`
+            : `?bookingRef=${encodeURIComponent(effectiveRef)}&lastName=${encodeURIComponent(effectiveLastName)}`;
+          const ansRes = await fetch(
+            buildApiUrl(`/api/public/bookings/${details.bookingId}/checkin-questions${qQs}`),
+            {
+              method: "POST",
+              headers: { ...getApiHeaders(), "Content-Type": "application/json" },
+              body: JSON.stringify({ answers: answersPayload }),
+            }
+          );
+          if (!ansRes.ok) {
+            const ansErr = (await ansRes.json().catch(() => null)) as { error?: string; message?: string } | null;
+            setError(ansErr?.error || ansErr?.message || "Could not save your check-in answers. Please try again.");
+            setBusy(false);
+            return;
+          }
+        }
+      }
       const url = buildApiUrl(
         `/api/public/checkin/${encodeURIComponent(bookingRef.trim())}/damage-waiver?lastName=${encodeURIComponent(lastName.trim())}${tokenQuery}`
       );
@@ -942,17 +1229,80 @@ export default function SelfCheckIn() {
   const applyVerifiedDetails = (data: CheckinDetails) => {
     setDetails(data);
     setAlreadySigned(!!data.houseRulesSignedAt);
+    const initialQs = Array.isArray(data.customCheckInQuestions) ? data.customCheckInQuestions : [];
+    setCustomQuestions(initialQs);
+    if (Array.isArray(data.customCheckInAnswers)) {
+      const initialAns: Record<string, string> = {};
+      for (const a of data.customCheckInAnswers) {
+        if (a?.questionId) initialAns[a.questionId] = a.value ?? "";
+      }
+      setCustomAnswers(initialAns);
+    } else {
+      setCustomAnswers({});
+    }
+    if (data.bookingId && data.customCheckInQuestions === undefined) {
+      const effectiveRef = (data.bookingRef || bookingRef || urlRef || "").trim();
+      const effectiveLastName = (
+        lastName ||
+        (data.guestName ?? "").trim().split(/\s+/).filter(Boolean).pop() ||
+        ""
+      ).trim();
+      const qQs = token
+        ? `?token=${encodeURIComponent(token)}`
+        : effectiveRef && effectiveLastName
+          ? `?bookingRef=${encodeURIComponent(effectiveRef)}&lastName=${encodeURIComponent(effectiveLastName)}`
+          : "";
+      if (qQs) {
+        void fetch(
+          buildApiUrl(`/api/public/bookings/${data.bookingId}/checkin-questions${qQs}`),
+          { headers: getApiHeaders() }
+        )
+          .then((r) => (r.ok ? r.json() : null))
+          .then((payload: { questions?: CustomCheckInQuestion[]; answers?: Array<{ questionId: string; value: string }> } | null) => {
+            if (!payload) return;
+            if (Array.isArray(payload.questions) && payload.questions.length > 0) {
+              setCustomQuestions(payload.questions);
+            }
+            if (Array.isArray(payload.answers)) {
+              const mapped: Record<string, string> = {};
+              for (const a of payload.answers) {
+                if (a?.questionId) mapped[a.questionId] = a.value ?? "";
+              }
+              setCustomAnswers((prev) => ({ ...mapped, ...prev }));
+            }
+          })
+          .catch(() => {});
+      }
+    }
     const countStr = data.guestCount ? String(data.guestCount) : (guestCount || "1");
     setGuestCount(countStr);
     const initialCount = parseInt(countStr, 10) || 1;
     const initialGuests: GuestInfo[] = [];
     for (let i = 0; i < initialCount; i++) {
+      const isDigiLockerVerified = i === 0 && digilockerOutcome === "verified";
+      const isDigiLockerOAuthOnly = i === 0 && digilockerOutcome === "oauth-only";
+      const isDigiLockerError = i === 0 && digilockerOutcome === "error";
       initialGuests.push({
         name: i === 0 && data.guestName ? data.guestName : "",
-        govtIdType: "",
+        govtIdType: isDigiLockerVerified ? "Aadhaar" : "",
         govtIdNumber: "",
         phoneNumber: "",
-        isVerified: false,
+        isVerified: isDigiLockerVerified,
+        verificationMethod: isDigiLockerVerified ? "DigiLocker" : undefined,
+        identityVerificationStatus: isDigiLockerVerified
+          ? "DigiLockerVerified"
+          : isDigiLockerOAuthOnly
+            ? "OAuthOnly"
+            : isDigiLockerError
+              ? "VerificationFailed"
+              : "Unverified",
+        documentExtractionStatus: "NotScanned",
+        staffApprovalStatus: "Pending",
+        digilockerError: isDigiLockerOAuthOnly
+          ? "DigiLocker sign-in succeeded, but eAadhaar could not be fetched. Please scan or upload your ID photo below."
+          : isDigiLockerError
+            ? "DigiLocker verification failed or was cancelled. Please try again or scan/upload your ID photo."
+            : null,
         activeVerifyTab: "digilocker",
       });
     }
@@ -1041,10 +1391,10 @@ export default function SelfCheckIn() {
     }
 
     try {
-      // TASK-4346: Upload ID document if provided
-      let idDocumentUrl: string | null = null;
+      // TASK-4346: Upload ID document if provided and not already uploaded
+      let idDocumentUrl: string | null = guests[0]?.uploadedFileUrl || null;
       const primaryFile = guests[0]?.idFile || idFile;
-      if (primaryFile) {
+      if (primaryFile && !idDocumentUrl) {
         const formData = new FormData();
         formData.append("file", primaryFile);
         const uploadRes = await fetch(
@@ -1183,20 +1533,28 @@ export default function SelfCheckIn() {
           isVerified: primary ? primary.isVerified : aadhaarVcVerified,
           verificationMethod: primary ? primary.verificationMethod : (aadhaarVcVerified ? "DigiLocker" : null),
           additionalGuests: additionalGuestsPayload.length > 0 ? additionalGuestsPayload : null,
-          // NOTIF-048: only sent when the guest typed something; the API validates and nothing is saved on a 400.
+          // NOTIF-048 / CRM-150: only sent when the guest typed something; DPDP repeat-stay consent defaults false (never implied).
           ...(contactPhone.trim() ? { guestPhone: contactPhone.trim() } : {}),
           ...(contactEmail.trim() ? { guestEmail: contactEmail.trim() } : {}),
+          marketingWhatsAppOptIn,
+          directRebookConsent,
         }),
       });
       if (!res.ok) {
         if (res.status === 400) {
-          const body = (await res.json().catch(() => null)) as { error?: string } | null;
-          if (body?.error === "INVALID_GUEST_PHONE" || body?.error === "INVALID_GUEST_EMAIL") {
+          const body = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
+          if (
+            body?.error === "INVALID_GUEST_PHONE" ||
+            body?.error === "INVALID_GUEST_EMAIL" ||
+            body?.error === "INVALID_GUEST_CONTACT"
+          ) {
             // Nothing was saved. Take the guest back to the field so they can fix it.
             setContactPhoneError(
               body.error === "INVALID_GUEST_PHONE"
                 ? "That WhatsApp number doesn't look right. Please check it. For a number outside India, start with + and the country code."
-                : "",
+                : body.error === "INVALID_GUEST_CONTACT"
+                  ? (body.message || "Please enter your own personal mobile number and email address (not a masked travel-site placeholder).")
+                  : "",
             );
             setContactEmailError(
               body.error === "INVALID_GUEST_EMAIL"
@@ -1255,14 +1613,14 @@ export default function SelfCheckIn() {
             role="status"
             className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1 text-center"
           >
-            <h1 className="text-2xl font-bold text-text-primary mb-1">Welcome</h1>
+            <h1 className="text-2xl font-bold text-text-primary mb-1">{t("companion.welcome")}</h1>
             <p className="text-text-secondary text-sm">Opening your check-in…</p>
           </div>
         )}
 
         {step === "auth" && !autoVerifying && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1">
-            <h1 className="text-2xl font-bold text-text-primary mb-1">Welcome</h1>
+            <h1 className="text-2xl font-bold text-text-primary mb-1">{t("companion.welcome")}</h1>
             <p className="text-text-secondary text-sm mb-6">Enter your booking details to access check-in instructions.</p>
 
             {tokenFallbackNotice && (
@@ -1292,7 +1650,7 @@ export default function SelfCheckIn() {
               onChange={e => setBookingRef(e.target.value)}
             />
 
-            <label htmlFor="checkin-last-name" className="block text-sm font-medium text-text-primary mb-1">Last name</label>
+            <label htmlFor="checkin-last-name" className="block text-sm font-medium text-text-primary mb-1">{t("selfCheckIn.lastName")}</label>
             <input
               id="checkin-last-name"
               type="text"
@@ -1300,7 +1658,7 @@ export default function SelfCheckIn() {
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? "checkin-auth-error" : undefined}
               className="w-full rounded-lg border border-border-subtle px-4 py-2.5 text-sm mb-6 focus:outline-none focus:ring-2 focus:ring-brand-primary"
-              placeholder="As per your booking"
+              placeholder={t("selfCheckIn.asPerBooking")}
               value={lastName}
               onChange={e => setLastName(e.target.value)}
               onKeyDown={e => e.key === "Enter" && handleVerify()}
@@ -1311,7 +1669,7 @@ export default function SelfCheckIn() {
               disabled={busy}
               className="w-full rounded-xl bg-brand-primary py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
             >
-              {busy ? "Verifying…" : "Continue →"}
+              {busy ? t("selfCheckIn.verifying") : `${t("selfCheckIn.continueAction")} →`}
             </button>
           </div>
         )}
@@ -1325,11 +1683,18 @@ export default function SelfCheckIn() {
             )}
 
             <div className="grid grid-cols-2 gap-3 mb-5 text-sm">
-              <InfoRow label="Check-in" value={`${details.checkinDate} at ${details.checkinTime}`} />
-              <InfoRow label="Check-out" value={`${details.checkoutDate} at ${details.checkoutTime}`} />
-              {details.emergencyContactPhone && <InfoRow label="Emergency" value={details.emergencyContactPhone} />}
+              <InfoRow label={t("searchPage.checkIn")} value={`${details.checkinDate} at ${details.checkinTime}`} />
+              <InfoRow label={t("searchPage.checkOut")} value={`${details.checkoutDate} at ${details.checkoutTime}`} />
+              {details.emergencyContactPhone && <InfoRow label={t("selfCheckIn.emergencyContact")} value={details.emergencyContactPhone} />}
             </div>
-            <StayAccessBlock wifiName={details.wifiName} wifiPass={details.wifiPassword} doorCode={details.doorCode} />
+            <StayAccessBlock
+              wifiName={details.wifiName}
+              wifiPass={details.wifiPassword}
+              doorCode={details.doorCode}
+              hasSmartLock={details.hasSmartLock}
+              isDoorCodeLocked={details.isDoorCodeLocked}
+              doorCodeLockedReason={details.doorCodeLockedReason}
+            />
 
             {/* HTL-039: Room upgrade offers on signed check-in link */}
             {token && !upgradeDeclinedAll && (upgradeLoading || upgradeOffers.length > 0 || upgradeError) && (
@@ -1338,7 +1703,7 @@ export default function SelfCheckIn() {
                 data-testid="checkin-upgrade-card"
               >
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <h2 className="text-base font-semibold text-text-primary">Upgrade your room</h2>
+                  <h2 className="text-base font-semibold text-text-primary">{t("selfCheckIn.upgradeRoom")}</h2>
                   {upgradeOffers.length > 0 && (
                     <button
                       type="button"
@@ -1469,16 +1834,16 @@ export default function SelfCheckIn() {
 
             {details.checkinInstructions && (
               <div className="mb-5 rounded-xl bg-bg-page border border-border-subtle p-4 text-sm text-text-secondary whitespace-pre-line">
-                <p className="font-semibold text-text-primary mb-1">Access instructions</p>
+                <p className="font-semibold text-text-primary mb-1">{t("selfCheckIn.accessInstructions")}</p>
                 {details.checkinInstructions}
               </div>
             )}
 
             {/* TASK-4514: Collect arrival time and guest count in canonical flow */}
             <div className="mb-5 pt-4 border-t border-border-subtle">
-              <h3 className="text-sm font-semibold text-text-primary mb-3">Arrival details</h3>
+              <h3 className="text-sm font-semibold text-text-primary mb-3">{t("selfCheckIn.arrivalDetails")}</h3>
               <label htmlFor="checkin-arrival-time" className="block text-sm font-medium text-text-primary mb-1">
-                Estimated arrival time (optional)
+                {t("selfCheckIn.estimatedArrivalTime")}
               </label>
               <input
                 id="checkin-arrival-time"
@@ -1488,8 +1853,12 @@ export default function SelfCheckIn() {
                 className="w-full rounded-lg border border-border-subtle px-4 py-2.5 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-brand-primary"
               />
 
+              {details.lateArrival && (
+                <LateArrivalPanel info={details.lateArrival} arrivalTime={arrivalTime} bookingRef={bookingRef.trim()} lastName={lastName.trim()} token={token} />
+              )}
+
               <label htmlFor="checkin-guest-count" className="block text-sm font-medium text-text-primary mb-1">
-                Number of guests *
+                {`${t("selfCheckIn.numberOfGuests")} *`}
               </label>
               <input
                 id="checkin-guest-count"
@@ -1508,6 +1877,144 @@ export default function SelfCheckIn() {
             </div>
 
             {/* NOTIF-048: contact details. No marketing consent is implied or pre-ticked. */}
+            {/* CHX-164: Dedicated pre-arrival verification card when the booking site masked the guest's phone or email. */}
+            {details.needsContactVerification && !otaVerifySuccess && (
+              <div
+                data-testid="ota-verify-contact-card"
+                className="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4"
+              >
+                <h3 className="text-sm font-bold text-amber-950 mb-1">
+                  Verify your WhatsApp &amp; email
+                </h3>
+                <p className="text-xs text-amber-900 mb-3">
+                  Your booking site masked your contact details for privacy. Enter your real WhatsApp mobile number and personal email so we can send your arrival guide, Wi-Fi, door passkey, and stay invoice.
+                </p>
+                {details.isOtaMaskedPhone !== false && (
+                  <div className="mb-2.5">
+                    <label htmlFor="ota-verify-phone" className="block text-xs font-semibold text-amber-950 mb-1">
+                      Your real WhatsApp mobile number *
+                    </label>
+                    <input
+                      id="ota-verify-phone"
+                      data-testid="ota-verify-phone-input"
+                      type="tel"
+                      inputMode="tel"
+                      value={otaVerifyPhone}
+                      onChange={(e) => {
+                        setOtaVerifyPhone(e.target.value);
+                        if (otaVerifyError) setOtaVerifyError("");
+                      }}
+                      placeholder="e.g. 98765 43210 or +44 7911 123456"
+                      className="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-primary"
+                    />
+                  </div>
+                )}
+                {details.isOtaMaskedEmail !== false && (
+                  <div className="mb-3">
+                    <label htmlFor="ota-verify-email" className="block text-xs font-semibold text-amber-950 mb-1">
+                      Your personal email address *
+                    </label>
+                    <input
+                      id="ota-verify-email"
+                      data-testid="ota-verify-email-input"
+                      type="email"
+                      inputMode="email"
+                      value={otaVerifyEmail}
+                      onChange={(e) => {
+                        setOtaVerifyEmail(e.target.value);
+                        if (otaVerifyError) setOtaVerifyError("");
+                      }}
+                      placeholder="name@example.com"
+                      className="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-primary"
+                    />
+                  </div>
+                )}
+                {otaVerifyError && (
+                  <p data-testid="ota-verify-contact-error" role="alert" className="text-xs text-red-700 font-medium mb-2.5">
+                    {otaVerifyError}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  data-testid="ota-verify-contact-submit"
+                  disabled={otaVerifySaving}
+                  onClick={async () => {
+                    const phoneVal = otaVerifyPhone.trim();
+                    const emailVal = otaVerifyEmail.trim();
+                    if (!phoneVal && !emailVal) {
+                      setOtaVerifyError("Please enter your WhatsApp mobile number or personal email address.");
+                      return;
+                    }
+                    if (phoneVal && !isPlausibleGuestPhone(phoneVal)) {
+                      setOtaVerifyError("Please enter a valid WhatsApp mobile number, including country code for numbers outside India.");
+                      return;
+                    }
+                    if (emailVal && !isPlausibleGuestEmail(emailVal)) {
+                      setOtaVerifyError("Please enter a valid personal email address, for example name@example.com.");
+                      return;
+                    }
+                    if (!details.bookingId) {
+                      setOtaVerifyError("Booking reference is still loading. Please try again.");
+                      return;
+                    }
+                    setOtaVerifySaving(true);
+                    setOtaVerifyError("");
+                    try {
+                      const qs = token ? `?t=${encodeURIComponent(token)}` : "";
+                      const resp = await fetch(
+                        buildApiUrl(`/api/public/bookings/${details.bookingId}/verify-contact${qs}`),
+                        {
+                          method: "PATCH",
+                          headers: { ...getApiHeaders(), "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            ...(phoneVal ? { phone: phoneVal } : {}),
+                            ...(emailVal ? { email: emailVal } : {}),
+                            ...(token ? { token } : {}),
+                          }),
+                        },
+                      );
+                      const body = await resp.json().catch(() => ({}));
+                      if (!resp.ok) {
+                        setOtaVerifyError(
+                          body?.message || "Please enter your real WhatsApp number and personal email (not a masked booking-site contact).",
+                        );
+                        return;
+                      }
+                      if (phoneVal) setContactPhone(phoneVal);
+                      if (emailVal) setContactEmail(emailVal);
+                      setDetails((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              isOtaMaskedPhone: Boolean(body?.isOtaMaskedPhone ?? false),
+                              isOtaMaskedEmail: Boolean(body?.isOtaMaskedEmail ?? false),
+                              needsContactVerification: Boolean(body?.needsContactVerification ?? false),
+                              guestHasDeliverablePhone: body?.guestHasDeliverablePhone ?? (phoneVal ? true : prev.guestHasDeliverablePhone),
+                              guestHasUsableEmail: body?.guestHasUsableEmail ?? (emailVal ? true : prev.guestHasUsableEmail),
+                            }
+                          : prev,
+                      );
+                      setOtaVerifySuccess(true);
+                    } catch {
+                      setOtaVerifyError("Could not verify your contact details right now. Please try again.");
+                    } finally {
+                      setOtaVerifySaving(false);
+                    }
+                  }}
+                  className="w-full min-h-[44px] rounded-lg bg-amber-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-amber-800 disabled:opacity-60"
+                >
+                  {otaVerifySaving ? "Verifying…" : "Save & Verify Contact"}
+                </button>
+              </div>
+            )}
+            {otaVerifySuccess && (
+              <div
+                data-testid="ota-verify-contact-success"
+                className="mb-5 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs font-medium text-emerald-900"
+              >
+                Contact details verified. We will send your check-in details, Wi-Fi, and stay invoice directly to you.
+              </div>
+            )}
             <div className="mb-5 pt-4 border-t border-border-subtle" data-testid="checkin-contact-section">
               <h3 className="text-sm font-semibold text-text-primary mb-3">Your contact details</h3>
               <label htmlFor="checkin-contact-phone" className="block text-sm font-medium text-text-primary mb-1">
@@ -1538,6 +2045,42 @@ export default function SelfCheckIn() {
               {contactPhoneError && (
                 <p id="checkin-contact-phone-error" role="alert" className="text-xs text-red-700 mb-2">{contactPhoneError}</p>
               )}
+
+              {/* CRM-150: DPDP-compliant explicitly UNCHECKED optional repeat-stay WhatsApp offers consent. Never blocks check-in. */}
+              <label
+                htmlFor="checkin-marketing-optin"
+                className="mt-2.5 flex items-start gap-2.5 min-h-[44px] py-1.5 cursor-pointer select-none"
+              >
+                <input
+                  id="checkin-marketing-optin"
+                  data-testid="checkin-marketing-optin"
+                  type="checkbox"
+                  checked={marketingWhatsAppOptIn}
+                  onChange={(e) => setMarketingWhatsAppOptIn(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-border-subtle text-brand-primary focus:ring-2 focus:ring-brand-primary"
+                />
+                <span className="text-xs text-text-secondary leading-relaxed">
+                  Send me exclusive direct-booking discounts and repeat-stay offers on WhatsApp (optional)
+                </span>
+              </label>
+
+              {/* BNB-122: DPDP-compliant explicitly UNCHECKED optional personal Book-Direct repeat pass consent. */}
+              <label
+                htmlFor="checkin-direct-pass-optin"
+                className="mt-1 flex items-start gap-2.5 min-h-[44px] py-1.5 cursor-pointer select-none"
+              >
+                <input
+                  id="checkin-direct-pass-optin"
+                  data-testid="checkin-direct-pass-optin"
+                  type="checkbox"
+                  checked={directRebookConsent}
+                  onChange={(e) => setDirectRebookConsent(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-border-subtle text-brand-primary focus:ring-2 focus:ring-brand-primary"
+                />
+                <span className="text-xs text-text-secondary leading-relaxed">
+                  Send me a personal Book-Direct discount pass after my stay
+                </span>
+              </label>
 
               <label htmlFor="checkin-contact-email" className="block text-sm font-medium text-text-primary mb-1 mt-3">
                 Email address (optional)
@@ -1831,24 +2374,108 @@ export default function SelfCheckIn() {
                     className="rounded-xl border border-border-subtle bg-bg-page p-5"
                     data-testid={`guest-card-${idx}`}
                   >
-                    <div className="flex items-center justify-between mb-4 pb-2 border-b border-border-subtle">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4 pb-3 border-b border-border-subtle">
                       <h3 className="text-base font-semibold text-text-primary flex items-center gap-2">
                         <span>👤 {guestLabel}</span>
                       </h3>
-                      {g.isVerified ? (
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800">
-                          ✓ Verified ({g.verificationMethod})
+                      <div className="flex flex-wrap gap-1.5" data-testid={`guest-status-badges-${idx}`}>
+                        {/* Tier 1: Document Extraction Status */}
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                          g.documentExtractionStatus === "Extracted"
+                            ? "bg-emerald-100 text-emerald-800"
+                            : g.documentExtractionStatus === "Partial"
+                              ? "bg-amber-100 text-amber-800"
+                              : g.documentExtractionStatus === "Failed"
+                                ? "bg-red-100 text-red-800"
+                                : "bg-neutral-100 text-neutral-700"
+                        }`}>
+                          OCR: {g.documentExtractionStatus ?? "NotScanned"}
                         </span>
-                      ) : (g.idFile || g.uploadedFileUrl) ? (
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
-                          Photo attached
+                        {/* Tier 2: Identity Verification Status */}
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                          g.identityVerificationStatus === "DigiLockerVerified" || g.identityVerificationStatus === "GovtEkycVerified"
+                            ? "bg-green-100 text-green-800"
+                            : g.identityVerificationStatus === "VerificationFailed"
+                              ? "bg-red-100 text-red-800"
+                              : g.identityVerificationStatus === "OAuthOnly"
+                                ? "bg-amber-100 text-amber-800"
+                                : "bg-slate-100 text-slate-700"
+                        }`}>
+                          ID: {
+                            g.identityVerificationStatus === "DigiLockerVerified"
+                              ? "DigiLocker Verified"
+                              : g.identityVerificationStatus === "GovtEkycVerified"
+                                ? "Govt e-KYC Verified"
+                                : g.identityVerificationStatus === "OAuthOnly"
+                                  ? "OAuth Only"
+                                  : g.identityVerificationStatus === "VerificationFailed"
+                                    ? "Verification Failed"
+                                    : "Unverified"
+                          }
                         </span>
-                      ) : (
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
-                          Pending Verification
+                        {/* Tier 3: Staff Approval Status */}
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                          g.staffApprovalStatus === "Approved"
+                            ? "bg-green-100 text-green-800"
+                            : g.staffApprovalStatus === "Rejected" || g.staffApprovalStatus === "ReuploadRequested"
+                              ? "bg-red-100 text-red-800"
+                              : "bg-amber-100 text-amber-800"
+                        }`}>
+                          Review: {g.staffApprovalStatus ?? "Pending"}
                         </span>
-                      )}
+                      </div>
                     </div>
+
+                    {/* Scan ID with Camera (OCR Auto-Fill) */}
+                    <div className="mb-4">
+                      <button
+                        type="button"
+                        onClick={() => setScannerGuestIndex(idx)}
+                        data-testid={`scan-id-button-${idx}`}
+                        className="w-full min-h-[44px] rounded-xl border border-brand-primary/30 bg-brand-primary/5 px-4 py-2.5 text-sm font-semibold text-brand-primary hover:bg-brand-primary/10 transition flex items-center justify-center gap-2"
+                      >
+                        <span>📷</span>
+                        <span>Scan ID with Camera (Auto-fill)</span>
+                      </button>
+                      <p className="mt-1 text-[11px] text-text-muted text-center">
+                        Guided frame with automatic blur &amp; glare check, or upload a photo below.
+                      </p>
+                    </div>
+
+                    {/* Extracted Info Preview & Confirmation */}
+                    {g.extractedFields && (
+                      <div
+                        className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs space-y-2"
+                        data-testid={`ocr-review-summary-${idx}`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold text-emerald-900">
+                            Extracted ID details — review &amp; edit below if needed
+                          </span>
+                          {g.extractedFields.maskedIdNumber && (
+                            <span className="font-mono text-emerald-800 bg-white px-2 py-0.5 rounded border border-emerald-200">
+                              {g.extractedFields.maskedIdNumber}
+                            </span>
+                          )}
+                        </div>
+                        {g.extractedFields.warnings && g.extractedFields.warnings.length > 0 && (
+                          <ul className="text-amber-800 list-disc pl-4 space-y-0.5">
+                            {g.extractedFields.warnings.map((w, wi) => (
+                              <li key={wi}>{w}</li>
+                            ))}
+                          </ul>
+                        )}
+                        <label className="flex items-center gap-2 cursor-pointer text-emerald-950 font-medium pt-1">
+                          <input
+                            type="checkbox"
+                            checked={g.ocrConfirmed !== false}
+                            onChange={(e) => updateGuest(idx, { ocrConfirmed: e.target.checked })}
+                            className="h-4 w-4 accent-brand-primary"
+                          />
+                          <span>I confirm these extracted details match my ID</span>
+                        </label>
+                      </div>
+                    )}
 
                     {/* Guest Name */}
                     <label htmlFor={`checkin-guest-name-${idx}`} className="block text-sm font-medium text-text-primary mb-1">
@@ -1878,6 +2505,7 @@ export default function SelfCheckIn() {
                           govtIdType: next,
                           isVerified: false,
                           verificationMethod: undefined,
+                          identityVerificationStatus: "Unverified",
                           maskedNumber: undefined,
                           otpSent: false,
                           activeVerifyTab: next === "Aadhaar" ? "digilocker" : "otp",
@@ -1899,11 +2527,26 @@ export default function SelfCheckIn() {
                     <input
                       id={idNumberInputId}
                       type="text"
-                      className="w-full rounded-lg border border-border-subtle px-4 py-2.5 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-brand-primary bg-white"
-                      placeholder="Enter ID number"
+                      className="w-full rounded-lg border border-border-subtle px-4 py-2.5 text-sm mb-1 focus:outline-none focus:ring-2 focus:ring-brand-primary bg-white"
+                      placeholder={
+                        g.govtIdType === "Aadhaar"
+                          ? "12 digits or masked XXXX-XXXX-1234"
+                          : g.govtIdType === "Passport"
+                            ? "e.g. A1234567"
+                            : g.govtIdType === "PAN"
+                              ? "e.g. ABCDE1234F"
+                              : "Enter ID number"
+                      }
                       value={g.govtIdNumber}
                       onChange={(e) => updateGuest(idx, { govtIdNumber: e.target.value })}
                     />
+                    <p className="text-[11px] text-text-muted mb-4">
+                      {g.govtIdType === "Aadhaar"
+                        ? "12-digit Aadhaar (stored masked as XXXX-XXXX-1234)."
+                        : g.govtIdType === "Passport"
+                          ? "Passport number (stored masked for privacy)."
+                          : "Only the last 4 characters are retained for verification."}
+                    </p>
 
                     {/* Verification Panel */}
                     {g.isVerified ? (
@@ -1980,12 +2623,18 @@ export default function SelfCheckIn() {
                             <div>
                               <button
                                 type="button"
+                                disabled={g.digilockerBusy}
                                 onClick={() => handleVerifyDigiLocker(idx)}
                                 data-testid={isFirst ? "aadhaar-vc-scan-button" : undefined}
-                                className="w-full rounded-lg bg-brand-primary py-2.5 text-sm font-semibold text-white transition hover:opacity-90 mb-2"
+                                className="w-full min-h-[44px] rounded-lg bg-brand-primary py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60 mb-2"
                               >
-                                Verify with DigiLocker
+                                {g.digilockerBusy ? "Connecting to DigiLocker…" : "Verify with DigiLocker"}
                               </button>
+                              {g.digilockerError && (
+                                <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-2" role="alert">
+                                  {g.digilockerError}
+                                </p>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => {
@@ -1993,7 +2642,7 @@ export default function SelfCheckIn() {
                                   el?.click();
                                 }}
                                 data-testid={isFirst ? "aadhaar-photo-fallback-link" : undefined}
-                                className="text-xs text-text-muted underline block text-center"
+                                className="text-xs text-text-muted underline block text-center mx-auto py-1"
                               >
                                 I can&apos;t scan — upload Aadhaar photo instead
                               </button>
@@ -2067,7 +2716,7 @@ export default function SelfCheckIn() {
                                         📋 Paste OTP
                                       </button>
                                     </div>
-                                    <div className="flex gap-2">
+                                    <div className="flex flex-wrap gap-2">
                                       <input
                                         id={`checkin-otp-${idx}`}
                                         type="text"
@@ -2078,19 +2727,19 @@ export default function SelfCheckIn() {
                                         value={g.enteredOtp ?? ""}
                                         onChange={(e) => updateGuest(idx, { enteredOtp: e.target.value })}
                                         onPaste={(e) => handlePasteOtp(idx, e)}
-                                        className="flex-1 rounded-lg border border-border-subtle px-3 py-2 text-base tracking-widest text-center font-mono focus:outline-none focus:ring-2 focus:ring-brand-primary bg-white"
+                                        className="min-w-[140px] flex-1 min-h-[44px] rounded-lg border border-border-subtle px-3 py-2 text-base tracking-widest text-center font-mono focus:outline-none focus:ring-2 focus:ring-brand-primary bg-white"
                                       />
                                       <button
                                         type="button"
                                         onClick={() => handleVerifyOtp(idx)}
-                                        className="rounded-lg bg-brand-primary px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90 whitespace-nowrap"
+                                        className="min-h-[44px] rounded-lg bg-brand-primary px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90 whitespace-nowrap"
                                       >
                                         Verify OTP
                                       </button>
                                       <button
                                         type="button"
                                         onClick={() => handleSendOtp(idx)}
-                                        className="rounded-lg border border-border-subtle px-3 py-2 text-xs font-medium text-text-secondary hover:text-text-primary"
+                                        className="min-h-[44px] rounded-lg border border-border-subtle px-3 py-2 text-xs font-medium text-text-secondary hover:text-text-primary"
                                       >
                                         Resend
                                       </button>
@@ -2113,19 +2762,56 @@ export default function SelfCheckIn() {
                               : `ID photo (${guestLabel})`}
                           </label>
                           <p id={idPhotoHelpId} className="text-xs text-text-muted mb-3">
-                            JPG, PNG, or PDF — max 5 MB
+                            JPG, PNG, WebP, or PDF — max 5 MB
                           </p>
+
+                          {/* Upload Progress Bar & Retry */}
+                          {g.uploading && (
+                            <div className="mb-3 space-y-1" data-testid={`id-upload-progress-${idx}`}>
+                              <div className="flex justify-between text-xs text-text-secondary">
+                                <span>Uploading ID document…</span>
+                                <span>{g.uploadProgress ?? 50}%</span>
+                              </div>
+                              <div
+                                role="progressbar"
+                                aria-valuenow={g.uploadProgress ?? 50}
+                                aria-valuemin={0}
+                                aria-valuemax={100}
+                                className="h-2 w-full rounded-full bg-neutral-200 overflow-hidden"
+                              >
+                                <div
+                                  className="h-full bg-brand-primary transition-all duration-300"
+                                  style={{ width: `${g.uploadProgress ?? 50}%` }}
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          {g.uploadError && (
+                            <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 flex items-center justify-between gap-2" role="alert">
+                              <span>{g.uploadError}</span>
+                              {g.idFile && (
+                                <button
+                                  type="button"
+                                  onClick={() => void uploadGuestDocumentImmediate(idx, g.idFile!, "front")}
+                                  className="font-semibold underline whitespace-nowrap"
+                                >
+                                  Retry
+                                </button>
+                              )}
+                            </div>
+                          )}
 
                           {g.idFilePreview ? (
                             <div className="rounded-lg border border-border-subtle p-4 bg-white text-center">
                               <img src={g.idFilePreview} alt="ID preview" data-testid="id-preview-thumbnail" className="max-h-48 mx-auto rounded-lg object-contain mb-3" />
                               <p className="text-xs text-text-primary font-medium mb-3">{g.idFile?.name}</p>
                               <div className="flex flex-wrap justify-center gap-2">
-                                <label className="cursor-pointer rounded-lg bg-bg-muted px-4 py-2 text-sm font-medium text-text-primary hover:bg-bg-surface border border-border-subtle transition">
+                                <label className="cursor-pointer min-h-[44px] inline-flex items-center rounded-lg bg-bg-muted px-4 py-2 text-sm font-medium text-text-primary hover:bg-bg-surface border border-border-subtle transition">
                                   📸 Retake Photo
                                   <input id={idPhotoInputId} type="file" accept="image/*" capture="environment" onChange={(e) => handleGuestFileSelect(idx, e)} className="hidden" />
                                 </label>
-                                <label className="cursor-pointer rounded-lg bg-bg-muted px-4 py-2 text-sm font-medium text-text-primary hover:bg-bg-surface border border-border-subtle transition">
+                                <label className="cursor-pointer min-h-[44px] inline-flex items-center rounded-lg bg-bg-muted px-4 py-2 text-sm font-medium text-text-primary hover:bg-bg-surface border border-border-subtle transition">
                                   📁 Choose File
                                   <input type="file" accept="image/*,.pdf" onChange={(e) => handleGuestFileSelect(idx, e)} className="hidden" />
                                 </label>
@@ -2134,14 +2820,14 @@ export default function SelfCheckIn() {
                           ) : g.idFile ? (
                             <div className="rounded-lg border border-border-subtle p-4 bg-white text-center">
                               <p className="text-sm text-text-primary font-medium mb-3">📄 {g.idFile.name}</p>
-                              <label className="cursor-pointer rounded-lg bg-bg-muted px-4 py-2 text-sm font-medium text-text-primary hover:bg-bg-surface border border-border-subtle transition">
+                              <label className="cursor-pointer min-h-[44px] inline-flex items-center rounded-lg bg-bg-muted px-4 py-2 text-sm font-medium text-text-primary hover:bg-bg-surface border border-border-subtle transition">
                                 Replace File
                                 <input id={idPhotoInputId} type="file" accept="image/*,.pdf" onChange={(e) => handleGuestFileSelect(idx, e)} className="hidden" />
                               </label>
                             </div>
                           ) : (
                             <div className="flex flex-col sm:flex-row gap-3">
-                              <label className="flex-1 rounded-xl border-2 border-dashed border-border-subtle p-4 text-center cursor-pointer hover:border-brand-primary transition bg-white flex flex-col items-center justify-center gap-2">
+                              <label className="flex-1 min-h-[44px] rounded-xl border-2 border-dashed border-border-subtle p-4 text-center cursor-pointer hover:border-brand-primary transition bg-white flex flex-col items-center justify-center gap-2">
                                 <span className="text-2xl">📸</span>
                                 <span className="text-sm font-medium text-text-primary">Take Photo</span>
                                 <input
@@ -2157,7 +2843,7 @@ export default function SelfCheckIn() {
                                   aria-describedby={idPhotoHelpId}
                                 />
                               </label>
-                              <label className="flex-1 rounded-xl border-2 border-dashed border-border-subtle p-4 text-center cursor-pointer hover:border-brand-primary transition bg-white flex flex-col items-center justify-center gap-2">
+                              <label className="flex-1 min-h-[44px] rounded-xl border-2 border-dashed border-border-subtle p-4 text-center cursor-pointer hover:border-brand-primary transition bg-white flex flex-col items-center justify-center gap-2">
                                 <span className="text-2xl">📁</span>
                                 <span className="text-sm font-medium text-text-primary">Upload File</span>
                                 <input
@@ -2169,6 +2855,33 @@ export default function SelfCheckIn() {
                                   aria-describedby={idPhotoHelpId}
                                 />
                               </label>
+                            </div>
+                          )}
+
+                          {/* Optional Back-Side Upload for two-sided IDs */}
+                          {(g.govtIdType === "Aadhaar" || g.govtIdType === "DrivingLicence" || g.govtIdType === "Voter ID") && (
+                            <div className="mt-3 pt-3 border-t border-border-subtle/60">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-medium text-text-secondary">
+                                  Back side ({g.govtIdType}) — optional
+                                </span>
+                                <label className="cursor-pointer rounded-lg border border-border-subtle bg-white px-3 py-1.5 text-xs font-medium text-text-primary hover:border-brand-primary transition">
+                                  {g.backIdFile ? "Replace back" : "Upload back"}
+                                  <input
+                                    type="file"
+                                    accept="image/*,.pdf"
+                                    onChange={(e) => handleGuestFileSelect(idx, e, "back")}
+                                    className="hidden"
+                                  />
+                                </label>
+                              </div>
+                              {g.backIdFilePreview && (
+                                <img
+                                  src={g.backIdFilePreview}
+                                  alt="ID back preview"
+                                  className="mt-2 max-h-28 rounded border border-border-subtle object-contain"
+                                />
+                              )}
                             </div>
                           )}
                         </div>
@@ -2216,7 +2929,7 @@ export default function SelfCheckIn() {
         {/* ── Step: House Rules ──────────────────────────────────── */}
         {step === "house-rules" && details && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1">
-            <h2 className="text-xl font-bold text-text-primary mb-1">House rules</h2>
+            <h2 className="text-xl font-bold text-text-primary mb-1">{t("listingDetail.houseRules")}</h2>
             <p className="text-text-secondary text-sm mb-4">Please read and acknowledge the house rules.</p>
 
             {details.houseRulesText ? (
@@ -2242,6 +2955,20 @@ export default function SelfCheckIn() {
                 </span>
               </label>
             )}
+
+            {customQuestions.length > 0 && (
+              <div className="mb-5">
+                <CustomCheckInQuestions
+                  questions={customQuestions}
+                  answers={customAnswers}
+                  onChange={(qId, value) => setCustomAnswers((prev) => ({ ...prev, [qId]: value }))}
+                />
+              </div>
+            )}
+
+            {details.bookingId && token ? (
+              <BnbCustomQuestionsSection bookingId={details.bookingId} token={token} />
+            ) : null}
 
             {error && (
               <p className="rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 mb-4">{error}</p>
@@ -2339,8 +3066,19 @@ export default function SelfCheckIn() {
               </div>
             )}
 
+            {details.lateArrival && (
+              <LateArrivalPanel info={details.lateArrival} arrivalTime={arrivalTime} bookingRef={bookingRef.trim()} lastName={lastName.trim()} token={token} />
+            )}
+
             <div className="rounded-xl bg-bg-page border border-border-subtle p-4 text-left text-sm mb-6">
-              <StayAccessBlock wifiName={details.wifiName} wifiPass={details.wifiPassword} doorCode={details.doorCode} />
+              <StayAccessBlock
+              wifiName={details.wifiName}
+              wifiPass={details.wifiPassword}
+              doorCode={details.doorCode}
+              hasSmartLock={details.hasSmartLock}
+              isDoorCodeLocked={details.isDoorCodeLocked}
+              doorCodeLockedReason={details.doorCodeLockedReason}
+            />
               {details.emergencyContactPhone && <InfoRow label="Emergency contact" value={details.emergencyContactPhone} />}
             </div>
 
@@ -2351,6 +3089,35 @@ export default function SelfCheckIn() {
                   bookingId={details.bookingId}
                   token={token}
                   initialTags={(details as { stayPreferenceTags?: string[] }).stayPreferenceTags ?? []}
+                />
+              </div>
+            )}
+
+            {/* CLU-121: Gated-community villa vehicle plates & passenger list for society security gate pass */}
+            {(details as { requireGatedCommunityGatePass?: boolean }).requireGatedCommunityGatePass && (
+              <div className="mb-6">
+                <GatedCommunityGatePassSection
+                  bookingRef={bookingRef.trim()}
+                  lastName={lastName.trim()}
+                  token={token}
+                  initialVehicles={(details as { vehicleRegistrations?: Array<{ plateNumber: string; model?: string | null }> }).vehicleRegistrations}
+                  initialPassengerNames={(details as { passengerNames?: string[] }).passengerNames}
+                  initialConsentAccepted={Boolean((details as { gatePassConsentAtUtc?: string | null }).gatePassConsentAtUtc)}
+                />
+              </div>
+            )}
+
+            {/* GUEST-115 / GUEST-116: Optional vehicle parking & flight/train pickup details */}
+            {details.bookingId != null && (
+              <div className="mb-6">
+                <SelfCheckInArrivalLogistics
+                  bookingId={details.bookingId}
+                  token={token}
+                  initialVehicleRegistration={(details as { vehicleRegistration?: string | null }).vehicleRegistration}
+                  initialParkingNeed={(details as { parkingNeed?: ParkingNeedOption | null }).parkingNeed}
+                  initialArrivalTransitNumber={(details as { arrivalTransitNumber?: string | null }).arrivalTransitNumber}
+                  initialPickupRequested={(details as { pickupRequested?: boolean | null }).pickupRequested}
+                  initialPickupNotes={(details as { pickupNotes?: string | null }).pickupNotes}
                 />
               </div>
             )}
@@ -2397,13 +3164,39 @@ export default function SelfCheckIn() {
           </p>
         )}
       </div>
+
+      {scannerGuestIndex !== null && (
+        <IdScannerDialog
+          open={true}
+          bookingRef={(details?.bookingRef || bookingRef || urlRef || "").trim()}
+          lastName={lastName.trim()}
+          token={token}
+          currentNationality={nationality}
+          onClose={() => setScannerGuestIndex(null)}
+          onConfirm={(result) => handleScannerConfirm(scannerGuestIndex, result)}
+        />
+      )}
     </div>
   );
 }
 
-/** GUEST-039: Wi-Fi + door code with 1-tap Copy, and a scan-to-connect Wi-Fi QR. Renders nothing when there is nothing to show. */
-function StayAccessBlock({ wifiName, wifiPass, doorCode }: { wifiName?: string | null; wifiPass?: string | null; doorCode?: string | null }) {
-  if (!wifiName && !wifiPass && !doorCode) return null;
+/** GUEST-039 / GUEST-158: Wi-Fi + verified door code/smart-lock PIN with 1-tap Copy. Never shows fabricated PINs. */
+function StayAccessBlock({
+  wifiName,
+  wifiPass,
+  doorCode,
+  hasSmartLock,
+  isDoorCodeLocked,
+  doorCodeLockedReason,
+}: {
+  wifiName?: string | null;
+  wifiPass?: string | null;
+  doorCode?: string | null;
+  hasSmartLock?: boolean;
+  isDoorCodeLocked?: boolean;
+  doorCodeLockedReason?: string | null;
+}) {
+  if (!wifiName && !wifiPass && !doorCode && !(isDoorCodeLocked && doorCodeLockedReason)) return null;
   return (
     <div className="mb-5" data-testid="stay-access-block">
       {wifiName && <CopyableInfoRow label="WiFi" value={wifiName} copyAriaLabel="Copy Wi-Fi network name" copyTestId="copy-wifi-name-btn" />}
@@ -2411,14 +3204,22 @@ function StayAccessBlock({ wifiName, wifiPass, doorCode }: { wifiName?: string |
       {wifiName && <WifiScanToConnect ssid={wifiName} passphrase={wifiPass} />}
       {doorCode && (
         <CopyableInfoRow
-          label="Door code"
+          label={hasSmartLock ? "Smart lock PIN" : "Door code"}
           value={doorCode}
           mono
           copyLabel="Copy Code"
-          copyAriaLabel="Copy door code"
+          copyAriaLabel={hasSmartLock ? "Copy smart lock PIN" : "Copy door code"}
           copyTestId="copy-door-code-btn"
           valueTestId="door-code-value"
         />
+      )}
+      {!doorCode && isDoorCodeLocked && doorCodeLockedReason && (
+        <div
+          data-testid="door-code-locked"
+          className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+        >
+          {doorCodeLockedReason}
+        </div>
       )}
     </div>
   );

@@ -137,6 +137,18 @@ export interface TenantInfo {
   /** CLU-038: Multi-room direct website booking toggle and max rooms per booking (2-6). */
   allowMultiRoomBooking?: boolean;
   maxRoomsPerBooking?: number;
+  /** BNB-087 / BNB-091: Host-saved website front-page hero, story, custom pages & language settings. */
+  heroPhotoUrl?: string;
+  websiteWelcomeHeadline?: string;
+  websiteWelcomeSubline?: string;
+  aboutStory?: string;
+  hostName?: string;
+  city?: string;
+  websiteShowHostPhoto?: boolean;
+  websiteHostPhotoUrl?: string;
+  websiteAboutPhotoUrls?: string[];
+  websitePages?: Array<{ slug: string; title: string; sortOrder: number }>;
+  websiteLanguages?: { enabledLocales: string[]; autoTranslateEnabled: boolean };
 }
 
 /** RA-006 §3.5: legal/contact identity returned by /tenants/from-domain.LegalContactPack. */
@@ -431,6 +443,30 @@ export async function resolveFromDomain(apiBaseUrl: string, domain: string): Pro
               privacyLinkLabel: typeof data.cookieBanner.privacyLinkLabel === 'string' ? data.cookieBanner.privacyLinkLabel : undefined,
             }
           : undefined,
+        // BNB-087 / BNB-091: Host-saved website hero, story, extra pages & language settings
+        heroPhotoUrl: typeof data.heroPhotoUrl === 'string' && data.heroPhotoUrl.trim() ? data.heroPhotoUrl.trim() : undefined,
+        websiteWelcomeHeadline: typeof data.websiteWelcomeHeadline === 'string' && data.websiteWelcomeHeadline.trim() ? data.websiteWelcomeHeadline.trim() : undefined,
+        websiteWelcomeSubline: typeof data.websiteWelcomeSubline === 'string' && data.websiteWelcomeSubline.trim() ? data.websiteWelcomeSubline.trim() : undefined,
+        aboutStory: typeof data.aboutStory === 'string' && data.aboutStory.trim() ? data.aboutStory.trim() : undefined,
+        hostName: typeof data.hostName === 'string' && data.hostName.trim() ? data.hostName.trim() : undefined,
+        city: typeof data.legalContactPack?.city === 'string' && data.legalContactPack.city.trim() ? data.legalContactPack.city.trim() : undefined,
+        websiteShowHostPhoto: typeof data.websiteShowHostPhoto === 'boolean' ? data.websiteShowHostPhoto : undefined,
+        websiteHostPhotoUrl: typeof data.websiteHostPhotoUrl === 'string' && data.websiteHostPhotoUrl.trim() ? data.websiteHostPhotoUrl.trim() : undefined,
+        websiteAboutPhotoUrls: Array.isArray(data.websiteAboutPhotoUrls)
+          ? data.websiteAboutPhotoUrls.filter((u: unknown): u is string => typeof u === 'string' && u.trim().length > 0)
+          : undefined,
+        websitePages: Array.isArray(data.websitePages)
+          ? data.websitePages
+              .filter((p: unknown): p is { slug: string; title: string; sortOrder?: number } =>
+                Boolean(p && typeof p === 'object' && typeof (p as { slug?: unknown }).slug === 'string' && typeof (p as { title?: unknown }).title === 'string'))
+              .map((p: { slug: string; title: string; sortOrder?: number }) => ({ slug: p.slug, title: p.title, sortOrder: Number(p.sortOrder ?? 0) }))
+          : undefined,
+        websiteLanguages: data.websiteLanguages && Array.isArray(data.websiteLanguages.enabledLocales)
+          ? {
+              enabledLocales: data.websiteLanguages.enabledLocales.filter((l: unknown): l is string => typeof l === 'string'),
+              autoTranslateEnabled: Boolean(data.websiteLanguages.autoTranslateEnabled),
+            }
+          : undefined,
       };
       const entry = domainResolveCache.get(cacheKey);
       if (entry) entry.value = tenantInfo;
@@ -559,6 +595,28 @@ export async function validateTenant(slug: string): Promise<TenantInfo> {
         searchByImageEnabled: Boolean(data.searchByImageEnabled),
         allowMultiRoomBooking: Boolean(data.allowMultiRoomBooking),
         maxRoomsPerBooking: typeof data.maxRoomsPerBooking === 'number' && data.maxRoomsPerBooking >= 2 ? data.maxRoomsPerBooking : 4,
+        heroPhotoUrl: typeof data.heroPhotoUrl === 'string' && data.heroPhotoUrl.trim() ? data.heroPhotoUrl.trim() : undefined,
+        websiteWelcomeHeadline: typeof data.websiteWelcomeHeadline === 'string' && data.websiteWelcomeHeadline.trim() ? data.websiteWelcomeHeadline.trim() : undefined,
+        websiteWelcomeSubline: typeof data.websiteWelcomeSubline === 'string' && data.websiteWelcomeSubline.trim() ? data.websiteWelcomeSubline.trim() : undefined,
+        aboutStory: typeof data.aboutStory === 'string' && data.aboutStory.trim() ? data.aboutStory.trim() : undefined,
+        hostName: typeof data.hostName === 'string' && data.hostName.trim() ? data.hostName.trim() : undefined,
+        websiteShowHostPhoto: typeof data.websiteShowHostPhoto === 'boolean' ? data.websiteShowHostPhoto : undefined,
+        websiteHostPhotoUrl: typeof data.websiteHostPhotoUrl === 'string' && data.websiteHostPhotoUrl.trim() ? data.websiteHostPhotoUrl.trim() : undefined,
+        websiteAboutPhotoUrls: Array.isArray(data.websiteAboutPhotoUrls)
+          ? data.websiteAboutPhotoUrls.filter((u: unknown): u is string => typeof u === 'string' && u.trim().length > 0)
+          : undefined,
+        websitePages: Array.isArray(data.websitePages)
+          ? data.websitePages
+              .filter((p: unknown): p is { slug: string; title: string; sortOrder?: number } =>
+                Boolean(p && typeof p === 'object' && typeof (p as { slug?: unknown }).slug === 'string' && typeof (p as { title?: unknown }).title === 'string'))
+              .map((p: { slug: string; title: string; sortOrder?: number }) => ({ slug: p.slug, title: p.title, sortOrder: Number(p.sortOrder ?? 0) }))
+          : undefined,
+        websiteLanguages: data.websiteLanguages && Array.isArray(data.websiteLanguages.enabledLocales)
+          ? {
+              enabledLocales: data.websiteLanguages.enabledLocales.filter((l: unknown): l is string => typeof l === 'string'),
+              autoTranslateEnabled: Boolean(data.websiteLanguages.autoTranslateEnabled),
+            }
+          : undefined,
       };
       const entry = tenantValidateCache.get(cacheKey);
       if (entry) entry.value = tenantInfo;

@@ -29,10 +29,13 @@ describe("idUploadImage", () => {
     expect(isAllowedIdFile({ name: "x", type: "image/webp" })).toBe(true);
     expect(isAllowedIdFile({ name: "IMG.HEIC", type: "" })).toBe(true);
     expect(isAllowedIdFile({ name: "a.gif", type: "image/gif" })).toBe(false);
+    expect(isAllowedIdFile({ name: "photo.jpg", type: "image/svg+xml" })).toBe(false);
+    expect(isAllowedIdFile({ name: "evil.html", type: "image/jpeg" })).toBe(false);
+    expect(isAllowedIdFile({ name: "x", type: "" })).toBe(false);
   });
 
-  it("scales long edge to 2000", () => {
-    expect(scaleToFit(4000, 3000)).toEqual({ width: 2000, height: 1500 });
+  it("scales long edge to 1600", () => {
+    expect(scaleToFit(4000, 3000)).toEqual({ width: 1600, height: 1200 });
     expect(scaleToFit(800, 600)).toEqual({ width: 800, height: 600 });
   });
 
@@ -42,7 +45,7 @@ describe("idUploadImage", () => {
     const big = new File([new Uint8Array(6 * 1024 * 1024)], "p.jpg", { type: "image/jpeg" });
     const res = await prepareIdFile(big);
     expect(res.ok).toBe(true);
-    expect(canvas.width).toBe(2000);
+    expect(canvas.width).toBe(1600);
     if (res.ok) expect(res.file.size).toBe(1000);
   });
 

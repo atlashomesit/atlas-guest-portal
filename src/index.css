@@ -5,19 +5,27 @@
 
 @theme {
   --color-bg-primary: var(--bg-primary);
+  --color-bg-page: var(--bg-primary);
   --color-bg-secondary: var(--bg-secondary);
   --color-bg-surface: var(--bg-surface);
   --color-bg-muted: var(--bg-muted);
+  --color-bg-subtle: color-mix(in srgb, var(--text-primary) 5%, var(--bg-surface));
+  --color-bg-hover: color-mix(in srgb, var(--text-primary) 8%, var(--bg-surface));
+  --color-bg-inverse: var(--text-primary);
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
   --color-text-muted: var(--text-muted);
+  --color-text-body: var(--text-body, var(--text-primary));
+  --color-text-inverse: var(--bg-surface);
   --color-accent-primary: rgb(var(--accent-primary-rgb));
   --color-accent-soft: rgb(var(--accent-soft-rgb));
   --color-cta-primary: rgb(var(--cta-primary-rgb));
   --color-cta-primary-hover: rgb(var(--cta-primary-hover-rgb));
   --color-cta-secondary: rgb(var(--cta-secondary-rgb));
+  --color-brand: var(--brand, var(--brand-primary));
   --color-brand-primary: var(--brand-primary);
   --color-border-subtle: var(--border-subtle);
+  --color-border-default: var(--border-default, var(--border-subtle));
   --color-border-strong: var(--border-strong);
   /* TASK-10178 part 2 -- stricter-contrast border for interactive form controls only; see
      base.css's --border-input for why this is a new token rather than darkening the two above. */
@@ -25,7 +33,14 @@
   --color-primary: rgb(var(--cta-primary-rgb));
   --color-primary-dark: var(--brand-primary-dark, #9e351d);
   --color-success: var(--support-success);
+  --color-success-text: var(--support-success-text);
+  --color-warning: var(--support-warning);
+  --color-warning-text: var(--support-warning-text);
+  --color-info: var(--support-info);
+  --color-error: var(--support-error);
   --color-danger: var(--support-danger);
+  --color-cta-text: var(--cta-text);
+  --color-text-on-cta: var(--text-on-cta);
 
   --font-roboto: "Roboto Slab", serif;
   --font-sans: var(--font-family-base), "Plus Jakarta Sans", Inter, system-ui, sans-serif;
@@ -42,6 +57,8 @@
 
   --shadow-level1: var(--shadow-level-1);
   --shadow-level2: var(--shadow-level-2);
+  --shadow-level3: var(--shadow-level-3);
+  --shadow-cta: var(--shadow-cta);
 
   --spacing-1: var(--space-1);
   --spacing-2: var(--space-2);
@@ -51,10 +68,12 @@
   --spacing-6: var(--space-6);
   --spacing-8: var(--space-8);
 
-  --radius-sm: var(--radius-sm);
-  --radius-md: var(--radius-md);
-  --radius-lg: var(--radius-lg);
-  --radius-pill: var(--radius-pill);
+  --radius-sm: 0.5rem;
+  --radius-md: 0.875rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
+  --radius-pill: 50px;
 }
 
 /* ============================================
@@ -718,3 +737,17 @@
    ============================================ */
 
 html { scroll-behavior: smooth; }
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

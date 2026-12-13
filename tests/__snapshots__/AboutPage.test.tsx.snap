@@ -281,7 +281,7 @@ exports[`AboutPage > matches the snapshot 1`] = `
       </figure>
     </section>
     <section
-      class="bg-bg-surface border border-border-subtle rounded-3xl p-8 shadow-level1"
+      class="bg-bg-surface border border-border-subtle rounded-3xl p-8 shadow-level1 space-y-6"
       data-testid="team-section"
       id="about-host"
       tabindex="-1"
@@ -319,6 +319,32 @@ exports[`AboutPage > matches the snapshot 1`] = `
           Owner-run, not outsourced
         </div>
       </div>
+      <section
+        class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:grid sm:grid-cols-12"
+        data-testid="host-front-page-story"
+      >
+        <div
+          class="p-5 sm:col-span-12"
+        >
+          <p
+            class="text-xs font-semibold uppercase tracking-wide text-slate-500"
+          >
+            Hosted by 
+            Atlastays
+          </p>
+          <h2
+            class="mt-1 text-lg font-bold text-slate-900"
+          >
+            About 
+            Atlastays
+          </h2>
+          <p
+            class="mt-2 text-sm leading-relaxed text-slate-700"
+          >
+            Welcome to Atlastays, hosted personally by Atlastays.
+          </p>
+        </div>
+      </section>
     </section>
     <section
       class="bg-bg-surface border border-border-subtle rounded-3xl p-8 shadow-level1"

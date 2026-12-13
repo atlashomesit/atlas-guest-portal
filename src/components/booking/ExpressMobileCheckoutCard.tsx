@@ -9,25 +9,29 @@ export interface ExpressCheckoutLineItem {
 }
 
 export interface ExpressMobileCheckoutCardProps {
+  bookingId?: number | string;
   bookingToken: string;
   items: ExpressCheckoutLineItem[];
   paidInr: number;
   enabled?: boolean;
+  alreadyCheckedOut?: boolean;
   onPayBalance?: (balanceDueInr: number) => void;
   onCheckedOut?: () => void;
 }
 
 export default function ExpressMobileCheckoutCard({
+  bookingId,
   bookingToken,
   items,
   paidInr,
   enabled = true,
+  alreadyCheckedOut = false,
   onPayBalance,
   onCheckedOut,
 }: ExpressMobileCheckoutCardProps) {
   const [departureSlot, setDepartureSlot] = useState("10:00");
   const [submitting, setSubmitting] = useState(false);
-  const [checkedOut, setCheckedOut] = useState(false);
+  const [checkedOut, setCheckedOut] = useState(Boolean(alreadyCheckedOut));
   const [error, setError] = useState<string | null>(null);
 
   if (!enabled) {
@@ -46,8 +50,12 @@ export default function ExpressMobileCheckoutCard({
     setSubmitting(true);
     setError(null);
     try {
+      const targetId = bookingId ?? bookingToken;
+      const endpoint = bookingId
+        ? `/api/public/bookings/${encodeURIComponent(String(targetId))}/guest-checkout?t=${encodeURIComponent(bookingToken)}`
+        : `/api/public/bookings/${encodeURIComponent(bookingToken)}/guest-checkout?t=${encodeURIComponent(bookingToken)}`;
       const res = await fetch(
-        buildApiUrl(`/api/public/bookings/${encodeURIComponent(bookingToken)}/check-out`),
+        buildApiUrl(endpoint),
         {
           method: "POST",
           headers: { "Content-Type": "application/json", ...getApiHeaders() },
@@ -124,6 +132,7 @@ export default function ExpressMobileCheckoutCard({
               type="time"
               value={departureSlot}
               onChange={(e) => setDepartureSlot(e.target.value)}
+              data-testid="express-checkout-departure-time"
               style={{ minHeight: 44, padding: "8px 10px", borderRadius: 8, border: "1px solid #cbd5e1" }}
             />
           </label>
@@ -131,6 +140,7 @@ export default function ExpressMobileCheckoutCard({
           {balanceDueInr > 0 && (
             <button
               type="button"
+              data-testid="express-checkout-pay-btn"
               onClick={() => onPayBalance?.(balanceDueInr)}
               style={{
                 minHeight: 44,
@@ -149,6 +159,7 @@ export default function ExpressMobileCheckoutCard({
 
           <button
             type="button"
+            data-testid="express-checkout-submit-btn"
             disabled={balanceDueInr > 0 || submitting}
             onClick={handleExpressCheckout}
             style={{

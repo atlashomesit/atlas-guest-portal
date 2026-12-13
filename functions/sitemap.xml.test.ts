@@ -251,4 +251,67 @@ describe('sitemap.xml', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it('escapes XML special characters in sitemap <loc> entries (SEC-009)', () => {
+    const xml = buildSitemapXml('https://atlastays.com', [
+      '/homes/villa/1?tenant=a&ref=b',
+      '/homes/evil</loc></url><url><loc>https://evil.example',
+    ]);
+    expect(xml).toContain('<loc>https://atlastays.com/homes/villa/1?tenant=a&amp;ref=b</loc>');
+    expect(xml).not.toContain('</loc></url><url><loc>https://evil.example');
+    expect(xml).toContain('&lt;/loc&gt;&lt;/url&gt;');
+  });
+
+  it('PERF-009: fetches /listings/public and gift-certificates config in parallel', async () => {
+    const started: string[] = [];
+    let releaseListings!: () => void;
+    let releaseGiftCerts!: () => void;
+
+    const listingsReady = new Promise<void>((resolve) => {
+      releaseListings = resolve;
+    });
+    const giftCertsReady = new Promise<void>((resolve) => {
+      releaseGiftCerts = resolve;
+    });
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes('/tenants/from-domain')) {
+        return new Response(JSON.stringify({ slug: 'coastalvilla', tenantSlug: 'coastalvilla' }), { status: 200 });
+      }
+      if (url.includes('/listings/public')) {
+        started.push('listings');
+        await listingsReady;
+        return new Response(JSON.stringify([{ id: 42, propertyName: 'Coastal Villa', status: 'Active', isPublished: true }]), { status: 200 });
+      }
+      if (url.includes('/api/public/gift-certificates/config')) {
+        started.push('gift-certs');
+        await giftCertsReady;
+        return new Response(JSON.stringify({ onlinePurchaseEnabled: true }), { status: 200 });
+      }
+      return new Response(null, { status: 404 });
+    });
+
+    try {
+      const pending = onRequestGet({
+        request: new Request('https://coastalvilla.atlastays.com/sitemap.xml'),
+        env: { ATLAS_API_BASE_URL: 'https://api.test', ATLAS_TENANT_KEY: 'coastalvilla' },
+      });
+
+      // Wait for tenant lookup to settle and both upstream fetches to be dispatched concurrently.
+      await vi.waitFor(() => {
+        expect(started).toContain('listings');
+        expect(started).toContain('gift-certs');
+      });
+
+      releaseListings();
+      releaseGiftCerts();
+      const response = await pending;
+      const xml = await response.text();
+      expect(xml).toContain('/homes/coastal-villa/42');
+      expect(xml).toContain('/gift-certificates');
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
 });

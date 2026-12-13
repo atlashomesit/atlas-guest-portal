@@ -13,14 +13,21 @@
  * `?locale=` for every later test in the same worker.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import enLocale from './locales/en.json';
 import {
   LANGUAGE_SWITCHER_ENABLED,
+  formatLocaleCurrency,
+  formatLocaleDate,
+  formatLocaleNumber,
   getAvailableLanguages,
   getCurrentLanguage,
+  getIntlLocale,
   getLanguageName,
+  getMissingOrEmptyKeys,
   getSupportedLanguages,
+  isLocaleFullyTranslated,
+  loadLocale,
   translate,
   type Language,
 } from './i18n';
@@ -39,9 +46,16 @@ function flattenKeys(obj: Record<string, unknown>, prefix = ''): string[] {
 }
 
 const ENGLISH_KEYS = flattenKeys(enLocale as unknown as Record<string, unknown>);
-const ALL_LOCALES: Language[] = ['en', 'hi', 'te', 'mr', 'bn', 'ta', 'kn', 'ml'];
+const ALL_LOCALES: Language[] = [
+  'en', 'hi', 'te', 'mr', 'bn', 'ta', 'kn', 'ml',
+  'es', 'fr', 'de', 'ar', 'ja', 'zh', 'pt', 'ko', 'it', 'ru',
+];
 
 let savedLanguage: string | null = null;
+
+beforeAll(async () => {
+  await Promise.all(ALL_LOCALES.map((lang) => loadLocale(lang)));
+});
 
 beforeEach(() => {
   savedLanguage = localStorage.getItem(STORAGE_KEY);
@@ -127,9 +141,14 @@ describe('TASK-8103: switcher enabled, advertised set now equals the loadable se
    * public hreflang <link> tags, so it must track the switcher's on/off state exactly —
    * asserted below so the two can never silently diverge again.
    */
-  it('advertises exactly what the switcher can now select', () => {
+  it('advertises only completely translated languages in the picker (hides incomplete English stubs)', () => {
     expect(LANGUAGE_SWITCHER_ENABLED).toBe(true);
-    expect(getAvailableLanguages()).toEqual(ALL_LOCALES);
+    const available = getAvailableLanguages();
+    // Every Indian locale has 100% translated parity with en.json; incomplete stub locales stay hidden until done.
+    expect(available).toEqual(['en', 'hi', 'te', 'mr', 'bn', 'ta', 'kn', 'ml']);
+    expect(available).not.toContain('fr');
+    expect(available).not.toContain('es');
+    expect(available).not.toContain('de');
   });
 
   it('advertises no more than it can load', () => {
@@ -179,19 +198,79 @@ describe('TASK-8103: script/glyph coverage — endonyms and translated strings u
       let realTranslationCount = 0;
       for (const key of ENGLISH_KEYS) {
         const value = translate(key);
+        const enValue = getEnglishValue(key);
         // A value differs from the English corpus only when a real translation exists
         // for that key in this locale (the stub locales have exactly one such key today).
-        if (value !== getEnglishValue(key)) {
+        if (value !== enValue) {
           realTranslationCount += 1;
-          expect(value, `${lang}:${key} = "${value}" is not in the ${lang} script block`).toMatch(
+          // Strip {{param}} interpolation tokens before checking native script block.
+          const stripped = value.replace(/\{\{[a-zA-Z0-9_]+\}\}/g, '');
+          expect(stripped, `${lang}:${key} = "${value}" is not in the ${lang} script block`).toMatch(
             SCRIPT_RANGES[lang],
           );
+          // Every {{param}} placeholder present in English must also exist in the translation.
+          const enPlaceholders = [...enValue.matchAll(/\{\{([a-zA-Z0-9_]+)\}\}/g)].map((m) => m[1]).sort();
+          const trPlaceholders = [...value.matchAll(/\{\{([a-zA-Z0-9_]+)\}\}/g)].map((m) => m[1]).sort();
+          expect(trPlaceholders, `${lang}:${key} placeholder mismatch`).toEqual(enPlaceholders);
         }
       }
-      // GUEST-094: every Indian locale must have full core key parity with en.json (zero 1-key stubs).
+      // GUEST-094 / GUEST-110 / GUEST-134: every Indian locale must have full key parity with en.json.
+      expect(ENGLISH_KEYS.length).toBeGreaterThanOrEqual(400);
       expect(realTranslationCount).toBe(ENGLISH_KEYS.length);
     },
   );
+
+  it('GUEST-123 / GUEST-134: translates > 400 phrases across booking and stay pages with zero missing/empty keys', () => {
+    expect(ENGLISH_KEYS.length).toBeGreaterThanOrEqual(400);
+    for (const locale of ALL_LOCALES) {
+      expect(getMissingOrEmptyKeys(locale), `${locale} has missing or empty keys`).toEqual([]);
+      if (locale === 'en') continue;
+      for (const key of ENGLISH_KEYS) {
+        const val = translate(key, locale);
+        expect(val, `${locale} missing or empty for ${key}`).toBeTruthy();
+        expect(val, `${locale} returned raw key for ${key}`).not.toBe(key);
+      }
+    }
+    for (const offered of getAvailableLanguages()) {
+      expect(isLocaleFullyTranslated(offered), `${offered} must be fully translated`).toBe(true);
+      expect(getMissingOrEmptyKeys(offered)).toEqual([]);
+    }
+  });
+
+  it('GUEST-134: supports {{param}} interpolation and locale-aware date/number/currency helpers', () => {
+    expect(translate('yourBooking.greeting', { name: 'Aarav' }, 'en')).toBe('Hi Aarav, this is your booking.');
+    expect(translate('yourBooking.greeting', { name: 'Aarav' }, 'hi')).toBe('नमस्ते Aarav, यह आपकी बुकिंग है।');
+    expect(translate('bookingSteps.backToStep', { step: 2, label: 'Guest Info' }, 'en')).toBe('Back to step 2: Guest Info');
+    expect(getIntlLocale('hi')).toBe('hi-IN');
+    expect(getIntlLocale('te')).toBe('te-IN');
+    expect(getIntlLocale('ta')).toBe('ta-IN');
+    expect(getIntlLocale('kn')).toBe('kn-IN');
+    // Calendar date strings remain timezone-safe (no day shift) and format per locale.
+    expect(formatLocaleDate('2026-12-10', { day: 'numeric', month: 'short', year: 'numeric' }, 'en')).toContain('10');
+    expect(formatLocaleDate('2026-12-10', { day: 'numeric', month: 'short', year: 'numeric' }, 'hi')).toContain('2026');
+    expect(formatLocaleNumber(12500, undefined, 'en')).toBe('12,500');
+    expect(formatLocaleCurrency(5600, 'INR', 'hi')).toContain('5,600');
+  });
+
+  it('PERF-006: caches Intl.DateTimeFormat and Intl.NumberFormat instances across repeated calls', () => {
+    const dateSpy = vi.spyOn(Intl, 'DateTimeFormat');
+    const numSpy = vi.spyOn(Intl, 'NumberFormat');
+    try {
+      const opts: Intl.DateTimeFormatOptions = { day: '2-digit', month: '2-digit', year: 'numeric' };
+      formatLocaleDate('2026-12-10', opts, 'ta');
+      formatLocaleDate('2026-12-11', opts, 'ta');
+      formatLocaleDate('2026-12-12', opts, 'ta');
+      expect(dateSpy).toHaveBeenCalledTimes(1);
+
+      formatLocaleCurrency(4000, 'INR', 'kn');
+      formatLocaleCurrency(5000, 'INR', 'kn');
+      formatLocaleCurrency(6000, 'INR', 'kn');
+      expect(numSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      dateSpy.mockRestore();
+      numSpy.mockRestore();
+    }
+  });
 });
 
 function getEnglishValue(key: string): string {

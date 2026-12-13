@@ -1,6 +1,8 @@
 import { Component, ReactNode } from 'react';
 import ErrorLayout from './ErrorLayout';
 import { reportError, logUserAction } from '../lib/monitoring';
+import { getApiBaseUrl } from '../runtime-config';
+import { reportGuestPortalCrash } from '../perf/sessionHealthTracker';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -32,6 +34,19 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
       routeSearch: typeof window !== 'undefined' ? window.location.search : undefined,
       tags: { boundary: boundaryName },
     });
+    try {
+      const apiBase = getApiBaseUrl();
+      if (apiBase) {
+        reportGuestPortalCrash(
+          apiBase,
+          error,
+          import.meta.env.VITE_BUILD_SHA as string | undefined,
+          typeof window !== 'undefined' ? window.location.pathname : '/',
+        );
+      }
+    } catch {
+      // Non-fatal telemetry guard when runtime config is not yet loaded.
+    }
   }
 
   handleReload = () => {

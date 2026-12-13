@@ -6,7 +6,7 @@
  * across those callers. This cache shares one parsed body per URL for TTL_MS.
  */
 
-const TTL_MS = 5_000;
+const TTL_MS = 15_000;
 
 export type DedupedJsonResult = {
   ok: boolean;

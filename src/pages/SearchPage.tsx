@@ -5,6 +5,9 @@ import { AlertTriangle, Briefcase, CalendarDays, CalendarRange, Wifi } from "luc
 
 import { propertyData } from "../data";
 import { fetchPublicListings, resolveStaticMaxGuests, type PublicListing } from "../api/listingClient";
+import { WaitlistSignupForm } from "../components/availability/WaitlistSignupForm";
+import { getCurrentLanguage } from "../i18n/i18n";
+import { useTranslation } from "../i18n";
 import { getListingDisplayName } from "../lib/listingDisplayName";
 import { useDailyPricingSummary } from "../hooks/useDailyPricingSummary";
 import { alignPromotionLabelPercent, allInTotalLabel, directSavingsLabel, type DirectPriceDisplay } from "../utils/directBookingPrice";
@@ -12,9 +15,10 @@ import { isGroupHome, isSmallParty, sizedForPartyFirst } from "../utils/smallPar
 import { useMarketplaceCardPrices, type MarketplaceCardPriceItem } from "../hooks/useMarketplaceCardPrices";
 import { hasOnlinePaymentRail } from "../tenant/paymentRail";
 import { parseDate } from "../utils/formatting";
-import { toCalendarISO } from "../utils/date";
+import { toCalendarISO, getIstCalendarDate } from "../utils/date";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { buildHomeUnitPath, getPropertySlug } from "../utils/navigation";
+import { installSpeculationRules, prefetchListingDetails } from "../perf/speculationRules";
 import { getTenantContext } from "../tenant/tenantContext";
 import { getTenantBrandName } from "../tenant/displayBrand";
 import { getTenantOverrides, getTenantPublicListingIdAllowlist, getUnitNoun, shouldHideAtlasBranding, getTenantListingAddress } from "../tenant/tenantOverrides";
@@ -23,6 +27,9 @@ import { LoadingState } from "../components/LoadingState";
 import ErrorBanner from "../components/ErrorBanner"; // TASK-7195
 import SEO from "../components/SEO"; // TASK-4290
 import GuestGroupAndQuoteForms from "../components/inquiries/GuestGroupAndQuoteForms";
+import { PriceDropAlertControl } from "../components/PriceDropAlertModal";
+
+const IST_DATE_FORMATTER = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" });
 import { SupportTriggerSlot } from "../components/support-drawer/SupportTriggerSlot";
 import OptimizedImage from "../components/ui/OptimizedImage";
 import OwnerShareBadge from "../components/OwnerShareBadge"; // TASK-1705
@@ -31,6 +38,7 @@ import LongStayCalculator from "../components/LongStayCalculator"; // TASK-1739
 import { filterGuestImageUrls, sanitizeGuestImageUrl } from "../utils/guestImageUrl";
 import { compareAtlasHomesBuildingOrder } from "../utils/atlasHomesBuildingOrder";
 import { buildApiUrl, getApiHeaders } from "../api/client";
+import { useCuratedCollection } from "../utils/curatedCollection"; // BNB-104
 import { isMarketplaceMode } from "../tenant/tenantResolver";
 import AirbnbSearchBar from "../components/marketplace/airbnbSearch/AirbnbSearchBar";
 import { enrichMarketplaceCoverItems } from "../utils/marketplaceListingCover";
@@ -56,19 +64,21 @@ import { amenityCodeMatchesCategory, resolveAmenityLabel } from "../utils/amenit
 import {
   ACCESSIBILITY_CHIP_KEYS,
   ACCESSIBILITY_CHIP_LABELS,
+  DORM_BUNK_LABELS,
   getAccessibilityDeclarations,
 } from "../utils/amenityCodes";
 import { estimateStayNights, formatEstTotalInclGst } from "../utils/guestPriceEstimate";
 import { isHostelDormType } from "../utils/dormListing";
 import { CONTACT, formatDisplayNumber, getTelLink } from "../config/contact";
 import { getPropertyDesignImage } from "../config/branding";
+import { dedupeLocationCity, MOBILE_393_CLASSNAMES } from "../utils/mobileLayoutPolish";
 import "./search-page.css";
 
 const SearchResultsMap = lazy(() => import("../components/search/SearchResultsMap"));
 
 const ITEMS_PER_PAGE = 12;
 const MAP_MARKER_CAP = 100;
-const MAX_GUESTS_FILTER = 16;
+import { MAX_GUESTS as MAX_GUESTS_FILTER } from "../components/marketplace/airbnbSearch/AirbnbSearchBar";
 
 /**
  * The marketplace search bar sends adults/children and a derived `guests`; the filter reads
@@ -163,7 +173,7 @@ function buildStaticListings(allowedIds?: Set<number>): NormalizedListing[] {
         id: `${propertySlug}-${id}`,
         numericId: id,
         title: getListingDisplayName(id, property.property_name),
-        location: property.property_location ?? "",
+        location: dedupeLocationCity(property.property_location ?? ""),
         pricePerNight: property.property_price ?? 0,
         maxGuests: resolveStaticMaxGuests(property as Record<string, unknown>) ?? property.maxCapacity ?? 4,
         imageUrl:
@@ -214,7 +224,7 @@ function apiToNormalized(listings: PublicListing[]): NormalizedListing[] {
         id: `api-${l.id}`,
         numericId: l.id,
         title: getListingDisplayName(l.id, l.name || l.propertyName, l.displayName),
-        location: unitAddress,
+        location: dedupeLocationCity(unitAddress),
         pricePerNight: l.baseNightlyRate ?? 0,
         maxGuests: l.maxGuests,
         imageUrl:
@@ -365,6 +375,7 @@ function matchesCategory(unit: NormalizedListing, cat: string): boolean {
 }
 
 const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boolean) => void }) => {
+  const { t } = useTranslation();
   const { format: formatDisplayCurrency, formatINR, isConverted } = useCurrency();
   const processingFeePercent = useTenantProcessingFee();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -439,9 +450,9 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
         p.set("checkIn", checkInParam);
         p.set("checkOut", checkOutParam);
       } else if (availableNowParam === "true") {
-        const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+        const todayStr = IST_DATE_FORMATTER.format(new Date());
         const tomorrowDate = new Date(Date.now() + 86400000);
-        const tomorrowStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(tomorrowDate);
+        const tomorrowStr = IST_DATE_FORMATTER.format(tomorrowDate);
         p.set("checkIn", todayStr);
         p.set("checkOut", tomorrowStr);
       } else {
@@ -477,7 +488,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       // TASK-8296: search must not serve a 60s-stale slice after a host publishes.
       // Force a network fetch so a freshly published listing appears within 5s;
       // the shared cache is still updated so non-search surfaces keep the TTL.
-      const data = await fetchPublicListings(signal, { bypassCache: true });
+      const data = await fetchPublicListings(signal, { bypassCache: true, locale: getCurrentLanguage() });
       let normalized = apiToNormalized(data);
       const allow = getTenantPublicListingIdAllowlist(tenantOverrides);
       if (allow.size > 0) {
@@ -622,7 +633,11 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
 
   const onlyApiListings = overrides.onlyApiListings === true;
   const estimateNights = useMemo(() => estimateStayNights(checkIn, checkOut), [checkIn, checkOut]);
-  const listings = useMemo(() => {
+  // BNB-104: ?collection=<slug> narrows this host's rooms to a shortlist; an unknown slug shows every room.
+  const collectionSlug = isMarketplaceSearch ? null : searchParams.get("collection");
+  const { collection, loading: collectionLoading, notFound: collectionNotFound } = useCuratedCollection(collectionSlug);
+
+  const allListings = useMemo(() => {
     if (imageSearchListings !== null) {
       return imageSearchListings;
     }
@@ -641,6 +656,23 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     }
     return buildStaticListings(tenantAllowedIds);
   }, [apiListings, imageSearchListings, isMarketplaceSearch, tenantAllowedIds, onlyApiListings, isLoading]);
+  const listings = useMemo(() => {
+    if (collectionLoading) return [];
+    if (!collection) return allListings;
+    return allListings.filter((unit) => collection.listingIds.includes(unit.numericId));
+  }, [allListings, collection, collectionLoading]);
+
+  // BNB-104: the host's suggested dates apply only when the link carries none of its own.
+  useEffect(() => {
+    if (!collection?.defaultCheckIn || !collection.defaultCheckOut) return;
+    if (searchParams.get("checkIn") || searchParams.get("checkin")) return;
+    if (collection.defaultCheckIn < toCalendarISO(getIstCalendarDate())) return;
+    const next = new URLSearchParams(searchParams);
+    next.set("checkIn", collection.defaultCheckIn);
+    next.set("checkOut", collection.defaultCheckOut);
+    setSearchParams(next, { replace: true });
+  }, [collection, searchParams, setSearchParams]);
+
   const showingSampleListings =
     !onlyApiListings && apiListings === null && !isLoading && listings.length > 0;
 
@@ -653,9 +685,9 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       return;
     }
 
-    const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+    const todayStr = IST_DATE_FORMATTER.format(new Date());
     const tomorrowDate = new Date(Date.now() + 86400000);
-    const tomorrowStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(tomorrowDate);
+    const tomorrowStr = IST_DATE_FORMATTER.format(tomorrowDate);
     const cacheKey = `${todayStr}|${tomorrowStr}`;
     if (dateAvailCacheRef.current.has(cacheKey)) {
       setTonightAvailableIds(new Set(dateAvailCacheRef.current.get(cacheKey)!));
@@ -1145,7 +1177,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     for (const a of selectedAmenities) {
       if (!a) continue;
       // TASK-10086: accessibility chip keys render their guest-facing labels.
-      const chipLabel = ACCESSIBILITY_CHIP_LABELS[a] ?? a;
+      const chipLabel = ACCESSIBILITY_CHIP_LABELS[a] ?? DORM_BUNK_LABELS[a] ?? a;
       chips.push({
         key: `amenity:${a}`,
         label: chipLabel,
@@ -1201,6 +1233,15 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
 
   const visibleUnits = sortedUnits.slice(0, visibleCount);
   const hasMore = visibleCount < sortedUnits.length;
+  // PERF-126: prefetch the first visible property pages (never under Save-Data / 2g).
+  const speculativePaths = visibleUnits.slice(0, 6).map((u) => u.canonicalPath).join("|");
+  useEffect(() => {
+    installSpeculationRules(speculativePaths ? speculativePaths.split("|") : []);
+  }, [speculativePaths]);
+  const speculativeIds = visibleUnits.slice(0, 3).map((u) => u.numericId).join("|");
+  useEffect(() => {
+    if (speculativeIds) prefetchListingDetails(speculativeIds.split("|").map(Number));
+  }, [speculativeIds]);
   const dateAvailCheckFailed =
     !isMarketplaceSearch && explicitDateSearch && !dateAvailLoading && dateAvailableIds === null && !hasInvalidDates;
   const showTonightProbeBanner = availableNow && tonightProbeLoading;
@@ -1262,9 +1303,9 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       {/* TASK-4290: give /search a real document title instead of the bare "Atlas" default. */}
       <SEO
         title={`Search stays | ${getTenantBrandName()}`}
-        description={`Search available homes and rooms and compare nightly rates on ${getTenantBrandName()}.`}
+        description={`Search available homes and rooms and compare nightly rates on ${isMarketplaceSearch ? "Atlastays" : getTenantBrandName()}.`}
       />
-      <div className="search-page__shell">
+      <div className={`search-page__shell ${MOBILE_393_CLASSNAMES.pageContainer}`}>
         {isMarketplaceSearch ? (
           <div className="sticky top-[var(--nav-height)] z-30 bg-bg-muted py-2 md:static md:bg-transparent md:p-0">
             <AirbnbSearchBar />
@@ -1272,12 +1313,24 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
         ) : null}
 
         <header className="space-y-2">
-          <p className="text-sm font-semibold uppercase tracking-wide text-text-muted">Search results</p>
+          <p className="text-sm font-semibold uppercase tracking-wide text-text-muted">{t("searchPage.resultsHeading")}</p>
+          {collection && (
+            <p className="text-base font-semibold text-text-primary break-words" data-testid="search-collection-title">
+              {collection.title}
+            </p>
+          )}
+          {collectionNotFound && (
+            <p className="text-sm text-text-secondary" role="status" data-testid="search-collection-missing">
+              That shortlist is no longer available, so every room is shown.
+            </p>
+          )}
           <h1 className="text-3xl font-bold text-text-primary sm:text-4xl" data-testid="search-results-h1">
             {isMarketplaceSearch && destinationParam
               ? `Stays in ${destinationParam}`
               : checkIn && checkOut
               ? `${filteredUnits.length} ${filteredUnits.length === 1 ? "home" : "homes"}${dateAvailConfirmed ? " for your dates" : dateAvailLoading ? " — checking availability" : ""}`
+              : isMarketplaceSearch
+              ? "Atlastays"
               : getTenantBrandName()}
           </h1>
           <p className="max-w-3xl text-base text-text-body">
@@ -1294,7 +1347,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
         <div className={!showEmptyState || isMarketplaceSearch ? "search-support-group" : "search-support-group search-support-group--empty"}>
         <div className="search-filter-summary">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold text-text-primary">Filters</span>
+          <span className="text-sm font-semibold text-text-primary">{t("searchPage.filters")}</span>
           {searchByImageEnabled && !isMarketplaceSearch ? (
             <button
               type="button"
@@ -1302,7 +1355,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               data-testid="search-by-photo-button"
               onClick={() => setImageSearchOpen(true)}
             >
-              Search by photo
+              {t("searchPage.searchByPhoto")}
             </button>
           ) : null}
           {activeFilterChips.length > 0 ? (
@@ -1350,33 +1403,33 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
         <div className="search-filters">
           <div className="search-filters__row search-filters__row--scope">
             <div className="search-filters__field">
-              <label htmlFor="filter-checkin">Check-in</label>
+              <label htmlFor="filter-checkin">{t("searchPage.checkIn")}</label>
               <input
                 id="filter-checkin"
                 type="date"
-                min={new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date())}
+                min={IST_DATE_FORMATTER.format(new Date())}
                 value={checkInParam ?? ""}
                 onChange={(e) => updateParam("checkIn", e.target.value)}
               />
             </div>
             <div className="search-filters__field">
-              <label htmlFor="filter-checkout">Check-out</label>
+              <label htmlFor="filter-checkout">{t("searchPage.checkOut")}</label>
               <input
                 id="filter-checkout"
                 type="date"
-                min={checkInParam || new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date())}
+                min={checkInParam || IST_DATE_FORMATTER.format(new Date())}
                 value={checkOutParam ?? ""}
                 onChange={(e) => updateParam("checkOut", e.target.value)}
               />
             </div>
             <div className="search-filters__field">
-              <label htmlFor="filter-guests">Guests</label>
+              <label htmlFor="filter-guests">{t("searchPage.guests")}</label>
               <input
                 id="filter-guests"
                 type="number"
                 min={1}
                 max={MAX_GUESTS_FILTER}
-                placeholder="Any"
+                placeholder={t("marketplace.any")}
                 value={guests ?? ""}
                 onChange={(e) => updateParam("guests", e.target.value)}
               />
@@ -1431,7 +1484,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                 onClick={clearFilters}
                 className="min-h-10 rounded-lg border border-border-subtle px-4 text-sm font-medium text-text-muted hover:bg-bg-muted focus:outline-none"
               >
-                Clear filters
+                {t("searchPage.clearFilters")}
               </button>
             ) : (
               <span />
@@ -1445,11 +1498,11 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
 
         <div className="search-browse">
           <aside className="search-secondary-region" aria-label="Refine your results">          <details className="search-filters__secondary" data-testid="search-secondary-filters">
-            <summary>More filters <span className="search-filters__summary-hint">Price, amenities &amp; accessibility</span></summary>
+            <summary>{t("searchPage.moreFilters")} <span className="search-filters__summary-hint">{t("searchPage.moreFiltersHint")}</span></summary>
             <div className="search-filters__secondary-content">
               <div className="search-filters__row search-filters__row--prices">
             <div className="search-filters__field">
-              <label htmlFor="filter-min-price">Min price / night</label>
+              <label htmlFor="filter-min-price">{t("searchPage.minPricePerNight")}</label>
               <input
                 id="filter-min-price"
                 type="number"
@@ -1460,7 +1513,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               />
             </div>
             <div className="search-filters__field">
-              <label htmlFor="filter-max-price">Max price / night</label>
+              <label htmlFor="filter-max-price">{t("searchPage.maxPricePerNight")}</label>
               <input
                 id="filter-max-price"
                 type="number"
@@ -1479,7 +1532,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                 checked={remoteWork}
                 onChange={(e) => updateParam("remoteWork", e.target.checked ? "true" : "")}
               />
-              <span>Remote work friendly</span>
+              <span>{t("searchPage.remoteWorkFriendly")}</span>
             </label>
             <label className="search-filters__toggle">
               <input
@@ -1488,7 +1541,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                 checked={longStay}
                 onChange={(e) => updateParam("longStay", e.target.checked ? "true" : "")}
               />
-              <span>Long stay (7+ nights)</span>
+              <span>{t("searchPage.longStay7Plus")}</span>
             </label>
             <label className="search-filters__toggle">
               <input
@@ -1500,28 +1553,28 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                   updateParam("availableNow", checked ? "true" : "");
                   if (checked && (checkIn || checkOut)) {
                     const now = new Date();
-                    const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now);
+                    const todayStr = IST_DATE_FORMATTER.format(now);
                     const tom = new Date(now.getTime() + 86400000);
-                    const tomStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(tom);
+                    const tomStr = IST_DATE_FORMATTER.format(tom);
                     updateParam("checkIn", todayStr);
                     updateParam("checkOut", tomStr);
                   }
                 }}
                 data-testid="search-filter-available-tonight"
               />
-              <span>Available tonight</span>
+              <span>{t("searchPage.availableTonight")}</span>
             </label>
           </div>
 
           {/* TASK-1039950: Category filter pills */}
           <div className="search-filters__chips" data-testid="search-category-filters">
-            <span className="search-filters__chip-label">Category</span>
+            <span className="search-filters__chip-label">{t("searchPage.category")}</span>
             {(
               [
-                { key: "", label: "All" },
-                { key: "homes", label: "Homes" },
-                { key: "rooms", label: "Rooms" },
-                { key: "villas", label: "Villas" },
+                { key: "", label: t("searchPage.all") },
+                { key: "homes", label: t("searchPage.homes") },
+                { key: "rooms", label: t("searchPage.rooms") },
+                { key: "villas", label: t("searchPage.villas") },
               ] as const
             ).map(({ key, label }) => {
               const active = (categoryParam || "") === key || (!categoryParam && key === "");
@@ -1546,7 +1599,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
 
           <div className="search-filters__chips">
             <div className="flex items-center gap-2 min-w-[150px]">
-              <span className="search-filters__chip-label !min-w-0">Amenities</span>
+              <span className="search-filters__chip-label !min-w-0">{t("listingDetail.amenities")}</span>
               {selectedAmenities.length > 0 && (
                 <>
                   <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-cta-primary px-1.5 text-[10px] font-bold text-[var(--text-on-cta)]">
@@ -1557,7 +1610,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                     onClick={() => updateParam("amenities", "")}
                     className="text-xs font-medium text-cta-primary hover:underline whitespace-nowrap"
                   >
-                    Clear All
+                    {t("searchPage.clearAll")}
                   </button>
                 </>
               )}
@@ -1578,8 +1631,30 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
             ))}
           </div>
 
+          {listings.some((u) => isHostelDormType(u.accommodationType)) && (
+            <div className="search-filters__chips" data-testid="search-dorm-bunk-filters">
+              <span className="search-filters__chip-label">Dorm bunk</span>
+              {Object.entries(DORM_BUNK_LABELS).map(([code, label]) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => toggleAmenity(code)}
+                  data-testid={`search-filter-dorm-${code}`}
+                  aria-pressed={selectedAmenities.includes(code)}
+                  className={`rounded-full px-3 py-1.5 text-sm font-medium min-h-9 ${
+                    selectedAmenities.includes(code)
+                      ? "bg-cta-primary text-[var(--text-on-cta)] border border-cta-primary"
+                      : "bg-bg-muted border border-border-subtle text-text-primary hover:border-cta-primary"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="search-filters__chips" data-testid="search-accessibility-filters">
-            <span className="search-filters__chip-label">Accessibility needs</span>
+            <span className="search-filters__chip-label">{t("searchPage.accessibilityNeeds")}</span>
             {ACCESSIBILITY_CHIP_KEYS.map((key) => (
               <button
                 key={key}
@@ -1602,7 +1677,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
           </p>
 
           <div className="search-filters__chips">
-            <span className="search-filters__chip-label">Digital nomad</span>
+            <span className="search-filters__chip-label">{t("searchPage.digitalNomad")}</span>
             {(
               [
                 { param: "nomadWifi", active: nomadWifi, icon: Wifi, text: "WiFi 50+ Mbps" },
@@ -1646,7 +1721,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               }`}
               data-testid="search-view-list"
             >
-              List
+              {t("searchPage.list")}
             </button>
             <button
               type="button"
@@ -1657,24 +1732,24 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               }`}
               data-testid="search-view-map"
             >
-              Map
+              {t("searchPage.map")}
             </button>
           </div>
           <div className="flex items-center gap-2">
-            <label className="text-sm text-text-muted" htmlFor="sort-by">Sort:</label>
+            <label className="text-sm text-text-muted" htmlFor="sort-by">{t("searchPage.sort")}</label>
             <select
               id="sort-by"
               data-testid="marketplace-sort-select"
-              aria-label="Sort listings"
+              aria-label={t("marketplace.sortListings")}
               value={sortBy}
               onChange={(e) => updateParam("sortBy", e.target.value === "recommended" ? "" : e.target.value)}
               className="rounded-lg border border-border-subtle bg-bg-surface px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-cta-primary cursor-pointer"
             >
-              <option value="recommended" title={`Sorted by ${getTenantBrandName()} suggested order — building, floor, and availability`}>Recommended</option>
-              <option value="price_asc">Price: Low to High</option>
-              <option value="price_desc">Price: High to Low</option>
-              <option value="rating_desc">Top Rated</option>
-              <option value="newest">Newest</option>
+              <option value="recommended" title={`Sorted by ${getTenantBrandName()} suggested order — building, floor, and availability`}>{t("marketplace.sortRecommended")}</option>
+              <option value="price_asc">{t("marketplace.sortPriceAsc")}</option>
+              <option value="price_desc">{t("marketplace.sortPriceDesc")}</option>
+              <option value="rating_desc">{t("searchPage.topRated")}</option>
+              <option value="newest">{t("searchPage.newest")}</option>
             </select>
           </div>
         </div>
@@ -1694,8 +1769,8 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               <div className="flex flex-col items-center justify-center gap-3 text-center">
                 <div className="h-8 w-8 rounded-full border-4 border-border-subtle border-t-cta-primary animate-spin" aria-hidden />
                 <div className="space-y-1">
-                  <p className="font-semibold text-text-primary">Checking availability</p>
-                  <p className="text-sm text-text-muted">Finding homes for your dates...</p>
+                  <p className="font-semibold text-text-primary">{t("searchPage.checkingAvailability")}</p>
+                  <p className="text-sm text-text-muted">{t("searchPage.findingHomes")}</p>
                 </div>
               </div>
             </div>
@@ -1793,15 +1868,15 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                   )}
                 </div>
               )}
-              <h2 className="text-xl font-bold text-text-primary sm:text-2xl">{isMarketplaceSearch ? `No ${unitNoun.marketingPlural} match your filters` : "No stays are available for this search"}</h2>
+              <h2 className="text-xl font-bold text-text-primary sm:text-2xl">{isMarketplaceSearch ? `No ${unitNoun.marketingPlural} match your filters` : t("searchPage.noStaysAvailable")}</h2>
               <p className="mx-auto mt-3 max-w-lg text-text-muted">
-                Try adjusting dates, price range, or guest count.
+                {t("searchPage.tryAdjustingFilters")}
               </p>
               <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
                 {!isMarketplaceSearch && (
                   <button type="button" onClick={focusSearchDates} data-testid="search-empty-change-dates"
                     className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-cta-primary px-5 py-3 text-sm font-semibold text-[var(--text-on-cta)] hover:bg-cta-secondary">
-                    Change dates
+                    {t("searchPage.changeDates")}
                   </button>
                 )}
                 {hasActiveFilters ? (
@@ -1811,7 +1886,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                     className="inline-flex min-h-[44px] w-full max-w-xs items-center justify-center rounded-xl bg-cta-primary px-5 py-3 text-sm font-semibold text-[var(--text-on-cta)] shadow hover:bg-cta-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cta-secondary sm:w-auto"
                     data-testid="search-empty-clear-filters"
                   >
-                    Clear filters
+                    {t("searchPage.clearFilters")}
                   </button>
                 ) : null}
                 <Link
@@ -1819,13 +1894,21 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                   className={`inline-flex min-h-[44px] w-full max-w-xs items-center justify-center rounded-xl border border-border-subtle px-5 py-3 text-sm font-semibold text-text-primary shadow-sm hover:bg-bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cta-secondary sm:w-auto ${hasActiveFilters ? "" : "bg-cta-primary text-[var(--text-on-cta)] border-transparent hover:bg-cta-secondary"}`}
                   data-testid="search-empty-browse-all"
                 >
-                  {isMarketplaceSearch ? "Browse all apartments" : "Browse all stays"}
+                  {isMarketplaceSearch ? t("searchPage.browseAllApartments") : t("searchPage.browseAllStays")}
                 </Link>
               </div>
               {!isMarketplaceSearch && getTelLink() && (
                 <p className="mt-4 text-sm text-text-muted">
-                  Need help? <a href={getTelLink()} className="font-semibold underline underline-offset-4">Call {getTenantBrandName()} · {formatDisplayNumber()}</a>
+                  {t("stayPage.needHelp")} <a href={getTelLink()} className="font-semibold underline underline-offset-4">Call {getTenantBrandName()} · {formatDisplayNumber()}</a>
                 </p>
+              )}
+              {!isMarketplaceSearch && checkInParam && checkOutParam && !hasInvalidDates && (
+                <WaitlistSignupForm
+                  checkinDate={checkInParam}
+                  checkoutDate={checkOutParam}
+                  guestsCount={Number(guestsParam) || 2}
+                  roomsRequested={1}
+                />
               )}
             </div>
 
@@ -1833,9 +1916,9 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               <section
                 className="space-y-4"
                 data-testid="search-empty-suggestions"
-                aria-label="You might also like"
+                aria-label={t("searchPage.youMightAlsoLike")}
               >
-                <h3 className="text-lg font-semibold text-text-primary">You might also like</h3>
+                <h3 className="text-lg font-semibold text-text-primary">{t("searchPage.youMightAlsoLike")}</h3>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   {emptyStateSuggestions.map((unit) => (
                     <article
@@ -2208,6 +2291,18 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                     null
                   )}
 
+                  {isHostel && Object.entries(DORM_BUNK_LABELS).some(([code]) => hasAmenity(unit, code)) && (
+                    <ul className="flex flex-wrap gap-1 mb-2" data-testid="dorm-bunk-pills">
+                      {Object.entries(DORM_BUNK_LABELS)
+                        .filter(([code]) => hasAmenity(unit, code))
+                        .map(([code, label]) => (
+                          <li key={code} className="rounded-md border border-border-subtle bg-bg-muted px-2 py-0.5 text-xs text-text-primary">
+                            {label}
+                          </li>
+                        ))}
+                    </ul>
+                  )}
+
                   <div className="search-card__foot">
                     <div className="search-card__price">
                       {isHostel && (
@@ -2329,7 +2424,18 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                         />
                       )}
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {!isMarketplaceSearch && (displayedPrice > 0 || unit.pricePerNight > 0) && (
+                        <PriceDropAlertControl
+                          listingId={unit.numericId}
+                          listingName={unit.title}
+                          nightlyRateInr={displayedPrice > 0 ? displayedPrice : unit.pricePerNight}
+                          maxGuests={unit.maxGuests}
+                          initialCheckIn={checkInParam || undefined}
+                          initialCheckOut={checkOutParam || undefined}
+                          initialGuests={guests ?? undefined}
+                        />
+                      )}
                       {listings.length >= 2 && (() => {
                         const isCompared = compareIds.includes(unit.numericId);
                         const atCap = !isCompared && compareIds.length >= MAX_COMPARE_LISTINGS;

@@ -17,6 +17,7 @@ import { isMarketplaceHostname, isMarketplaceMode } from '@/tenant/tenantResolve
 import { hasOnlinePaymentRail } from '@/tenant/paymentRail';
 import { getTenantListingAddress, getTenantOverrides, shouldHideAtlasBranding } from '@/tenant/tenantOverrides';
 import { resolveEffectiveListingAddress } from '@/utils/listingAddress';
+import { dedupeLocationCity, getHostAvatarInitial } from '@/utils/mobileLayoutPolish';
 import { readDormListingFields, type DormGenderPolicy } from '@/utils/dormListing';
 import { readClusterListingFields } from '@/utils/clusterListing';
 import { getTenantBrandName } from '@/tenant/displayBrand';
@@ -42,8 +43,11 @@ import { useTenantListings } from '../../../hooks/useTenantListings';
 import { usePropertyListings } from '../../../hooks/usePropertyListings';
 import { useFocusTrap } from '../../../hooks/useFocusTrap';
 import { useListingHostDescription } from '../../../hooks/useListingHostDescription';
+import { useTranslation } from '@/hooks/useTranslation';
 import { trackEvent } from '../../../utils/analytics';
+import { track } from '@/lib/events';
 import { Button } from '../../ui/Button';
+import { PriceDropAlertControl } from '../../PriceDropAlertModal';
 import Lightbox from '../../ui/Lightbox';
 import { calculateNightlyPrice, inferUnitType } from '../../../utils/pricing';
 import { appendQuerySuffix, buildHomeUnitPath, getPropertySlug } from '../../../utils/navigation';
@@ -76,11 +80,12 @@ import {
   resolveEffectiveCancellationTier,
   withRatePlanCancellation,
 } from '../../../utils/cancellationPolicy';
-import type { ListingDetail, PublicListing } from '../../../api/listingClient';
+import type { ListingDetail, PublicListing, PublicListingPhoto } from '../../../api/listingClient';
 import {
     fetchListingById,
     fetchListingContact,
     fetchSimilarListings,
+    normalizePublicListingPhotos,
     parseMaxGuestsFromPayload,
     resolveStaticMaxGuests,
 } from '../../../api/listingClient';
@@ -103,17 +108,26 @@ import { getTodayBreakdownFromListing } from '@/api/pricingClient';
 import PropertyMobileStickyBar from '@/components/property/PropertyMobileStickyBar';
 import ListingWhatsAppFloat, { buildListingWhatsAppUrl } from '@/components/property/ListingWhatsAppFloat';
 import AskHostThreadDrawer from '@/components/marketplace/AskHostThreadDrawer'; // TASK-102116
+import { PropertyNearbyLandmarks, type NearbyLandmarkItem } from '@/components/property/PropertyNearbyLandmarks'; // MKT-098
+import { PropertySafetyAndLanguages, type SafetyDisclosures } from '@/components/property/PropertySafetyAndLanguages'; // MKT-099, MKT-100
+import { recordMarketplaceFunnelEvent } from '@/api/marketplaceFunnel'; // MKT-079
 import HostAboutNote from '@/components/property/HostAboutNote';
 import ReviewFilterSortControls, { applyReviewFilterSort, type ReviewSortKey } from '@/components/property/ReviewFilterSort'; // TASK-102112
 import AccessibilitySection from '@/components/accessibility/AccessibilitySection'; // TASK-10086
 import LocalGuideAccordion from './LocalGuideAccordion'; // TASK-102117
+import PropertyQaSection from '@/components/property/PropertyQaSection'; // GUEST-146
+import PublicReviewsSection from '@/components/reviews/PublicReviewsSection'; // MKT-117
+import { filterReviewsBySearch } from '@/components/reviews/filterReviewsBySearch';
 import type { BookingStickySummary } from '@/components/availability/UnitBookingWidget';
 
 const UnitBookingWidget = lazy(() => import('../../availability/UnitBookingWidget'));
+const DayUseBookingCard = lazy(() => import('../../booking/DayUseBookingCard'));
 const AvailabilityCalendar = lazy(() => import('../../AvailabilityCalendar'));
 const GuestAssistant = lazy(() => import('../../GuestAssistant')); // TASK-1728
 const VirtualTourSection = lazy(() => import('../../VirtualTourSection')); // Task 37
 const ReviewSummary = lazy(() => import('../../ReviewSummary')); // TASK-4404
+import PhotoTourSection, { buildPhotoTourSpaces, type PhotoTourSpace } from '../../property/PhotoTourSection'; // MKT-083 / CLU-113 / CLU-135
+import ReviewSubcategoryBars, { type ReviewSubcategoryScores } from '../../property/ReviewSubcategoryBars'; // MKT-084
 
 interface PropertyAmenity {
     amenities_icon: string;
@@ -413,6 +427,9 @@ interface Property {
     dormGenderPolicy?: DormGenderPolicy | null;
     /** HSL-011: total beds in the dorm (Listing.Quantity). */
     dormBedCount?: number | null;
+    /** HSL-109: host bunk preference toggle & lower-bunk surcharge per night (INR). */
+    allowGuestBunkSelection?: boolean;
+    lowerBunkSurchargePerNight?: number | null;
     /** CLU-011: `PublicListingDto.ClusterRole` / `.ClusterId` (API only). */
     clusterRole?: string | null;
     clusterId?: number | null;
@@ -427,6 +444,9 @@ interface Property {
     includedGuests?: number | null;
     extraGuestRate?: number | null;
     priceChangesWithGuests?: boolean | null;
+    /** CLU-135: structured photo metadata with roomTag / roomBedSummary / sortOrder for PhotoTourSection. */
+    photos?: PublicListingPhoto[];
+    photoTour?: PhotoTourSpace[] | null;
 }
 
 function coerceProperty(item: Partial<Property> & { id?: number | string }): Property {
@@ -435,6 +455,8 @@ function coerceProperty(item: Partial<Property> & { id?: number | string }): Pro
         listingId: item.listingId,
         property_name: item.property_name ?? "",
         property_img: item.property_img ?? [],
+        photos: Array.isArray(item.photos) ? item.photos : undefined,
+        photoTour: Array.isArray(item.photoTour) ? item.photoTour : undefined,
         property_location: item.property_location ?? "",
         property_neighborhoods: item.property_neighborhoods ?? [],
         property_amenities: item.property_amenities ?? [],
@@ -477,6 +499,8 @@ function coerceProperty(item: Partial<Property> & { id?: number | string }): Pro
         accommodationType: item.accommodationType ?? null,
         dormGenderPolicy: item.dormGenderPolicy ?? null,
         dormBedCount: item.dormBedCount ?? null,
+        allowGuestBunkSelection: item.allowGuestBunkSelection,
+        lowerBunkSurchargePerNight: item.lowerBunkSurchargePerNight ?? null,
         clusterRole: item.clusterRole ?? null,
         clusterId: item.clusterId ?? null,
         isParentCluster: item.isParentCluster ?? (item.clusterRole ? item.clusterRole.toUpperCase() === 'PARENT' : null),
@@ -544,6 +568,34 @@ function isoFromUrlDateParam(value: string | null): string | undefined {
     } catch {
         return undefined;
     }
+}
+
+// MKT-113: on the Atlastays marketplace, similar stays are the other homes in the same city from ANY host
+// (not just the current host's), and the current home is left out. Each row keeps its own tenantSlug.
+async function fetchMarketplaceSimilarByCity(listingId: number, city: string, signal: AbortSignal): Promise<unknown[]> {
+    const cityName = city.trim();
+    if (!cityName) return [];
+    const res = await fetch(buildApiUrl(`/marketplace/listings?city=${encodeURIComponent(cityName)}&pageSize=24`), {
+        headers: { Accept: 'application/json', ...getApiHeaders() },
+        signal,
+    });
+    if (!res.ok) return [];
+    const json = (await res.json()) as { items?: Array<Record<string, any>> } | null;
+    const rows = json && Array.isArray(json.items) ? json.items : [];
+    return rows
+        .filter((it) => Number(it?.id) > 0 && Number(it.id) !== listingId)
+        .map((it) => ({
+            id: it.id,
+            name: it.displayName || it.title,
+            propertyName: it.title,
+            coverPhotoUrl: it.coverImageUrl,
+            city: it.city,
+            maxGuests: it.maxGuests,
+            pricePerNight: it.pricePerNight,
+            rating: it.rating,
+            reviewCount: it.reviewCount,
+            tenantSlug: it.tenantSlug,
+        }));
 }
 
 const PropertyDetails = () => {
@@ -615,20 +667,32 @@ const PropertyDetails = () => {
     const [showAboutMore, setShowAboutMore] = useState(false);
     const [showAllReviews, setShowAllReviews] = useState(false);
     const [failedPhotos, setFailedPhotos] = useState<Record<string, boolean>>({});
+    const [bypassTransformPhotos, setBypassTransformPhotos] = useState<Record<string, boolean>>({});
     const handlePhotoError = useCallback((failedUrl: string) => {
-      setFailedPhotos((prev) => ({ ...prev, [failedUrl]: true }));
+      // GUEST-151: if /img transform fails on a gallery tile, fall back to the raw original image URL
+      // once before dropping the tile, so a transform glitch never collapses the 5-photo collage to 1 photo.
+      setBypassTransformPhotos((prev) => {
+        if (!prev[failedUrl]) {
+          return { ...prev, [failedUrl]: true };
+        }
+        setFailedPhotos((fp) => ({ ...fp, [failedUrl]: true }));
+        return prev;
+      });
     }, []);
     /** TASK-102112: guest review star filter (null = All) + sort. Pure client-side —
         filtering/sorting re-renders the already-fetched cards instantly, no reload. */
     const [reviewStarFilter, setReviewStarFilter] = useState<number | null>(null);
     const [reviewSort, setReviewSort] = useState<ReviewSortKey>('recent');
+    const [reviewKeyword, setReviewKeyword] = useState('');
+    const [reviewTopic, setReviewTopic] = useState<string | null>(null);
     const [stickyBookingSummary, setStickyBookingSummary] = useState<BookingStickySummary | null>(null);
     const unitType = inferUnitType({ id: data?.id, property_name: data?.property_name });
     const { booking, setProperty, updateBooking } = useBooking();
     const [searchParams] = useSearchParams();
     const tenantSlugFromUrl = searchParams.get('tenant')?.trim() || null;
     const isBrandAtlastaysParam = searchParams.get('brand')?.trim().toLowerCase() === 'atlastays';
-    const isMarketplaceHost = Boolean(_getTenantCtx()?.isMarketplaceRoot) || isMarketplaceMode() || isMarketplaceHostname() || isBrandAtlastaysParam || Boolean(tenantSlugFromUrl);
+    const isMarketplaceSurface = isMarketplaceMode() || isMarketplaceHostname() || isBrandAtlastaysParam;
+    const isMarketplaceHost = Boolean(_getTenantCtx()?.isMarketplaceRoot) || isMarketplaceSurface || Boolean(tenantSlugFromUrl);
     const isMarketplaceDetail = isMarketplaceHost;
     const isNonAtlasMarketplaceListing = Boolean(isMarketplaceHost && tenantSlugFromUrl && tenantSlugFromUrl.toLowerCase() !== 'atlas');
     const listingTenantName = useListingTenantName(isMarketplaceDetail ? tenantSlugFromUrl : null);
@@ -675,6 +739,9 @@ const PropertyDetails = () => {
     // real lookup-failure state instead: no resolved id, lookup settled, and an error recorded.
     const showAvailabilityPlaceholder =
       !resolvedListingId && !isListingLookupPending && listingLookupError != null;
+    const { language } = useTranslation();
+    const activeLocale = language && language !== 'en' ? language : undefined;
+
     const [fav, setFav] = useState(false);
     const [similarFromApi, setSimilarFromApi] = useState<null | { loading: boolean; items: any[] }>(null);
     /** TASK-1726: host response time badge text (e.g. "Replies in <1h"). */
@@ -831,7 +898,7 @@ const PropertyDetails = () => {
 
         const loadListing = async () => {
             try {
-                const listing = await resolveListing(String(lookupId), controller.signal);
+                const listing = await resolveListing(String(lookupId), controller.signal, undefined, activeLocale);
                 if (!listing) {
                     setListingLookupError('Property not available.');
                     return;
@@ -842,6 +909,11 @@ const PropertyDetails = () => {
                 }
                 setListingPropertyId(listing.propertyId);
                 setResolvedListingId(listing.id);
+                // MKT-079: record marketplace ListingOpen funnel event
+                const funnelListingId = Number(listing.id);
+                if (Number.isFinite(funnelListingId) && funnelListingId > 0) {
+                    void recordMarketplaceFunnelEvent({ eventType: 'ListingOpen', listingId: funnelListingId });
+                }
                 // TASK-2739-v1: resolveListing hits GET /listings/{id} (detail, unfiltered) which
                 // returns publishStatus even for Draft listings — drive noindex + the booking notice.
                 const psFromResolve = (listing as { publishStatus?: unknown }).publishStatus;
@@ -876,7 +948,7 @@ const PropertyDetails = () => {
         return () => {
             controller.abort();
         };
-    }, [listingIdParam, data?.listingId]);
+    }, [listingIdParam, data?.listingId, activeLocale]);
 
     // Public /listings only Includes cover + SortOrder==1, so catalog property_img is incomplete.
     // Hydrate full photoUrls from GET /listings/{id} once per listing for "View gallery".
@@ -884,7 +956,41 @@ const PropertyDetails = () => {
     // maxGuests / hostPhone) created a new object, re-ran the effect, and stacked 2–6 identical
     // GET /listings/{id} calls (plus resolveListing on the same URL). Depend on listing-id
     // primitives only; `dedupedJsonFetch` still collapses this caller with resolveListing.
-    const detailPhotosHydratedRef = React.useRef<number | null>(null);
+    const detailPhotosHydratedRef = React.useRef<string | null>(null);
+    // GUEST-151: remember the richest photo list seen per listingId so catalog re-renders (which carry
+    // only 1 cover photo from GET /listings/public) can NEVER overwrite a hydrated 5+ photo gallery.
+    const hydratedGalleryByListingRef = React.useRef<Map<number, string[]>>(new Map());
+    const setDataPreservingGallery = useCallback((next: Property) => {
+        setData((prev) => {
+            const nextLid = Number(next.listingId ?? next.id ?? NaN);
+            const nextGallery = filterGuestImageUrls(next.property_img ?? []);
+            const prevSameListing =
+                prev != null && Number(prev.listingId ?? prev.id ?? NaN) === nextLid;
+            const prevGallery = prevSameListing ? filterGuestImageUrls(prev.property_img ?? []) : [];
+            const cachedGallery =
+                Number.isFinite(nextLid) && nextLid > 0
+                    ? (hydratedGalleryByListingRef.current.get(nextLid) ?? [])
+                    : [];
+            let richest = nextGallery;
+            if (prevGallery.length > richest.length) richest = prevGallery;
+            if (cachedGallery.length > richest.length) richest = cachedGallery;
+            if (Number.isFinite(nextLid) && nextLid > 0 && richest.length > cachedGallery.length) {
+                hydratedGalleryByListingRef.current.set(nextLid, richest);
+            }
+            const merged: Property = richest.length > nextGallery.length ? { ...next, property_img: richest } : { ...next };
+            if (prevSameListing && prev) {
+                if (!merged.checkInTime && prev.checkInTime) merged.checkInTime = prev.checkInTime;
+                if (!merged.checkOutTime && prev.checkOutTime) merged.checkOutTime = prev.checkOutTime;
+                if ((!merged.photos || merged.photos.length === 0) && prev.photos && prev.photos.length > 0) {
+                    merged.photos = prev.photos;
+                }
+                if ((!merged.photoTour || merged.photoTour.length === 0) && prev.photoTour && prev.photoTour.length > 0) {
+                    merged.photoTour = prev.photoTour;
+                }
+            }
+            return merged;
+        });
+    }, []);
     const [photoDetailSettledFor, setPhotoDetailSettledFor] = useState<number | null>(null);
     const hasPropertyRow = data != null;
     const dataListingId = data?.listingId ?? null;
@@ -892,10 +998,11 @@ const PropertyDetails = () => {
         if (!hasPropertyRow) return;
         const lid = Number(resolvedListingId ?? dataListingId ?? listingId ?? NaN);
         if (!Number.isFinite(lid) || lid <= 0) return;
-        if (detailPhotosHydratedRef.current === lid) return;
+        const hydrationKey = `${lid}:${activeLocale ?? 'en'}`;
+        if (detailPhotosHydratedRef.current === hydrationKey) return;
 
         const ac = new AbortController();
-        void fetchListingById(lid, ac.signal)
+        void fetchListingById(lid, ac.signal, activeLocale ? { locale: activeLocale } : undefined)
             .then((detail) => {
                 if (ac.signal.aborted) return;
                 const d = detail as Record<string, unknown>;
@@ -915,12 +1022,35 @@ const PropertyDetails = () => {
                     typeof d.coverPhotoUrl === 'string' ? d.coverPhotoUrl : undefined,
                 );
                 const hydratedImages = photoUrls.length > 0 ? photoUrls : (coverUrl ? [coverUrl] : []);
-                detailPhotosHydratedRef.current = lid;
+                if (hydratedImages.length > (hydratedGalleryByListingRef.current.get(lid)?.length ?? 0)) {
+                    hydratedGalleryByListingRef.current.set(lid, hydratedImages);
+                }
+                const detailCheckIn = typeof d.checkInTime === 'string' && d.checkInTime.trim() ? d.checkInTime.trim() : null;
+                const detailCheckOut = typeof d.checkOutTime === 'string' && d.checkOutTime.trim() ? d.checkOutTime.trim() : null;
+                detailPhotosHydratedRef.current = hydrationKey;
                 setPhotoDetailSettledFor(lid);
 
                 setData((prev) => {
                     if (!prev) return prev;
                     const updates: Partial<typeof prev> = {};
+                    if (activeLocale) {
+                        const locName =
+                            (typeof d.displayName === 'string' && d.displayName.trim())
+                            || (typeof d.name === 'string' && d.name.trim())
+                            || null;
+                        if (locName) updates.property_name = locName;
+                        const locDesc =
+                            (typeof d.metaDescription === 'string' && d.metaDescription.trim())
+                            || (typeof d.description === 'string' && d.description.trim())
+                            || null;
+                        if (locDesc) updates.property_description = locDesc;
+                        if (typeof d.hostAbout === 'string' && d.hostAbout.trim()) updates.hostAbout = d.hostAbout.trim();
+                        if (typeof d.houseRulesText === 'string' && d.houseRulesText.trim()) updates.houseRulesText = d.houseRulesText.trim();
+                    }
+                    if (detailCheckIn && !prev.checkInTime) updates.checkInTime = detailCheckIn;
+                    if (detailCheckOut && (!prev.checkOutTime || prev.checkOutTime.trim() === '09:00')) {
+                        updates.checkOutTime = detailCheckOut;
+                    }
                     // TASK-2635: raise to the API's max-occupancy when it exceeds what we have
                     // (e.g. the static default of 2); never downgrade. Keeps "Sleeps" stable.
                     if (mg != null && mg > (typeof prev.maxGuests === 'number' ? prev.maxGuests : 0)) {
@@ -933,6 +1063,11 @@ const PropertyDetails = () => {
                     if (dorm.accommodationType !== (prev.accommodationType ?? null)) updates.accommodationType = dorm.accommodationType;
                     if (dorm.dormGenderPolicy !== (prev.dormGenderPolicy ?? null)) updates.dormGenderPolicy = dorm.dormGenderPolicy;
                     if (dorm.bedCount !== (prev.dormBedCount ?? null)) updates.dormBedCount = dorm.bedCount;
+                    const rawAllowBunk = d.allowGuestBunkSelection ?? (d as Record<string, unknown>).AllowGuestBunkSelection;
+                    if (typeof rawAllowBunk === 'boolean' && rawAllowBunk !== prev.allowGuestBunkSelection) updates.allowGuestBunkSelection = rawAllowBunk;
+                    const rawLowerSurcharge = d.lowerBunkSurchargePerNight ?? (d as Record<string, unknown>).LowerBunkSurchargePerNight;
+                    const parsedLowerSurcharge = rawLowerSurcharge != null && rawLowerSurcharge !== '' && Number.isFinite(Number(rawLowerSurcharge)) && Number(rawLowerSurcharge) >= 0 ? Number(rawLowerSurcharge) : null;
+                    if (parsedLowerSurcharge !== (prev.lowerBunkSurchargePerNight ?? null)) updates.lowerBunkSurchargePerNight = parsedLowerSurcharge;
                     // CLU-011: cluster role/id from the listing detail payload only.
                     const cluster = readClusterListingFields(d);
                     if (cluster.clusterRole !== (prev.clusterRole ?? null)) updates.clusterRole = cluster.clusterRole;
@@ -949,6 +1084,15 @@ const PropertyDetails = () => {
                     if (hydratedImages.length > prevGallery.length) {
                         updates.property_img = hydratedImages;
                     }
+                    const hydratedPhotos = normalizePublicListingPhotos(d.photos ?? d.Photos);
+                    if (
+                        hydratedPhotos.length > 0 &&
+                        (!prev.photos ||
+                            prev.photos.length === 0 ||
+                            (hydratedPhotos.some((p) => Boolean(p.roomTag)) && !prev.photos.some((p) => Boolean(p.roomTag))))
+                    ) {
+                        updates.photos = hydratedPhotos;
+                    }
                     return Object.keys(updates).length > 0 ? { ...prev, ...updates } : prev;
                 });
             })
@@ -957,7 +1101,7 @@ const PropertyDetails = () => {
                 if (!ac.signal.aborted) setPhotoDetailSettledFor(lid);
             });
         return () => ac.abort();
-    }, [hasPropertyRow, resolvedListingId, dataListingId, listingId]);
+    }, [hasPropertyRow, resolvedListingId, dataListingId, listingId, activeLocale]);
 
     // "About this home": the description the host entered under Rooms & prices → Listing details.
     const hostDescription = useListingHostDescription(Number(resolvedListingId ?? dataListingId ?? listingId ?? NaN));
@@ -1019,10 +1163,15 @@ const PropertyDetails = () => {
                         headers: getApiHeaders(),
                         signal: ac.signal,
                     }),
-                    fetch(buildApiUrl(`/api/public/listings/${num}`), {
-                        headers: getApiHeaders(),
-                        signal: ac.signal,
-                    }),
+                    fetch(
+                        buildApiUrl(
+                            `/api/public/listings/${num}${activeLocale ? `?locale=${encodeURIComponent(activeLocale)}` : ''}`,
+                        ),
+                        {
+                            headers: getApiHeaders(),
+                            signal: ac.signal,
+                        },
+                    ),
                 ]);
                 if (ac.signal.aborted) return;
 
@@ -1065,6 +1214,23 @@ const PropertyDetails = () => {
                                 : null;
                         setPublicRatingStarCounts(starCounts);
                         setPublicGuestFacts(readIncludedGuestFields(publicPayload as Record<string, unknown>));
+                        const publicPhotos = normalizePublicListingPhotos(
+                            (publicPayload as Record<string, unknown>).photos ??
+                                (publicPayload as Record<string, unknown>).Photos,
+                        );
+                        if (publicPhotos.length > 0) {
+                            setData((prev) => {
+                                if (!prev) return prev;
+                                if (
+                                    !prev.photos ||
+                                    prev.photos.length === 0 ||
+                                    (publicPhotos.some((p) => Boolean(p.roomTag)) && !prev.photos.some((p) => Boolean(p.roomTag)))
+                                ) {
+                                    return { ...prev, photos: publicPhotos };
+                                }
+                                return prev;
+                            });
+                        }
                     }
                 } else if (!ac.signal.aborted) {
                     setExternalReviewsFromApi([]);
@@ -1083,6 +1249,8 @@ const PropertyDetails = () => {
                         totalCount: nativePayload.totalCount ?? 0,
                         reviews: Array.isArray(nativePayload.reviews) ? nativePayload.reviews : [],
                     });
+                } else if (!ac.signal.aborted) {
+                    setListingReviewsFromApi(null);
                 }
             } catch {
                 if (!ac.signal.aborted) {
@@ -1095,7 +1263,7 @@ const PropertyDetails = () => {
             }
         })();
         return () => ac.abort();
-    }, [resolvedListingId]);
+    }, [resolvedListingId, activeLocale]);
 
     // TASK-102112: reset the guest review filter/sort when the listing changes so a stale
     // pill cannot blank a newly-loaded review set.
@@ -1107,7 +1275,14 @@ const PropertyDetails = () => {
     useEffect(() => {
         setNotFound(false);
         setLoadFailed(false); // TASK-7195: clear the failure state on every re-resolve, like notFound.
-        setData(null);
+        // GUEST-151: Only clear `data` when navigating to a DIFFERENT listing. Calling setData(null)
+        // when `apiProperties` updates for the SAME listing unmounted UnitBookingWidget mid-hydration
+        // (aborting in-flight rate-plans/pricing requests) and wiped hydrated photos & checkout times.
+        setData((prev) => {
+            if (!prev) return null;
+            const prevLid = Number(prev.listingId ?? prev.id ?? NaN);
+            return Number.isFinite(listingId) && listingId > 0 && prevLid === listingId ? prev : null;
+        });
 
         if (listingIdParam && !Number.isNaN(listingId) && listingId <= 0) {
             setNotFound(true);
@@ -1149,7 +1324,7 @@ const PropertyDetails = () => {
 
         if (foundByListingId) {
             if (urlPropertySlugMatches(foundByListingId)) {
-                setData(coerceProperty({
+                setDataPreservingGallery(coerceProperty({
                     ...foundByListingId,
                     property_neighborhoods: Array.isArray(foundByListingId.property_neighborhoods)
                         ? foundByListingId.property_neighborhoods
@@ -1183,7 +1358,7 @@ const PropertyDetails = () => {
         });
 
         if (foundByUnitSlug) {
-            setData(coerceProperty({
+            setDataPreservingGallery(coerceProperty({
                 ...foundByUnitSlug,
                 property_neighborhoods: Array.isArray(foundByUnitSlug.property_neighborhoods)
                     ? foundByUnitSlug.property_neighborhoods
@@ -1201,7 +1376,7 @@ const PropertyDetails = () => {
         if (propertyId) {
             const foundById = apiProperties.find((item) => String(item.id) === String(propertyId));
             if (foundById && urlPropertySlugMatches(foundById)) {
-                setData(coerceProperty({
+                setDataPreservingGallery(coerceProperty({
                     ...foundById,
                     property_neighborhoods: Array.isArray(foundById.property_neighborhoods)
                         ? foundById.property_neighborhoods
@@ -1221,7 +1396,7 @@ const PropertyDetails = () => {
             const images = filterGuestImageUrls(
                 navGallery && navGallery.length > 0 ? navGallery : (prop.property_img || []),
             );
-            setData({
+            setDataPreservingGallery({
                 ...prop,
                 property_neighborhoods: Array.isArray(prop.property_neighborhoods)
                     ? prop.property_neighborhoods
@@ -1301,6 +1476,10 @@ const PropertyDetails = () => {
                         listingId: listingNumericId,
                         property_name: (apiListing.name as string) ?? `Listing ${apiListing.id}`,
                         property_img: photoUrlsList.length > 0 ? photoUrlsList : (coverUrl ? [coverUrl] : []),
+                        photos: normalizePublicListingPhotos(
+                            (apiListing as Record<string, unknown>).photos ??
+                                (apiListing as Record<string, unknown>).Photos,
+                        ),
                         property_location: resolvedListingAddress ?? ((apiListing as Record<string, unknown>).property_location as string ?? 'Location not specified'),
                         property_neighborhoods: Array.isArray((apiListing as Record<string, unknown>).property_neighborhoods) ? (apiListing as Record<string, unknown>).property_neighborhoods as string[] : [],
                         property_amenities: Array.isArray((apiListing as Record<string, unknown>).property_amenities) ? (apiListing as Record<string, unknown>).property_amenities as PropertyAmenity[] : [],
@@ -1406,6 +1585,15 @@ const PropertyDetails = () => {
                                 accommodationType: dorm.accommodationType,
                                 dormGenderPolicy: dorm.dormGenderPolicy,
                                 dormBedCount: dorm.bedCount,
+                                ...(typeof ((apiListing as Record<string, unknown>).allowGuestBunkSelection ?? (apiListing as Record<string, unknown>).AllowGuestBunkSelection) === 'boolean'
+                                    ? { allowGuestBunkSelection: Boolean((apiListing as Record<string, unknown>).allowGuestBunkSelection ?? (apiListing as Record<string, unknown>).AllowGuestBunkSelection) }
+                                    : {}),
+                                lowerBunkSurchargePerNight: (() => {
+                                    const raw = (apiListing as Record<string, unknown>).lowerBunkSurchargePerNight ?? (apiListing as Record<string, unknown>).LowerBunkSurchargePerNight;
+                                    if (raw == null || raw === '') return null;
+                                    const n = Number(raw);
+                                    return Number.isFinite(n) && n >= 0 ? n : null;
+                                })(),
                             };
                         })(),
                         // CLU-011: cluster role/id, API payload only.
@@ -1415,7 +1603,7 @@ const PropertyDetails = () => {
                         photoUrlsList.length > 0 ? photoUrlsList : (coverUrl ? [coverUrl] : []),
                     );
                     if (cancelled) return;
-                    setData({ ...mapped, property_img: images });
+                    setDataPreservingGallery({ ...mapped, property_img: images });
                 })
                 .catch(() => {
                     // TASK-7195: the fetch failed — we do NOT know the listing is absent.
@@ -1461,13 +1649,17 @@ useEffect(() => {
 
 }, [data?.id, data?.property_name, data?.listingId, data?.property_img, data?.property_location, data?.property_price, isBrandAtlastaysParam, listingId, propertySlug, resolvedListingId, setProperty, tenantSlugFromUrl, updateBooking]);
 
-    // Similar listings: GET /listings/{id}/similar
+    // Similar listings: GET /listings/{id}/similar (host site). On the Atlastays marketplace the homes come
+    // from every host in the same city (MKT-113), so a one-home host still shows similar stays.
     useEffect(() => {
         const lid = Number(resolvedListingId ?? data?.listingId ?? listingId);
         if (!Number.isFinite(lid) || lid <= 0) return;
         const ac = new AbortController();
         setSimilarFromApi({ loading: true, items: [] });
-        fetchSimilarListings(lid, 6, ac.signal)
+        const request: Promise<unknown[]> = isMarketplaceSurface
+            ? fetchMarketplaceSimilarByCity(lid, typeof data?.city === 'string' ? data.city : '', ac.signal)
+            : fetchSimilarListings(lid, 6, ac.signal);
+        request
             .then((j) => {
                 if (ac.signal.aborted) return;
                 setSimilarFromApi({ loading: false, items: Array.isArray(j) ? j : [] });
@@ -1476,7 +1668,7 @@ useEffect(() => {
                 if (!ac.signal.aborted) setSimilarFromApi(null);
             });
         return () => ac.abort();
-    }, [resolvedListingId, data?.listingId, listingId]);
+    }, [resolvedListingId, data?.listingId, data?.city, listingId, isMarketplaceSurface]);
 
     // TASK-2118: prefetch removed. UnitBookingWidget + AvailabilityCalendar each fetch
     // /availability-calendar on mount; an additional prefetch here pushed the listing
@@ -1491,6 +1683,11 @@ useEffect(() => {
 
     useEffect(() => {
         if (!data) return;
+
+        const lid = Number(resolvedListingId ?? data.listingId ?? data.id ?? listingId);
+        if (Number.isFinite(lid) && lid > 0) {
+            track('view_listing', lid, { tenantSlug: mapTenantSlug ?? null });
+        }
 
         trackEvent(
             'listing_view',
@@ -1667,7 +1864,7 @@ useEffect(() => {
     // way back to search, never the bookable page (no Book or Pay control). The server refuses payment for that host anyway.
     const marketplaceListingUnavailable = useMarketplaceListingUnavailable(
         resolvedListingId ?? data?.listingId ?? null,
-        isMarketplaceDetail,
+        isMarketplaceSurface,
     );
     if (marketplaceListingUnavailable) {
         return (
@@ -1817,11 +2014,11 @@ useEffect(() => {
     const galleryUrls = rawGalleryUrls.filter((url) => !failedPhotos[url]);
     const effectiveGalleryUrls = galleryUrls.length > 0 ? galleryUrls : rawGalleryUrls;
     const primaryImage = effectiveGalleryUrls[0];
-    // TASK-8216: route gallery URLs through /img transform (keeps mosaic visually identical via object-fit: cover)
+    // TASK-8216 + GUEST-151: route gallery URLs through /img transform, falling back to raw URL if /img errors
     const getGalleryTransformedUrl = (url: string, width: number) =>
-      toTransformedGuestImageUrl(url, width) ?? url;
+      bypassTransformPhotos[url] ? url : (toTransformedGuestImageUrl(url, width) ?? url);
     const getGallerySrcSet = (url: string) =>
-      buildGuestImageSrcSet(url, GUEST_IMAGE_SRCSET_WIDTHS);
+      bypassTransformPhotos[url] ? undefined : buildGuestImageSrcSet(url, GUEST_IMAGE_SRCSET_WIDTHS);
     const mapSrcTrimmed = (data?.property_mapSrc ?? "").trim();
 
     // ---- hi-fi design derived values ----------------------------------------
@@ -1839,7 +2036,7 @@ useEffect(() => {
       : isMarketplaceDetail
         ? (effectiveTenantBrand ? `Listed by ${effectiveTenantBrand}` : 'Your host')
         : (effectiveTenantBrand ? `Listed by ${effectiveTenantBrand}` : `Listed by ${ppBrandName}`);
-    const ppHostInitial = ppHostDisplayName.charAt(0).toUpperCase();
+    const ppHostInitial = getHostAvatarInitial(ppHostDisplayName);
     // TASK-7428 / MKT-011: shared predicate for "an online gateway will actually charge this guest" —
     // uses effectiveTenantCtx so marketplace listings use the listing host's real bookingMode.
     const ppHasOnlinePayment = hasOnlinePaymentRail(effectiveTenantCtx);
@@ -1896,7 +2093,11 @@ useEffect(() => {
         five: ppMergedReviews.filter((r) => Number(r.rating) === 5).length,
         four: ppMergedReviews.filter((r) => Number(r.rating) === 4).length,
     };
-    const ppFilteredSortedReviews = applyReviewFilterSort(ppMergedReviews, { starFilter: reviewStarFilter, sort: reviewSort });
+    const ppFilteredSortedReviews = filterReviewsBySearch(
+        applyReviewFilterSort(ppMergedReviews, { starFilter: reviewStarFilter, sort: reviewSort }),
+        reviewKeyword,
+        reviewTopic,
+    );
     const ppDisplayedReviews = ppHasApiReviews
         ? (showAllReviews ? ppFilteredSortedReviews : ppFilteredSortedReviews.slice(0, 6))
         : [];
@@ -2054,7 +2255,7 @@ useEffect(() => {
                   {(data.propertyAddress || data.property_address || data.property_location) && (
                     <>
                       <span data-testid="property-street-address">
-                        {String(data.propertyAddress || data.property_address || data.property_location).trim()}
+                        {dedupeLocationCity(String(data.propertyAddress || data.property_address || data.property_location))}
                       </span>
                       <span className="pp-submeta-sep" aria-hidden="true">·</span>
                     </>
@@ -2182,18 +2383,19 @@ useEffect(() => {
                 );
               })}
 
-              <button
-                type="button"
-                className="pp-gallery-more"
-                onClick={() => {
-                  if (galleryUrls.length === 0) return;
-                  setLightboxIndex(0);
-                  setShowLightbox(true);
-                }}
-              >
-                <PpGridIcon size={13} />
-                {galleryUrls.length > 5 ? `View all ${galleryUrls.length} photos` : 'View gallery'}
-              </button>
+              {galleryUrls.length > 0 && (
+                <button
+                  type="button"
+                  className="pp-gallery-more"
+                  onClick={() => {
+                    setLightboxIndex(0);
+                    setShowLightbox(true);
+                  }}
+                >
+                  <PpGridIcon size={13} />
+                  {galleryUrls.length > 5 ? `View all ${galleryUrls.length} photos` : 'View gallery'}
+                </button>
+              )}
             </div>
 
             {showLightbox && (
@@ -2230,6 +2432,94 @@ useEffect(() => {
               </Suspense>
             )}
 
+            {/* GUEST-152: Compact expandable Your stay & price breakdown card directly below hero photo + title on mobile (<1024px) */}
+            {!ppIsDraft && (
+              <details
+                data-testid="mobile-top-stay-price-summary"
+                className="lg:hidden mt-3 mb-2 rounded-2xl border border-border-subtle bg-bg-surface p-3.5 shadow-sm"
+              >
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 min-h-[44px]">
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                      Your stay &amp; price breakdown
+                    </div>
+                    <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5">
+                      {stickyBookingSummary?.totalAmount != null && stickyBookingSummary.totalAmount > 0 ? (
+                        <span className="text-base font-bold text-text-primary" data-testid="mobile-top-stay-total">
+                          ₹{Math.round(stickyBookingSummary.totalAmount).toLocaleString('en-IN')} total
+                        </span>
+                      ) : directBookingNightly > 0 ? (
+                        <span className="text-base font-bold text-text-primary" data-testid="mobile-top-stay-nightly">
+                          ₹{Math.round(directBookingNightly).toLocaleString('en-IN')} / night
+                        </span>
+                      ) : (
+                        <span className="text-sm font-semibold text-text-primary">Select dates to see exact total</span>
+                      )}
+                      {(() => {
+                        const stayText =
+                          stickyBookingSummary?.stayLabel ||
+                          (() => {
+                            const ci = searchParams.get('checkIn');
+                            const co = searchParams.get('checkOut');
+                            const g = searchParams.get('guests');
+                            if (!ci || !co) return null;
+                            return `${ci} → ${co}${g ? ` · ${g} guest${Number(g) === 1 ? '' : 's'}` : ''}`;
+                          })();
+                        return stayText ? (
+                          <span className="text-xs text-text-muted" data-testid="mobile-top-stay-dates">
+                            · {stayText}
+                          </span>
+                        ) : null;
+                      })()}
+                    </div>
+                  </div>
+                  <span className="shrink-0 rounded-full border border-border-subtle px-2.5 py-1 text-xs font-semibold text-text-primary">
+                    Details ▾
+                  </span>
+                </summary>
+                <div className="mt-2.5 space-y-2 border-t border-border-subtle pt-2.5 text-xs text-text-body">
+                  {stickyBookingSummary?.ratePlanLabel && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-text-muted">Rate plan</span>
+                      <span className="font-medium text-text-primary">
+                        {stickyBookingSummary.ratePlanLabel}
+                        {stickyBookingSummary.mealPlanLabel ? ` · ${stickyBookingSummary.mealPlanLabel}` : ''}
+                      </span>
+                    </div>
+                  )}
+                  {directBookingNightly > 0 && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-text-muted">Direct nightly rate</span>
+                      <span className="font-medium text-text-primary">₹{Math.round(directBookingNightly).toLocaleString('en-IN')}</span>
+                    </div>
+                  )}
+                  {stickyBookingSummary?.totalAmount != null && stickyBookingSummary.totalAmount > 0 && (
+                    <div className="flex justify-between gap-2 font-semibold text-text-primary">
+                      <span>Server-verified stay total</span>
+                      <span>₹{Math.round(stickyBookingSummary.totalAmount).toLocaleString('en-IN')}</span>
+                    </div>
+                  )}
+                  <div className="text-[11px] text-text-muted">
+                    {stickyBookingSummary?.freeCancelUntil
+                      ? `Free cancellation until ${stickyBookingSummary.freeCancelUntil}`
+                      : ppCancellationInfo.headline}
+                    {' · Direct booking, zero OTA commission.'}
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="mobile-top-stay-jump-btn"
+                    onClick={() => {
+                      const widget = document.querySelector('[data-testid="guest-booking-form"]');
+                      widget?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }}
+                    className="mt-1 inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-black px-4 py-2 text-xs font-semibold text-white"
+                  >
+                    Change dates or reserve
+                  </button>
+                </div>
+              </details>
+            )}
+
             {/* GUEST-069: the host's house rules, above the booking box and before any date is chosen. */}
             <ListingHouseRules
               houseRulesText={data.houseRulesText}
@@ -2246,7 +2536,7 @@ useEffect(() => {
                   {(data.propertyAddress || data.property_address || data.property_location) && (
                     <span className="pp-v2-loc-chip">
                       <PpV2PinIcon size={12} />
-                      {String(data.propertyAddress || data.property_address || data.property_location).trim()}
+                      {dedupeLocationCity(String(data.propertyAddress || data.property_address || data.property_location))}
                     </span>
                   )}
                 </div>
@@ -2325,14 +2615,14 @@ useEffect(() => {
             )}
 
             {/* ---- Two-column main ---- */}
-            <div className="pp-main">
+            <div className="pp-main pb-40 md:pb-8">
 
               {/* ===== LEFT COLUMN ===== */}
               <div>
 
                 {/* Host strip + trust panel */}
                 <section className="pp-section" style={{ paddingTop: 28 }} aria-label="About the host">
-                  <MarketplaceHostIdentity marketplace={isMarketplaceDetail} listingId={resolvedListingId} />
+                  <MarketplaceHostIdentity marketplace={isMarketplaceSurface} listingId={resolvedListingId} hostSlug={tenantSlugFromUrl} />
                   <div className="pp-host">
                     <div className="pp-host-avatar" aria-hidden="true">{ppHostInitial}</div>
                     <div>
@@ -2578,17 +2868,22 @@ useEffect(() => {
                   }
                 />
 
+                {/* CLU-113 / CLU-135 / MKT-083: Room-by-room Photo Tour renders on host websites even when a listing has 0 reviews yet */}
+                <Suspense fallback={null}>
+                  <PhotoTourSection
+                    photoTour={buildPhotoTourSpaces(
+                      property?.photoTour,
+                      property?.photos,
+                    )}
+                  />
+                </Suspense>
+
                 {/* Guest Reviews */}
                 {(() => {
                   const api = listingReviewsFromApi;
-                  // TASK-2897: API-only reviews — never static marketing snippets or data.ts ratings.
-                  if (api?.loading) return (
-                    <section className="pp-section" aria-label="Guest reviews">
-                      <div className="pp-section-head"><h2>Guest reviews</h2></div>
-                      <div style={{ height: 120, borderRadius: 16, background: '#f0ddd0' }} />
-                    </section>
-                  );
-                  if (!api || (!api.loading && ppMergedReviews.length <= 0)) return null;
+                  // TASK-2897 / GUEST-132: API-only reviews — never render static marketing snippets
+                  // or an empty beige placeholder box while loading or when 0 >=4★ reviews exist.
+                  if (!api || api.loading || ppMergedReviews.length <= 0) return null;
                   const rating = ppCombinedAverageRating;
                   const count = ppCombinedReviewCount;
                   // TASK-8019: "verified stay(s) / through this platform" only for native Atlas reviews.
@@ -2691,7 +2986,11 @@ useEffect(() => {
                         <>
                           {/* TASK-4404: review summary (sentiment + top keywords) — same id source as the reviews fetch */}
                           <Suspense fallback={null}>
-                            <ReviewSummary listingId={Number(resolvedListingId ?? NaN)} />
+                            {/* MKT-084: 6-category guest review subcategory score bars (>= 4★ visible reviews) */}
+                            <ReviewSubcategoryBars
+                              scores={(property as { reviewSubcategories?: ReviewSubcategoryScores | null } | null)?.reviewSubcategories}
+                            />
+                            <ReviewSummary listingId={Number(resolvedListingId ?? NaN)} showGuestsLove />
                           </Suspense>
                           {/* TASK-102112: star filter pills + Most Recent / Highest Rated sort (instant, client-side) */}
                           <ReviewFilterSortControls
@@ -2701,6 +3000,14 @@ useEffect(() => {
                             onSortChange={setReviewSort}
                             counts={ppReviewFilterCounts}
                           />
+                          {isMarketplaceDetail && (
+                            <PublicReviewsSection
+                              keyword={reviewKeyword}
+                              topic={reviewTopic}
+                              onKeywordChange={(v) => { setReviewKeyword(v); setShowAllReviews(false); }}
+                              onTopicChange={(v) => { setReviewTopic(v); setShowAllReviews(false); }}
+                            />
+                          )}
                           {ppFilteredSortedReviews.length > 0 ? (
                           <>
                           {/* v2: 3-col card layout with quote marks */}
@@ -2856,10 +3163,10 @@ useEffect(() => {
                           </>
                           ) : (
                             <p data-testid="reviews-empty-filter" style={{ fontSize: 14, color: 'var(--text-muted, #6b5a55)', fontStyle: 'italic' }}>
-                              No {reviewStarFilter}-star reviews yet.{' '}
+                              {reviewKeyword.trim() || reviewTopic ? 'No reviews match your search.' : `No ${reviewStarFilter}-star reviews yet.`}{' '}
                               <button
                                 type="button"
-                                onClick={() => setReviewStarFilter(null)}
+                                onClick={() => { setReviewStarFilter(null); setReviewKeyword(''); setReviewTopic(null); }}
                                 className="pp-prose-more"
                                 style={{ display: 'inline' }}
                               >
@@ -2946,18 +3253,29 @@ useEffect(() => {
                       <div className="pp-v2-knowicon"><PpV2ClockOutIcon /></div>
                       <small>Check-out</small>
                       <strong data-testid={resolvedCheckOutTime ? 'property-check-out-time' : 'property-check-out-pending'}>
-                        {resolvedCheckOutTime ?? ppStandardStayTimes?.checkOut ?? 'Ask host'}
+                        {resolvedCheckOutTime ?? ppStandardStayTimes?.checkOut ?? '12:00 PM'}
                       </strong>
                       {resolvedCheckOutTime ? (
                         <span>Late check-out subject to availability.</span>
                       ) : ppStandardStayTimes ? (
                         <span>Standard check-out time. Your confirmation says if it differs.</span>
                       ) : (
-                        <span>Host will confirm check-out time.</span>
+                        <span>Standard check-out time (late check-out subject to availability).</span>
                       )}
                     </div>
                   </div>
                 </section>
+
+                {/* MKT-098: Verified nearby transit & landmark distances */}
+                <PropertyNearbyLandmarks
+                  landmarks={(data as unknown as { nearbyLandmarks?: NearbyLandmarkItem[] | null })?.nearbyLandmarks}
+                />
+
+                {/* MKT-099 & MKT-100: Spoken languages & Guest Safety disclosures */}
+                <PropertySafetyAndLanguages
+                  spokenLanguages={(data as unknown as { spokenLanguages?: string[] | null })?.spokenLanguages}
+                  safetyDisclosures={(data as unknown as { safetyDisclosures?: SafetyDisclosures | null })?.safetyDisclosures}
+                />
 
                 {/* Similar stays */}
                 {(() => {
@@ -2991,7 +3309,9 @@ useEffect(() => {
                           const img = rawImg ? toTransformedGuestImageUrl(rawImg, 480) : undefined;
                           const imgSrcSet = rawImg ? buildGuestImageSrcSet(rawImg, GUEST_IMAGE_SRCSET_WIDTHS) : undefined;
                           const basePath = buildHomeUnitPath(getPropertySlug({ name: it.propertyName, property_name: it.propertyName }), id);
-                          const path = buildSimilarStayHref(basePath, tenantSlugFromUrl, searchParams);
+                          // MKT-113: a marketplace card for another host's home links to that host's tenant.
+                          const cardTenantSlug = isMarketplaceSurface && typeof it.tenantSlug === 'string' && it.tenantSlug.trim() ? it.tenantSlug.trim() : tenantSlugFromUrl;
+                          const path = buildSimilarStayHref(basePath, cardTenantSlug, searchParams);
                           const meta = extractSimilarStayMeta(it);
                           return (
                             <Link
@@ -3047,6 +3367,13 @@ useEffect(() => {
                     the listing's own `property_nearplaces` strings (distances render
                     only when embedded in the source entry; section omitted when empty). */}
                 <LocalGuideAccordion places={data.property_nearplaces} />
+
+                {Number(resolvedListingId ?? data.listingId) > 0 && (
+                    <PropertyQaSection
+                        listingId={Number(resolvedListingId ?? data.listingId)}
+                        tenantSlug={tenantSlugFromUrl ?? undefined}
+                    />
+                )}
 
               </div>
               {/* ===== END LEFT COLUMN ===== */}
@@ -3110,6 +3437,8 @@ useEffect(() => {
                         accommodationType={data.accommodationType ?? null}
                         dormGenderPolicy={data.dormGenderPolicy ?? null}
                         dormBedCount={data.dormBedCount ?? null}
+                        allowGuestBunkSelection={data.allowGuestBunkSelection}
+                        lowerBunkSurchargePerNight={data.lowerBunkSurchargePerNight ?? null}
                         wholeRoomListingId={data.wholeRoomListingId ?? null}
                         wholeRoomName={data.wholeRoomName ?? null}
                         wholeRoomNightlyRate={data.wholeRoomNightlyRate ?? null}
@@ -3125,6 +3454,12 @@ useEffect(() => {
                         onStickySummaryChange={setStickyBookingSummary}
                         tenantContext={effectiveTenantCtx}
                       />
+                      {resolvedListingId != null && (
+                        <DayUseBookingCard
+                          listingId={resolvedListingId}
+                          listingName={getListingDisplayName(data.id ?? data.listingId, data.property_name) || 'This property'}
+                        />
+                      )}
                     </Suspense>
 
                   </>
@@ -3200,6 +3535,18 @@ useEffect(() => {
                     )}
                   </div>
                 )}
+
+                {/* NOTIF-142: Price-drop alert control directly on the listing page where guests look at dates */}
+                {(resolvedListingId ?? data.listingId ?? data.id) ? (
+                  <div className="mt-3" data-testid="listing-price-drop-alert-slot">
+                    <PriceDropAlertControl
+                      listingId={Number(resolvedListingId ?? data.listingId ?? data.id)}
+                      listingName={getListingDisplayName(data.id ?? data.listingId, data.property_name) || 'This stay'}
+                      nightlyRateInr={ppStickyNightly && ppStickyNightly > 0 ? ppStickyNightly : Number((data as { pricePerNight?: number; baseNightlyRate?: number }).pricePerNight ?? (data as { baseNightlyRate?: number }).baseNightlyRate ?? 0)}
+                      maxGuests={Number((data as { maxGuests?: number }).maxGuests ?? 6)}
+                    />
+                  </div>
+                ) : null}
 
                 {/* GUEST-079: "Booking for a group?" and "Send me a quote" triggers */}
                 <GuestGroupAndQuoteForms
@@ -3394,7 +3741,8 @@ useEffect(() => {
               type="button"
               data-testid="ask-host-button"
               onClick={() => setAskHostOpen(true)}
-              className="fixed bottom-20 left-4 z-40 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-neutral-900 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-900 shadow-lg hover:bg-neutral-50 sm:bottom-6"
+              style={{ bottom: 'calc(var(--pp-sticky-bar-offset, 64px) + var(--atlas-cookie-bar-h, 0px) + env(safe-area-inset-bottom, 0px) + 12px)' }}
+              className="fixed left-4 z-40 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-neutral-900 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-900 shadow-lg hover:bg-neutral-50 sm:bottom-6"
             >
               Ask the host
             </button>

@@ -16,6 +16,17 @@ export function isBlockedGuestImageUrl(url: string): boolean {
   try {
     const base = typeof window !== "undefined" ? window.location.origin : "https://local.invalid";
     const u = new URL(t, base);
+    if (
+      u.protocol !== "https:" &&
+      u.protocol !== "http:" &&
+      u.protocol !== "data:" &&
+      u.protocol !== "blob:"
+    ) {
+      return true;
+    }
+    if (u.protocol === "data:" && !/^data:image\/(png|jpe?g|webp|avif|gif);/i.test(t)) {
+      return true;
+    }
     if (!u.hostname.includes("blob.core.windows.net")) return false;
     return !ALLOWED_AZURE_BLOB_HOSTS.has(u.hostname);
   } catch {

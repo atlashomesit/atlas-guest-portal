@@ -183,7 +183,8 @@ describe("BookingConfirmationPage TASK-5178 add-on upsell", () => {
     renderPage();
     await settle();
     expect(screen.getByTestId("booking-confirmation-page")).toBeInTheDocument();
-    expect(screen.queryByText(/Make your stay even better/i)).not.toBeInTheDocument();
+    // GUEST-104: PreArrivalExtrasCard renders one-tap add-ons even without a WhatsApp number
+    expect(screen.getByText(/Make your stay even better/i)).toBeInTheDocument();
   });
 });
 
@@ -355,5 +356,36 @@ describe("BookingConfirmationPage security-deposit hold status (PAY-006)", () =>
     renderPage("/booking/101?t=tok-dep");
     await settle();
     expect(screen.queryByTestId("guest-deposit-hold-card")).not.toBeInTheDocument();
+  });
+});
+
+describe("PAY-090 payment receipt download", () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  const mockSummary = () =>
+    vi.mocked(global.fetch).mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/api/guest/bookings/101/summary")) return jsonResponse(summaryBody);
+      if (url.includes("/modification-requests") || url.includes("/add-ons")) return jsonResponse([]);
+      if (url.includes("/payment-status")) return jsonResponse({ status: "Paid" });
+      return jsonResponse({});
+    });
+
+  test("the booking holder gets a receipt link", async () => {
+    mockSummary();
+    renderPage();
+    const link = await screen.findByTestId("download-payment-receipt-btn");
+    expect(link.getAttribute("href")).toContain("/api/guest/bookings/101/payment-receipt.pdf?t=test-token");
+  });
+
+  test("a companion share link gets no receipt", async () => {
+    mockSummary();
+    renderPage("/booking/101?t=test-token&ct=companion");
+    await screen.findByTestId("download-voucher-btn");
+    await settle();
+    expect(screen.queryByTestId("download-payment-receipt-btn")).not.toBeInTheDocument();
   });
 });

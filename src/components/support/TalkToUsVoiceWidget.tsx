@@ -10,12 +10,34 @@ import { getApiHeaders } from "@/api/client";
 
 type Turn = { role: "guest" | "agent"; text: string };
 
+type SpeechGrammarListLike = {
+  addFromString: (grammar: string, weight?: number) => void;
+};
+
+type MediaRecorderDataEvent = { data?: Blob };
+
+type MediaRecorderLike = {
+  state: string;
+  mimeType?: string;
+  ondataavailable: ((e: MediaRecorderDataEvent) => void) | null;
+  onstop: (() => void) | null;
+  onerror?: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+};
+
+type MediaRecorderCtorLike = {
+  new (stream: MediaStream, options?: { mimeType?: string }): MediaRecorderLike;
+  isTypeSupported?: (mimeType: string) => boolean;
+};
+
 type SpeechRecognitionLike = {
   lang: string;
   interimResults: boolean;
   continuous: boolean;
+  grammars?: SpeechGrammarListLike;
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((e?: { error?: string }) => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
@@ -25,9 +47,36 @@ type SpeechRecognitionLike = {
 type SpeechWindow = {
   SpeechRecognition?: new () => SpeechRecognitionLike;
   webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+  SpeechGrammarList?: new () => SpeechGrammarListLike;
+  webkitSpeechGrammarList?: new () => SpeechGrammarListLike;
 };
 
-export type VoiceLanguage = "en-IN" | "hi-IN" | "te-IN";
+/**
+ * TVOI-122: Builds a JSGF V1.0 grammar string from tenant ASR vocabulary boost terms
+ * so browsers supporting SpeechGrammarList / webkitSpeechGrammarList boost local property names and landmarks.
+ */
+export function buildJsgfVocabularyGrammar(terms?: ReadonlyArray<string> | null): string | null {
+  if (!terms || terms.length === 0) return null;
+  const seen = new Set<string>();
+  const cleaned: string[] = [];
+  for (const raw of terms) {
+    if (typeof raw !== "string") continue;
+    const sanitized = raw
+      .replace(/[;=|<>#/*[\]()\r\n]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (sanitized.length < 2 || sanitized.length > 64) continue;
+    const lower = sanitized.toLowerCase();
+    if (seen.has(lower)) continue;
+    seen.add(lower);
+    cleaned.push(sanitized);
+    if (cleaned.length >= 50) break;
+  }
+  if (cleaned.length === 0) return null;
+  return `#JSGF V1.0; grammar landmarks; public <term> = ${cleaned.join(" | ")};`;
+}
+
+export type VoiceLanguage = "en-IN" | "hi-IN" | "te-IN" | "ta-IN" | "kn-IN";
 
 export type VoicePersonaKey =
   | "saanvi_warm_in"
@@ -58,26 +107,44 @@ export const VOICE_LANGUAGE_OPTIONS: ReadonlyArray<{ code: VoiceLanguage; label:
   { code: "en-IN", label: "English" },
   { code: "hi-IN", label: "हिंदी" },
   { code: "te-IN", label: "తెలుగు" },
+  { code: "ta-IN", label: "தமிழ்" },
+  { code: "kn-IN", label: "ಕನ್ನಡ" },
 ];
 
 export const VOICE_DISCLOSURE =
   "Hi, I'm the AI voice assistant for this property — you can ask for a person or a human callback at any time.";
+
+/** TVOI-097: what a silent mic attempt sends; the API asks to repeat once, then offers WhatsApp. Same text as the server. */
+export const UNCLEAR_TURN = "[unclear audio]";
 
 const newSessionId = (): string =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
     : `s-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
-export function pickIndianVoice(lang: VoiceLanguage = "en-IN"): SpeechSynthesisVoice | undefined {
+const FEMALE_VOICE_NAME = /\bfemale\b|neerja|heera|swara|shruti|pallavi|sapna|veena|lekha|kalpana|aditi|raveena/i;
+const MALE_VOICE_NAME = /\bmale\b|prabhat|ravi|hemant|madhur|mohan|valluvar|gagan|rishi/i;
+
+/**
+ * TVOI-105: among the same language candidates as before, prefer a voice whose name matches the persona gender.
+ * With no gender match the result is exactly the previous pick.
+ */
+export function pickIndianVoice(lang: VoiceLanguage = "en-IN", gender?: "female" | "male"): SpeechSynthesisVoice | undefined {
   const voices = window.speechSynthesis?.getVoices?.() ?? [];
   const lower = lang.toLowerCase();
   const prefix = lower.split("-")[0];
-  return (
-    voices.find((v) => v.lang?.toLowerCase() === lower) ??
-    voices.find((v) => v.lang?.toLowerCase().startsWith(`${prefix}-`)) ??
-    voices.find((v) => v.lang?.toLowerCase() === "en-in") ??
-    voices.find((v) => v.lang?.toLowerCase().startsWith("en-in"))
-  );
+  const candidates = [
+    ...voices.filter((v) => v.lang?.toLowerCase() === lower),
+    ...voices.filter((v) => v.lang?.toLowerCase().startsWith(`${prefix}-`)),
+    ...voices.filter((v) => v.lang?.toLowerCase() === "en-in"),
+    ...voices.filter((v) => v.lang?.toLowerCase().startsWith("en-in")),
+  ];
+  if (gender) {
+    const pattern = gender === "male" ? MALE_VOICE_NAME : FEMALE_VOICE_NAME;
+    const genderMatch = candidates.find((v) => pattern.test(v.name ?? ""));
+    if (genderMatch) return genderMatch;
+  }
+  return candidates[0];
 }
 
 export interface TalkToUsVoiceWidgetProps {
@@ -93,7 +160,10 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
   const [slowLookup, setSlowLookup] = useState(false);
   const [listening, setListening] = useState(false);
   const [language, setLanguage] = useState<VoiceLanguage>("en-IN");
+  const [allowedLanguages, setAllowedLanguages] = useState<ReadonlyArray<{ code: VoiceLanguage; label: string }>>(VOICE_LANGUAGE_OPTIONS);
   const [personaKey, setPersonaKey] = useState<string | null>(null);
+  const [vocabularyTerms, setVocabularyTerms] = useState<ReadonlyArray<string>>([]);
+  const [recordingEnabled, setRecordingEnabled] = useState(false);
   const [followUpUrl, setFollowUpUrl] = useState<string | null>(null);
   const [showRating, setShowRating] = useState(false);
   const [rating, setRating] = useState<number>(0);
@@ -104,6 +174,129 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
   const recognition = useRef<SpeechRecognitionLike | null>(null);
   const inFlightController = useRef<AbortController | null>(null);
   const slowTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorderLike | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const recordingGenRef = useRef<number>(0);
+  const recordedChunksRef = useRef<Blob[]>([]);
+  const uploadedSessionIdsRef = useRef<Set<string>>(new Set());
+
+  const uploadRecordedAudio = useCallback((sid: string, chunks: Blob[], rawMime?: string) => {
+    if (!sid || chunks.length === 0 || uploadedSessionIdsRef.current.has(sid)) return;
+    const baseMime = (rawMime ?? chunks[0]?.type ?? "audio/webm").split(";")[0].trim().toLowerCase() || "audio/webm";
+    const blob = new Blob(chunks, { type: baseMime });
+    if (blob.size <= 0 || blob.size > 10 * 1024 * 1024) return;
+    uploadedSessionIdsRef.current.add(sid);
+    const ext =
+      baseMime === "audio/ogg"
+        ? "ogg"
+        : baseMime === "audio/mp4"
+          ? "m4a"
+          : baseMime === "audio/mpeg"
+            ? "mp3"
+            : baseMime === "audio/wav"
+              ? "wav"
+              : "webm";
+    const form = new FormData();
+    form.append("surface", "guest");
+    form.append("sessionId", sid);
+    form.append("audio", blob, `voice-${sid}.${ext}`);
+    void fetch(`${getApiBaseUrl()}/api/public/voice/recording`, {
+      method: "POST",
+      headers: { ...getApiHeaders() },
+      body: form,
+    }).catch(() => {
+      /* best-effort upload: never block caller */
+    });
+  }, []);
+
+  const stopMediaRecording = useCallback(
+    (shouldUpload: boolean) => {
+      recordingGenRef.current += 1;
+      const sid = sessionId.current;
+      const recorder = mediaRecorderRef.current;
+      const stream = mediaStreamRef.current;
+      mediaRecorderRef.current = null;
+      mediaStreamRef.current = null;
+
+      const releaseStream = () => {
+        try {
+          stream?.getTracks?.().forEach((t) => t.stop?.());
+        } catch {
+          /* already released */
+        }
+      };
+
+      if (!recorder) {
+        releaseStream();
+        const pending = recordedChunksRef.current.splice(0);
+        if (shouldUpload && pending.length > 0) uploadRecordedAudio(sid, pending);
+        return;
+      }
+
+      const rawMime = recorder.mimeType;
+      let finalized = false;
+      const finalize = () => {
+        if (finalized) return;
+        finalized = true;
+        releaseStream();
+        const chunks = recordedChunksRef.current.splice(0);
+        if (shouldUpload && chunks.length > 0) {
+          uploadRecordedAudio(sid, chunks, rawMime);
+        }
+      };
+
+      if (recorder.state && recorder.state !== "inactive") {
+        recorder.onstop = finalize;
+        try {
+          recorder.stop();
+        } catch {
+          finalize();
+        }
+        if (recorder.state === "inactive") {
+          finalize();
+        }
+      } else {
+        finalize();
+      }
+    },
+    [uploadRecordedAudio],
+  );
+
+  const startMediaRecordingIfEnabled = useCallback(async () => {
+    if (!recordingEnabled || mediaRecorderRef.current) return;
+    if (typeof window === "undefined") return;
+    const RecorderCtor = (window as unknown as { MediaRecorder?: MediaRecorderCtorLike }).MediaRecorder;
+    const getUserMedia = typeof navigator !== "undefined" ? navigator.mediaDevices?.getUserMedia : undefined;
+    if (!RecorderCtor || typeof getUserMedia !== "function") return;
+    const gen = ++recordingGenRef.current;
+    try {
+      const stream = await getUserMedia.call(navigator.mediaDevices, { audio: true });
+      if (recordingGenRef.current !== gen || mediaRecorderRef.current) {
+        try {
+          stream?.getTracks?.().forEach((t) => t.stop?.());
+        } catch {
+          /* already stopped */
+        }
+        return;
+      }
+      const preferredMimes = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg", "audio/mp4"];
+      const pickedMime =
+        typeof RecorderCtor.isTypeSupported === "function"
+          ? preferredMimes.find((m) => RecorderCtor.isTypeSupported?.(m))
+          : undefined;
+      const recorder = pickedMime ? new RecorderCtor(stream, { mimeType: pickedMime }) : new RecorderCtor(stream);
+      recorder.ondataavailable = (e) => {
+        if (e?.data && e.data.size > 0) {
+          recordedChunksRef.current.push(e.data);
+        }
+      };
+      recorder.start();
+      mediaStreamRef.current = stream;
+      mediaRecorderRef.current = recorder;
+    } catch {
+      /* graceful degradation to transcript-only when mic capture or MediaRecorder is unavailable */
+    }
+  }, [recordingEnabled]);
 
   useEffect(() => {
     let cancelled = false;
@@ -111,10 +304,30 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
       try {
         const res = await fetch(`${getApiBaseUrl()}/api/public/voice/config?surface=guest`, { headers: getApiHeaders() });
         if (!res.ok) return;
-        const body = (await res.json()) as { enabled?: boolean; voicePersonaKey?: string | null };
+        const body = (await res.json()) as {
+          enabled?: boolean;
+          voicePersonaKey?: string | null;
+          allowedLanguages?: string | null;
+          vocabularyTerms?: string[] | null;
+          recordingEnabled?: boolean;
+        };
         if (!cancelled && body?.enabled === true) {
           setEnabled(true);
           if (body.voicePersonaKey) setPersonaKey(body.voicePersonaKey);
+          if (body.recordingEnabled === true) setRecordingEnabled(true);
+          if (Array.isArray(body.vocabularyTerms) && body.vocabularyTerms.length > 0) {
+            setVocabularyTerms(body.vocabularyTerms.filter((t): t is string => typeof t === "string" && t.trim().length > 0));
+          }
+          if (body.allowedLanguages) {
+            const serverLocales = body.allowedLanguages
+              .split(",")
+              .map((s) => s.trim().toLowerCase())
+              .filter(Boolean);
+            const filtered = VOICE_LANGUAGE_OPTIONS.filter((opt) =>
+              serverLocales.includes(opt.code.toLowerCase()) || serverLocales.includes(opt.code.split("-")[0].toLowerCase()),
+            );
+            if (filtered.length > 0) setAllowedLanguages(filtered);
+          }
         }
       } catch {
         /* fail-safe: stay hidden */
@@ -155,7 +368,18 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
     interruptPlaybackAndPending();
   }, [interruptPlaybackAndPending]);
 
-  useEffect(() => stopAudio, [stopAudio]);
+  useEffect(
+    () => () => {
+      stopAudio();
+      stopMediaRecording(false);
+    },
+    [stopAudio, stopMediaRecording],
+  );
+
+  // TVOI-105: Chrome loads the voice list lazily; ask once when the panel opens so the first reply has the list.
+  useEffect(() => {
+    if (open) window.speechSynthesis?.getVoices?.();
+  }, [open]);
 
   const send = useCallback(
     async (raw: string) => {
@@ -164,7 +388,7 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
       interruptPlaybackAndPending();
       const controller = new AbortController();
       inFlightController.current = controller;
-      setTurns((t) => [...t, { role: "guest", text: transcript }]);
+      if (transcript !== UNCLEAR_TURN) setTurns((t) => [...t, { role: "guest", text: transcript }]);
       setDraft("");
       setBusy(true);
       slowTimer.current = setTimeout(() => {
@@ -179,21 +403,28 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
         });
         if (controller.signal.aborted) return;
         if (!res.ok) throw new Error(String(res.status));
-        const body = (await res.json()) as { reply?: string; text?: string; followUpUrl?: string | null };
+        const body = (await res.json()) as { reply?: string; text?: string; spokenText?: string | null; followUpUrl?: string | null; language?: string | null };
         if (controller.signal.aborted) return;
         const reply = body.reply ?? body.text ?? "";
+        const spokenReply = body.spokenText ?? body.text ?? reply;
+        // TVOI-094: the caller switched language mid-call; speak this reply and listen next in that language.
+        const replyLanguage =
+          allowedLanguages.find((o) => body.language && o.code.startsWith(`${body.language}-`))?.code ?? language;
+        if (replyLanguage !== language) setLanguage(replyLanguage);
         if (reply) {
           setTurns((t) => [...t, { role: "agent", text: reply }]);
           if (typeof window !== "undefined" && window.speechSynthesis && typeof SpeechSynthesisUtterance !== "undefined") {
-            const u = new SpeechSynthesisUtterance(reply);
-            u.lang = language;
+            const u = new SpeechSynthesisUtterance(spokenReply);
+            u.lang = replyLanguage;
             const persona = resolveVoicePersona(personaKey);
             if (persona) {
               u.rate = persona.rate;
               u.pitch = persona.pitch;
             }
-            const v = pickIndianVoice(language);
+            const v = pickIndianVoice(replyLanguage, persona?.preferredGender);
             if (v) u.voice = v;
+            // TVOI-105: a male persona on a device with no male voice is spoken deeper.
+            if (persona?.preferredGender === "male" && !(v?.name && MALE_VOICE_NAME.test(v.name))) u.pitch = 0.7;
             window.speechSynthesis.speak(u);
           }
         }
@@ -213,7 +444,7 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
         }
       }
     },
-    [listingId, language, personaKey, interruptPlaybackAndPending],
+    [listingId, language, allowedLanguages, personaKey, interruptPlaybackAndPending],
   );
 
   const startListening = useCallback(() => {
@@ -225,22 +456,38 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
     rec.lang = language;
     rec.interimResults = false;
     rec.continuous = false;
+    const GrammarListCtor = w.SpeechGrammarList ?? w.webkitSpeechGrammarList;
+    const jsgf = buildJsgfVocabularyGrammar(vocabularyTerms);
+    if (GrammarListCtor && jsgf) {
+      try {
+        const grammarList = new GrammarListCtor();
+        grammarList.addFromString(jsgf, 1);
+        rec.grammars = grammarList;
+      } catch {
+        /* graceful fallback when browser rejects SpeechGrammarList */
+      }
+    }
     rec.onresult = (e) => {
       const text = e.results?.[0]?.[0]?.transcript ?? "";
-      void send(text);
+      void send(text.trim() ? text : UNCLEAR_TURN);
     };
-    rec.onerror = () => setListening(false); // mic denied: the text box below keeps working
+    rec.onerror = (e) => {
+      setListening(false); // mic denied: the text box below keeps working
+      if (e?.error === "no-speech") void send(UNCLEAR_TURN);
+    };
     rec.onend = () => setListening(false);
     recognition.current = rec;
     setListening(true);
+    void startMediaRecordingIfEnabled();
     try {
       rec.start();
     } catch {
       setListening(false);
     }
-  }, [send, language, interruptPlaybackAndPending]);
+  }, [send, language, vocabularyTerms, interruptPlaybackAndPending, startMediaRecordingIfEnabled]);
 
   const closeAndReset = useCallback(() => {
+    stopMediaRecording(true);
     stopAudio();
     setOpen(false);
     setTurns([]);
@@ -251,16 +498,17 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
     setRatingSubmitting(false);
     setRatingSubmitted(false);
     sessionId.current = newSessionId();
-  }, [stopAudio]);
+  }, [stopAudio, stopMediaRecording]);
 
   const hangUp = useCallback(() => {
+    stopMediaRecording(true);
     stopAudio();
     if (turns.length > 0 && !showRating) {
       setShowRating(true);
       return;
     }
     closeAndReset();
-  }, [stopAudio, turns.length, showRating, closeAndReset]);
+  }, [stopAudio, stopMediaRecording, turns.length, showRating, closeAndReset]);
 
   const submitRating = useCallback(async () => {
     if (rating < 1 || rating > 5 || ratingSubmitting) return;
@@ -373,8 +621,8 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
             </div>
           ) : (
             <>
-          <div role="group" aria-label="Voice language" data-testid="voice-language-picker" style={{ display: "flex", gap: 6, marginBottom: 8 }}>
-            {VOICE_LANGUAGE_OPTIONS.map((opt) => {
+          <div role="group" aria-label="Voice language" data-testid="voice-language-picker" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+            {allowedLanguages.map((opt) => {
               const active = language === opt.code;
               return (
                 <button

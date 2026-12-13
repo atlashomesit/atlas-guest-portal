@@ -92,14 +92,14 @@ describe('BookingBox small-party discount hint (TASK-10299183)', () => {
     expect(screen.getByTestId('booking-small-party-hint')).toBeInTheDocument();
 
     // Open guests popover and increase to 3
-    const trigger = screen.getByRole('button', { name: /^Guests[ ]*2 adults/i });
+    const trigger = screen.getByText('2 guests').closest('button')!;
     fireEvent.click(trigger);
 
     const increaseBtn = screen.getByLabelText('Increase guests');
     fireEvent.click(increaseBtn);
     await settle();
 
-    expect(screen.getByText('3 adults')).toBeInTheDocument();
+    expect(screen.getByText('3 guests')).toBeInTheDocument();
     expect(screen.queryByTestId('booking-small-party-hint')).not.toBeInTheDocument();
   });
 

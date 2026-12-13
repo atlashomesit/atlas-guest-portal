@@ -75,6 +75,15 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
   initialGuests = 2,
 }) => {
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
   const [alerts, setAlerts] = useState<SavedPriceAlert[]>(() => loadPriceAlerts());
   const activeAlert = useMemo(
     () => alerts.find((a) => a.listingId === listingId) ?? null,
@@ -120,29 +129,42 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
 
     const resolvedGuests = clampMin(guests, 1);
     setSubmitting(true);
-    let serverId = `local-${listingId}-${Date.now()}`;
+    // NOTIF-155: store nothing unless the server saved the alert, so "Tracking price" is only shown for a real alert.
+    let serverId: string;
+    let savedBaselineInr = baselineTotalInr;
     try {
-      const res = await fetch(buildApiUrl("/api/guest-price-alerts"), {
+      const res = await fetch(buildApiUrl("/api/public/price-alerts"), {
         method: "POST",
         headers: { ...getApiHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify({
           listingId,
-          checkIn,
-          checkOut,
-          guests: resolvedGuests,
+          checkinDate: checkIn,
+          checkoutDate: checkOut,
+          guestCount: resolvedGuests,
           baselineTotalInr,
-          channel,
           email: channel === "email" ? email.trim() : undefined,
           phone: channel === "whatsapp" ? phone.trim() : undefined,
-          consentGranted: true,
+          marketingOptInConsent: true,
         }),
       });
-      if (res.ok) {
-        const data = (await res.json().catch(() => null)) as { id?: string | number } | null;
-        if (data?.id != null) serverId = String(data.id);
+      if (!res.ok) {
+        setSubmitting(false);
+        setError("Could not set the alert, please try again");
+        return;
       }
+      const data = (await res.json().catch(() => null)) as { id?: string | number; baselineTotalInr?: number } | null;
+      if (data?.id == null) {
+        setSubmitting(false);
+        setError("Could not set the alert, please try again");
+        return;
+      }
+      serverId = String(data.id);
+      // The server's price for these dates is the baseline the drop is measured from.
+      if (typeof data.baselineTotalInr === "number" && data.baselineTotalInr > 0) savedBaselineInr = Math.round(data.baselineTotalInr);
     } catch {
-      // Fall back to local persistence when API is unavailable
+      setSubmitting(false);
+      setError("Could not set the alert, please try again");
+      return;
     } finally {
       setSubmitting(false);
     }
@@ -154,7 +176,7 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
       checkIn,
       checkOut,
       guests: resolvedGuests,
-      baselineTotalInr,
+      baselineTotalInr: savedBaselineInr,
       channel,
       email: channel === "email" ? email.trim() : undefined,
       phone: channel === "whatsapp" ? phone.trim() : undefined,
@@ -172,7 +194,7 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
     setSubmitting(true);
     try {
       if (!activeAlert.id.startsWith("local-")) {
-        await fetch(buildApiUrl(`/api/guest-price-alerts/${encodeURIComponent(activeAlert.id)}`), {
+        await fetch(buildApiUrl(`/api/public/price-alerts/${encodeURIComponent(activeAlert.id)}`), {
           method: "DELETE",
           headers: getApiHeaders(),
         });
@@ -212,6 +234,9 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
           aria-labelledby={`price-alert-title-${listingId}`}
           data-testid={`price-alert-modal-${listingId}`}
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-3 sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setOpen(false);
+          }}
         >
           <div className="w-full max-w-md rounded-2xl bg-bg-surface p-5 shadow-xl border border-border-subtle space-y-4">
             <div className="flex items-start justify-between gap-3">
@@ -225,9 +250,9 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
                 type="button"
                 aria-label="Close price alert modal"
                 onClick={() => setOpen(false)}
-                className="rounded-lg p-1.5 text-text-muted hover:text-text-primary"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-muted hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden />
               </button>
             </div>
 

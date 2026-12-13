@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   fetchPublicListings,
   type PublicListing,
+  type PublicListingPhoto,
 } from "@/api/listingClient";
 import { LISTINGS, type Listing } from "@/data/listings";
 import { propertyData } from "@/data/propertyData";
@@ -40,6 +41,8 @@ export type TenantPropertyRecord = {
   property_reviews?: number;
   property_rating?: number;
   property_img?: string[];
+  /** CLU-135: Structured photo metadata with roomTag / roomBedSummary / sortOrder for PhotoTourSection & GalleryPage. */
+  photos?: PublicListingPhoto[];
   property_amenities?: { amenities_icon: string; name: string }[];
   /** AMN-001: amenity codes from the public listing DTO for detail-page rendering. */
   amenityCodes?: string[];
@@ -70,6 +73,11 @@ export type TenantPropertyRecord = {
   /** HSL-011: dorm facts from the public listing DTO (API only; null for every non-dorm listing). */
   accommodationType?: string | null;
   dormGenderPolicy?: DormGenderPolicy | null;
+  /** HSL-109: bunk preference toggle and lower-bunk surcharge per night (INR). */
+  allowGuestBunkSelection?: boolean;
+  lowerBunkSurchargePerNight?: number | null;
+  /** HSL-117: night-by-night flexible Mixed / Female-Only dorm mode enabled. */
+  flexibleGenderEnabled?: boolean;
   /** CLU-011: cluster role and id from public listing DTO (API only). */
   clusterRole?: string | null;
   clusterId?: number | null;
@@ -162,6 +170,7 @@ export const mapDtoToProperty = (dto: PublicListing): TenantPropertyRecord => {
     property_reviews: dto.reviewCount ?? local?.property_reviews ?? 0,
     property_rating: dto.propertyRating ?? local?.property_rating ?? 0,
     property_img: photoUrls,
+    photos: Array.isArray(dto.photos) ? dto.photos : [],
     // DESIGN-031: amenities come from the API only (see listing detail amenityCodes). Do not
     // pad from bundled propertyData when dto.id collides with an Atlas demo unit.
     property_amenities: [],
@@ -188,6 +197,9 @@ export const mapDtoToProperty = (dto: PublicListing): TenantPropertyRecord => {
     checkOutTime: dto.checkOutTime?.trim() || null,
     accommodationType: dto.accommodationType ?? null,
     dormGenderPolicy: dto.dormGenderPolicy ?? null,
+    allowGuestBunkSelection: dto.allowGuestBunkSelection ?? false,
+    lowerBunkSurchargePerNight: dto.lowerBunkSurchargePerNight ?? null,
+    flexibleGenderEnabled: dto.flexibleGenderEnabled ?? false,
     clusterRole: dto.clusterRole ?? null,
     clusterId: dto.clusterId ?? null,
     isParentCluster: dto.isParentCluster ?? (dto.clusterRole ? dto.clusterRole.toUpperCase() === 'PARENT' : null),

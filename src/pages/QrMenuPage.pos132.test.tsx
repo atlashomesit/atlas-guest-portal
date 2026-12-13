@@ -141,4 +141,52 @@ describe("POS-132 upsell suggestions on QrMenuPage", () => {
     const maggiLine = capturedOrderBody.lines.find((l: any) => l.addOnServiceId === 10);
     expect(maggiLine?.suggestionId).toBeUndefined();
   });
+
+  test("prevents duplicate POST /order when submit is triggered twice while in flight", async () => {
+    let orderPostCount = 0;
+    let resolveOrder!: (res: Response) => void;
+    vi.mocked(global.fetch).mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/order")) {
+        orderPostCount += 1;
+        return new Promise<Response>((resolve) => {
+          resolveOrder = resolve;
+        });
+      }
+      return jsonResponse(sampleMenu);
+    });
+
+    renderMenu();
+    await settle();
+    await settle();
+
+    const maggiCard = screen.getByTestId("menu-item-10");
+    fireEvent.click(maggiCard.querySelector("button")!);
+    await settle();
+
+    const submitBtn = screen.getByTestId("pos-qr-submit-btn");
+    const form = submitBtn.closest("form")!;
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+
+    expect(orderPostCount).toBe(1);
+    resolveOrder(
+      jsonResponse(
+        {
+          orderNumber: "POS-20300610-002",
+          status: "KOT_Fired",
+          liveStep: "Order Received",
+          targetLabel: "Table T4",
+          settlementMethod: "PAY_NOW_UPI",
+          totalAmount: 80,
+          gstAmount: 4,
+          createdAtUtc: "2030-06-10T10:00:00Z",
+          estimatedMinutes: 15,
+          lines: [],
+        },
+        201,
+      ),
+    );
+    await settle();
+  });
 });

@@ -16,6 +16,7 @@ import PoweredByAtlasLink from '../../PoweredByAtlasLink';
 import { getPoweredBySlug } from '../../../tenant/poweredByAtlas';
 import { hasRuntimeConfig, getRuntimeConfig } from '../../../runtime-config';
 import { formatDisplayNumber, getContactEmail, getTelLink, getWhatsAppLink, getGuestFacingPhone, getWhatsAppPhone } from '../../../config/contact';
+import { useGiftCertificatesEnabled } from '../../../utils/giftCertificateConfig';
 
 const iconMap = {
     ImGithub,
@@ -47,7 +48,9 @@ const Footer = () => {
     const location = useLocation();
     // TASK-10299142: same marketplace predicate the Navbar uses, so the Stays link behaves alike in both places.
     const isMarketplaceNav = location.search.includes('brand=atlastays') || isMarketplaceMode();
-    const brandName = getTenantBrandName();
+    const navCtx = { marketplace: isMarketplaceNav, search: location.search };
+    const navTo = (to: string) => resolveNavTo({ label: to, to }, navCtx);
+    const brandName = isMarketplaceNav ? 'Atlastays' : getTenantBrandName();
     const socialLabelByIcon: Record<string, string> = {
         FaFacebook: `Visit ${brandName} on Facebook`,
         FaInstagram: `Visit ${brandName} on Instagram`,
@@ -63,6 +66,7 @@ const Footer = () => {
             fallbackSlug: hasRuntimeConfig() ? getRuntimeConfig().tenantKey : undefined,
         });
     const overrides = getTenantOverrides(slug);
+    const giftCertificatesEnabled = useGiftCertificatesEnabled(slug, !isMarketplaceNav);
     const hideAtlasBranding = shouldHideAtlasBranding(tenant, overrides);
     const logoSrc = overrides.hideLogo
         ? ""
@@ -75,9 +79,11 @@ const Footer = () => {
     // RA-006 §3.5: footer brand always prefers the tenant's own name. Atlas-specific
     // copy is reached only on the Atlas marketplace root where hideAtlasBranding=false.
     const footerBrand = brandName;
-    const footerTagline = hideAtlasBranding
-        ? (tenant?.tagline?.trim() || "Comfortable stays with responsive support.")
-        : (tenant?.tagline?.trim() || "Thoughtfully curated stays in Hyderabad");
+    const footerTagline = isMarketplaceNav
+        ? "Thoughtfully curated stays across India"
+        : hideAtlasBranding
+            ? (tenant?.tagline?.trim() || "Comfortable stays with responsive support.")
+            : (tenant?.tagline?.trim() || "Thoughtfully curated stays in Hyderabad");
     const year = new Date().getFullYear();
     // TASK-10299421: every published host site carries the link (ships ON, no hide switch until the founder rules);
     // the Atlas marketplace itself is Atlas, not a host site, so it does not credit itself.
@@ -91,7 +97,8 @@ const Footer = () => {
     const businessPhone = getGuestFacingPhone("business");
     const whatsappDigits = getWhatsAppPhone("business");
     const showWhatsAppRow = Boolean(whatsappDigits) && whatsappDigits !== businessPhone;
-    const email = getContactEmail();
+    // eslint-disable-next-line atlas-brand/no-atlas-string-leak -- marketplace root support email; gated on isMarketplaceNav so white-label tenant sites always use getContactEmail()
+    const email = isMarketplaceNav ? "support@atlastays.com" : getContactEmail();
 
     type LocateRow = { key: string; icon: ReactNode; content: ReactNode };
     const locateRows: LocateRow[] = [];
@@ -145,7 +152,7 @@ const Footer = () => {
         <>
         <TrustBanner />
         <footer
-            className='pt-16 md:pt-20 pb-28 md:pb-24 px-[5%] text-[var(--footer-text)] border-t border-[color:var(--border-subtle)]'
+            className='pt-14 md:pt-20 pb-[calc(7rem+var(--safe-area-bottom,env(safe-area-inset-bottom,0px)))] md:pb-[calc(6rem+var(--safe-area-bottom,env(safe-area-inset-bottom,0px)))] px-[max(5%,env(safe-area-inset-left,0px))] text-[var(--footer-text)] border-t border-[color:var(--border-subtle)]'
             style={{ background: 'var(--footer-bg)' }}
         >
             <div className='max-w-luxury mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-10 lg:items-start'>
@@ -171,7 +178,7 @@ const Footer = () => {
                     )}
                     {/* RA-006: white-label tenants must not show Atlas's social profiles. */}
                     {!hideAtlasBranding && (
-                        <div className='flex text-lg gap-6 text-[color:var(--footer-link)]'>
+                        <div className='flex text-lg gap-2 text-[color:var(--footer-link)]'>
                             {socialLinks.map(({ icon, link }, index) => {
                                 const IconComponent = iconMap[icon];
                                 const ariaLabel = socialLabelByIcon[icon] ?? "Open social profile";
@@ -183,8 +190,9 @@ const Footer = () => {
                                         rel="noopener noreferrer"
                                         aria-label={ariaLabel}
                                         title={ariaLabel}
+                                        className='inline-flex min-h-11 min-w-11 items-center justify-center rounded-full hover:text-[var(--footer-link-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--footer-link-hover)] transition-colors'
                                     >
-                                        <IconComponent className='hover:text-[var(--footer-link-hover)] duration-300 cursor-pointer' />
+                                        <IconComponent className='cursor-pointer' />
                                     </a>
                                 );
                             })}
@@ -193,26 +201,37 @@ const Footer = () => {
                 </div>
 
                 <div className='text-center lg:text-left'>
-                    <h2 className='font-display text-lg font-semibold mb-3 text-[var(--footer-heading)] leading-tight' style={{ fontFamily: 'var(--font-family-display)' }}>Quick Links</h2>
-                    <div className='flex flex-col gap-2 text-base'>
+                    <h2 className='font-display text-lg font-semibold mb-2 text-[var(--footer-heading)] leading-tight' style={{ fontFamily: 'var(--font-family-display)' }}>Quick Links</h2>
+                    <div className='flex flex-col gap-0.5 text-base'>
                         {primaryNav.filter((item) => !item.hidden).map((item) => (
-                            <Link key={item.label} to={resolveNavTo(item, { marketplace: isMarketplaceNav, search: location.search })} className='text-[var(--footer-link)] hover:text-[var(--footer-link-hover)] transition-colors'>
+                            <Link key={item.label} to={resolveNavTo(item, navCtx)} className='inline-flex min-h-11 items-center justify-center lg:justify-start text-[var(--footer-link)] hover:text-[var(--footer-link-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--footer-link-hover)] rounded transition-colors'>
                                 {item.label}
                             </Link>
                         ))}
-                        <Link to='/sitemap' className='text-[var(--footer-link)] hover:text-[var(--footer-link-hover)] transition-colors'>Sitemap</Link>                    </div>
+                        {giftCertificatesEnabled && (
+                            <Link
+                                to={navTo('/gift-certificates')}
+                                data-testid="footer-gift-certificates-link"
+                                className='inline-flex min-h-11 items-center justify-center lg:justify-start text-[var(--footer-link)] hover:text-[var(--footer-link-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--footer-link-hover)] rounded transition-colors'
+                            >
+                                Gift Certificates
+                            </Link>
+                        )}
+                        <Link to={navTo('/sitemap')} className='inline-flex min-h-11 items-center justify-center lg:justify-start text-[var(--footer-link)] hover:text-[var(--footer-link-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--footer-link-hover)] rounded transition-colors'>Sitemap</Link>
+                    </div>
                 </div>
 
                 <div className='text-center lg:text-left'>
-                    <h2 className='font-display text-lg font-semibold mb-3 text-[var(--footer-heading)] leading-tight' style={{ fontFamily: 'var(--font-family-display)' }}>More</h2>
-                    <div className='flex flex-col gap-2 text-base'>
+                    <h2 className='font-display text-lg font-semibold mb-2 text-[var(--footer-heading)] leading-tight' style={{ fontFamily: 'var(--font-family-display)' }}>More</h2>
+                    <div className='flex flex-col gap-0.5 text-base'>
                         {moreNav.filter((item) => !item.hidden).map((item) => (
                             item.external ? (
-                                <a key={item.label} href={item.to} target="_blank" rel="noopener noreferrer" className='text-[var(--footer-link)] hover:text-[var(--footer-link-hover)] transition-colors'>
+                                <a key={item.label} href={item.to} target="_blank" rel="noopener noreferrer" className='inline-flex min-h-11 items-center justify-center lg:justify-start text-[var(--footer-link)] hover:text-[var(--footer-link-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--footer-link-hover)] rounded transition-colors'>
                                     {item.label}
                                 </a>
                             ) : (
-                                <Link key={item.label} to={item.to} className='text-[var(--footer-link)] hover:text-[var(--footer-link-hover)] transition-colors'>                                    {item.label}
+                                <Link key={item.label} to={resolveNavTo(item, navCtx)} className='inline-flex min-h-11 items-center justify-center lg:justify-start text-[var(--footer-link)] hover:text-[var(--footer-link-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--footer-link-hover)] rounded transition-colors'>
+                                    {item.label}
                                 </Link>
                             )
                         ))}
@@ -220,45 +239,46 @@ const Footer = () => {
                 </div>
 
                 <div className="text-center lg:text-left">
-                    <h2 className="font-display text-lg font-semibold mb-3 text-[var(--footer-heading)] leading-tight" style={{ fontFamily: 'var(--font-family-display)' }}>Help</h2>
-                    <div className="text-base flex flex-col gap-2">
+                    <h2 className="font-display text-lg font-semibold mb-2 text-[var(--footer-heading)] leading-tight" style={{ fontFamily: 'var(--font-family-display)' }}>Help</h2>
+                    <div className="text-base flex flex-col gap-0.5">
                         {helpNav.map((item) => (
-                            <Link key={item.label} to={item.to} className="text-[var(--footer-link)] hover:text-[var(--footer-link-hover)] transition-colors">                                {item.label}
+                            <Link key={item.label} to={resolveNavTo(item, navCtx)} className="inline-flex min-h-11 items-center justify-center lg:justify-start text-[var(--footer-link)] hover:text-[var(--footer-link-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--footer-link-hover)] rounded transition-colors">
+                                {item.label}
                             </Link>
                         ))}
                     </div>
                 </div>
 
                 <div className="text-center lg:text-left min-w-0">
-                    <h2 className="font-display text-lg font-semibold mb-3 text-[var(--footer-heading)] leading-tight" style={{ fontFamily: 'var(--font-family-display)' }}>Locate Us</h2>
-                    <ul className="m-0 flex list-none flex-col gap-3 p-0 text-base text-[var(--footer-link)]">
+                    <h2 className="font-display text-lg font-semibold mb-2 text-[var(--footer-heading)] leading-tight" style={{ fontFamily: 'var(--font-family-display)' }}>Locate Us</h2>
+                    <ul className="m-0 flex list-none flex-col gap-1 p-0 text-base text-[var(--footer-link)]">
                         {locateRows.map((row) => (
-                            <li key={row.key} className="flex flex-row items-center justify-center gap-3 lg:justify-start">
+                            <li key={row.key} className="flex min-h-11 flex-row items-center justify-center gap-3 lg:justify-start">
                                 <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center text-[var(--footer-link)] [&_svg]:block">
                                     {row.icon}
                                 </span>
-                                <span className="min-w-0 flex-1 leading-snug text-left">{row.content}</span>
+                                <span className="min-w-0 leading-snug text-center lg:text-left">{row.content}</span>
                             </li>
                         ))}
                     </ul>
                 </div>
             </div>
 
-            <div className='flex flex-col sm:flex-row items-center justify-center gap-4 text-sm text-center mt-16 pt-8 border-t border-white/10 text-[var(--footer-link)]'>
-                <div className='flex items-center gap-2 flex-wrap justify-center'>
-                    <span>
+            <div className='flex flex-col sm:flex-row items-center justify-center gap-2 text-sm text-center mt-12 md:mt-16 pt-8 border-t border-white/10 text-[var(--footer-link)]'>
+                <div className='flex items-center gap-x-2 gap-y-1 flex-wrap justify-center'>
+                    <span className='inline-flex min-h-11 items-center'>
                         © {year} {footerBrand}
                     </span>
-                    <span className='hidden sm:inline'>|</span>
-                    <Link to="/policies" className='hover:text-[var(--footer-link-hover)] transition-colors'>Policies</Link>
-                    <span>|</span>
-                    <Link to="/terms" className='hover:text-[var(--footer-link-hover)] transition-colors'>Terms</Link>
-                    <span>|</span>
-                    <Link to="/privacy" className='hover:text-[var(--footer-link-hover)] transition-colors'>Privacy</Link>
-                    <span>|</span>
-                    <Link to="/contact" className='hover:text-[var(--footer-link-hover)] transition-colors'>Contact</Link>
+                    <span className='hidden sm:inline' aria-hidden='true'>|</span>
+                    <Link to={navTo('/policies')} className='inline-flex min-h-11 items-center px-1 hover:text-[var(--footer-link-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--footer-link-hover)] rounded transition-colors'>Policies</Link>
+                    <span aria-hidden='true'>|</span>
+                    <Link to={navTo('/terms')} className='inline-flex min-h-11 items-center px-1 hover:text-[var(--footer-link-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--footer-link-hover)] rounded transition-colors'>Terms</Link>
+                    <span aria-hidden='true'>|</span>
+                    <Link to={navTo('/privacy')} className='inline-flex min-h-11 items-center px-1 hover:text-[var(--footer-link-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--footer-link-hover)] rounded transition-colors'>Privacy</Link>
+                    <span aria-hidden='true'>|</span>
+                    <Link to={navTo('/contact')} className='inline-flex min-h-11 items-center px-1 hover:text-[var(--footer-link-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--footer-link-hover)] rounded transition-colors'>Contact</Link>
                     {showPoweredBy && (<>
-                        <span>|</span>
+                        <span aria-hidden='true'>|</span>
                         <PoweredByAtlasLink slug={poweredBySlug} medium="tenant-site" />
                     </>)}
                 </div>
@@ -270,15 +290,15 @@ const Footer = () => {
                 className="mt-3 text-xs text-center text-[var(--footer-link)] max-w-2xl mx-auto"
             >
                 By using this website, you agree to the{' '}
-                <Link to="/terms" className="underline hover:text-[var(--footer-link-hover)] transition-colors">
+                <Link to={navTo('/terms')} className="underline hover:text-[var(--footer-link-hover)] transition-colors">
                     Terms &amp; Conditions
                 </Link>{' '}
                 and{' '}
-                <Link to="/privacy" className="underline hover:text-[var(--footer-link-hover)] transition-colors">
+                <Link to={navTo('/privacy')} className="underline hover:text-[var(--footer-link-hover)] transition-colors">
                     Privacy Policy
                 </Link>
                 . For inquiries, reach out via our{' '}
-                <Link to="/contact" className="underline hover:text-[var(--footer-link-hover)] transition-colors">
+                <Link to={navTo('/contact')} className="underline hover:text-[var(--footer-link-hover)] transition-colors">
                     Contact page
                 </Link>
                 .

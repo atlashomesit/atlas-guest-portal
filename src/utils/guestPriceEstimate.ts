@@ -38,7 +38,7 @@ export const ACCOMMODATION_GST_EXEMPT_THRESHOLD_INR = 1000;
  * exempt band is strictly below ₹1,000 (< 1000). Exactly ₹1,000 is 5%.
  */
 export function accommodationGstSlabPercentForChargedRate(chargedPerNight: number): number | null {
-  if (chargedPerNight <= 0) return null;
+  if (!Number.isFinite(chargedPerNight) || chargedPerNight <= 0) return null;
   if (chargedPerNight < ACCOMMODATION_GST_EXEMPT_THRESHOLD_INR) return 0;
   return chargedPerNight <= ACCOMMODATION_GST_THRESHOLD_INR ? 5 : 18;
 }
@@ -46,7 +46,7 @@ export function accommodationGstSlabPercentForChargedRate(chargedPerNight: numbe
 /** Additive GST on room fare (CPO-canonical formula). */
 export function accommodationGstLineAmount(baseAmount: number, perNight: number): number {
   const pct = accommodationGstSlabPercentForChargedRate(perNight);
-  if (pct == null || baseAmount <= 0) return 0;
+  if (pct == null || !Number.isFinite(baseAmount) || baseAmount <= 0) return 0;
   // TASK-8294: an exempt (0%) stay must show no GST line at all — the pre-existing ₹1 floor below
   // exists only so a genuinely-taxed line never rounds down to a misleading ₹0; it must not apply
   // when there is legally no tax to floor.
@@ -111,24 +111,28 @@ export function computeCheckoutTotal(input: CheckoutTotalInput): CheckoutTotalBr
     referralDiscountAmount,
   } = input;
 
+  const safeNum = (v: number | null | undefined): number =>
+    typeof v === 'number' && Number.isFinite(v) ? v : 0;
+
   // TASK-4421: global discount applies before fee; per-night uses the post-discount base.
-  const discountedSubtotal = Math.max(0, baseAmount - globalDiscountAmount);
-  const perNight = nights > 0 ? Math.round(discountedSubtotal / nights) : 0;
-  const touristTaxAmount = Math.max(0, Number(touristTaxInput) || 0);
+  const discountedSubtotal = Math.max(0, safeNum(baseAmount) - safeNum(globalDiscountAmount));
+  const perNight = Number.isFinite(nights) && nights > 0 ? Math.round(discountedSubtotal / nights) : 0;
+  const touristTaxAmount = Math.max(0, Number.isFinite(Number(touristTaxInput)) ? Number(touristTaxInput) : 0);
 
   // TASK-102037 (ADR-0107): Zero GST added on top at guest checkout time.
   const gstLineAmount = 0;
   const gstSlabPercent = null;
 
-  const hasServerFinal = typeof serverFinalAmount === 'number' && serverFinalAmount > 0;
+  const hasServerFinal =
+    typeof serverFinalAmount === 'number' && Number.isFinite(serverFinalAmount) && serverFinalAmount > 0;
 
   const baseStayTotal = hasServerFinal
     ? (serverFinalAmount as number)
-    : discountedSubtotal + convenienceFeeAmount + touristTaxAmount;
+    : discountedSubtotal + Math.max(0, safeNum(convenienceFeeAmount)) + touristTaxAmount;
 
   const displayTotal = Math.max(
     1,
-    baseStayTotal + addOnsTotal - promoDiscountAmount - referralDiscountAmount,
+    baseStayTotal + safeNum(addOnsTotal) - safeNum(promoDiscountAmount) - safeNum(referralDiscountAmount),
   );
 
   return {
@@ -158,9 +162,11 @@ export function estTotal(
   nights: number,
   convenienceFeePercent: number,
 ): number {
-  const stayNights = Math.max(1, nights);
-  const baseTotal = perNight * stayNights;
-  const convenienceFee = Math.round((baseTotal * convenienceFeePercent) / 100);
+  const safeRate = Number.isFinite(perNight) && perNight > 0 ? perNight : 0;
+  const stayNights = Number.isFinite(nights) ? Math.max(1, nights) : 1;
+  const safeFeePct = Number.isFinite(convenienceFeePercent) && convenienceFeePercent > 0 ? convenienceFeePercent : 0;
+  const baseTotal = safeRate * stayNights;
+  const convenienceFee = Math.round((baseTotal * safeFeePct) / 100);
   return Math.round(baseTotal + convenienceFee);
 }
 
@@ -204,7 +210,10 @@ export function discountPlugRow(grossRows: number, netAdjustRows: number, displa
 export type CheckoutChargeReconciliationInput = {
   baseAmount: number;
   cleaningFeeAmount: number;
+  planFeeAmount?: number;
   breakfastExtraAmount?: number;
+  /** HSL-119: itemized lower-bunk surcharge included in displayTotal. */
+  lowerBunkSurchargeAmount?: number;
   petFeeAmount?: number;
   extraGuestFeeAmount?: number;
   weekendRateAdjustmentAmount?: number;
@@ -282,8 +291,12 @@ export function resolveCheckoutChargeReconciliation(
       grossRowsTotal: 0,
     };
   }
-  const cleaning = Math.max(0, Math.round(Number(input.cleaningFeeAmount) || 0));
+  // MRP-098: the plan fee has its own row, like the cleaning fee.
+  const cleaning =
+    Math.max(0, Math.round(Number(input.cleaningFeeAmount) || 0)) +
+    Math.max(0, Math.round(Number(input.planFeeAmount) || 0));
   const breakfastExtra = Math.max(0, Math.round(Number(input.breakfastExtraAmount) || 0));
+  const lowerBunkSurcharge = Math.max(0, Math.round(Number(input.lowerBunkSurchargeAmount) || 0));
   const petFee = Math.max(0, Math.round(Number(input.petFeeAmount) || 0));
   const extraGuest = Math.max(0, Math.round(Number(input.extraGuestFeeAmount ?? input.extraGuestCharge) || 0));
   const explicitWeekend = Math.max(0, Math.round(Number(input.weekendRateAdjustmentAmount) || 0));
@@ -312,7 +325,7 @@ export function resolveCheckoutChargeReconciliation(
         }
       : null;
 
-  const grossRows = base + cleaning + breakfastExtra + petFee + extraGuest + explicitWeekend + touristTax + fee;
+  const grossRows = base + cleaning + breakfastExtra + lowerBunkSurcharge + petFee + extraGuest + explicitWeekend + touristTax + fee;
   const plug = discountPlugRow(grossRows, netAdjust, input.displayTotal);
 
   let effectiveBaseAmount = base;

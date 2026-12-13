@@ -684,6 +684,9 @@
 
   .pp-booking-col { padding-bottom: 76px; }
 
+  /* GUEST-149: keep the host card and lower sections above the fixed DPDP bar + sticky Reserve CTA. */
+  .pp-root { padding-bottom: calc(96px + var(--pp-sticky-bar-offset, 0px)); }
+
   /* Mobile sticky CTA */
   .pp-m-sticky {
     display: flex;

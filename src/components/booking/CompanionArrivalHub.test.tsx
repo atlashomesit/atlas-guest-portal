@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import { settle } from '@/test/settle';
 import { CompanionArrivalHub } from './CompanionArrivalHub';
 
 vi.mock('@/components/messaging/GuestMessageThread', () => ({
@@ -40,9 +41,8 @@ describe('GUEST-106: CompanionArrivalHub', () => {
 
     render(<CompanionArrivalHub bookingId={77} companionToken="ct-abc" />);
 
-    await waitFor(() => {
-      expect(screen.getByTestId('companion-arrival-hub')).toBeTruthy();
-    });
+    await settle();
+    expect(screen.getByTestId('companion-arrival-hub')).toBeTruthy();
 
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining('/api/public/bookings/77/companion-summary?ct=ct-abc'),
@@ -68,8 +68,7 @@ describe('GUEST-106: CompanionArrivalHub', () => {
 
     render(<CompanionArrivalHub bookingId={77} companionToken="revoked-tok" />);
 
-    await waitFor(() => {
-      expect(screen.getByTestId('companion-hub-revoked')).toBeTruthy();
-    });
+    await settle();
+    expect(screen.getByTestId('companion-hub-revoked')).toBeTruthy();
   });
 });

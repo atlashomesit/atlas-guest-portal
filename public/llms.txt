@@ -1,0 +1,10 @@
+# Atlas Direct Booking Site
+
+> Official direct booking website powered by Atlas PMS.
+
+## Key Links
+- Home & Live Availability: /
+- Frequently Asked Questions: /faq
+- Policies & House Rules: /policies
+- Contact Us: /contact
+- Machine-readable structured data (Schema.org JSON-LD) is embedded on every page.

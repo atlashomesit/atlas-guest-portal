@@ -65,6 +65,28 @@ export type DisplayReviewRow = ListingReviewRow & {
 /** Names that mean "the OTA did not give us the reviewer's name". */
 const GENERIC_REVIEWER_NAMES = new Set(['guest', 'a guest', 'anonymous', 'anonymous guest', 'unknown']);
 
+/** GUEST-151: fallback display name whenever raw phone PII appears in a reviewer name. */
+export const VERIFIED_GUEST_FALLBACK_NAME = 'Verified Guest';
+
+/**
+ * GUEST-151: true when a reviewer name contains 7 or more digits (e.g. "+917330906450", "98765 43210",
+ * "Guest +91-7330906450"). Raw phone numbers must never be rendered publicly on guest sites.
+ */
+export function isPhoneLikeReviewerName(name?: string | null): boolean {
+  if (!name) return false;
+  const digits = name.replace(/\D/g, '');
+  return digits.length >= 7;
+}
+
+/**
+ * GUEST-151: masks any phone-like reviewer display name to "Verified Guest".
+ */
+export function sanitizeReviewerName(name?: string | null, fallback = VERIFIED_GUEST_FALLBACK_NAME): string {
+  const trimmed = (name ?? '').trim();
+  if (!trimmed || isPhoneLikeReviewerName(trimmed)) return fallback;
+  return trimmed;
+}
+
 /**
  * REV-041: true for a missing/blank name or an OTA placeholder such as "Guest". The API already swaps a
  * placeholder for the real author name; this keeps the page right against an API that has not been redeployed.
@@ -75,16 +97,23 @@ export function isGenericReviewerName(name?: string | null): boolean {
 }
 
 /**
- * REV-041: the name to show on a review card. A real guest name wins; a placeholder or blank guest name falls
- * back to the author name; with no author name the stored guest name is kept (so "Guest" is never lost).
- * Returns null when there is nothing at all. The result is plain text: render it as a React child only.
+ * REV-041 + GUEST-151: the name to show on a review card. A real non-phone guest name wins; a placeholder,
+ * blank, or phone-like guest name falls back to a safe author name; if either contains phone PII with no safe
+ * fallback, returns "Verified Guest" so phone numbers never appear publicly.
  */
 export function resolveReviewerName(guestName?: string | null, authorName?: string | null): string | null {
-  const guest = (guestName ?? '').trim();
-  const author = (authorName ?? '').trim();
-  if (guest && !isGenericReviewerName(guest)) return guest;
-  if (author) return author;
-  return guest || null;
+  const rawGuest = (guestName ?? '').trim();
+  const rawAuthor = (authorName ?? '').trim();
+  const guestIsPhone = isPhoneLikeReviewerName(rawGuest);
+  const safeAuthor = rawAuthor && !isPhoneLikeReviewerName(rawAuthor) ? rawAuthor : '';
+
+  if (guestIsPhone) {
+    return safeAuthor || VERIFIED_GUEST_FALLBACK_NAME;
+  }
+  if (rawGuest && !isGenericReviewerName(rawGuest)) return rawGuest;
+  if (safeAuthor) return safeAuthor;
+  if (isPhoneLikeReviewerName(rawAuthor)) return rawGuest || VERIFIED_GUEST_FALLBACK_NAME;
+  return rawGuest || null;
 }
 
 const LOCALE_PATTERN = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,3}$/;
@@ -187,7 +216,7 @@ export function mergeListingAndExternalReviews(
       guestName:
         resolveReviewerName(r.guestName, r.authorName) ??
         (isGoogle ? 'Google user' : cleanSource ? `${cleanSource} guest` : 'Guest'),
-      authorName: r.authorName?.trim() || null,
+      authorName: r.authorName && !isPhoneLikeReviewerName(r.authorName) ? r.authorName.trim() : null,
       locale: normalizeReviewLocale(r.locale),
       rating: Number(r.rating) || 5,
       body: cleanedBody,
@@ -212,8 +241,12 @@ export function mergeListingAndExternalReviews(
 
   const nativeRows: DisplayReviewRow[] = validNative.map((r) => {
     const sanitizedBody = stripHtmlPreservingEmoticons(r.body || (r as { comment?: string | null }).comment).trim();
+    const safeGuestName = isPhoneLikeReviewerName(r.guestName)
+      ? VERIFIED_GUEST_FALLBACK_NAME
+      : r.guestName;
     return {
       ...r,
+      guestName: safeGuestName,
       body: sanitizedBody,
       displayKey: `native-${r.id}`,
     };

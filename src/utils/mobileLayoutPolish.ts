@@ -24,3 +24,33 @@ export function formatNightsLabel(nights: number): string {
   const n = Math.max(1, Math.floor(nights));
   return `${n} ${n === 1 ? 'night' : 'nights'}`;
 }
+
+/**
+ * GUEST-118: Deduplicate repeated city/region segments in comma-separated location pills
+ * (e.g. "Munnar, Kerala, Munnar" -> "Munnar, Kerala").
+ */
+export function dedupeLocationCity(location: string): string {
+  const parts = location
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const seen = new Set<string>();
+  const unique: string[] = [];
+  for (const part of parts) {
+    const key = part.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(part);
+    }
+  }
+  return unique.join(', ');
+}
+
+/**
+ * GUEST-118: Extract the host avatar initial from a display name, stripping any
+ * "Listed by " prefix so "Listed by QA Fixture bnb" yields "Q", never "L".
+ */
+export function getHostAvatarInitial(displayName: string): string {
+  const cleaned = displayName.replace(/^listed\s+by\s+/i, '').trim();
+  return (cleaned.charAt(0) || 'H').toUpperCase();
+}

@@ -83,4 +83,16 @@ describe('GUEST-084: GSTIN validation & UI', () => {
     expect(screen.getByTestId('booking-gst-saved-msg')).toBeTruthy();
     expect(screen.getByTestId('booking-gst-download-pdf')).toBeTruthy();
   });
+
+  it('BILL-172: the PDF link targets the real guest route /api/guest/bookings/:id/invoice/pdf with the signed token', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, json: async () => ({ ok: true }) } as Response);
+    render(<BookingGstDetailsCard bookingId={42} token="tok 123" onUpdated={vi.fn()} />);
+    fireEvent.change(screen.getByTestId('booking-company-name-input'), { target: { value: 'Acme Corp' } });
+    fireEvent.change(screen.getByTestId('booking-gstin-input'), { target: { value: '29abcde1234f1z5' } });
+    fireEvent.click(screen.getByTestId('booking-gst-save-btn'));
+    await settle();
+    const href = screen.getByTestId('booking-gst-download-pdf').getAttribute('href') ?? '';
+    expect(href).toContain('/api/guest/bookings/42/invoice/pdf?t=tok%20123');
+    expect(href).not.toContain('/api/public/bookings/');
+  });
 });

@@ -222,8 +222,23 @@ describe('TASK-1039953 — Safe fallback back navigation on Marketplace Detail P
       status: 'Published',
     };
 
-    mockUseTenantListings.mockReturnValue(listState([LIST_ROW, siblingSmall, siblingLarge]));
+    mockUseTenantListings.mockReturnValue(listState([{ ...LIST_ROW, city: 'Guwahati' }, siblingSmall, siblingLarge]));
     mockFetchSimilarListings.mockResolvedValue([siblingSmall, siblingLarge]);
+    // MKT-113: on the marketplace, similar stays come from /marketplace/listings?city=... (marketplace item shape).
+    const marketplaceSimilarSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((async (input: RequestInfo | URL) => {
+      if (String(input).includes('/marketplace/listings')) {
+        return {
+          ok: true,
+          json: async () => ({
+            items: [
+              { id: 451, title: 'Cozy Studio', city: 'Guwahati', pricePerNight: 2500, maxGuests: 2, rating: 3.6, reviewCount: 4, tenantSlug: 'atlas' },
+              { id: 452, title: 'Grand Family Villa', city: 'Guwahati', pricePerNight: 6800, maxGuests: 6, rating: 4.9, reviewCount: 18, tenantSlug: 'atlas' },
+            ],
+          }),
+        } as Response;
+      }
+      return { ok: true, json: async () => [] } as unknown as Response;
+    }) as never);
 
     render(renderPage('/homes/comfort-cove/450?tenant=atlas&brand=atlastays&guests=5'));
     await settle();
@@ -248,5 +263,6 @@ describe('TASK-1039953 — Safe fallback back navigation on Marketplace Detail P
     expect(ratings).toHaveLength(1);
     expect(ratings[0].textContent).toContain('4.9');
     expect(ratings[0].textContent).toContain('(18)');
+    marketplaceSimilarSpy.mockRestore();
   });
 });

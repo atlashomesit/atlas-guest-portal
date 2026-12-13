@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { buildApiUrl, getApiHeaders } from "../../api/client";
+import { appendQuerySuffix, buildHomeUnitPath, getPropertySlug } from "../../utils/navigation";
 import {
   addTripWishlistNote,
   getTripWishlistByToken,
@@ -13,19 +14,25 @@ const VISITOR_SESSION_KEY = "atlas_wishlist_visitor_id_v1";
 export interface SharedWishlistNoteDto {
   id: string;
   authorName: string;
-  text: string;
+  text?: string;
+  body?: string;
   createdAtUtc?: string;
 }
 
 export interface SharedWishlistItemDto {
   listingId: number;
   title?: string;
+  tenantSlug?: string | null;
+  coverPhotoUrl?: string | null;
+  baseNightlyRate?: number | null;
+  city?: string | null;
   voteCount: number;
   viewerVoted: boolean;
   notes: SharedWishlistNoteDto[];
 }
 
 export interface SharedWishlistBoardDto {
+  boardToken?: string;
   token: string;
   title: string;
   items: SharedWishlistItemDto[];
@@ -78,13 +85,27 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
     async function loadBoard() {
       try {
         const res = await fetch(
-          buildApiUrl(`/api/public/wishlists/${encodeURIComponent(boardToken)}`),
+          buildApiUrl(`/api/public/wishlists/${encodeURIComponent(boardToken)}?voterKey=${encodeURIComponent(visitorId)}`),
           { headers: getApiHeaders() }
         );
         if (res.ok) {
           const data = (await res.json()) as SharedWishlistBoardDto;
           if (!cancelled && data && Array.isArray(data.items)) {
-            setBoard(data);
+            setBoard({
+              token: data.token || data.boardToken || boardToken,
+              boardToken: data.boardToken || data.token || boardToken,
+              title: data.title,
+              items: data.items.map((it) => ({
+                ...it,
+                notes: Array.isArray(it.notes)
+                  ? it.notes.map((n) => ({
+                      ...n,
+                      text: n.text ?? n.body ?? "",
+                      body: n.body ?? n.text ?? "",
+                    }))
+                  : [],
+              })),
+            });
             setUsingLocalFallback(false);
             setLoading(false);
             return;
@@ -160,12 +181,13 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
 
     try {
       const res = await fetch(
-        buildApiUrl(`/api/public/wishlists/${encodeURIComponent(boardToken)}/votes`),
+        buildApiUrl(`/api/public/wishlists/${encodeURIComponent(boardToken)}/vote`),
         {
           method: "POST",
           headers: { ...getApiHeaders(), "Content-Type": "application/json" },
           body: JSON.stringify({
             listingId,
+            voterKey: visitorId,
             visitorId,
             visitorName: visitorName.trim() || "Guest",
           }),
@@ -173,9 +195,21 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
       );
       if (res.ok) {
         const updated = (await res.json().catch(() => null)) as
-          | { voteCount?: number; viewerVoted?: boolean }
+          | { voteCount?: number; count?: number; viewerVoted?: boolean; voted?: boolean }
           | null;
-        if (updated && typeof updated.voteCount === "number") {
+        const resolvedCount =
+          typeof updated?.voteCount === "number"
+            ? updated.voteCount
+            : typeof updated?.count === "number"
+              ? updated.count
+              : undefined;
+        const resolvedVoted =
+          typeof updated?.viewerVoted === "boolean"
+            ? updated.viewerVoted
+            : typeof updated?.voted === "boolean"
+              ? updated.voted
+              : undefined;
+        if (typeof resolvedCount === "number") {
           setBoard((prev) =>
             prev
               ? {
@@ -184,8 +218,8 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
                     it.listingId === listingId
                       ? {
                           ...it,
-                          voteCount: updated.voteCount!,
-                          viewerVoted: Boolean(updated.viewerVoted),
+                          voteCount: resolvedCount,
+                          viewerVoted: resolvedVoted ?? it.viewerVoted,
                         }
                       : it
                   ),
@@ -242,6 +276,7 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
           body: JSON.stringify({
             listingId,
             authorName: author,
+            body: raw,
             text: raw,
           }),
         }
@@ -327,6 +362,18 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
         {board.items.map((item) => {
           const meta = listingsById.get(item.listingId);
           const title = meta?.name || item.title || `Home #${item.listingId}`;
+          const fallbackHref = (() => {
+            if (meta?.href) return meta.href;
+            const base = buildHomeUnitPath(getPropertySlug({ name: title }), item.listingId);
+            const params = new URLSearchParams();
+            if (item.tenantSlug) params.set("tenant", item.tenantSlug);
+            return appendQuerySuffix(base, params.toString());
+          })();
+          const priceLabel =
+            meta?.priceLabel ||
+            (typeof item.baseNightlyRate === "number" && item.baseNightlyRate > 0
+              ? `₹${Math.round(item.baseNightlyRate).toLocaleString("en-IN")} / night`
+              : undefined);
           const isExpanded = Boolean(expandedNotes[item.listingId]);
           const draft = noteDrafts[item.listingId] || "";
 
@@ -336,20 +383,27 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
               className="rounded-xl border border-border-subtle bg-bg-page p-4 space-y-3 min-w-0"
               data-testid={`shared-wishlist-card-${item.listingId}`}
             >
+              {item.coverPhotoUrl && (
+                <img
+                  src={item.coverPhotoUrl}
+                  alt={title}
+                  className="w-full h-36 object-cover rounded-lg border border-border-subtle"
+                  loading="lazy"
+                />
+              )}
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  {meta?.href ? (
-                    <Link
-                      to={meta.href}
-                      className="text-base font-semibold text-text-primary hover:text-brand-primary break-words"
-                    >
-                      {title}
-                    </Link>
-                  ) : (
-                    <h3 className="text-base font-semibold text-text-primary break-words">{title}</h3>
+                  <Link
+                    to={fallbackHref}
+                    className="text-base font-semibold text-text-primary hover:text-brand-primary break-words"
+                  >
+                    {title}
+                  </Link>
+                  {item.city && (
+                    <p className="text-xs text-text-muted mt-0.5 truncate">{item.city}</p>
                   )}
-                  {meta?.priceLabel && (
-                    <p className="text-xs text-text-secondary mt-0.5">{meta.priceLabel}</p>
+                  {priceLabel && (
+                    <p className="text-xs text-text-secondary mt-0.5">{priceLabel}</p>
                   )}
                 </div>
 
@@ -397,7 +451,7 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
                             key={n.id}
                             className="rounded-lg border border-border-subtle bg-bg-surface px-2.5 py-1.5 text-xs text-text-primary break-words"
                           >
-                            <span className="font-semibold">{n.authorName}:</span> {n.text}
+                            <span className="font-semibold">{n.authorName}:</span> {n.text ?? n.body}
                           </li>
                         ))}
                       </ul>

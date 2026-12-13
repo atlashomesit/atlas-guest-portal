@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DoorOpen } from 'lucide-react';
+import { CheckCircle2, Clock, DoorOpen } from 'lucide-react';
 import { getTenantBrandName } from "../tenant/displayBrand";
 import { getTenantContext } from "../tenant/tenantContext";
 import { getTenantListingAddress, getTenantOverrides } from "../tenant/tenantOverrides";
@@ -12,6 +12,7 @@ import WeatherWidget from "../components/WeatherWidget";
 import ErrorDisplay, { type ErrorResponse as ApiErrorResponse, type RecoveryAction as ApiRecoveryAction } from "../components/ErrorDisplay";
 import { track } from "../lib/events";
 import { buildApiUrl, getApiHeaders } from "../api/client";
+import { MidStayPulseCard } from "../components/booking/MidStayPulseCard";
 import { getRuntimeConfig, hasRuntimeConfig } from "../runtime-config";
 import { buildHomeUnitPath, getPropertySlug } from "../utils/navigation";
 import { messageFromApiResponse } from "../utils/serverErrorFromResponse";
@@ -21,23 +22,38 @@ import {
   REFUND_CANCELLATION_REQUEST_DISCLOSURE,
 } from "../config/refundPolicyTimelines";
 import { useGuestBookingQrToken } from "../hooks/useGuestBookingQrToken";
+import ArrivalPassCard from "../components/booking/ArrivalPassCard"; // GUEST-140
 import { formatCurrency } from "../utils/formatting";
 import { DormGenderAckLine } from "../components/hostel/DormGenderAckLine";
 import { resolveBookingPlanTerms } from "../utils/bookingPlanTerms";
 import GuestMessageThread from "../components/messaging/GuestMessageThread";
 import GuestGuidebook from "../components/GuestGuidebook"; // TASK-4510
+import EmergencySafetyCard, { type SafetyEmergencyData } from "../components/booking/EmergencySafetyCard";
+import type { GuidebookLocalPin } from "../components/GuestGuidebookLocalArea";
+import AddToHomeScreenCard from "../components/booking/AddToHomeScreenCard";
 import GuestDietarySelector, { type GuestMealPreferences } from "../components/bnb/GuestDietarySelector"; // BNB-002 / BNB-009
 import RefundStatusTracker, { type GuestRefund } from "../components/booking/RefundStatusTracker"; // PAY-009
 import StayExtensionCard from "../components/booking/StayExtensionCard"; // GUEST-089
+import StayModifyCard from "../components/booking/StayModifyCard"; // BNB-103
 import { getAvailableLanguages, getLanguageName, type Language } from "../i18n/i18n"; // GUEST-094
+import { useTranslation } from "../i18n";
 import { BookingGstDetailsCard } from "../components/booking/BookingGstDetailsCard"; // GUEST-084
 import { CoTravellersCard, type BookingCoTraveller } from "../components/booking/CoTravellersCard"; // GUEST-086
 import { SelfCheckoutCard } from "../components/booking/SelfCheckoutCard"; // GUEST-087 / GUEST-105
+import { GiftCertificateRedeemCard } from "../components/booking/GiftCertificateRedeemCard"; // BNB-085
+import { ArrivalPhotoGuideCard, type ArrivalGuidePhoto } from "../components/booking/ArrivalPhotoGuideCard"; // GUEST-113
+import { InstantRescheduleCard } from "../components/booking/InstantRescheduleCard"; // GUEST-117
 import BunkPinReleaseGateBanner from "../components/booking/BunkPinReleaseGateBanner"; // HSL-058
 import ExpressMobileCheckoutCard, { type ExpressCheckoutLineItem } from "../components/booking/ExpressMobileCheckoutCard"; // HTL-068
 import { CompanionArrivalHub } from "../components/booking/CompanionArrivalHub"; // GUEST-106
 import { StayServiceRequestsCard } from "../components/booking/StayServiceRequestsCard"; // GUEST-102
+import { StaffTipCard } from "../components/booking/StaffTipCard"; // GUEST-108
 import { PreArrivalExtrasCard } from "../components/booking/PreArrivalExtrasCard"; // GUEST-104
+import { PreArrivalChecklistBar } from "../components/booking/PreArrivalChecklistBar"; // GUEST-139
+import { PostBookingExtras } from "../components/booking/PostBookingExtras";
+import { LuggageRequestCard } from "../components/booking/LuggageRequestCard";
+import { PrivateGuestCheckInLinksCard, type PrivateCheckInGuestLink } from "../components/booking/PrivateGuestCheckInLinksCard";
+import { RegisterExtraGuestCard } from "../components/booking/RegisterExtraGuestCard";
 import { LostItemReportCard, type LostItemReport } from "../components/booking/LostItemReportCard"; // GUEST-093
 import { TripSummaryShareCard } from "../components/booking/TripSummaryShareCard"; // GUEST-098
 import BookingPaymentPlanCard, { type GuestBookingInstalment } from "../components/booking/BookingPaymentPlanCard";
@@ -223,6 +239,7 @@ interface BookingSummary {
   guestId?: number;
   guestName: string;
   guestPhone?: string;
+  guestEmail?: string;
   /** GUEST-085: Actual staying guest when booked on someone else's behalf. */
   stayingGuestName?: string | null;
   stayingGuestPhone?: string | null;
@@ -232,6 +249,8 @@ interface BookingSummary {
   checkinDate: string;
   checkoutDate: string;
   nights: number;
+  /** GUEST-143: guest count the server multiplies per-guest extras by. */
+  guestsPlanned?: number;
   status: string;
   propertyAddress: string;
   propertyPhone: string;
@@ -241,6 +260,9 @@ interface BookingSummary {
   wifiVisible: boolean;
   wifiName?: string;
   wifiPassword?: string;
+  /** GUEST-113: Step-by-step arrival guide photos revealed only when arrival reveal window is open. */
+  arrivalGuidePhotos?: ArrivalGuidePhoto[] | null;
+  canRevealArrivalSecrets?: boolean;
   /** Present when a non-voided GST invoice exists for this booking. */
   hasGstInvoice?: boolean;
   gstInvoiceNumber?: string | null;
@@ -260,6 +282,10 @@ interface BookingSummary {
   onlinePaymentEnabled?: boolean;
   /** TASK-1888: server-computed; show pre-arrival checklist when true. */
   preArrivalBriefingVisible?: boolean;
+  /** GUEST-139: server flags for the pre-arrival checklist bar. */
+  hasIdDocument?: boolean;
+  hasArrivalTime?: boolean;
+  houseRulesPending?: boolean;
   /** GUEST-005: server owns the near-checkout timing policy; absent means hidden. */
   checkoutBriefingVisible?: boolean;
   hoursUntilCheckin?: number;
@@ -281,6 +307,8 @@ interface BookingSummary {
   depositHold?: GuestDepositHold | null;
   /** PAY-010: the guest said they paid the host's UPI link / QR; the host has not confirmed yet. NOT paid. */
   awaitingHostPaymentConfirmation?: boolean;
+  /** PAY-097: the payment is held, not taken, until the host approves; the last moment they can. Absent otherwise. */
+  hostApprovalDeadlineUtc?: string | null;
   /** TASK-1296: guest referral code (e.g. FRIEND42) for the WhatsApp share button. */
   guestReferralCode?: string;
   /** TASK-1490: ISO dates + coordinates for Open-Meteo weather widget. */
@@ -304,7 +332,11 @@ interface BookingSummary {
     }>;
   } | null;
   doorCode?: string | null;
+  /** HSL-102: why the door code is held back (hostel check-in gate); null when shown or nothing to hold. */
+  doorCodeLockedReason?: string | null;
   doorCodeLabel?: string | null;
+  /** GUEST-138: not_applicable | preparing | ready; the server only sets the last two on check-in day. */
+  roomReadinessStatus?: "not_applicable" | "preparing" | "ready" | null;
   /** TASK-2071: ISO 639-1 language code from guest profile. Null defaults to "en". */
   preferredLanguage?: string | null;
   // TASK-4510: Digital Guest Guidebook
@@ -313,6 +345,11 @@ interface BookingSummary {
   guidebookTrashParkingText?: string | null;
   guidebookCheckoutChecklistText?: string | null;
   guidebookFoodThingsTodoText?: string | null;
+  guidebookLocalAreaPins?: GuidebookLocalPin[] | null;
+  /** CRM-150: reachability & repeat-stay opt-in booleans only (never raw phone). */
+  guestHasDeliverablePhone?: boolean;
+  marketingWhatsAppOptIn?: boolean;
+  safetyEmergency?: SafetyEmergencyData | null;
   /** HSL-011: when the guest confirmed the dorm gender rule (ISO) and which rule. */
   dormGenderAckAtUtc?: string | null;
   dormGenderAckPolicy?: "FemaleOnly" | "MaleOnly" | null;
@@ -324,6 +361,10 @@ interface BookingSummary {
   /** HTL-068: express mobile checkout on departure day. */
   expressCheckoutEnabled?: boolean;
   expressCheckoutItems?: ExpressCheckoutLineItem[] | null;
+  expressCheckoutPaidInr?: number | null;
+  /** GUEST-133: staff UPI tipping only rendered when host configured a tip UPI VPA. */
+  staffTipEnabled?: boolean;
+  staffTipAllowedRoles?: Array<"caretaker" | "cook" | "housekeeping" | "team"> | null;
   /** GUEST-076 / GUEST-077: payment plan + monthly instalments. */
   paymentPlan?: string | null;
   balanceDueAtUtc?: string | null;
@@ -345,6 +386,7 @@ interface BookingSummary {
 
 const statusLabel: Record<string, { label: string; color: string }> = {
   Confirmed: { label: "Confirmed", color: "text-green-700 bg-green-50 border-green-200" },
+  "Awaiting approval": { label: "Awaiting approval", color: "text-amber-800 bg-amber-50 border-amber-200" },
   CheckedIn: { label: "Checked In", color: "text-blue-700 bg-blue-50 border-blue-200" },
   CheckedOut: { label: "Checked Out", color: "text-gray-700 bg-gray-50 border-gray-200" },
   Cancelled: { label: "Cancelled", color: "text-red-700 bg-red-50 border-red-200" },
@@ -424,6 +466,7 @@ type ApiErrorEnvelope = ApiErrorResponse & {
 };
 
 export default function BookingConfirmationPage() {
+  const { t, language, intlLocale, formatNumber } = useTranslation();
   const location = useLocation();
   const { bookingId } = useParams<{ bookingId: string }>();
   const [searchParams] = useSearchParams();
@@ -479,6 +522,60 @@ export default function BookingConfirmationPage() {
   const [paymentPollExhausted, setPaymentPollExhausted] = useState(false);
   const [lastPaymentCheckAt, setLastPaymentCheckAt] = useState<Date | null>(null);
   const [relativeNowMs, setRelativeNowMs] = useState(() => Date.now());
+  // PAY-1125: Feature-flagged RBI off-session mandate opt-in for BookingPaymentPlanCard.
+  const [offSessionMandateEnabled, setOffSessionMandateEnabled] = useState(false);
+  const [mandateOptInAccepted, setMandateOptInAccepted] = useState(false);
+
+  const hasOutstandingPlanBalance =
+    (booking?.paymentPlan === "DepositNow" || booking?.paymentPlan === "ZeroDeposit") &&
+    (booking?.balanceDue ?? 0) > 0 &&
+    (booking?.status ?? "").toLowerCase() !== "cancelled";
+
+  useEffect(() => {
+    if (!hasOutstandingPlanBalance) return;
+    let active = true;
+    fetch(buildApiUrl("/api/public/guest-mandates/config"), {
+      headers: { Accept: "application/json", ...getApiHeaders() },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { enabled?: boolean } | null) => {
+        if (active && data?.enabled === true) {
+          setOffSessionMandateEnabled(true);
+        }
+      })
+      .catch(() => {
+        if (active) setOffSessionMandateEnabled(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [hasOutstandingPlanBalance]);
+
+  const handlePaymentPlanMandateOptIn = useCallback(
+    (accepted: boolean) => {
+      setMandateOptInAccepted(accepted);
+      if (accepted && booking && token) {
+        void fetch(buildApiUrl("/api/public/guest-mandates/enroll"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json", ...getApiHeaders() },
+          body: JSON.stringify({
+            bookingId: booking.bookingId,
+            bookingToken: token,
+            methodType: "card",
+            consentText:
+              "Optional: Authorize an RBI-compliant Razorpay recurring mandate for remaining balance or approved incidentals. Mandatory 24-hour advance pre-debit notice required before any charge.",
+          }),
+        })
+          .then((res) => {
+            if (!res.ok) setMandateOptInAccepted(false);
+          })
+          .catch(() => {
+            setMandateOptInAccepted(false);
+          });
+      }
+    },
+    [booking, token],
+  );
 
   useEffect(() => {
     if (!holdExpiresAtUtc || paymentStatus === "success") {
@@ -610,6 +707,7 @@ export default function BookingConfirmationPage() {
             checkinDateIso: b.checkinDateIso,
             checkoutDateIso: b.checkoutDateIso,
             nights: b.nights,
+            guestsPlanned: b.guestsPlanned,
             status: b.status,
             propertyAddress: b.propertyAddress,
             propertyPhone: b.propertyPhone,
@@ -623,13 +721,21 @@ export default function BookingConfirmationPage() {
             wifiPassword: b.wifiPassword,
             doorCodeVisible: b.doorCodeVisible,
             doorCode: b.doorCode,
+            hasSmartLock: b.hasSmartLock,
+            doorCodeLockedReason: b.doorCodeLockedReason,
             doorCodeLabel: b.doorCodeLabel,
+            rebookingAssistToken: b.rebookingAssistToken,
+            rebookingAssistUrl: b.rebookingAssistUrl,
+            roomReadinessStatus: b.roomReadinessStatus,
             guidebookAppliancesText: b.guidebookAppliancesText,
             guidebookWifiTroubleshootingText: b.guidebookWifiTroubleshootingText,
             guidebookTrashParkingText: b.guidebookTrashParkingText,
             guidebookCheckoutChecklistText: b.guidebookCheckoutChecklistText,
             guidebookFoodThingsTodoText: b.guidebookFoodThingsTodoText,
             nearbyLandmarks: b.nearbyLandmarks,
+            // GUEST-144/147: nearby places and the safety card must still be there with no signal.
+            guidebookLocalAreaPins: b.guidebookLocalAreaPins,
+            safetyEmergency: b.safetyEmergency,
             mealPlanCode: b.mealPlanCode,
             cancellationPolicy: b.cancellationPolicy,
             cancellationHeadline: b.cancellationHeadline,
@@ -881,7 +987,7 @@ export default function BookingConfirmationPage() {
       <div className="min-h-[60vh] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 border-3 border-border-subtle border-t-brand-primary rounded-full animate-spin" />
-          <p className="text-sm text-text-secondary">Loading your booking&hellip;</p>
+          <p className="text-sm text-text-secondary">{t("yourBooking.loading")}</p>
         </div>
       </div>
     );
@@ -897,6 +1003,12 @@ export default function BookingConfirmationPage() {
       ? buildApiUrl(`/api/guest/bookings/${bookingId}/voucher?t=${encodeURIComponent(token)}`)
       : "";
 
+  // PAY-090: money is shown to the booking holder only, never on a companion's share link.
+  const receiptUrl =
+    bookingId && token && !searchParams.get("ct")
+      ? buildApiUrl(`/api/guest/bookings/${bookingId}/payment-receipt.pdf?t=${encodeURIComponent(token)}`)
+      : "";
+
   if (error || !booking) {
     const computedErrorPayload: ApiErrorEnvelope = errorPayload ?? {
       code: "SERVER_ERROR",
@@ -908,7 +1020,7 @@ export default function BookingConfirmationPage() {
       <div className="min-h-[60vh] flex items-center justify-center px-4">
         <div className="max-w-md text-center space-y-4">
           <div className="text-4xl">🔍</div>
-          <h1 className="text-xl font-bold text-text-primary">Booking not found</h1>
+          <h1 className="text-xl font-bold text-text-primary">{t("confirmation.bookingNotFound")}</h1>
           <ErrorDisplay
             error={{
               ...computedErrorPayload,
@@ -918,7 +1030,7 @@ export default function BookingConfirmationPage() {
             }}
             onActionClick={handleRecoveryActionClick}
           />
-          <Link to="/" className="inline-block mt-2 text-sm text-brand-primary underline underline-offset-2">Return to homepage</Link>
+          <Link to="/" className="inline-block mt-2 text-sm text-brand-primary underline underline-offset-2">{t("myBookings.returnHomepage")}</Link>
         </div>
       </div>
     );
@@ -929,8 +1041,8 @@ export default function BookingConfirmationPage() {
     headline: booking.cancellationHeadline,
     detail: booking.cancellationDetail,
   });
-  // TASK-2071: pick language strings from guest profile preference
-  const langCode = (booking.preferredLanguage ?? "en").toLowerCase();
+  // TASK-2071 / GUEST-134: honor active UI language first, falling back to guest profile preference.
+  const langCode = (language !== "en" ? language : (booking.preferredLanguage ?? "en")).toLowerCase();
   const pa = PRE_ARRIVAL_STRINGS[langCode] ?? PRE_ARRIVAL_STRINGS.en;
   const checkoutInstructions = booking.guidebookCheckoutChecklistText?.trim();
   const checkoutBriefingVisible = booking.checkoutBriefingVisible === true
@@ -959,6 +1071,17 @@ export default function BookingConfirmationPage() {
   const whatsappText = encodeURIComponent(`Hi, I have a question about booking #${booking.bookingId}.`);
   const whatsappUrl = hasWhatsAppContact && whatsappDigits ? `https://wa.me/${whatsappDigits}?text=${whatsappText}` : "";
   // GUEST-026: Direct pre-filled WhatsApp link with booking reference and guest name
+  const awaitingApproval = !isCancelled && Boolean(booking.hostApprovalDeadlineUtc);
+  const approvalDeadline = (() => {
+    if (!booking.hostApprovalDeadlineUtc) return "";
+    const parsed = new Date(
+      /[zZ]|[+-]\d\d:\d\d$/.test(booking.hostApprovalDeadlineUtc)
+        ? booking.hostApprovalDeadlineUtc
+        : `${booking.hostApprovalDeadlineUtc}Z`,
+    );
+    if (Number.isNaN(parsed.getTime())) return "";
+    return `${parsed.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })} IST`;
+  })();
   const isPendingBooking = booking.status === "Pending";
   const messageHostWhatsappText = encodeURIComponent(
     isPendingBooking
@@ -1244,26 +1367,31 @@ export default function BookingConfirmationPage() {
             role="status"
             className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex items-center justify-between gap-3 flex-wrap"
           >
-            <span>Offline copy — showing your last saved stay details</span>
+            <span>{t("confirmation.offlineBanner")}</span>
             <button
               type="button"
               onClick={() => void loadBookingSummary()}
               className="rounded-lg border border-amber-400 bg-white px-3 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100 transition-colors"
             >
-              Retry
+              {t("confirmation.retry")}
             </button>
           </div>
         )}
 
         {/* Header */}
         <div className="space-y-1">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-2xl font-bold text-text-primary">Your Booking</h1>
-            <StatusBadge status={booking.status} />
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {awaitingApproval ? (
+              <Clock className="h-6 w-6 shrink-0 text-amber-600" aria-hidden="true" />
+            ) : booking.status === "Confirmed" ? (
+              <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600" aria-hidden="true" />
+            ) : null}
+            <h1 className="text-2xl font-bold text-text-primary">{t("confirmation.yourBooking")}</h1>
+            <StatusBadge status={awaitingApproval ? "Awaiting approval" : booking.status} />
           </div>
           <p className="text-sm text-text-secondary flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>
-              Ref&nbsp;<span className="font-mono font-semibold text-text-primary" data-testid="booking-reference">#{booking.bookingId}</span>
+              {t("confirmation.ref")}&nbsp;<span className="font-mono font-semibold text-text-primary" data-testid="booking-reference">#{booking.bookingId}</span>
             </span>
             <button
               type="button"
@@ -1300,9 +1428,9 @@ export default function BookingConfirmationPage() {
                 setCopyRefFeedback(false);
                 setCopyRefManual(true);
               }}
-              className="text-sm font-medium text-brand-primary underline underline-offset-2 rounded px-1 py-3 hover:bg-brand-primary/5"
+              className="inline-flex min-h-11 items-center text-sm font-medium text-brand-primary underline underline-offset-2 rounded px-2 hover:bg-brand-primary/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
             >
-              {copyRefFeedback ? "Copied!" : copyRefManual ? `Select #${booking.bookingId}` : "Copy ID"}
+              {copyRefFeedback ? t("confirmation.copied") : copyRefManual ? `Select #${booking.bookingId}` : t("confirmation.copyId")}
             </button>
             <span className="hidden sm:inline">&middot;</span>
             <span>{booking.listingName !== booking.propertyName ? booking.listingName : booking.propertyName}</span>
@@ -1315,15 +1443,47 @@ export default function BookingConfirmationPage() {
         </div>
 
         {isCancelled && (
-          <div className="rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-700">
-            This booking has been cancelled. If you have questions, please contact us at the number below.
+          <div className="rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-700 space-y-3">
+            <p>{t("confirmation.cancelledBanner")}</p>
+            {booking.rebookingAssistUrl && (
+              <a
+                href={booking.rebookingAssistUrl}
+                data-testid="confirmation-rebooking-assist-cta"
+                className="inline-flex min-h-[44px] items-center rounded-xl bg-red-800 px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+              >
+                {t("yourBooking.findSimilarStay")}
+              </a>
+            )}
           </div>
+        )}
+
+        {/* GUEST-139: what is still open before arrival, single click each. */}
+        {!isCancelled && (
+          <PreArrivalChecklistBar
+            status={booking.status}
+            isOtaBooking={booking.isOtaBooking}
+            hasIdDocument={booking.hasIdDocument}
+            hasArrivalTime={booking.hasArrivalTime}
+            houseRulesPending={booking.houseRulesPending}
+            balanceDue={awaitingApproval ? 0 : booking.balanceDue}
+            checkinPath={hubCheckinPath || undefined}
+            payPath={booking.payLinkToken && !awaitingApproval ? `/pay/${encodeURIComponent(booking.payLinkToken)}` : null}
+          />
         )}
 
         {/* PAY-009: live refund status with the bank reference Razorpay sent (never an invented one). */}
         <RefundStatusTracker refunds={booking.refunds} currency={booking.currency} />
 
-        <BookingPaymentPlanCard
+        {awaitingApproval && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-1" role="status" data-testid="awaiting-host-approval">
+            <p className="text-sm text-amber-900 font-semibold">{t("confirmation.awaitingApprovalTitle")}</p>
+            <p className="text-sm text-amber-800">
+              {t("confirmation.awaitingApprovalBody", { deadline: approvalDeadline })}
+            </p>
+          </div>
+        )}
+
+        {!awaitingApproval && <BookingPaymentPlanCard
           currency={booking.currency}
           paymentPlan={booking.paymentPlan}
           balanceDueAtUtc={booking.balanceDueAtUtc}
@@ -1333,7 +1493,10 @@ export default function BookingConfirmationPage() {
           payLinkToken={booking.payLinkToken}
           instalments={booking.instalments}
           isCancelled={isCancelled}
-        />
+          offSessionMandateEnabled={offSessionMandateEnabled}
+          mandateOptInAccepted={mandateOptInAccepted}
+          onMandateOptInChange={handlePaymentPlanMandateOptIn}
+        />}
 
         {booking.groupRooms && booking.groupRooms.length > 1 && (
           <section
@@ -1342,7 +1505,7 @@ export default function BookingConfirmationPage() {
           >
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-text-primary">
-                Rooms in this booking ({booking.groupRooms.length})
+                {t("confirmation.roomsInBooking", { count: formatNumber(booking.groupRooms.length) })}
               </h2>
               {booking.groupBookingId && (
                 <span className="text-xs font-mono text-text-secondary">{booking.groupBookingId}</span>
@@ -1352,10 +1515,10 @@ export default function BookingConfirmationPage() {
               {booking.groupRooms.map((r) => (
                 <li key={r.bookingId} className="py-2 flex items-center justify-between gap-2">
                   <span>
-                    {r.listingName} · {r.guests} guest{r.guests === 1 ? "" : "s"}
+                    {r.listingName} · {formatNumber(r.guests)} {r.guests === 1 ? t("bookingWidget.guest") : t("searchPage.guests").toLowerCase()}
                   </span>
                   <span className="font-medium text-text-primary">
-                    ₹{Math.round(r.totalAmount).toLocaleString("en-IN")}
+                    {formatCurrency(Math.round(r.totalAmount), { locale: intlLocale, currency: booking.currency || "INR" })}
                   </span>
                 </li>
               ))}
@@ -1370,21 +1533,20 @@ export default function BookingConfirmationPage() {
             role="status"
             data-testid="upi-awaiting-host-confirmation"
           >
-            <p className="text-sm text-amber-900 font-semibold">Waiting for the host to confirm your payment</p>
+            <p className="text-sm text-amber-900 font-semibold">{t("confirmation.waitingHostPaymentTitle")}</p>
             <p className="text-sm text-amber-800">
-              You told the host you paid by UPI. Your booking is confirmed once the host sees the money arrive; you will
-              get a confirmation then. No need to pay again.
+              {t("confirmation.upiAwaitingHostBody")}
             </p>
           </div>
         )}
 
-        {paymentStatus === "pending" && !booking.awaitingHostPaymentConfirmation && (
+        {paymentStatus === "pending" && !booking.awaitingHostPaymentConfirmation && !awaitingApproval && (
           <div
             className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-1"
             data-testid="payment-polling-status"
             data-poll-attempt={paymentPollAttempt}
           >
-            <p className="text-sm text-amber-800 font-medium">Confirming your payment…</p>
+            <p className="text-sm text-amber-800 font-medium">{t("confirmation.confirmingPayment")}</p>
             {holdCountdown && (
               <p className="text-xs text-amber-800/90" data-testid="booking-hold-countdown">
                 {holdCountdown === "0:00"
@@ -1395,25 +1557,25 @@ export default function BookingConfirmationPage() {
             {paymentPollExhausted && (
               <>
                 <p className="text-sm text-amber-800">
-                  Payment is taking longer than usual — check your email for a confirmation, or tap below to refresh.
+                  {t("confirmation.paymentTakingLonger")}
                 </p>
                 <button
                   type="button"
                   onClick={() => { void runManualPaymentStatusCheck(); }}
                   className="mt-1 text-sm font-medium text-amber-900 underline underline-offset-2"
                 >
-                  Check status again
+                  {t("confirmation.checkStatusAgain")}
                 </button>
               </>
             )}
           </div>
         )}
 
-        {paymentStatus === "failed" && (
+        {paymentStatus === "failed" && !awaitingApproval && (
           <div className="rounded-xl border border-red-200 bg-red-50 p-4 space-y-3" data-testid="payment-failed-card">
-            <h2 className="text-sm font-semibold text-red-800">Payment failed</h2>
+            <h2 className="text-sm font-semibold text-red-800">{t("confirmation.paymentFailed")}</h2>
             <p className="text-sm text-red-700">
-              Payment failed: {paymentFailureReason ?? "Your payment could not be completed."}
+              {t("confirmation.paymentFailed")}: {paymentFailureReason ?? "Your payment could not be completed."}
             </p>
             {holdCountdown && (
               <p className="text-xs text-red-800/90" data-testid="booking-hold-countdown">
@@ -1424,7 +1586,7 @@ export default function BookingConfirmationPage() {
             )}
             {paymentFailedAt && (
               <p className="text-sm text-red-700/80">
-                Failed at: {new Date(paymentFailedAt).toLocaleString("en-IN", {
+                {t("confirmation.failedAt")}: {new Date(paymentFailedAt).toLocaleString(intlLocale, {
                   day: "2-digit",
                   month: "short",
                   year: "numeric",
@@ -1441,7 +1603,7 @@ export default function BookingConfirmationPage() {
                   className="inline-flex items-center justify-center rounded-lg bg-red-600 text-white text-sm font-medium px-4 py-3 hover:bg-red-700 transition-colors"
                   data-testid="retry-payment-btn-manual"
                 >
-                  Retry Payment
+                  {t("confirmation.retryPayment")}
                 </button>
               ) : null}
               <button
@@ -1454,14 +1616,14 @@ export default function BookingConfirmationPage() {
                 {paymentCheckManual ? (
                   <>
                     <span className="w-4 h-4 border-2 border-red-300 border-t-red-700 rounded-full animate-spin" aria-hidden />
-                    Checking...
+                    {t("searchPage.checking")}
                   </>
                 ) : (
-                  "Check payment status"
+                  t("selfCheckout.checkPaymentStatus")
                 )}
               </button>
               <span className="text-sm text-red-700/80" data-testid="payment-last-checked">
-                Last checked: {formatRelativeLastCheck(lastPaymentCheckAt)}
+                {t("confirmation.lastChecked")}: {formatRelativeLastCheck(lastPaymentCheckAt)}
               </span>
               {hasWhatsAppContact && (
                 <a
@@ -1470,7 +1632,7 @@ export default function BookingConfirmationPage() {
                   rel="noopener noreferrer"
                   className="text-sm font-medium text-red-800 underline underline-offset-2"
                 >
-                  Contact Support
+                  {t("confirmation.contactSupport")}
                 </a>
               )}
             </div>
@@ -1490,11 +1652,11 @@ export default function BookingConfirmationPage() {
           </div>
           <div className="grid grid-cols-2 gap-4 py-4">
             <div>
-              <p className="text-xs text-text-muted uppercase tracking-wider font-medium">Check-in</p>
+              <p className="text-xs text-text-muted uppercase tracking-wider font-medium">{t("searchPage.checkIn")}</p>
               <p className="text-base font-semibold text-text-primary mt-0.5" data-testid="confirmation-checkin">{booking.checkinDate}</p>
             </div>
             <div>
-              <p className="text-xs text-text-muted uppercase tracking-wider font-medium">Check-out</p>
+              <p className="text-xs text-text-muted uppercase tracking-wider font-medium">{t("searchPage.checkOut")}</p>
               <p className="text-base font-semibold text-text-primary mt-0.5" data-testid="confirmation-checkout">{booking.checkoutDate}</p>
             </div>
           </div>
@@ -1508,7 +1670,7 @@ export default function BookingConfirmationPage() {
               )}
               {planTerms.cancellationHeadline && (
                 <div data-testid="confirmation-cancellation-terms">
-                  <p className="text-xs text-text-muted uppercase tracking-wider font-medium">Cancellation</p>
+                  <p className="text-xs text-text-muted uppercase tracking-wider font-medium">{t("confirmation.cancellation")}</p>
                   <p className="text-sm text-text-primary mt-0.5">{planTerms.cancellationHeadline}</p>
                   {planTerms.cancellationDetail && (
                     <p className="text-sm text-text-secondary">{planTerms.cancellationDetail}</p>
@@ -1519,7 +1681,7 @@ export default function BookingConfirmationPage() {
           )}
           {booking.includedPackage && booking.includedPackage.items?.length > 0 && (
             <div className="py-4 border-t border-border-subtle space-y-1.5" data-testid="confirmation-included-package">
-              <p className="text-xs text-text-muted uppercase tracking-wider font-medium">Included in your stay</p>
+              <p className="text-xs text-text-muted uppercase tracking-wider font-medium">{t("confirmation.includedInStay")}</p>
               <p className="text-sm font-semibold text-text-primary">{booking.includedPackage.title}</p>
               <ul className="list-disc pl-5 text-sm text-text-secondary space-y-0.5">
                 {booking.includedPackage.items.map((item, idx) => (
@@ -1531,14 +1693,25 @@ export default function BookingConfirmationPage() {
               </ul>
             </div>
           )}
-          <div className="pt-4 flex justify-between items-center">
-            <span className="text-sm text-text-secondary">
-              {booking.nights} {booking.nights === 1 ? "night" : "nights"}
-            </span>
-            <span className="text-base font-bold text-text-primary" data-testid="confirmation-total">
-              {formatCurrency(booking.totalAmount ?? 0, { currency: booking.currency })}
+          <div className="pt-4 flex justify-between items-baseline gap-4">
+            <div>
+              <span className="text-sm font-semibold text-text-primary block">{t("bookingWidget.total")}</span>
+              <span className="text-xs text-text-secondary">
+                {formatNumber(booking.nights)} {booking.nights === 1 ? t("confirmation.night") : t("bookingWidget.nights")}
+              </span>
+            </div>
+            <span className="text-lg font-bold tabular-nums text-text-primary" data-testid="confirmation-total">
+              {formatCurrency(booking.totalAmount ?? 0, { locale: intlLocale, currency: booking.currency })}
             </span>
           </div>
+          {token && booking.status === "Confirmed" && booking.isOtaBooking !== true && (
+            <StayModifyCard
+              bookingId={booking.bookingId}
+              token={token}
+              currency={booking.currency || "INR"}
+              onChanged={() => void loadBookingSummary()}
+            />
+          )}
           {canExtendStay && (
             <StayExtensionCard
               bookingId={booking.bookingId}
@@ -1571,7 +1744,7 @@ export default function BookingConfirmationPage() {
                 className="inline-flex min-h-11 items-center text-sm font-medium text-brand-primary underline underline-offset-2 rounded px-1 py-3 hover:bg-brand-primary/5"
                 data-testid="modify-dates-link"
               >
-                Need different dates?
+                {t("stayPage.modifyDates")}
               </button>
             </div>
           )}
@@ -1586,9 +1759,9 @@ export default function BookingConfirmationPage() {
             aria-labelledby="stay-arrival-hub-title"
           >
             <div>
-              <h2 id="stay-arrival-hub-title" className="text-base font-semibold text-text-primary">Your Stay &amp; Arrival Hub</h2>
+              <h2 id="stay-arrival-hub-title" className="text-base font-semibold text-text-primary">{t("stayPage.arrivalHub")}</h2>
               <p className="text-sm text-text-secondary mt-0.5">
-                Check in online, save your stay to your calendar, message your host and print your stay guide.
+                {t("confirmation.arrivalHubDesc")}
               </p>
             </div>
             {/* GUEST-053: Display assigned smart-lock door code & key access on Stay Hub upon check-in completion */}
@@ -1600,7 +1773,7 @@ export default function BookingConfirmationPage() {
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="text-lg" aria-hidden="true">🔑</span>
-                    <h3 className="text-sm font-semibold text-text-primary">Access &amp; Door Code</h3>
+                    <h3 className="text-sm font-semibold text-text-primary">{t("confirmation.accessAndDoorCode")}</h3>
                   </div>
                   <button
                     type="button"
@@ -1608,26 +1781,52 @@ export default function BookingConfirmationPage() {
                     data-testid="copy-door-code-btn"
                     className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-page px-3 py-1.5 text-xs font-medium text-text-primary hover:bg-bg-surface transition-colors"
                   >
-                    {doorCodeCopied ? "✓ Copied!" : "Copy Code"}
+                    {doorCodeCopied ? `✓ ${t("confirmation.copied")}` : t("confirmation.copyCode")}
                   </button>
                 </div>
                 <div className="flex items-baseline gap-3 bg-bg-page rounded-lg p-3 border border-border-subtle">
-                  <span className="text-xs text-text-muted uppercase tracking-wider font-medium">Door Code:</span>
+                  <span className="text-xs text-text-muted uppercase tracking-wider font-medium">{t("stayPage.doorCode")}:</span>
                   <span className="text-xl font-mono font-bold tracking-widest text-text-primary" data-testid="door-code-value">
                     {booking.doorCode}
                   </span>
                   {doorCodeCopied && (
                     <span className="text-xs text-emerald-600 font-medium ml-auto" data-testid="door-code-copied-confirmation">
-                      Copied to clipboard
+                      {t("confirmation.copiedToClipboard")}
                     </span>
                   )}
                 </div>
                 <div className="text-xs text-text-secondary leading-relaxed space-y-1" data-testid="door-lock-instructions">
-                  <p>Enter this code on the smart lock keypad to unlock.</p>
+                  <p>{t("confirmation.doorLockInstruction")}</p>
                   {booking.checkinInstructions && (
                     <p>{booking.checkinInstructions}</p>
                   )}
                 </div>
+              </div>
+            )}
+            {(booking.roomReadinessStatus === "ready" || booking.roomReadinessStatus === "preparing") && (
+              <div
+                data-testid="room-readiness-badge"
+                data-status={booking.roomReadinessStatus}
+                className={`rounded-xl border p-3 text-sm font-medium ${
+                  booking.roomReadinessStatus === "ready"
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                    : "border-amber-200 bg-amber-50 text-amber-800"
+                }`}
+              >
+                {booking.roomReadinessStatus === "ready"
+                  ? t("confirmation.roomReady")
+                  : t("confirmation.roomPreparing")}
+              </div>
+            )}
+            {bookingId && token && !searchParams.get("ct") && (
+              <MidStayPulseCard bookingId={bookingId} token={token} />
+            )}
+            {!booking.doorCode && booking.doorCodeLockedReason && (
+              <div
+                data-testid="door-code-locked"
+                className="rounded-xl border border-border-subtle bg-bg-surface p-4 text-sm text-text-secondary"
+              >
+                {booking.doorCodeLockedReason}
               </div>
             )}
             {hubCheckinPath && (
@@ -1637,14 +1836,14 @@ export default function BookingConfirmationPage() {
                 className="flex items-center justify-between gap-4 rounded-xl bg-brand-primary text-white px-4 py-3.5 hover:bg-brand-primary/90 transition-colors"
               >
                 <span className="text-sm font-semibold">
-                  {booking.doorCode ? "✓ Checked In — View Door & Key Access" : "Complete Web Check-In"}
+                  {booking.doorCode ? `✓ ${t("confirmation.checkedInViewAccess")}` : t("confirmation.completeWebCheckIn")}
                 </span>
                 <span className="shrink-0 text-lg" aria-hidden>→</span>
               </Link>
             )}
             {hasWhatsAppContact && isPendingBooking && (
               <p className="text-xs leading-relaxed my-2 text-text-secondary" data-testid="stay-hub-whatsapp-status">
-                Your message includes booking #{booking.bookingId} and its Pending status. Check the status with your host before treating this booking as confirmed.
+                {t("confirmation.whatsappPendingNote", { bookingId: String(booking.bookingId) })}
               </p>
             )}
             <div className="flex flex-wrap gap-2.5">
@@ -1655,9 +1854,9 @@ export default function BookingConfirmationPage() {
                   rel="noopener noreferrer"
                   data-testid="stay-hub-whatsapp"
                   className="inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-600 bg-emerald-50 text-emerald-800 text-sm font-medium px-4 py-3 hover:bg-emerald-100 transition-colors"
-                  aria-label="Message Host on WhatsApp"
+                  aria-label={t("confirmation.messageHostWhatsapp")}
                 >
-                  💬 Message Host on WhatsApp
+                  💬 {t("confirmation.messageHostWhatsapp")}
                 </a>
               )}
               <a
@@ -1668,7 +1867,7 @@ export default function BookingConfirmationPage() {
                 className="inline-flex items-center justify-center gap-2 rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3 hover:bg-brand-primary/5 transition-colors"
                 aria-label="Add your stay to Google Calendar"
               >
-                🗓️ Add to Google Calendar
+                🗓️ {t("confirmation.addGoogleCalendar")}
               </a>
               <button
                 type="button"
@@ -1677,7 +1876,7 @@ export default function BookingConfirmationPage() {
                 className="inline-flex items-center justify-center gap-2 rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3 hover:bg-brand-primary/5 transition-colors"
                 aria-label="Download calendar file for Apple Calendar"
               >
-                📅 Download .ics (Apple Calendar)
+                📅 {t("confirmation.downloadIcs")}
               </button>
               <button
                 type="button"
@@ -1686,7 +1885,7 @@ export default function BookingConfirmationPage() {
                 className="inline-flex items-center justify-center gap-2 rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3 hover:bg-brand-primary/5 transition-colors"
                 aria-label={`Print or save stay guide for booking #${booking.bookingId}`}
               >
-                🖨️ Print / Save Stay Guide
+                🖨️ {t("confirmation.printStayGuide")}
               </button>
             </div>
           </section>
@@ -1704,23 +1903,25 @@ export default function BookingConfirmationPage() {
                 <DoorOpen className="h-5 w-5" strokeWidth={1.75} />
               </span>
               <div className="min-w-0 space-y-1">
-                <h2 id="checkout-briefing-title" className="text-base font-semibold text-text-primary">Before you check out</h2>
-                <p className="text-sm text-text-secondary">Please follow your host’s checkout instructions before leaving.</p>
+                <h2 id="checkout-briefing-title" className="text-base font-semibold text-text-primary">{t("confirmation.beforeYouCheckOut")}</h2>
+                <p className="text-sm text-text-secondary">{t("confirmation.checkoutBriefingDesc")}</p>
               </div>
             </div>
             {(booking.checkoutDate?.trim() || booking.checkOutTime?.trim()) && (
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-y border-border-subtle py-3 text-sm">
                 {booking.checkoutDate?.trim() && <span className="font-medium text-text-primary">{booking.checkoutDate}</span>}
-                {booking.checkOutTime?.trim() && <span className="text-text-secondary">Check-out by {booking.checkOutTime}</span>}
+                {booking.checkOutTime?.trim() && <span className="text-text-secondary">{t("confirmation.checkOutBy")} {booking.checkOutTime}</span>}
               </div>
             )}
             {/* Host's own words: a calm quote treatment tinted from the tenant brand, so the most-read text sits on the quietest surface. */}
             <div className="rounded-r-xl border-l-4 border-[var(--cta-primary)] bg-[color-mix(in_srgb,var(--cta-primary)_5%,var(--bg-surface))] py-4 pl-4 pr-4 space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-text-secondary">From your host</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-text-secondary">{t("confirmation.fromYourHost")}</p>
               <p data-testid="checkout-briefing-instructions" className="whitespace-pre-wrap break-words text-sm leading-relaxed text-text-primary">{checkoutInstructions}</p>
             </div>
           </section>
         )}
+
+        {!isCancelled && token && bookingId && <ArrivalPassCard bookingId={bookingId} linkToken={token} />}
 
         {/* TASK-1476: QR check-in code — guests can scan on arrival to confirm identity
             TASK-4437: only show QR once the rotating qrToken is available; show loading state until then */}
@@ -1729,10 +1930,10 @@ export default function BookingConfirmationPage() {
             {qrTokenLoading ? (
               <>
                 <div className="w-[180px] h-[180px] bg-gray-100 rounded-lg flex items-center justify-center animate-pulse">
-                  <span className="text-text-muted text-xs">Loading...</span>
+                  <span className="text-text-muted text-xs">{t("common.loading")}</span>
                 </div>
                 <p className="text-sm text-center text-text-secondary max-w-xs">
-                  Generating your check-in code...
+                  {t("confirmation.generatingQr")}
                 </p>
               </>
             ) : qrEncodeToken ? (
@@ -1746,16 +1947,17 @@ export default function BookingConfirmationPage() {
                   aria-label={`QR code for booking #${bookingId}`}
                 />
                 <p className="text-sm text-center text-text-secondary max-w-xs">
-                  Show this to the host on arrival
+                  {t("confirmation.showQrOnArrival")}
                 </p>
                 {qrExpiresAtUtc ? (
                   <p className="text-xs text-center text-text-muted max-w-xs" data-testid="confirmation-qr-expiry">
-                    This code refreshes automatically and expires at{" "}
-                    {new Date(qrExpiresAtUtc).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}.
+                    {t("confirmation.qrRefreshesExpires", {
+                      time: new Date(qrExpiresAtUtc).toLocaleTimeString(intlLocale, { hour: "2-digit", minute: "2-digit" }),
+                    })}
                   </p>
                 ) : null}
                 <p className="text-xs text-center text-support-error/80 max-w-xs">
-                  Don't share this QR publicly — anyone who scans it can access your booking details.
+                  {t("confirmation.qrDoNotShare")}
                 </p>
               </>
             ) : null}
@@ -1781,21 +1983,21 @@ export default function BookingConfirmationPage() {
         {/* Documents: GST invoice + booking voucher + stay receipt + stay guide (TASK-102057) */}
         {!isCancelled && ((booking.hasGstInvoice && pdfUrl) || voucherUrl) && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-4">
-            <h2 className="text-sm font-semibold text-text-primary">Documents</h2>
+            <h2 className="text-sm font-semibold text-text-primary">{t("confirmation.documents")}</h2>
             {booking.hasGstInvoice && pdfUrl && (
               <div className="space-y-3">
                 <p className="text-xs text-text-secondary leading-relaxed">
-                  Accommodation is billed under SAC&nbsp;9963 (hotel and similar accommodation services) as applicable for Indian GST.
+                  {t("confirmation.gstSacNote")}
                 </p>
                 <div className="space-y-0 divide-y divide-border-subtle border-t border-border-subtle -mx-5 px-5">
                   {booking.gstInvoiceNumber && (
-                    <InfoRow label="Invoice number" value={booking.gstInvoiceNumber} mono />
+                    <InfoRow label={t("confirmation.invoiceNumber")} value={booking.gstInvoiceNumber} mono />
                   )}
                   {booking.gstInvoiceTotal != null && (
                     <div className="flex flex-col gap-0.5 py-3 border-b border-border-subtle last:border-0">
-                      <span className="text-xs text-text-muted uppercase tracking-wider font-medium">Invoice total (incl. GST)</span>
+                      <span className="text-xs text-text-muted uppercase tracking-wider font-medium">{t("confirmation.invoiceTotalInclGst")}</span>
                       <span className="text-sm font-semibold text-text-primary">
-                        {booking.currency}&nbsp;{booking.gstInvoiceTotal.toLocaleString("en-IN")}
+                        {booking.currency}&nbsp;{booking.gstInvoiceTotal.toLocaleString(intlLocale)}
                       </span>
                     </div>
                   )}
@@ -1807,14 +2009,14 @@ export default function BookingConfirmationPage() {
                   data-testid="download-invoice-btn"
                   className="inline-flex items-center justify-center rounded-lg bg-brand-primary text-white text-sm font-medium px-4 py-3.5 hover:opacity-95 transition-opacity"
                 >
-                  Download GST invoice (PDF, ~80 KB)
+                  {t("confirmation.downloadGstInvoice")}
                 </a>
               </div>
             )}
             {voucherUrl && (
               <div className={`space-y-2 ${booking.hasGstInvoice && pdfUrl ? "pt-4 border-t border-border-subtle" : ""}`}>
                 <p className="text-xs text-text-secondary leading-relaxed">
-                  Booking confirmation voucher — print or share as proof of booking. Present it during check-in.
+                  {t("confirmation.voucherNote")}
                 </p>
                 <a
                   href={voucherUrl}
@@ -1823,8 +2025,19 @@ export default function BookingConfirmationPage() {
                   data-testid="download-voucher-btn"
                   className="inline-flex items-center justify-center rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3.5 hover:bg-brand-primary/5 transition-colors"
                 >
-                  Download voucher (PDF, ~80 KB)
+                  {t("confirmation.downloadVoucher")}
                 </a>
+                {receiptUrl && (
+                  <a
+                    href={receiptUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="download-payment-receipt-btn"
+                    className="flex items-center justify-center rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3.5 hover:bg-brand-primary/5 transition-colors"
+                  >
+                    {t("confirmation.downloadReceiptPdf")}
+                  </a>
+                )}
               </div>
             )}
           </div>
@@ -1835,9 +2048,9 @@ export default function BookingConfirmationPage() {
             the wording matches what the guest sees on screen. */}
         {!isCancelled && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-3" data-testid="stay-documents-section">
-            <h2 className="text-sm font-semibold text-text-primary">Stay documents</h2>
+            <h2 className="text-sm font-semibold text-text-primary">{t("confirmation.stayDocuments")}</h2>
             <p className="text-sm text-text-secondary">
-              Save a copy of your stay receipt.
+              {t("confirmation.stayDocumentsDesc")}
             </p>
             <div className="flex flex-wrap gap-2">
               <button
@@ -1847,7 +2060,7 @@ export default function BookingConfirmationPage() {
                 className="inline-flex items-center justify-center gap-2 rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3.5 hover:bg-brand-primary/5 transition-colors"
                 aria-label={`Download stay receipt for booking #${booking.bookingId}`}
               >
-                🧾 Download Stay Receipt
+                🧾 {t("confirmation.downloadStayReceipt")}
               </button>
             </div>
           </div>
@@ -1856,17 +2069,17 @@ export default function BookingConfirmationPage() {
         {/* Check-in info — TASK-2878: times + map always visible; briefing adds richer near-arrival detail */}
         {!isCancelled && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-3">
-            <h2 className="text-sm font-semibold text-text-primary mb-1">Check-in details</h2>
+            <h2 className="text-sm font-semibold text-text-primary mb-1">{t("confirmation.checkInDetails")}</h2>
             {(booking.checkInTime || booking.checkOutTime) && (
               <div className="text-sm text-text-primary">
                 {booking.checkInTime ? (
                   <p>
-                    Check-in from <span className="font-semibold">{booking.checkInTime}</span>
+                    {t("confirmation.checkInFrom")} <span className="font-semibold">{booking.checkInTime}</span>
                   </p>
                 ) : null}
                 {booking.checkOutTime ? (
                   <p className="text-text-secondary mt-0.5">
-                    Check-out by <span className="font-medium text-text-primary">{booking.checkOutTime}</span>
+                    {t("confirmation.checkOutBy")} <span className="font-medium text-text-primary">{booking.checkOutTime}</span>
                   </p>
                 ) : null}
               </div>
@@ -1881,19 +2094,19 @@ export default function BookingConfirmationPage() {
                   className="text-sm text-brand-primary font-medium underline underline-offset-2 w-fit inline-block"
                   data-testid="confirmation-open-maps"
                 >
-                  Open in Google Maps
+                  {t("confirmation.openInGoogleMaps")}
                 </a>
               </div>
             ) : null}
             <div className="space-y-0">
               {booking.checkinInstructions && (
-                <InfoRow label="Check-in instructions" value={booking.checkinInstructions} />
+                <InfoRow label={t("stayPage.checkInInstructions")} value={booking.checkinInstructions} />
               )}
               {booking.propertyPhone && (
-                <InfoRow label="Property contact" value={formatCleanInternationalPhone(booking.propertyPhone)} />
+                <InfoRow label={t("confirmation.propertyContact")} value={formatCleanInternationalPhone(booking.propertyPhone)} />
               )}
               {!booking.checkinInstructions && !booking.propertyPhone && !booking.propertyAddress && (
-                <p className="text-sm text-text-secondary">Check-in instructions will be sent to you 24 hours before arrival.</p>
+                <p className="text-sm text-text-secondary">{t("confirmation.checkIn24hNotice")}</p>
               )}
             </div>
           </div>
@@ -1920,13 +2133,13 @@ export default function BookingConfirmationPage() {
         {/* WiFi */}
         {!isCancelled && booking.wifiVisible && (booking.wifiName || booking.wifiPassword) && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5">
-            <h2 className="text-sm font-semibold text-text-primary mb-3">📶 WiFi</h2>
+            <h2 className="text-sm font-semibold text-text-primary mb-3">📶 {t("companion.wifi")}</h2>
             <div className="space-y-0">
               {booking.wifiName && (
-                <CopyableInfoRow label="Network" value={booking.wifiName} copyAriaLabel="Copy Wi-Fi network name" copyTestId="copy-wifi-name-btn" />
+                <CopyableInfoRow label={t("companion.network")} value={booking.wifiName} copyAriaLabel="Copy Wi-Fi network name" copyTestId="copy-wifi-name-btn" />
               )}
               {booking.wifiPassword && (
-                <CopyableInfoRow label="Password" value={booking.wifiPassword} mono copyAriaLabel="Copy Wi-Fi password" copyTestId="copy-wifi-password-btn" />
+                <CopyableInfoRow label={t("stayPage.password")} value={booking.wifiPassword} mono copyAriaLabel="Copy Wi-Fi password" copyTestId="copy-wifi-password-btn" />
               )}
             </div>
             {/* GUEST-039: standard WIFI: QR so a phone camera joins with one scan */}
@@ -1936,8 +2149,8 @@ export default function BookingConfirmationPage() {
 
         {!isCancelled && !booking.wifiVisible && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5">
-            <h2 className="text-sm font-semibold text-text-primary mb-1">📶 WiFi</h2>
-            <p className="text-sm text-text-secondary">WiFi details will appear here closer to your check-in date.</p>
+            <h2 className="text-sm font-semibold text-text-primary mb-1">📶 {t("companion.wifi")}</h2>
+            <p className="text-sm text-text-secondary">{t("confirmation.wifiCloserNotice")}</p>
           </div>
         )}
 
@@ -1965,6 +2178,7 @@ export default function BookingConfirmationPage() {
         {/* HTL-068: Departure-day express mobile check-out with full folio & leave-time selection */}
         {!isCancelled && booking.expressCheckoutEnabled !== undefined && (
           <ExpressMobileCheckoutCard
+            bookingId={booking.bookingId ?? bookingId}
             bookingToken={token || String(booking.bookingId ?? bookingId ?? "")}
             items={
               Array.isArray(booking.expressCheckoutItems) && booking.expressCheckoutItems.length > 0
@@ -1978,8 +2192,34 @@ export default function BookingConfirmationPage() {
                     },
                   ]
             }
-            paidInr={booking.amountReceived ?? 0}
+            paidInr={booking.expressCheckoutPaidInr ?? booking.amountReceived ?? 0}
             enabled={booking.expressCheckoutEnabled}
+            alreadyCheckedOut={Boolean(booking.guestReportedCheckoutAtUtc) || normalizedBookingStatus === "checkedout"}
+            onPayBalance={
+              booking.payLinkToken
+                ? () => {
+                    window.location.href = `/pay/${booking.payLinkToken}`;
+                  }
+                : undefined
+            }
+          />
+        )}
+
+        {/* GUEST-113: Step-by-step arrival photo guide (revealed only when arrival window is open) */}
+        {!isCancelled && (
+          <ArrivalPhotoGuideCard
+            photos={booking.arrivalGuidePhotos}
+            canReveal={booking.canRevealArrivalSecrets ?? booking.wifiVisible}
+          />
+        )}
+
+        {/* GUEST-117: Instant self-service reschedule for eligible flexible direct bookings */}
+        {!isCancelled && !booking.isOtaBooking && (
+          <InstantRescheduleCard
+            bookingId={booking.bookingId ?? bookingId}
+            token={token}
+            currentCheckIn={booking.checkinDateIso ?? summaryDisplayDateToIso(booking.checkinDate)}
+            currentCheckOut={booking.checkoutDateIso ?? summaryDisplayDateToIso(booking.checkoutDate)}
           />
         )}
 
@@ -1992,16 +2232,29 @@ export default function BookingConfirmationPage() {
             checkoutDateIso={booking.checkoutDateIso ?? summaryDisplayDateToIso(booking.checkoutDate)}
             guidebookCheckoutChecklistText={booking.guidebookCheckoutChecklistText}
             guestReportedCheckoutAtUtc={booking.guestReportedCheckoutAtUtc}
-            balanceDue={Math.max(0, (booking.totalAmount ?? 0) - (booking.amountPaid ?? 0))}
+            balanceDue={booking.balanceDue ?? 0}
             currency={booking.currency}
+            paymentUrl={booking.payLinkToken ? `/pay/${encodeURIComponent(booking.payLinkToken)}` : null}
           />
         )}
 
-        {/* GUEST-102: During-stay caretaker service requests with visible status */}
+        {/* GUEST-102 / GUEST-136: During-stay caretaker service requests with visible status */}
         {!isCancelled && (
           <StayServiceRequestsCard
             bookingId={booking.bookingId ?? bookingId}
             token={token}
+            hostPhone={booking.propertyPhone || null}
+          />
+        )}
+
+        {/* GUEST-108 / GUEST-133: Digital UPI tipping for stay staff — hidden unless tip UPI ID configured */}
+        {!isCancelled && booking.staffTipEnabled && (
+          <StaffTipCard
+            bookingId={booking.bookingId ?? bookingId}
+            token={token}
+            propertyName={booking.propertyName}
+            tipEnabled={Boolean(booking.staffTipEnabled)}
+            allowedRoles={booking.staffTipAllowedRoles ?? undefined}
           />
         )}
 
@@ -2046,14 +2299,28 @@ export default function BookingConfirmationPage() {
           />
         )}
 
+        {!isCancelled && <AddToHomeScreenCard />}
+
         {/* TASK-4510: Digital Guest Guidebook — host-authored content sections */}
+        {!isCancelled && booking.safetyEmergency && (
+          <EmergencySafetyCard data={booking.safetyEmergency} />
+        )}
+
         {!isCancelled && (
           <GuestGuidebook
+            listingId={booking.listingId}
             appliances={booking.guidebookAppliancesText}
             wifiTroubleshooting={booking.guidebookWifiTroubleshootingText}
             trashParking={booking.guidebookTrashParkingText}
             checkoutChecklist={booking.guidebookCheckoutChecklistText}
             foodThingsToDo={booking.guidebookFoodThingsTodoText}
+            localAreaPins={booking.guidebookLocalAreaPins}
+            propertyLatitude={booking.propertyLatitude}
+            propertyLongitude={booking.propertyLongitude}
+            bookingRef={booking.bookingRef ?? (booking.bookingId ? `ATL-${booking.bookingId}` : null)}
+            token={token}
+            guestHasDeliverablePhone={booking.guestHasDeliverablePhone}
+            marketingWhatsAppOptIn={booking.marketingWhatsAppOptIn}
           />
         )}
 
@@ -2084,11 +2351,11 @@ export default function BookingConfirmationPage() {
                   <span className="text-xs text-text-muted uppercase tracking-wider font-medium">{pa.checkinLabel}</span>
                   <span className="text-sm text-text-primary">
                     {booking.checkInTime
-                      ? <>Check-in from <span className="font-semibold">{booking.checkInTime}</span></>
+                      ? <>{t("confirmation.checkInFrom")} <span className="font-semibold">{booking.checkInTime}</span></>
                       : "Check-in time: your host will confirm (see WhatsApp or instructions)."}
                     {booking.checkOutTime ? (
                       <span className="block mt-1 text-text-secondary">
-                        Check-out by <span className="font-medium text-text-primary">{booking.checkOutTime}</span>
+                        {t("confirmation.checkOutBy")} <span className="font-medium text-text-primary">{booking.checkOutTime}</span>
                       </span>
                     ) : null}
                   </span>
@@ -2105,7 +2372,7 @@ export default function BookingConfirmationPage() {
                     className="text-sm text-brand-primary font-medium underline underline-offset-2 w-fit"
                     data-testid="pre-arrival-open-maps"
                   >
-                    Open in Google Maps
+                    {t("confirmation.openInGoogleMaps")}
                   </a>
                 </div>
               ) : null}
@@ -2132,7 +2399,7 @@ export default function BookingConfirmationPage() {
                       className="inline-flex items-center justify-center rounded-lg border border-border-subtle bg-bg-surface text-text-primary text-sm font-medium px-4 py-3 hover:bg-bg-muted/60 transition-colors"
                       data-testid="pre-arrival-email-host"
                     >
-                      Email us
+                      {t("confirmation.emailUs")}
                     </a>
                   )}
                 </div>
@@ -2142,12 +2409,12 @@ export default function BookingConfirmationPage() {
                   <span className="text-xs text-text-muted uppercase tracking-wider font-medium">{pa.wifiLabel}</span>
                   <p className="text-sm text-text-primary mt-1">
                     {booking.wifiName ? (
-                      <>Network <span className="font-mono font-semibold">{booking.wifiName}</span></>
+                      <>{t("companion.network")} <span className="font-mono font-semibold">{booking.wifiName}</span></>
                     ) : (
                       "Network name is in the WiFi section above."
                     )}
                     {booking.wifiPassword ? (
-                      <span className="block text-text-secondary text-xs mt-0.5">Password: see WiFi card above.</span>
+                      <span className="block text-text-secondary text-xs mt-0.5">{t("confirmation.passwordSeeWifiCard")}</span>
                     ) : null}
                   </p>
                 </div>
@@ -2168,7 +2435,7 @@ export default function BookingConfirmationPage() {
         {/* TASK-2082: PWA install nudge — only within 72h of check-in, only when prompt is available */}
         {!isCancelled && booking.preArrivalBriefingVisible && !pwaInstallDismissed && !isIosNonPwa && (
           <div className="flex items-center justify-between gap-3 rounded-2xl border border-border-subtle bg-bg-muted/60 px-4 py-3 text-sm">
-            <span>📱 Save {getTenantBrandName()} to your home screen for quick access during your stay</span>
+            <span>📱 {t("confirmation.saveHomeScreen", { brand: getTenantBrandName() })}</span>
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
@@ -2179,7 +2446,7 @@ export default function BookingConfirmationPage() {
                   }
                 }}
               >
-                Install
+                {t("confirmation.install")}
               </button>
               <button
                 type="button"
@@ -2189,29 +2456,29 @@ export default function BookingConfirmationPage() {
                   setPwaInstallDismissed(true);
                 }}
               >
-                Dismiss
+                {t("confirmation.dismiss")}
               </button>
             </div>
           </div>
         )}
 
         {/* What happens next */}
-        {!isCancelled && (
+        {!isCancelled && !awaitingApproval && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5">
-            <h2 className="text-sm font-semibold text-text-primary mb-3">What happens next</h2>
+            <h2 className="text-sm font-semibold text-text-primary mb-3">{t("confirmation.whatHappensNext")}</h2>
             <div className="space-y-2.5 text-sm text-text-secondary">
               {/* TASK-2876: gate the "confirmed" affirmation on payment capture; show "Finalizing" while the poll runs so the page doesn't contradict the amber "Checking payment" banner. */}
               {paymentStatus === "success" ? (
                 <>
-                  <p data-testid="booking-confirmed-affirmation">✅ Booking confirmed now.</p>
+                  <p data-testid="booking-confirmed-affirmation">✅ {t("confirmation.bookingConfirmedNow")}</p>
                   <p>
-                    📧 Email confirmation should arrive shortly
+                    📧 {t("confirmation.emailConfirmPrefix")}
                     {confirmationNotifyPhone ? (
-                      <> at <span className="font-medium text-text-primary" data-testid="guest-confirmation-phone">{confirmationNotifyPhone}</span></>
+                      <> {t("confirmation.emailConfirmAt")} <span className="font-medium text-text-primary" data-testid="guest-confirmation-phone">{confirmationNotifyPhone}</span></>
                     ) : (
-                      <> on the email you entered at checkout</>
+                      <> {t("confirmation.emailConfirmAtCheckout")}</>
                     )}
-                    . SMS and WhatsApp when messaging is enabled for your stay.
+                    . {t("confirmation.smsWhatsappNote")}
                   </p>
                 </>
               ) : paymentStatus === "pending" ? (
@@ -2221,7 +2488,7 @@ export default function BookingConfirmationPage() {
                     : "⏳ Finalizing your booking — we're confirming your payment. This usually takes a few moments."}
                 </p>
               ) : (
-                <p>⚠️ Your payment hasn't completed yet. Please complete payment above to confirm your booking.</p>
+                <p>⚠️ {t("confirmation.paymentIncompleteNotice")}</p>
               )}
               <p data-testid="confirmation-t-minus-1">
                 {/* TASK-546 + TASK-2071: Explicit T-1 WhatsApp reminder date, language-aware */}
@@ -2230,7 +2497,7 @@ export default function BookingConfirmationPage() {
                     const checkinDate = new Date(booking.checkinDate);
                     if (!isNaN(checkinDate.getTime())) {
                       const tMinus1 = new Date(checkinDate.getTime() - 24 * 60 * 60 * 1000);
-                      const formatted = tMinus1.toLocaleDateString("en-IN", {
+                      const formatted = tMinus1.toLocaleDateString(intlLocale, {
                         day: "2-digit",
                         month: "short",
                         year: "numeric",
@@ -2246,23 +2513,23 @@ export default function BookingConfirmationPage() {
               <p>
                 {hasWhatsAppContact ? (
                   <>
-                    💬 Need details sooner?{" "}
+                    💬 {t("confirmation.needDetailsSooner")}{" "}
                     <a
                       href={whatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-brand-primary font-medium underline underline-offset-2"
                     >
-                      {hasRealHostPhone ? 'Chat with host on WhatsApp' : `Chat with ${brandName} support`}
+                      {hasRealHostPhone ? t("confirmation.chatHostWhatsapp") : `Chat with ${brandName} support`}
                     </a>
                     {supportEmail && (
                       <>
-                        {" "}or{" "}
+                        {" "}{t("confirmation.orWord")}{" "}
                         <a
                           href={`mailto:${encodeURIComponent(supportEmail)}?subject=${encodeURIComponent(`Booking #${booking.bookingId} — question`)}`}
                           className="text-brand-primary font-medium underline underline-offset-2"
                         >
-                          email us
+                          {t("confirmation.emailUs").toLowerCase()}
                         </a>
                       </>
                     )}
@@ -2270,19 +2537,19 @@ export default function BookingConfirmationPage() {
                   </>
                 ) : supportEmail ? (
                   <>
-                    💬 Need details sooner?{" "}
+                    💬 {t("confirmation.needDetailsSooner")}{" "}
                     <a
                       href={`mailto:${encodeURIComponent(supportEmail)}?subject=${encodeURIComponent(`Booking #${booking.bookingId} — question`)}`}
                       className="text-brand-primary font-medium underline underline-offset-2"
                     >
-                      Email us
+                      {t("confirmation.emailUs")}
                     </a>
                     .
                   </>
                 ) : null}
               </p>
               {/* TASK-1387: build review expectation at confirmation time */}
-              <p>⭐ After your stay, we'll ask you to share a quick review — it helps future guests and your host.</p>
+              <p>⭐ {t("confirmation.afterStayReviewNote")}</p>
             </div>
           </div>
         )}
@@ -2301,26 +2568,59 @@ export default function BookingConfirmationPage() {
               token={token}
               currency={booking.currency}
               addOns={unincludedAddOns}
+              nights={booking.nights}
+              guests={booking.guestsPlanned}
               whatsappDigits={hasWhatsAppContact ? cleanWaPhoneDigits(whatsappDigits) : null}
             />
           ) : null;
         })()}
 
+        {!isCancelled && (booking.bookingId ?? bookingId) > 0 && (booking.balanceDue ?? 0) > 0 && (
+          <GiftCertificateRedeemCard
+            bookingId={Number(booking.bookingId ?? bookingId)}
+            bookingReference={booking.bookingRef}
+            guestEmail={booking.guestEmail}
+            guestPhone={booking.guestPhone}
+          />
+        )}
+
+        {!isCancelled && (booking.bookingId ?? bookingId) > 0 && (
+          <PostBookingExtras bookingId={Number(booking.bookingId ?? bookingId)} />
+        )}
+
+        {/* GUEST-127: Early bag drop / post-checkout luggage storage */}
+        {!isCancelled && (booking.bookingId ?? bookingId) > 0 && (
+          <LuggageRequestCard bookingId={Number(booking.bookingId ?? bookingId)} bookingToken={token} />
+        )}
+
+        {/* GUEST-129: Per-adult private check-in links */}
+        {!isCancelled && Array.isArray((booking as unknown as { guestCheckInLinks?: PrivateCheckInGuestLink[] }).guestCheckInLinks) && (
+          <PrivateGuestCheckInLinksCard
+            bookingRef={(booking as unknown as { bookingReference?: string }).bookingReference ?? booking.bookingId ?? bookingId}
+            guests={(booking as unknown as { guestCheckInLinks?: PrivateCheckInGuestLink[] }).guestCheckInLinks}
+          />
+        )}
+
+        {/* GUEST-130: Register daytime visitor or add overnight guest */}
+        {!isCancelled && (booking.bookingId ?? bookingId) > 0 && (
+          <RegisterExtraGuestCard bookingId={Number(booking.bookingId ?? bookingId)} bookingToken={token} />
+        )}
+
         {/* Need help — only render contact rows when at least one channel is available */}
         {(hasWhatsAppContact || !!supportEmail) && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-2">
-            <h2 className="text-sm font-semibold text-text-primary">Need help?</h2>
+            <h2 className="text-sm font-semibold text-text-primary">{t("stayPage.needHelp")}</h2>
             <p className="text-sm text-text-secondary">
               {hasWhatsAppContact && (
                 <>
-                  Call or WhatsApp us at{" "}
+                  {t("confirmation.callOrWhatsappUsAt")}{" "}
                   <a href={`tel:${hostPhoneDigits.startsWith('+') ? hostPhoneDigits : `+${hostPhoneDigits}`}`} className="text-brand-primary font-medium" data-testid="host-phone-link">{hostPhone}</a>
-                  {supportEmail && <>{" "}or email{" "}<a href={`mailto:${supportEmail}`} className="text-brand-primary font-medium">{supportEmail}</a></>}.
+                  {supportEmail && <>{" "}{t("confirmation.orEmail")}{" "}<a href={`mailto:${supportEmail}`} className="text-brand-primary font-medium">{supportEmail}</a></>}.
                 </>
               )}
               {!hasWhatsAppContact && supportEmail && (
                 <>
-                  Email us at{" "}
+                  {t("confirmation.emailUsAt")}{" "}
                   <a href={`mailto:${supportEmail}`} className="text-brand-primary font-medium">{supportEmail}</a>.
                 </>
               )}
@@ -2332,7 +2632,7 @@ export default function BookingConfirmationPage() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3 hover:bg-brand-primary/5 transition-colors"
               >
-                {hasRealHostPhone ? 'Chat with host on WhatsApp' : `Chat with ${brandName} support`}
+                {hasRealHostPhone ? t("confirmation.chatHostWhatsapp") : `Chat with ${brandName} support`}
               </a>
             )}
           </div>
@@ -2340,12 +2640,13 @@ export default function BookingConfirmationPage() {
 
         {!isCancelled && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-3">
-            <h2 className="text-sm font-semibold text-text-primary">Trip updates</h2>
-            <p className="text-sm text-text-secondary">Get instant alerts on your booking status and check-in reminders.</p>
+            <h2 className="text-sm font-semibold text-text-primary">{t("confirmation.tripUpdates")}</h2>
+            <p className="text-sm text-text-secondary">{t("confirmation.tripUpdatesDesc")}</p>
             {isIosNonPwa ? (
               <p className="text-sm text-text-secondary">
-                To receive trip alerts on iPhone, add {getTenantBrandName()} to your home screen first: Safari → Share (
-                <span aria-hidden>⎙</span>) → Add to Home Screen. Then re-open from the home screen icon.
+                {t("confirmation.iosHomeScreenPart1", { brand: getTenantBrandName() })}
+                <span aria-hidden>⎙</span>
+                {t("confirmation.iosHomeScreenPart2")}
               </p>
             ) : (
               <>
@@ -2355,12 +2656,12 @@ export default function BookingConfirmationPage() {
                   disabled={pushState === "loading" || !supportsPush}
                   className="inline-flex items-center justify-center rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3 disabled:opacity-50"
                 >
-                  {pushState === "loading" ? "Enabling..." : "Enable notifications"}
+                  {pushState === "loading" ? t("confirmation.enabling") : t("confirmation.enableNotifications")}
                 </button>
                 {pushMessage ? <p className={`text-xs ${pushState === "error" ? "text-red-600" : "text-green-700"}`}>{pushMessage}</p> : null}
                 {pushState === "error" && (pushMessage.includes("denied") || pushMessage.includes("not supported") || pushMessage.includes("not configured")) && (
                   <p className="text-xs text-text-muted mt-1">
-                    Try a different browser (Chrome or Firefox) if notifications are blocked.
+                    {t("confirmation.tryDifferentBrowser")}
                   </p>
                 )}
               </>
@@ -2370,7 +2671,7 @@ export default function BookingConfirmationPage() {
 
         {canRequestModification && modRequests.length > 0 && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-3" data-testid="mod-requests-history">
-            <h2 className="text-sm font-semibold text-text-primary">Change requests</h2>
+            <h2 className="text-sm font-semibold text-text-primary">{t("confirmation.changeRequests")}</h2>
             <ul className="space-y-2">
               {modRequests.map((r) => {
                 const isPending = r.status === "Pending";
@@ -2380,7 +2681,11 @@ export default function BookingConfirmationPage() {
                   : isApproved
                     ? "bg-green-100 text-green-800 border-green-300"
                     : "bg-gray-100 text-gray-600 border-gray-300";
-                const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+                const fmtDate = (iso: string) => {
+                  const parsed = new Date(iso);
+                  if (Number.isNaN(parsed.getTime())) return "";
+                  return parsed.toLocaleDateString(intlLocale, { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" });
+                };
                 return (
                   <li key={r.id} className="rounded-lg border border-border-subtle p-3 space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -2391,11 +2696,11 @@ export default function BookingConfirmationPage() {
                     </div>
                     <p className="text-xs text-text-secondary">
                       {fmtDate(r.requestedCheckinDateUtc)} – {fmtDate(r.requestedCheckoutDateUtc)}
-                      {r.requestedGuestCount ? ` · ${r.requestedGuestCount} guests` : ""}
+                      {r.requestedGuestCount ? ` · ${formatNumber(r.requestedGuestCount)} ${t("searchPage.guests").toLowerCase()}` : ""}
                     </p>
-                    {guestFacingRequestNote(r.note) && <p className="text-xs text-text-muted">Your note: {guestFacingRequestNote(r.note)}</p>}
+                    {guestFacingRequestNote(r.note) && <p className="text-xs text-text-muted">{t("confirmation.yourNote")}: {guestFacingRequestNote(r.note)}</p>}
                     {!isPending && r.decisionNote && (
-                      <p className="text-xs text-text-secondary">Host note: {r.decisionNote}</p>
+                      <p className="text-xs text-text-secondary">{t("confirmation.hostNote")}: {r.decisionNote}</p>
                     )}
                     {!isPending && r.decisionMadeAtUtc && (
                       <p className="text-xs text-text-muted">{r.status} on {fmtDate(r.decisionMadeAtUtc)}</p>
@@ -2409,19 +2714,19 @@ export default function BookingConfirmationPage() {
 
         {canRequestModification && (
           <div id="booking-change-request" className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-3">
-            <h2 className="text-sm font-semibold text-text-primary">Request booking changes</h2>
+            <h2 className="text-sm font-semibold text-text-primary">{t("confirmation.requestBookingChanges")}</h2>
             {hasPendingModRequest
-              ? <p className="text-sm text-yellow-700 bg-yellow-50 rounded-lg px-3 py-2 border border-yellow-200">You have a pending change request. Our team will review it shortly.</p>
+              ? <p className="text-sm text-yellow-700 bg-yellow-50 rounded-lg px-3 py-2 border border-yellow-200">{t("confirmation.pendingChangeRequest")}</p>
               : (cancelRequested || hasPendingCancellationRequest)
-              ? <p className="text-sm text-yellow-700 bg-yellow-50 rounded-lg px-3 py-2 border border-yellow-200" data-testid="change-request-paused-by-cancellation">Your cancellation request is with our team. Date changes can wait for their answer.</p>
-              : <p className="text-sm text-text-secondary">Need a different date or guest count? Send a request and we will review it.</p>
+              ? <p className="text-sm text-yellow-700 bg-yellow-50 rounded-lg px-3 py-2 border border-yellow-200" data-testid="change-request-paused-by-cancellation">{t("confirmation.cancellationPausedChanges")}</p>
+              : <p className="text-sm text-text-secondary">{t("confirmation.needDifferentDates")}</p>
             }
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* TASK-959: bump booking-modification inputs to py-3 so they meet the 48px
                   minimum tap target. Text is already text-base (16px) which prevents the
                   iOS Safari auto-zoom on focus. */}
               <label className="text-sm text-text-secondary">
-                New check-in
+                {t("confirmation.newCheckIn")}
                 <input
                   type="date"
                   value={modCheckin}
@@ -2436,7 +2741,7 @@ export default function BookingConfirmationPage() {
                 ) : null}
               </label>
               <label className="text-sm text-text-secondary">
-                New check-out
+                {t("confirmation.newCheckOut")}
                 <input
                   type="date"
                   value={modCheckout}
@@ -2451,11 +2756,11 @@ export default function BookingConfirmationPage() {
                 ) : null}
               </label>
               <label className="text-sm text-text-secondary sm:col-span-2">
-                Guest count (optional)
+                {t("confirmation.guestCountOptional")}
                 <input type="number" min={1} value={modGuests} onChange={(e) => setModGuests(e.target.value)} className="mt-1 w-full rounded-md border border-border-subtle px-3 py-3 text-base" />
               </label>
               <label className="text-sm text-text-secondary sm:col-span-2">
-                Note (optional)
+                {t("confirmation.noteOptional")}
                 <textarea value={modNote} onChange={(e) => setModNote(e.target.value)} rows={3} className="mt-1 w-full rounded-md border border-border-subtle px-3 py-3 text-base" />
               </label>
             </div>
@@ -2466,7 +2771,7 @@ export default function BookingConfirmationPage() {
               className="inline-flex items-center justify-center rounded-lg bg-brand-primary text-white text-sm font-medium px-4 py-3.5 disabled:opacity-50"
               data-testid="mod-request-submit"
             >
-              {modSubmitting ? "Submitting..." : "Submit request"}
+              {modSubmitting ? t("confirmation.submitting") : t("confirmation.submitRequest")}
             </button>
             {modMessage ? <p className="text-xs text-text-secondary">{modMessage}</p> : null}
           </div>
@@ -2475,11 +2780,11 @@ export default function BookingConfirmationPage() {
         {/* TASK-350: guest self-service cancellation request */}
         {canRequestModification && !cancelRequested && !hasPendingCancellationRequest && (
           <div className="rounded-2xl border border-red-100 bg-red-50/40 p-5 space-y-3">
-            <h2 className="text-sm font-semibold text-red-800">Request cancellation</h2>
+            <h2 className="text-sm font-semibold text-red-800">{t("confirmation.requestCancellation")}</h2>
             <p className="text-sm text-red-700">
-              Cancellations are subject to our{" "}
+              {t("confirmation.cancellationsSubjectTo")}{" "}
               <Link to="/policies#cancellation-refunds" className="font-semibold text-red-900 underline underline-offset-2">
-                cancellation &amp; refund policy
+                {t("confirmation.cancellationAndRefundPolicy")}
               </Link>
               . {REFUND_CANCELLATION_REQUEST_DISCLOSURE}
             </p>
@@ -2490,18 +2795,18 @@ export default function BookingConfirmationPage() {
                 className="inline-flex items-center justify-center rounded-lg border border-red-400 text-red-700 text-sm font-medium px-4 py-3 hover:bg-red-100 transition-colors"
                 data-testid="request-cancellation-btn"
               >
-                Request cancellation
+                {t("confirmation.requestCancellation")}
               </button>
             ) : (
               <div className="space-y-3">
                 <label className="text-sm text-red-700 block">
-                  Reason (optional)
+                  {t("confirmation.reasonOptional")}
                   <textarea
                     value={cancelReason}
                     onChange={(e) => setCancelReason(e.target.value)}
                     rows={2}
                     maxLength={500}
-                    placeholder="e.g., change of plans, emergency…"
+                    placeholder={t("confirmation.cancelReasonPlaceholder")}
                     className="mt-1 w-full rounded-md border border-red-200 px-3 py-3 text-base bg-white"
                   />
                   <p className="text-xs text-text-muted">{cancelReason.length}/500</p>
@@ -2518,14 +2823,14 @@ export default function BookingConfirmationPage() {
                     {cancelSubmitting && (
                       <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" aria-hidden />
                     )}
-                    {cancelSubmitting ? "Submitting…" : "Confirm request"}
+                    {cancelSubmitting ? t("confirmation.submitting") : t("confirmation.confirmRequest")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowCancelConfirm(false)}
                     className="inline-flex items-center justify-center rounded-lg border border-gray-300 text-gray-700 text-base font-medium px-4 py-3 hover:bg-gray-50 transition-colors"
                   >
-                    Cancel
+                    {t("common.cancel")}
                   </button>
                 </div>
               </div>
@@ -2549,23 +2854,23 @@ export default function BookingConfirmationPage() {
               className="inline-block text-brand-primary font-medium underline underline-offset-2 text-base py-1"
               data-testid="cancellation-refund-policy-link"
             >
-              Read refund policy
+              {t("confirmation.readRefundPolicy")}
             </Link>
           </div>
         )}
 
         {!isCancelled && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-2">
-            <h2 className="text-sm font-semibold text-text-primary">Explore more stays</h2>
+            <h2 className="text-sm font-semibold text-text-primary">{t("confirmation.exploreMoreStays")}</h2>
             <p className="text-sm text-text-secondary">
-              {getTenantBrandName()} across India — same secure checkout.
+              {t("confirmation.acrossIndiaCheckout", { brand: getTenantBrandName() })}
             </p>
             <Link
               to="/search"
               className="inline-flex text-sm font-medium text-brand-primary underline underline-offset-2"
               data-testid="confirmation-explore-search"
             >
-              Browse all homes →
+              {t("confirmation.browseAllHomes")} →
             </Link>
           </div>
         )}
@@ -2573,9 +2878,12 @@ export default function BookingConfirmationPage() {
         {/* TASK-1296: Guest referral share via WhatsApp */}
         {!isCancelled && booking.guestReferralCode && (
           <div className="rounded-2xl border border-green-200 bg-green-50/40 p-5 space-y-3">
-            <h2 className="text-sm font-semibold text-text-primary">Give friends ₹500 off</h2>
+            <h2 className="text-sm font-semibold text-text-primary">{t("confirmation.giveFriendsOff")}</h2>
             <p className="text-sm text-text-secondary">
-              Share your code and your friends get ₹500 off their first {brandName} booking.
+              {t("confirmation.referralShareDesc", {
+                amount: formatCurrency(500, { locale: intlLocale, currency: booking.currency || "INR" }),
+                brand: brandName,
+              })}
             </p>
             <div className="flex items-center gap-2 bg-white border border-green-200 rounded-lg px-3 py-2 w-fit">
               <span className="text-base font-mono font-bold text-text-primary tracking-widest" data-testid="referral-code">
@@ -2583,7 +2891,7 @@ export default function BookingConfirmationPage() {
               </span>
             </div>
             <div className="flex items-center gap-2 text-sm">
-              <label className="text-text-muted shrink-0" htmlFor="referral-lang">Share in:</label>
+              <label className="text-text-muted shrink-0" htmlFor="referral-lang">{t("confirmation.shareIn")}</label>
               <select
                 id="referral-lang"
                 value={shareLanguage}
@@ -2610,7 +2918,7 @@ export default function BookingConfirmationPage() {
               data-testid="referral-share-whatsapp"
               className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-lg bg-[#25D366] text-white text-base font-medium px-5 py-3 hover:opacity-95 transition-opacity"
             >
-              Share on WhatsApp
+              {t("confirmation.shareOnWhatsapp")}
             </a>
           </div>
         )}
@@ -2621,7 +2929,7 @@ export default function BookingConfirmationPage() {
               to={`/my-bookings?guestId=${booking.guestId}&t=${encodeURIComponent(token)}`}
               className="text-sm text-brand-primary underline underline-offset-2 hover:text-brand-primary/80"
             >
-              View all my bookings
+              {t("confirmation.viewAllBookings")}
             </Link>
           )}
           {bookingId && token && (
@@ -2629,7 +2937,7 @@ export default function BookingConfirmationPage() {
               to={`/profile?bookingId=${bookingId}&t=${encodeURIComponent(token)}`}
               className="text-sm text-brand-primary underline underline-offset-2 hover:text-brand-primary/80"
             >
-              Update contact details
+              {t("myBookings.updateContactDetails")}
             </Link>
           )}
           {token && (
@@ -2638,7 +2946,7 @@ export default function BookingConfirmationPage() {
               className="text-sm text-brand-primary underline underline-offset-2 hover:text-brand-primary/80"
               data-testid="confirmation-manage-preferences"
             >
-              Manage email &amp; WhatsApp preferences
+              {t("myBookings.managePreferences")}
             </Link>
           )}
           <Link
@@ -2646,7 +2954,7 @@ export default function BookingConfirmationPage() {
             data-testid="confirmation-cta"
             className="text-sm text-text-muted underline underline-offset-2 hover:text-text-primary"
           >
-            ← Back to {brandName}
+            ← {t("confirmation.backToBrand", { brand: brandName })}
           </Link>
         </div>
       </div>

@@ -1,6 +1,18 @@
 // Custom hook for i18n translation in components
-import { useEffect, useState } from 'react';
-import { translate, getCurrentLanguage, setLanguage, Language, getAvailableLanguages, getLanguageName } from '@/i18n/i18n';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  translate,
+  getCurrentLanguage,
+  setLanguage,
+  Language,
+  TranslationParams,
+  getAvailableLanguages,
+  getLanguageName,
+  getIntlLocale,
+  formatLocaleDate,
+  formatLocaleNumber,
+  formatLocaleCurrency,
+} from '@/i18n/i18n';
 
 /**
  * Hook to use translations in components
@@ -15,26 +27,40 @@ export function useTranslation() {
       setLanguageState(getCurrentLanguage());
     };
 
-    // Listen for storage changes (from other tabs/windows)
+    // Listen for storage changes (from other tabs/windows) and in-tab language switches
     window.addEventListener('storage', handleLanguageChange);
+    window.addEventListener('i18n-language-changed', handleLanguageChange);
 
     return () => {
       window.removeEventListener('storage', handleLanguageChange);
+      window.removeEventListener('i18n-language-changed', handleLanguageChange);
     };
   }, []);
 
   const changeLanguage = (lang: Language) => {
     setLanguage(lang);
     setLanguageState(lang);
-    // Dispatch custom event for cross-component updates
-    window.dispatchEvent(new CustomEvent('i18n-language-changed', { detail: { language: lang } }));
   };
 
+  const t = useCallback(
+    (key: string, paramsOrLang?: Language | TranslationParams, explicitLang?: Language) => {
+      if (typeof paramsOrLang === 'string') {
+        return translate(key, paramsOrLang);
+      }
+      return translate(key, paramsOrLang, explicitLang ?? language);
+    },
+    [language],
+  );
+
   return {
-    t: translate,
+    t,
     language,
+    intlLocale: getIntlLocale(language),
     changeLanguage,
     availableLanguages: getAvailableLanguages(),
     getLanguageName,
+    formatDate: (date: Date | string, options?: Intl.DateTimeFormatOptions) => formatLocaleDate(date, options, language),
+    formatNumber: (value: number, options?: Intl.NumberFormatOptions) => formatLocaleNumber(value, options, language),
+    formatCurrency: (amount: number, currency = 'INR') => formatLocaleCurrency(amount, currency, language),
   };
 }

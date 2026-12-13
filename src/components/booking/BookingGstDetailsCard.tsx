@@ -37,7 +37,7 @@ export const BookingGstDetailsCard: React.FC<BookingGstDetailsCardProps> = ({
   const effectivePdfUrl =
     invoicePdfUrl ||
     buildApiUrl(
-      `/api/public/bookings/${bookingId}/invoice/pdf${token ? `?t=${encodeURIComponent(token)}` : ''}`,
+      `/api/guest/bookings/${bookingId}/invoice/pdf${token ? `?t=${encodeURIComponent(token)}` : ''}`,
     );
 
   const handleSave = async (e: React.FormEvent) => {
