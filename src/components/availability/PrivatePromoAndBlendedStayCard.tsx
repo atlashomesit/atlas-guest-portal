@@ -13,49 +13,75 @@ export interface PublicRatePlanOffer {
   id: number;
   name: string;
   baseNightlyRate: number;
-  visibilityMode: string;
-  isPrivatePromoUnlocked: boolean;
-  allowMixedRateBlendedStay: boolean;
+  effectiveNightlyRate?: number;
+  visibilityMode?: string;
+  isPrivatePromoUnlocked?: boolean;
+  allowMixedRateBlendedStay?: boolean;
+  blendedNights?: BlendedNightLine[] | null;
 }
 
 interface PrivatePromoAndBlendedStayCardProps {
   listingId: number;
   checkinDate?: string;
   blendedNights?: BlendedNightLine[];
+  tenantSlug?: string | null;
+  existingPublicPlanIds?: number[];
+  initialCode?: string;
   onUnlockedOffer?: (offers: PublicRatePlanOffer[]) => void;
+  onUnlockedCode?: (code: string, offers: PublicRatePlanOffer[]) => void;
 }
 
 export const PrivatePromoAndBlendedStayCard: React.FC<PrivatePromoAndBlendedStayCardProps> = ({
   listingId,
   checkinDate,
   blendedNights,
+  tenantSlug,
+  existingPublicPlanIds,
+  initialCode = '',
   onUnlockedOffer,
+  onUnlockedCode,
 }) => {
   const { t } = useTranslation();
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState(initialCode);
   const [loading, setLoading] = useState(false);
   const [unlocked, setUnlocked] = useState<PublicRatePlanOffer[]>([]);
   const [status, setStatus] = useState<string | null>(null);
 
-  const handleUnlock = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!code.trim()) return;
+  const handleUnlock = async (e?: React.SyntheticEvent) => {
+    e?.preventDefault();
+    e?.stopPropagation();
+    const trimmed = code.trim();
+    if (!trimmed) return;
     setLoading(true);
     setStatus(null);
     try {
-      const params = new URLSearchParams({ promoCode: code.trim() });
+      const params = new URLSearchParams({ promoCode: trimmed });
       if (checkinDate) params.set('checkinDate', checkinDate);
+      // MRP-111: Also pass rateCode (and checkIn) for ListingRatePlansController.ListPublic.
+      params.set('rateCode', trimmed);
+      if (checkinDate) params.set('checkIn', checkinDate);
       const res = await fetch(
         buildApiUrl(`/api/listings/${listingId}/rate-plans/public?${params.toString()}`),
-        { headers: getApiHeaders() },
+        { headers: getApiHeaders(tenantSlug) },
       );
       if (!res.ok) throw new Error('Could not check voucher code.');
-      const offers: PublicRatePlanOffer[] = await res.json();
-      const privateOnes = offers.filter((o) => o.isPrivatePromoUnlocked);
+      const rawOffers = await res.json();
+      const offers: PublicRatePlanOffer[] = Array.isArray(rawOffers) ? rawOffers : [];
+      const existingSet =
+        Array.isArray(existingPublicPlanIds) && existingPublicPlanIds.length > 0
+          ? new Set(existingPublicPlanIds)
+          : null;
+      const privateOnes = offers.filter(
+        (o) =>
+          Boolean(o.isPrivatePromoUnlocked) ||
+          o.visibilityMode?.toLowerCase() === 'privatepromo' ||
+          (existingSet !== null && !existingSet.has(o.id)),
+      );
       setUnlocked(privateOnes);
       if (privateOnes.length > 0) {
         setStatus(`Unlocked ${privateOnes.length} private offer(s).`);
         onUnlockedOffer?.(privateOnes);
+        onUnlockedCode?.(trimmed, privateOnes);
       } else {
         setStatus('No private offer matched that code.');
       }
@@ -68,34 +94,43 @@ export const PrivatePromoAndBlendedStayCard: React.FC<PrivatePromoAndBlendedStay
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3" data-testid="private-promo-blended-card">
-      <form onSubmit={handleUnlock} className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex flex-col gap-2 sm:flex-row">
         <input
           type="text"
           value={code}
           onChange={(e) => setCode(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              void handleUnlock(e);
+            }
+          }}
           placeholder={t('sweep.haveAPrivateOfferCode')}
           aria-label={t('sweep.privateOfferVoucherCode')}
-          className="min-h-[44px] flex-1 rounded-lg border border-slate-300 px-3 text-sm"
+          className="min-h-[44px] w-full min-w-0 flex-1 rounded-lg border border-slate-300 px-3 text-sm"
         />
         <button
-          type="submit"
+          type="button"
+          onClick={(e) => void handleUnlock(e)}
           disabled={loading}
-          className="min-h-[44px] rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+          className="min-h-[44px] shrink-0 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
         >
           {loading ? 'Checking...' : 'Unlock Offer'}
         </button>
-      </form>
+      </div>
 
       {status && <p className="text-xs text-slate-600">{status}</p>}
 
       {unlocked.length > 0 && (
         <div className="space-y-1.5" data-testid="unlocked-private-offers">
-          {unlocked.map((o) => (
-            <div key={o.id} className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm">
-              <span className="font-semibold text-emerald-900">{o.name}</span>
-              <span className="font-bold text-emerald-900">₹{Math.round(o.baseNightlyRate).toLocaleString('en-IN')}/night</span>
-            </div>
-          ))}
+          {unlocked.map((o) => {
+            const displayRate = o.effectiveNightlyRate ?? o.baseNightlyRate ?? 0;
+            return (
+              <div key={o.id} className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm">
+                <span className="min-w-0 truncate font-semibold text-emerald-900">{o.name}</span>
+                <span className="shrink-0 font-bold text-emerald-900">₹{Math.round(displayRate).toLocaleString('en-IN')}/night</span>
+              </div>
+            );
+          })}
         </div>
       )}
 

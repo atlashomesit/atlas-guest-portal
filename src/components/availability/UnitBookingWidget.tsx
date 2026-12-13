@@ -66,6 +66,11 @@ import { createMultiRoomOrder, fetchMultiRoomOptions, type MultiRoomOption, type
 import { fetchClusterChildrenAvailability, type ClusterChildrenAvailability } from '@/api/clusterChildrenClient';
 import { fetchSisterAvailability, type SisterSpillover } from '@/api/sisterAvailabilityClient';
 import SisterPropertySpillover from './SisterPropertySpillover';
+import {
+  PrivatePromoAndBlendedStayCard,
+  type BlendedNightLine,
+  type PublicRatePlanOffer,
+} from './PrivatePromoAndBlendedStayCard';
 import { fetchUpgradeWaterfallOffer, type PublicUpgradeWaterfallOffer } from '@/api/upgradeWaterfallClient';
 import { UpgradeWaterfallBanner, resolveUpgradeWaterfallDateAlert } from './UpgradeWaterfallBanner';
 import HostelDormBadge from '../hostel/HostelDormBadge';
@@ -489,6 +494,17 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   // MRP-002: Public rate plans for this listing & selected rate plan ID.
   const [publicRatePlans, setPublicRatePlans] = useState<PublicListingRatePlanDto[]>([]);
   const [selectedRatePlanId, setSelectedRatePlanId] = useState<number | null>(null);
+  // MRP-111: Unlocked private promo rate code (?rateCode= URL param or PrivatePromoAndBlendedStayCard submit).
+  const [unlockedRateCode, setUnlockedRateCode] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = new URLSearchParams(window.location.search).get('rateCode');
+      return raw?.trim() || null;
+    } catch {
+      return null;
+    }
+  });
+  const [unlockedPrivateOffers, setUnlockedPrivateOffers] = useState<PublicRatePlanOffer[]>([]);
   const [openPackageModal, setOpenPackageModal] = useState<RatePlanPackageDto | null>(null);
   // CFB-009 / BNB-009 / BNB-010: Optional "Add breakfast" toggle on Room-Only (EP) direct bookings.
   const [includeBreakfast, setIncludeBreakfast] = useState(false);
@@ -1591,15 +1607,27 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
       return;
     }
     const controller = new AbortController();
-    fetchPublicListingRatePlans(
-      listingId,
-      gstRangeStartIso,
-      gstRangeEndIso,
-      guests,
-      controller.signal,
-      verifiedTenantSlug,
-      activeChildAges.length > 0 ? activeChildAges : null,
-    )
+    const ratePlansPromise = unlockedRateCode
+      ? fetchPublicListingRatePlans(
+          listingId,
+          gstRangeStartIso,
+          gstRangeEndIso,
+          guests,
+          controller.signal,
+          verifiedTenantSlug,
+          activeChildAges.length > 0 ? activeChildAges : null,
+          unlockedRateCode,
+        )
+      : fetchPublicListingRatePlans(
+          listingId,
+          gstRangeStartIso,
+          gstRangeEndIso,
+          guests,
+          controller.signal,
+          verifiedTenantSlug,
+          activeChildAges.length > 0 ? activeChildAges : null,
+        );
+    ratePlansPromise
       .then((plans) => {
         if (controller.signal.aborted) return;
         setPublicRatePlans(plans);
@@ -1608,6 +1636,11 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
           // PRICE-016: a guest who arrived through a travel agent's link starts on the agent's rate.
           const agentRate = plans.find((p) => p.isAgentRate);
           if (agentRate) return agentRate.id;
+          // MRP-111: when a private promo code unlocked a plan, prefer it on refresh.
+          const unlockedPrivate = unlockedRateCode
+            ? plans.find((p) => p.isPrivatePromoUnlocked || p.visibilityMode?.toLowerCase() === 'privatepromo')
+            : null;
+          if (unlockedPrivate) return unlockedPrivate.id;
           const def = plans.find((p) => p.isDefault) ?? plans[0];
           const nextId = def ? def.id : null;
           // GUEST-151: when auto-selecting the Default plan on initial hydration, the server's
@@ -1627,7 +1660,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
         // Best-effort — keep existing plans or fall back to single-rate flow
       });
     return () => controller.abort();
-  }, [listingId, gstRangeStartIso, gstRangeEndIso, guests, verifiedTenantSlug, activeChildAgesKey]);
+  }, [listingId, gstRangeStartIso, gstRangeEndIso, guests, verifiedTenantSlug, activeChildAgesKey, unlockedRateCode]);
 
   useEffect(() => {
     if (!listingId || String(listingId).trim() === '') {
@@ -1908,6 +1941,62 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
   const selectedRatePlan = useMemo(
     () => publicRatePlans.find((p) => p.id === selectedRatePlanId) ?? publicRatePlans[0] ?? null,
     [publicRatePlans, selectedRatePlanId],
+  );
+
+  // MRP-111: Handle private promo code unlock from PrivatePromoAndBlendedStayCard.
+  const handlePrivatePromoUnlocked = useCallback((code: string, offers: PublicRatePlanOffer[]) => {
+    setUnlockedRateCode(code);
+    setUnlockedPrivateOffers(offers);
+    if (offers.length > 0) {
+      setSelectedRatePlanId(offers[0].id);
+    }
+  }, []);
+
+  // MRP-111: Resolve nightly blended-stay breakdown from API blendedNights or mixed-rate plan pricing.
+  const blendedStayNights = useMemo((): BlendedNightLine[] | undefined => {
+    if (selectedRatePlan?.blendedNights && selectedRatePlan.blendedNights.length > 0) {
+      return selectedRatePlan.blendedNights;
+    }
+    const unlockedWithNights = unlockedPrivateOffers.find(
+      (o) => Array.isArray(o.blendedNights) && o.blendedNights.length > 0,
+    );
+    if (unlockedWithNights?.blendedNights && unlockedWithNights.blendedNights.length > 0) {
+      return unlockedWithNights.blendedNights;
+    }
+    if (
+      selectedRatePlan?.allowMixedRateBlendedStay &&
+      dateRange.startDate &&
+      dateRange.endDate
+    ) {
+      const start = startOfCalendarDay(dateRange.startDate);
+      const end = startOfCalendarDay(dateRange.endDate);
+      const defaultPlan = publicRatePlans.find((p) => p.isDefault);
+      const promoRate = selectedRatePlan.effectiveNightlyRate || selectedRatePlan.baseNightlyRate;
+      const lines: BlendedNightLine[] = [];
+      let d = start;
+      while (d.getTime() < end.getTime()) {
+        const iso = toCalendarISO(d);
+        const calRate = calendarDailyPrices.get(iso);
+        const rate = calRate != null && calRate > 0 ? calRate : promoRate;
+        const isPromoNight = promoRate > 0 && Math.abs(rate - promoRate) < 1;
+        lines.push({
+          date: iso,
+          rate,
+          sourcePlanName: isPromoNight
+            ? selectedRatePlan.name
+            : (defaultPlan?.name ?? selectedRatePlan.name),
+          isPromoNight,
+        });
+        d = addDays(d, 1);
+      }
+      if (lines.length > 0) return lines;
+    }
+    return undefined;
+  }, [selectedRatePlan, unlockedPrivateOffers, dateRange.startDate, dateRange.endDate, publicRatePlans, calendarDailyPrices]);
+
+  const existingPublicPlanIds = useMemo(
+    () => publicRatePlans.map((p) => p.id),
+    [publicRatePlans],
   );
 
   const effectiveRatePlanCancellationTier = useMemo((): CancellationTier | null => {
@@ -3713,6 +3802,20 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                 </ul>
               </div>
             )}
+          </div>
+        )}
+        {/* MRP-111: Private promo voucher unlock & mixed-rate blended stay breakdown */}
+        {Number(listingId) > 0 && (
+          <div style={{ marginTop: 12 }}>
+            <PrivatePromoAndBlendedStayCard
+              listingId={Number(listingId)}
+              checkinDate={gstRangeStartIso ?? undefined}
+              blendedNights={blendedStayNights}
+              tenantSlug={verifiedTenantSlug}
+              existingPublicPlanIds={existingPublicPlanIds}
+              initialCode={unlockedRateCode ?? undefined}
+              onUnlockedCode={handlePrivatePromoUnlocked}
+            />
           </div>
         )}
         {/* The hint and legend sit BELOW the joined dates + guests card: the guests cell has no
