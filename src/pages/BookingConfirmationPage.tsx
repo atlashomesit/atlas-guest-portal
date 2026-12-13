@@ -35,7 +35,7 @@ import GuestDietarySelector, { type GuestMealPreferences } from "../components/b
 import RefundStatusTracker, { type GuestRefund } from "../components/booking/RefundStatusTracker"; // PAY-009
 import StayExtensionCard from "../components/booking/StayExtensionCard"; // GUEST-089
 import StayModifyCard from "../components/booking/StayModifyCard"; // BNB-103
-import { getAvailableLanguages, getLanguageName, type Language } from "../i18n/i18n"; // GUEST-094
+import { getAvailableLanguages, getLanguageName, translate, type Language } from "../i18n/i18n"; // GUEST-094
 import { useTranslation } from "../i18n";
 import { BookingGstDetailsCard } from "../components/booking/BookingGstDetailsCard"; // GUEST-084
 import { CoTravellersCard, type BookingCoTraveller } from "../components/booking/CoTravellersCard"; // GUEST-086
@@ -143,7 +143,7 @@ function buildBookingCalendarEvent(args: {
   return {
     checkinStamp: formatCalendarStamp(cinIso, cinTime),
     checkoutStamp: formatCalendarStamp(coutIso, coutTime),
-    title: `Check-in at ${args.propertyName}`,
+    title: translate('r5.bookingConfirm.calendarTitle', { propertyName: args.propertyName }),
     details:
       `Booking #${args.bookingId}. Check-in ${args.checkinDate} ${cinTime}. ` +
       `Check-out on ${args.checkoutDate}. Host: ${args.hostPhone}.`,
@@ -391,19 +391,20 @@ interface BookingSummary {
   }> | null;
 }
 
-const statusLabel: Record<string, { label: string; color: string }> = {
+const statusLabel: Record<string, { label?: string; labelKey?: string; color: string }> = {
   Confirmed: { label: "Confirmed", color: "text-green-700 bg-green-50 border-green-200" },
-  "Awaiting approval": { label: "Awaiting approval", color: "text-amber-800 bg-amber-50 border-amber-200" },
-  CheckedIn: { label: "Checked In", color: "text-blue-700 bg-blue-50 border-blue-200" },
-  CheckedOut: { label: "Checked Out", color: "text-gray-700 bg-gray-50 border-gray-200" },
+  "Awaiting approval": { labelKey: 'r5.bookingConfirm.statusAwaitingApproval', color: "text-amber-800 bg-amber-50 border-amber-200" },
+  CheckedIn: { labelKey: 'r5.bookingConfirm.statusCheckedIn', color: "text-blue-700 bg-blue-50 border-blue-200" },
+  CheckedOut: { labelKey: 'r5.bookingConfirm.statusCheckedOut', color: "text-gray-700 bg-gray-50 border-gray-200" },
   Cancelled: { label: "Cancelled", color: "text-red-700 bg-red-50 border-red-200" },
 };
 
 function StatusBadge({ status }: { status: string }) {
+  const { t } = useTranslation();
   const s = statusLabel[status] ?? { label: status, color: "text-gray-700 bg-gray-50 border-gray-200" };
   return (
     <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-sm font-medium border ${s.color}`}>
-      {s.label}
+      {s.labelKey ? t(s.labelKey) : s.label}
     </span>
   );
 }
@@ -660,7 +661,7 @@ export default function BookingConfirmationPage() {
 
   const loadBookingSummary = useCallback(() => {
     if (!bookingId || !token) {
-      setError("Invalid booking link. Please use the link from your confirmation email.");
+      setError(translate('r5.bookingConfirm.invalidLink'));
       setLoading(false);
       return;
     }
@@ -795,7 +796,7 @@ export default function BookingConfirmationPage() {
             // fall through to standard error state
           }
         }
-        setError("We couldn't load your booking — please try again.");
+        setError(translate('r5.bookingConfirm.loadFailed'));
       })
       .finally(() => setLoading(false));
   }, [bookingId, token]);
@@ -831,7 +832,7 @@ export default function BookingConfirmationPage() {
         setPaymentRetryUrl(body.retryUrl ?? null);
         setErrorPayload({
           code: "PAYMENT_DECLINED",
-          message: "Your card was declined. Try another payment method or contact support.",
+          message: translate('r5.bookingConfirm.cardDeclined'),
           details: reason,
           recoveryActions: mapErrorCodeToRecoveryActions("PAYMENT_DECLINED", body.retryUrl ?? null),
         });
@@ -1019,7 +1020,7 @@ export default function BookingConfirmationPage() {
   if (error || !booking) {
     const computedErrorPayload: ApiErrorEnvelope = errorPayload ?? {
       code: "SERVER_ERROR",
-      message: error ?? "We could not load your booking details.",
+      message: error ?? t('r5.bookingConfirm.loadDetailsFailed'),
       details: "Try again in a moment or contact support if this continues.",
       recoveryActions: mapErrorCodeToRecoveryActions(undefined, paymentRetryUrl),
     };
@@ -1274,13 +1275,13 @@ export default function BookingConfirmationPage() {
       });
       if (!res.ok) throw new Error(await messageFromApiResponse(res));
       setPushState("done");
-      setPushMessage("Notifications enabled. We'll send important booking updates.");
+      setPushMessage(t('r5.bookingConfirm.pushEnabled'));
     } catch (e) {
       setPushState("error");
       setPushMessage(
         e instanceof Error && e.message
           ? e.message
-          : "Notifications could not be enabled. Try again or use another browser.",
+          : t('r5.bookingConfirm.pushFailed'),
       );
     }
   }
@@ -1289,7 +1290,7 @@ export default function BookingConfirmationPage() {
     if (!bookingId || !token) return;
     setModMessage("");
     if (!modCheckin || !modCheckout) {
-      setModMessage("Please enter both check-in and check-out dates.");
+      setModMessage(t('r5.bookingConfirm.datesRequired'));
       return;
     }
     if (modCheckinError || modCheckoutError) {
@@ -1316,13 +1317,13 @@ export default function BookingConfirmationPage() {
       }
       const created = await res.json() as ModRequestSummary;
       setModRequests((prev) => [created, ...prev]);
-      setModMessage("Request submitted. Our team will review and contact you.");
+      setModMessage(t('r5.bookingConfirm.requestSubmitted'));
       setModCheckin("");
       setModCheckout("");
       setModGuests("");
       setModNote("");
     } catch (e) {
-      setModMessage(e instanceof Error ? e.message : "Could not submit request.");
+      setModMessage(e instanceof Error ? e.message : t('r5.bookingConfirm.requestFailed'));
     } finally {
       setModSubmitting(false);
     }
@@ -1343,7 +1344,7 @@ export default function BookingConfirmationPage() {
         },
       );
       if (res.status === 409) {
-        setCancelMessage("This booking is already cancelled or checked out.");
+        setCancelMessage(t('r5.bookingConfirm.alreadyCancelled'));
         return;
       }
       if (!res.ok) {
@@ -1353,7 +1354,7 @@ export default function BookingConfirmationPage() {
       setCancelMessage("");
       setShowCancelConfirm(false);
     } catch (e) {
-      setCancelMessage(e instanceof Error ? e.message : "Could not submit request. Please contact us.");
+      setCancelMessage(e instanceof Error ? e.message : t('r5.bookingConfirm.requestFailedContact'));
     } finally {
       setCancelSubmitting(false);
     }
@@ -1908,7 +1909,7 @@ export default function BookingConfirmationPage() {
                 rel="noopener noreferrer"
                 data-testid="confirmation-add-google-calendar"
                 className="inline-flex items-center justify-center gap-2 rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3 hover:bg-brand-primary/5 transition-colors"
-                aria-label="Add your stay to Google Calendar"
+                aria-label={t('r5.bookingConfirm.addGoogleCalendarAria')}
               >
                 🗓️ {t("confirmation.addGoogleCalendar")}
               </a>
@@ -1917,7 +1918,7 @@ export default function BookingConfirmationPage() {
                 onClick={downloadCalendar}
                 data-testid="confirmation-download-ics"
                 className="inline-flex items-center justify-center gap-2 rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3 hover:bg-brand-primary/5 transition-colors"
-                aria-label="Download calendar file for Apple Calendar"
+                aria-label={t('r5.bookingConfirm.downloadIcsAria')}
               >
                 📅 {t("confirmation.downloadIcs")}
               </button>
@@ -1926,7 +1927,7 @@ export default function BookingConfirmationPage() {
                 onClick={openStayGuide}
                 data-testid="download-stay-guide-btn"
                 className="inline-flex items-center justify-center gap-2 rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3 hover:bg-brand-primary/5 transition-colors"
-                aria-label={`Print or save stay guide for booking #${booking.bookingId}`}
+                aria-label={t('r5.bookingConfirm.printGuideAria', { bookingId: booking.bookingId })}
               >
                 🖨️ {t("confirmation.printStayGuide")}
               </button>
@@ -1987,7 +1988,7 @@ export default function BookingConfirmationPage() {
                   bgColor="#ffffff"
                   fgColor="#0F172A"
                   level="M"
-                  aria-label={`QR code for booking #${bookingId}`}
+                  aria-label={t('r5.bookingConfirm.qrAria', { bookingId })}
                 />
                 <p className="text-sm text-center text-text-secondary max-w-xs">
                   {t("confirmation.showQrOnArrival")}
@@ -2101,7 +2102,7 @@ export default function BookingConfirmationPage() {
                 onClick={openStayReceipt}
                 data-testid="download-receipt-btn"
                 className="inline-flex items-center justify-center gap-2 rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3.5 hover:bg-brand-primary/5 transition-colors"
-                aria-label={`Download stay receipt for booking #${booking.bookingId}`}
+                aria-label={t('r5.bookingConfirm.receiptAria', { bookingId: booking.bookingId })}
               >
                 🧾 {t("confirmation.downloadStayReceipt")}
               </button>
@@ -2229,7 +2230,7 @@ export default function BookingConfirmationPage() {
                 : [
                     {
                       id: "room",
-                      label: booking.listingName || "Room stay",
+                      label: booking.listingName || t('r5.bookingConfirm.roomStay'),
                       amountInr: booking.totalAmount ?? 0,
                       category: "room",
                     },
@@ -2384,7 +2385,7 @@ export default function BookingConfirmationPage() {
           <section
             className="rounded-2xl border border-amber-200/80 bg-amber-50/50 p-5 space-y-4"
             data-testid="pre-arrival-briefing"
-            aria-label="Before you arrive"
+            aria-label={t('r5.bookingConfirm.beforeYouArrive')}
           >
             <h2 className="text-sm font-semibold text-text-primary">{pa.heading}</h2>
             <p className="text-xs text-text-secondary leading-relaxed">{pa.intro}</p>

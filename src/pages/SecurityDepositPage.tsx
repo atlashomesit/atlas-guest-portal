@@ -88,7 +88,7 @@ export default function SecurityDepositPage() {
   // 1) The stay (the booking-link summary) and, best effort, the configured deposit amount to show before the guest pays.
   useEffect(() => {
     if (!bookingId || !token) {
-      setError("Invalid deposit link. Please use the link from your booking message.");
+      setError(t("r5.securityDeposit.invalidLink"));
       setPhase("unavailable");
       return;
     }
@@ -103,8 +103,8 @@ export default function SecurityDepositPage() {
         if (!res.ok) {
           setError(
             res.status === 404
-              ? "We couldn't find this booking. Please use the link from your booking message."
-              : "We couldn't load your booking. Please try again.",
+              ? t("r5.securityDeposit.bookingNotFound")
+              : t("r5.securityDeposit.bookingLoadFailed"),
           );
           setPhase("unavailable");
           return;
@@ -113,7 +113,7 @@ export default function SecurityDepositPage() {
         setStay(summary);
 
         if (!LIVE_STATUSES.has(String(summary.status ?? "").toLowerCase())) {
-          setError("This booking is not active, so a security deposit cannot be placed on it.");
+          setError(t("r5.securityDeposit.notActive"));
           setPhase("unavailable");
           return;
         }
@@ -130,12 +130,12 @@ export default function SecurityDepositPage() {
           }
         }
         if (amount !== null && amount <= 0) {
-          setError("No security deposit is needed for this stay.");
+          setError(t("r5.securityDeposit.noDepositNeeded"));
           setPhase("unavailable");
           return;
         }
         if (method !== null && method.toLowerCase() !== "online") {
-          setError("Your host collects the security deposit in person, so there is nothing to pay here.");
+          setError(t("r5.securityDeposit.collectedInPerson"));
           setPhase("unavailable");
           return;
         }
@@ -143,7 +143,7 @@ export default function SecurityDepositPage() {
         setPhase("ready");
       } catch (e) {
         if ((e as { name?: string })?.name === "AbortError") return;
-        setError("Something went wrong loading your booking. Please try again.");
+        setError(t("r5.securityDeposit.loadingWentWrong"));
         setPhase("unavailable");
       }
     })();
@@ -158,30 +158,30 @@ export default function SecurityDepositPage() {
   const finishFromFailure = useCallback((e: unknown) => {
     if (e instanceof DepositRequestError) {
       if (e.kind === "already-held") {
-        setNotice("Your security deposit hold is already in place. There is nothing more to do.");
+        setNotice(t("r5.securityDeposit.alreadyHeld"));
         setError(null);
         setPhase("done");
         return;
       }
       if (e.kind === "invalid-link") {
-        setError("We couldn't verify this link. Please use the link from your booking message.");
+        setError(t("r5.securityDeposit.linkVerifyFailed"));
         setPhase("unavailable");
         return;
       }
       if (e.kind === "not-active") {
-        setError("This booking is not active, so a security deposit cannot be placed on it.");
+        setError(t("r5.securityDeposit.notActive"));
         setPhase("unavailable");
         return;
       }
       if (e.kind === "not-offered") {
-        setError("No online security deposit is set up for this stay. Please check with your host.");
+        setError(t("r5.securityDeposit.notOffered"));
         setPhase("unavailable");
         return;
       }
     }
-    setError("We couldn't complete the deposit hold. You have not been charged. Please try again.");
+    setError(t("r5.securityDeposit.holdFailed"));
     setPhase("ready");
-  }, []);
+  }, [t]);
 
   // 2) Verify what Razorpay Checkout returned; the hold becomes Authorized only if the signature checks out.
   const verify = useCallback(
@@ -198,13 +198,13 @@ export default function SecurityDepositPage() {
           setPhase("done");
           return;
         }
-        setError("The deposit hold was not confirmed. You have not been charged. Please try again.");
+        setError(t("r5.securityDeposit.holdNotConfirmed"));
         setPhase("ready");
       } catch (e) {
         finishFromFailure(e);
       }
     },
-    [bookingId, token, finishFromFailure],
+    [bookingId, token, finishFromFailure, t],
   );
 
   const openCheckout = useCallback(
@@ -217,7 +217,7 @@ export default function SecurityDepositPage() {
             amount: order.amountPaise,
             currency: order.currency || "INR",
             name: stay?.propertyName ?? "Security deposit",
-            description: "Refundable security deposit hold (not a charge)",
+            description: t("r5.securityDeposit.checkoutDescription"),
             prefill: { name: stay?.guestName ?? "", contact: stay?.guestPhone ?? "" },
             // Only a card can be HELD; any other method would be captured immediately.
             method: { card: true, upi: false, netbanking: false, wallet: false, emi: false, paylater: false },
@@ -231,13 +231,13 @@ export default function SecurityDepositPage() {
             },
             modal: {
               ondismiss: () => {
-                setNotice("The payment window was closed. You have not been charged.");
+                setNotice(t("r5.securityDeposit.windowClosed"));
                 setPhase("ready");
               },
             },
           });
           checkout.on("payment.failed", () => {
-            setError("The card could not be held. You have not been charged. Please try another card.");
+            setError(t("r5.securityDeposit.cardNotHeld"));
             setPhase("ready");
           });
           setPhase("paying");
@@ -249,7 +249,7 @@ export default function SecurityDepositPage() {
         },
       );
     },
-    [stay, verify],
+    [stay, verify, t],
   );
 
   // 3) Pay: create the auth-only order (the amount comes from the listing, server side), then open Checkout.

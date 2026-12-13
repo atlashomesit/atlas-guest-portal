@@ -339,6 +339,11 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
 
   const navigate = useNavigate();
   const { t, intlLocale } = useTranslation();
+  const isMinStayMessage = (msg: string | null | undefined): boolean => {
+    if (!msg) return false;
+    const [pre, post] = t('r5.unit.minStayNights', { nights: '\u0000' }).split('\u0000');
+    return msg.startsWith(pre) && msg.endsWith(post ?? '');
+  };
   const { booking, updateBooking, setChildAges: contextSetChildAges } = useBooking();
   const syncChildAges = useCallback(
     (nextAges: number[]) => {
@@ -1085,7 +1090,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
     // button disabled + the price quote hidden (no wasted quote, no past-dated hold).
     if (start.getTime() < today.getTime()) {
       setRangeIfChanged(start, end);
-      setDateError('Check-in date must be today or in the future.');
+      setDateError(t('r5.unit.checkInPast'));
       hasHydratedFromContextRef.current = true;
       hydratedRangeRef.current = { start, end };
       return;
@@ -1095,7 +1100,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
     const effectiveHydratedMinStay = getEffectiveMinStayForDate(start);
     if (effectiveHydratedMinStay > 1 && nights < effectiveHydratedMinStay) {
       setRangeIfChanged(start, end);
-      setDateError(`Minimum stay is ${effectiveHydratedMinStay} nights.`);
+      setDateError(t('r5.unit.minStayNights', { nights: effectiveHydratedMinStay }));
       hasHydratedFromContextRef.current = true;
       hydratedRangeRef.current = { start, end };
       return;
@@ -1106,7 +1111,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
     // below, which catches an overlap that only becomes visible once that fetch settles.
     if (checkInteriorNightOverlapRef.current(start, end)) {
       setRangeIfChanged(start, end);
-      setDateConflictError('These dates overlap an existing booking or hold.');
+      setDateConflictError(t('r5.unit.datesOverlap'));
       hasHydratedFromContextRef.current = true;
       hydratedRangeRef.current = { start, end };
       return;
@@ -1135,15 +1140,15 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
       return;
     }
     if (checkInteriorNightOverlap(hydrated.start, hydrated.end)) {
-      setDateConflictError('These dates overlap an existing booking or hold.');
+      setDateConflictError(t('r5.unit.datesOverlap'));
       return;
     }
     // TASK-1039690: re-evaluate per-date minStayArrival once availability-calendar settles
     const nights = calculateNights(hydrated.start, hydrated.end);
     const effectiveHydratedMinStay = getEffectiveMinStayForDate(hydrated.start);
     if (effectiveHydratedMinStay > 1 && nights < effectiveHydratedMinStay) {
-      setDateError(`Minimum stay is ${effectiveHydratedMinStay} nights.`);
-    } else if (dateError?.startsWith('Minimum stay is ')) {
+      setDateError(t('r5.unit.minStayNights', { nights: effectiveHydratedMinStay }));
+    } else if (isMinStayMessage(dateError)) {
       setDateError(null);
     }
   }, [blockedSet, dateStatusMap, perDateMinStayMap, dateRange.startDate, dateRange.endDate, checkInteriorNightOverlap, getEffectiveMinStayForDate, dateError, setDateError, setDateConflictError]);
@@ -1189,7 +1194,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
         }
         lastAvailabilityKeyRef.current = availabilityKey;
 
-        setStatusMessage('Checking availability...');
+        setStatusMessage(t('r5.unit.checkingAvailability'));
 
         // TASK-2118: use dedupedAvailabilityCalendarFetch — module-level in-flight
         // dedup shares a single GET with the sibling AvailabilityCalendar component
@@ -1278,8 +1283,8 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
         // Founder ruling 2026-10-21: plain words — no "Turnover", "blocked" or "on hold" in front of guests.
         setStatusMessage(
           newBlockedDates.size > 0
-            ? 'Grey dates are not available and cannot be selected.'
-            : 'All dates shown are available to book.'
+            ? t('r5.unit.greyDatesUnavailable')
+            : t('r5.unit.allDatesAvailable')
         );
       } catch (error) {
         // A cancelled request (StrictMode double-mount / unmount abort) is NOT a real
@@ -1785,7 +1790,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
   if (!endDate) {
     // Prevent selecting blocked date as check-in
     if (!isCheckInAllowed(startDate)) {
-      setDateError('This date cannot be a check-in.');
+      setDateError(t('r5.unit.cannotCheckIn'));
       return;
     }
     setDateRange({ startDate, endDate: null });
@@ -1795,7 +1800,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
   const startCal = startOfCalendarDay(startDate);
   const endCal = startOfCalendarDay(endDate);
   if (endCal.getTime() <= startCal.getTime()) {
-    setDateError('Check-out must be after check-in.');
+    setDateError(t('r5.unit.checkOutAfterCheckIn'));
     return;
   }
 
@@ -1804,14 +1809,14 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
   const selectedNights = differenceInCalendarDays(endCal, startCal);
   const effectiveRangeMinStay = getEffectiveMinStayForDate(startCal);
   if (effectiveRangeMinStay > 1 && selectedNights < effectiveRangeMinStay) {
-    setDateError(`Minimum stay is ${effectiveRangeMinStay} nights.`);
+    setDateError(t('r5.unit.minStayNights', { nights: effectiveRangeMinStay }));
     return;
   }
 
   if (minAdvanceDays > 0) {
     const minCheckin = addDays(today, minAdvanceDays);
     if (startCal < minCheckin) {
-      setDateError(`This listing requires at least ${minAdvanceDays} day${minAdvanceDays !== 1 ? 's' : ''} advance notice.`);
+      setDateError(minAdvanceDays !== 1 ? t('r5.unit.advanceNoticeMany', { days: minAdvanceDays }) : t('r5.unit.advanceNoticeOne', { days: minAdvanceDays }));
       return;
     }
   }
@@ -1835,7 +1840,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       setOpenCalendar(false);
       return;
     }
-      setDateConflictError('These dates overlap an existing booking or hold.');
+      setDateConflictError(t('r5.unit.datesOverlap'));
       if (listingId != null) {
         track('dates_unavailable', Number(listingId), {
           checkIn: toCalendarISO(startDate),
@@ -2540,7 +2545,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       setMultiRoomOpen(false);
       navigate(`/book/${propertySlug || 'atlas-homes'}/${unitSlug || String(idNum)}/details${currentSearch}`);
     } catch (err: unknown) {
-      setFormError(err instanceof Error ? err.message : 'Could not reserve selected rooms together.');
+      setFormError(err instanceof Error ? err.message : t('r5.unit.couldNotReserveRooms'));
     } finally {
       setMultiRoomSubmitting(false);
     }
@@ -2555,20 +2560,20 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     // A new attempt supersedes any hand-off from the previous 422 (the host may have reconnected a provider).
     setProviderHandoff(false);
     if (isBookingDisabled) {
-      setFormError('Service temporarily unavailable. Please try again later.');
+      setFormError(t('r5.unit.serviceUnavailable'));
       return;
     }
     // TASK-4830: defense-in-depth — the Reserve button is disabled while availability failed,
     // but a form submit (e.g. Enter key) could still invoke this. Refuse to create a hold when
     // we could not confirm availability, since dateStatusMap/blockedSet are empty (fail-closed).
     if (availabilityFailed) {
-      setFormError('We couldn’t confirm availability for these dates. Please retry checking availability before reserving.');
+      setFormError(t('r5.unit.couldntConfirmAvailability'));
       return;
     }
     // TASK-102485: same defense-in-depth for a failed parent listing lookup — without a
     // listingId there was never any availability data, so never create a hold for it.
     if (listingLookupFailed) {
-      setFormError('We couldn’t confirm availability for these dates. Please retry checking availability before reserving.');
+      setFormError(t('r5.unit.couldntConfirmAvailability'));
       return;
     }
     setDateError(null);
@@ -2597,24 +2602,24 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     const checkinIst = startOfCalendarDay(dateRange.startDate);
     const checkoutIst = startOfCalendarDay(dateRange.endDate);
     if (checkoutIst.getTime() <= checkinIst.getTime()) {
-      setDateError('Check-out must be after check-in.');
+      setDateError(t('r5.unit.checkOutAfterCheckIn'));
       return;
     }
     // TASK-4285: defense-in-depth — never create a hold for a past-dated check-in, even if the
     // dates arrived via URL params and bypassed the calendar's disabled-day guard.
     if (checkinIst.getTime() < today.getTime()) {
-      setDateError('Check-in date must be today or in the future.');
+      setDateError(t('r5.unit.checkInPast'));
       return;
     }
     const stayNights = calculateNights(checkinIst, checkoutIst);
     if (stayNights < 1) {
-      setDateError('Check-out must be after check-in.');
+      setDateError(t('r5.unit.checkOutAfterCheckIn'));
       return;
     }
     // TASK-4556 / TASK-1039690: enforce min-stay (including per-date minStayArrival) on handleReserve
     const effectiveReserveMinStay = getEffectiveMinStayForDate(checkinIst);
     if (effectiveReserveMinStay > 1 && stayNights < effectiveReserveMinStay) {
-      setDateError(`Minimum stay is ${effectiveReserveMinStay} nights.`);
+      setDateError(t('r5.unit.minStayNights', { nights: effectiveReserveMinStay }));
       return;
     }
 
@@ -2629,31 +2634,31 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         // check-in night has no usable inbound rate.
         dateBookabilityMap.get(checkinISO) === false)
     ) {
-      setFormError('Check-in date is not available. Please select a different check-in date.');
+      setFormError(t('r5.unit.checkInNotAvailable'));
       return;
     }
 
     // TASK-4726: check interior-night overlaps in handleReserve (like handleRangeChange does)
     if (!hasWaterfallUpgrade && checkInteriorNightOverlap(checkinIst, checkoutIst)) {
-      setDateConflictError('These dates overlap an existing booking or hold.');
+      setDateConflictError(t('r5.unit.datesOverlap'));
       return;
     }
 
     // HSL-011: never hand a dorm stay to checkout for more beds than the dates have free.
     if (isDorm && dormBedsLeft != null && guests > dormBedsLeft) {
-      setFormError(`Only ${dormBedsLeft} ${dormBedsLeft === 1 ? 'bed' : 'beds'} left on these dates. Please choose fewer beds.`);
+      setFormError(dormBedsLeft === 1 ? t('r5.unit.bedsLeftOne', { count: dormBedsLeft }) : t('r5.unit.bedsLeftMany', { count: dormBedsLeft }));
       return;
     }
 
     // HSL-117: never hand a flexible dorm stay to checkout when dates span conflicting gender locks.
     if (flexibleDormBothClosed) {
-      setFormError('Selected dates span both Mixed and Female-Only locks. Please choose dates with one dorm type.');
+      setFormError(t('r5.unit.dormLocksSpan'));
       return;
     }
 
     const numericListingId = listingId != null ? Number(listingId) : NaN;
     if (!Number.isFinite(numericListingId)) {
-      setFormError('Property could not be loaded. Please refresh the page and try again.');
+      setFormError(t('r5.unit.propertyLoadFailed'));
       return;
     }
 
@@ -2662,7 +2667,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     const targetUnit = (unitSlug ?? '').trim();
     if (!targetSlug || !targetUnit) {
       setFormError(
-        'Checkout is temporarily unavailable for this listing. Please refresh the page or contact the host.',
+        t('r5.unit.checkoutUnavailable'),
       );
       return;
     }
@@ -2899,7 +2904,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
   return (
     // TASK-2612: fragment wrapper intentional — avoids extra DOM nesting
     <>
-      <form id="booking-form" tabIndex={-1} data-booking-widget="true" data-can-review-booking={canReviewBooking ? "true" : "false"} onSubmit={handleReserve} className="lv-booking" role="region" aria-label="Booking and availability" data-testid="guest-booking-form">
+      <form id="booking-form" tabIndex={-1} data-booking-widget="true" data-can-review-booking={canReviewBooking ? "true" : "false"} onSubmit={handleReserve} className="lv-booking" role="region" aria-label={t('r5.unit.bookingAndAvailability')} data-testid="guest-booking-form">
 
       {/* v2 block (1): Price headline */}
       <div className="lv-booking-headline" data-testid="bw-header">
@@ -3014,7 +3019,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                             className="inline-block h-5 w-16 animate-pulse rounded bg-[#f0e6dc] align-middle"
                             data-testid="bw-from-price-skeleton"
                             aria-busy="true"
-                            aria-label="Loading price"
+                            aria-label={t('r5.unit.loadingPrice')}
                           />
                         )
                         : '—'}
@@ -3042,7 +3047,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       {displayCoverUrl && (
         <BookingCoverPreview
           src={displayCoverUrl}
-          alt={listingName ? `${listingName} — preview` : 'Listing preview'}
+          alt={listingName ? `${listingName} — preview` : t('r5.unit.listingPreview')}
         />
       )}
 
@@ -3087,7 +3092,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         <div
           className="lv-date-pair"
           role="group"
-          aria-label="Check-in and check-out dates"
+          aria-label={t('r5.unit.checkInCheckOutDates')}
         >
           <button
             id="unit-booking-dates"
@@ -3148,7 +3153,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             fallbackPrice={effectiveDailyPricing?.actualPrice ?? null}
             pricingLoading={calendarPricingLoading}
             shownDate={shownDate}
-            notice={dateError && dateError.startsWith('Minimum stay is ') ? dateError : null}
+            notice={isMinStayMessage(dateError) ? dateError : null}
             onShownDateChange={(date) => {
               const nextShownDate = startOfMonth(date);
               if (
@@ -3173,7 +3178,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             // dead. minHeight restores a 44px hit area (WCAG 2.2 SC 2.5.5 / Apple HIG) without
             // re-introducing double padding. Applies on desktop too — it was ~38px there as well.
             style={{ padding: 0, minHeight: 44, background: 'transparent', border: 0, width: '100%', textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
-            title="Click to change"
+            title={t('r5.unit.clickToChange')}
             onClick={(e) => { e.stopPropagation(); setGuestsOpen((o) => !o); }}
           >
             <div>
@@ -3215,7 +3220,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ color: 'var(--text-muted, #6b5a55)', flexShrink: 0 }}><polyline points="6 9 12 15 18 9" /></svg>
           </button>
           {guestsOpen && (
-            <div className="bw-guests-pop" role="group" aria-label={isDorm ? 'Bed count' : 'Guest count'}>
+            <div className="bw-guests-pop" role="group" aria-label={isDorm ? t('r5.unit.bedCount') : t('r5.unit.guestCount')}>
               <div className="bw-guest-row">
                 <div>
                   <div className="bw-guest-label">{isDorm ? 'Beds' : 'Guests'}</div>
@@ -3231,7 +3236,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                   <button
                     type="button"
                     className="bw-counter-btn"
-                    aria-label={isDorm ? 'Decrease beds' : 'Decrease guests'}
+                    aria-label={isDorm ? t('r5.unit.decreaseBeds') : t('r5.unit.decreaseGuests')}
                     disabled={guests <= Math.max(1, (!isDorm ? activeChildAges.length + 1 : 1))}
                     onClick={() => {
                       setGuestsOverLimit(null);
@@ -3243,7 +3248,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                   <button
                     type="button"
                     className="bw-counter-btn"
-                    aria-label={isDorm ? 'Increase beds' : 'Increase guests'}
+                    aria-label={isDorm ? t('r5.unit.increaseBeds') : t('r5.unit.increaseGuests')}
                     disabled={guests >= (isDorm ? Math.max(dormMaxBeds, 12) : effectiveMaxGuests)}
                     onClick={() => { setGuestsOverLimit(null); setGuests((current) => Math.min(isDorm ? Math.max(dormMaxBeds, 12) : effectiveMaxGuests, current + 1)); }}
                   >+</button>
@@ -3288,7 +3293,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                         <button
                           type="button"
                           className="bw-counter-btn"
-                          aria-label="Decrease children"
+                          aria-label={t('r5.unit.decreaseChildren')}
                           data-testid="bw-children-decrease"
                           disabled={activeChildAges.length <= 0}
                           onClick={() => {
@@ -3304,7 +3309,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                         <button
                           type="button"
                           className="bw-counter-btn"
-                          aria-label="Increase children"
+                          aria-label={t('r5.unit.increaseChildren')}
                           data-testid="bw-children-increase"
                           disabled={!canAddChild}
                           onClick={() => {
@@ -3338,7 +3343,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                           >
                             <span>{t('bookingWidget.childAgeLabel', { index: idx + 1 })}</span>
                             <select
-                              aria-label={`Child ${idx + 1} age`}
+                              aria-label={t('r5.unit.childAge', { index: idx + 1 })}
                               data-testid={`bw-child-age-${idx}`}
                               value={age}
                               onChange={(e) => {
@@ -3462,7 +3467,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             <legend style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', marginBottom: 4 }}>
               {t('bookingWidget.dormRoomType')}
             </legend>
-            <div role="radiogroup" aria-label="Dorm room type" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <div role="radiogroup" aria-label={t('r5.unit.dormRoomType')} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               <button
                 type="button"
                 role="radio"
@@ -3545,7 +3550,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             className="bw-rate-plan-selector"
             data-testid="bw-rate-plan-selector"
             role="radiogroup"
-            aria-label="Rate plan options"
+            aria-label={t('r5.unit.ratePlanOptions')}
             style={{
               marginTop: 12,
               display: 'flex',
@@ -4150,7 +4155,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         // validation (and focus the missing field) instead of the button silently swallowing
         // the click. Genuine blockers (service down, invalid range) still disable it.
         disabled={reserveDisabled}
-        title={datesUnavailable ? 'These dates aren’t available. Please select different dates.' : undefined}
+        title={datesUnavailable ? t('r5.unit.datesNotAvailableSelect') : undefined}
         className={`bw-reserve lv-booking-cta${isSubmitting ? ' opacity-75' : ''}`}
         data-testid="guest-booking-submit"
         style={{ marginTop: 20, width: '100%', background: 'var(--cta-primary, #c04528)', color: 'var(--text-on-cta, #fff)', border: 0, borderRadius: 12, padding: '14px 24px', fontSize: 15, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', transition: 'filter .2s, box-shadow .2s', boxShadow: '0 4px 12px rgba(196, 90, 63, 0.25)' }}
@@ -4322,7 +4327,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       )}
       <div className="lv-booking-legend">
         {/* Legend for calendar cell colours — same swatches as the calendar popover's legend. */}
-        <ul className="bw-legend" aria-label="Calendar legend" data-testid="bw-availability-legend">
+        <ul className="bw-legend" aria-label={t('r5.unit.calendarLegend')} data-testid="bw-availability-legend">
           <li className="bw-legend-item">
             <span className="bw-legend-label">
               <span className="bc-sw bc-sw-available" aria-hidden="true" />

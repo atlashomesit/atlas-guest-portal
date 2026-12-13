@@ -323,23 +323,24 @@ function marketplaceToNormalized(items: MarketplaceApiItem[]): NormalizedListing
 /** TASK-1460: compact label + colors for listing card availability chip. */
 function availabilityChip(
   sum: ListingAvailabilitySummary | undefined,
+  t: (key: string, params?: Record<string, string | number>) => string,
 ): { label: string; className: string } | null {
   if (!sum) return null;
   if (sum.isAvailableTonight) {
     return {
-      label: "Available now",
+      label: t("r5.search.availableNow"),
       className: "bg-emerald-100 text-emerald-800",
     };
   }
   if (sum.nextAvailableDate) {
     const d = new Date(`${sum.nextAvailableDate}T12:00:00`);
     const label = Number.isNaN(d.getTime())
-      ? "Check dates"
-      : `From ${d.toLocaleDateString("en-IN", { month: "short", day: "numeric" })}`;
+      ? t("r5.search.checkDates")
+      : t("r5.search.fromDate", { date: d.toLocaleDateString("en-IN", { month: "short", day: "numeric" }) });
     return { label, className: "bg-sky-100 text-sky-900" };
   }
   if (sum.percentBookedNext30Days >= 75) {
-    return { label: "Limited availability", className: "bg-amber-100 text-amber-900" };
+    return { label: t("r5.search.limitedAvailability"), className: "bg-amber-100 text-amber-900" };
   }
   return null;
 }
@@ -1155,14 +1156,14 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       if (minPrice != null) {
         chips.push({
           key: "minPrice",
-          label: `Min ₹${minPrice.toLocaleString("en-IN")}/night`,
+          label: t("r5.search.minPricePerNight", { amount: minPrice.toLocaleString("en-IN") }),
           onRemove: () => del("minPrice"),
         });
       }
       if (maxPrice != null) {
         chips.push({
           key: "maxPrice",
-          label: `Max ₹${maxPrice.toLocaleString("en-IN")}/night`,
+          label: t("r5.search.maxPricePerNight", { amount: maxPrice.toLocaleString("en-IN") }),
           onRemove: () => del("maxPrice"),
         });
       }
@@ -1194,22 +1195,22 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       });
     }
     if (remoteWork) {
-      chips.push({ key: "remoteWork", label: "Remote work friendly", onRemove: () => del("remoteWork") });
+      chips.push({ key: "remoteWork", label: t("r5.search.remoteWorkFriendly"), onRemove: () => del("remoteWork") });
     }
     if (longStay) {
-      chips.push({ key: "longStay", label: "Long stay (7+ nights)", onRemove: () => del("longStay") });
+      chips.push({ key: "longStay", label: t("r5.search.longStay7Nights"), onRemove: () => del("longStay") });
     }
     if (availableNow) {
-      chips.push({ key: "availableNow", label: "Available tonight", onRemove: () => del("availableNow") });
+      chips.push({ key: "availableNow", label: t("r5.search.availableTonight"), onRemove: () => del("availableNow") });
     }
     if (nomadWifi) {
       chips.push({ key: "nomadWifi", label: "WiFi 50+ Mbps", onRemove: () => del("nomadWifi") });
     }
     if (nomadWorkspace) {
-      chips.push({ key: "nomadWorkspace", label: "Dedicated workspace", onRemove: () => del("nomadWorkspace") });
+      chips.push({ key: "nomadWorkspace", label: t("r5.search.dedicatedWorkspace"), onRemove: () => del("nomadWorkspace") });
     }
     if (monthlyStay) {
-      chips.push({ key: "monthlyStay", label: "30+ nights min stay", onRemove: () => del("monthlyStay") });
+      chips.push({ key: "monthlyStay", label: t("r5.search.minStay30Nights"), onRemove: () => del("monthlyStay") });
     }
     if (categoryParam && categoryParam !== "all") {
       const catLabel = categoryParam.charAt(0).toUpperCase() + categoryParam.slice(1);
@@ -1229,6 +1230,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     remoteWork,
     selectedAmenities,
     setSearchParams,
+    t,
   ]);
 
   const visibleUnits = sortedUnits.slice(0, visibleCount);
@@ -1302,7 +1304,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     <div className="search-page min-h-screen bg-bg-muted">
       {/* TASK-4290: give /search a real document title instead of the bare "Atlas" default. */}
       <SEO
-        title={`Search stays | ${getTenantBrandName()}`}
+        title={t("r5.search.seoTitle", { brand: getTenantBrandName() })}
         description={`Search available homes and rooms and compare nightly rates on ${isMarketplaceSearch ? "Atlastays" : getTenantBrandName()}.`}
       />
       <div className={`search-page__shell ${MOBILE_393_CLASSNAMES.pageContainer}`}>
@@ -1362,7 +1364,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
             <span
               className="inline-flex h-6 min-w-[1.5rem] items-center justify-center rounded-full bg-cta-primary px-2 text-xs font-bold text-[var(--text-on-cta)]"
               data-testid="search-active-filter-badge"
-              aria-label={`${activeFilterChips.length} active filters`}
+              aria-label={t("r5.search.activeFiltersCount", { count: activeFilterChips.length })}
             >
               {activeFilterChips.length}
             </span>
@@ -1372,14 +1374,14 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
           <ul
             className="m-0 flex list-none flex-wrap gap-2 p-0"
             data-testid="search-active-filter-chips"
-            aria-label="Active filters"
+            aria-label={t("r5.search.activeFilters")}
           >
             {activeFilterChips.map((c) => (
               <li key={c.key} className="contents">
                 <button
                   type="button"
                   onClick={c.onRemove}
-                  aria-label={`Remove filter ${c.label}`}
+                  aria-label={t("r5.search.removeFilter", { label: c.label })}
                   className="inline-flex max-w-full items-center gap-1 rounded-full border border-border-subtle bg-bg-surface px-3 py-1.5 text-sm font-medium text-text-primary shadow-sm hover:border-support-error hover:text-support-error focus:outline-none focus:ring-2 focus:ring-cta-primary"
                 >
                   <span className="truncate">{c.label}</span>
@@ -1497,7 +1499,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
         </div>
 
         <div className="search-browse">
-          <aside className="search-secondary-region" aria-label="Refine your results">          <details className="search-filters__secondary" data-testid="search-secondary-filters">
+          <aside className="search-secondary-region" aria-label={t("r5.search.refineResults")}>          <details className="search-filters__secondary" data-testid="search-secondary-filters">
             <summary>{t("searchPage.moreFilters")} <span className="search-filters__summary-hint">{t("searchPage.moreFiltersHint")}</span></summary>
             <div className="search-filters__secondary-content">
               <div className="search-filters__row search-filters__row--prices">
@@ -1710,7 +1712,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
           <div
             className="inline-flex rounded-xl border border-border-subtle bg-bg-surface p-1 shadow-sm"
             role="group"
-            aria-label="Result layout"
+            aria-label={t("r5.search.resultLayout")}
           >
             <button
               type="button"
@@ -1745,7 +1747,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               onChange={(e) => updateParam("sortBy", e.target.value === "recommended" ? "" : e.target.value)}
               className="rounded-lg border border-border-subtle bg-bg-surface px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-cta-primary cursor-pointer"
             >
-              <option value="recommended" title={`Sorted by ${getTenantBrandName()} suggested order — building, floor, and availability`}>{t("marketplace.sortRecommended")}</option>
+              <option value="recommended" title={t("r5.search.sortedBySuggested", { brand: getTenantBrandName() })}>{t("marketplace.sortRecommended")}</option>
               <option value="price_asc">{t("marketplace.sortPriceAsc")}</option>
               <option value="price_desc">{t("marketplace.sortPriceDesc")}</option>
               <option value="rating_desc">{t("searchPage.topRated")}</option>
@@ -1763,7 +1765,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
             className="grid gap-6 sm:grid-cols-2"
             data-testid="search-date-availability-skeleton"
             aria-busy="true"
-            aria-label="Checking availability for your dates"
+            aria-label={t("r5.search.checkingAvailability")}
           >
             <div className="col-span-full py-8">
               <div className="flex flex-col items-center justify-center gap-3 text-center">
@@ -1928,7 +1930,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                       <div className="h-36 w-full overflow-hidden bg-bg-muted">
                         <OptimizedImage
                           src={unit.imageUrl?.trim() ? unit.imageUrl : getPropertyDesignImage(unit.numericId)}
-                          alt={unit.title ?? "Property listing"}
+                          alt={unit.title ?? t("r5.search.propertyListing")}
                           className="h-full w-full object-cover"
                           wrapperClassName="h-full"
                           sizes="(max-width: 640px) 100vw, 33vw"
@@ -2017,7 +2019,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
           <section
             data-testid="search-skeleton"
             aria-busy="true"
-            aria-label="Loading search results"
+            aria-label={t("r5.search.loadingResults")}
           >
             <LoadingState kind="skeleton-card" count={8} />
           </section>
@@ -2061,7 +2063,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
             <div
               className="flex gap-3 overflow-x-auto pb-1 md:hidden"
               data-testid="search-map-mobile-strip"
-              aria-label="Matching homes"
+              aria-label={t("r5.search.matchingHomes")}
             >
               {sortedUnits.slice(0, 16).map((unit) => (
                 <Link
@@ -2116,7 +2118,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
             className="grid gap-6 sm:grid-cols-2"
             data-testid="search-date-availability-skeleton"
             aria-busy="true"
-            aria-label="Checking availability for your dates"
+            aria-label={t("r5.search.checkingAvailability")}
           >
             <div className="col-span-full py-8">
               <div className="flex flex-col items-center justify-center gap-3 text-center">
@@ -2136,7 +2138,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
             className="search-results-grid"
             data-testid="guest-search-results"
             aria-live="polite"
-            aria-label={`${filteredUnits.length} apartments match your filters`}
+            aria-label={t("r5.search.apartmentsMatch", { count: filteredUnits.length })}
           >
             {visibleUnits.map((unit) => {
               const amenityLabels = unit.amenities
@@ -2168,7 +2170,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                 <div className="search-card__media">
                   <OptimizedImage
                     src={unit.imageUrl?.trim() ? unit.imageUrl : getPropertyDesignImage(unit.numericId)}
-                    alt={unit.title ?? "Property listing"}
+                    alt={unit.title ?? t("r5.search.propertyListing")}
                     className="h-full w-full object-cover"
                     wrapperClassName="h-full"
                     sizes="(max-width: 640px) 100vw, 50vw"
@@ -2198,7 +2200,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                         </span>
                       ) : null
                     ) : (() => {
-                      const chip = availabilityChip(availabilityById[unit.numericId]);
+                      const chip = availabilityChip(availabilityById[unit.numericId], t);
                       return chip ? (
                         <span
                           className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${chip.className}`}
@@ -2444,7 +2446,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                             data-testid="guest-listing-compare-toggle"
                             aria-pressed={isCompared}
                             disabled={atCap}
-                            title={atCap ? `You can compare up to ${MAX_COMPARE_LISTINGS} rooms at a time` : undefined}
+                            title={atCap ? t("r5.search.compareUpTo", { max: MAX_COMPARE_LISTINGS }) : undefined}
                             onClick={() => toggleCompareId(unit.numericId)}
                             className={`min-h-[44px] rounded-xl border px-3 py-2 text-xs font-semibold transition ${
                               isCompared

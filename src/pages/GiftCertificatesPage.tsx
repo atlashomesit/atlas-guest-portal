@@ -5,6 +5,7 @@ import { loadRazorpayCheckout } from '@/components/qrmenu/payNow';
 import { getTenantContext } from '@/tenant/tenantContext';
 import { getTenantSlug } from '@/tenant/tenantResolver';
 import { useTranslation } from '@/hooks/useTranslation';
+import { translate } from '@/i18n/i18n';
 
 interface GiftCertificateConfig {
   tenantSlug: string;
@@ -45,8 +46,9 @@ interface RazorpayHandlerResponse {
   razorpay_signature: string;
 }
 
-const DEFAULT_UNAVAILABLE_MESSAGE =
-  "Gift certificates can't be bought online yet. Please ask the host.";
+function defaultUnavailableText(): string {
+  return translate('r5.gift.unavailableDefault');
+}
 
 function resolveEffectiveTenantSlug(): string | undefined {
   const fromContext = getTenantContext()?.slug?.trim();
@@ -67,7 +69,7 @@ export default function GiftCertificatesPage() {
   const { t } = useTranslation();
   const [loading, setLoading] = useState(true);
   const [config, setConfig] = useState<GiftCertificateConfig | null>(null);
-  const [unavailableReason, setUnavailableReason] = useState<string>(DEFAULT_UNAVAILABLE_MESSAGE);
+  const [unavailableReason, setUnavailableReason] = useState<string>(defaultUnavailableText());
 
   const [selectedAmount, setSelectedAmount] = useState<number | null>(null);
   const [recipientName, setRecipientName] = useState('');
@@ -106,7 +108,7 @@ export default function GiftCertificatesPage() {
           setUnavailableReason(
             typeof data?.unavailableReason === 'string' && data.unavailableReason.trim()
               ? data.unavailableReason.trim()
-              : DEFAULT_UNAVAILABLE_MESSAGE,
+              : defaultUnavailableText(),
           );
           return;
         }
@@ -124,7 +126,7 @@ export default function GiftCertificatesPage() {
       } catch {
         if (!cancelled) {
           setConfig(null);
-          setUnavailableReason(DEFAULT_UNAVAILABLE_MESSAGE);
+          setUnavailableReason(defaultUnavailableText());
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -148,11 +150,11 @@ export default function GiftCertificatesPage() {
     const cleanBuyerMessage = buyerMessage.trim() || null;
 
     if (!cleanRecipientName || !cleanRecipientEmail || !cleanRecipientEmail.includes('@')) {
-      setError('Please enter the recipient name and a valid recipient email.');
+      setError(t('r5.gift.recipientInvalid'));
       return;
     }
     if (cleanBuyerEmail && !cleanBuyerEmail.includes('@')) {
-      setError('Please enter a valid email address for your receipt.');
+      setError(t('r5.gift.buyerEmailInvalid'));
       return;
     }
 
@@ -194,7 +196,7 @@ export default function GiftCertificatesPage() {
       ) {
         setError(
           orderData?.message ||
-            'Could not start online gift certificate payment right now. Nothing was charged.',
+            t('r5.gift.startFailed'),
         );
         setSubmitting(false);
         return;
@@ -209,7 +211,7 @@ export default function GiftCertificatesPage() {
       }).Razorpay;
 
       if (typeof RazorpayCtor !== 'function') {
-        setError('Secure payment window could not be opened. Nothing was charged.');
+        setError(t('r5.gift.windowFailed'));
         setSubmitting(false);
         return;
       }
@@ -223,7 +225,7 @@ export default function GiftCertificatesPage() {
         amount: orderData.amountPaise,
         currency: orderData.currency || config.currency || 'INR',
         name: orderData.merchantName || orderData.tenantName || config.tenantName,
-        description: `Gift Certificate (${formatInr(orderAmountInr)})`,
+        description: t('r5.gift.description', { amount: formatInr(orderAmountInr) }),
         prefill: {
           name: cleanBuyerName ?? undefined,
           email: cleanBuyerEmail ?? undefined,
@@ -253,7 +255,7 @@ export default function GiftCertificatesPage() {
             if (!verifyRes.ok || !verified || typeof verified.code !== 'string' || !verified.code.trim()) {
               setError(
                 verified?.message ||
-                  'Payment could not be verified yet, so no gift certificate was issued. Please contact the host if money was debited.',
+                  t('r5.gift.verifyPending'),
               );
               return;
             }
@@ -276,7 +278,7 @@ export default function GiftCertificatesPage() {
             setError(null);
           } catch {
             setError(
-              'Could not verify payment with the server. Please contact the host before trying again.',
+              t('r5.gift.verifyError'),
             );
           } finally {
             setSubmitting(false);
@@ -285,7 +287,7 @@ export default function GiftCertificatesPage() {
         modal: {
           ondismiss: () => {
             setSubmitting(false);
-            setError('Payment was not completed. No gift certificate was issued.');
+            setError(t('r5.gift.notCompleted'));
           },
         },
       });
@@ -293,7 +295,7 @@ export default function GiftCertificatesPage() {
       if (typeof checkout.on === 'function') {
         checkout.on('payment.failed', () => {
           setSubmitting(false);
-          setError('Payment failed. You have not been charged and no gift certificate was issued.');
+          setError(t('r5.gift.paymentFailed'));
         });
       }
 
@@ -302,7 +304,7 @@ export default function GiftCertificatesPage() {
       setError(
         err instanceof Error && err.message
           ? err.message
-          : 'Could not start gift certificate checkout. Please try again.',
+          : t('r5.gift.checkoutFailed'),
       );
       setSubmitting(false);
     }

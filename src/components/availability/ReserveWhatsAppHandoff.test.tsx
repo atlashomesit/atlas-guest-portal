@@ -126,7 +126,9 @@ describe('RESERVE_HANDOFF_COPY stays pinned to the sentences it reuses (drift gu
   const read = (rel: string) => readFileSync(resolve(__dirname, rel), 'utf-8');
 
   it('mirrors the GuestDetailsPage offline-branch copy (TASK-8048)', () => {
-    const details = read('../../pages/booking/GuestDetailsPage.tsx');
+    // R5-i18n: guest-visible copy now lives in en.json (resolved through t()), so pin both sources.
+    const details =
+      read('../../pages/booking/GuestDetailsPage.tsx') + read('../../i18n/locales/en.json');
     expect(details).toContain(RESERVE_HANDOFF_COPY.title);
     expect(details).toContain(RESERVE_HANDOFF_COPY.cta);
     expect(details).toContain(RESERVE_HANDOFF_COPY.reassurance);

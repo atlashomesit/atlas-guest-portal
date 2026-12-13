@@ -3,7 +3,7 @@ import ts from 'typescript';
 export interface HardcodedEnglishFinding {
   file: string;
   line: number;
-  kind: 'jsx-text' | 'placeholder';
+  kind: 'jsx-text' | 'placeholder' | 'attr-literal' | 'prop-literal' | 'setter-literal';
   text: string;
 }
 
@@ -61,6 +61,66 @@ function isHardcodedEnglishPhrase(raw: string): boolean {
   return false;
 }
 
+/** JSX props whose string value is read by a guest (screen readers, tooltips, labels). */
+const USER_VISIBLE_JSX_PROPS = new Set(['aria-label', 'title', 'alt', 'label', 'aria-placeholder', 'aria-description']);
+/** Object-literal keys whose string value is rendered to the guest. */
+const USER_VISIBLE_PROP_KEYS = new Set([
+  'label', 'title', 'alt', 'ariaLabel', 'aria-label', 'error', 'otpError', 'message', 'description', 'subtitle', 'helperText',
+]);
+/** Calls that surface their first string argument to the guest. */
+const USER_VISIBLE_CALL_RE = /^(set\w*Error|set\w*Message|set\w*Notice|toast|showToast|notify)$/;
+const USER_VISIBLE_TOAST_METHODS = new Set(['error', 'success', 'info', 'warning', 'message']);
+/** Module/const identifiers that hold guest-visible copy. */
+const USER_VISIBLE_CONST_RE = /(MESSAGE|ERROR|LABEL|TITLE|COPY)$/;
+
+/**
+ * Explicit allowlist of strings that look like English but are NOT user-facing
+ * copy (analytics event names, CSS classes, keys, URLs). Every entry needs a
+ * comment saying why. Matched against the normalized literal.
+ */
+const NON_USER_FACING_ALLOWLIST: ReadonlySet<string> = new Set<string>([
+  '- (Change language)', // deliberate English hint beside translated language label
+  'The Razorpay payment window did not open or closed without telling the page', // diagnostic payload sent to server, never shown to guest
+]);
+
+function collectStringLiterals(expr: ts.Expression, out: ts.Node[] = []): ts.Node[] {
+  if (ts.isStringLiteral(expr) || ts.isNoSubstitutionTemplateLiteral(expr)) out.push(expr);
+  else if (ts.isTemplateExpression(expr)) out.push(expr);
+  else if (ts.isParenthesizedExpression(expr)) collectStringLiterals(expr.expression, out);
+  else if (ts.isAsExpression(expr)) collectStringLiterals(expr.expression, out);
+  else if (ts.isConditionalExpression(expr)) {
+    collectStringLiterals(expr.whenTrue, out);
+    collectStringLiterals(expr.whenFalse, out);
+  } else if (ts.isBinaryExpression(expr)) {
+    const k = expr.operatorToken.kind;
+    if (
+      k === ts.SyntaxKind.BarBarToken ||
+      k === ts.SyntaxKind.QuestionQuestionToken ||
+      k === ts.SyntaxKind.PlusToken
+    ) {
+      collectStringLiterals(expr.left, out);
+      collectStringLiterals(expr.right, out);
+    }
+  }
+  return out;
+}
+
+function literalText(node: ts.Node): string {
+  if (ts.isTemplateExpression(node)) {
+    return [node.head.text, ...node.templateSpans.map((s) => s.literal.text)].join(' ');
+  }
+  return (node as ts.StringLiteral).text;
+}
+
+function isUserVisibleLiteral(raw: string): boolean {
+  const text = normalizeText(raw);
+  if (!text || NON_USER_FACING_ALLOWLIST.has(text)) return false;
+  if (!/\s/.test(text) || !/[A-Za-z]/.test(text)) return false;
+  const words = (text.match(ENGLISH_WORD_RE) ?? []).filter(
+    (w) => !IGNORED_STANDALONE_TOKENS.has(w.toLowerCase()),
+  );
+  return words.length >= 2;
+}
 /**
  * Inspects a TSX module via the TypeScript compiler AST and reports hardcoded
  * English phrases in `JsxText` nodes and static `placeholder="..."` attributes.
@@ -79,6 +139,36 @@ export function findHardcodedJsxEnglish(
   const findings: HardcodedEnglishFinding[] = [];
 
   const visit = (node: ts.Node) => {
+    const pushLiterals = (expr: ts.Expression | undefined, kind: HardcodedEnglishFinding['kind']) => {
+      if (!expr) return;
+      for (const lit of collectStringLiterals(expr)) {
+        const text = literalText(lit);
+        if (!isUserVisibleLiteral(text)) continue;
+        const { line } = sourceFile.getLineAndCharacterOfPosition(lit.getStart(sourceFile));
+        findings.push({ file: fileName, line: line + 1, kind, text: normalizeText(text) });
+      }
+    };
+    if (ts.isJsxAttribute(node) && ts.isIdentifier(node.name) || (ts.isJsxAttribute(node) && ts.isJsxNamespacedName(node.name))) {
+      const attrName = node.name.getText(sourceFile);
+      if (USER_VISIBLE_JSX_PROPS.has(attrName) && node.initializer) {
+        if (ts.isStringLiteral(node.initializer)) pushLiterals(node.initializer, 'attr-literal');
+        else if (ts.isJsxExpression(node.initializer)) pushLiterals(node.initializer.expression, 'attr-literal');
+      }
+    } else if (ts.isPropertyAssignment(node)) {
+      const key = ts.isIdentifier(node.name) || ts.isStringLiteral(node.name) ? node.name.text : '';
+      if (USER_VISIBLE_PROP_KEYS.has(key)) pushLiterals(node.initializer, 'prop-literal');
+    } else if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && USER_VISIBLE_CONST_RE.test(node.name.text)) {
+      pushLiterals(node.initializer, 'prop-literal');
+    } else if (ts.isCallExpression(node) && node.arguments.length >= 1) {
+      const callee = node.expression;
+      const isSetter = ts.isIdentifier(callee) && USER_VISIBLE_CALL_RE.test(callee.text);
+      const isToastMethod =
+        ts.isPropertyAccessExpression(callee) &&
+        ts.isIdentifier(callee.expression) &&
+        callee.expression.text === 'toast' &&
+        USER_VISIBLE_TOAST_METHODS.has(callee.name.text);
+      if (isSetter || isToastMethod) pushLiterals(node.arguments[0], 'setter-literal');
+    }
     if (ts.isJsxText(node) && !node.containsOnlyTriviaWhiteSpaces) {
       const normalized = normalizeText(node.getText(sourceFile));
       if (isHardcodedEnglishPhrase(normalized)) {

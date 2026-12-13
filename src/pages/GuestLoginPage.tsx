@@ -17,18 +17,18 @@ import { useTranslation } from '@/hooks/useTranslation';
 
 const RESEND_COOLDOWN_SECONDS = 30;
 
-function toastForOtpSend(response: GuestSendOtpResponse): void {
+function toastForOtpSend(response: GuestSendOtpResponse, t: (key: string) => string): void {
   // Soft copy when the API returns a correlation id / delivery hint — do not claim absolute delivery.
   const hasRecoverySignal = Boolean(response.correlationId?.trim()) || Boolean(response.deliveryHint?.trim());
   if (hasRecoverySignal) {
     const hint = response.deliveryHint?.trim();
     toast.info(
       hint ||
-        'We requested an OTP for your email. If it does not arrive shortly, check spam or use the reference below when contacting us.',
+        t('r5.guestLogin.otpRequested'),
     );
     return;
   }
-  toast.success(response.message?.trim() || 'OTP sent to your email');
+  toast.success(response.message?.trim() || t('r5.guestLogin.otpSent'));
 }
 
 export default function GuestLoginPage() {
@@ -57,7 +57,7 @@ export default function GuestLoginPage() {
     setCorrelationId(corr);
     setDeliveryHint(hint);
     setResendCooldown(RESEND_COOLDOWN_SECONDS);
-    toastForOtpSend(response);
+    toastForOtpSend(response, t);
   }, []);
 
   const handleSendOtp = async (e: React.FormEvent) => {
@@ -67,7 +67,7 @@ export default function GuestLoginPage() {
 
     try {
       if (!email.includes('@')) {
-        setError('Please enter a valid email address');
+        setError(t('r5.guestLogin.invalidEmail'));
         return;
       }
 
@@ -106,13 +106,13 @@ export default function GuestLoginPage() {
 
     try {
       if (otp.length !== 6 || !/^\d{6}$/.test(otp)) {
-        setError('Please enter a valid 6-digit OTP');
+        setError(t('r5.guestLogin.invalidOtp'));
         return;
       }
 
       const response = await guestAuthClient.verifyOtp(email, otp);
       login(response.token, response.email, response.guestId);
-      toast.success('Login successful! Redirecting...');
+      toast.success(t('r5.guestLogin.loginSuccess'));
 
       // Navigate to my bookings or home
       setTimeout(() => {
@@ -137,7 +137,7 @@ export default function GuestLoginPage() {
       <div className="w-full max-w-md">
         <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 sm:p-8 shadow-level2">
           {/* 2-step progress indicator */}
-          <div className="mb-6 flex items-center justify-center gap-2" aria-label={`Step ${step === 'email' ? 1 : 2} of 2`}>
+          <div className="mb-6 flex items-center justify-center gap-2" aria-label={t('r5.guestLogin.stepOf', { step: step === 'email' ? 1 : 2 })}>
             <div className="flex items-center gap-1.5">
               <span
                 className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${

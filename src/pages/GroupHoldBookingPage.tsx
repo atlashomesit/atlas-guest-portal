@@ -80,7 +80,7 @@ const GroupHoldBookingPage: React.FC = () => {
     async (rawCode: string) => {
       const normalized = rawCode.trim().toUpperCase();
       if (!normalized) {
-        setCodeLookupError('Please enter your group code.');
+        setCodeLookupError(t('r5.groupHold.enterCode'));
         return;
       }
       setLookingUpCode(true);
@@ -101,7 +101,7 @@ const GroupHoldBookingPage: React.FC = () => {
           setGroup(null);
           setActiveGroupCode(null);
           setCodeLookupError(
-            body?.error || body?.message || 'We could not find an active group block for that code.',
+            body?.error || body?.message || t('r5.groupHold.noActiveBlock'),
           );
           return;
         }
@@ -111,7 +111,7 @@ const GroupHoldBookingPage: React.FC = () => {
       } catch {
         setGroup(null);
         setActiveGroupCode(null);
-        setCodeLookupError('Could not look up that group code right now. Please try again.');
+        setCodeLookupError(t('r5.groupHold.lookupFailed'));
       } finally {
         setLookingUpCode(false);
       }
@@ -171,16 +171,16 @@ const GroupHoldBookingPage: React.FC = () => {
     setErrorMessage(null);
 
     if ((!token && !activeGroupCode) || !selectedRoom) {
-      setErrorMessage('Please pick a room to continue.');
+      setErrorMessage(t('r5.groupHold.pickRoom'));
       return;
     }
     if (!guestName.trim()) {
-      setErrorMessage('Please enter your full name.');
+      setErrorMessage(t('r5.groupHold.enterFullName'));
       return;
     }
     const phoneDigits = guestPhone.replace(/\D/g, '');
     if (phoneDigits.length < 7 || phoneDigits.length > 15) {
-      setErrorMessage('Please enter a valid phone number.');
+      setErrorMessage(t('r5.groupHold.invalidPhone'));
       return;
     }
 
@@ -213,9 +213,9 @@ const GroupHoldBookingPage: React.FC = () => {
         }
         if (code === 'GROUP_LINK_ENDED') {
           setGroup((prev) => (prev ? { ...prev, ended: true, rooms: [], roomsLeft: 0 } : prev));
-          setErrorMessage('This group link has ended');
+          setErrorMessage(t('r5.groupHold.linkEnded'));
         } else {
-          setErrorMessage('Someone just booked this room. Pick another');
+          setErrorMessage(t('r5.groupHold.roomTaken'));
           await loadGroupLink();
         }
         setClaiming(false);
@@ -228,7 +228,7 @@ const GroupHoldBookingPage: React.FC = () => {
         setErrorMessage(
           refusal?.code === 'GUEST_BOOKING_NOT_PERMITTED' && refusal.message
             ? refusal.message
-            : 'Could not claim this room right now. Please try again.',
+            : t('r5.groupHold.claimFailed'),
         );
         setClaiming(false);
         return;
@@ -243,7 +243,7 @@ const GroupHoldBookingPage: React.FC = () => {
         },
       });
     } catch {
-      setErrorMessage('Could not claim this room right now. Please try again.');
+      setErrorMessage(t('r5.groupHold.claimFailed'));
     } finally {
       setClaiming(false);
     }
@@ -520,7 +520,7 @@ const GroupHoldBookingPage: React.FC = () => {
         }}
       >
         {/* Left column: Held rooms grid */}
-        <section aria-label="Held rooms for your group">
+        <section aria-label={t('r5.groupHold.heldRooms')}>
           <h2 style={{ margin: '0 0 12px 0', fontSize: 18, fontWeight: 700, color: '#1e293b' }}>
             {t('groupHold.pickYourRoom')}
           </h2>

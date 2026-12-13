@@ -108,7 +108,7 @@ export default function QuickPayPage() {
       })
       .catch((e: unknown) => {
         if (!cancelled) {
-          setLoadError(e instanceof Error ? e.message : 'Unable to load this Quick-Pay link.');
+          setLoadError(e instanceof Error ? e.message : t('r5.quickPay.loadLinkFailed'));
           setLoading(false);
         }
       });
@@ -125,20 +125,20 @@ export default function QuickPayPage() {
 
       setActionError(null);
       if (!guestName.trim()) {
-        setActionError('Please enter your name.');
+        setActionError(t('r5.quickPay.enterName'));
         return;
       }
       const digits = guestPhone.replace(/\D/g, '');
       if (digits.length < 10) {
-        setActionError('Please enter a valid 10-digit phone number.');
+        setActionError(t('r5.quickPay.invalidPhone'));
         return;
       }
       if (pkg.datesRequired && (!checkIn || !checkOut)) {
-        setActionError('Please select check-in and check-out dates for this package.');
+        setActionError(t('r5.quickPay.selectDates'));
         return;
       }
       if (pkg.datesRequired && checkOut <= checkIn) {
-        setActionError('Check-out date must be after check-in date.');
+        setActionError(t('r5.quickPay.checkoutAfterCheckin'));
         return;
       }
 
@@ -217,7 +217,7 @@ export default function QuickPayPage() {
         if (err instanceof PayLinkCheckoutError) {
           setActionError(err.message);
         } else {
-          setActionError(err instanceof Error ? err.message : 'Unable to complete payment.');
+          setActionError(err instanceof Error ? err.message : t('r5.quickPay.paymentFailed'));
         }
       } finally {
         setSubmitting(false);
@@ -245,10 +245,10 @@ export default function QuickPayPage() {
       }
       setUpiConfirmedMessage(
         data?.message ||
-          'Thank you! We have notified the host. Your payment stays pending until the host confirms receipt.',
+          t('r5.quickPay.reportThanks'),
       );
     } catch (err: unknown) {
-      setActionError(err instanceof Error ? err.message : 'Could not report payment.');
+      setActionError(err instanceof Error ? err.message : t('r5.quickPay.reportFailed'));
     } finally {
       setUpiConfirming(false);
     }
@@ -259,7 +259,7 @@ export default function QuickPayPage() {
       data-testid="quick-pay-page"
       className="flex min-h-screen items-start justify-center bg-bg-page px-4 py-8 sm:py-12"
     >
-      <SEO title={pkg ? `${pkg.title} — ${pkg.propertyName}` : 'Quick Pay'} description="Fast direct payment link" />
+      <SEO title={pkg ? `${pkg.title} — ${pkg.propertyName}` : t('r5.quickPay.seoTitle')} description="Fast direct payment link" />
 
       <div className="w-full max-w-[460px] rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1">
         {loading ? (

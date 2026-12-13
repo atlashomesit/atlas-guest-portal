@@ -66,7 +66,7 @@ const Policies = () => {
       lastUpdated={policyMetadata.effectiveDate}
     >
       <SEO
-        title={`Guest Policies | ${brandName}`}
+        title={t('r5.policies.seoTitle', { brandName })}
         description={`${brandName} guest policies covering booking rules, cancellations, conduct, and amenity usage.`}
         url="/policies"
       />
@@ -117,7 +117,7 @@ const Policies = () => {
                       className="text-sm font-semibold px-3 py-3 rounded-full border border-border-subtle hover:border-cta-primary text-primary-dark"
                       aria-expanded={open.has(section.id)}
                       aria-controls={`${section.id}-details`}
-                      aria-label={open.has(section.id) ? `Hide details for ${section.title}` : `Read details for ${section.title}`}
+                      aria-label={open.has(section.id) ? t('r5.policies.hideDetails', { title: section.title }) : t('r5.policies.readDetails', { title: section.title })}
                     >
                       {open.has(section.id) ? t("policiesPage.hideDetails") : t("policiesPage.readDetails")}
                     </button>
@@ -153,7 +153,7 @@ const Policies = () => {
                 href={whatsappLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`Message on WhatsApp: contact ${brandName} support`}
+                aria-label={t('r5.policies.whatsappAria', { brandName })}
                 className="inline-flex min-h-11 items-center gap-2 px-4 py-3 bg-bg-surface text-primary-dark font-semibold rounded-xl shadow-level1 hover:shadow-level2"
               >
                 {t("propertyDetails.messageOnWhatsapp")}

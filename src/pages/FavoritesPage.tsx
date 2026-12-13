@@ -33,6 +33,7 @@ import SharedWishlistBoard from "../components/favorites/SharedWishlistBoard"; /
 import { createTripWishlist, toggleListingInTripWishlist } from "../utils/tripWishlists";
 import { resolveAmenityLabel } from "@/utils/amenityCodes";
 import { useTranslation } from "@/hooks/useTranslation";
+import { translate } from "@/i18n/i18n";
 
 type FavoriteListing = PublicListing & { tenantSlug?: string } & MarketplaceCompareFacts;
 
@@ -273,7 +274,7 @@ export default function FavoritesPage() {
         if (!cancelled) {
           setAll([]);
           console.error("Favorites listings load failed:", err);
-          setError("We couldn't load saved homes right now. Please try again.");
+          setError(translate('r5.favorites.loadError'));
         }
       })
       .finally(() => {
@@ -343,7 +344,7 @@ export default function FavoritesPage() {
     const waText = `Vote on our ${brandName} shortlist! ${shareUrl}`;
     const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(waText)}`;
     if (navigator.share) {
-      navigator.share({ title: `My ${brandName} Wishlist`, url: shareUrl }).catch(() => {});
+      navigator.share({ title: t('r5.favorites.shareTitle', { brand: brandName }), url: shareUrl }).catch(() => {});
     } else {
       Promise.resolve().then(() => navigator.clipboard.writeText(shareUrl)).then(() => {
         setShareState("copied");
@@ -356,7 +357,7 @@ export default function FavoritesPage() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-6">
-      <SEO title={`Saved homes | ${brandName}`} description={`Your saved ${brandName} listings.`} />
+      <SEO title={t('r5.favorites.seoTitle', { brand: brandName })} description={t('r5.favorites.seoDescription', { brand: brandName })} />
       {/* TASK-1299: Shared wishlist banner */}
       {sharedWishlistIds && (
         <div className="rounded-xl border border-brand-primary/30 bg-brand-primary/5 px-4 py-3 text-sm text-text-primary">
@@ -557,7 +558,7 @@ export default function FavoritesPage() {
                       type="button"
                       data-testid={`favorites-remove-${l.id}`}
                       className="absolute top-2 right-2 z-10 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-bg-surface/95 p-2 shadow-level1 border border-border-subtle hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
-                      aria-label="Remove from saved"
+                      aria-label={t('r5.favorites.removeAria')}
                       onClick={() => {
                         toggleFavorite(l.id);
                         setCompareIds((prev) => {
@@ -631,7 +632,7 @@ export default function FavoritesPage() {
                 const price = (daily?.actualPrice ?? 0) > 0 ? daily!.actualPrice : (f.baseNightlyRate ?? 0);
                 return {
                   id: f.id,
-                  title: f.name || "Saved home",
+                  title: f.name || t('r5.favorites.savedHome'),
                   location: f.propertyName || undefined,
                   imageUrl: f.coverPhotoUrl || "",
                   allInTotalLabel:

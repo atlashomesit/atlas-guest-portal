@@ -1823,30 +1823,30 @@ const GuestDetailsPage: React.FC = () => {
     if (!national) { errors.phone = 'Phone number is required'; valid = false; }
     else if (!dial.validate(national)) { errors.phone = dial.invalidMessage; valid = false; }
 
-    if (!consentAccepted) { setConsentError('Please accept the consent to continue.'); valid = false; }
+    if (!consentAccepted) { setConsentError(t('r5.guestDetails.consentRequired')); valid = false; }
     else { setConsentError(''); }
 
     // FOUNDER RULED 2026-10-19: "I accept the house rules" is required before Pay — when the host wrote rules.
-    if (houseRulesRequired && !houseRulesAccepted) { setHouseRulesError('Please accept the house rules to continue.'); valid = false; }
+    if (houseRulesRequired && !houseRulesAccepted) { setHouseRulesError(t('r5.guestDetails.houseRulesRequired')); valid = false; }
     else { setHouseRulesError(''); }
 
     // HSL-011: women-only / men-only dorm - the guest must confirm the rule before Pay.
-    if (dormAckRequired && !dormAckAccepted) { setDormAckError('Please confirm the dorm rule to continue.'); valid = false; }
+    if (dormAckRequired && !dormAckAccepted) { setDormAckError(t('r5.guestDetails.dormRuleRequired')); valid = false; }
     else { setDormAckError(''); }
 
     // HSL-034: age-restricted dorm - block underage guests and require confirmation tick before Pay.
     if (dormIsUnderage) {
-      setDormAgeAckError(`Guests under ${effectiveDormMinAge} cannot stay in this shared dorm. Please book a private room instead.`);
+      setDormAgeAckError(t('r5.guestDetails.dormUnderage', { minAge: effectiveDormMinAge }));
       valid = false;
     } else if (dormAgeAckRequired && !dormAgeAckAccepted) {
-      setDormAgeAckError(`Please confirm every guest is at least ${effectiveDormMinAge} years old to continue.`);
+      setDormAgeAckError(t('r5.guestDetails.dormAgeConfirm', { minAge: effectiveDormMinAge }));
       valid = false;
     } else {
       setDormAgeAckError('');
     }
 
     // TASK-1039977 / PAY-006: refundable security deposit consent
-    if (depositRequired && !depositAccepted) { setDepositError('Please accept the refundable security deposit terms to continue.'); valid = false; }
+    if (depositRequired && !depositAccepted) { setDepositError(t('r5.guestDetails.depositRequired')); valid = false; }
     else { setDepositError(''); }
 
     setFormErrors(errors);
@@ -1918,7 +1918,7 @@ const GuestDetailsPage: React.FC = () => {
     // AGT-003: a link code that cannot be used says so in one plain sentence, drops the code (so a dead
     // discount never follows the guest to another home) and leaves the normal price. Checkout is never blocked.
     const rejectLinkCode = () => {
-      setPromoMessage("That offer can't be used for this stay, so the normal price applies.");
+      setPromoMessage(t('r5.guestDetails.linkCodeRejected'));
       setPromoOpen(true);
       setPromoCode('');
       setAppliedPromoCode(null);
@@ -1954,7 +1954,7 @@ const GuestDetailsPage: React.FC = () => {
         const reduction = Math.max(discount, Number(q.totalReduction) || 0);
         // MKTG-027: a creator tracking-only code (0% discount) is still applied for attribution; price stays the same.
         if (discount <= 0 && reduction <= 0) {
-          setPromoMessage(q.message || 'Promo code applied');
+          setPromoMessage(q.message || t('r5.guestDetails.promoApplied'));
           setAppliedPromoCode(code);
           setServerPromoLocked(false);
           setPromoDiscountAmount(0);
@@ -1980,7 +1980,7 @@ const GuestDetailsPage: React.FC = () => {
         }),
       });
       if (!res.ok) {
-        if (fromLink) rejectLinkCode(); else setPromoMessage('Could not validate code — try again.');
+        if (fromLink) rejectLinkCode(); else setPromoMessage(t('r5.guestDetails.promoValidateRetry'));
         return;
       }
       const data = (await res.json()) as { valid: boolean; message: string; discountAmount?: number };
@@ -1996,7 +1996,7 @@ const GuestDetailsPage: React.FC = () => {
         clearStoredPromo();
       }
     } catch {
-      if (fromLink) rejectLinkCode(); else setPromoMessage('Could not validate code — check your connection.');
+      if (fromLink) rejectLinkCode(); else setPromoMessage(t('r5.guestDetails.promoValidateNetwork'));
     } finally {
       setPromoValidating(false);
     }
@@ -2065,7 +2065,7 @@ const GuestDetailsPage: React.FC = () => {
       if (!res.ok || !data?.valid) {
         setAppliedGiftCert(null);
         setGiftCertMessageIsError(true);
-        setGiftCertMessage(data?.message || 'Gift certificate could not be applied.');
+        setGiftCertMessage(data?.message || t('r5.guestDetails.giftCertNotApplied'));
         return;
       }
       const applicable = Math.max(0, Number(data.applicableAmountInr) || 0);
@@ -2080,13 +2080,13 @@ const GuestDetailsPage: React.FC = () => {
       setGiftCertMessageIsError(false);
       setGiftCertMessage(
         remainingToPay === 0
-          ? `Gift certificate ${data.code || code} covers your full stay total.`
-          : `Gift certificate ${data.code || code} applied (${displayPrice(applicable)} credit).`,
+          ? t('r5.guestDetails.giftCertCoversTotal', { code: data.code || code })
+          : t('r5.guestDetails.giftCertApplied', { code: data.code || code, credit: displayPrice(applicable) }),
       );
     } catch {
       setAppliedGiftCert(null);
       setGiftCertMessageIsError(true);
-      setGiftCertMessage('Could not check gift certificate right now. Please try again.');
+      setGiftCertMessage(t('r5.guestDetails.giftCertCheckFailed'));
     } finally {
       setGiftCertValidating(false);
     }
@@ -2111,10 +2111,10 @@ const GuestDetailsPage: React.FC = () => {
       if (/^[A-Z0-9]{1,32}$/.test(code)) {
         // TASK-5201: format-only check — server validates eligibility at checkout; no fake "Applied" state.
         if (referralDiscountAmount <= 0) setAppliedReferralCode(null);
-        setReferralMessage('We\'ll verify this code when you pay.');
+        setReferralMessage(t('r5.guestDetails.referralVerifyLater'));
       } else {
         setAppliedReferralCode(null);
-        setReferralMessage('Referral codes must be letters and numbers only (no spaces or symbols).');
+        setReferralMessage(t('r5.guestDetails.referralFormat'));
       }
       setReferralValidating(false);
     }, 300);
@@ -2129,7 +2129,7 @@ const GuestDetailsPage: React.FC = () => {
   const startHoldAtPay = useCallback(async (): Promise<{ holdId: number; holdToken: string | null; holdExpiresAt: string }> => {
     const listingIdNum = Number(holdListingId);
     if (!Number.isFinite(listingIdNum) || listingIdNum <= 0 || !booking.checkIn || !booking.checkOut) {
-      throw new Error('We could not find your stay. Please go back and select dates again.');
+      throw new Error(t('r5.guestDetails.stayNotFound'));
     }
     // The context carries IST-midnight instants (see UnitBookingWidget); read them back as the IST civil date.
     const checkinDate = toCalendarISO(getIstCalendarDate(new Date(booking.checkIn)));
@@ -2241,7 +2241,7 @@ const GuestDetailsPage: React.FC = () => {
         { replace: true },
       );
     } catch (err) {
-      setUpiReportError(err instanceof Error ? err.message : 'Could not tell the host. Please try again.');
+      setUpiReportError(err instanceof Error ? err.message : t('r5.guestDetails.upiReportFailed'));
     } finally {
       setUpiReportBusy(false);
     }
@@ -2316,7 +2316,7 @@ const GuestDetailsPage: React.FC = () => {
       }
 
       if (!hasDraft) {
-        setOrderError('We could not find your stay. Please go back and select dates again.');
+        setOrderError(t('r5.guestDetails.stayNotFound'));
         return;
       }
 
@@ -2482,7 +2482,7 @@ const GuestDetailsPage: React.FC = () => {
             error?: string;
           } | null;
           if (!gcRes.ok || !gcData?.bookingId) {
-            setOrderError(gcData?.message || 'Could not complete booking with this gift certificate. Please check its balance and try again.');
+            setOrderError(gcData?.message || t('r5.guestDetails.giftCertBookingFailed'));
             setIsSubmitting(false);
             return;
           }
@@ -2713,7 +2713,7 @@ const GuestDetailsPage: React.FC = () => {
               // MKTG-027: zero-discount tracking codes are recorded on the booking with no price change.
               if (expectedLinkReduction > 0) {
                 setLinkQuote(null);
-                setPromoMessage(`Promo ${echoedPromo} could not be applied`);
+                setPromoMessage(t('r5.guestDetails.promoNotApplied', { code: echoedPromo }));
                 setPromoOpen(true);
               } else if (linkPromoActive) {
                 setLinkQuote({ discount: 0, reduction: 0 });
@@ -2726,7 +2726,7 @@ const GuestDetailsPage: React.FC = () => {
             setAppliedPromoCode(null);
             setLinkQuote(null);
             setServerPromoLocked(true);
-            setPromoMessage(`Promo ${appliedPromoCode} could not be applied`);
+            setPromoMessage(t('r5.guestDetails.promoNotApplied', { code: appliedPromoCode }));
             setPromoOpen(true);
           }
 
@@ -2736,7 +2736,7 @@ const GuestDetailsPage: React.FC = () => {
             setAppliedReferralCode(serverReferralCode.trim());
             setReferralDiscountAmount(Number(serverReferralDiscount) > 0 ? Number(serverReferralDiscount) : 0);
             if (!(Number(serverReferralDiscount) > 0)) {
-              setReferralMessage(`Referral ${serverReferralCode.trim()} could not be applied`);
+              setReferralMessage(t('r5.guestDetails.referralNotApplied', { code: serverReferralCode.trim() }));
               setReferralOpen(true);
             }
           } else if (Number(serverReferralDiscount) > 0) {
@@ -2744,7 +2744,7 @@ const GuestDetailsPage: React.FC = () => {
           } else if (appliedReferralCode && referralDiscountAmount > 0) {
             setReferralDiscountAmount(0);
             setAppliedReferralCode(null);
-            setReferralMessage(`Referral ${appliedReferralCode} could not be applied`);
+            setReferralMessage(t('r5.guestDetails.referralNotApplied', { code: appliedReferralCode }));
             setReferralOpen(true);
           }
 
@@ -2859,7 +2859,7 @@ const GuestDetailsPage: React.FC = () => {
                   : {}),
                 currency: checkoutCurrency,
                 name: getTenantContext()?.displayMerchantName ?? brandName,
-                description: `Booking confirmation`,
+                description: t('r5.guestDetails.bookingConfirmationDesc'),
                 order_id: orderId,
                 prefill: {
                   name: formData.name.trim(),
@@ -2988,11 +2988,9 @@ const GuestDetailsPage: React.FC = () => {
                     // (payment/order IDs stay in the visible recovery message, never in the event).
                     track(TerminalCheckoutOutcomeEvents.ChargedUnconfirmed, holdListingId ? Number(holdListingId) : 0);
                     const waBase = getWhatsAppLink();
-                    const waSection = waBase ? ` or contact us on WhatsApp (${waBase}?text=${waText})` : '';
+                    const waSection = waBase ? ` ${t('r5.guestDetails.whatsappContact', { url: `${waBase}?text=${waText}` })}` : '';
                     setOrderError(
-                      `Payment received but we could not confirm your booking yet. Payment ID: ${paymentId} · Booking #${bookingId}. ` +
-                        `We will retry automatically for about 5 minutes — if your stay is not confirmed by then, tap "Check again" below${waSection} ` +
-                        `or email ${getContactEmail()}. No need to pay again.`,
+                      t('r5.guestDetails.paymentUnconfirmed', { paymentId, bookingId, waSection, email: getContactEmail() }),
                     );
                     const pollToken = pendingBookingTokenRef.current;
                     const pollStatus = async () => {
@@ -3069,7 +3067,7 @@ const GuestDetailsPage: React.FC = () => {
                 pendingRazorpayLaunchRef.current = null;
                 setRazorpayOrderId(null);
                 updateBooking({ holdId: null, holdToken: null, holdExpiresAt: null });
-                setOrderError('Your 10 minutes ended while payment was in progress, so the dates were released. If your payment went through you will get a confirmation. Otherwise tap Pay and we will check the dates again.');
+                setOrderError(t('r5.guestDetails.holdEndedDuringPayment'));
                 setIsSubmitting(false);
               };
               const clearTimers = () => {
@@ -3148,7 +3146,7 @@ const GuestDetailsPage: React.FC = () => {
                 });
                 setOrderError(null);
                 setPaymentFailure({
-                  reasonText: 'The payment window did not open in this browser. Try again, or open this page in Chrome or Safari.',
+                  reasonText: t('r5.guestDetails.paymentWindowNotOpen'),
                   code: 'CHECKOUT_DID_NOT_OPEN',
                   at: Date.now(),
                 });
@@ -3160,7 +3158,7 @@ const GuestDetailsPage: React.FC = () => {
               activeTimersRef.current.intervals.add(openWatchdog);
             } catch (err) {
               console.error('[GuestDetailsPage] Razorpay init error:', err);
-              setOrderError("Couldn't reach our servers. Your details are saved — check your connection and try again. No payment was taken.");
+              setOrderError(t('r5.guestDetails.connectionLostNoPayment'));
               setIsSubmitting(false);
             }
           },
@@ -3243,16 +3241,16 @@ const GuestDetailsPage: React.FC = () => {
                   ? {
                       ...prev,
                       sending: false,
-                      error: 'Could not send verification code. Please tap Resend code.',
+                      error: t('r5.guestDetails.otpSendFailed'),
                     }
                   : prev,
               );
             });
         } else if (apiCode === 'GUEST_BOOKING_NOT_PERMITTED' || axiosErr?.code === 'GUEST_BOOKING_NOT_PERMITTED') {
-          setOrderError(serverMessage || axiosErr.message || 'Please contact the property directly. No payment was taken.');
-          setOrderErrorHeading("This booking can't be made online.");
+          setOrderError(serverMessage || axiosErr.message || t('r5.guestDetails.contactPropertyNoPayment'));
+          setOrderErrorHeading(t('r5.guestDetails.bookingNotOnlineHeading'));
         } else if (isTimeout) {
-          setOrderError('Payment initialization timed out. Please check your connection and try again.');
+          setOrderError(t('r5.guestDetails.paymentInitTimeout'));
         } else if (isProviderNotConfigured) {
           // TASK-10298848: The host cannot take an online payment (PAYMENT_PROVIDER_NOT_CONFIGURED_TENANT):
           // Immediately hide online pay and gracefully display the WhatsApp / Request to Book fallback CTA.
@@ -3279,38 +3277,38 @@ const GuestDetailsPage: React.FC = () => {
           pendingRazorpayLaunchRef.current = null;
           currentAttemptIdempotencyKeyRef.current = null;
           setRazorpayOrderId(null);
-          setOrderError('Your 10 minutes ended, so the dates were released. Tap Pay and we will check them again. No payment was taken.');
+          setOrderError(t('r5.guestDetails.holdEndedNoPayment'));
         } else if (status === 422 && apiCode === 'HOUSE_RULES_NOT_ACCEPTED') {
-          setHouseRulesError('Please accept the house rules to continue.');
-          setOrderError('Please accept the house rules to continue. No payment was taken.');
+          setHouseRulesError(t('r5.guestDetails.houseRulesRequired'));
+          setOrderError(t('r5.guestDetails.houseRulesNoPayment'));
         } else if (pricingNotConfigured !== null) {
           // Not a lost-the-dates race and not a payment failure: say what the API says, as the heading, and that nothing was taken. Nothing was held
           // and no money moved. The inline 409 panel keeps the way back to the property.
-          setOrderError('No payment was taken.');
+          setOrderError(t('r5.guestDetails.noPaymentTaken'));
           setOrderErrorHeading(pricingNotConfigured);
           setOrderErrorIs409(true);
         } else if ((status === 400 || status === 422) && apiCode === 'DORM_GENDER_ACK_REQUIRED') {
-          setDormAckError('Please confirm the dorm rule to continue.');
-          setOrderError('Please confirm the dorm gender rule to continue. No payment was taken.');
+          setDormAckError(t('r5.guestDetails.dormRuleRequired'));
+          setOrderError(t('r5.guestDetails.dormGenderNoPayment'));
         } else if (status === 409 && apiCode === 'STAY_RULE_REFUSED') {
           // The host's own stay rule (minimum stay, closed to arrival, stop-sell, ...): the API's sentence is accurate and readable, and
           // nobody "got there first", so never say that. Nothing was held and no money moved.
-          const ruleSentence = (serverMessage || 'These dates cannot be booked as chosen').trim().replace(/[.!?]+$/, '');
-          setOrderError(`${ruleSentence}. Pick different dates to continue. No payment was taken.`);
-          setOrderErrorHeading("These dates can't be booked as chosen.");
+          const ruleSentence = (serverMessage || t('r5.guestDetails.datesCannotBookedDefault')).trim().replace(/[.!?]+$/, '');
+          setOrderError(t('r5.guestDetails.stayRuleFollowUp', { sentence: ruleSentence }));
+          setOrderErrorHeading(t('r5.guestDetails.datesCantBookedHeading'));
           setOrderErrorIs409(true);
         } else if (status === 409 && apiCode === 'FLEXIBLE_DORM_GENDER_LOCKED') {
           setOrderError(
-            `${(serverMessage || 'This dorm is locked to a different room type on one of your selected nights').trim().replace(/[.!?]+$/, '')}. Go back to select the open dorm type or different dates. No payment was taken.`,
+            t('r5.guestDetails.dormLockedFollowUp', { sentence: (serverMessage || t('r5.guestDetails.dormLockedDefault')).trim().replace(/[.!?]+$/, '') }),
           );
-          setOrderErrorHeading('Dorm room type is no longer open for these dates.');
+          setOrderErrorHeading(t('r5.guestDetails.dormTypeClosedHeading'));
           setOrderErrorIs409(true);
         } else if (status === 409 && apiCode === 'UNIT_UNAVAILABLE') {
           // BNB-105: another guest claimed the picked room first. The dates are still free, so drop the pick: the next Pay tap books any room.
           updateBooking({ assignedUnitLabel: null });
           currentAttemptIdempotencyKeyRef.current = null;
-          setOrderError('Tap Pay again and we will pick a room for you, or go back and choose another. No payment was taken.');
-          setOrderErrorHeading('That room has just been taken.');
+          setOrderError(t('r5.guestDetails.unitRetry'));
+          setOrderErrorHeading(t('r5.guestDetails.roomTakenHeading'));
           setOrderErrorIs409(true);
         } else if (status === 409) {
           // TASK-4537: Distinguish the guest's OWN confirmed booking from an availability race.
@@ -3322,9 +3320,9 @@ const GuestDetailsPage: React.FC = () => {
             const datesLabel =
               booking.checkIn && booking.checkOut
                 ? `${checkInDisplay} – ${checkOutDisplay}`
-                : 'those dates';
+                : t('r5.guestDetails.thoseDates');
             setOrderError(
-              `A confirmed booking already exists for ${datesLabel}. Check your email for the booking confirmation.`,
+              t('r5.guestDetails.confirmedBookingExists', { dates: datesLabel }),
             );
             setOrderErrorIs409(false); // Not a race; don't show the race-specific UI
           } else {
@@ -3332,21 +3330,21 @@ const GuestDetailsPage: React.FC = () => {
             const datesLabel =
               booking.checkIn && booking.checkOut
                 ? `${checkInDisplay} – ${checkOutDisplay}`
-                : 'those dates';
+                : t('r5.guestDetails.thoseDates');
             // FOUNDER RULED 2026-10-19: said at Pay, BEFORE any money moves.
             setOrderError(
-              `Sorry, these dates were just booked. We couldn't hold ${datesLabel} — someone else got there first. Pick different dates to continue. No payment was taken.`,
+              t('r5.guestDetails.datesJustBooked', { dates: datesLabel }),
             );
             setOrderErrorIs409(true);
           }
         } else if (status === 400 || status === 422) {
-          setOrderError(`Validation error: ${serverMessage || 'Please check your details and try again.'}`);
+          setOrderError(t('r5.guestDetails.validationError', { message: serverMessage || t('r5.guestDetails.validationDefault') }));
         } else if (status && status >= 500) {
-          setOrderError(`Server error: ${serverMessage || 'Please try again in a few moments.'}`);
+          setOrderError(t('r5.guestDetails.serverError', { message: serverMessage || t('r5.guestDetails.serverDefault') }));
         } else if (serverMessage) {
-          setOrderError(`Couldn't start payment. ${serverMessage}`);
+          setOrderError(t('r5.guestDetails.couldntStartPayment', { message: serverMessage }));
         } else {
-          setOrderError("Couldn't reach our servers. Your details are saved — check your connection and try again. No payment was taken.");
+          setOrderError(t('r5.guestDetails.connectionLostNoPayment'));
         }
         setIsSubmitting(false);
       }
@@ -3411,23 +3409,23 @@ const GuestDetailsPage: React.FC = () => {
   const scrollToConsent = useCallback(() => {
     // HSL-011: the dorm rule tick sits above the house rules, so point at it first.
     if (dormAckRequired && !dormAckAccepted) {
-      setDormAckError('Please confirm the dorm rule to continue.');
+      setDormAckError(t('r5.guestDetails.dormRuleRequired'));
       dormAckRowRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
     // TASK-1039977 / PAY-006: refundable security deposit consent
     if (depositRequired && !depositAccepted) {
-      setDepositError('Please accept the refundable security deposit terms to continue.');
+      setDepositError(t('r5.guestDetails.depositRequired'));
       depositRowRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
     // The house-rules tick (when the host wrote rules) comes first on the page, so point at it first.
     if (houseRulesRequired && !houseRulesAccepted) {
-      setHouseRulesError('Please accept the house rules to continue.');
+      setHouseRulesError(t('r5.guestDetails.houseRulesRequired'));
       houseRulesRowRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
-    setConsentError('Please accept the consent to continue.');
+    setConsentError(t('r5.guestDetails.consentRequired'));
     consentRowRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     setConsentFlash(true);
     const flashTimer = window.setTimeout(() => {
@@ -3467,7 +3465,7 @@ const GuestDetailsPage: React.FC = () => {
       );
     } catch {
       setPhoneOtpStepUp((prev) =>
-        prev ? { ...prev, sending: false, error: 'Could not resend code. Please try again.' } : prev,
+        prev ? { ...prev, sending: false, error: t('r5.guestDetails.otpResendFailed') } : prev,
       );
     }
   }, [phoneOtpStepUp?.phone, effectiveTenantSlug]);
@@ -3476,7 +3474,7 @@ const GuestDetailsPage: React.FC = () => {
     if (!phoneOtpStepUp?.phone) return;
     const trimmed = phoneOtpStepUp.code.replace(/\D/g, '').trim();
     if (trimmed.length < 4) {
-      setPhoneOtpStepUp((prev) => (prev ? { ...prev, error: 'Enter the 6-digit verification code.' } : prev));
+      setPhoneOtpStepUp((prev) => (prev ? { ...prev, error: t('r5.guestDetails.otpEnterCode') } : prev));
       return;
     }
     setPhoneOtpStepUp((prev) => (prev ? { ...prev, verifying: true, error: null } : prev));
@@ -3494,14 +3492,14 @@ const GuestDetailsPage: React.FC = () => {
         currentAttemptIdempotencyKeyRef.current = null;
       } else {
         setPhoneOtpStepUp((prev) =>
-          prev ? { ...prev, verifying: false, error: 'Invalid or expired code. Please try again.' } : prev,
+          prev ? { ...prev, verifying: false, error: t('r5.guestDetails.otpInvalid') } : prev,
         );
       }
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
       setPhoneOtpStepUp((prev) =>
         prev
-          ? { ...prev, verifying: false, error: msg || 'Invalid or expired code. Please try again.' }
+          ? { ...prev, verifying: false, error: msg || t('r5.guestDetails.otpInvalid') }
           : prev,
       );
     }
@@ -3620,7 +3618,7 @@ const GuestDetailsPage: React.FC = () => {
   // ── Render ────────────────────────────────────────────────────────────────
   if (!holdHydrationDone) {
     return (
-      <div className="gd-page" aria-busy="true" aria-label="Loading your reservation" />
+      <div className="gd-page" aria-busy="true" aria-label={t('r5.guestDetails.loadingReservation')} />
     );
   }
 
@@ -3753,7 +3751,7 @@ const GuestDetailsPage: React.FC = () => {
         <Link
           to={propertySlug && unitSlug ? `/homes/${propertySlug}/${unitSlug}` : '/'}
           className="gd-hold-back"
-          aria-label="Back to property"
+          aria-label={t('r5.guestDetails.backToProperty')}
         >
           <IconChevronLeft size={18}/>
         </Link>
@@ -3935,7 +3933,7 @@ const GuestDetailsPage: React.FC = () => {
                 <div className={`gd-row${formErrors.phone ? ' gd-input--error-wrap' : ''}`}>
                   <div className="gd-dial">
                     <select
-                      aria-label="Country calling code"
+                      aria-label={t('r5.guestDetails.countryCallingCode')}
                       value={phoneDialCode}
                       onChange={(e) => {
                         setPhoneDialCode(e.target.value);
@@ -4073,7 +4071,7 @@ const GuestDetailsPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={handlePromoRemove}
-                          aria-label={`Remove promo code ${appliedPromoCode}`}
+                          aria-label={t('r5.guestDetails.removePromoCode', { code: appliedPromoCode })}
                           data-testid="promo-savings-remove"
                           className="gd-promo-chip-x"
                         >
@@ -4123,7 +4121,7 @@ const GuestDetailsPage: React.FC = () => {
                       <input
                         id="gd-gift-cert-input"
                         type="text"
-                        aria-label="Gift certificate code"
+                        aria-label={t('r5.guestDetails.giftCertificateCode')}
                         aria-describedby={!giftCertValidating && giftCertMessage ? 'gd-gift-cert-message' : undefined}
                         aria-invalid={!giftCertValidating && giftCertMessageIsError ? true : undefined}
                         placeholder={t('checkout.enterGiftCertPlaceholder')}
@@ -4151,7 +4149,7 @@ const GuestDetailsPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={handleGiftCertRemove}
-                          aria-label={`Remove gift certificate ${appliedGiftCert.code}`}
+                          aria-label={t('r5.guestDetails.removeGiftCertificate', { code: appliedGiftCert.code })}
                           data-testid="gift-cert-remove"
                           className="gd-promo-chip-x"
                         >
@@ -4199,7 +4197,7 @@ const GuestDetailsPage: React.FC = () => {
                       <input
                         id="gd-referral-input"
                         type="text"
-                        aria-label="Referral code"
+                        aria-label={t('r5.guestDetails.referralCode')}
                         aria-describedby={!referralValidating && referralMessage ? 'gd-referral-message' : undefined}
                         aria-invalid={!referralValidating && referralMessage && referralMessage.includes('must be') ? true : undefined}
                         placeholder={t('checkout.enterReferralPlaceholder')}
@@ -4786,7 +4784,7 @@ const GuestDetailsPage: React.FC = () => {
               <div
                 className="gd-banner"
                 role="region"
-                aria-label="Phone verification required"
+                aria-label={t('r5.guestDetails.phoneVerificationRequired')}
                 data-testid="checkout-phone-otp-panel"
                 style={{ background: '#eff6ff', borderColor: '#93c5fd', color: '#1e3a8a' }}
               >
@@ -4809,7 +4807,7 @@ const GuestDetailsPage: React.FC = () => {
                       inputMode="numeric"
                       maxLength={6}
                       placeholder={t('checkout.sixDigitCodePlaceholder')}
-                      aria-label="Phone verification code"
+                      aria-label={t('r5.guestDetails.phoneVerificationCode')}
                       data-testid="checkout-phone-otp-input"
                       value={phoneOtpStepUp.code}
                       onChange={(e) =>
@@ -5053,7 +5051,7 @@ const GuestDetailsPage: React.FC = () => {
                   {reconciledIntoBaseAmount > 0 && (
                     <FeeInfoTip
                       fee="rateAdjustment"
-                      label="Accommodation rate details"
+                      label={t('r5.guestDetails.accommodationRateDetails')}
                       testId="fee-info-rate-adjustment"
                     />
                   )}
@@ -5189,7 +5187,7 @@ const GuestDetailsPage: React.FC = () => {
               </div>
             )}
             {displayedFeeAmount > 0 && (
-              <div className="gd-price-row" title="Razorpay payment gateway fee — passed through, not a platform markup.">
+              <div className="gd-price-row" title={t('r5.guestDetails.gatewayFeeTitle')}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                   {t('bookingWidget.paymentProcessing')}
                   {/* TASK-102113: (?) tooltip — hover on desktop, tap popover on mobile.
@@ -5398,7 +5396,7 @@ const GuestDetailsPage: React.FC = () => {
                     className="gd-pay"
                     style={{ textDecoration: 'none' }}
                     data-testid="guest-booking-whatsapp-cta"
-                    aria-label="Contact Host via WhatsApp / Request to Book"
+                    aria-label={t('r5.guestDetails.contactHostWhatsappRequest')}
                   >
                     <IconWhatsApp size={16}/> {t('checkout.contactHostWhatsappRequest')}
                     <span className="sr-only"> {t('checkout.whatsappHostToConfirmSr')}</span>
@@ -5412,7 +5410,7 @@ const GuestDetailsPage: React.FC = () => {
                     className="gd-pay"
                     style={{ textDecoration: 'none' }}
                     data-testid="guest-booking-phone-cta"
-                    aria-label="Contact Host / Request to Book"
+                    aria-label={t('r5.guestDetails.contactHostRequest')}
                   >
                     <IconPhone size={16}/> {t('checkout.contactHostCallRequest')}
                   </a>
@@ -5427,7 +5425,7 @@ const GuestDetailsPage: React.FC = () => {
                     className="gd-pay"
                     style={{ textDecoration: 'none' }}
                     data-testid="guest-booking-request-cta"
-                    aria-label="Request to Book"
+                    aria-label={t('r5.guestDetails.requestToBook')}
                   >
                     {t('checkout.requestToBook')}
                   </a>
@@ -5506,7 +5504,7 @@ const GuestDetailsPage: React.FC = () => {
             className="gd-mobile-bar-cta"
             style={{ textDecoration: 'none' }}
             data-testid="guest-booking-whatsapp-cta-mobile"
-            aria-label="Contact Host via WhatsApp / Request to Book"
+            aria-label={t('r5.guestDetails.contactHostWhatsappRequest')}
           >
             <IconWhatsApp size={14}/> {t('checkout.contactHostWhatsappRequest')}
           </a>
@@ -5516,7 +5514,7 @@ const GuestDetailsPage: React.FC = () => {
             className="gd-mobile-bar-cta"
             style={{ textDecoration: 'none' }}
             data-testid="guest-booking-phone-cta-mobile"
-            aria-label="Contact Host / Request to Book"
+            aria-label={t('r5.guestDetails.contactHostRequest')}
           >
             <IconPhone size={14}/> {t('checkout.requestToBookCall')}
           </a>
@@ -5526,7 +5524,7 @@ const GuestDetailsPage: React.FC = () => {
             className="gd-mobile-bar-cta"
             style={{ textDecoration: 'none' }}
             data-testid="guest-booking-no-host-number-mobile"
-            aria-label="Request to Book"
+            aria-label={t('r5.guestDetails.requestToBook')}
           >
             {t('checkout.requestToBook')}
           </a>

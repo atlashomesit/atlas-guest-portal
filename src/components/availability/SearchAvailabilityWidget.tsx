@@ -525,7 +525,7 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
     const nextRange = clampRange(normalizedStart, normalizedEnd);
     // TASK-10299460: the guest touched the dates, so from here they are written to BookingContext.
     datesChosenRef.current = true;
-    setStatusMessage(nextRange.error ?? 'Updated dates.');
+    setStatusMessage(nextRange.error ?? t('r5.search.updatedDates'));
     setDateError(nextRange.error);
     setDateRange({ startDate: nextRange.startDate, endDate: nextRange.endDate });
     setError(nextRange.error);
@@ -622,7 +622,7 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
           <button
             type="button"
             className={`${dateFieldShellClass} w-full text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cta-secondary${activeField === 'checkin' && isCalendarOpen ? ' ring-2 ring-[var(--cta-primary)] ring-offset-2' : ''}`}
-            title="Click to select check-in date, then choose from calendar"
+            title={t('r5.search.clickSelectCheckIn')}
             aria-expanded={isCalendarOpen}
             aria-describedby={dateError ? dateErrorId : undefined}
             aria-invalid={dateError ? true : undefined}
@@ -651,7 +651,7 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
         <button
           type="button"
           className={`${dateFieldShellClass} w-full text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cta-secondary${activeField === 'checkout' && isCalendarOpen ? ' ring-2 ring-[var(--cta-primary)] ring-offset-2' : ''}`}
-          title="Click to select check-out date, then choose from calendar"
+          title={t('r5.search.clickSelectCheckOut')}
           aria-expanded={isCalendarOpen}
           aria-describedby={dateError ? dateErrorId : undefined}
           aria-invalid={dateError ? true : undefined}

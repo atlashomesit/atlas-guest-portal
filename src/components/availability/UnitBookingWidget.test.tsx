@@ -269,7 +269,7 @@ describe('UnitBookingWidget - TASK-4285: past-dated check-in from URL params is 
     // The hydration effect must compare the incoming check-in against today and, when it is in
     // the past, surface the guest-facing error instead of silently accepting the range.
     expect(content).toContain('start.getTime() < today.getTime()');
-    expect(content).toContain('Check-in date must be today or in the future.');
+    expect(content).toContain("t('r5.unit.checkInPast')");
   });
 
   it('invalidIstStayRange treats a past-dated check-in as invalid (disables Reserve + hides price)', () => {

@@ -306,7 +306,7 @@ export default function YourBookingPage() {
                       if (directPassSubmitting) return;
                       const trimmedPhone = directPassPhone.trim();
                       if (!trimmedPhone) {
-                        setDirectPassError("Please enter your personal mobile number.");
+                        setDirectPassError(t("r5.yourBooking.personalMobileRequired"));
                         return;
                       }
                       setDirectPassSubmitting(true);
@@ -318,7 +318,7 @@ export default function YourBookingPage() {
                       });
                       setDirectPassSubmitting(false);
                       if (!outcome.ok) {
-                        setDirectPassError(outcome.message ?? "Could not save your contact details.");
+                        setDirectPassError(outcome.message ?? t("r5.yourBooking.contactSaveFailed"));
                         return;
                       }
                       setDirectPassSaved(true);

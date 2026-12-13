@@ -122,6 +122,22 @@ describe('GUEST-134 hardcoded-English AST guard', () => {
     expect(findHardcodedJsxEnglish(goodSample, 'GoodSample.tsx')).toEqual([]);
   });
 
+  it('flags hardcoded English in aria-label, label/title props, error setters and copy consts', () => {
+    const bad = `
+      const ASK_MESSAGE = 'Please ask at the front desk';
+      export function Bad() {
+        setOtpError('Enter the 6-digit verification code.');
+        toast.error('Could not send the request');
+        const chips = [{ label: 'Available now' }];
+        return <button aria-label="Back to property" title={'Close this dialog'}>{t('x')}</button>;
+      }
+    `;
+    expect(findHardcodedJsxEnglish(bad, 'Bad.tsx').map((f) => f.kind).sort()).toEqual([
+      'attr-literal', 'attr-literal', 'prop-literal', 'prop-literal', 'setter-literal', 'setter-literal',
+    ]);
+    const good = `export function Good(){ setError(t('a.b')); return <i aria-label={t('c.d')} className="a b" />; }`;
+    expect(findHardcodedJsxEnglish(good, 'Good.tsx')).toEqual([]);
+  });
   it.each(STRICT_ZERO_HARDCODED_FILES)(
     '%s has zero hardcoded English JSX text or static placeholders',
     (relPath) => {
