@@ -59,3 +59,5 @@ Claude Design Patches/
 # stay tracked; .gitignore does not untrack them. Removing them is a separate change.
 public/**/*.????????.webp
 src/assets/**/*.????????.webp
+
+.vitest/
