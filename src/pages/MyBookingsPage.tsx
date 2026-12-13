@@ -208,7 +208,7 @@ export default function MyBookingsPage() {
             setError(err.message);
           } else {
             setErrorKind("load-failed");
-            setError(err instanceof Error ? err.message : "We couldn't load your bookings — please try again.");
+            setError(err instanceof Error ? err.message : t("r5.myBookings.loadFailed"));
           }
         }
       } finally {

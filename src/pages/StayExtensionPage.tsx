@@ -69,7 +69,7 @@ export default function StayExtensionPage() {
   useEffect(() => {
     let active = true;
     if (!token.trim()) {
-      setError('This stay extension offer link is invalid.');
+      setError(t('r5.stayExtension.linkInvalid'));
       setLoading(false);
       return;
     }
@@ -94,12 +94,12 @@ export default function StayExtensionPage() {
         if (!active) return;
         setOffer(data);
         if (!data.available) {
-          setError('Sorry, this extra night is no longer available.');
+          setError(t('r5.stayExtension.nightUnavailable'));
         }
       })
       .catch((err: unknown) => {
         if (!active) return;
-        setError(err instanceof Error ? err.message : 'Unable to load your stay extension offer.');
+        setError(err instanceof Error ? err.message : t('r5.stayExtension.loadFailed'));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -129,7 +129,7 @@ export default function StayExtensionPage() {
       const data = (await res.json()) as StayExtensionAcceptDto;
       setConfirmed(data);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Unable to confirm your stay extension.');
+      setError(err instanceof Error ? err.message : t('r5.stayExtension.confirmFailed'));
     } finally {
       setAccepting(false);
     }

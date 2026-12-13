@@ -55,7 +55,7 @@ export default function PreArrivalFormPage() {
   useEffect(() => {
     let active = true;
     if (!Number.isFinite(bookingId) || bookingId <= 0 || !tokenParam.trim()) {
-      setError('This pre-arrival link is invalid or incomplete. Please use the link sent by your host.');
+      setError(t('r5.preArrival.invalidLink'));
       setLoading(false);
       return;
     }
@@ -87,7 +87,7 @@ export default function PreArrivalFormPage() {
       })
       .catch((err: unknown) => {
         if (!active) return;
-        setError(err instanceof Error ? err.message : 'Unable to load pre-arrival details.');
+        setError(err instanceof Error ? err.message : t('r5.preArrival.loadFailed'));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -126,7 +126,7 @@ export default function PreArrivalFormPage() {
       }
       setSaved(true);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'We could not save your arrival details.');
+      setError(err instanceof Error ? err.message : t('r5.preArrival.saveFailed'));
     } finally {
       setSaving(false);
     }

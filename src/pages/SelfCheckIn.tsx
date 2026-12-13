@@ -511,11 +511,11 @@ function SelfCheckInBooking() {
         { method: "POST", headers: getApiHeaders() },
       );
       if (res.status === 409) {
-        setUpgradeError("That room was just taken. Your booking has not changed.");
+        setUpgradeError(t("r5.selfCheckIn.upgradeRoomTaken"));
         return;
       }
       if (!res.ok) {
-        setUpgradeError("Could not start your upgrade right now. Your booking has not changed.");
+        setUpgradeError(t("r5.selfCheckIn.upgradeStartFailed"));
         return;
       }
       const data = (await res.json()) as { payUrl?: string };
@@ -523,7 +523,7 @@ function SelfCheckInBooking() {
         navigate(data.payUrl);
       }
     } catch {
-      setUpgradeError("Could not start your upgrade right now. Your booking has not changed.");
+      setUpgradeError(t("r5.selfCheckIn.upgradeStartFailed"));
     } finally {
       setUpgradeAcceptingId(null);
     }
@@ -612,13 +612,13 @@ function SelfCheckInBooking() {
     const cleanId = (guest.govtIdNumber || "").trim().replace(/\D/g, "");
     if (cleanId.length !== 12) {
       updateGuest(idx, {
-        otpError: "Enter a valid 12-digit Aadhaar number for e-KYC OTP, or scan/upload your ID photo below.",
+        otpError: t("r5.selfCheckIn.otpAadhaarInvalid"),
       });
       return;
     }
     if (!bookingRef.trim()) {
       updateGuest(idx, {
-        otpError: "Booking reference is required for Aadhaar e-KYC OTP.",
+        otpError: t("r5.selfCheckIn.otpBookingRefRequired"),
       });
       return;
     }
@@ -644,12 +644,12 @@ function SelfCheckInBooking() {
       }
       updateGuest(idx, {
         otpSent: false,
-        otpError: data?.message || data?.error || "Aadhaar e-KYC OTP is unavailable right now. Please scan or upload your ID photo below.",
+        otpError: data?.message || data?.error || t("r5.selfCheckIn.otpUnavailable"),
       });
     } catch {
       updateGuest(idx, {
         otpSent: false,
-        otpError: "Could not reach Aadhaar e-KYC service. Please scan or upload your ID photo below.",
+        otpError: t("r5.selfCheckIn.otpServiceUnreachable"),
       });
     }
   };
@@ -668,20 +668,20 @@ function SelfCheckInBooking() {
     if (!guest) return;
     const entered = (guest.enteredOtp || "").trim();
     if (!/^\d{6}$/.test(entered)) {
-      updateGuest(idx, { otpError: "Please enter or paste the 6-digit OTP." });
+      updateGuest(idx, { otpError: t("r5.selfCheckIn.otpEnter6Digit") });
       return;
     }
 
     if (!guest.name.trim()) {
-      updateGuest(idx, { otpError: "Please enter the guest full name before verifying." });
+      updateGuest(idx, { otpError: t("r5.selfCheckIn.otpNeedName") });
       return;
     }
     if (!guest.govtIdNumber.trim()) {
-      updateGuest(idx, { otpError: "Please enter the guest ID number before verifying." });
+      updateGuest(idx, { otpError: t("r5.selfCheckIn.otpNeedIdNumber") });
       return;
     }
     if (!bookingRef.trim() || !guest.otpCode) {
-      updateGuest(idx, { otpError: "Please request an OTP first or upload your ID photo below." });
+      updateGuest(idx, { otpError: t("r5.selfCheckIn.otpRequestFirst") });
       return;
     }
 
@@ -717,7 +717,7 @@ function SelfCheckInBooking() {
           uploadedFileUrl: data.documentUrl || guest.uploadedFileUrl,
           otpError: genuineVerified
             ? ""
-            : "Sandbox e-KYC mode active — identity remains unverified until reviewed by staff or verified via DigiLocker.",
+            : t("r5.selfCheckIn.sandboxEkyc"),
         });
         if (idx === 0) {
           setGovtIdType("Aadhaar");
@@ -731,12 +731,12 @@ function SelfCheckInBooking() {
 
       updateGuest(idx, {
         identityVerificationStatus: "VerificationFailed",
-        otpError: data?.message || data?.error || "Invalid or expired OTP code.",
+        otpError: data?.message || data?.error || t("r5.selfCheckIn.otpInvalidOrExpired"),
       });
     } catch {
       updateGuest(idx, {
         identityVerificationStatus: "VerificationFailed",
-        otpError: "Could not verify OTP right now. Please try again or upload your ID photo.",
+        otpError: t("r5.selfCheckIn.otpVerifyFailed"),
       });
     }
   };
@@ -1019,7 +1019,7 @@ function SelfCheckInBooking() {
   const handleContinueFromSummary = () => {
     const count = parseInt(guestCount, 10);
     if (!guestCount.trim() || isNaN(count) || count < 1) {
-      setError("Please enter the number of guests (at least 1) to continue.");
+      setError(t("r5.selfCheckIn.guestCountRequired"));
       return;
     }
     // NOTIF-048: contact checks. The phone is required only when we have no number we can message.
@@ -1093,17 +1093,17 @@ function SelfCheckInBooking() {
 
     for (let i = 0; i < guests.length; i++) {
       const g = guests[i];
-      const label = i === 0 ? "Guest 1 (Primary Guest)" : `Guest ${i + 1}`;
+      const label = i === 0 ? t("r5.selfCheckIn.guestPrimary") : t("r5.selfCheckIn.guestN", { n: i + 1 });
       if (!g.name.trim()) {
-        setError(`Please enter the full name for ${label}.`);
+        setError(t("r5.selfCheckIn.nameRequiredFor", { label }));
         return;
       }
       if (!g.govtIdType) {
-        setError(`Please select the ID type for ${label}.`);
+        setError(t("r5.selfCheckIn.idTypeRequiredFor", { label }));
         return;
       }
       if (!g.govtIdNumber.trim()) {
-        setError(`Please enter the ID number for ${label}.`);
+        setError(t("r5.selfCheckIn.idNumberRequiredFor", { label }));
         return;
       }
     }
@@ -1131,7 +1131,7 @@ function SelfCheckInBooking() {
         (q) => q.required && !(customAnswers[q.id] ?? "").trim()
       );
       if (missingRequired) {
-        setError(`Please answer "${missingRequired.label}".`);
+        setError(t("r5.selfCheckIn.answerRequired", { label: missingRequired.label }));
         return;
       }
     }
@@ -1162,7 +1162,7 @@ function SelfCheckInBooking() {
           );
           if (!ansRes.ok) {
             const ansErr = (await ansRes.json().catch(() => null)) as { error?: string; message?: string } | null;
-            setError(ansErr?.error || ansErr?.message || "Could not save your check-in answers. Please try again.");
+            setError(ansErr?.error || ansErr?.message || t("r5.selfCheckIn.answersSaveFailed"));
             setBusy(false);
             return;
           }
@@ -1186,7 +1186,7 @@ function SelfCheckInBooking() {
       setWaiverPdfUrl(status.waiverPdfUrl ?? null);
       setStep("damage-waiver");
     } catch {
-      setError("Could not load the damage waiver. Please try again.");
+      setError(t("r5.selfCheckIn.waiverLoadFailed"));
     } finally {
       setBusy(false);
     }
@@ -1214,7 +1214,7 @@ function SelfCheckInBooking() {
       );
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { error?: string } | null;
-        setError(body?.error || "Could not save your signature. Please try again.");
+        setError(body?.error || t("r5.selfCheckIn.signatureSaveFailed"));
         setBusy(false);
         return;
       }
@@ -1222,7 +1222,7 @@ function SelfCheckInBooking() {
       setWaiverAlreadySigned(true);
       await handleComplete();
     } catch {
-      setError("Could not save your signature. Please try again.");
+      setError(t("r5.selfCheckIn.signatureSaveFailed"));
       setBusy(false);
     }
   };
@@ -1316,7 +1316,7 @@ function SelfCheckInBooking() {
 
   const handleVerify = async () => {
     if (!bookingRef.trim() || !lastName.trim()) {
-      setError("Please enter your booking reference and last name.");
+      setError(t("r5.selfCheckIn.refAndLastNameRequired"));
       return;
     }
     setBusy(true);
@@ -1325,7 +1325,7 @@ function SelfCheckInBooking() {
       const url = buildApiUrl(`/api/public/checkin/${encodeURIComponent(bookingRef.trim())}?lastName=${encodeURIComponent(lastName.trim())}${tokenQuery}`);
       const res = await fetch(url, { headers: getApiHeaders() });
       if (res.status === 404) {
-        setError("Booking not found. Check your reference number and last name.");
+        setError(t("r5.selfCheckIn.bookingNotFound"));
         return;
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1333,7 +1333,7 @@ function SelfCheckInBooking() {
       setTokenFallbackNotice(false);
       applyVerifiedDetails(data);
     } catch {
-      setError("Could not verify your booking. Please try again.");
+      setError(t("r5.selfCheckIn.bookingVerifyFailed"));
     } finally {
       setBusy(false);
     }
@@ -1408,7 +1408,7 @@ function SelfCheckInBooking() {
           }
         );
         if (!uploadRes.ok) {
-          setError("Could not upload your ID document. Please try again or skip this step.");
+          setError(t("r5.selfCheckIn.idUploadFailed"));
           setBusy(false);
           return;
         }
@@ -1437,7 +1437,7 @@ function SelfCheckInBooking() {
       if (isDormBooking && primaryFile && bedCount >= 1) {
         const bedUrl = await uploadBedDocument(1, primaryFile, guests[0]?.govtIdType || govtIdType);
         if (bedUrl === null) {
-          setError("Could not upload your ID document. Please try again or skip this step.");
+          setError(t("r5.selfCheckIn.idUploadFailed"));
           setBusy(false);
           return;
         }
@@ -1451,7 +1451,7 @@ function SelfCheckInBooking() {
         if (isDormBooking && g.idFile && !fileUrl && i + 1 <= bedCount) {
           const bedUrl = await uploadBedDocument(i + 1, g.idFile, g.govtIdType);
           if (bedUrl === null) {
-            setError(`Could not upload the ID document for Guest ${i + 1}. Please try again or skip this step.`);
+            setError(t("r5.selfCheckIn.idUploadFailedGuest", { n: i + 1 }));
             setBusy(false);
             return;
           }
@@ -1551,14 +1551,14 @@ function SelfCheckInBooking() {
             // Nothing was saved. Take the guest back to the field so they can fix it.
             setContactPhoneError(
               body.error === "INVALID_GUEST_PHONE"
-                ? "That WhatsApp number doesn't look right. Please check it. For a number outside India, start with + and the country code."
+                ? t("r5.selfCheckIn.whatsappInvalid")
                 : body.error === "INVALID_GUEST_CONTACT"
-                  ? (body.message || "Please enter your own personal mobile number and email address (not a masked travel-site placeholder).")
+                  ? (body.message || t("r5.selfCheckIn.contactInvalid"))
                   : "",
             );
             setContactEmailError(
               body.error === "INVALID_GUEST_EMAIL"
-                ? "That email address doesn't look right. Please enter your own email, for example name@example.com."
+                ? t("r5.selfCheckIn.emailInvalid")
                 : "",
             );
             setShowSignModal(false);
@@ -1570,7 +1570,7 @@ function SelfCheckInBooking() {
       }
       setStep("done");
     } catch {
-      setError("Could not save your check-in. Please try again.");
+      setError(t("r5.selfCheckIn.checkinSaveFailed"));
     } finally {
       setBusy(false);
     }
@@ -1579,7 +1579,7 @@ function SelfCheckInBooking() {
   return (
     <div className="min-h-screen bg-bg-page px-4 py-10">
       <SEO
-        title={`Self check-in | ${brandName}`}
+        title={t("r5.selfCheckIn.seoTitle", { brand: brandName })}
         description={`Complete web check-in for your ${brandName} booking — arrival details, ID, and house rules.`}
       />
       <div className="mx-auto max-w-lg">
@@ -1952,19 +1952,19 @@ function SelfCheckInBooking() {
                     const phoneVal = otaVerifyPhone.trim();
                     const emailVal = otaVerifyEmail.trim();
                     if (!phoneVal && !emailVal) {
-                      setOtaVerifyError("Please enter your WhatsApp mobile number or personal email address.");
+                      setOtaVerifyError(t("r5.selfCheckIn.otaPhoneOrEmail"));
                       return;
                     }
                     if (phoneVal && !isPlausibleGuestPhone(phoneVal)) {
-                      setOtaVerifyError("Please enter a valid WhatsApp mobile number, including country code for numbers outside India.");
+                      setOtaVerifyError(t("r5.selfCheckIn.otaPhoneInvalid"));
                       return;
                     }
                     if (emailVal && !isPlausibleGuestEmail(emailVal)) {
-                      setOtaVerifyError("Please enter a valid personal email address, for example name@example.com.");
+                      setOtaVerifyError(t("r5.selfCheckIn.otaEmailInvalid"));
                       return;
                     }
                     if (!details.bookingId) {
-                      setOtaVerifyError("Booking reference is still loading. Please try again.");
+                      setOtaVerifyError(t("r5.selfCheckIn.otaRefLoading"));
                       return;
                     }
                     setOtaVerifySaving(true);
@@ -1986,7 +1986,7 @@ function SelfCheckInBooking() {
                       const body = await resp.json().catch(() => ({}));
                       if (!resp.ok) {
                         setOtaVerifyError(
-                          body?.message || "Please enter your real WhatsApp number and personal email (not a masked booking-site contact).",
+                          body?.message || t("r5.selfCheckIn.otaRealContact"),
                         );
                         return;
                       }
@@ -2006,7 +2006,7 @@ function SelfCheckInBooking() {
                       );
                       setOtaVerifySuccess(true);
                     } catch {
-                      setOtaVerifyError("Could not verify your contact details right now. Please try again.");
+                      setOtaVerifyError(t("r5.selfCheckIn.otaVerifyFailed"));
                     } finally {
                       setOtaVerifySaving(false);
                     }
@@ -2374,7 +2374,7 @@ function SelfCheckInBooking() {
             <div className="space-y-6 mb-6">
               {guests.map((g, idx) => {
                 const isFirst = idx === 0;
-                const guestLabel = isFirst ? "Guest 1 (Primary Guest)" : `Guest ${idx + 1}`;
+                const guestLabel = isFirst ? t("r5.selfCheckIn.guestPrimary") : t("r5.selfCheckIn.guestN", { n: idx + 1 });
                 const idTypeInputId = isFirst ? "checkin-id-type" : `checkin-id-type-${idx}`;
                 const idNumberInputId = isFirst ? "checkin-id-number" : `checkin-id-number-${idx}`;
                 const idPhotoInputId = isFirst ? "checkin-id-photo" : `checkin-id-photo-${idx}`;
@@ -2773,8 +2773,8 @@ function SelfCheckInBooking() {
                         <div>
                           <label htmlFor={idPhotoInputId} className="block text-sm font-medium text-text-primary mb-1">
                             {isFirst
-                              ? (g.govtIdType === "Aadhaar" ? "Aadhaar photo (fallback)" : "ID photo (optional)")
-                              : `ID photo (${guestLabel})`}
+                              ? (g.govtIdType === "Aadhaar" ? t("r5.selfCheckIn.aadhaarPhotoFallback") : t("r5.selfCheckIn.idPhotoOptional"))
+                              : t("r5.selfCheckIn.idPhotoFor", { guestLabel })}
                           </label>
                           <p id={idPhotoHelpId} className="text-xs text-text-muted mb-3">
                             {t("selfCheckIn.idFileFormatsHint")}
@@ -2853,8 +2853,8 @@ function SelfCheckInBooking() {
                                   onChange={(e) => handleGuestFileSelect(idx, e)}
                                   className="hidden"
                                   aria-label={isFirst
-                                    ? (g.govtIdType === "Aadhaar" ? "Aadhaar photo (fallback)" : "ID photo (optional)")
-                                    : `ID photo (${guestLabel})`}
+                                    ? (g.govtIdType === "Aadhaar" ? t("r5.selfCheckIn.aadhaarPhotoFallback") : t("r5.selfCheckIn.idPhotoOptional"))
+                                    : t("r5.selfCheckIn.idPhotoFor", { guestLabel })}
                                   aria-describedby={idPhotoHelpId}
                                 />
                               </label>
@@ -2866,7 +2866,7 @@ function SelfCheckInBooking() {
                                   accept="image/*,.pdf"
                                   onChange={(e) => handleGuestFileSelect(idx, e)}
                                   className="hidden"
-                                  aria-label={`Upload file for ${guestLabel}`}
+                                  aria-label={t("r5.selfCheckIn.uploadFileFor", { guestLabel })}
                                   aria-describedby={idPhotoHelpId}
                                 />
                               </label>
@@ -2893,7 +2893,7 @@ function SelfCheckInBooking() {
                               {g.backIdFilePreview && (
                                 <img
                                   src={g.backIdFilePreview}
-                                  alt="ID back preview"
+                                  alt={t("r5.selfCheckIn.idBackPreview")}
                                   className="mt-2 max-h-28 rounded border border-border-subtle object-contain"
                                 />
                               )}
@@ -3010,7 +3010,7 @@ function SelfCheckInBooking() {
 
             {waiverPdfUrl ? (
               <iframe
-                title="Damage waiver PDF"
+                title={t("r5.selfCheckIn.damageWaiverPdf")}
                 src={waiverPdfUrl}
                 className="w-full h-64 rounded-xl border border-border-subtle mb-4 bg-white"
                 data-testid="damage-waiver-pdf"
@@ -3093,7 +3093,7 @@ function SelfCheckInBooking() {
               isDoorCodeLocked={details.isDoorCodeLocked}
               doorCodeLockedReason={details.doorCodeLockedReason}
             />
-              {details.emergencyContactPhone && <InfoRow label="Emergency contact" value={details.emergencyContactPhone} />}
+              {details.emergencyContactPhone && <InfoRow label={t("r5.selfCheckIn.emergencyContact")} value={details.emergencyContactPhone} />}
             </div>
 
             {/* GUEST-090: Structured quick stay-preference chips editable before arrival */}
@@ -3210,6 +3210,7 @@ function StayAccessBlock({
   isDoorCodeLocked?: boolean;
   doorCodeLockedReason?: string | null;
 }) {
+  const { t } = useTranslation();
   if (!wifiName && !wifiPass && !doorCode && !(isDoorCodeLocked && doorCodeLockedReason)) return null;
   return (
     <div className="mb-5" data-testid="stay-access-block">
@@ -3218,7 +3219,7 @@ function StayAccessBlock({
       {wifiName && <WifiScanToConnect ssid={wifiName} passphrase={wifiPass} />}
       {doorCode && (
         <CopyableInfoRow
-          label={hasSmartLock ? "Smart lock PIN" : "Door code"}
+          label={hasSmartLock ? t("r5.selfCheckIn.smartLockPin") : t("r5.selfCheckIn.doorCode")}
           value={doorCode}
           mono
           copyLabel="Copy Code"

@@ -316,7 +316,7 @@ const Navbar = () => {
                 // text; a plain icon logo sits next to the navbar-logo-text span below, which
                 // already names the brand as real text — repeating it in alt is redundant
                 // (axe "image-redundant-alt"), so that case is marked decorative instead.
-                alt={isWordmarkLogo(logoSrc) ? brandName || "Site logo" : ""}
+                alt={isWordmarkLogo(logoSrc) ? brandName || t('r5.navbar.siteLogo') : ""}
                 className={`navbar-logo${isWordmarkLogo(logoSrc) ? " navbar-logo--wordmark" : ""}${logoSrc.includes("atlas-homes-logo") ? " navbar-logo--stacked" : ""}`}
                 loading="eager"
                 decoding="async"
@@ -442,7 +442,7 @@ const Navbar = () => {
                 <span
                   className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-cta-primary px-1 text-[10px] font-bold leading-none text-[var(--text-on-cta)]"
                   data-testid="navbar-saved-count"
-                  aria-label={`${savedCount} saved listings`}
+                  aria-label={t('r5.navbar.savedListingsCount', { count: savedCount })}
                 >
                   {savedCount > 99 ? '99+' : savedCount}
                 </span>
@@ -526,7 +526,7 @@ const Navbar = () => {
           className="mobile-menu lg:hidden open"
           id="mobile-menu-panel"
           role="region"
-          aria-label="Mobile navigation"
+          aria-label={t('r5.navbar.mobileNavigation')}
         >
           {/* TASK-7088: each destination once. Help comes from primaryNav (visibleNavItems);
               Search stays / My bookings / Recently viewed / My profile come from tripsMenuNav

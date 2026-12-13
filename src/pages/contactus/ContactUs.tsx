@@ -61,11 +61,11 @@ const ContactUs = () => {
         e.preventDefault();
 
         if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-            toast.error("Please enter a valid email address.");
+            toast.error(t('r5.contact.emailInvalid'));
             return;
         }
         if (formData.contactnumber && formData.contactnumber.replace(/\D/g, '').length < 10) {
-            toast.error("Please enter a valid phone number (at least 10 digits).");
+            toast.error(t('r5.contact.phoneInvalid'));
             return;
         }
 
@@ -94,13 +94,13 @@ const ContactUs = () => {
 
             logUserAction("contact_form_submitted", { status: "success", feature: "contact-form" });
             if (data?.queued) {
-                toast.info("We received your message and will follow up even while email is in maintenance.");
+                toast.info(t('r5.contact.queuedToast'));
                 setStatusMessage({
                     type: "info",
                     text: "Your request is queued while email delivery is offline. We'll reach out shortly.",
                 });
             } else {
-                toast.success("Message sent! We'll be in touch soon.");
+                toast.success(t('r5.contact.sentToast'));
                 setStatusMessage({ type: "success", text: "Message sent successfully!" });
             }
 
@@ -122,8 +122,8 @@ const ContactUs = () => {
     return (
         <section className="contact-page">
             <SEO
-                title={`Contact Us | ${tenantLabel}`}
-                description={`Contact ${tenantLabel} about a booking, a question or a special request.`}
+                title={t('r5.contact.seoTitle', { tenant: tenantLabel })}
+                description={t('r5.contact.seoDescription', { tenant: tenantLabel })}
                 url="/contact"
             />
             <div className="contact-title"><CommonBanner image="" PageName={t("contactUs.bannerTitle")} /></div>
@@ -139,7 +139,7 @@ const ContactUs = () => {
                             <div className="flex flex-col sm:flex-row gap-4">
                                 <a
                                     href={getWhatsAppLink()}
-                                    aria-label={`WhatsApp ${formatDisplayNumber()}. Contact ${tenantLabel} on WhatsApp`}
+                                    aria-label={t('r5.contact.whatsappAria', { number: formatDisplayNumber(), tenant: tenantLabel })}
                                     className="inline-flex items-center justify-center gap-2 rounded-lg bg-cta-secondary text-[var(--text-on-cta)] px-6 py-3 font-semibold shadow-md hover:shadow-lg transition-all duration-250 hover:scale-105"
                                     target="_blank"
                                     rel="noopener noreferrer"
@@ -148,7 +148,7 @@ const ContactUs = () => {
                                 </a>
                                 <a
                                     href={getTelLink()}
-                                    aria-label={`Call ${formatDisplayNumber()}. Call ${tenantLabel}`}
+                                    aria-label={t('r5.contact.callAria', { number: formatDisplayNumber(), tenant: tenantLabel })}
                                     className="inline-flex items-center justify-center gap-2 rounded-lg bg-cta-primary text-[var(--text-on-cta)] px-6 py-3 font-semibold shadow-md hover:shadow-lg transition-all duration-250 hover:scale-105"
                                 >
                                     {t("contactUs.callLabel")} {formatDisplayNumber()}
@@ -156,7 +156,7 @@ const ContactUs = () => {
                                 {hasEmail && (
                                 <a
                                     href={`mailto:${contactEmail}`}
-                                    aria-label={`Email us at ${contactEmail}`}
+                                    aria-label={t('r5.contact.emailAria', { email: contactEmail })}
                                     className="inline-flex items-center justify-center gap-2 rounded-lg border border-cta-primary text-cta-primary bg-bg-surface px-6 py-3 font-semibold shadow-md hover:shadow-lg transition-all duration-250 hover:scale-105"
                                 >
                                     {t("confirmation.emailUs")}
@@ -298,10 +298,10 @@ const ContactUs = () => {
                             <Typography variant="subtitle">{t("contactUs.jumpToPages")}</Typography>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
-                            <Link to="/policies" aria-label="Read our guest policies" className="px-4 py-3 rounded-lg border border-border-subtle bg-bg-surface hover:border-cta-primary hover:bg-cta-primary/5 font-semibold text-text-primary transition-colors duration-250 text-center text-sm">{t("footer.policies")}</Link>
-                            <Link to="/faq" aria-label="FAQs: frequently asked questions" className="px-4 py-3 rounded-lg border border-border-subtle bg-bg-surface hover:border-cta-primary hover:bg-cta-primary/5 font-semibold text-text-primary transition-colors duration-250 text-center text-sm">{t("footer.navFaqs")}</Link>
-                            <Link to="/terms" aria-label="Read our terms and conditions" className="px-4 py-3 rounded-lg border border-border-subtle bg-bg-surface hover:border-cta-primary hover:bg-cta-primary/5 font-semibold text-text-primary transition-colors duration-250 text-center text-sm">{t("footer.terms")}</Link>
-                            <Link to={ctaNav.to} aria-label={`Book now: book a stay with ${tenantLabel}`} className="px-4 py-3 rounded-lg border border-border-subtle bg-bg-surface hover:border-cta-primary hover:bg-cta-primary/5 font-semibold text-text-primary transition-colors duration-250 text-center text-sm">{t("bookingWidget.book")}</Link>
+                            <Link to="/policies" aria-label={t('r5.contact.policiesAria')} className="px-4 py-3 rounded-lg border border-border-subtle bg-bg-surface hover:border-cta-primary hover:bg-cta-primary/5 font-semibold text-text-primary transition-colors duration-250 text-center text-sm">{t("footer.policies")}</Link>
+                            <Link to="/faq" aria-label={t('r5.contact.faqAria')} className="px-4 py-3 rounded-lg border border-border-subtle bg-bg-surface hover:border-cta-primary hover:bg-cta-primary/5 font-semibold text-text-primary transition-colors duration-250 text-center text-sm">{t("footer.navFaqs")}</Link>
+                            <Link to="/terms" aria-label={t('r5.contact.termsAria')} className="px-4 py-3 rounded-lg border border-border-subtle bg-bg-surface hover:border-cta-primary hover:bg-cta-primary/5 font-semibold text-text-primary transition-colors duration-250 text-center text-sm">{t("footer.terms")}</Link>
+                            <Link to={ctaNav.to} aria-label={t('r5.contact.bookAria', { tenant: tenantLabel })} className="px-4 py-3 rounded-lg border border-border-subtle bg-bg-surface hover:border-cta-primary hover:bg-cta-primary/5 font-semibold text-text-primary transition-colors duration-250 text-center text-sm">{t("bookingWidget.book")}</Link>
                         </div>
                         <div className="bg-bg-surface border border-dashed border-cta-primary/30 rounded-lg p-5 text-sm text-text-muted space-y-2">
                             <p className="font-semibold text-text-primary">{t("contactUs.quickResponse")}</p>

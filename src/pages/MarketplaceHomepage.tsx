@@ -361,12 +361,12 @@ const MARKETPLACE_CATEGORIES: { id: MarketplaceCategoryOption; label: string }[]
 ];
 
 // MKT-082: Curated thematic stay categories synced to ?theme=
-const MARKETPLACE_THEMES: { slug: string; label: string; icon: string }[] = [
-  { slug: 'heritage', label: 'Heritage Homes', icon: '🏛️' },
-  { slug: 'farmstay', label: 'Farmstays', icon: '🌾' },
-  { slug: 'pool_villa', label: 'Pool Villas', icon: '🏊' },
-  { slug: 'hill_retreat', label: 'Hill Retreats', icon: '⛰️' },
-  { slug: 'workation', label: 'Workation Stays', icon: '💻' },
+const MARKETPLACE_THEMES: { slug: string; labelKey: string; icon: string }[] = [
+  { slug: 'heritage', labelKey: 'r5.mkt.themeHeritage', icon: '🏛️' },
+  { slug: 'farmstay', labelKey: 'r5.mkt.themeFarmstay', icon: '🌾' },
+  { slug: 'pool_villa', labelKey: 'r5.mkt.themePoolVilla', icon: '🏊' },
+  { slug: 'hill_retreat', labelKey: 'r5.mkt.themeHillRetreat', icon: '⛰️' },
+  { slug: 'workation', labelKey: 'r5.mkt.themeWorkation', icon: '💻' },
 ];
 
 function parseCategoryParam(raw: string | null): MarketplaceCategoryOption {
@@ -1518,8 +1518,8 @@ export default function MarketplaceHomepage() {
       {/* MKT-002: `Listings.PhotosVerifiedAt` is unset on 0 of 136 prod listings — "Verified"
           copy here asserted a verification that has never happened. */}
       <SEO
-        title="Atlastays Marketplace — Homes & rooms across India, book direct"
-        description="Discover homes and rooms across India on Atlastays. Direct booking from the owner."
+        title={t('r5.mkt.seoTitle')}
+        description={t('r5.mkt.seoDescription')}
         url={`${getPublicSiteOrigin()}/`}
         siteName={MARKETPLACE_BRAND_BASELINE}
       />
@@ -1786,19 +1786,20 @@ export default function MarketplaceHomepage() {
           <span className="text-xs font-semibold text-text-muted">{t('marketplace.nearLandmark')}:</span>
           {(
             [
-              { label: 'Baga Beach', lat: 15.5553, lng: 73.7517, radiusKm: 15 },
-              { label: 'Anjuna Beach', lat: 15.5736, lng: 73.7407, radiusKm: 15 },
-              { label: 'HITEC City Metro', lat: 17.4486, lng: 78.3832, radiusKm: 15 },
-              { label: 'HYD Airport', lat: 17.2403, lng: 78.4294, radiusKm: 25 },
-              { label: 'BLR Airport', lat: 13.1986, lng: 77.7066, radiusKm: 25 },
+              { id: 'baga-beach', i18nLabel: 'r5.mkt.landmarkBaga', lat: 15.5553, lng: 73.7517, radiusKm: 15 },
+              { id: 'anjuna-beach', i18nLabel: 'r5.mkt.landmarkAnjuna', lat: 15.5736, lng: 73.7407, radiusKm: 15 },
+              { id: 'hitec-city-metro', i18nLabel: 'r5.mkt.landmarkHitec', lat: 17.4486, lng: 78.3832, radiusKm: 15 },
+              { id: 'hyd-airport', i18nLabel: 'r5.mkt.landmarkHyd', lat: 17.2403, lng: 78.4294, radiusKm: 25 },
+              { id: 'blr-airport', i18nLabel: 'r5.mkt.landmarkBlr', lat: 13.1986, lng: 77.7066, radiusKm: 25 },
             ] as const
           ).map((lm) => {
-            const active = nearSearch?.label === lm.label;
+            const lmLabel = t(lm.i18nLabel);
+            const active = nearSearch?.label === lmLabel;
             return (
               <button
-                key={lm.label}
+                key={lm.id}
                 type="button"
-                data-testid={`marketplace-landmark-${lm.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+                data-testid={`marketplace-landmark-${lm.id}`}
                 aria-pressed={active}
                 onClick={() => {
                   const next = new URLSearchParams(searchParams);
@@ -1810,7 +1811,7 @@ export default function MarketplaceHomepage() {
                   } else {
                     next.set('nearLat', String(lm.lat));
                     next.set('nearLng', String(lm.lng));
-                    next.set('nearLabel', lm.label);
+                    next.set('nearLabel', lmLabel);
                     next.set('radiusKm', String(lm.radiusKm));
                   }
                   setSearchParams(next, { replace: true });
@@ -1821,7 +1822,7 @@ export default function MarketplaceHomepage() {
                     : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'
                 }`}
               >
-                {lm.label}
+                {lmLabel}
               </button>
             );
           })}
@@ -1969,7 +1970,7 @@ export default function MarketplaceHomepage() {
                 }`}
               >
                 <span aria-hidden="true">{themeItem.icon}</span>
-                <span>{themeItem.label}</span>
+                <span>{t(themeItem.labelKey)}</span>
               </button>
             );
           })}
@@ -2143,7 +2144,7 @@ export default function MarketplaceHomepage() {
                 <div className="h-48 w-full overflow-hidden bg-bg-muted">
                   <OptimizedImage
                     src={sanitizeGuestImageUrl(item.coverImageUrl) ?? ''}
-                    alt={cardTitle || 'Listing photo'}
+                    alt={cardTitle || t('r5.mkt.listingPhoto')}
                     className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                     wrapperClassName="h-full"
                     sizes="(max-width: 639px) 100vw, (max-width: 959px) 50vw, (max-width: 1279px) 33vw, (max-width: 1599px) 25vw, (max-width: 2099px) 20vw, 330px"
@@ -2160,7 +2161,7 @@ export default function MarketplaceHomepage() {
                       data-testid={`marketplace-compare-toggle-${item.id}`}
                       aria-pressed={isCompared}
                       disabled={atCap}
-                      title={atCap ? `You can compare up to ${MAX_COMPARE_STAYS} stays at a time` : undefined}
+                      title={atCap ? t('r5.mkt.compareCap', { max: MAX_COMPARE_STAYS }) : undefined}
                       className={`absolute left-2 top-2 z-10 inline-flex min-h-[36px] items-center rounded-full px-3 py-1 text-xs font-semibold shadow border transition ${
                         isCompared
                           ? 'bg-black text-white border-black'
@@ -2217,7 +2218,7 @@ export default function MarketplaceHomepage() {
                   {item.isInstantBookable === true && (
                     <span
                       data-testid="marketplace-instant-book-chip"
-                      title="Pay online and your booking is confirmed straight away, with no host approval"
+                      title={t('r5.mkt.instantBookTitle')}
                       className="inline-flex items-center gap-1 self-start rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800"
                     >
                       <span aria-hidden>⚡</span>
@@ -2773,7 +2774,7 @@ export default function MarketplaceHomepage() {
             >
               <input
                 type="text"
-                aria-label="New trip wishlist name"
+                aria-label={t('r5.mkt.newWishlistAria')}
                 data-testid="marketplace-new-wishlist-name"
                 value={newWishlistName}
                 onChange={(e) => setNewWishlistName(e.target.value)}
