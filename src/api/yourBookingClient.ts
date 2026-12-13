@@ -49,9 +49,63 @@ export interface YourBookingData {
   marketingWhatsAppOptIn?: boolean | null;
   /** BNB-122: explicit DPDP opt-in for the post-checkout repeat-guest direct rebook pass. */
   directRebookConsentGranted?: boolean | null;
-  /** MKT-125: Signed, expiring Rebooking Assist token & URL emitted ONLY when booking is cancelled. */
+  /** MKT-125 / marketplace#1: Signed, expiring Rebooking Assist token & URL emitted when booking is cancelled or has a mismatch claim. */
   rebookingAssistToken?: string | null;
   rebookingAssistUrl?: string | null;
+  hasListingMismatchClaim?: boolean | null;
+  listingMismatchCategory?: string | null;
+  canClaimListingMismatch?: boolean | null;
+}
+
+export interface YourBookingMismatchClaimRequest {
+  category: 'photos_do_not_match' | 'missing_amenities' | 'unsafe_or_unclean' | 'wrong_property';
+  description: string;
+  photoUrls?: string[];
+}
+
+export interface YourBookingMismatchClaimResult {
+  ok: boolean;
+  rebookingAssistToken?: string | null;
+  rebookingAssistUrl?: string | null;
+  marketplaceRebookingAssistUrl?: string | null;
+  error?: string;
+}
+
+export async function submitYourBookingMismatchClaim(
+  token: string,
+  payload: YourBookingMismatchClaimRequest,
+): Promise<YourBookingMismatchClaimResult> {
+  try {
+    const res = await fetch(
+      buildApiUrl(`/api/public/your-booking/${encodeURIComponent(token)}/mismatch-claim`),
+      {
+        method: 'POST',
+        headers: { ...headers(), 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload),
+      },
+    );
+    const body = (await res.json().catch(() => null)) as {
+      rebookingAssistToken?: string | null;
+      rebookingAssistUrl?: string | null;
+      marketplaceRebookingAssistUrl?: string | null;
+      error?: string;
+      message?: string;
+    } | null;
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: body?.error ?? body?.message,
+      };
+    }
+    return {
+      ok: true,
+      rebookingAssistToken: body?.rebookingAssistToken ?? null,
+      rebookingAssistUrl: body?.rebookingAssistUrl ?? null,
+      marketplaceRebookingAssistUrl: body?.marketplaceRebookingAssistUrl ?? null,
+    };
+  } catch {
+    return { ok: false };
+  }
 }
 
 export interface DirectPassOptInRequest {

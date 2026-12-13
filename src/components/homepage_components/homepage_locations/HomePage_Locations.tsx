@@ -29,12 +29,11 @@ import {
   toMarketplaceDateOnly,
   marketplaceStayNights,
 } from "../../../hooks/useMarketplaceCardPrices";
-import { HOME_CARD_PRICE_HINT } from "../../../hooks/useHomeCardPriceLines";
 import { useHomeSearchSelections } from "../../../hooks/useHomeSearchSelections";
+import { useTranslation } from "@/hooks/useTranslation";
 
 import { resolveHomesPlace } from "../../../utils/listingCities";
 import "./homepage_location.css";
-import { sameHands } from '@/utils/sameHandsCopy';
 import "../atlas-home-v2.css";
 
 type HomePageLocationsProps = {
@@ -82,17 +81,24 @@ const createListingModel = (
 };
 
 /** GUEST-065: the one line under "Booked tonight": when it is next open, and where to see a price. */
-function soldTonightHint(nextAvailableDate?: string | null): string {
+function soldTonightHint(
+  t: (key: string, params?: Record<string, string | number>) => string,
+  formatDate: (date: Date | string, options?: Intl.DateTimeFormatOptions) => string,
+  nextAvailableDate?: string | null,
+): string {
   if (nextAvailableDate) {
     const d = new Date(`${nextAvailableDate}T12:00:00`);
     if (!Number.isNaN(d.getTime())) {
-      return `Next open night: ${d.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}. Pick your dates to see the price.`;
+      return t("homeLocations.nextOpenNight", {
+        date: formatDate(d, { day: "numeric", month: "short" }),
+      });
     }
   }
-  return "Pick your dates to see the price.";
+  return t("homeLocations.pickDatesForPrice");
 }
 
 const HomePage_Locations: React.FC<HomePageLocationsProps> = ({ listings }) => {
+  const { t, formatDate } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const tenant = getTenantContext();
@@ -266,7 +272,7 @@ const HomePage_Locations: React.FC<HomePageLocationsProps> = ({ listings }) => {
     const numericListingId = Number(apiListingId);
     // TASK-1040089: a dorm is sold by the bed, so its tile prices "per bed" like the listing card does (same API field, never the name).
     const perBed = isHostelDorm({ accommodationType: model.property?.accommodationType });
-    const nightUnit = perBed ? "bed / night" : "night";
+    const nightUnit = perBed ? t("homeLocations.bedPerNight") : t("homeLocations.nightUnit");
 
     if (hasStayDates) {
       const stayPrice = stayPrices.get(numericListingId);
@@ -274,15 +280,15 @@ const HomePage_Locations: React.FC<HomePageLocationsProps> = ({ listings }) => {
       if (!stayPrice || stayPrice.status === "loading") {
         return (
           <div className="ahv2-price" data-testid="home-card-price-loading">
-            <span className="ahv2-price-meta">Checking price…</span>
+            <span className="ahv2-price-meta">{t("homeLocations.checkingPrice")}</span>
           </div>
         );
       }
       if (stayPrice?.status === "unavailable") {
         return (
           <div className="ahv2-price" data-testid="home-card-sold-out">
-            <span className="ahv2-price-amt text-rose-700">Sold out for your dates</span>
-            <span className="ahv2-price-meta">Try different dates</span>
+            <span className="ahv2-price-amt text-rose-700">{t("homeLocations.soldOutForDates")}</span>
+            <span className="ahv2-price-meta">{t("homeLocations.tryDifferentDates")}</span>
           </div>
         );
       }
@@ -293,7 +299,7 @@ const HomePage_Locations: React.FC<HomePageLocationsProps> = ({ listings }) => {
             <div className="ahv2-price-row">
               {display.standardNightly != null && (
                 <span className="ahv2-price-strike" data-testid="home-card-standard-price">
-                  <span className="sr-only">Standard price </span>
+                  <span className="sr-only">{`${t("homeLocations.standardPrice")} `}</span>
                   {formatCurrency(display.standardNightly)}
                 </span>
               )}
@@ -322,9 +328,9 @@ const HomePage_Locations: React.FC<HomePageLocationsProps> = ({ listings }) => {
     if (tonightSummary && !tonightSummary.isAvailableTonight) {
       return (
         <div className="ahv2-price" data-testid="home-card-sold-tonight">
-          <span className="ahv2-price-amt">Booked tonight</span>
+          <span className="ahv2-price-amt">{t("homeLocations.bookedTonight")}</span>
           <span className="ahv2-price-meta" data-testid="home-card-sold-tonight-hint">
-            {soldTonightHint(tonightSummary.nextAvailableDate)}
+            {soldTonightHint(t, formatDate, tonightSummary.nextAvailableDate)}
           </span>
         </div>
       );
@@ -332,7 +338,7 @@ const HomePage_Locations: React.FC<HomePageLocationsProps> = ({ listings }) => {
 
     return (
       <div className="ahv2-price" data-testid="home-card-price-hint">
-        <span className="ahv2-price-meta">{HOME_CARD_PRICE_HINT}</span>
+        <span className="ahv2-price-meta">{t("homeLocations.seePriceForDates")}</span>
       </div>
     );
   };
@@ -353,7 +359,7 @@ const HomePage_Locations: React.FC<HomePageLocationsProps> = ({ listings }) => {
           </span>
         ))}
         {remaining > 0 && (
-          <span className="ahv2-amen-chip ahv2-more">+{remaining} more</span>
+          <span className="ahv2-amen-chip ahv2-more">+{t("homeLocations.moreCount", { count: remaining })}</span>
         )}
       </div>
     );
@@ -382,7 +388,7 @@ const HomePage_Locations: React.FC<HomePageLocationsProps> = ({ listings }) => {
         {/* Section header */}
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div>
-            <Heading title={`Our ${unitNoun.capitalPlural}`} id="our-homes" />
+            <Heading title={t("homeLocations.ourUnits", { units: unitNoun.capitalPlural })} id="our-homes" />
           </div>
           <p className="text-sm text-text-muted max-w-xs sm:text-right leading-relaxed">
             {(() => {
@@ -394,10 +400,17 @@ const HomePage_Locations: React.FC<HomePageLocationsProps> = ({ listings }) => {
                 sortedListings.map((l) => propertyLookup[String(l.id)]),
                 tenant?.legalContactPack?.city,
               );
+              const hands =
+                sortedListings.length === 1
+                  ? t("homeLocations.sameHandsOne")
+                  : t("homeLocations.sameHandsMany");
               if (hideAtlasBranding) {
-                return `${sortedListings.length} owner-run ${noun}${city ? ` in ${city}` : ''}. ${sameHands(sortedListings.length)}`;
+                const lead = city
+                  ? t("homeLocations.ownerRunInCity", { count: sortedListings.length, noun, city })
+                  : t("homeLocations.ownerRunCount", { count: sortedListings.length, noun });
+                return `${lead} ${hands}`;
               }
-              return `${sortedListings.length} owner-run ${noun} in this neighbourhood. ${sameHands(sortedListings.length)}`;
+              return `${t("homeLocations.ownerRunInNeighbourhood", { count: sortedListings.length, noun })} ${hands}`;
             })()}
           </p>
         </div>
@@ -445,7 +458,7 @@ const HomePage_Locations: React.FC<HomePageLocationsProps> = ({ listings }) => {
                         className="absolute top-3 left-3 z-10 rounded-full bg-neutral-900/80 px-2.5 py-1 text-xs font-semibold text-white shadow-sm backdrop-blur-sm"
                         data-testid="home-card-sold-out-badge"
                       >
-                        Sold Out
+                        {t("homeLocations.soldOutBadge")}
                       </div>
                     )}
                   <OptimizedImage
@@ -499,7 +512,7 @@ const HomePage_Locations: React.FC<HomePageLocationsProps> = ({ listings }) => {
                   <div className="ahv2-card-foot">
                     {renderPrice(model)}
                     <span className="ahv2-see-link">
-                      {`See the ${unitNoun.singular}`}
+                      {t("homeLocations.seeUnit", { unit: unitNoun.singular })}
                       <span className="ahv2-arrow" aria-hidden="true">→</span>
                     </span>
                   </div>

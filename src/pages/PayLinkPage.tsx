@@ -19,6 +19,7 @@ import { reportUpiPaid } from '../api/payment';
 import { isUpiProvider, type UpiOrder } from '../utils/upiCheckout';
 import { brandButtonStyle } from '../utils/brandButtonStyle';
 import { toSafeHttpsUrl, toSafeRedirectUrl } from '../utils/safeUrl';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export { brandButtonStyle };
 
@@ -72,6 +73,7 @@ function toUpiOrder(o: PayLinkOrder): UpiOrder | null {
 }
 
 export default function PayLinkPage() {
+  const { t } = useTranslation();
   const { token = '' } = useParams<{ token: string }>();
   const [searchParams] = useSearchParams();
   const rawInstalmentId = searchParams.get('instalmentId');
@@ -118,11 +120,11 @@ export default function PayLinkPage() {
       })
       .catch((e: unknown) => {
         if (cancelled) return;
-        setLoadError(e instanceof Error ? e.message : 'We could not load this payment page.');
+        setLoadError(e instanceof Error ? e.message : t('payLink.loadErrorFallback'));
         setLoadErrorTransient(e instanceof PayLinkError && e.status >= 500);
       });
     return () => { cancelled = true; };
-  }, [token, instalmentId, loadAttempt]);
+  }, [token, instalmentId, loadAttempt, t]);
 
   const retryLoad = useCallback(() => {
     setLoadError(null);
@@ -152,11 +154,11 @@ export default function PayLinkPage() {
   const parsedPartial = summary?.allowPartialPayments ? Number(partialAmountInput) : effectiveRemaining;
   const partialValidationError = summary?.allowPartialPayments && !summary.alreadyPaid && !isLinkExpired
     ? (!Number.isFinite(parsedPartial) || parsedPartial <= 0
-        ? 'Enter a valid payment amount.'
+        ? t('payLink.enterValidAmount')
         : parsedPartial < minPartial
-          ? `Minimum partial payment is ${formatInr(minPartial, summary.currency)}.`
+          ? t('payLink.minPartialError', { amount: formatInr(minPartial, summary.currency) })
           : parsedPartial > effectiveRemaining
-            ? `Amount cannot exceed remaining balance (${formatInr(effectiveRemaining, summary.currency)}).`
+            ? t('payLink.maxPartialError', { amount: formatInr(effectiveRemaining, summary.currency) })
             : null)
     : null;
   const effectivePayAmount = summary?.allowPartialPayments && !partialValidationError
@@ -174,24 +176,24 @@ export default function PayLinkPage() {
         const verified = await verifyPayLinkPayment(token, result, instalmentId, saveUpi);
         setUnconfirmed(null);
         const id = verified.bookingId || bookingId;
-        const t = verified.bookingToken;
+        const bookingTok = verified.bookingToken;
         if (summary?.isAddOnUpsell) {
           setUpsellPaidReceipt({
-            title: summary.upgradeTitle || 'Stay Add-on',
+            title: summary.upgradeTitle || t('payLink.stayAddonFallback'),
             quantity: summary.upsellQuantity && summary.upsellQuantity > 0 ? summary.upsellQuantity : 1,
             bookingId: id,
-            bookingToken: t,
+            bookingToken: bookingTok,
           });
           setSummary((prev) => (prev ? { ...prev, alreadyPaid: true, amountDueInr: 0 } : prev));
           return;
         }
-        navigate(t ? `/booking/${id}?t=${encodeURIComponent(t)}` : `/booking/${id}`, { replace: true });
+        navigate(bookingTok ? `/booking/${id}?t=${encodeURIComponent(bookingTok)}` : `/booking/${id}`, { replace: true });
       } catch (e) {
         setUnconfirmed(result);
-        setActionError(e instanceof Error ? e.message : 'We could not confirm your payment, so it is not marked paid. If money was taken, do not pay again - contact your host.');
+        setActionError(e instanceof Error ? e.message : t('payLink.confirmPaymentError'));
       }
     },
-    [token, instalmentId, navigate, saveUpi, summary],
+    [token, instalmentId, navigate, saveUpi, summary, t],
   );
 
   const startPayment = useCallback(async () => {
@@ -206,7 +208,7 @@ export default function PayLinkPage() {
         setUpi({ order: upiOrder, raw: order });
       } else if (order.razorpayOrderId && order.razorpayKeyId && typeof order.amountPaise === 'number' && order.amountPaise > 0) {
         // In-page Razorpay Checkout for the server-created order.
-        const hostName = summary?.hostName || summary?.propertyName || 'Your stay';
+        const hostName = summary?.hostName || summary?.propertyName || t('payLink.yourStayFallback');
         let result: RazorpayCheckoutResult;
         try {
           const allowedMethods =
@@ -224,7 +226,7 @@ export default function PayLinkPage() {
               ...(summary?.savedUpiVpa ? { upiVpa: summary.savedUpiVpa } : {}),
             },
             hostName,
-            `Booking #${order.bookingId}`,
+            t('payLink.bookingNumber', { id: order.bookingId }),
           );
         } catch (e) {
           const safePaymentUrl = toSafeHttpsUrl(order.paymentUrl);
@@ -232,7 +234,7 @@ export default function PayLinkPage() {
             window.location.assign(safePaymentUrl); // the checkout window cannot open here: Razorpay's hosted link still works
             return;
           }
-          setActionError(e instanceof Error ? e.message : 'The payment did not go through. You have not been charged. Please try again.');
+          setActionError(e instanceof Error ? e.message : t('payLink.paymentFailedFallback'));
           return;
         }
         await confirmPayment(result, order.bookingId);
@@ -241,17 +243,17 @@ export default function PayLinkPage() {
         if (safePaymentUrl) {
           window.location.assign(safePaymentUrl);
         } else {
-          setActionError('We could not open a secure payment link. Please contact the host.');
+          setActionError(t('payLink.secureLinkError'));
         }
       } else {
-        setActionError('We could not start the payment. Please contact the host.');
+        setActionError(t('payLink.startPaymentHostError'));
       }
     } catch (e) {
-      setActionError(e instanceof PayLinkError || e instanceof Error ? e.message : 'We could not start the payment. Please try again.');
+      setActionError(e instanceof PayLinkError || e instanceof Error ? e.message : t('payLink.startPaymentRetryError'));
     } finally {
       setBusy(false);
     }
-  }, [token, summary, confirmPayment, instalmentId, isLinkExpired, partialValidationError, effectivePayAmount]);
+  }, [token, summary, confirmPayment, instalmentId, isLinkExpired, partialValidationError, effectivePayAmount, t]);
 
   const forgetSavedUpi = useCallback(async () => {
     setActionError(null);
@@ -259,9 +261,9 @@ export default function PayLinkPage() {
       await removeSavedUpi(token);
       setSummary((s) => (s ? { ...s, savedUpiVpa: null } : s));
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : 'We could not remove your saved UPI ID. Please try again.');
+      setActionError(e instanceof Error ? e.message : t('payLink.removeUpiError'));
     }
-  }, [token]);
+  }, [token, t]);
 
   const checkAgain = useCallback(async () => {
     if (!unconfirmed) return;
@@ -283,8 +285,8 @@ export default function PayLinkPage() {
 
   const handleDynamicQrConfirmed = useCallback(() => {
     if (!upi) return;
-    const t = upi.raw.bookingToken;
-    navigate(t ? `/booking/${upi.raw.bookingId}?t=${encodeURIComponent(t)}` : `/booking/${upi.raw.bookingId}`, { replace: true });
+    const bookingTok = upi.raw.bookingToken;
+    navigate(bookingTok ? `/booking/${upi.raw.bookingId}?t=${encodeURIComponent(bookingTok)}` : `/booking/${upi.raw.bookingId}`, { replace: true });
   }, [upi, navigate]);
 
   const iHavePaid = useCallback(async () => {
@@ -293,18 +295,18 @@ export default function PayLinkPage() {
     setActionError(null);
     try {
       await reportUpiPaid(upi.raw.bookingId, upi.raw.bookingToken ?? null);
-      const t = upi.raw.bookingToken;
-      navigate(t ? `/booking/${upi.raw.bookingId}?t=${encodeURIComponent(t)}` : `/booking/${upi.raw.bookingId}`, { replace: true });
+      const bookingTok = upi.raw.bookingToken;
+      navigate(bookingTok ? `/booking/${upi.raw.bookingId}?t=${encodeURIComponent(bookingTok)}` : `/booking/${upi.raw.bookingId}`, { replace: true });
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : 'Could not tell the host. Please try again.');
+      setActionError(e instanceof Error ? e.message : t('payLink.reportPaidError'));
     } finally {
       setReporting(false);
     }
-  }, [upi, navigate]);
+  }, [upi, navigate, t]);
 
   return (
     <main className="mx-auto max-w-lg px-4 py-8 sm:py-10" data-testid="pay-link-page">
-      <SEO title="Pay for your stay" description="Pay for your stay securely." robots="noindex, nofollow" />
+      <SEO title={t('payLink.seoTitle')} description={t('payLink.seoDesc')} robots="noindex, nofollow" />
       {!summary && !loadError && (
         <div
           className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1"
@@ -313,7 +315,7 @@ export default function PayLinkPage() {
         >
           <div className="flex items-center gap-2.5 text-sm font-medium text-text-secondary">
             <Loader2 className="h-4 w-4 animate-spin text-brand motion-reduce:animate-none" aria-hidden="true" />
-            <span>Loading your payment…</span>
+            <span>{t('payLink.loadingPayment')}</span>
           </div>
           <div className="mt-5 space-y-3 animate-pulse motion-reduce:animate-none" aria-hidden="true">
             <div className="h-6 w-2/3 rounded-md bg-bg-muted" />
@@ -333,7 +335,7 @@ export default function PayLinkPage() {
           <div className="flex items-start gap-3">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" aria-hidden="true" />
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-red-900">Unable to load payment link</p>
+              <p className="text-sm font-semibold text-red-900">{t('payLink.unableToLoad')}</p>
               <p className="mt-1 text-sm leading-relaxed">{loadError}</p>
             </div>
           </div>
@@ -344,7 +346,7 @@ export default function PayLinkPage() {
               className="mt-4 min-h-[44px] w-full rounded-lg border border-red-800 bg-white px-4 py-2.5 text-sm font-semibold text-red-800 transition-colors hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
               data-testid="pay-link-retry"
             >
-              Try again
+              {t('payLink.tryAgain')}
             </button>
           )}
         </div>
@@ -356,32 +358,34 @@ export default function PayLinkPage() {
             {summary.hostLogoUrl?.startsWith('https://') && (
               <img
                 src={summary.hostLogoUrl}
-                alt={`${summary.hostName || summary.propertyName} logo`}
+                alt={t('payLink.hostLogoAlt', { name: summary.hostName || summary.propertyName })}
                 className="mb-3 h-12 max-w-full object-contain"
                 data-testid="pay-link-host-logo"
               />
             )}
             <p className="mb-1 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-text-muted">
               <Lock className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
-              Secure direct payment
+              {t('payLink.secureDirectPayment')}
             </p>
             <h1 className="text-xl font-semibold tracking-tight text-stone-900 sm:text-2xl" data-testid="pay-link-title">
               {summary.upgradeTitle
                 ? summary.upgradeTitle
-                : `${summary.guestFirstName ? `Hi ${summary.guestFirstName}, ` : ''}pay for your stay at ${summary.hostName || summary.propertyName}`}
+                : summary.guestFirstName
+                  ? t('payLink.titleWithName', { name: summary.guestFirstName, host: summary.hostName || summary.propertyName })
+                  : t('payLink.titleNoName', { host: summary.hostName || summary.propertyName })}
             </h1>
           </header>
 
           {summary.upgradeHoldLapsed ? (
             <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert" data-testid="pay-link-upgrade-lapsed">
-              <p className="font-medium">This upgrade is no longer held for you.</p>
+              <p className="font-medium">{t('payLink.upgradeLapsed')}</p>
               {toSafeRedirectUrl(summary.checkInReturnUrl) && (
                 <a
                   href={toSafeRedirectUrl(summary.checkInReturnUrl)!}
                   className="mt-2 inline-flex min-h-[44px] items-center font-semibold underline"
                   data-testid="pay-link-upgrade-back"
                 >
-                  Back to your check-in page
+                  {t('payLink.backToCheckIn')}
                 </a>
               )}
             </div>
@@ -390,26 +394,31 @@ export default function PayLinkPage() {
           <section className="mb-4 rounded-2xl border border-stone-200 bg-white p-5 text-sm text-stone-800 shadow-level1" data-testid="pay-link-summary">
             <p className="text-base font-semibold text-stone-900">{[summary.propertyName, summary.listingName].filter(Boolean).join(' - ')}</p>
             <p className="mt-1 text-stone-600">
-              {summary.checkIn} to {summary.checkOut} ({summary.nights} {summary.nights === 1 ? 'night' : 'nights'})
+              {summary.nights === 1
+                ? t('payLink.dateRangeNightsOne', { checkIn: summary.checkIn, checkOut: summary.checkOut, nights: summary.nights })
+                : t('payLink.dateRangeNightsMany', { checkIn: summary.checkIn, checkOut: summary.checkOut, nights: summary.nights })}
             </p>
             {(summary.isAddOnUpsell || summary.upgradeTitle) && (
               <div
                 className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 text-sm text-stone-900"
                 data-testid="pay-link-upsell-details"
               >
-                <p className="font-semibold text-emerald-950">{summary.upgradeTitle || 'Stay Add-on'}</p>
+                <p className="font-semibold text-emerald-950">{summary.upgradeTitle || t('payLink.stayAddonFallback')}</p>
                 <p className="mt-0.5 text-xs text-stone-700">
-                  Qty: {summary.upsellQuantity && summary.upsellQuantity > 0 ? summary.upsellQuantity : 1} · Stay reference: Booking #{summary.bookingId}
+                  {t('payLink.upsellMeta', {
+                    qty: summary.upsellQuantity && summary.upsellQuantity > 0 ? summary.upsellQuantity : 1,
+                    bookingId: summary.bookingId,
+                  })}
                 </p>
               </div>
             )}
             <div className="mt-4 border-t border-stone-100 pt-3">
               <p className="text-lg font-bold tabular-nums text-stone-900" data-testid="pay-link-amount">
                 {summary.upgradeHoldLapsed
-                  ? 'Nothing charged'
+                  ? t('payLink.nothingCharged')
                   : summary.alreadyPaid
-                    ? 'Nothing left to pay'
-                    : `Amount to pay: ${formatInr(effectiveRemaining, summary.currency)}`}
+                    ? t('payLink.nothingLeftToPay')
+                    : t('payLink.amountToPay', { amount: formatInr(effectiveRemaining, summary.currency) })}
               </p>
             </div>
 
@@ -419,7 +428,7 @@ export default function PayLinkPage() {
                 data-testid="pay-link-expiry"
                 aria-live="polite"
               >
-                <span>Link expires in {formatExpiryCountdown(msUntilExpiry)}</span>
+                <span>{t('payLink.linkExpiresIn', { time: formatExpiryCountdown(msUntilExpiry) })}</span>
               </p>
             )}
 
@@ -431,8 +440,8 @@ export default function PayLinkPage() {
               return (
                 <div className="mt-3 rounded-xl bg-stone-50 p-3 text-xs text-stone-700" data-testid="pay-link-partial-progress">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span>Paid so far: <strong className="tabular-nums text-stone-900">{formatInr(summary.paidSoFarInr ?? 0, summary.currency)}</strong></span>
-                    <span>Remaining: <strong className="tabular-nums text-stone-900">{formatInr(effectiveRemaining, summary.currency)}</strong></span>
+                    <span>{t('payLink.paidSoFar')}: <strong className="tabular-nums text-stone-900">{formatInr(summary.paidSoFarInr ?? 0, summary.currency)}</strong></span>
+                    <span>{t('payLink.remaining')}: <strong className="tabular-nums text-stone-900">{formatInr(effectiveRemaining, summary.currency)}</strong></span>
                   </div>
                   {progressPct !== null && (
                     <div
@@ -441,7 +450,7 @@ export default function PayLinkPage() {
                       aria-valuenow={progressPct}
                       aria-valuemin={0}
                       aria-valuemax={100}
-                      aria-label={`Payment progress: ${progressPct}% paid`}
+                      aria-label={t('payLink.paymentProgressAria', { percent: progressPct })}
                     >
                       <div
                         className="h-full rounded-full bg-emerald-600 transition-all duration-300"
@@ -456,7 +465,7 @@ export default function PayLinkPage() {
 
           {!summary.alreadyPaid && !summary.upgradeHoldLapsed && isLinkExpired && (
             <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert" data-testid="pay-link-expired">
-              This payment link has expired. Please ask your host for a new link.
+              {t('payLink.linkExpired')}
             </div>
           )}
 
@@ -464,7 +473,7 @@ export default function PayLinkPage() {
             <section className="mb-4 rounded-xl border border-stone-200 bg-white p-4 text-sm text-stone-800" data-testid="pay-link-partial-section">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label htmlFor="pay-link-partial-amount" className="font-medium text-stone-900">
-                  Choose amount to pay ({summary.currency})
+                  {t('payLink.chooseAmountLabel', { currency: summary.currency })}
                 </label>
                 <button
                   type="button"
@@ -472,7 +481,7 @@ export default function PayLinkPage() {
                   className="text-xs font-semibold text-emerald-700 underline"
                   data-testid="pay-link-pay-remaining"
                 >
-                  Pay remaining {formatInr(effectiveRemaining, summary.currency)}
+                  {t('payLink.payRemaining', { amount: formatInr(effectiveRemaining, summary.currency) })}
                 </button>
               </div>
               <input
@@ -488,7 +497,10 @@ export default function PayLinkPage() {
                 data-testid="pay-link-partial-amount-input"
               />
               <p className="mt-1 text-xs text-stone-600">
-                Enter between {formatInr(minPartial, summary.currency)} and {formatInr(effectiveRemaining, summary.currency)}.
+                {t('payLink.enterAmountBetween', {
+                  min: formatInr(minPartial, summary.currency),
+                  max: formatInr(effectiveRemaining, summary.currency),
+                })}
               </p>
               {partialValidationError && (
                 <p className="mt-1 text-xs font-medium text-red-700" role="alert" data-testid="pay-link-partial-error">
@@ -505,10 +517,13 @@ export default function PayLinkPage() {
                 data-testid="pay-link-upsell-receipt"
               >
                 <p className="font-semibold">
-                  Confirmed: {upsellPaidReceipt?.title ?? summary.upgradeTitle ?? 'Stay Add-on'} (Qty: {upsellPaidReceipt?.quantity ?? summary.upsellQuantity ?? 1})
+                  {t('payLink.upsellConfirmed', {
+                    title: upsellPaidReceipt?.title ?? summary.upgradeTitle ?? t('payLink.stayAddonFallback'),
+                    qty: upsellPaidReceipt?.quantity ?? summary.upsellQuantity ?? 1,
+                  })}
                 </p>
                 <p className="mt-1 text-xs text-emerald-900">
-                  Payment received for Booking #{upsellPaidReceipt?.bookingId ?? summary.bookingId}. Your host has been notified in your stay chat.
+                  {t('payLink.upsellReceiptBody', { bookingId: upsellPaidReceipt?.bookingId ?? summary.bookingId })}
                 </p>
                 {upsellPaidReceipt?.bookingToken && (
                   <button
@@ -521,7 +536,7 @@ export default function PayLinkPage() {
                     }
                     className="mt-3 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white"
                   >
-                    View booking summary
+                    {t('payLink.viewBookingSummary')}
                   </button>
                 )}
               </div>
@@ -533,8 +548,8 @@ export default function PayLinkPage() {
               >
                 <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
                 <div>
-                  <p className="font-semibold">This stay is paid up. Thank you!</p>
-                  <p className="mt-1 text-xs text-emerald-900/90">Booking #{summary.bookingId} · No further payment is needed.</p>
+                  <p className="font-semibold">{t('payLink.stayPaidUp')}</p>
+                  <p className="mt-1 text-xs text-emerald-900/90">{t('payLink.bookingNoFurtherPayment', { bookingId: summary.bookingId })}</p>
                 </div>
               </div>
             )
@@ -542,7 +557,7 @@ export default function PayLinkPage() {
 
           {!summary.alreadyPaid && !summary.upgradeHoldLapsed && !isLinkExpired && summary.mode === 'UNAVAILABLE' && (
             <p className="rounded-xl bg-amber-50 p-4 text-amber-900" data-testid="pay-link-unavailable">
-              Online payment is not available for this property right now. Please contact your host to pay.
+              {t('payLink.onlinePaymentUnavailable')}
             </p>
           )}
 
@@ -551,9 +566,9 @@ export default function PayLinkPage() {
               className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm text-stone-900"
               data-testid="pay-link-mobile-upi-card"
             >
-              <p className="font-semibold text-emerald-950">Instant UPI Pay (Auto-confirms stay)</p>
+              <p className="font-semibold text-emerald-950">{t('payLink.instantUpiTitle')}</p>
               <p className="mt-1 text-xs text-stone-700">
-                Tap to pay directly in GPay, PhonePe, or Paytm, or scan the QR below.
+                {t('payLink.instantUpiSubtitle')}
               </p>
               {summary.upiIntentUrl && (
                 <a
@@ -562,14 +577,14 @@ export default function PayLinkPage() {
                   style={brandButtonStyle(summary.brandColor)}
                   data-testid="pay-link-mobile-upi-intent"
                 >
-                  Pay {formatInr(effectivePayAmount, summary.currency)} with UPI App
+                  {t('payLink.payWithUpiApp', { amount: formatInr(effectivePayAmount, summary.currency) })}
                 </a>
               )}
               {summary.qrImageUrl && (
                 <div className="mt-3 flex justify-center">
                   <img
                     src={summary.qrImageUrl}
-                    alt={`Scan UPI QR to pay ${formatInr(effectivePayAmount, summary.currency)}`}
+                    alt={t('payLink.scanUpiQrAlt', { amount: formatInr(effectivePayAmount, summary.currency) })}
                     className="h-44 w-44 rounded-lg border border-stone-200 bg-white p-2 object-contain"
                     data-testid="pay-link-dynamic-qr-image"
                   />
@@ -582,15 +597,15 @@ export default function PayLinkPage() {
             <div className="mb-3 text-sm text-stone-700">
               {summary.savedUpiVpa ? (
                 <p className="flex flex-wrap items-center gap-2" data-testid="pay-link-saved-upi">
-                  <span className="break-all">Saved UPI ID: {summary.savedUpiVpa}</span>
+                  <span className="break-all">{t('payLink.savedUpiId', { vpa: summary.savedUpiVpa })}</span>
                   <button type="button" onClick={() => void forgetSavedUpi()} className="min-h-[44px] font-semibold underline" data-testid="pay-link-saved-upi-remove">
-                    Remove
+                    {t('payLink.remove')}
                   </button>
                 </p>
               ) : (
                 <label className="flex min-h-[44px] items-center gap-2">
                   <input type="checkbox" checked={saveUpi} onChange={(e) => setSaveUpi(e.target.checked)} data-testid="pay-link-save-upi" />
-                  Save my UPI ID for faster future stays
+                  {t('payLink.saveUpiForFuture')}
                 </label>
               )}
             </div>
@@ -606,7 +621,7 @@ export default function PayLinkPage() {
               data-testid="pay-link-razorpay-pay"
             >
               {busy && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
-              <span>{busy ? 'Opening secure checkout…' : `Pay ${formatInr(effectivePayAmount, summary.currency)} securely`}</span>
+              <span>{busy ? t('payLink.openingSecureCheckout') : t('payLink.payAmountSecurely', { amount: formatInr(effectivePayAmount, summary.currency) })}</span>
             </button>
           )}
 
@@ -620,7 +635,7 @@ export default function PayLinkPage() {
               data-testid="pay-link-upi-start"
             >
               {busy && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
-              <span>{busy ? 'Getting your UPI payment ready…' : `Pay ${formatInr(effectivePayAmount, summary.currency)} with UPI`}</span>
+              <span>{busy ? t('payLink.preparingUpi') : t('payLink.payAmountWithUpi', { amount: formatInr(effectivePayAmount, summary.currency) })}</span>
             </button>
           )}
 
@@ -629,15 +644,15 @@ export default function PayLinkPage() {
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
               <span>
                 {summary.mode === 'RAZORPAY'
-                  ? 'Encrypted checkout powered by Razorpay · Verified directly with host'
-                  : 'Direct UPI payment · Verified by your host'}
+                  ? t('payLink.trustRazorpay')
+                  : t('payLink.trustDirectUpi')}
               </span>
             </p>
           )}
 
           {(busy || checking) && (
             <p className="mt-2 text-center text-xs text-stone-500" role="status">
-              Please keep this window open until we confirm your payment.
+              {t('payLink.keepWindowOpen')}
             </p>
           )}
 
@@ -672,7 +687,7 @@ export default function PayLinkPage() {
               data-testid="pay-link-check-again"
             >
               {checking && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
-              <span>{checking ? 'Checking your payment…' : 'Check my payment again'}</span>
+              <span>{checking ? t('payLink.checkingPayment') : t('payLink.checkPaymentAgain')}</span>
             </button>
           )}
 

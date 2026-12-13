@@ -8,9 +8,9 @@ describe('Homepage_PropertyDetails - TASK-1185: notFound heading', () => {
     const content = readFileSync(filePath, 'utf-8');
 
     // TASK-4518 refactored the inline <h1>Home Not Found</h1> into the shared <StateMessage>
-    // component. Verify the notFound state renders that "Home not found" recovery message.
+    // component; guest-portal#4 localized the title via propertyDetails.homeNotFoundTitle.
     // (Behavioural coverage lives in src/pages/home/__tests__/listing-not-found-recovery.test.tsx.)
-    expect(content).toContain('title="Home not found"');
+    expect(content).toMatch(/title=(?:"Home not found"|\{t\('propertyDetails\.homeNotFoundTitle'\)\})/);
     expect(content).toContain('data-testid="listing-not-found-homepage"');
 
     // Verify there's a notFound state
@@ -46,11 +46,13 @@ describe('TASK-7430: URL property slug must match listing property slug', () => 
       const blockStart = content.indexOf('if (foundByListingId) {');
       expect(blockStart).toBeGreaterThan(-1);
 
-      const guardAt = content.indexOf('urlPropertySlugMatches(foundByListingId)', blockStart);
-      const renderAt = content.indexOf('setData(', blockStart);
+      const blockSlice = content.slice(blockStart);
+      const guardAt = blockSlice.indexOf('urlPropertySlugMatches(foundByListingId)');
+      const renderMatch = blockSlice.match(/\bsetData(?:PreservingGallery)?\(/);
+      const renderAt = renderMatch?.index ?? -1;
       expect(guardAt).toBeGreaterThan(-1);
       expect(renderAt).toBeGreaterThan(-1);
-      // The slug check must appear before the first setData() reachable from this block.
+      // The slug check must appear before the first setData() / setDataPreservingGallery() reachable from this block.
       expect(guardAt).toBeLessThan(renderAt);
     });
   }
@@ -164,7 +166,7 @@ describe('TASK-8231: amenities modal accessible close + dialog semantics', () =>
   for (const { label, path } of SURFACES) {
     it(`${label}: close button has an accessible name, and the icon is hidden from AT`, () => {
       const content = readFileSync(path, 'utf-8');
-      expect(content).toContain('aria-label="Close"');
+      expect(content).toMatch(/aria-label=(?:"Close"|\{t\('propertyDetails\.closeLabel'\)\})/);
       // The X icon itself must not double-announce once the button has a name.
       expect(content).toMatch(/<X className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" \/>/);
     });
@@ -184,8 +186,8 @@ describe('TASK-8231: amenities modal accessible close + dialog semantics', () =>
     it(`${label}: amenities list ARIA structure satisfies aria-required-children, and the scrollable region is keyboard-focusable`, () => {
       const content = readFileSync(path, 'utf-8');
       // Scrollable region must be keyboard-focusable (axe scrollable-region-focusable).
-      expect(content).toContain(
-        'role="region" aria-label="List of all amenities" tabIndex={0}',
+      expect(content).toMatch(
+        /role="region" aria-label=(?:"List of all amenities"|\{t\('propertyDetails\.allAmenitiesListAria'\)\}) tabIndex=\{0\}/,
       );
       // role="list" must sit directly on the element whose children are role="listitem"
       // (axe aria-required-children) — not on the outer multi-category wrapper, which

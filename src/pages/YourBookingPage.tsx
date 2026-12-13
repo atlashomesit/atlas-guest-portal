@@ -4,9 +4,11 @@ import SEO from "../components/SEO";
 import PoweredByAtlasLink from "../components/PoweredByAtlasLink";
 import InStayPulsePrompt from "../components/InStayPulsePrompt";
 import GuestGuidebook from "../components/GuestGuidebook";
+import ListingMismatchClaimDialog from "../components/booking/ListingMismatchClaimDialog";
 import {
   fetchYourBooking,
   submitYourBookingDirectPassOptIn,
+  submitYourBookingMismatchClaim,
   yourBookingReceiptUrl,
   type YourBookingData,
   type YourBookingResult,
@@ -198,6 +200,19 @@ export default function YourBookingPage() {
             <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 shadow-level1">
               <Stay data={data} t={t} formatDate={formatDate} />
             </div>
+
+            {!data.isCancelled && token ? (
+              <ListingMismatchClaimDialog
+                canClaim={
+                  data.canClaimListingMismatch ??
+                  (data.status === "confirmed" || data.status === "checked_in")
+                }
+                hasExistingClaim={data.hasListingMismatchClaim}
+                existingRebookingAssistUrl={data.rebookingAssistUrl}
+                testIdPrefix="your-booking-mismatch"
+                onSubmitClaim={(payload) => submitYourBookingMismatchClaim(token, payload)}
+              />
+            ) : null}
 
             <InStayPulsePrompt token={token ?? ""} />
 

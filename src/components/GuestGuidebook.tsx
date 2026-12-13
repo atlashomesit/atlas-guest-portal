@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { buildApiUrl, getApiHeaders } from "../api/client";
 import GuestGuidebookLocalArea, { type GuidebookLocalPin } from "./GuestGuidebookLocalArea";
+import { useTranslation } from "@/hooks/useTranslation";
 
 export interface GuidebookVideoClipItem {
   id: number;
@@ -48,6 +49,7 @@ export default function GuestGuidebook({
   token,
   guestHasDeliverablePhone,
 }: GuestGuidebookProps) {
+  const { t } = useTranslation();
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
   const [fetchedClips, setFetchedClips] = useState<GuidebookVideoClipItem[]>([]);
   const [captureDismissed, setCaptureDismissed] = useState(false);
@@ -78,11 +80,11 @@ export default function GuestGuidebook({
 
   // Collect non-empty sections
   const sections = [
-    { id: "appliances", title: "Appliances & how-tos", emoji: "🔧", content: appliances },
-    { id: "wifi-help", title: "Wi-Fi troubleshooting", emoji: "📶", content: wifiTroubleshooting },
-    { id: "trash", title: "Trash & parking", emoji: "🅿️", content: trashParking },
-    { id: "checkout", title: "Checkout process", emoji: "✓", content: checkoutChecklist },
-    { id: "food", title: "Local recommendations", emoji: "🍽️", content: foodThingsToDo },
+    { id: "appliances", title: t("guidebook.appliancesTitle"), emoji: "🔧", content: appliances },
+    { id: "wifi-help", title: t("guidebook.wifiTroubleshootingTitle"), emoji: "📶", content: wifiTroubleshooting },
+    { id: "trash", title: t("guidebook.trashParkingTitle"), emoji: "🅿️", content: trashParking },
+    { id: "checkout", title: t("guidebook.checkoutProcessTitle"), emoji: "✓", content: checkoutChecklist },
+    { id: "food", title: t("guidebook.localRecommendationsTitle"), emoji: "🍽️", content: foodThingsToDo },
   ].filter((s) => s.content?.trim());
 
   const hasLocal = Array.isArray(localAreaPins) && localAreaPins.length > 0;
@@ -95,7 +97,7 @@ export default function GuestGuidebook({
     const trimmedPhone = whatsAppPhone.trim();
     const digits = trimmedPhone.replace(/\D/g, "");
     if (digits.length < 10) {
-      setContactError("Please enter a valid WhatsApp mobile number.");
+      setContactError(t("guidebook.invalidWhatsAppError"));
       return;
     }
     setSavingContact(true);
@@ -115,12 +117,12 @@ export default function GuestGuidebook({
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { message?: string; error?: string } | null;
-        setContactError(body?.message || "Could not save your WhatsApp number. Please check the number and try again.");
+        setContactError(body?.message || t("guidebook.saveWhatsAppError"));
         return;
       }
       setContactSaved(true);
     } catch {
-      setContactError("Could not save your WhatsApp number right now. Please try again.");
+      setContactError(t("guidebook.saveWhatsAppRetryError"));
     } finally {
       setSavingContact(false);
     }
@@ -140,15 +142,15 @@ export default function GuestGuidebook({
           <div className="flex items-start justify-between gap-2 mb-2">
             <div>
               <h3 className="text-sm font-semibold text-text-primary">
-                Get instant stay updates &amp; repeat-stay perks on WhatsApp
+                {t("guidebook.whatsAppCardTitle")}
               </h3>
               <p className="text-xs text-text-secondary mt-0.5">
-                Share your WhatsApp number for Wi-Fi, check-in directions and quick host support.
+                {t("guidebook.whatsAppCardSubtitle")}
               </p>
             </div>
             <button
               type="button"
-              aria-label="Dismiss WhatsApp updates card"
+              aria-label={t("guidebook.dismissWhatsAppAria")}
               onClick={() => setCaptureDismissed(true)}
               className="min-w-[44px] min-h-[44px] -mt-2 -mr-2 flex items-center justify-center rounded-lg text-text-muted hover:text-text-primary"
             >
@@ -158,13 +160,13 @@ export default function GuestGuidebook({
 
           {contactSaved ? (
             <p className="text-xs font-medium text-emerald-800" data-testid="guidebook-whatsapp-saved">
-              Saved! We&apos;ll send your stay updates on WhatsApp.
+              {t("guidebook.whatsAppSaved")}
             </p>
           ) : (
             <form onSubmit={(e) => void handleSaveDirectContact(e)} className="space-y-2.5">
               <div>
                 <label htmlFor="guidebook-whatsapp-phone" className="block text-xs font-medium text-text-primary mb-1">
-                  WhatsApp mobile number
+                  {t("guidebook.whatsAppPhoneLabel")}
                 </label>
                 <input
                   id="guidebook-whatsapp-phone"
@@ -177,7 +179,10 @@ export default function GuestGuidebook({
                     setWhatsAppPhone(e.target.value);
                     if (contactError) setContactError(null);
                   }}
-                  placeholder="e.g. 98765 43210 or +44 7911 123456"
+                  placeholder={t("guidebook.whatsAppPhonePlaceholder", {
+                    sample1: "98765 43210",
+                    sample2: "+44 7911 123456",
+                  })}
                   className="w-full min-h-[44px] rounded-lg border border-border-subtle bg-bg-surface px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-primary"
                 />
               </div>
@@ -195,7 +200,7 @@ export default function GuestGuidebook({
                   className="mt-0.5 h-4 w-4 shrink-0 rounded border-border-subtle text-brand-primary focus:ring-2 focus:ring-brand-primary"
                 />
                 <span className="text-xs text-text-secondary leading-relaxed">
-                  Send me exclusive direct-booking discounts and repeat-stay offers on WhatsApp (optional)
+                  {t("guidebook.marketingOptInLabel")}
                 </span>
               </label>
 
@@ -211,7 +216,7 @@ export default function GuestGuidebook({
                 disabled={savingContact}
                 className="w-full sm:w-auto min-h-[44px] rounded-lg bg-brand-primary px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
               >
-                {savingContact ? "Saving..." : "Save WhatsApp number"}
+                {savingContact ? t("guidebook.saving") : t("guidebook.saveWhatsAppBtn")}
               </button>
             </form>
           )}
@@ -220,7 +225,7 @@ export default function GuestGuidebook({
 
       {hasGuidebookContent && (
         <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5" data-testid="guest-guidebook">
-          <h2 className="text-sm font-semibold text-text-primary mb-3">📚 Guidebook</h2>
+          <h2 className="text-sm font-semibold text-text-primary mb-3">📚 {t("guidebook.heading")}</h2>
 
           {/* Accordion-style sections */}
           <div className="space-y-2">
@@ -264,7 +269,7 @@ export default function GuestGuidebook({
           {hasVideos && (
             <div className="mt-4 space-y-3" data-testid="guidebook-video-clips">
               <h3 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-                🎥 Quick How-To Video Clips
+                🎥 {t("guidebook.quickHowToVideos")}
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {clips.map((clip) => (

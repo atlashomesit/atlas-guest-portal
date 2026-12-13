@@ -9,6 +9,7 @@ import { messageFromApiResponse } from "../utils/serverErrorFromResponse";
 import { getTenantBrandName } from "../tenant/displayBrand";
 import { resolveReviewLinkParams } from "./reviewLinkParams";
 import CustomReviewQuestions, { type CustomAnswer, type CustomQuestion } from "../components/CustomReviewQuestions";
+import { useTranslation } from "@/hooks/useTranslation";
 
 interface ReviewEligibility {
   bookingId: number;
@@ -35,10 +36,11 @@ function StarButton({ value, selected, hovered, category, pressed, onHover, onCl
   value: number; selected: boolean; hovered: boolean; category: string; pressed: boolean;
   onHover: (v: number) => void; onClick: (v: number) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <button
       type="button"
-      aria-label={`${category}: ${value} of 5 stars`}
+      aria-label={t("reviewSubmit.starAriaLabel", { category, value, max: 5 })}
       aria-pressed={pressed}
       onClick={() => onClick(value)}
       onMouseEnter={() => onHover(value)}
@@ -50,21 +52,21 @@ function StarButton({ value, selected, hovered, category, pressed, onHover, onCl
   );
 }
 
-const ratingLabels: Record<number, string> = {
-  1: "Poor",
-  2: "Fair",
-  3: "Good",
-  4: "Very Good",
-  5: "Excellent",
+const RATING_LABEL_KEYS: Record<number, string> = {
+  1: "reviewSubmit.ratingPoor",
+  2: "reviewSubmit.ratingFair",
+  3: "reviewSubmit.ratingGood",
+  4: "reviewSubmit.ratingVeryGood",
+  5: "reviewSubmit.ratingExcellent",
 };
 
 type SubKey = "cleanliness" | "value" | "checkin" | "communication";
 
-const SUB_CATEGORY_ROWS: { key: SubKey; label: string }[] = [
-  { key: "cleanliness", label: "Cleanliness" },
-  { key: "value", label: "Value" },
-  { key: "checkin", label: "Check-in" },
-  { key: "communication", label: "Host communication" },
+const SUB_CATEGORY_ROWS: { key: SubKey; labelKey: string }[] = [
+  { key: "cleanliness", labelKey: "reviewSubmit.subCleanliness" },
+  { key: "value", labelKey: "reviewSubmit.subValue" },
+  { key: "checkin", labelKey: "reviewSubmit.subCheckin" },
+  { key: "communication", labelKey: "reviewSubmit.subCommunication" },
 ];
 
 function SubcategoryStars({
@@ -82,11 +84,12 @@ function SubcategoryStars({
   onHover: (v: number) => void;
   onPick: (v: number) => void;
 }) {
+  const { t } = useTranslation();
   const active = hover || value;
   return (
     <div className="space-y-2">
       <p className="text-sm font-medium text-text-primary">{label} *</p>
-      <div className="flex gap-1" role="group" aria-label={`${label} (required)`} data-testid={rowKey ? `subrating-${rowKey}` : undefined}>
+      <div className="flex gap-1" role="group" aria-label={t("reviewSubmit.requiredCategoryAria", { label })} data-testid={rowKey ? `subrating-${rowKey}` : undefined}>
         {[1, 2, 3, 4, 5].map((v) => (
           <StarButton
             key={v}
@@ -100,8 +103,10 @@ function SubcategoryStars({
           />
         ))}
       </div>
-      <p className="text-xs mt-1.5" aria-live="polite">{value ? `Selected: ${value} of 5` : "No rating selected"}</p>
-      {active > 0 && <p className="text-xs font-semibold text-amber-600">{ratingLabels[active]}</p>}
+      <p className="text-xs mt-1.5" aria-live="polite">
+        {value ? t("reviewSubmit.selectedRating", { value, max: 5 }) : t("reviewSubmit.noRatingSelected")}
+      </p>
+      {active > 0 && RATING_LABEL_KEYS[active] && <p className="text-xs font-semibold text-amber-600">{t(RATING_LABEL_KEYS[active])}</p>}
     </div>
   );
 }
@@ -114,6 +119,7 @@ const emptySubRatings = (): Record<SubKey, number> => ({
 });
 
 export default function ReviewSubmitPage() {
+  const { t } = useTranslation();
   const brandName = getTenantBrandName();
   const { bookingId: rawBookingId } = useParams<{ bookingId: string }>();
   const [searchParams] = useSearchParams();
@@ -165,7 +171,7 @@ export default function ReviewSubmitPage() {
       // NOTIF-074: no dead end. Say what is missing and offer the ways that still work.
       setEligibility(null);
       setMissingCode(true);
-      setError("This review link is missing its access code, so we cannot open your review form from it.");
+      setError(t("reviewSubmit.missingCodeError"));
       setLoading(false);
       return;
     }
@@ -178,7 +184,7 @@ export default function ReviewSubmitPage() {
     const url = buildApiUrl(`/api/reviews/check/${bookingId}?t=${encodeURIComponent(token)}`);
     fetch(url, { headers: { Accept: "application/json", ...getApiHeaders() } })
       .then(async (res) => {
-        if (res.status === 404) throw new Error("Review link not found. Please use the link from your message.");
+        if (res.status === 404) throw new Error(t("reviewSubmit.linkNotFoundError"));
         if (!res.ok) throw new Error(await messageFromApiResponse(res));
         return res.json() as Promise<ReviewEligibility>;
       })
@@ -189,7 +195,7 @@ export default function ReviewSubmitPage() {
         if (cancelled) return;
         // TASK-2896: never surface raw server strings to the guest.
         console.error("Review form load failed:", err);
-        setError("We couldn't load your review form. Please use the link from your check-out message again, or try later.");
+        setError(t("reviewSubmit.loadFormError"));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -197,7 +203,7 @@ export default function ReviewSubmitPage() {
     return () => {
       cancelled = true;
     };
-  }, [bookingId, token]);
+  }, [bookingId, token, t]);
 
   useEffect(() => {
     if (!eligibility?.listingId) return;
@@ -231,7 +237,7 @@ export default function ReviewSubmitPage() {
       for (const file of Array.from(files)) {
         if (photoUrls.length + additions.length >= 3) break;
         if (file.size > 16 * 1024 * 1024) {
-          setPhotoError(`"${file.name}" is too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Please use a photo under 16 MB.`);
+          setPhotoError(t("reviewSubmit.photoTooLarge", { name: file.name, sizeMb: (file.size / 1024 / 1024).toFixed(1), maxMb: 16 }));
           continue;
         }
         const fd = new FormData();
@@ -254,7 +260,7 @@ export default function ReviewSubmitPage() {
       }
     } catch (err: unknown) {
       console.error("Review photo upload failed:", err); // TASK-2896
-      setPhotoError("That photo couldn't be uploaded. Please try a different image.");
+      setPhotoError(t("reviewSubmit.photoUploadError"));
     } finally {
       setPhotoBusy(false);
     }
@@ -289,12 +295,12 @@ export default function ReviewSubmitPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting || submittingRef.current) return;
-    if (rating === 0) { setSubmitError("Please select a star rating."); return; }
-    if (!body.trim()) { setSubmitError("Please share a bit about your stay."); return; }
-    if (bodyLen < 20) { setSubmitError("Please write at least 20 characters."); return; }
-    if (bodyLen > 500) { setSubmitError("Review text must be 500 characters or fewer."); return; }
+    if (rating === 0) { setSubmitError(t("reviewSubmit.selectStarError")); return; }
+    if (!body.trim()) { setSubmitError(t("reviewSubmit.shareStayError")); return; }
+    if (bodyLen < 20) { setSubmitError(t("reviewSubmit.minCharsError", { min: 20 })); return; }
+    if (bodyLen > 500) { setSubmitError(t("reviewSubmit.maxCharsError", { max: 500 })); return; }
     if (SUB_CATEGORY_ROWS.some(({ key }) => subRatings[key] < 1)) {
-      setSubmitError("Please rate cleanliness, value, check-in, and host communication.");
+      setSubmitError(t("reviewSubmit.rateAllSubError"));
       return;
     }
 
@@ -324,7 +330,7 @@ export default function ReviewSubmitPage() {
         }),
       });
 
-      if (res.status === 409) throw new Error("You have already submitted a review for this stay.");
+      if (res.status === 409) throw new Error(t("reviewSubmit.alreadyReviewedError"));
       if (!res.ok) throw new Error(await messageFromApiResponse(res));
 
       // REV-147: On 4★/5★ submit, auto-copy review text so guest can paste on Google/OTA in 1 tap.
@@ -335,7 +341,7 @@ export default function ReviewSubmitPage() {
       setSubmitted(true);
     } catch (err: unknown) {
       console.error("Review submit failed:", err); // TASK-2896
-      setSubmitError("We couldn't submit your review just now. Please try again in a moment.");
+      setSubmitError(t("reviewSubmit.submitFailedError"));
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -347,7 +353,7 @@ export default function ReviewSubmitPage() {
       <div className="min-h-[60vh] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 border-3 border-border-subtle border-t-brand-primary rounded-full animate-spin" />
-          <p className="text-sm text-text-secondary">Loading&hellip;</p>
+          <p className="text-sm text-text-secondary">{t("reviewSubmit.loading")}</p>
         </div>
       </div>
     );
@@ -358,22 +364,22 @@ export default function ReviewSubmitPage() {
       <div className="min-h-[60vh] flex items-center justify-center px-4">
         <div className="max-w-md text-center space-y-4">
           <div className="text-4xl">🔍</div>
-          <h1 className="text-xl font-bold text-text-primary">{missingCode ? "This review link is incomplete" : "Link not found"}</h1>
-          <p className="text-sm text-text-secondary">{error ?? "We could not find this review link."}</p>
+          <h1 className="text-xl font-bold text-text-primary">{missingCode ? t("reviewSubmit.linkIncompleteTitle") : t("reviewSubmit.linkNotFoundTitle")}</h1>
+          <p className="text-sm text-text-secondary">{error ?? t("reviewSubmit.linkNotFoundFallback")}</p>
           {missingCode && (
             <div className="space-y-2 text-sm text-text-secondary" data-testid="review-link-missing-code">
-              <p>You can still leave your review:</p>
+              <p>{t("reviewSubmit.stillLeaveReview")}</p>
               <ul className="space-y-1">
-                <li>open the review link in your check-out email, or</li>
+                <li>{t("reviewSubmit.openFromEmail")}</li>
                 <li>
-                  sign in and open{" "}
-                  <Link to="/my-bookings" className="text-brand-primary underline underline-offset-2">My bookings</Link>
-                  , where your stay has a Review button.
+                  {t("reviewSubmit.signInAndOpen")}{" "}
+                  <Link to="/my-bookings" className="text-brand-primary underline underline-offset-2">{t("reviewSubmit.myBookingsLink")}</Link>
+                  , {t("reviewSubmit.whereStayHasReviewBtn")}
                 </li>
               </ul>
             </div>
           )}
-          <Link to="/" className="inline-block mt-2 text-sm text-brand-primary underline underline-offset-2">Return to homepage</Link>
+          <Link to="/" className="inline-block mt-2 text-sm text-brand-primary underline underline-offset-2">{t("reviewSubmit.returnHomepage")}</Link>
         </div>
       </div>
     );
@@ -384,11 +390,11 @@ export default function ReviewSubmitPage() {
       <div className="min-h-[60vh] flex items-center justify-center px-4">
         <div className="max-w-md text-center space-y-4">
           <div className="text-4xl">🏠</div>
-          <h1 className="text-xl font-bold text-text-primary">Not checked out yet</h1>
+          <h1 className="text-xl font-bold text-text-primary">{t("reviewSubmit.notCheckedOutTitle")}</h1>
           <p className="text-sm text-text-secondary">
-            You can leave a review after your stay at <strong>{eligibility.propertyName}</strong> ends on {eligibility.checkoutDate}.
+            {t("reviewSubmit.notCheckedOutPrefix")} <strong>{eligibility.propertyName}</strong> {t("reviewSubmit.notCheckedOutSuffix", { date: eligibility.checkoutDate })}
           </p>
-          <Link to="/" className="inline-block mt-2 text-sm text-brand-primary underline underline-offset-2">Return to homepage</Link>
+          <Link to="/" className="inline-block mt-2 text-sm text-brand-primary underline underline-offset-2">{t("reviewSubmit.returnHomepage")}</Link>
         </div>
       </div>
     );
@@ -400,14 +406,14 @@ export default function ReviewSubmitPage() {
         <div className="max-w-md text-center space-y-4">
           <div className="text-4xl">🙏</div>
           <h1 className="text-xl font-bold text-text-primary">
-            {submitted ? "Thank you for your review!" : "Review already submitted"}
+            {submitted ? t("reviewSubmit.thankYouTitle") : t("reviewSubmit.alreadySubmittedTitle")}
           </h1>
           <p className="text-sm text-text-secondary">
             {submitted
               ? isLowRating
-                ? "Sorry your stay wasn't perfect. The owner has your feedback and will contact you."
-                : `Your feedback about ${eligibility.propertyName} means a lot. We hope to welcome you back soon!`
-              : "You have already submitted a review for this stay. Thank you!"}
+                ? t("reviewSubmit.lowRatingThankYou")
+                : t("reviewSubmit.highRatingThankYou", { property: eligibility.propertyName })
+              : t("reviewSubmit.alreadySubmittedBody")}
           </p>
           {submitted && isLowRating && googleReviewUrl && (
             // REV-046: the same readable Google link the guest saw while rating. Not a promo card, not greyed out.
@@ -418,7 +424,7 @@ export default function ReviewSubmitPage() {
               data-testid="review-success-google-link"
               className="inline-flex min-h-11 items-center justify-center text-base font-medium text-text-primary underline underline-offset-4"
             >
-              Prefer to post publicly? Review us on Google
+              {t("reviewSubmit.reviewOnGoogleLink")}
             </a>
           )}
           {submitted && rating >= 4 && (otaReviewUrl || googleReviewUrl) && (
@@ -427,19 +433,19 @@ export default function ReviewSubmitPage() {
                 <span className="text-xl" aria-hidden="true">⭐</span>
                 <h2 className="text-base font-bold text-text-primary">
                   {otaReviewUrl
-                    ? `Share your experience on ${eligibility.otaPlatformLabel || "your booking site"}!`
-                    : "Share your experience on Google Maps!"}
+                    ? t("reviewSubmit.shareOnPlatformTitle", { platform: eligibility.otaPlatformLabel || t("reviewSubmit.yourBookingSite") })
+                    : t("reviewSubmit.shareOnGoogleMapsTitle")}
                 </h2>
               </div>
               <p className="text-sm text-text-secondary leading-relaxed">
                 {otaReviewUrl
-                  ? `Your review helps fellow travelers discover ${eligibility.propertyName}. Paste your review on ${eligibility.otaPlatformLabel || "Airbnb / Booking.com"} in one tap.`
-                  : `Your review helps fellow travelers discover ${eligibility.propertyName}. Would you take 10 seconds to share your review on Google?`}
+                  ? t("reviewSubmit.shareOnOtaBody", { property: eligibility.propertyName, platform: eligibility.otaPlatformLabel || "Airbnb / Booking.com" })
+                  : t("reviewSubmit.shareOnGoogleBody", { property: eligibility.propertyName, seconds: 10 })}
               </p>
               {body.trim() && (
                 <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white/80 px-3 py-2">
                   <span className="text-xs font-medium text-emerald-700" data-testid="review-copied-badge">
-                    {copiedReviewText ? "✓ Review text copied — just paste and submit!" : "Copy your review to paste in one tap"}
+                    {copiedReviewText ? t("reviewSubmit.reviewCopiedBadge") : t("reviewSubmit.copyReviewHint")}
                   </span>
                   <button
                     type="button"
@@ -447,7 +453,7 @@ export default function ReviewSubmitPage() {
                     onClick={() => void copyReviewTextToClipboard(body)}
                     className="shrink-0 rounded-lg border border-amber-300 bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-200 transition-colors"
                   >
-                    {copiedReviewText ? "Copied" : "Copy review text"}
+                    {copiedReviewText ? t("reviewSubmit.copiedBtn") : t("reviewSubmit.copyReviewBtn")}
                   </button>
                 </div>
               )}
@@ -461,7 +467,7 @@ export default function ReviewSubmitPage() {
                     className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 transition-colors shadow-sm w-full"
                   >
                     <span className="text-amber-300">★</span>
-                    <span>Share on {eligibility.otaPlatformLabel || "Airbnb / Booking.com"} (takes 5 sec)</span>
+                    <span>{t("reviewSubmit.shareOnOtaCta", { platform: eligibility.otaPlatformLabel || "Airbnb / Booking.com", seconds: 5 })}</span>
                   </a>
                 )}
                 {googleReviewUrl && (
@@ -477,7 +483,7 @@ export default function ReviewSubmitPage() {
                     }
                   >
                     <span className={otaReviewUrl ? "text-amber-500" : "text-amber-300"}>★</span>
-                    <span>Post on Google Reviews (takes 5 sec)</span>
+                    <span>{t("reviewSubmit.postOnGoogleCta", { seconds: 5 })}</span>
                   </a>
                 )}
               </div>
@@ -489,7 +495,7 @@ export default function ReviewSubmitPage() {
               data-testid="review-success-book-again"
               className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-primary px-5 py-3 text-sm font-semibold text-white hover:bg-brand-primary/90 transition-colors"
             >
-              Book {eligibility.propertyName} again
+              {t("reviewSubmit.bookAgainCta", { property: eligibility.propertyName })}
             </Link>
             {submitted && (
               <a
@@ -499,7 +505,7 @@ export default function ReviewSubmitPage() {
                 data-testid="review-success-wa-share"
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-brand-primary px-5 py-3 text-sm font-semibold text-brand-primary hover:bg-brand-primary/5 transition-colors"
               >
-                Share {eligibility.propertyName} with friends
+                {t("reviewSubmit.shareWithFriendsCta", { property: eligibility.propertyName })}
               </a>
             )}
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 flex-wrap">
@@ -508,13 +514,13 @@ export default function ReviewSubmitPage() {
                 data-testid="review-success-view-property"
                 className="inline-block text-sm font-medium text-brand-primary underline underline-offset-2"
               >
-                View property
+                {t("reviewSubmit.viewProperty")}
               </Link>
               <span className="hidden sm:inline text-text-muted text-sm" aria-hidden>
                 ·
               </span>
               <Link to="/" className="inline-block text-sm text-brand-primary underline underline-offset-2">
-                Return to homepage
+                {t("reviewSubmit.returnHomepage")}
               </Link>
             </div>
           </div>
@@ -528,15 +534,18 @@ export default function ReviewSubmitPage() {
   return (
     <>
       <SEO
-        title={`Leave a review — ${eligibility.propertyName}`}
-        description={`Share your experience staying at ${eligibility.propertyName}.`}
+        title={t("reviewSubmit.seoTitle", { property: eligibility.propertyName })}
+        description={t("reviewSubmit.seoDesc", { property: eligibility.propertyName })}
       />
       <div className="max-w-lg mx-auto px-4 sm:px-6 py-10 space-y-6">
 
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold text-text-primary">How was your stay?</h1>
+          <h1 className="text-2xl font-bold text-text-primary">{t("reviewSubmit.howWasStay")}</h1>
           <p className="text-sm text-text-secondary">
-            {eligibility.guestName ? `Hi ${eligibility.guestName.split(" ")[0]}, share` : "Share"} your experience at <strong>{eligibility.propertyName}</strong>.
+            {eligibility.guestName
+              ? t("reviewSubmit.shareWithGuestName", { name: eligibility.guestName.split(" ")[0] })
+              : t("reviewSubmit.sharePrompt")}{" "}
+            <strong>{eligibility.propertyName}</strong>.
           </p>
         </div>
 
@@ -544,12 +553,12 @@ export default function ReviewSubmitPage() {
 
           {/* Star rating */}
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-3">
-            <p className="text-sm font-medium text-text-primary">Overall rating *</p>
-            <div className="flex gap-1" role="group" aria-label="Overall rating (required)" data-testid="overall-rating-stars">
+            <p className="text-sm font-medium text-text-primary">{t("reviewSubmit.overallRating")} *</p>
+            <div className="flex gap-1" role="group" aria-label={t("reviewSubmit.overallRatingRequired")} data-testid="overall-rating-stars">
               {[1, 2, 3, 4, 5].map((v) => (
                 <StarButton
                   key={v} value={v}
-                  category="Overall rating"
+                  category={t("reviewSubmit.overallRating")}
                   pressed={v === rating}
                   selected={v <= rating}
                   hovered={v <= hoveredRating}
@@ -558,9 +567,11 @@ export default function ReviewSubmitPage() {
                 />
               ))}
             </div>
-            <p className="text-xs mt-1.5" aria-live="polite">{rating ? `Selected: ${rating} of 5` : "No rating selected"}</p>
-            {activeRating > 0 && (
-              <p className="text-sm font-semibold text-amber-600">{ratingLabels[activeRating]}</p>
+            <p className="text-xs mt-1.5" aria-live="polite">
+              {rating ? t("reviewSubmit.selectedRating", { value: rating, max: 5 }) : t("reviewSubmit.noRatingSelected")}
+            </p>
+            {activeRating > 0 && RATING_LABEL_KEYS[activeRating] && (
+              <p className="text-sm font-semibold text-amber-600">{t(RATING_LABEL_KEYS[activeRating])}</p>
             )}
             {isLowRating && googleReviewUrl && (
               // REV-046: visible the moment a 1-3 star rating is chosen, before anything is submitted.
@@ -572,19 +583,19 @@ export default function ReviewSubmitPage() {
                 data-testid="review-low-google-link"
                 className="inline-flex min-h-11 items-center text-base font-medium text-text-primary underline underline-offset-4"
               >
-                Prefer to post publicly? Review us on Google
+                {t("reviewSubmit.reviewOnGoogleLink")}
               </a>
             )}
           </div>
 
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-5">
-            <p className="text-sm font-medium text-text-primary">Rate specific aspects</p>
+            <p className="text-sm font-medium text-text-primary">{t("reviewSubmit.rateSpecificAspects")}</p>
             <div className="space-y-5 divide-y divide-border-subtle">
-              {SUB_CATEGORY_ROWS.map(({ key, label }) => (
+              {SUB_CATEGORY_ROWS.map(({ key, labelKey }) => (
                 <div key={key} className="pt-5 first:pt-0">
                   <SubcategoryStars
                     rowKey={key}
-                    label={label}
+                    label={t(labelKey)}
                     value={subRatings[key]}
                     hover={subHover[key]}
                     onHover={(v) => setSubHover((h) => ({ ...h, [key]: v }))}
@@ -598,14 +609,14 @@ export default function ReviewSubmitPage() {
           {/* Title */}
           <div className="space-y-1.5">
             <label htmlFor="review-title" className="text-sm font-medium text-text-primary">
-              Headline <span className="text-text-muted font-normal">(optional)</span>
+              {t("reviewSubmit.headlineLabel")} <span className="text-text-muted font-normal">{t("reviewSubmit.optionalParen")}</span>
             </label>
             <input
               id="review-title"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="A few words to sum it up"
+              placeholder={t("reviewSubmit.headlinePlaceholder")}
               maxLength={100}
               className="w-full rounded-xl border border-border-subtle bg-bg-surface px-4 py-2.5 text-base text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary"
             />
@@ -614,13 +625,13 @@ export default function ReviewSubmitPage() {
           {/* Body */}
           <div className="space-y-1.5">
             <label htmlFor="review-body" className="text-sm font-medium text-text-primary">
-              Your experience <span className="text-support-error">*</span>
+              {t("reviewSubmit.yourExperienceLabel")} <span className="text-support-error">*</span>
             </label>
             <textarea
               id="review-body"
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              placeholder="Tell us about the property, cleanliness, host responsiveness, check-in experience…"
+              placeholder={t("reviewSubmit.experiencePlaceholder")}
               rows={5}
               maxLength={500}
               required
@@ -628,11 +639,11 @@ export default function ReviewSubmitPage() {
               className={`w-full rounded-xl border bg-bg-surface px-4 py-2.5 text-base text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary resize-none ${bodyTooShort ? "border-support-error" : "border-border-subtle"}`}
             />
             <p className="text-xs text-text-muted">
-              {bodyLen}/20 minimum · {body.length}/500 maximum
+              {t("reviewSubmit.charCounter", { len: bodyLen, min: 20, total: body.length, max: 500 })}
             </p>
             {bodyTooShort ? (
               <p className="text-xs text-support-error" role="alert">
-                Please write at least 20 characters.
+                {t("reviewSubmit.minCharsError", { min: 20 })}
               </p>
             ) : null}
           </div>
@@ -640,9 +651,9 @@ export default function ReviewSubmitPage() {
           <CustomReviewQuestions questions={eligibility?.questions ?? []} answers={customAnswers} onChange={setCustomAnswers} />
 
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-3">
-            <p className="text-sm font-medium text-text-primary">Photos <span className="text-text-muted font-normal">(optional, max 3)</span></p>
+            <p className="text-sm font-medium text-text-primary">{t("reviewSubmit.photosLabel")} <span className="text-text-muted font-normal">{t("reviewSubmit.photosOptionalMax", { max: 3 })}</span></p>
             {/* TASK-2072: 16 MB photo upload limit */}
-            <p className="text-xs text-text-secondary">JPEG, PNG, WebP, or GIF — up to 16 MB each. Help future guests see what your stay looked like.</p>
+            <p className="text-xs text-text-secondary">{t("reviewSubmit.photosHelp", { formats: "JPEG, PNG, WebP, or GIF", maxMb: 16 })}</p>
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp,image/gif"
@@ -652,7 +663,7 @@ export default function ReviewSubmitPage() {
               onChange={handlePhotoPick}
               className="block w-full text-sm text-text-secondary file:mr-3 file:rounded-lg file:border-0 file:bg-brand-primary file:px-3 file:py-2 file:text-sm file:font-medium file:text-white disabled:opacity-50"
             />
-            {photoBusy && <p className="text-xs text-text-muted">Uploading&hellip;</p>}
+            {photoBusy && <p className="text-xs text-text-muted">{t("reviewSubmit.uploading")}</p>}
             {photoError && <p role="alert" className="text-xs text-support-error">{photoError}</p>}
             {photoUrls.length > 0 && (
               <div className="flex gap-2 flex-wrap">
@@ -661,11 +672,11 @@ export default function ReviewSubmitPage() {
                   return (
                     <div key={`${u}-${idx}`} className="relative w-20 h-20 rounded-lg overflow-hidden border border-border-subtle bg-bg-muted shrink-0">
                       {safe ? (
-                        <img src={safe} alt="Review photo" className="w-full h-full object-cover" loading="lazy" decoding="async" />
+                        <img src={safe} alt={t("reviewSubmit.photoAlt")} className="w-full h-full object-cover" loading="lazy" decoding="async" />
                       ) : null}
                       <button
                         type="button"
-                        aria-label="Remove photo"
+                        aria-label={t("reviewSubmit.removePhotoAria")}
                         className="absolute top-1 right-1 rounded-full bg-black/60 text-white text-xs px-1.5 py-0.5 hover:bg-black/80"
                         onClick={() => setPhotoUrls((prev) => prev.filter((_, i) => i !== idx))}
                       >
@@ -715,13 +726,13 @@ export default function ReviewSubmitPage() {
                 />
               </svg>
             )}
-            <span>{submitting ? "Submitting…" : "Submit Review"}</span>
+            <span>{submitting ? t("reviewSubmit.submitting") : t("reviewSubmit.submitBtn")}</span>
           </button>
         </form>
 
         <div className="text-center pt-2">
           <Link to="/" className="text-sm text-text-muted underline underline-offset-2 hover:text-text-primary">
-            ← Back to {brandName}
+            ← {t("reviewSubmit.backToBrand", { brand: brandName })}
           </Link>
         </div>
       </div>
