@@ -46,6 +46,7 @@ import { useListingHostDescription } from '../../../hooks/useListingHostDescript
 import { useTranslation } from '@/hooks/useTranslation';
 import { trackEvent } from '../../../utils/analytics';
 import { trackMetaViewContent } from '../../../utils/metaPixel';
+import { track } from '@/lib/events';
 import { Button } from '../../ui/Button';
 import { PriceDropAlertControl } from '../../PriceDropAlertModal';
 import Lightbox from '../../ui/Lightbox';
@@ -1683,6 +1684,11 @@ useEffect(() => {
 
     useEffect(() => {
         if (!data) return;
+
+        const lid = Number(resolvedListingId ?? data.listingId ?? data.id ?? listingId);
+        if (Number.isFinite(lid) && lid > 0) {
+            track('view_listing', lid, { tenantSlug: mapTenantSlug ?? null });
+        }
 
         const effectivePrice = nightlyPrice?.finalNightlyPrice ?? data.property_price;
         trackEvent(

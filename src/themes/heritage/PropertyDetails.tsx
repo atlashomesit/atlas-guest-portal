@@ -66,6 +66,7 @@ import {
 } from '@/utils/cancellationPolicy';
 import { trackEvent } from '@/utils/analytics';
 import { trackMetaViewContent } from '@/utils/metaPixel';
+import { track } from '@/lib/events';
 import { Button } from '@/components/ui/Button';
 import Lightbox from '@/components/ui/Lightbox';
 import { calculateNightlyPrice, inferUnitType } from '@/utils/pricing';
@@ -1538,6 +1539,13 @@ useEffect(() => {
   }
 
 }, [data?.id, data?.property_name, data?.listingId, data?.property_img, data?.property_location, data?.property_price, listingId, propertySlug, resolvedListingId, setProperty, updateBooking]);
+
+    // TANA-099: Emit session-deduplicated view_listing funnel step with mobile/desktop deviceType.
+    useEffect(() => {
+        const lid = Number(resolvedListingId ?? data?.listingId ?? listingId);
+        if (!Number.isFinite(lid) || lid <= 0) return;
+        track('view_listing', lid, { tenantSlug: mapTenantSlug ?? null });
+    }, [resolvedListingId, data?.listingId, listingId, mapTenantSlug]);
 
     // Similar listings: GET /listings/{id}/similar
     useEffect(() => {
