@@ -97,11 +97,16 @@ describe('BNB-120: GuestDetailsPage booking-intent capture & recovery prefill', 
 
     fireEvent.change(emailInput, { target: { value: 'guest.abandon@example.com' } });
     fireEvent.change(phoneInput, { target: { value: '9876543210' } });
-    fireEvent.blur(emailInput);
-
-    await settle();
-      expect(intentCalls.length).toBe(1);
-    ;
+    vi.useFakeTimers();
+    try {
+      fireEvent.blur(emailInput);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(250);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(intentCalls.length).toBe(1);
 
     const firstCall = intentCalls[0];
     expect(firstCall.init?.method).toBe('POST');
