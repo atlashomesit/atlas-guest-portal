@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { AlertCircle, CheckCircle2, Loader2, Lock, ShieldCheck } from 'lucide-react';
 import SEO from '../components/SEO';
 import { UpiPaymentPanel } from '../components/checkout/UpiPaymentPanel';
 import { VirtualBankAccountCard } from '../components/checkout/VirtualBankAccountCard';
@@ -17,6 +18,7 @@ import { openPayLinkCheckout, PayLinkCheckoutError } from '../utils/payLinkCheck
 import { reportUpiPaid } from '../api/payment';
 import { isUpiProvider, type UpiOrder } from '../utils/upiCheckout';
 import { brandButtonStyle } from '../utils/brandButtonStyle';
+import { toSafeHttpsUrl, toSafeRedirectUrl } from '../utils/safeUrl';
 
 export { brandButtonStyle };
 
@@ -98,6 +100,14 @@ export default function PayLinkPage() {
 
   useEffect(() => {
     let cancelled = false;
+    setSummary(null);
+    setLoadError(null);
+    setLoadErrorTransient(false);
+    setActionError(null);
+    setUpi(null);
+    setUnconfirmed(null);
+    setUpsellPaidReceipt(null);
+    setPartialAmountInput('');
     getPayLink(token, instalmentId)
       .then((s) => {
         if (!cancelled) {
@@ -152,6 +162,10 @@ export default function PayLinkPage() {
   const effectivePayAmount = summary?.allowPartialPayments && !partialValidationError
     ? parsedPartial
     : effectiveRemaining;
+  const isPartialAmountDifferent = Boolean(
+    summary?.allowPartialPayments &&
+      (partialValidationError || Math.abs(effectivePayAmount - effectiveRemaining) > 0.005),
+  );
 
   /** Asks the API to verify what Checkout returned; on success opens the booking confirmation. Never throws. */
   const confirmPayment = useCallback(
@@ -213,8 +227,9 @@ export default function PayLinkPage() {
             `Booking #${order.bookingId}`,
           );
         } catch (e) {
-          if (e instanceof PayLinkCheckoutError && e.code === 'UNAVAILABLE' && order.paymentUrl) {
-            window.location.assign(order.paymentUrl); // the checkout window cannot open here: Razorpay's hosted link still works
+          const safePaymentUrl = toSafeHttpsUrl(order.paymentUrl);
+          if (e instanceof PayLinkCheckoutError && e.code === 'UNAVAILABLE' && safePaymentUrl) {
+            window.location.assign(safePaymentUrl); // the checkout window cannot open here: Razorpay's hosted link still works
             return;
           }
           setActionError(e instanceof Error ? e.message : 'The payment did not go through. You have not been charged. Please try again.');
@@ -222,7 +237,12 @@ export default function PayLinkPage() {
         }
         await confirmPayment(result, order.bookingId);
       } else if (order.paymentUrl) {
-        window.location.assign(order.paymentUrl);
+        const safePaymentUrl = toSafeHttpsUrl(order.paymentUrl);
+        if (safePaymentUrl) {
+          window.location.assign(safePaymentUrl);
+        } else {
+          setActionError('We could not open a secure payment link. Please contact the host.');
+        }
       } else {
         setActionError('We could not start the payment. Please contact the host.');
       }
@@ -283,18 +303,45 @@ export default function PayLinkPage() {
   }, [upi, navigate]);
 
   return (
-    <main className="mx-auto max-w-lg px-4 py-8" data-testid="pay-link-page">
+    <main className="mx-auto max-w-lg px-4 py-8 sm:py-10" data-testid="pay-link-page">
       <SEO title="Pay for your stay" description="Pay for your stay securely." robots="noindex, nofollow" />
-      {!summary && !loadError && <p className="text-stone-600" data-testid="pay-link-loading">Loading your payment…</p>}
+      {!summary && !loadError && (
+        <div
+          className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1"
+          role="status"
+          data-testid="pay-link-loading"
+        >
+          <div className="flex items-center gap-2.5 text-sm font-medium text-text-secondary">
+            <Loader2 className="h-4 w-4 animate-spin text-brand motion-reduce:animate-none" aria-hidden="true" />
+            <span>Loading your payment…</span>
+          </div>
+          <div className="mt-5 space-y-3 animate-pulse motion-reduce:animate-none" aria-hidden="true">
+            <div className="h-6 w-2/3 rounded-md bg-bg-muted" />
+            <div className="h-4 w-1/2 rounded-md bg-bg-muted" />
+            <div className="mt-4 h-16 w-full rounded-xl bg-bg-muted" />
+            <div className="h-12 w-full rounded-lg bg-bg-muted" />
+          </div>
+        </div>
+      )}
 
       {loadError && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-800" role="alert" data-testid="pay-link-error">
-          <p>{loadError}</p>
+        <div
+          className="rounded-2xl border border-red-200 bg-red-50 p-5 text-red-800 shadow-level1"
+          role="alert"
+          data-testid="pay-link-error"
+        >
+          <div className="flex items-start gap-3">
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-red-900">Unable to load payment link</p>
+              <p className="mt-1 text-sm leading-relaxed">{loadError}</p>
+            </div>
+          </div>
           {loadErrorTransient && (
             <button
               type="button"
               onClick={retryLoad}
-              className="mt-3 w-full rounded-lg border border-red-800 px-4 py-2 text-base font-semibold text-red-800"
+              className="mt-4 min-h-[44px] w-full rounded-lg border border-red-800 bg-white px-4 py-2.5 text-sm font-semibold text-red-800 transition-colors hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
               data-testid="pay-link-retry"
             >
               Try again
@@ -305,7 +352,7 @@ export default function PayLinkPage() {
 
       {summary && (
         <>
-          <header className="mb-4">
+          <header className="mb-5">
             {summary.hostLogoUrl?.startsWith('https://') && (
               <img
                 src={summary.hostLogoUrl}
@@ -314,7 +361,11 @@ export default function PayLinkPage() {
                 data-testid="pay-link-host-logo"
               />
             )}
-            <h1 className="text-xl font-semibold text-stone-900" data-testid="pay-link-title">
+            <p className="mb-1 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-text-muted">
+              <Lock className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+              Secure direct payment
+            </p>
+            <h1 className="text-xl font-semibold tracking-tight text-stone-900 sm:text-2xl" data-testid="pay-link-title">
               {summary.upgradeTitle
                 ? summary.upgradeTitle
                 : `${summary.guestFirstName ? `Hi ${summary.guestFirstName}, ` : ''}pay for your stay at ${summary.hostName || summary.propertyName}`}
@@ -324,10 +375,10 @@ export default function PayLinkPage() {
           {summary.upgradeHoldLapsed ? (
             <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert" data-testid="pay-link-upgrade-lapsed">
               <p className="font-medium">This upgrade is no longer held for you.</p>
-              {summary.checkInReturnUrl && (
+              {toSafeRedirectUrl(summary.checkInReturnUrl) && (
                 <a
-                  href={summary.checkInReturnUrl}
-                  className="mt-2 inline-block font-semibold underline"
+                  href={toSafeRedirectUrl(summary.checkInReturnUrl)!}
+                  className="mt-2 inline-flex min-h-[44px] items-center font-semibold underline"
                   data-testid="pay-link-upgrade-back"
                 >
                   Back to your check-in page
@@ -336,8 +387,8 @@ export default function PayLinkPage() {
             </div>
           ) : null}
 
-          <section className="mb-4 rounded-xl border border-stone-200 bg-white p-4 text-sm text-stone-800" data-testid="pay-link-summary">
-            <p className="font-medium">{[summary.propertyName, summary.listingName].filter(Boolean).join(' - ')}</p>
+          <section className="mb-4 rounded-2xl border border-stone-200 bg-white p-5 text-sm text-stone-800 shadow-level1" data-testid="pay-link-summary">
+            <p className="text-base font-semibold text-stone-900">{[summary.propertyName, summary.listingName].filter(Boolean).join(' - ')}</p>
             <p className="mt-1 text-stone-600">
               {summary.checkIn} to {summary.checkOut} ({summary.nights} {summary.nights === 1 ? 'night' : 'nights'})
             </p>
@@ -352,17 +403,19 @@ export default function PayLinkPage() {
                 </p>
               </div>
             )}
-            <p className="mt-2 text-base font-semibold" data-testid="pay-link-amount">
-              {summary.upgradeHoldLapsed
-                ? 'Nothing charged'
-                : summary.alreadyPaid
-                  ? 'Nothing left to pay'
-                  : `Amount to pay: ${formatInr(effectiveRemaining, summary.currency)}`}
-            </p>
+            <div className="mt-4 border-t border-stone-100 pt-3">
+              <p className="text-lg font-bold tabular-nums text-stone-900" data-testid="pay-link-amount">
+                {summary.upgradeHoldLapsed
+                  ? 'Nothing charged'
+                  : summary.alreadyPaid
+                    ? 'Nothing left to pay'
+                    : `Amount to pay: ${formatInr(effectiveRemaining, summary.currency)}`}
+              </p>
+            </div>
 
             {!summary.alreadyPaid && !summary.upgradeHoldLapsed && !isLinkExpired && msUntilExpiry !== null && msUntilExpiry > 0 && (
               <p
-                className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-900"
+                className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-900"
                 data-testid="pay-link-expiry"
                 aria-live="polite"
               >
@@ -371,22 +424,34 @@ export default function PayLinkPage() {
             )}
 
             {((typeof summary.paidSoFarInr === 'number' && summary.paidSoFarInr > 0) ||
-              (summary.allowPartialPayments && typeof summary.totalAmountInr === 'number' && summary.totalAmountInr > 0)) && (
-              <div className="mt-3 rounded-lg bg-stone-50 p-3 text-xs text-stone-700" data-testid="pay-link-partial-progress">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span>Paid so far: <strong>{formatInr(summary.paidSoFarInr ?? 0, summary.currency)}</strong></span>
-                  <span>Remaining: <strong>{formatInr(effectiveRemaining, summary.currency)}</strong></span>
-                </div>
-                {typeof summary.totalAmountInr === 'number' && summary.totalAmountInr > 0 && (
-                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-stone-200">
-                    <div
-                      className="h-full rounded-full bg-emerald-600 transition-all"
-                      style={{ width: `${Math.min(100, Math.max(0, Math.round(((summary.paidSoFarInr ?? 0) / summary.totalAmountInr) * 100)))}%` }}
-                    />
+              (summary.allowPartialPayments && typeof summary.totalAmountInr === 'number' && summary.totalAmountInr > 0)) && (() => {
+              const progressPct = typeof summary.totalAmountInr === 'number' && summary.totalAmountInr > 0
+                ? Math.min(100, Math.max(0, Math.round(((summary.paidSoFarInr ?? 0) / summary.totalAmountInr) * 100)))
+                : null;
+              return (
+                <div className="mt-3 rounded-xl bg-stone-50 p-3 text-xs text-stone-700" data-testid="pay-link-partial-progress">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span>Paid so far: <strong className="tabular-nums text-stone-900">{formatInr(summary.paidSoFarInr ?? 0, summary.currency)}</strong></span>
+                    <span>Remaining: <strong className="tabular-nums text-stone-900">{formatInr(effectiveRemaining, summary.currency)}</strong></span>
                   </div>
-                )}
-              </div>
-            )}
+                  {progressPct !== null && (
+                    <div
+                      className="mt-2 h-2 w-full overflow-hidden rounded-full bg-stone-200"
+                      role="progressbar"
+                      aria-valuenow={progressPct}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label={`Payment progress: ${progressPct}% paid`}
+                    >
+                      <div
+                        className="h-full rounded-full bg-emerald-600 transition-all duration-300"
+                        style={{ width: `${progressPct}%` }}
+                      />
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </section>
 
           {!summary.alreadyPaid && !summary.upgradeHoldLapsed && isLinkExpired && (
@@ -461,9 +526,17 @@ export default function PayLinkPage() {
                 )}
               </div>
             ) : (
-              <p className="rounded-xl bg-emerald-50 p-4 text-emerald-900" data-testid="pay-link-paid">
-                This stay is paid up. Thank you!
-              </p>
+              <div
+                className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950 shadow-level1"
+                role="status"
+                data-testid="pay-link-paid"
+              >
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+                <div>
+                  <p className="font-semibold">This stay is paid up. Thank you!</p>
+                  <p className="mt-1 text-xs text-emerald-900/90">Booking #{summary.bookingId} · No further payment is needed.</p>
+                </div>
+              </div>
             )
           )}
 
@@ -473,7 +546,7 @@ export default function PayLinkPage() {
             </p>
           )}
 
-          {!summary.alreadyPaid && !summary.upgradeHoldLapsed && !isLinkExpired && (summary.upiIntentUrl || summary.qrImageUrl) && !upi && (
+          {!summary.alreadyPaid && !summary.upgradeHoldLapsed && !isLinkExpired && !isPartialAmountDifferent && (summary.upiIntentUrl || summary.qrImageUrl) && !upi && (
             <section
               className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm text-stone-900"
               data-testid="pay-link-mobile-upi-card"
@@ -528,11 +601,12 @@ export default function PayLinkPage() {
               type="button"
               onClick={() => void startPayment()}
               disabled={busy || Boolean(partialValidationError)}
-              className="w-full rounded-lg bg-emerald-700 px-4 py-3 text-base font-semibold text-white disabled:opacity-60"
+              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-base font-semibold text-white shadow-level1 transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:opacity-60"
               style={brandButtonStyle(summary.brandColor)}
               data-testid="pay-link-razorpay-pay"
             >
-              {busy ? 'Opening secure checkout…' : `Pay ${formatInr(effectivePayAmount, summary.currency)} securely`}
+              {busy && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+              <span>{busy ? 'Opening secure checkout…' : `Pay ${formatInr(effectivePayAmount, summary.currency)} securely`}</span>
             </button>
           )}
 
@@ -541,12 +615,30 @@ export default function PayLinkPage() {
               type="button"
               onClick={() => void startPayment()}
               disabled={busy || Boolean(partialValidationError)}
-              className="w-full rounded-lg bg-emerald-700 px-4 py-3 text-base font-semibold text-white disabled:opacity-60"
+              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-base font-semibold text-white shadow-level1 transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:opacity-60"
               style={brandButtonStyle(summary.brandColor)}
               data-testid="pay-link-upi-start"
             >
-              {busy ? 'Getting your UPI payment ready…' : `Pay ${formatInr(effectivePayAmount, summary.currency)} with UPI`}
+              {busy && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+              <span>{busy ? 'Getting your UPI payment ready…' : `Pay ${formatInr(effectivePayAmount, summary.currency)} with UPI`}</span>
             </button>
+          )}
+
+          {!summary.alreadyPaid && !summary.upgradeHoldLapsed && !isLinkExpired && summary.mode !== 'UNAVAILABLE' && !upi && (
+            <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-xs text-stone-500" data-testid="pay-link-trust-badge">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+              <span>
+                {summary.mode === 'RAZORPAY'
+                  ? 'Encrypted checkout powered by Razorpay · Verified directly with host'
+                  : 'Direct UPI payment · Verified by your host'}
+              </span>
+            </p>
+          )}
+
+          {(busy || checking) && (
+            <p className="mt-2 text-center text-xs text-stone-500" role="status">
+              Please keep this window open until we confirm your payment.
+            </p>
           )}
 
           {upi && (
@@ -576,15 +668,23 @@ export default function PayLinkPage() {
               type="button"
               onClick={() => void checkAgain()}
               disabled={checking}
-              className="mt-3 w-full rounded-lg border border-emerald-700 px-4 py-3 text-base font-semibold text-emerald-800 disabled:opacity-60"
+              className="mt-3 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-emerald-700 bg-white px-4 py-3 text-base font-semibold text-emerald-800 transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:opacity-60"
               data-testid="pay-link-check-again"
             >
-              {checking ? 'Checking your payment…' : 'Check my payment again'}
+              {checking && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+              <span>{checking ? 'Checking your payment…' : 'Check my payment again'}</span>
             </button>
           )}
 
           {actionError && !upi && (
-            <p className="mt-3 text-sm text-red-700" role="alert" data-testid="pay-link-action-error">{actionError}</p>
+            <div
+              className="mt-3 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-800"
+              role="alert"
+              data-testid="pay-link-action-error"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
+              <p className="leading-relaxed">{actionError}</p>
+            </div>
           )}
         </>
       )}

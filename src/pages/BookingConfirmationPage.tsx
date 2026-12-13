@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DoorOpen } from 'lucide-react';
+import { CheckCircle2, Clock, DoorOpen } from 'lucide-react';
 import { getTenantBrandName } from "../tenant/displayBrand";
 import { getTenantContext } from "../tenant/tenantContext";
 import { getTenantListingAddress, getTenantOverrides } from "../tenant/tenantOverrides";
@@ -386,6 +386,7 @@ interface BookingSummary {
 
 const statusLabel: Record<string, { label: string; color: string }> = {
   Confirmed: { label: "Confirmed", color: "text-green-700 bg-green-50 border-green-200" },
+  "Awaiting approval": { label: "Awaiting approval", color: "text-amber-800 bg-amber-50 border-amber-200" },
   CheckedIn: { label: "Checked In", color: "text-blue-700 bg-blue-50 border-blue-200" },
   CheckedOut: { label: "Checked Out", color: "text-gray-700 bg-gray-50 border-gray-200" },
   Cancelled: { label: "Cancelled", color: "text-red-700 bg-red-50 border-red-200" },
@@ -564,9 +565,13 @@ export default function BookingConfirmationPage() {
             consentText:
               "Optional: Authorize an RBI-compliant Razorpay recurring mandate for remaining balance or approved incidentals. Mandatory 24-hour advance pre-debit notice required before any charge.",
           }),
-        }).catch(() => {
-          /* non-blocking mandate enrollment */
-        });
+        })
+          .then((res) => {
+            if (!res.ok) setMandateOptInAccepted(false);
+          })
+          .catch(() => {
+            setMandateOptInAccepted(false);
+          });
       }
     },
     [booking, token],
@@ -716,8 +721,11 @@ export default function BookingConfirmationPage() {
             wifiPassword: b.wifiPassword,
             doorCodeVisible: b.doorCodeVisible,
             doorCode: b.doorCode,
+            hasSmartLock: b.hasSmartLock,
             doorCodeLockedReason: b.doorCodeLockedReason,
             doorCodeLabel: b.doorCodeLabel,
+            rebookingAssistToken: b.rebookingAssistToken,
+            rebookingAssistUrl: b.rebookingAssistUrl,
             roomReadinessStatus: b.roomReadinessStatus,
             guidebookAppliancesText: b.guidebookAppliancesText,
             guidebookWifiTroubleshootingText: b.guidebookWifiTroubleshootingText,
@@ -1064,10 +1072,16 @@ export default function BookingConfirmationPage() {
   const whatsappUrl = hasWhatsAppContact && whatsappDigits ? `https://wa.me/${whatsappDigits}?text=${whatsappText}` : "";
   // GUEST-026: Direct pre-filled WhatsApp link with booking reference and guest name
   const awaitingApproval = !isCancelled && Boolean(booking.hostApprovalDeadlineUtc);
-  const approvalDeadline = booking.hostApprovalDeadlineUtc
-    ? new Date(/[zZ]|[+-]\d\d:\d\d$/.test(booking.hostApprovalDeadlineUtc) ? booking.hostApprovalDeadlineUtc : `${booking.hostApprovalDeadlineUtc}Z`)
-      .toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })
-    : "";
+  const approvalDeadline = (() => {
+    if (!booking.hostApprovalDeadlineUtc) return "";
+    const parsed = new Date(
+      /[zZ]|[+-]\d\d:\d\d$/.test(booking.hostApprovalDeadlineUtc)
+        ? booking.hostApprovalDeadlineUtc
+        : `${booking.hostApprovalDeadlineUtc}Z`,
+    );
+    if (Number.isNaN(parsed.getTime())) return "";
+    return `${parsed.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })} IST`;
+  })();
   const isPendingBooking = booking.status === "Pending";
   const messageHostWhatsappText = encodeURIComponent(
     isPendingBooking
@@ -1366,7 +1380,12 @@ export default function BookingConfirmationPage() {
 
         {/* Header */}
         <div className="space-y-1">
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {awaitingApproval ? (
+              <Clock className="h-6 w-6 shrink-0 text-amber-600" aria-hidden="true" />
+            ) : booking.status === "Confirmed" ? (
+              <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600" aria-hidden="true" />
+            ) : null}
             <h1 className="text-2xl font-bold text-text-primary">{t("confirmation.yourBooking")}</h1>
             <StatusBadge status={awaitingApproval ? "Awaiting approval" : booking.status} />
           </div>
@@ -1409,7 +1428,7 @@ export default function BookingConfirmationPage() {
                 setCopyRefFeedback(false);
                 setCopyRefManual(true);
               }}
-              className="text-sm font-medium text-brand-primary underline underline-offset-2 rounded px-1 py-3 hover:bg-brand-primary/5"
+              className="inline-flex min-h-11 items-center text-sm font-medium text-brand-primary underline underline-offset-2 rounded px-2 hover:bg-brand-primary/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
             >
               {copyRefFeedback ? t("confirmation.copied") : copyRefManual ? `Select #${booking.bookingId}` : t("confirmation.copyId")}
             </button>
@@ -1424,8 +1443,17 @@ export default function BookingConfirmationPage() {
         </div>
 
         {isCancelled && (
-          <div className="rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-700">
-            {t("confirmation.cancelledBanner")}
+          <div className="rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-700 space-y-3">
+            <p>{t("confirmation.cancelledBanner")}</p>
+            {booking.rebookingAssistUrl && (
+              <a
+                href={booking.rebookingAssistUrl}
+                data-testid="confirmation-rebooking-assist-cta"
+                className="inline-flex min-h-[44px] items-center rounded-xl bg-red-800 px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+              >
+                {t("yourBooking.findSimilarStay")}
+              </a>
+            )}
           </div>
         )}
 
@@ -1665,11 +1693,14 @@ export default function BookingConfirmationPage() {
               </ul>
             </div>
           )}
-          <div className="pt-4 flex justify-between items-center">
-            <span className="text-sm text-text-secondary">
-              {formatNumber(booking.nights)} {booking.nights === 1 ? t("confirmation.night") : t("bookingWidget.nights")}
-            </span>
-            <span className="text-base font-bold text-text-primary" data-testid="confirmation-total">
+          <div className="pt-4 flex justify-between items-baseline gap-4">
+            <div>
+              <span className="text-sm font-semibold text-text-primary block">{t("bookingWidget.total")}</span>
+              <span className="text-xs text-text-secondary">
+                {formatNumber(booking.nights)} {booking.nights === 1 ? t("confirmation.night") : t("bookingWidget.nights")}
+              </span>
+            </div>
+            <span className="text-lg font-bold tabular-nums text-text-primary" data-testid="confirmation-total">
               {formatCurrency(booking.totalAmount ?? 0, { locale: intlLocale, currency: booking.currency })}
             </span>
           </div>
@@ -2650,7 +2681,11 @@ export default function BookingConfirmationPage() {
                   : isApproved
                     ? "bg-green-100 text-green-800 border-green-300"
                     : "bg-gray-100 text-gray-600 border-gray-300";
-                const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(intlLocale, { day: "numeric", month: "short", year: "numeric" });
+                const fmtDate = (iso: string) => {
+                  const parsed = new Date(iso);
+                  if (Number.isNaN(parsed.getTime())) return "";
+                  return parsed.toLocaleDateString(intlLocale, { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" });
+                };
                 return (
                   <li key={r.id} className="rounded-lg border border-border-subtle p-3 space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">

@@ -10,6 +10,7 @@ export {
   getMissingOrEmptyKeys,
   getSupportedLanguages,
   isLocaleFullyTranslated,
+  loadLocale,
   setLanguage,
   translate,
   type Language,

@@ -1,5 +1,3 @@
-import React from "react";
-
 export interface QrMenuLocaleOption {
   code: string;
   label: string;
@@ -65,7 +63,8 @@ export function QrMenuLanguageSwitcher({
             onClick={() => onChange(loc.code)}
             style={{
               whiteSpace: "nowrap",
-              padding: "6px 12px",
+              minHeight: 44,
+              padding: "8px 14px",
               borderRadius: 999,
               border: active ? "1px solid #111827" : "1px solid #d1d5db",
               background: active ? "#111827" : "#ffffff",

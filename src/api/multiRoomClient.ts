@@ -50,6 +50,8 @@ export interface MultiRoomOrderRequestPayload {
   houseRulesAccepted?: boolean;
   dormGenderAcknowledged?: boolean;
   securityDepositAccepted?: boolean;
+  primaryGuestAge?: number;
+  partySizeConfirmed?: boolean;
   offSessionMandateOptIn?: boolean;
   offSessionMandateConsentText?: string;
   notes?: string;

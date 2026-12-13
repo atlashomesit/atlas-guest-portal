@@ -1,6 +1,25 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { api } from "../api/client";
+import SEO from "../components/SEO";
+
+function formatStayDate(value?: string | null): string {
+  if (!value) return "—";
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim());
+  if (!m) return value;
+  const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  if (Number.isNaN(dt.getTime())) return value;
+  try {
+    return new Intl.DateTimeFormat("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(dt);
+  } catch {
+    return value;
+  }
+}
 
 export interface PublicTripSummaryDto {
   tenantBrand?: string | null;
@@ -53,20 +72,26 @@ export const TripSummarySharePage: React.FC = () => {
 
   if (loading) {
     return (
-      <main className="mx-auto max-w-lg px-4 py-12 text-center" data-testid="trip-summary-loading">
-        <p className="text-sm text-text-secondary">Loading shared trip summary…</p>
-      </main>
+      <div className="min-h-screen bg-bg-page">
+        <SEO title="Shared trip summary" description="Privacy-safe shared stay summary." robots="noindex, nofollow" />
+        <main className="mx-auto max-w-lg px-4 py-12 text-center" data-testid="trip-summary-loading">
+          <p role="status" className="text-sm text-text-secondary">Loading shared trip summary…</p>
+        </main>
+      </div>
     );
   }
 
   if (notFound || !summary) {
     return (
-      <main className="mx-auto max-w-lg px-4 py-12 text-center" data-testid="trip-summary-not-found">
-        <h1 className="text-xl font-bold text-text-primary">Trip summary link unavailable</h1>
-        <p className="mt-2 text-sm text-text-secondary">
-          This shared link may have been disabled or expired by the guest.
-        </p>
-      </main>
+      <div className="min-h-screen bg-bg-page">
+        <SEO title="Shared trip summary" description="Privacy-safe shared stay summary." robots="noindex, nofollow" />
+        <main role="alert" className="mx-auto max-w-lg px-4 py-12 text-center" data-testid="trip-summary-not-found">
+          <h1 className="text-xl font-bold text-text-primary">Trip summary link unavailable</h1>
+          <p className="mt-2 text-sm text-text-secondary">
+            This shared link may have been disabled or expired by the guest.
+          </p>
+        </main>
+      </div>
     );
   }
 
@@ -77,10 +102,12 @@ export const TripSummarySharePage: React.FC = () => {
       : null);
 
   return (
-    <main
-      data-testid="trip-summary-page"
-      className="mx-auto max-w-lg px-4 py-8 sm:py-12"
-    >
+    <div className="min-h-screen bg-bg-page">
+      <SEO title="Shared trip summary" description="Privacy-safe shared stay summary." robots="noindex, nofollow" />
+      <main
+        data-testid="trip-summary-page"
+        className="mx-auto max-w-lg px-4 py-8 sm:py-12"
+      >
       <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-sm">
         <div className="inline-flex items-center gap-1.5 rounded-full bg-brand-primary/10 px-3 py-1 text-xs font-semibold text-brand-primary">
           Shared trip summary
@@ -107,7 +134,7 @@ export const TripSummarySharePage: React.FC = () => {
           <div>
             <div className="text-xs font-medium text-text-secondary">Check-in</div>
             <div className="mt-0.5 text-sm font-semibold text-text-primary" data-testid="trip-summary-checkin">
-              {summary.checkInDate || "—"}
+              {formatStayDate(summary.checkInDate)}
             </div>
             {summary.checkInTime && (
               <div className="text-xs text-text-secondary">{summary.checkInTime}</div>
@@ -116,7 +143,7 @@ export const TripSummarySharePage: React.FC = () => {
           <div>
             <div className="text-xs font-medium text-text-secondary">Check-out</div>
             <div className="mt-0.5 text-sm font-semibold text-text-primary" data-testid="trip-summary-checkout">
-              {summary.checkOutDate || "—"}
+              {formatStayDate(summary.checkOutDate)}
             </div>
             {summary.checkOutTime && (
               <div className="text-xs text-text-secondary">{summary.checkOutTime}</div>
@@ -157,6 +184,7 @@ export const TripSummarySharePage: React.FC = () => {
         </div>
       </div>
     </main>
+    </div>
   );
 };
 

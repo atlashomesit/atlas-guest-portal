@@ -136,3 +136,25 @@ describe('CurrencyContext — isConverted flag', () => {
     expect(result.current.isConverted).toBe(false);
   });
 });
+
+describe('CurrencyContext — PERF-003 formatter reuse & memoized value', () => {
+  it('reuses cached Intl.NumberFormat instances across repeated formatINR calls', () => {
+    const spy = vi.spyOn(Intl, 'NumberFormat');
+    try {
+      const { result } = renderHook(() => useCurrency(), { wrapper });
+      result.current.formatINR(1000);
+      result.current.formatINR(2500);
+      result.current.formatINR(9999);
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('keeps the context value reference stable across parent re-renders', () => {
+    const { result, rerender } = renderHook(() => useCurrency(), { wrapper });
+    const first = result.current;
+    rerender();
+    expect(result.current).toBe(first);
+  });
+});

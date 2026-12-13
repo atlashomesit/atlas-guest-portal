@@ -9,6 +9,7 @@ import {
   resolveFreeCancellationTrustCopy,
   describeCancellationPolicy,
   describeWindowHours,
+  getCancellationRefundTiers,
 } from './cancellationPolicy';
 
 // TASK-4334: guest-facing cancellation deadline computation/formatting.
@@ -366,5 +367,19 @@ describe('TASK-7539: Cancellation policy fee table and copy generation', () => {
       expect(describeWindowHours(120)).toBe('5 days');
       expect(describeWindowHours(168)).toBe('7 days');
     });
+  });
+
+  it('DATA-011: ignores non-finite windowHoursOverride and graceHours', () => {
+    const checkIn = new Date('2026-07-28T00:00:00+05:30');
+    const bookedAt = new Date('2026-07-01T12:00:00+05:30');
+    expect(resolveApplicableGraceHours(checkIn, bookedAt, Number.POSITIVE_INFINITY)).toBeNull();
+    expect(resolveApplicableGraceHours(checkIn, bookedAt, Number.NaN)).toBeNull();
+
+    const deadline = computeCancellationDeadline(checkIn, 'Flexible', Number.POSITIVE_INFINITY);
+    expect(Number.isFinite(deadline.getTime())).toBe(true);
+    expect(deadline.getTime()).toBe(computeCancellationDeadline(checkIn, 'Flexible').getTime());
+
+    const tiers = getCancellationRefundTiers('Strict', Number.POSITIVE_INFINITY);
+    expect(tiers[0].cutoffLabel).toBe('Up to 7 days before check-in');
   });
 });

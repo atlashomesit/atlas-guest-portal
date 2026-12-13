@@ -61,7 +61,9 @@ export default function GuestGuidebook({
   useEffect(() => {
     if (!listingId || (Array.isArray(videoClips) && videoClips.length > 0)) return;
     let cancelled = false;
-    fetch(`/api/public/listings/${listingId}/guidebook-videos`)
+    fetch(buildApiUrl(`/api/public/listings/${listingId}/guidebook-videos`), {
+      headers: getApiHeaders(),
+    })
       .then((r) => (r.ok ? r.json() : []))
       .then((rows) => {
         if (!cancelled && Array.isArray(rows)) setFetchedClips(rows);

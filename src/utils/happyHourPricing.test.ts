@@ -26,4 +26,20 @@ describe('POS-152 resolveActiveHappyHourPrice', () => {
     expect(res.finalPriceInr).toBe(500);
     expect(res.activeWindow).toBeNull();
   });
+
+  it('DATA-010: evaluates happy hour in Asia/Kolkata IST and clamps discountPct / guards NaN', () => {
+    // 2026-12-02T11:30:00Z is Wednesday 17:00 IST (inside 16:00-19:00 window)
+    const utcInstant = new Date('2026-12-02T11:30:00Z');
+    const res = resolveActiveHappyHourPrice(500, windows, utcInstant);
+    expect(res.finalPriceInr).toBe(400);
+    expect(res.activeWindow?.id).toBe('hh-1');
+
+    // Out-of-range discountPct clamped to [0, 100]; NaN basePriceInr guarded to 0
+    const badWindows = [
+      { ...windows[0], id: 'neg', discountPct: -50 },
+      { ...windows[0], id: 'over', discountPct: 150 },
+    ];
+    expect(resolveActiveHappyHourPrice(500, badWindows, utcInstant).finalPriceInr).toBe(0);
+    expect(resolveActiveHappyHourPrice(Number.NaN, windows, utcInstant).finalPriceInr).toBe(0);
+  });
 });

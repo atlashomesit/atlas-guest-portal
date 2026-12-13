@@ -12,6 +12,7 @@ import { rememberAgentCodeFromLink } from './lib/agentCode'
 import { rememberPromoFromLink } from './utils/linkPromo'
 import { initAnalytics, initTenantAnalytics } from './utils/analytics'
 import { bindMetaPixelConsentListener, initMetaPixel } from './utils/metaPixel'
+import { getCurrentLanguage, loadLocale } from './i18n'
 import { ThemeProvider } from './theme/ThemeProvider'
 import { loadRuntimeConfig, setRuntimeConfig, getApiBaseUrl } from './runtime-config'
 import { getApiHeaders } from './api/client'
@@ -275,6 +276,12 @@ const bootstrapApp = async () => {
     // ThemeProvider is seeded with the boot-resolved preset rather than a bare DEFAULT_THEME:
     // its mount effect re-runs applyTheme(initialTheme), which would otherwise stand the
     // layout's baked palette back up on top of an active color preset.
+    // PERF-002: Preload the persisted non-English locale before first render (instant no-op for 'en').
+    const activeLang = getCurrentLanguage();
+    if (activeLang !== 'en') {
+      await loadLocale(activeLang).catch(() => {});
+    }
+
     root.render(
       <ThemeProvider initialTheme={effectiveColorPreset} enableDevSwitcher>
         <ErrorBoundary name="app-shell">

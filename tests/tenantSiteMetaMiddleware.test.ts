@@ -485,3 +485,60 @@ describe("_middleware onRequest — FAIL-OPEN CONTRACT", () => {
     // tenant-resolution + rewrite step once a response already exists).
   });
 });
+
+describe("_middleware onRequest — JSON-LD XSS escaping (SEC-001)", () => {
+  it("escapes </script> payloads in tenant JSON-LD output", async () => {
+    const injected: string[] = [];
+    class CapturingHTMLRewriter {
+      private handlers: Array<{ selector: string; handlers: { element(el: unknown): void } }> = [];
+      on(selector: string, handlers: { element(el: unknown): void }) {
+        this.handlers.push({ selector, handlers });
+        return this;
+      }
+      transform(response: Response) {
+        for (const { handlers } of this.handlers) {
+          handlers.element({
+            setAttribute: () => {},
+            setInnerContent: () => {},
+            remove: () => {},
+            after: (content: string) => {
+              injected.push(content);
+            },
+            append: (content: string) => {
+              injected.push(content);
+            },
+          });
+        }
+        return response;
+      }
+    }
+
+    vi.stubGlobal("HTMLRewriter", CapturingHTMLRewriter);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            ...tenantMetaPayload,
+            brandName: 'Evil</script><script>alert("xss")</script>',
+            description: "Safe & sound <img src=x onerror=alert(1)>",
+          }),
+          { status: 200 },
+        ),
+      ),
+    );
+
+    await onRequest(
+      makeContext({
+        url: `https://xss-jsonld-${Date.now()}.example.com/`,
+        next: async () => makeHtmlResponse(),
+      }),
+    );
+
+    expect(injected.length).toBeGreaterThan(0);
+    const joined = injected.join("\n");
+    expect(joined).not.toContain("</script><script>");
+    expect(joined).not.toContain("<img src=x");
+    expect(joined).toContain("\\u003c/script\\u003e");
+  });
+});

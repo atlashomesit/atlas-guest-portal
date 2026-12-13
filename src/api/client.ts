@@ -72,6 +72,7 @@ export const CORS_ALLOWED_REQUEST_HEADERS = [
   'X-Correlation-Id',
   'X-Request-Id',
   'Idempotency-Key',
+  'X-Atlas-Surface',
 ] as const;
 
 /** Headers for an idempotent JSON write to the API (Razorpay order create / booking hold). */

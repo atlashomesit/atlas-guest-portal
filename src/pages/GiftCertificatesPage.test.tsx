@@ -190,5 +190,56 @@ describe('GiftCertificatesPage', () => {
     expect(screen.getByLabelText(/recipient email/i)).toBeTruthy();
     const payBtn = screen.getByTestId('gift-pay-btn');
     expect(payBtn.className).toContain('min-h-11');
+    expect(payBtn.className).toContain('focus-visible:ring-2');
+    expect(document.title).toContain('Gift a Stay');
+  });
+
+  it('BKG-007: rejects non-positive or invalid amountPaise before opening Razorpay Checkout', async () => {
+    const razorpaySpy = vi.fn();
+    (window as unknown as { Razorpay: unknown }).Razorpay = razorpaySpy;
+
+    global.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/api/public/gift-certificates/config')) {
+        return new Response(
+          JSON.stringify({
+            tenantSlug: 'hillside-bnb',
+            tenantName: 'Hillside B&B',
+            onlinePurchaseEnabled: true,
+            allowedAmounts: [2500],
+            currency: 'INR',
+            unavailableReason: null,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      if (url.includes('/api/public/gift-certificates/orders')) {
+        return new Response(
+          JSON.stringify({
+            orderId: 'order_zero',
+            keyId: 'rzp_test_hillside',
+            amountPaise: 0,
+            amountInr: 0,
+            currency: 'INR',
+            tenantSlug: 'hillside-bnb',
+            tenantName: 'Hillside B&B',
+            merchantName: 'Hillside B&B',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response('{}', { status: 404 });
+    }) as unknown as typeof fetch;
+
+    render(<GiftCertificatesPage />);
+    await settle();
+
+    fireEvent.change(screen.getByLabelText(/recipient name/i), { target: { value: 'Asha' } });
+    fireEvent.change(screen.getByLabelText(/recipient email/i), { target: { value: 'asha@example.com' } });
+    fireEvent.click(screen.getByTestId('gift-pay-btn'));
+    await settle();
+
+    expect(screen.getByRole('alert').textContent).toMatch(/could not start/i);
+    expect(razorpaySpy).not.toHaveBeenCalled();
   });
 });

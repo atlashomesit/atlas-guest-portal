@@ -48,8 +48,16 @@ describe('BNB-109: functions/llms.txt Cloudflare Pages proxy', () => {
       env: { API_BASE_URL: 'https://api.atlaspms.in' },
     });
     const [url2, init2] = fetchMock.mock.calls[1] as [string, RequestInit];
-    expect(url2).toBe('https://api.atlaspms.in/api/public/llms.txt');
+    expect(url2).toBe('https://api.atlaspms.in/api/public/marketplace/llms.txt');
     expect((init2.headers as Record<string, string>)['X-Tenant-Slug']).toBeUndefined();
+
+    await onRequestGet({
+      request: new Request('https://app.atlastays.com/llms.txt'),
+      env: { API_BASE_URL: 'https://api.atlaspms.in' },
+    });
+    const [url3, init3] = fetchMock.mock.calls[2] as [string, RequestInit];
+    expect(url3).toBe('https://api.atlaspms.in/api/public/llms.txt');
+    expect((init3.headers as Record<string, string>)['X-Tenant-Slug']).toBeUndefined();
   });
 
   it('forwards clean X-Forwarded-Host without port for custom domains without inventing a slug', async () => {
@@ -101,5 +109,23 @@ describe('BNB-109: functions/llms.txt Cloudflare Pages proxy', () => {
     expect(res.status).toBe(404);
     expect(res.headers.get('Content-Type')).toContain('text/plain');
     expect(await res.text()).toBe('Tenant llms.txt not found.');
+  });
+
+  it('prefers ATLAS_API_BASE_URL and accepts ?tenantSlug= query param', async () => {
+    const fetchMock = vi.fn(async () => new Response('# Atlas Tenant\n', { status: 200 }));
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const res = await onRequestGet({
+      request: new Request('https://atlastays.com/llms.txt?tenantSlug=atlas'),
+      env: {
+        ATLAS_API_BASE_URL: 'https://custom-api.atlaspms.in/',
+        API_BASE_URL: 'https://fallback-api.atlaspms.in',
+      },
+    });
+
+    expect(res.status).toBe(200);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('https://custom-api.atlaspms.in/api/public/llms.txt?slug=atlas');
+    expect((init.headers as Record<string, string>)['X-Tenant-Slug']).toBe('atlas');
   });
 });

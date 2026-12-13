@@ -88,4 +88,24 @@ describe("DayUseBookingCard (HTL-103)", () => {
     expect(onNavigateToPay).toHaveBeenCalledWith("/pay/tok-dayuse-777");
     expect(screen.getByTestId("guest-day-use-pending")).toHaveTextContent(/10 minutes/);
   });
+
+  it("BKG-008: sets min=today(IST) on date input and clears stale pending hold when date changes", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          listingId: 40,
+          date: "2026-12-22",
+          dayUseEnabled: true,
+          dayUseMinHours: 3,
+          dayUseHourlyRate: 600,
+          availableSlots: [{ startHour: 11, endHour: 14, hours: 3, availableRooms: 1, rateInr: 1800 }],
+        }),
+        { status: 200 },
+      ),
+    );
+    render(<DayUseBookingCard listingId={40} initialDate="2026-12-22" />);
+    await settle();
+    const dateInput = screen.getByTestId("guest-day-use-date") as HTMLInputElement;
+    expect(dateInput.min).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
 });

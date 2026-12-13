@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { buildApiUrl, getApiHeaders } from "@/api/client";
+import { toISODate } from "@/utils/dateRange";
+import { toSafeRedirectUrl } from "@/utils/safeUrl";
 
 export interface PublicDayUseSlot {
   startHour: number;
@@ -28,11 +30,7 @@ export interface DayUseBookingCardProps {
 }
 
 function todayIso(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+  return toISODate(new Date());
 }
 
 function formatHour(hour: number): string {
@@ -111,7 +109,7 @@ export default function DayUseBookingCard({
   const activeSlot = availability.availableSlots.find((s) => s.startHour === selectedStartHour) ?? null;
 
   async function handleReserveDayUse() {
-    if (!numericListingId || !activeSlot) return;
+    if (!numericListingId || !activeSlot || submitting) return;
     if (!guestName.trim() || !guestPhone.trim()) {
       setError("Please enter your name and phone number.");
       return;
@@ -145,8 +143,9 @@ export default function DayUseBookingCard({
         return;
       }
 
-      const resolvedPayUrl =
-        body.payUrl ?? (body.payLinkToken ? `/pay/${body.payLinkToken}` : null);
+      const resolvedPayUrl = toSafeRedirectUrl(
+        body.payUrl ?? (body.payLinkToken ? `/pay/${body.payLinkToken}` : null),
+      );
       setPendingBooking({
         bookingId: body.bookingId ?? 0,
         totalAmount: body.totalAmount ?? activeSlot.rateInr,
@@ -195,8 +194,13 @@ export default function DayUseBookingCard({
         Day-use date
         <input
           type="date"
+          min={todayIso()}
           value={date}
-          onChange={(e) => setDate(e.target.value)}
+          onChange={(e) => {
+            setDate(e.target.value);
+            setPendingBooking(null);
+            setError(null);
+          }}
           data-testid="guest-day-use-date"
           style={{ minHeight: 44, padding: "8px 10px", borderRadius: 8, border: "1px solid #cbd5e1", width: "100%", boxSizing: "border-box" }}
         />

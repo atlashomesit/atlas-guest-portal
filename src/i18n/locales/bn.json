@@ -250,7 +250,8 @@
     "payLinkUnavailable": "অনলাইন পেমেন্ট লিঙ্ক উপলব্ধ নয়. আপনি তবুও চেক-আউট করে হোস্টের সাথে মেটাতে পারেন.",
     "verifyPaymentError": "এখনও পেমেন্ট স্থিতি যাচাই করা যায়নি. আবার চেষ্টা করুন.",
     "serverReachError": "পেমেন্ট স্থিতি যাচাই করতে সার্ভারে পৌঁছানো যায়নি.",
-    "recordCheckoutError": "চেক-আউট রেকর্ড করা যায়নি. আবার চেষ্টা করুন."
+    "recordCheckoutError": "চেক-আউট রেকর্ড করা যায়নি. আবার চেষ্টা করুন.",
+    "housekeepingQueued": "হাউসকিপিং পরিচ্ছন্নতা কাজ সারিতে যুক্ত হয়েছে"
   },
   "nav": {
     "home": "হোম",
@@ -274,7 +275,8 @@
     "changeLanguage": "ভাষা পরিবর্তন করুন",
     "selectLanguage": "ভাষা নির্বাচন করুন",
     "toggleNavigation": "নেভিগেশন টগল করুন",
-    "accountMenu": "অ্যাকাউন্ট মেনু"
+    "accountMenu": "অ্যাকাউন্ট মেনু",
+    "giftCertificates": "উপহার ভাউচার"
   },
   "staffTip": {
     "title": "স্টে টিমকে টিপ দিয়ে ধন্যবাদ জানান",
@@ -333,7 +335,17 @@
     "digitalSignature": "ডিজিটাল স্বাক্ষর",
     "agreeHouseRules": "আমি বাড়ির নিয়মে সম্মত",
     "checkInComplete": "আপনার চেক-ইন সম্পন্ন হয়েছে!",
-    "numberOfGuests": "অতিথির সংখ্যা"
+    "numberOfGuests": "অতিথির সংখ্যা",
+    "lastName": "পদবি",
+    "asPerBooking": "আপনার বুকিং অনুযায়ী",
+    "verifying": "যাচাই করা হচ্ছে…",
+    "continueAction": "এগিয়ে যান",
+    "accessInstructions": "প্রবেশের নির্দেশাবলি",
+    "arrivalDetails": "আগমনের বিবরণ",
+    "estimatedArrivalTime": "আনুমানিক আগমনের সময়",
+    "emergencyContact": "জরুরি যোগাযোগ",
+    "upgradeRoom": "আপনার ঘর আপগ্রেড করুন",
+    "smartLockPin": "স্মার্ট লক পিন"
   },
   "footer": {
     "aboutUs": "আমাদের সম্পর্কে",
@@ -419,7 +431,14 @@
     "viewFullHouseRules": "সম্পূর্ণ বাড়ির নিয়মের নথি দেখুন",
     "otherRules": "অন্যান্য নিয়ম",
     "cancellationPolicy": "বাতিলকরণ নীতি",
-    "questionsCall": "কোনো প্রশ্ন? কল করুন"
+    "questionsCall": "কোনো প্রশ্ন? কল করুন",
+    "directPassTitle": "স্টে গাইড ও ব্যক্তিগত ডাইরেক্ট বুকিং পাস",
+    "directPassBody": "থাকার বিবরণ ও সরাসরি বুকিং ছাড়ের পাস পেতে আপনার ব্যক্তিগত মোবাইল নম্বর ও ইমেইল যাচাই করুন.",
+    "directPassSaved": "সংরক্ষিত হয়েছে! আপনার তথ্য হালনাগাদ করা হয়েছে.",
+    "directPassPhoneLabel": "ব্যক্তিগত মোবাইল নম্বর",
+    "directPassEmailLabel": "ব্যক্তিগত ইমেইল ঐচ্ছিক",
+    "directPassEmailPlaceholder": "আপনার ইমেইল লিখুন",
+    "directPassConsentLabel": "আমার অবস্থানের পর আমাকে ব্যক্তিগত সরাসরি বুকিং ছাড়ের পাস পাঠান"
   },
   "stayModify": {
     "trigger": "তারিখ বা অতিথি পরিবর্তন করুন",
@@ -665,6 +684,23 @@
     "standardPrice": "সাধারণ মূল্য",
     "perNightSlash": "প্রতি রাত",
     "monthlyOff": "{{percent}} শতাংশ মাসিক ছাড়",
-    "newWishlistPlaceholder": "নতুন ভ্রমণের নাম লিখুন"
+    "newWishlistPlaceholder": "নতুন ভ্রমণের নাম লিখুন",
+    "mealPlanCp": "সকালের নাশতা অন্তর্ভুক্ত",
+    "mealPlanMap": "নাশতা ও এক বেলা খাবার",
+    "mealPlanAp": "সব বেলার খাবার অন্তর্ভুক্ত",
+    "mealPlanPureVeg": "সম্পূর্ণ নিরামিষ",
+    "mealPlanInVillaChef": "ভিলায় নিজস্ব রাঁধুনি",
+    "freeCancellationUntil": "{{date}} পর্যন্ত বিনামূল্যে বাতিলকরণ",
+    "tryFlexibleDates": "নমনীয় তারিখ চেষ্টা করুন"
+  },
+  "qrMenu": {
+    "liveMenu": "লাইভ ডিজিটাল মেনু",
+    "add": "যোগ করুন",
+    "choose": "বেছে নিন",
+    "yourOrder": "আপনার অর্ডার",
+    "payNow": "এখনই পরিশোধ করুন",
+    "postToRoom": "ঘরের বিলে যোগ করুন",
+    "chargeToRoom": "ঘরের হিসেবে যুক্ত করুন",
+    "placeOrder": "অর্ডার করুন"
   }
 }

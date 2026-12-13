@@ -27,6 +27,17 @@ import { SupportTriggerSlotProvider } from "./components/support-drawer/SupportT
 // outside `src/themes/` itself (ESLint boundary rule, eslint.config.js) — resolves which
 // registered layout theme's Home/PropertyDetails/Gallery/About/Contact pages to render.
 import { getCurrentLayoutThemeId, loadLayoutTheme } from "./themes/registry"
+import {
+  preloadBookingConfirmation,
+  preloadGuestDetails,
+  preloadReserve,
+  preloadSelfCheckIn,
+  registerListingDetailPreloader,
+  startGuestIdleRoutePrefetch,
+} from "./router/routePrefetch"
+
+// PERF-164: Register the ADR-0081 layout theme loader with routePrefetch so card hover/idle can warm ListingDetail.
+registerListingDetailPreloader(() => loadLayoutTheme(getCurrentLayoutThemeId()))
 
 // TASK-4903: the five themed pages (home, listing detail, gallery, about, contact) are
 // resolved from the boot-resolved layout theme's package instead of a fixed page-file path.
@@ -60,12 +71,12 @@ const ShortLinkRedirect = React.lazy(() => import("./components/ShortLinkRedirec
 const LegacyHomeRoomRedirect = React.lazy(() => import("./pages/home/LegacyHomeRoomRedirect"))
 const TalkToUsVoiceWidget = React.lazy(() => import("./components/support/TalkToUsVoiceWidget"))
 const SupportWidget = React.lazy(() => import("./components/support/SupportWidget"))
-const Reserve = React.lazy(() => import("./pages/Reserve"))
+const Reserve = React.lazy(preloadReserve)
 const BecomeHost = React.lazy(() => import("./pages/BecomeHost"))
-const BookingConfirmationPage = React.lazy(() => import("./pages/BookingConfirmationPage"))
+const BookingConfirmationPage = React.lazy(preloadBookingConfirmation)
 const TripSummarySharePage = React.lazy(() => import("./pages/TripSummarySharePage"))
 const SecurityDepositPage = React.lazy(() => import("./pages/SecurityDepositPage")) // TASK-10299239
-const SelfCheckIn = React.lazy(() => import("./pages/SelfCheckIn")) // TASK-1254
+const SelfCheckIn = React.lazy(preloadSelfCheckIn) // TASK-1254
 const KioskCheckIn = React.lazy(() => import("./pages/KioskCheckIn"))
 const LobbyCheckinLinkPage = React.lazy(() => import("./pages/LobbyCheckinLinkPage")) // HSL-031
 const HouseRulesAcceptPage = React.lazy(() => import("./pages/HouseRulesAcceptPage")) // TASK-guest-automation-phase3
@@ -89,7 +100,7 @@ const AtlasOnlyCityLanding = React.lazy(() => import("./pages/AtlasOnlyCityLandi
 const DestinationsPage = React.lazy(() => import("./pages/DestinationsPage"))
 const CityVanityRedirect = React.lazy(() => import("./components/CityVanityRedirect"))
 // TASK-2612: Two-step booking flow — guest details step after Reserve
-const GuestDetailsPage = React.lazy(() => import("./pages/booking/GuestDetailsPage"))
+const GuestDetailsPage = React.lazy(preloadGuestDetails)
 // TASK-8093: Embeddable booking widget (iframe entry)
 const EmbedPage = React.lazy(() => import("./pages/EmbedPage"))
 const ClusterEmbedPage = React.lazy(() => import("./pages/ClusterEmbedPage"))
@@ -310,6 +321,12 @@ function AppWrapper() {
     trackEvent('page_view', { surface: 'router' }, { route: location.pathname });
     trackMetaPageView();
   }, [location.pathname]);
+
+  // PERF-164: Quietly prefetch booking-funnel lazy chunks during browser idle time on non-embed pages.
+  useEffect(() => {
+    if (isEmbedRoute) return;
+    return startGuestIdleRoutePrefetch();
+  }, [isEmbedRoute]);
 
   return (
     <>

@@ -115,6 +115,7 @@ import { readVoiceCallId } from '@/utils/voiceCallAttribution';
 import { captureDirectLeadAttribution, resolveDirectLeadSrc } from '@/utils/directLeadAttribution';
 import { recordMarketplaceFunnelEvent } from '@/api/marketplaceFunnel';
 import {
+  captureAbandonedCheckoutContact,
   captureBookingIntent,
   fetchBookingIntentPrefill,
   readCheckoutRecoveryPrefill,
@@ -1570,10 +1571,11 @@ const GuestDetailsPage: React.FC = () => {
     if (paymentCompletedForIntentRef.current) return;
     const snap = latestIntentSnapshotRef.current;
     const email = snap.email.trim();
-    if (!snap.listingId || snap.listingId <= 0 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+    const hasValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
     const dial = getGuestDialOption(snap.phoneDialCode);
     const natDigits = clampNationalDigits(snap.phone, dial.maxDigits);
-    const phoneE164 = natDigits ? toGuestPhoneE164(snap.phoneDialCode, natDigits) : undefined;
+    const phoneE164 = natDigits && natDigits.length >= 7 ? toGuestPhoneE164(snap.phoneDialCode, natDigits) : undefined;
+    if (!snap.listingId || snap.listingId <= 0 || (!hasValidEmail && !phoneE164)) return;
     const calDay = (v: string | null) => {
       if (!v) return undefined;
       if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
@@ -1581,17 +1583,29 @@ const GuestDetailsPage: React.FC = () => {
     };
     const checkIn = calDay(snap.checkIn);
     const checkOut = calDay(snap.checkOut);
-    const key = `${snap.listingId}|${email.toLowerCase()}|${phoneE164 ?? ''}|${checkIn ?? ''}|${checkOut ?? ''}`;
+    const key = `${snap.listingId}|${hasValidEmail ? email.toLowerCase() : ''}|${phoneE164 ?? ''}|${checkIn ?? ''}|${checkOut ?? ''}`;
     if (lastSentIntentKeyRef.current === key) return;
     lastSentIntentKeyRef.current = key;
-    void captureBookingIntent({
-      listingId: snap.listingId,
-      guestEmail: email,
-      guestPhone: phoneE164,
-      checkIn,
-      checkOut,
-      tenantSlug: snap.tenantSlug,
-    });
+    if (hasValidEmail) {
+      void captureBookingIntent({
+        listingId: snap.listingId,
+        guestEmail: email,
+        guestPhone: phoneE164,
+        checkIn,
+        checkOut,
+        tenantSlug: snap.tenantSlug,
+      });
+    }
+    if (checkIn && checkOut) {
+      void captureAbandonedCheckoutContact({
+        listingId: snap.listingId,
+        checkIn,
+        checkOut,
+        email: hasValidEmail ? email : undefined,
+        phone: phoneE164,
+        tenantSlug: snap.tenantSlug,
+      });
+    }
   }, []);
 
   // BNB-120: Prefill guest email, phone, and dates from signed recovery link (?intentId=&token=) or direct pass params (?guestEmail=&guestPhone=&guestName=).
@@ -1683,17 +1697,6 @@ const GuestDetailsPage: React.FC = () => {
     }
   }, [serverTotalConfirmRequired]);
 
-  // TASK-4536: Invalidate the pending order when cart contents change (add-ons, promo, referral).
-  // If a cart edit happens after "Total updated — tap Pay again" gate, the next Pay tap must
-  // create a fresh order at the new total, not reuse the stale order/amount.
-  // TASK-4607: Also clear the idempotency key so the next attempt doesn't reuse a stale key
-  // with a changed payload, which would cause a 409 "different payload" error.
-  useEffect(() => {
-    pendingRazorpayLaunchRef.current = null;
-    currentAttemptIdempotencyKeyRef.current = null;
-    setServerTotalConfirmRequired(false);
-  }, [selectedAddOns, promoCode, referralCode, appliedGiftCert?.code]);
-
   // TASK-4537: Clear poll timers on unmount so late navigate() doesn't yank the guest off their page.
   const metaInitiateFiredRef = useRef(false);
   useEffect(() => {
@@ -1738,6 +1741,27 @@ const GuestDetailsPage: React.FC = () => {
       setSelectedPaymentPlan('Full');
     }
   }, [selectedPaymentPlan, paymentPlans]);
+
+  // TASK-4536 / BKG-001: Invalidate the pending order when ANY pricing-affecting cart or option
+  // changes (add-ons, promo, referral, gift cert, payment plan, breakfast, pet, bunk/gender).
+  // Placed after `selectedPaymentPlan` declaration to avoid TDZ.
+  // TASK-4607: Also clear the idempotency key so the next attempt doesn't reuse a stale key
+  // with a changed payload, which would cause a 409 "different payload" error.
+  useEffect(() => {
+    pendingRazorpayLaunchRef.current = null;
+    currentAttemptIdempotencyKeyRef.current = null;
+    setServerTotalConfirmRequired(false);
+  }, [
+    selectedAddOns,
+    promoCode,
+    referralCode,
+    appliedGiftCert?.code,
+    selectedPaymentPlan,
+    includeBreakfast,
+    bringingPet,
+    resolvedBunkPreference,
+    booking.dormGenderKind,
+  ]);
 
   const planChargeNow = useMemo(() => {
     if (selectedPaymentPlan === 'ZeroDeposit' && paymentPlans?.rnplEligible && paymentPlans.allowZeroDepositReserve) {
@@ -2537,9 +2561,9 @@ const GuestDetailsPage: React.FC = () => {
                   listingRatePlanId: r.listingRatePlanId,
                   ...(r.bunkPreference && r.bunkPreference !== 'Any'
                     ? { bunkPreference: r.bunkPreference }
-                    : booking.bunkPreference === 'lower'
+                    : resolvedBunkPreference === 'lower'
                       ? { bunkPreference: 'Lower' as const }
-                      : booking.bunkPreference === 'upper'
+                      : resolvedBunkPreference === 'upper'
                         ? { bunkPreference: 'Upper' as const }
                         : {}),
                   ...(r.dormGenderKind ? { dormGenderKind: r.dormGenderKind } : {}),
@@ -3328,12 +3352,14 @@ const GuestDetailsPage: React.FC = () => {
       isSubmitting, checkoutAccent, validateForm, holdId, holdToken, holdExpiresAt, phoneDialCode, formData,
       availableAddOns, selectedAddOns, referralCode, promoCode, whatsappOptIn, marketingOptIn, adsMeasurementOptIn, consentAccepted,
       houseRulesAccepted, dormAckAccepted, depositRequired, depositAccepted, checkoutInfo, hasDraft, startHoldAtPay,
-      holdListingId, updateBooking, navigate, booking.checkIn, booking.checkOut, booking.listingRatePlanId, booking.bunkPreference, booking.dormGenderKind,
+      holdListingId, updateBooking, navigate, booking.checkIn, booking.checkOut, booking.listingRatePlanId, resolvedBunkPreference, booking.dormGenderKind,
       isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout, displayTotal,
       checkInDisplay, checkOutDisplay, brandName, effectiveTenantSlug,
       appliedPromoCode, appliedReferralCode, bringingPet, includeBreakfast, selectedPaymentPlan,
       isMultiRoomCheckout, booking.holdGroupReference, booking.holdMultiRoomSelections,
       promoDiscountAmount, referralDiscountAmount, phoneVerificationToken, currency,
+      appliedGiftCert, isZeroBalanceGiftCert, netPayableAfterGiftCert,
+      offSessionMandateEnabled, offSessionMandateOptIn,
     ],
   );
 
@@ -3699,7 +3725,20 @@ const GuestDetailsPage: React.FC = () => {
             )}
           </div>
           <div className="gd-desktop-strip-right">
-            <span>Step <b>2</b> of 2 · Details &amp; payment</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <span
+                aria-hidden="true"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                }}
+              >
+                <span style={{ width: 16, height: 4, borderRadius: 999, background: 'currentColor', opacity: 0.9 }} />
+                <span style={{ width: 16, height: 4, borderRadius: 999, background: 'currentColor', opacity: 0.95 }} />
+              </span>
+              <span>Step <b>2</b> of 2 · Details &amp; payment</span>
+            </span>
             <Link to={propertySlug && unitSlug ? `/homes/${propertySlug}/${unitSlug}` : '/'} className="gd-strip-back">
               ← Back to {propertyName || 'property'}
             </Link>
@@ -3811,7 +3850,7 @@ const GuestDetailsPage: React.FC = () => {
               <div className="gd-fset-head" style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                 <div>
                   <h3>{t('checkout.whosComing')}</h3>
-                  <small>{t('checkout.policeRecordsHint')}</small>
+                  <small>{t('checkout.policeRecordsHint')} · <span aria-hidden="true" style={{ color: 'var(--gd-accent-text)' }}>*</span> Required</small>
                 </div>
                 {isPrefilledFromSaved && (
                   <button
@@ -3939,9 +3978,9 @@ const GuestDetailsPage: React.FC = () => {
               </div>
 
               <div className="gd-field">
-                <div className="gd-field-label">
-                  <span>{t('checkout.nationality')} <span style={{ color: 'var(--gd-accent-text)', marginLeft: 4 }}>*</span></span>
-                </div>
+                <label className="gd-field-label" htmlFor="gd-nationality">
+                  <span>{t('checkout.nationality')} <span aria-hidden="true" style={{ color: 'var(--gd-accent-text)', marginLeft: 4 }}>*</span></span>
+                </label>
                 <div className="gd-dial">
                   <select
                     id="gd-nationality"
@@ -4975,6 +5014,11 @@ const GuestDetailsPage: React.FC = () => {
           </div>
 
           {/* Price block */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+            <h3 style={{ margin: 0, fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--gd-faint, #64748b)' }}>
+              Price breakdown
+            </h3>
+          </div>
           <div className="gd-price-rows">
             {/* TASK-1039948 / TASK-10299208: Direct booking pricing tier public display (plain words only, never internal plan names) */}
             {(booking.ratePlanMealPlan || booking.ratePlanCancellationPolicy) && (
