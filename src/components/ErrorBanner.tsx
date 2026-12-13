@@ -21,7 +21,7 @@ const ErrorBanner: React.FC<ErrorBannerProps> = ({
 }) => {
   const { t } = useTranslation();
   const severityStyles: Record<ErrorSeverity, string> = {
-    error: t('sweep.bgColorColorMixInSrgb'),
+    error: "bg-[color:color-mix(in_srgb,var(--support-error)_10%,var(--bg-surface))] border-border-strong text-text-primary",
     warning: "bg-[color:color-mix(in_srgb,var(--support-warning)_10%,var(--bg-surface))] border-border-subtle text-text-primary",
     info: "bg-[color:color-mix(in_srgb,var(--accent-primary)_10%,var(--bg-surface))] border-border-subtle text-text-primary",
   };

@@ -3227,7 +3227,6 @@
     "clickToCopy": "Click to copy",
     "atCheckoutAutoAppliedWhenYou": "at checkout — auto-applied when you tap \"Book now\"",
     "dismissDirectDiscountBanner": "Dismiss direct discount banner",
-    "bgColorColorMixInSrgb": "bg-[color:color-mix(in_srgb,var(--support-error)_10%,var(--bg-surface))] border-border-strong text-text-primary",
     "weCouldnTLoadThisPage2": "We couldn’t load this page",
     "checkInBasicsCancellationsExtraGuests": "Check-in basics, cancellations, extra guests, Wi-Fi, parking, work-friendly setups, and how to reach us.",
     "loadingSharedWishlist": "Loading shared wishlist…",

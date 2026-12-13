@@ -86,6 +86,8 @@ const USER_VISIBLE_CONST_RE = /(MESSAGE|ERROR|LABEL|TITLE|COPY)$/;
  * comment saying why. Matched against the normalized literal.
  */
 const NON_USER_FACING_ALLOWLIST: ReadonlySet<string> = new Set<string>([
+  // Tailwind CSS utility class string in ErrorBanner.tsx variant map (not user-visible copy)
+  "bg-[color:color-mix(in_srgb,var(--support-error)_10%,var(--bg-surface))] border-border-strong text-text-primary",
   '- (Change language)', // deliberate English hint beside translated language label
   'Guest feedback', // canonical English identity constant (GUEST_FEEDBACK_LABEL); components render t('sweep.guestFeedback')
   'The Razorpay payment window did not open or closed without telling the page', // diagnostic payload sent to server, never shown to guest
