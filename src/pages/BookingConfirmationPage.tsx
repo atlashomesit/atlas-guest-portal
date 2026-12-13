@@ -258,6 +258,7 @@ interface BookingSummary {
   checkinInstructions: string;
   currency: string;
   totalAmount: number;
+  hasSmartLock?: boolean;
   wifiVisible: boolean;
   wifiName?: string;
   wifiPassword?: string;
