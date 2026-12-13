@@ -7,6 +7,7 @@
  */
 import { useEffect, useState } from 'react';
 import { fetchAbSuggest, type AbSuggestResult } from '@/api/promoAbClient';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export type AbSuggestState =
   | { status: 'idle' }
@@ -19,6 +20,7 @@ export function useAbSuggest(
   listingId: string | number | null | undefined,
   groupTag: string | null | undefined,
 ): AbSuggestState {
+  const { t } = useTranslation();
   const id = listingId != null && String(listingId).trim() !== '' ? Number(listingId) : NaN;
   const tag = groupTag?.trim() ?? '';
   const usable = Number.isFinite(id) && id > 0 && tag.length > 0;
@@ -43,7 +45,7 @@ export function useAbSuggest(
         if (cancelled || controller.signal.aborted) return;
         setState({
           status: 'error',
-          message: err instanceof Error ? err.message : 'Could not load suggested offer.',
+          message: err instanceof Error ? err.message : t('sweep.couldNotLoadSuggestedOffer'),
         });
       }
     })();

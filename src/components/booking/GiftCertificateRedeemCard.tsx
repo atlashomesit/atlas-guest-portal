@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { getTenantContext } from '@/tenant/tenantContext';
 import { getTenantSlug } from '@/tenant/tenantResolver';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface GiftCertificateRedeemCardProps {
   bookingId: number;
@@ -29,6 +30,7 @@ export const GiftCertificateRedeemCard: React.FC<GiftCertificateRedeemCardProps>
   guestPhone,
   onRedeemed,
 }) => {
+  const { t } = useTranslation();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,11 +61,11 @@ export const GiftCertificateRedeemCard: React.FC<GiftCertificateRedeemCardProps>
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.redeemed) {
         const errCode = data?.error;
-        if (errCode === 'gift_certificate_voided') setError('This gift certificate has been voided.');
-        else if (errCode === 'gift_certificate_expired') setError('This gift certificate has expired.');
-        else if (errCode === 'gift_certificate_exhausted') setError('This gift certificate has no balance left.');
-        else if (errCode === 'booking_already_paid') setError('This booking has no balance left to pay.');
-        else setError(data?.message || 'Gift certificate code could not be applied.');
+        if (errCode === 'gift_certificate_voided') setError(t('sweep.thisGiftCertificateHasBeenVoided'));
+        else if (errCode === 'gift_certificate_expired') setError(t('sweep.thisGiftCertificateHasExpired'));
+        else if (errCode === 'gift_certificate_exhausted') setError(t('sweep.thisGiftCertificateHasNoBalance'));
+        else if (errCode === 'booking_already_paid') setError(t('sweep.thisBookingHasNoBalanceLeft'));
+        else setError(data?.message || t('sweep.giftCertificateCodeCouldNotBe'));
         return;
       }
 
@@ -81,7 +83,7 @@ export const GiftCertificateRedeemCard: React.FC<GiftCertificateRedeemCardProps>
         paymentStatus: typeof data.paymentStatus === 'string' ? data.paymentStatus : null,
       });
     } catch {
-      setError('Could not redeem gift certificate right now. Please try again.');
+      setError(t('sweep.couldNotRedeemGiftCertificateRight'));
     } finally {
       setBusy(false);
     }
@@ -92,9 +94,9 @@ export const GiftCertificateRedeemCard: React.FC<GiftCertificateRedeemCardProps>
       className="rounded-2xl border border-border-subtle bg-bg-surface p-4 shadow-sm"
       data-testid="guest-gift-certificate-redeem-card"
     >
-      <h3 className="text-sm font-bold text-text-primary">Have a gift certificate?</h3>
+      <h3 className="text-sm font-bold text-text-primary">{t('sweep.haveAGiftCertificate')}</h3>
       <p className="mt-1 text-xs text-text-muted">
-        Apply a gift certificate from this host toward your booking balance.
+        {t('sweep.applyAGiftCertificateFromThis')}
       </p>
       {error && (
         <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700" role="alert">
@@ -111,8 +113,8 @@ export const GiftCertificateRedeemCard: React.FC<GiftCertificateRedeemCardProps>
           type="text"
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          placeholder="GIFT-XXXXXXXX"
-          aria-label="Gift certificate code"
+          placeholder={t('sweep.giftXxxxxxxx')}
+          aria-label={t('r5.guestDetails.giftCertificateCode')}
           data-testid="guest-gift-cert-code-input"
           className="min-h-[44px] flex-1 rounded-xl border border-border-subtle px-3 py-2 text-sm font-mono uppercase"
         />

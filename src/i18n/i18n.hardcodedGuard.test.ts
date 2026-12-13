@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -31,61 +31,43 @@ function loadLocaleFlat(lang: string): Record<string, string> {
 }
 
 /**
- * Core guest booking-flow and stay files under strict zero-hardcoded-English
- * AST enforcement (GUEST-134 / R4-GuestI18n-Complete).
+ * Every guest-facing TS/TSX module is under strict zero-hardcoded-English AST
+ * enforcement (GUEST-134 / R4 / R5c). The set is DISCOVERED from disk, not listed,
+ * so a new component can never silently escape the guard.
  */
-const STRICT_ZERO_HARDCODED_FILES = [
-  'src/pages/MarketplaceHomepage.tsx',
-  'src/pages/Reserve.tsx',
-  'src/pages/BookingConfirmationPage.tsx',
-  'src/pages/YourBookingPage.tsx',
-  'src/pages/RebookingAssistPage.tsx',
-  'src/pages/MyBookingsPage.tsx',
-  'src/pages/home/Home.tsx',
-  'src/pages/PayLinkPage.tsx',
-  'src/pages/ReviewSubmitPage.tsx',
-  'src/components/GuestGuidebook.tsx',
-  'src/components/commonComponents/footer/Footer.tsx',
-  'src/components/homepage_components/homepage_locations/HomePage_Locations.tsx',
-  'src/components/homepage_components/hotelBooking_form/BookingCard.tsx',
-  'src/components/homepage_components/homepage_Propertydetails/Homepage_PropertyDetails.tsx',
-  'src/components/booking/BookingProgressSteps.tsx',
-  'src/components/booking/ListingMismatchClaimDialog.tsx',
-  'src/components/booking/BunkPreferenceSelector.tsx',
-  'src/components/booking/CompanionArrivalHub.tsx',
-  'src/components/booking/PreArrivalExtrasCard.tsx',
-  'src/components/booking/SelfCheckoutCard.tsx',
-  'src/components/booking/StayServiceRequestsCard.tsx',
-  'src/components/booking/StaffTipCard.tsx',
-  'src/components/booking/StayModifyCard.tsx',
-  'src/components/commonComponents/navbar/Navbar.tsx',
-  'src/components/availability/SearchAvailabilityWidget.tsx',
-  'src/pages/SearchPage.tsx',
-  'src/pages/SelfCheckIn.tsx',
-  'src/pages/QrMenuPage.tsx',
-  'src/components/availability/UnitBookingWidget.tsx',
-  'src/pages/booking/GuestDetailsPage.tsx',
-  'src/pages/StayExtensionPage.tsx',
-  'src/pages/SecurityDepositPage.tsx',
-  'src/pages/PreArrivalFormPage.tsx',
-  'src/pages/QuickPayPage.tsx',
-  'src/pages/contactus/ContactUs.tsx',
-  'src/pages/Policies.tsx',
-  'src/pages/FavoritesPage.tsx',
-  'src/pages/GuestLoginPage.tsx',
-  'src/pages/Amenities.tsx',
-  'src/pages/GiftCertificatesPage.tsx',
-  'src/pages/GroupHoldBookingPage.tsx',
-] as const;
+const GUEST_FACING_DIRS = ['src/components', 'src/pages', 'src/hooks', 'src/contexts'];
+const GUEST_FACING_ROOT_FILES = ['src/App.tsx', 'src/ScrollTop.tsx'];
+
+/** Files deliberately outside the guard. Each needs a one-line reason; stale entries fail the test. */
+const GUARD_EXCLUSIONS: Record<string, string> = {
+  'src/components/marketplace/airbnbSearch/destinationData.ts': 'pure data: proper-noun place names (Goa, Coorg...) that are never translated',
+};
+
+const NON_GUEST_PATH = /(\.(test|spec|stories)\.[tj]sx?$)|\.d\.ts$|(^|\/)(__tests__|__mocks__|fixtures|testUtils)(\/|$)/;
+
+function walkGuestFiles(dir: string, out: string[] = []): string[] {
+  for (const name of readdirSync(resolve(ROOT, dir))) {
+    const rel = `${dir}/${name}`;
+    if (statSync(resolve(ROOT, rel)).isDirectory()) walkGuestFiles(rel, out);
+    else if (/\.tsx?$/.test(name) && !NON_GUEST_PATH.test(rel)) out.push(rel);
+  }
+  return out;
+}
+
+const DISCOVERED_GUEST_FILES = [
+  ...GUEST_FACING_DIRS.flatMap((d) => walkGuestFiles(d)),
+  ...GUEST_FACING_ROOT_FILES.filter((f) => existsSync(resolve(ROOT, f))),
+].sort();
+
+const STRICT_ZERO_HARDCODED_FILES = DISCOVERED_GUEST_FILES.filter((f) => !(f in GUARD_EXCLUSIONS));
 
 /**
- * Full set of booking-flow files whose `t(...)` key references are audited
- * against `en.json` and every offered locale (0 excluded core files).
+ * Full set of guest files whose `t(...)` key references are audited
+ * against `en.json` and every offered locale.
  */
 const ALL_EXTRACTED_BOOKING_FILES = [
   ...STRICT_ZERO_HARDCODED_FILES,
 ] as const;
-
 describe('GUEST-134 hardcoded-English AST guard', () => {
   it('flags hardcoded English JSX text and static placeholder attributes', () => {
     const badSample = `
@@ -138,6 +120,57 @@ describe('GUEST-134 hardcoded-English AST guard', () => {
     const good = `export function Good(){ setError(t('a.b')); return <i aria-label={t('c.d')} className="a b" />; }`;
     expect(findHardcodedJsxEnglish(good, 'Good.tsx')).toEqual([]);
   });
+
+  it('flags single-word and short user-visible English in labels, aria-labels, alt and placeholders', () => {
+    const bad = `
+      const PRESETS = [{ label: 'Tonight' }, { label: 'This weekend' }];
+      export function Bad({ n }: { n: number }) {
+        const dist = \`\${n} km away\`;
+        setError('Failed');
+        return (
+          <div>
+            <button aria-label="Close">x</button>
+            <img alt="Preview" src="a.png" />
+            <input placeholder="e.g." />
+            <input placeholder={'Name'} />
+            <span>WiFi 50+ Mbps</span>
+            <b>Due</b>
+          </div>
+        );
+      }
+    `;
+    const texts = findHardcodedJsxEnglish(bad, 'Bad.tsx').map((f) => f.text);
+    for (const expected of ['Tonight', 'This weekend', 'Failed', 'Close', 'Preview', 'e.g.', 'Name', 'WiFi 50+ Mbps', 'Due']) {
+      expect(texts, `expected "${expected}" to be flagged`).toContain(expected);
+    }
+  });
+
+  it('does not flag CSS classes, keys, URLs, event names, enum tokens or brand names', () => {
+    const good = `
+      export function Good() {
+        track('booking_started');
+        const status = 'confirmed';
+        return (
+          <a href="https://x.test/a b" className="btn btn-primary" data-testid="foo-bar" aria-label="WhatsApp" title="UPI" alt="Atlas" role="button">
+            <input placeholder="OTP" type="text" name="guestName" />
+          </a>
+        );
+      }
+    `;
+    expect(findHardcodedJsxEnglish(good, 'Good.tsx')).toEqual([]);
+  });
+
+  it('guards the whole guest surface, with a small justified exclusion list that is not stale', () => {
+    expect(DISCOVERED_GUEST_FILES.length).toBeGreaterThanOrEqual(300);
+    expect(DISCOVERED_GUEST_FILES).toContain('src/pages/SelfCheckIn.tsx');
+    expect(DISCOVERED_GUEST_FILES).toContain('src/components/GuestAssistant.tsx');
+    expect(DISCOVERED_GUEST_FILES).toContain('src/components/availability/AtlasBookingCalendar.tsx');
+    for (const [file, reason] of Object.entries(GUARD_EXCLUSIONS)) {
+      expect(existsSync(resolve(ROOT, file)), `stale exclusion ${file}`).toBe(true);
+      expect(reason.length).toBeGreaterThan(10);
+    }
+    expect(Object.keys(GUARD_EXCLUSIONS).length).toBeLessThanOrEqual(10);
+  });
   it.each(STRICT_ZERO_HARDCODED_FILES)(
     '%s has zero hardcoded English JSX text or static placeholders',
     (relPath) => {
@@ -186,8 +219,8 @@ describe('GUEST-134 hardcoded-English AST guard', () => {
       }
     }
 
-    expect(STRICT_ZERO_HARDCODED_FILES.length).toBe(41);
-    expect(totalCalls).toBeGreaterThanOrEqual(1200);
+    expect(STRICT_ZERO_HARDCODED_FILES.length).toBeGreaterThanOrEqual(300);
+    expect(totalCalls).toBeGreaterThanOrEqual(2500);
     expect(missing).toEqual([]);
     expect(untranslated).toEqual([]);
   });

@@ -5,6 +5,7 @@ import SEO from "@/components/SEO";
 import { LoadingState } from "@/components/LoadingState";
 import { getTenantBrandName, getTenantContactEmail } from "@/tenant/displayBrand";
 import { messageFromApiResponse } from "@/utils/serverErrorFromResponse";
+import { useTranslation } from '@/hooks/useTranslation';
 
 type ExportPayload = {
   guest: { name?: string; email?: string; phone?: string };
@@ -14,6 +15,7 @@ type ExportPayload = {
 };
 
 export default function MyDataPage() {
+  const { t } = useTranslation();
   const brandName = getTenantBrandName();
   const privacyEmail = getTenantContactEmail("privacy");
   const { guestToken } = useParams();
@@ -30,7 +32,7 @@ export default function MyDataPage() {
     if (!trimmedToken) {
       setExportData(null);
       setTicket(null);
-      setError("This data link is invalid or incomplete. Please use the link from your message.");
+      setError(t('sweep.thisDataLinkIsInvalidOr'));
       setLoading(false);
       return;
     }
@@ -48,7 +50,7 @@ export default function MyDataPage() {
         const data = await res.json();
         if (!cancelled) setExportData(data);
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : "Could not load your data.");
+        if (!cancelled) setError(e instanceof Error ? e.message : t('sweep.couldNotLoadYourData'));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -74,7 +76,7 @@ export default function MyDataPage() {
     const trimmedEmail = email.trim();
     const trimmedDetails = correctionText.trim();
     if (!trimmedEmail || !trimmedDetails) {
-      setError("Please enter both your email and correction details.");
+      setError(t('sweep.pleaseEnterBothYourEmailAnd'));
       return;
     }
     setSubmitting(true);
@@ -89,7 +91,7 @@ export default function MyDataPage() {
       const body = await res.json();
       setTicket(body.ticketReference ?? null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not submit correction request.");
+      setError(e instanceof Error ? e.message : t('sweep.couldNotSubmitCorrectionRequest'));
     } finally {
       setSubmitting(false);
     }
@@ -99,11 +101,11 @@ export default function MyDataPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 sm:px-6 py-10 space-y-6">
-      <SEO title={`My data | ${brandName}`} description="View and request correction of your personal data." />
+      <SEO title={t('sweep.myData', { brandName })} description="View and request correction of your personal data." />
       <header className="space-y-1.5">
-        <h1 className="text-2xl font-bold tracking-tight text-text-primary">My personal data</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-text-primary">{t('sweep.myPersonalData')}</h1>
         <p className="text-sm text-text-secondary">
-          Under the DPDP Act you can access your data and request corrections. We aim to respond within 90 days.
+          {t('sweep.underTheDpdpActYouCan')}
         </p>
       </header>
 
@@ -123,8 +125,8 @@ export default function MyDataPage() {
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
             <div>
-              <h2 className="text-lg font-semibold text-text-primary">Profile</h2>
-              <p className="text-xs text-text-muted">Personal details stored with {brandName}.</p>
+              <h2 className="text-lg font-semibold text-text-primary">{t('nav.profile')}</h2>
+              <p className="text-xs text-text-muted">{t('sweep.personalDetailsStoredWith', { brandName })}</p>
             </div>
             <button
               type="button"
@@ -132,31 +134,29 @@ export default function MyDataPage() {
               data-testid="my-data-download"
               onClick={downloadJson}
             >
-              Download all my data (JSON)
+              {t('sweep.downloadAllMyDataJson')}
             </button>
           </div>
 
           <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
             <div className="rounded-xl bg-bg-muted/60 px-3.5 py-2.5">
-              <dt className="text-xs font-medium text-text-muted">Name</dt>
+              <dt className="text-xs font-medium text-text-muted">{t('contactUs.nameLabel')}</dt>
               <dd className="mt-0.5 font-medium text-text-primary">{exportData.guest.name ?? "—"}</dd>
             </div>
             <div className="rounded-xl bg-bg-muted/60 px-3.5 py-2.5">
-              <dt className="text-xs font-medium text-text-muted">Email</dt>
+              <dt className="text-xs font-medium text-text-muted">{t('checkout.email')}</dt>
               <dd className="mt-0.5 break-all font-medium text-text-primary">{exportData.guest.email ?? "—"}</dd>
             </div>
             <div className="rounded-xl bg-bg-muted/60 px-3.5 py-2.5">
-              <dt className="text-xs font-medium text-text-muted">Phone</dt>
+              <dt className="text-xs font-medium text-text-muted">{t('checkout.phone')}</dt>
               <dd className="mt-0.5 font-medium text-text-primary">{exportData.guest.phone ?? "—"}</dd>
             </div>
           </dl>
 
           <div className="space-y-2 border-t border-border-subtle pt-4">
-            <h3 className="text-sm font-semibold text-text-primary" data-testid="my-data-bookings">
-              Bookings ({exportData.bookings.length})
-            </h3>
+            <h3 className="text-sm font-semibold text-text-primary" data-testid="my-data-bookings">{t('sweep.bookings', { length: exportData.bookings.length })}</h3>
             {exportData.bookings.length === 0 ? (
-              <p className="text-sm text-text-muted">No bookings on file.</p>
+              <p className="text-sm text-text-muted">{t('sweep.noBookingsOnFile')}</p>
             ) : (
               <ul className="divide-y divide-border-subtle rounded-xl border border-border-subtle text-sm">
                 {exportData.bookings.map((b) => (
@@ -175,11 +175,9 @@ export default function MyDataPage() {
           </div>
 
           <div className="space-y-2 border-t border-border-subtle pt-4">
-            <h3 className="text-sm font-semibold text-text-primary" data-testid="my-data-communication-logs">
-              Communication logs ({exportData.communicationLogs.length})
-            </h3>
+            <h3 className="text-sm font-semibold text-text-primary" data-testid="my-data-communication-logs">{t('sweep.communicationLogs', { length: exportData.communicationLogs.length })}</h3>
             {exportData.communicationLogs.length === 0 ? (
-              <p className="text-sm text-text-muted">No communication logs recorded.</p>
+              <p className="text-sm text-text-muted">{t('sweep.noCommunicationLogsRecorded')}</p>
             ) : (
               <ul className="divide-y divide-border-subtle rounded-xl border border-border-subtle text-sm">
                 {exportData.communicationLogs.map((log, i) => (
@@ -199,11 +197,9 @@ export default function MyDataPage() {
           </div>
 
           <div className="space-y-2 border-t border-border-subtle pt-4">
-            <h3 className="text-sm font-semibold text-text-primary" data-testid="my-data-reviews">
-              Reviews ({exportData.reviews.length})
-            </h3>
+            <h3 className="text-sm font-semibold text-text-primary" data-testid="my-data-reviews">{t('sweep.reviews', { length: exportData.reviews.length })}</h3>
             {exportData.reviews.length === 0 ? (
-              <p className="text-sm text-text-muted">No reviews submitted.</p>
+              <p className="text-sm text-text-muted">{t('sweep.noReviewsSubmitted')}</p>
             ) : (
               <ul className="divide-y divide-border-subtle rounded-xl border border-border-subtle text-sm">
                 {exportData.reviews.map((r) => (
@@ -220,12 +216,12 @@ export default function MyDataPage() {
       )}
 
       <section className="rounded-2xl border border-border-subtle bg-bg-surface p-5 sm:p-6 shadow-level1 space-y-2" data-testid="my-data-erasure">
-        <h2 className="text-lg font-semibold text-text-primary">Right to erasure</h2>
+        <h2 className="text-lg font-semibold text-text-primary">{t('sweep.rightToErasure')}</h2>
         <p className="text-sm text-text-secondary leading-relaxed">
-          To ask us to delete your personal data (DPDP Section 12)
+          {t('sweep.toAskUsToDeleteYour')}
           {privacyEmail ? (
             <>
-              , email{" "}
+              , {t('sweep.email')}{" "}
               <a className="font-medium text-brand-primary underline underline-offset-2 hover:opacity-80" href={`mailto:${privacyEmail}`}>
                 {privacyEmail}
               </a>
@@ -233,24 +229,24 @@ export default function MyDataPage() {
           ) : (
             ", contact the host"
           )}
-          . See our{" "}
+          . {t('sweep.seeOur')}{" "}
           <Link className="font-medium text-brand-primary underline underline-offset-2 hover:opacity-80" to="/privacy">
-            Privacy Policy
+            {t('footer.privacyPolicyTitle')}
           </Link>{" "}
-          for retention limits and how we respond.
+          {t('sweep.forRetentionLimitsAndHowWe')}
         </p>
       </section>
 
       <section className="rounded-2xl border border-border-subtle bg-bg-surface p-5 sm:p-6 shadow-level1 space-y-4" data-testid="my-data-correction-form">
         <div className="space-y-1">
-          <h2 className="text-lg font-semibold text-text-primary">Request a correction</h2>
+          <h2 className="text-lg font-semibold text-text-primary">{t('sweep.requestACorrection')}</h2>
           <p className="text-sm text-text-secondary">
-            Describe what should be updated. A host will review before changes are applied.
+            {t('sweep.describeWhatShouldBeUpdatedA')}
           </p>
         </div>
         <div className="space-y-1.5">
           <label htmlFor="correction-email" className="block text-sm font-medium text-text-primary">
-            Your email
+            {t('sweep.yourEmail')}
           </label>
           <input
             id="correction-email"
@@ -262,7 +258,7 @@ export default function MyDataPage() {
         </div>
         <div className="space-y-1.5">
           <label htmlFor="correction-details" className="block text-sm font-medium text-text-primary">
-            Correction details
+            {t('sweep.correctionDetails')}
           </label>
           <textarea
             id="correction-details"
@@ -280,9 +276,7 @@ export default function MyDataPage() {
           {submitting ? "Submitting…" : "Submit correction request"}
         </button>
         {ticket && (
-          <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
-            Ticket reference: {ticket}
-          </p>
+          <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">{t('sweep.ticketReference', { ticket })}</p>
         )}
       </section>
     </div>

@@ -1,6 +1,7 @@
 import React, { useEffect, useId } from "react";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 import "./ui.css";
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface ModalProps {
   isOpen: boolean;
@@ -19,6 +20,7 @@ export const Modal: React.FC<ModalProps> = ({
   actions,
   fullscreen = false,
 }) => {
+  const { t } = useTranslation();
   // TASK-4439: focus trap + focus return (WCAG 2.4.3 / 2.1.2)
   const dialogRef = useFocusTrap<HTMLDivElement>(isOpen);
   const titleId = useId();
@@ -59,7 +61,7 @@ export const Modal: React.FC<ModalProps> = ({
               type="button"
               className="rb-modal__close"
               onClick={onClose}
-              aria-label="Close modal"
+              aria-label={t('sweep.closeModal')}
             >
               <svg
                 width="18"

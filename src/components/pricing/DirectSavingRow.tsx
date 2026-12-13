@@ -1,6 +1,7 @@
 import type { ConnectedOtaComparisonDto } from '@/api/pricingClient';
 import type { DirectPriceDisplay } from '@/utils/directBookingPrice';
 import { directSavingsLabel } from '@/utils/directBookingPrice';
+import { useTranslation } from '@/hooks/useTranslation';
 
 /**
  * Founder ruling 2026-10-21: "₹5,998 (struck)  ₹4,499 / night · 25% off — booked direct" — the line that
@@ -20,6 +21,7 @@ export default function DirectSavingRow({
   connectedOtaComparisons?: ConnectedOtaComparisonDto[] | null;
   directTotalInr?: number | null;
 }) {
+  const { t } = useTranslation();
   const hasDirectDiscount = Boolean(
     display && display.standardNightly != null && display.savingsPercent > 0,
   );
@@ -49,7 +51,7 @@ export default function DirectSavingRow({
             data-testid="bw-standard-nightly"
             style={{ textDecoration: 'line-through', color: 'var(--text-muted, #6b5a55)' }}
           >
-            <span className="sr-only">Standard price </span>
+            <span className="sr-only">{t('marketplace.standardPrice')} </span>
             {formatAmount(display.standardNightly)}
           </span>
           <span data-testid="bw-real-nightly" style={{ fontWeight: 600, color: 'var(--text-primary, #3b1f1e)' }}>
@@ -103,7 +105,7 @@ export default function DirectSavingRow({
                 : Math.max(0, c.otaTotalInr - c.directSavingsInr);
             return (
               <div key={c.channelName} data-testid={`bw-live-ota-row-${c.channelName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}>
-                <strong>Save {formatAmount(Math.round(c.directSavingsInr))}</strong> vs {c.channelName} ({formatAmount(Math.round(c.otaTotalInr))})
+                <strong>{t('sweep.save2', { formatAmount: formatAmount(Math.round(c.directSavingsInr)) })}</strong> vs {c.channelName} ({formatAmount(Math.round(c.otaTotalInr))})
                 {directAmt > 0 ? ` · Book direct ${formatAmount(Math.round(directAmt))}` : ''}
               </div>
             );

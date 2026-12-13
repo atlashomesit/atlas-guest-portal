@@ -3,6 +3,7 @@ import { Bell, BellRing, X } from "lucide-react";
 import { buildApiUrl, getApiHeaders } from "../api/client";
 import { toISODate } from "../utils/dateRange";
 import { clampMin, toEditableInt } from "../utils/numericInput";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface SavedPriceAlert {
   id: string;
@@ -74,6 +75,7 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
   initialCheckOut,
   initialGuests = 2,
 }) => {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -111,19 +113,19 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
     e.preventDefault();
     setError(null);
     if (!checkIn || !checkOut || checkOut <= checkIn) {
-      setError("Check-out must be after check-in.");
+      setError(t('r5.unit.checkOutAfterCheckIn'));
       return;
     }
     if (channel === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError("Please enter a valid email address.");
+      setError(t('r5.contact.emailInvalid'));
       return;
     }
     if (channel === "whatsapp" && phone.replace(/\D/g, "").length < 10) {
-      setError("Please enter a valid 10-digit WhatsApp number.");
+      setError(t('sweep.pleaseEnterAValidDigitWhatsapp'));
       return;
     }
     if (!consent) {
-      setError("Please confirm opt-in consent to receive price-drop alerts.");
+      setError(t('sweep.pleaseConfirmOptInConsentTo'));
       return;
     }
 
@@ -149,13 +151,13 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
       });
       if (!res.ok) {
         setSubmitting(false);
-        setError("Could not set the alert, please try again");
+        setError(t('sweep.couldNotSetTheAlertPlease'));
         return;
       }
       const data = (await res.json().catch(() => null)) as { id?: string | number; baselineTotalInr?: number } | null;
       if (data?.id == null) {
         setSubmitting(false);
-        setError("Could not set the alert, please try again");
+        setError(t('sweep.couldNotSetTheAlertPlease'));
         return;
       }
       serverId = String(data.id);
@@ -163,7 +165,7 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
       if (typeof data.baselineTotalInr === "number" && data.baselineTotalInr > 0) savedBaselineInr = Math.round(data.baselineTotalInr);
     } catch {
       setSubmitting(false);
-      setError("Could not set the alert, please try again");
+      setError(t('sweep.couldNotSetTheAlertPlease'));
       return;
     } finally {
       setSubmitting(false);
@@ -242,13 +244,13 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 id={`price-alert-title-${listingId}`} className="text-base font-bold text-text-primary">
-                  Price-drop alert
+                  {t('sweep.priceDropAlert')}
                 </h2>
                 <p className="text-xs text-text-secondary mt-0.5">{listingName}</p>
               </div>
               <button
                 type="button"
-                aria-label="Close price alert modal"
+                aria-label={t('sweep.closePriceAlertModal')}
                 onClick={() => setOpen(false)}
                 className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-muted hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
               >
@@ -259,13 +261,13 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
             {activeAlert ? (
               <div className="space-y-4" data-testid="price-alert-active-summary">
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900 space-y-1">
-                  <p className="font-semibold">Alert active for {activeAlert.checkIn} to {activeAlert.checkOut}</p>
+                  <p className="font-semibold">{t('sweep.alertActiveForTo', { checkIn: activeAlert.checkIn, checkOut: activeAlert.checkOut })}</p>
                   <p>
-                    {activeAlert.guests} guest{activeAlert.guests === 1 ? "" : "s"} · Baseline: ₹
+                    {activeAlert.guests} {t('bookingWidget.guest')}{activeAlert.guests === 1 ? "" : "s"} · Baseline: ₹
                     {activeAlert.baselineTotalInr.toLocaleString("en-IN")}
                   </p>
                   <p>
-                    Notify via {activeAlert.channel === "whatsapp" ? `WhatsApp (${activeAlert.phone})` : `Email (${activeAlert.email})`} when price drops 5% or more.
+                    {t('sweep.notifyVia')} {activeAlert.channel === "whatsapp" ? `WhatsApp (${activeAlert.phone})` : `Email (${activeAlert.email})`} {t('sweep.whenPriceDropsOrMore')}
                   </p>
                 </div>
                 <div className="flex items-center justify-end gap-2">
@@ -274,7 +276,7 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
                     onClick={() => setOpen(false)}
                     className="min-h-11 rounded-lg border border-border-subtle px-4 py-2 text-sm font-medium text-text-primary"
                   >
-                    Done
+                    {t('sweep.done')}
                   </button>
                   <button
                     type="button"
@@ -283,7 +285,7 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
                     onClick={handleRemove}
                     className="min-h-11 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
                   >
-                    Stop tracking
+                    {t('sweep.stopTracking')}
                   </button>
                 </div>
               </div>
@@ -291,7 +293,7 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
               <form onSubmit={handleSave} className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                   <label className="block text-xs font-medium text-text-secondary">
-                    Check-in
+                    {t('searchPage.checkIn')}
                     <input
                       type="date"
                       value={checkIn}
@@ -302,7 +304,7 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
                     />
                   </label>
                   <label className="block text-xs font-medium text-text-secondary">
-                    Check-out
+                    {t('searchPage.checkOut')}
                     <input
                       type="date"
                       value={checkOut}
@@ -316,7 +318,7 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
 
                 <div className="flex items-center justify-between gap-3">
                   <label className="block text-xs font-medium text-text-secondary flex-1">
-                    Guests
+                    {t('searchPage.guests')}
                     <input
                       type="number"
                       min={1}
@@ -330,7 +332,7 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
                   </label>
                   {baselineTotalInr > 0 && (
                     <div className="text-right pt-4">
-                      <div className="text-[11px] text-text-muted">Current est. ({nights}n)</div>
+                      <div className="text-[11px] text-text-muted">{t('sweep.currentEstN', { nights })}</div>
                       <div className="text-sm font-bold text-text-primary">
                         ₹{baselineTotalInr.toLocaleString("en-IN")}
                       </div>
@@ -338,7 +340,7 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
                   )}
                 </div>
 
-                <div className="flex gap-2" role="radiogroup" aria-label="Notification channel">
+                <div className="flex gap-2" role="radiogroup" aria-label={t('sweep.notificationChannel')}>
                   <button
                     type="button"
                     data-testid="price-alert-channel-email"
@@ -349,7 +351,7 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
                         : "border-border-subtle text-text-secondary"
                     }`}
                   >
-                    Email
+                    {t('checkout.email')}
                   </button>
                   <button
                     type="button"
@@ -367,12 +369,12 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
 
                 {channel === "email" ? (
                   <label className="block text-xs font-medium text-text-secondary">
-                    Email address
+                    {t('checkout.emailAddress')}
                     <input
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
+                      placeholder={t('yourBooking.directPassEmailPlaceholder')}
                       data-testid="price-alert-email-input"
                       className="mt-1 w-full rounded-lg border border-border-subtle bg-bg-surface px-3 py-2 text-sm text-text-primary"
                       required
@@ -380,7 +382,7 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
                   </label>
                 ) : (
                   <label className="block text-xs font-medium text-text-secondary">
-                    WhatsApp number
+                    {t('sweep.whatsappNumber')}
                     <input
                       type="tel"
                       value={phone}
@@ -402,8 +404,7 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
                     className="mt-0.5 h-4 w-4 rounded border-border-subtle"
                   />
                   <span>
-                    I opt in to receive a one-time {channel === "whatsapp" ? "WhatsApp" : "email"} alert when the rate
-                    drops by 5% or more. Unsubscribe anytime.
+                    {t('sweep.iOptInToReceiveA')} {channel === "whatsapp" ? "WhatsApp" : "email"} {t('sweep.alertWhenTheRateDropsBy')}
                   </span>
                 </label>
 
@@ -419,7 +420,7 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
                     onClick={() => setOpen(false)}
                     className="min-h-11 rounded-lg border border-border-subtle px-4 py-2 text-sm font-medium text-text-primary"
                   >
-                    Cancel
+                    {t('common.cancel')}
                   </button>
                   <button
                     type="submit"

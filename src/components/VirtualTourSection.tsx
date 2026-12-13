@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { buildApiUrl, getApiHeaders } from '../api/client';
+import { useTranslation } from '@/hooks/useTranslation';
 
 /** Task 37: 3D virtual tour viewer for the listing detail page.
  *  Pannellum is bundled and dynamically imported only when a pannellum tour is present,
@@ -15,6 +16,7 @@ interface Tour3D {
 }
 
 export default function VirtualTourSection({ listingId }: { listingId: number }) {
+  const { t } = useTranslation();
   const [tours, setTours] = useState<Tour3D[] | null>(null);
 
   useEffect(() => {
@@ -39,7 +41,7 @@ export default function VirtualTourSection({ listingId }: { listingId: number })
   return (
     <section className="my-6" data-testid="virtual-tour-section" aria-labelledby="virtual-tour-heading">
       <h2 id="virtual-tour-heading" className="text-xl font-semibold mb-3 text-text-primary">
-        Virtual Tour
+        {t('sweep.virtualTour')}
       </h2>
       <div className="flex flex-col gap-6">
         {tours.map((t) => {
@@ -53,13 +55,14 @@ export default function VirtualTourSection({ listingId }: { listingId: number })
 }
 
 function MatterportEmbed({ tour }: { tour: Tour3D }) {
+  const { t } = useTranslation();
   return (
     <div className="rounded-xl overflow-hidden">
       {tour.title && <h3 className="text-base font-medium mb-2 text-text-primary">{tour.title}</h3>}
       <iframe
         data-testid="matterport-embed"
         src={tour.tourUrl}
-        title={tour.title ?? 'Matterport tour'}
+        title={tour.title ?? t('sweep.matterportTour')}
         allow="fullscreen; xr-spatial-tracking"
         allowFullScreen
         className="w-full aspect-video border-0 rounded-xl bg-bg-muted"

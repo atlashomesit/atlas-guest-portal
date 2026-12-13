@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 import { api, getApiHeaders } from "../../api/client";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export type PropertyQaItem = {
   id: string;
@@ -15,6 +16,7 @@ export default function PropertyQaSection({
   listingId: number;
   tenantSlug?: string;
 }) {
+  const { t } = useTranslation();
   const [items, setItems] = useState<PropertyQaItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
@@ -52,7 +54,7 @@ export default function PropertyQaSection({
     e.preventDefault();
     const question = q.trim();
     if (question.length < 8) {
-      setMessage("Please write at least 8 characters.");
+      setMessage(t('sweep.pleaseWriteAtLeastCharacters'));
       return;
     }
     setSubmitting(true);
@@ -62,9 +64,9 @@ export default function PropertyQaSection({
         headers: getApiHeaders(tenantSlug),
       });
       setQ("");
-      setMessage("Thanks. The host will answer before it appears here.");
+      setMessage(t('sweep.thanksTheHostWillAnswerBefore'));
     } catch {
-      setMessage("Could not send your question. Avoid phone numbers or emails.");
+      setMessage(t('sweep.couldNotSendYourQuestionAvoid'));
     } finally {
       setSubmitting(false);
     }
@@ -73,22 +75,22 @@ export default function PropertyQaSection({
   return (
     <section className="mt-8" data-testid="property-qa-section" aria-labelledby="property-qa-heading">
       <h2 id="property-qa-heading" className="text-lg font-semibold text-text-primary mb-3">
-        Property Q&amp;A
+        {t('sweep.propertyQA')}
       </h2>
       {visible.length > 0 && (
         <input
           type="search"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          placeholder="Search answers"
+          placeholder={t('sweep.searchAnswers')}
           className="w-full mb-3 rounded-lg border border-border-subtle px-3 py-2 text-sm"
           data-testid="property-qa-search"
         />
       )}
       {loading ? (
-        <p className="text-sm text-text-muted">Loading Q&amp;A…</p>
+        <p className="text-sm text-text-muted">{t('sweep.loadingQA')}</p>
       ) : visible.length === 0 ? (
-        <p className="text-sm text-text-muted mb-4">No published answers yet. Ask the host below.</p>
+        <p className="text-sm text-text-muted mb-4">{t('sweep.noPublishedAnswersYetAskThe')}</p>
       ) : (
         <ul className="space-y-3 mb-4">
           {visible.map((item) => (
@@ -101,7 +103,7 @@ export default function PropertyQaSection({
       )}
       <form onSubmit={onSubmit} className="space-y-2">
         <label className="text-sm font-medium text-text-primary" htmlFor="property-qa-question">
-          Ask a question
+          {t('propertyDetails.askAQuestion')}
         </label>
         <textarea
           id="property-qa-question"

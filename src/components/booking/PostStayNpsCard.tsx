@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export type NpsCategory = 'Detractor' | 'Passive' | 'Promoter';
 
@@ -17,24 +18,21 @@ export const PostStayNpsCard: React.FC<PostStayNpsCardProps> = ({
   propertyName,
   onSubmit,
 }) => {
+  const { t } = useTranslation();
   const [score, setScore] = useState<number | null>(null);
   const [comment, setComment] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
   if (submitted && score !== null) {
     return (
-      <div data-testid="post-stay-nps-submitted" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
-        Thank you for rating {propertyName} ({score}/10).
-      </div>
+      <div data-testid="post-stay-nps-submitted" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">{t('sweep.thankYouForRating', { propertyName, score })}</div>
     );
   }
 
   return (
     <div data-testid="post-stay-nps-card" className="rounded-xl border border-slate-200 bg-white p-4">
-      <p className="text-sm font-semibold text-slate-900">
-        How likely are you to recommend {propertyName} to a friend?
-      </p>
-      <div className="mt-3 flex flex-wrap gap-1.5" role="radiogroup" aria-label="NPS Score 0 to 10">
+      <p className="text-sm font-semibold text-slate-900">{t('sweep.howLikelyAreYouToRecommend', { propertyName })}</p>
+      <div className="mt-3 flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('sweep.npsScoreTo')}>
         {Array.from({ length: 11 }, (_, n) => (
           <button
             key={n}
@@ -52,11 +50,11 @@ export const PostStayNpsCard: React.FC<PostStayNpsCardProps> = ({
         ))}
       </div>
       <textarea
-        aria-label="Optional stay feedback"
+        aria-label={t('sweep.optionalStayFeedback')}
         rows={2}
         value={comment}
         onChange={(e) => setComment(e.target.value)}
-        placeholder="Share what stood out or could be better (optional)"
+        placeholder={t('sweep.shareWhatStoodOutOrCould')}
         className="mt-3 w-full rounded-lg border border-slate-300 p-2 text-xs"
       />
       <button
@@ -69,7 +67,7 @@ export const PostStayNpsCard: React.FC<PostStayNpsCardProps> = ({
         }}
         className="mt-2 rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
       >
-        Submit Rating
+        {t('sweep.submitRating')}
       </button>
     </div>
   );

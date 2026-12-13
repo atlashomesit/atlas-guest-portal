@@ -2,8 +2,10 @@ import React from 'react';
 import { ShieldCheck, Tag, MessageCircle, Lock } from 'lucide-react';
 import { useTenantProcessingFee } from '@/hooks/useTenantProcessingFee';
 import { getTenantContext } from '@/tenant/tenantContext';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export const TrustBanner: React.FC = () => {
+  const { t } = useTranslation();
     // GUEST-BADGE (founder ruled 2026-11-05): a best-rate promise is not honest where the guest quote
     // can carry "Payment processing (3%)". The tenant's pricing setting (same source as the listing
     // cards) must read exactly 0 for the badge to show; null (unknown or still loading) hides it.
@@ -14,21 +16,21 @@ export const TrustBanner: React.FC = () => {
 
     const items = [
         {
-            title: "Book Direct with the Host",
+            title: t('sweep.bookDirectWithTheHost'),
             icon: ShieldCheck,
         },
         ...(showBestRate
             ? [{
-                title: "Best Rate Guarantee",
+                title: t('sweep.bestRateGuarantee'),
                 icon: Tag,
             }]
             : []),
         {
-            title: "Direct Host WhatsApp Support",
+            title: t('sweep.directHostWhatsappSupport'),
             icon: MessageCircle,
         },
         {
-            title: "Secure Payments",
+            title: t('sweep.securePayments'),
             icon: Lock,
         }
     ];

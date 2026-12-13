@@ -3,31 +3,31 @@ import { Link } from "react-router-dom";
 import SEO from "../../components/SEO";
 import { getLocalizedBlogPosts } from "../../data/blogPosts";
 import { getTenantBrandName } from "../../tenant/displayBrand";
+import { useTranslation } from '@/hooks/useTranslation';
 
 const BlogHome = () => {
+  const { t } = useTranslation();
   const brandName = getTenantBrandName();
   const posts = useMemo(() => getLocalizedBlogPosts(brandName), [brandName]);
   return (
     <div className="px-4 md:px-10 lg:px-20 py-24 bg-bg-muted min-h-screen">
       <SEO
-        title={`${brandName} Blog`}
+        title={t('sweep.blog', { brandName })}
         description={`Guest guides, hospitality technology, and updates from ${brandName}.`}
       />
       <div className="max-w-5xl mx-auto space-y-8">
         <div className="space-y-3">
           <p className="uppercase tracking-[0.2em] text-primary font-semibold">{brandName}</p>
-          <h1 className="text-4xl font-bold text-text-primary">Blog</h1>
-          <p className="text-lg text-text-muted">
-            Explore travel tips, guest guides, and hospitality technology that powers {brandName}.
-          </p>
+          <h1 className="text-4xl font-bold text-text-primary">{t('sweep.blog2')}</h1>
+          <p className="text-lg text-text-muted">{t('sweep.exploreTravelTipsGuestGuidesAnd', { brandName })}</p>
         </div>
 
         <div className="flex gap-4 flex-wrap">
           <Link to="/blog/guest-guides" className="btn-chip">
-            Guest Guides
+            {t('sweep.guestGuides2')}
           </Link>
           <Link to="/blog/hospitality-tech" className="btn-chip">
-            Hospitality Tech &amp; AI
+            {t('sweep.hospitalityTechAi2')}
           </Link>
         </div>
 
@@ -47,7 +47,7 @@ const BlogHome = () => {
               </p>
               <h2 className="text-xl font-semibold text-text-primary mt-2">{post.title}</h2>
               <p className="text-text-muted mt-2">{post.excerpt}</p>
-              <span className="text-primary font-semibold mt-3 inline-flex">Read more</span>
+              <span className="text-primary font-semibold mt-3 inline-flex">{t('propertyDetails.readMore')}</span>
             </Link>
           ))}
         </div>

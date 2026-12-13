@@ -5,6 +5,7 @@ import { Camera, CheckCircle2, KeyRound, Wifi, ShieldCheck, ArrowRight, RotateCc
 import IdScannerDialog, { type IdScanConfirmed } from "../components/idscan/IdScannerDialog";
 import { scanGuestIdImage } from "../components/idscan/idScanApi";
 import { checkStaticImageQuality } from "../components/idscan/imageQualityCheck";
+import { useTranslation } from '@/hooks/useTranslation';
 
 const KIOSK_KEY_STORAGE = "atlas_kiosk_key";
 
@@ -60,6 +61,7 @@ function loadInitialKioskKey(): string {
 }
 
 export default function KioskCheckIn() {
+  const { t } = useTranslation();
   const { bookingRef: routeRef } = useParams<{ bookingRef?: string }>();
 
   const [kioskKey, setKioskKey] = useState<string>(() => loadInitialKioskKey());
@@ -165,16 +167,16 @@ export default function KioskCheckIn() {
     const cleanRef = refInput.trim().toUpperCase();
     const cleanLast = lastNameInput.trim();
     if (!kioskKey.trim()) {
-      setError("This lobby tablet needs a property kiosk key from Settings before guests can check in.");
+      setError(t('sweep.thisLobbyTabletNeedsAProperty'));
       setShowKeySetup(true);
       return;
     }
     if (!cleanRef) {
-      setError("Please enter your Booking Reference (e.g. ATL-1234).");
+      setError(t('sweep.pleaseEnterYourBookingReferenceE'));
       return;
     }
     if (!cleanLast) {
-      setError("Please enter your Last Name.");
+      setError(t('sweep.pleaseEnterYourLastName'));
       return;
     }
 
@@ -187,9 +189,9 @@ export default function KioskCheckIn() {
       const res = await fetch(url, { headers: buildKioskHeaders() });
       if (!res.ok) {
         if (res.status === 404) {
-          setError("Booking not found for this property. Please verify your reference, last name, or kiosk key.");
+          setError(t('sweep.bookingNotFoundForThisProperty'));
         } else {
-          setError("Unable to find reservation. Please contact front desk staff.");
+          setError(t('sweep.unableToFindReservationPleaseContact'));
         }
         return;
       }
@@ -198,7 +200,7 @@ export default function KioskCheckIn() {
       setStep("id-scan");
       startCamera();
     } catch {
-      setError("Network error communicating with front desk system.");
+      setError(t('sweep.networkErrorCommunicatingWithFrontDesk'));
     } finally {
       setLoading(false);
     }
@@ -208,7 +210,7 @@ export default function KioskCheckIn() {
   const startCamera = async () => {
     setCameraError(null);
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
-      setCameraError("Camera is not available on this device. Please upload a photo of your ID instead.");
+      setCameraError(t('sweep.cameraIsNotAvailableOnThis'));
       return;
     }
     try {
@@ -221,7 +223,7 @@ export default function KioskCheckIn() {
         await videoRef.current.play();
       }
     } catch {
-      setCameraError("Camera access was denied or unavailable. Please upload a photo of your ID instead.");
+      setCameraError(t('sweep.cameraAccessWasDeniedOrUnavailable'));
     }
   };
 
@@ -428,7 +430,7 @@ export default function KioskCheckIn() {
       setCompletion(completeData);
       setStep("pass");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Check-in could not be completed. Please notify the desk.");
+      setError(err instanceof Error ? err.message : t('sweep.checkInCouldNotBeCompleted'));
     } finally {
       setLoading(false);
     }
@@ -449,7 +451,7 @@ export default function KioskCheckIn() {
         <div className="flex items-center gap-3 min-w-0">
           <ShieldCheck className="w-8 h-8 text-blue-400 shrink-0" />
           <div className="min-w-0">
-            <h1 className="text-lg sm:text-xl font-bold tracking-tight truncate">Express Self Check-In Kiosk</h1>
+            <h1 className="text-lg sm:text-xl font-bold tracking-tight truncate">{t('sweep.expressSelfCheckInKiosk')}</h1>
             <p className="text-xs text-slate-400">
               {kioskKey ? "Property Kiosk Connected" : "Setup Required"}
             </p>
@@ -472,7 +474,7 @@ export default function KioskCheckIn() {
               className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium transition"
               data-testid="kiosk-restart-btn"
             >
-              <RotateCcw className="w-4 h-4" /> Start Over
+              <RotateCcw className="w-4 h-4" /> {t('sweep.startOver')}
             </button>
           )}
         </div>
@@ -486,15 +488,15 @@ export default function KioskCheckIn() {
             className="w-full max-w-md mb-6 p-5 rounded-2xl bg-slate-800 border border-slate-700 space-y-3"
             data-testid="kiosk-key-setup-panel"
           >
-            <div className="text-sm font-semibold text-white">Staff Setup: Property Kiosk Key</div>
+            <div className="text-sm font-semibold text-white">{t('sweep.staffSetupPropertyKioskKey')}</div>
             <p className="text-xs text-slate-400">
-              Generate a kiosk key in Properties → Lobby Kiosk Key and paste it once on this tablet.
+              {t('sweep.generateAKioskKeyInProperties')}
             </p>
             <input
               type="password"
               value={keyDraft}
               onChange={(e) => setKeyDraft(e.target.value)}
-              placeholder="ak_kiosk_..."
+              placeholder={t('sweep.akKiosk')}
               className="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
               data-testid="kiosk-key-input"
             />
@@ -504,14 +506,14 @@ export default function KioskCheckIn() {
                 onClick={() => setShowKeySetup(false)}
                 className="px-3 py-2 rounded-lg bg-slate-700 text-xs font-medium"
               >
-                Cancel
+                {t('common.cancel')}
               </button>
               <button
                 type="submit"
                 className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold"
                 data-testid="kiosk-key-save-btn"
               >
-                Save Key on Tablet
+                {t('sweep.saveKeyOnTablet')}
               </button>
             </div>
           </form>
@@ -531,10 +533,10 @@ export default function KioskCheckIn() {
               <KeyRound className="w-12 h-12 text-blue-400" />
             </div>
             <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight">
-              Welcome to Your Stay
+              {t('sweep.welcomeToYourStay')}
             </h2>
             <p className="text-base sm:text-lg text-slate-400 max-w-lg">
-              Check in, verify your identity, and retrieve your room key code in under 60 seconds.
+              {t('sweep.checkInVerifyYourIdentityAnd')}
             </p>
             <button
               type="button"
@@ -542,7 +544,7 @@ export default function KioskCheckIn() {
               className="mt-6 px-8 sm:px-10 py-5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-lg sm:text-xl font-bold tracking-wide shadow-lg shadow-blue-500/25 flex items-center gap-3 transition-transform active:scale-95"
               data-testid="kiosk-begin-btn"
             >
-              Touch to Begin Check-In <ArrowRight className="w-6 h-6" />
+              {t('sweep.touchToBeginCheckIn')} <ArrowRight className="w-6 h-6" />
             </button>
           </div>
         )}
@@ -550,19 +552,19 @@ export default function KioskCheckIn() {
         {/* STEP 2: LOOKUP RESERVATION */}
         {step === "lookup" && (
           <div className="w-full max-w-md bg-slate-800/60 p-6 sm:p-8 rounded-3xl border border-slate-700/60 backdrop-blur" data-testid="kiosk-lookup-screen">
-            <h2 className="text-2xl font-bold mb-2">Find Your Reservation</h2>
-            <p className="text-sm text-slate-400 mb-6">Enter your booking reference and last name.</p>
+            <h2 className="text-2xl font-bold mb-2">{t('sweep.findYourReservation')}</h2>
+            <p className="text-sm text-slate-400 mb-6">{t('sweep.enterYourBookingReferenceAndLast')}</p>
 
             <form onSubmit={handleLookup} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
-                  Booking Reference
+                  {t('sweep.bookingReference')}
                 </label>
                 <input
                   type="text"
                   value={refInput}
                   onChange={(e) => setRefInput(e.target.value.toUpperCase())}
-                  placeholder="e.g. ATL-9481"
+                  placeholder={t('sweep.egBookingCodeShort')}
                   className="w-full px-5 py-4 rounded-xl bg-slate-900 border border-slate-700 text-lg font-mono tracking-wider focus:outline-none focus:ring-2 focus:ring-blue-500"
                   autoFocus
                   data-testid="kiosk-ref-input"
@@ -571,13 +573,13 @@ export default function KioskCheckIn() {
 
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
-                  Guest Last Name
+                  {t('sweep.guestLastName')}
                 </label>
                 <input
                   type="text"
                   value={lastNameInput}
                   onChange={(e) => setLastNameInput(e.target.value)}
-                  placeholder="e.g. Sharma"
+                  placeholder={t('sweep.egLastNameSharma')}
                   className="w-full px-5 py-4 rounded-xl bg-slate-900 border border-slate-700 text-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   data-testid="kiosk-lastname-input"
                 />
@@ -598,9 +600,9 @@ export default function KioskCheckIn() {
         {/* STEP 3: SCAN ID */}
         {step === "id-scan" && (
           <div className="w-full max-w-xl bg-slate-800/60 p-6 sm:p-8 rounded-3xl border border-slate-700/60 flex flex-col items-center" data-testid="kiosk-id-scan-screen">
-            <h2 className="text-2xl font-bold mb-1">Verify Government ID</h2>
+            <h2 className="text-2xl font-bold mb-1">{t('sweep.verifyGovernmentId')}</h2>
             <p className="text-sm text-slate-400 mb-6 text-center">
-              Please present your Aadhaar, Passport, Driving Licence, or Voter ID to the kiosk camera.
+              {t('sweep.pleasePresentYourAadhaarPassportDriving')}
             </p>
 
             <input
@@ -621,7 +623,7 @@ export default function KioskCheckIn() {
                   className="self-start px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-semibold text-sm inline-flex items-center gap-2"
                   data-testid="kiosk-upload-fallback-btn"
                 >
-                  <Upload className="w-4 h-4" /> Upload ID Photo
+                  <Upload className="w-4 h-4" /> {t('sweep.uploadIdPhoto')}
                 </button>
               </div>
             )}
@@ -635,7 +637,7 @@ export default function KioskCheckIn() {
                   </div>
                 )}
                 {ocrScanning && (
-                  <p className="text-xs text-blue-300" data-testid="kiosk-ocr-scanning">Reading ID details…</p>
+                  <p className="text-xs text-blue-300" data-testid="kiosk-ocr-scanning">{t('sweep.readingIdDetails')}</p>
                 )}
                 {!ocrScanning && !scannedDocLabel && (
                   <button
@@ -644,7 +646,7 @@ export default function KioskCheckIn() {
                     className="self-start px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-medium text-slate-200 inline-flex items-center gap-1.5"
                     data-testid="kiosk-read-ocr-btn"
                   >
-                    <ScanLine className="w-3.5 h-3.5" /> Auto-read ID details
+                    <ScanLine className="w-3.5 h-3.5" /> {t('sweep.autoReadIdDetails')}
                   </button>
                 )}
                 {(scannedDocLabel || scannedName || scannedMaskedId) && (
@@ -660,7 +662,7 @@ export default function KioskCheckIn() {
                     onClick={retakePhoto}
                     className="flex-1 py-3 rounded-xl bg-slate-700 hover:bg-slate-600 font-semibold text-sm transition"
                   >
-                    Retake Photo
+                    {t('selfCheckIn.retakePhoto')}
                   </button>
                   <button
                     type="button"
@@ -668,7 +670,7 @@ export default function KioskCheckIn() {
                     className="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-sm transition"
                     data-testid="kiosk-id-confirm-btn"
                   >
-                    Use This Photo
+                    {t('sweep.useThisPhoto')}
                   </button>
                 </div>
               </div>
@@ -677,7 +679,7 @@ export default function KioskCheckIn() {
                 <video ref={videoRef} playsInline autoPlay muted className="w-full h-full object-cover" />
                 <div className="absolute inset-8 border-2 border-dashed border-blue-400/80 rounded-xl pointer-events-none flex items-center justify-center">
                   <span className="text-xs font-medium bg-black/60 px-3 py-1.5 rounded-full text-blue-200">
-                    Align ID card inside this box
+                    {t('sweep.alignIdCardInsideThisBox')}
                   </span>
                 </div>
               </div>
@@ -691,7 +693,7 @@ export default function KioskCheckIn() {
                   className="px-6 sm:px-8 py-4 rounded-xl bg-blue-600 hover:bg-blue-500 font-bold flex items-center gap-2 text-base sm:text-lg transition active:scale-95"
                   data-testid="kiosk-capture-btn"
                 >
-                  <Camera className="w-5 h-5" /> Capture ID Photo
+                  <Camera className="w-5 h-5" /> {t('sweep.captureIdPhoto')}
                 </button>
                 <button
                   type="button"
@@ -699,7 +701,7 @@ export default function KioskCheckIn() {
                   className="px-5 py-4 rounded-xl bg-slate-700 hover:bg-slate-600 font-semibold flex items-center gap-2 text-sm transition"
                   data-testid="kiosk-guided-scanner-btn"
                 >
-                  <ScanLine className="w-4 h-4" /> Scan Front &amp; Back
+                  <ScanLine className="w-4 h-4" /> {t('sweep.scanFrontBack')}
                 </button>
                 <button
                   type="button"
@@ -707,7 +709,7 @@ export default function KioskCheckIn() {
                   className="px-5 py-4 rounded-xl bg-slate-700 hover:bg-slate-600 font-semibold flex items-center gap-2 text-sm transition"
                   data-testid="kiosk-upload-btn"
                 >
-                  <Upload className="w-4 h-4" /> Upload Photo
+                  <Upload className="w-4 h-4" /> {t('sweep.uploadPhoto')}
                 </button>
                 <button
                   type="button"
@@ -715,7 +717,7 @@ export default function KioskCheckIn() {
                   className="px-5 py-4 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm font-semibold transition"
                   data-testid="kiosk-id-skip-btn"
                 >
-                  ID Verified at Desk →
+                  {t('sweep.idVerifiedAtDesk')}
                 </button>
               </div>
             )}
@@ -735,23 +737,23 @@ export default function KioskCheckIn() {
         {/* STEP 4: HOUSE RULES & SIGNATURE */}
         {step === "house-rules" && (
           <div className="w-full max-w-xl bg-slate-800/60 p-6 sm:p-8 rounded-3xl border border-slate-700/60" data-testid="kiosk-rules-screen">
-            <h2 className="text-2xl font-bold mb-1">House Rules & Terms</h2>
-            <p className="text-sm text-slate-400 mb-4">Please review and sign with your finger below.</p>
+            <h2 className="text-2xl font-bold mb-1">{t('sweep.houseRulesTerms')}</h2>
+            <p className="text-sm text-slate-400 mb-4">{t('sweep.pleaseReviewAndSignWithYour')}</p>
 
             <div className="p-4 rounded-xl bg-slate-900 text-xs text-slate-300 max-h-36 overflow-y-auto mb-4 border border-slate-800 space-y-1">
-              <p>• Check-out time is strictly 11:00 AM.</p>
-              <p>• Quiet hours are observed between 10:00 PM and 7:00 AM.</p>
-              <p>• Smoking is strictly prohibited inside the property.</p>
-              <p>• Guests are responsible for any damages incurred during their stay.</p>
+              <p>{t('sweep.checkOutTimeIsStrictlyAm')}</p>
+              <p>{t('sweep.quietHoursAreObservedBetweenPm')}</p>
+              <p>{t('sweep.smokingIsStrictlyProhibitedInsideThe')}</p>
+              <p>{t('sweep.guestsAreResponsibleForAnyDamages')}</p>
             </div>
 
             <div className="mb-4">
               <div className="flex justify-between items-center mb-1">
                 <label className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-                  Touch Signature Pad
+                  {t('sweep.touchSignaturePad')}
                 </label>
                 <button type="button" onClick={clearSignature} className="text-xs text-slate-400 hover:text-white">
-                  Clear
+                  {t('searchPage.clear')}
                 </button>
               </div>
               <canvas
@@ -787,11 +789,11 @@ export default function KioskCheckIn() {
             <h2 className="text-2xl sm:text-3xl font-extrabold mb-1" data-testid="kiosk-pass-heading">
               {isTrulyCheckedIn ? "You Are Checked In!" : "Check-in details received, the desk will confirm"}
             </h2>
-            <p className="text-slate-400 text-sm mb-6">Welcome, {details.guestName || "Guest"}. Enjoy your stay.</p>
+            <p className="text-slate-400 text-sm mb-6">{t('sweep.welcome')} {details.guestName || "Guest"}. {t('sweep.enjoyYourStay')}</p>
 
             <div className="w-full bg-slate-900/90 p-5 rounded-2xl border border-slate-700/80 mb-4 text-left space-y-3">
               <div>
-                <span className="text-xs uppercase tracking-wider text-slate-400 font-semibold block">Room / Listing</span>
+                <span className="text-xs uppercase tracking-wider text-slate-400 font-semibold block">{t('sweep.roomListing')}</span>
                 <span className="text-lg font-bold text-white">{details.listingName}</span>
               </div>
 
@@ -804,7 +806,7 @@ export default function KioskCheckIn() {
 
               {accessReleased && shownBunkLabel && (
                 <div className="pt-2 border-t border-slate-800" data-testid="kiosk-bunk-label">
-                  <span className="text-xs uppercase tracking-wider text-emerald-400 font-semibold block">Assigned Bunk / Room</span>
+                  <span className="text-xs uppercase tracking-wider text-emerald-400 font-semibold block">{t('sweep.assignedBunkRoom')}</span>
                   <span className="text-lg font-bold text-white block mt-0.5">{shownBunkLabel}</span>
                 </div>
               )}
@@ -812,7 +814,7 @@ export default function KioskCheckIn() {
               {accessReleased && shownDoorCode && (
                 <div className="pt-2 border-t border-slate-800" data-testid="kiosk-door-code">
                   <span className="text-xs uppercase tracking-wider text-amber-400 font-semibold block flex items-center gap-1.5">
-                    <KeyRound className="w-4 h-4" /> Door Lock Access PIN
+                    <KeyRound className="w-4 h-4" /> {t('sweep.doorLockAccessPin')}
                   </span>
                   <span className="text-2xl font-mono font-extrabold tracking-widest text-amber-300 block mt-0.5">
                     {shownDoorCode}
@@ -823,7 +825,7 @@ export default function KioskCheckIn() {
               {details.wifiName && (
                 <div className="pt-2 border-t border-slate-800">
                   <span className="text-xs uppercase tracking-wider text-blue-400 font-semibold block flex items-center gap-1.5">
-                    <Wifi className="w-4 h-4" /> Guest Wi-Fi Network
+                    <Wifi className="w-4 h-4" /> {t('sweep.guestWiFiNetwork')}
                   </span>
                   <span className="text-sm font-semibold text-white block">
                     {details.wifiName} {details.wifiPassword ? `(PW: ${details.wifiPassword})` : ""}
@@ -838,7 +840,7 @@ export default function KioskCheckIn() {
               className="w-full py-4 rounded-xl bg-slate-700 hover:bg-slate-600 font-bold text-base transition"
               data-testid="kiosk-done-btn"
             >
-              Done (Return to Welcome)
+              {t('sweep.doneReturnToWelcome')}
             </button>
           </div>
         )}
@@ -846,7 +848,7 @@ export default function KioskCheckIn() {
 
       {/* Kiosk Footer */}
       <footer className="p-4 border-t border-slate-800/80 text-center text-xs text-slate-500">
-        Powered by Atlas PMS · Inactivity auto-clears in 90s
+        {t('sweep.poweredByAtlasPmsInactivityAuto')}
       </footer>
     </div>
   );

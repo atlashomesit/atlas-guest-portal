@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatDormMinAgeBadge, isHostelDormType, parseDormGenderPolicy, type DormGenderPolicy } from '@/utils/dormListing';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export type GenderPolicy = DormGenderPolicy;
 
@@ -64,6 +65,7 @@ export const HostelDormBadge: React.FC<HostelDormBadgeProps> = ({
   dormMinAge,
   className = '',
 }) => {
+  const { t } = useTranslation();
   const isDorm = isHostelDorm({ accommodationType, propertyType });
 
   if (!isDorm) {
@@ -86,7 +88,7 @@ export const HostelDormBadge: React.FC<HostelDormBadgeProps> = ({
           data-testid="hostel-dorm-base-badge"
         >
           <span aria-hidden="true">🛏️</span>
-          <span>Hostel Dormitory · Sold by the Bed</span>
+          <span>{t('sweep.hostelDormitorySoldByTheBed')}</span>
         </span>
 
         {gender === 'FemaleOnly' && (
@@ -95,7 +97,7 @@ export const HostelDormBadge: React.FC<HostelDormBadgeProps> = ({
             data-testid="hostel-gender-badge-female"
           >
             <span aria-hidden="true">🚺</span>
-            <span>Female-Only Dorm</span>
+            <span>{t('sweep.femaleOnlyDorm')}</span>
           </span>
         )}
 
@@ -105,7 +107,7 @@ export const HostelDormBadge: React.FC<HostelDormBadgeProps> = ({
             data-testid="hostel-gender-badge-male"
           >
             <span aria-hidden="true">🚹</span>
-            <span>Male-Only Dorm</span>
+            <span>{t('sweep.maleOnlyDorm')}</span>
           </span>
         )}
 
@@ -115,7 +117,7 @@ export const HostelDormBadge: React.FC<HostelDormBadgeProps> = ({
             data-testid="hostel-gender-badge-mixed"
           >
             <span aria-hidden="true">🚻</span>
-            <span>Mixed Dorm</span>
+            <span>{t('sweep.mixedDorm')}</span>
           </span>
         )}
 

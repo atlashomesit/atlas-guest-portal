@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { getApiBaseUrl } from "@/runtime-config";
 import { getApiHeaders } from "@/api/client";
+import { useTranslation } from '@/hooks/useTranslation';
 
 /**
  * Website "Talk to us" live browser voice widget (founder ruling 2026-11-19, point 4).
@@ -152,6 +153,7 @@ export interface TalkToUsVoiceWidgetProps {
 }
 
 export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetProps): React.ReactElement | null {
+  const { t } = useTranslation();
   const [enabled, setEnabled] = useState(false);
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -545,24 +547,24 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
           onClick={() => setOpen(true)}
           style={{ minHeight: 44, minWidth: 44, padding: "0 18px", borderRadius: 999, border: "none", background: "#0f172a", color: "#fff", fontWeight: 600, cursor: "pointer" }}
         >
-          Talk to us
+          {t('sweep.talkToUs')}
         </button>
       )}
       {open && (
-        <div role="dialog" aria-label="Talk to us" style={{ width: "min(360px, calc(100vw - 32px))", background: "#fff", borderRadius: 16, boxShadow: "0 8px 30px rgba(0,0,0,.2)", padding: 16 }}>
+        <div role="dialog" aria-label={t('sweep.talkToUs')} style={{ width: "min(360px, calc(100vw - 32px))", background: "#fff", borderRadius: 16, boxShadow: "0 8px 30px rgba(0,0,0,.2)", padding: 16 }}>
           {showRating ? (
             <div data-testid="voice-csat-card">
               {ratingSubmitted ? (
                 <div style={{ textAlign: "center", padding: "8px 0" }}>
-                  <p style={{ margin: "0 0 10px", fontSize: 14, fontWeight: 600, color: "#0f172a" }}>Thanks for your feedback!</p>
+                  <p style={{ margin: "0 0 10px", fontSize: 14, fontWeight: 600, color: "#0f172a" }}>{t('sweep.thanksForYourFeedback')}</p>
                   <button type="button" data-testid="voice-csat-done" onClick={closeAndReset} style={{ minHeight: 40, padding: "0 16px", borderRadius: 10, border: "none", background: "#0f172a", color: "#fff", fontWeight: 600, cursor: "pointer" }}>
-                    Close
+                    {t('common.close')}
                   </button>
                 </div>
               ) : (
                 <div>
-                  <p style={{ margin: "0 0 8px", fontSize: 14, fontWeight: 600, color: "#0f172a" }}>How was your voice call?</p>
-                  <div role="group" aria-label="Call satisfaction rating" style={{ display: "flex", gap: 6, marginBottom: 8 }}>
+                  <p style={{ margin: "0 0 8px", fontSize: 14, fontWeight: 600, color: "#0f172a" }}>{t('sweep.howWasYourVoiceCall')}</p>
+                  <div role="group" aria-label={t('sweep.callSatisfactionRating')} style={{ display: "flex", gap: 6, marginBottom: 8 }}>
                     {[1, 2, 3, 4, 5].map((star) => (
                       <button
                         key={star}
@@ -588,11 +590,11 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
                     ))}
                   </div>
                   <textarea
-                    aria-label="Optional call feedback"
+                    aria-label={t('sweep.optionalCallFeedback')}
                     data-testid="voice-csat-comment"
                     maxLength={300}
                     rows={2}
-                    placeholder="Optional comment (up to 300 characters)"
+                    placeholder={t('sweep.optionalCommentUpToCharacters')}
                     value={ratingComment}
                     onChange={(e) => setRatingComment(e.target.value)}
                     style={{ width: "100%", boxSizing: "border-box", padding: 8, borderRadius: 10, border: "1px solid #cbd5e1", fontSize: 13, marginBottom: 8 }}
@@ -613,7 +615,7 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
                       onClick={closeAndReset}
                       style={{ minHeight: 40, padding: "0 12px", borderRadius: 10, border: "1px solid #cbd5e1", background: "#fff", color: "#475569", cursor: "pointer" }}
                     >
-                      Skip
+                      {t('selfCheckIn.skip')}
                     </button>
                   </div>
                 </div>
@@ -621,7 +623,7 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
             </div>
           ) : (
             <>
-          <div role="group" aria-label="Voice language" data-testid="voice-language-picker" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+          <div role="group" aria-label={t('sweep.voiceLanguage')} data-testid="voice-language-picker" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
             {allowedLanguages.map((opt) => {
               const active = language === opt.code;
               return (
@@ -657,7 +659,7 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
             ))}
             {slowLookup && (
               <div data-testid="voice-slow-indicator" style={{ alignSelf: "flex-start", fontSize: 12, color: "#64748b", fontStyle: "italic" }}>
-                Checking live availability…
+                {t('sweep.checkingLiveAvailability')}
               </div>
             )}
           </div>
@@ -680,14 +682,14 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
             style={{ display: "flex", gap: 6, marginTop: 8 }}
           >
             <input
-              aria-label="Type your question"
+              aria-label={t('sweep.typeYourQuestion')}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               disabled={busy}
               style={{ flex: 1, minHeight: 44, padding: "0 10px", borderRadius: 10, border: "1px solid #cbd5e1" }}
             />
             <button type="submit" disabled={busy || !draft.trim()} style={{ minHeight: 44, padding: "0 14px" }}>
-              Send
+              {t('sweep.send')}
             </button>
           </form>
           <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
@@ -697,7 +699,7 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
               </button>
             )}
             <button type="button" data-testid="voice-hangup" onClick={hangUp} style={{ minHeight: 44, flex: 1, background: "#dc2626", color: "#fff", border: "none", borderRadius: 10 }}>
-              End call
+              {t('sweep.endCall')}
             </button>
           </div>
             </>

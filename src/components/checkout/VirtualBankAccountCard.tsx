@@ -4,6 +4,7 @@
  * Transfers are auto-reconciled by webhook — no screenshot needed.
  */
 import React, { useState } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface VirtualBankAccount {
   accountNumber: string;
@@ -29,6 +30,7 @@ function formatInr(amount: number, currency = 'INR'): string {
 }
 
 export const VirtualBankAccountCard: React.FC<Props> = ({ account, currency = 'INR' }) => {
+  const { t } = useTranslation();
   const [copiedField, setCopiedField] = useState<'account' | 'ifsc' | 'all' | null>(null);
 
   const copyText = async (text: string, field: 'account' | 'ifsc' | 'all') => {
@@ -61,7 +63,7 @@ export const VirtualBankAccountCard: React.FC<Props> = ({ account, currency = 'I
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="va-card-title" className="text-base font-semibold text-stone-900">
-          Pay via Bank Transfer (NEFT / RTGS / IMPS)
+          {t('sweep.payViaBankTransferNeftRtgs')}
         </h2>
         <button
           type="button"
@@ -75,14 +77,14 @@ export const VirtualBankAccountCard: React.FC<Props> = ({ account, currency = 'I
 
       <dl className="mt-3 space-y-2 text-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <dt className="text-stone-600">Beneficiary</dt>
+          <dt className="text-stone-600">{t('sweep.beneficiary')}</dt>
           <dd className="font-medium text-stone-900" data-testid="va-beneficiary">
             {account.beneficiaryName}
           </dd>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <dt className="text-stone-600">Account Number</dt>
+          <dt className="text-stone-600">{t('sweep.accountNumber')}</dt>
           <dd className="flex items-center gap-2">
             <code className="rounded bg-stone-100 px-2 py-0.5 font-mono text-stone-900" data-testid="va-account-number">
               {account.accountNumber}
@@ -99,7 +101,7 @@ export const VirtualBankAccountCard: React.FC<Props> = ({ account, currency = 'I
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <dt className="text-stone-600">IFSC Code</dt>
+          <dt className="text-stone-600">{t('sweep.ifscCode')}</dt>
           <dd className="flex items-center gap-2">
             <code className="rounded bg-stone-100 px-2 py-0.5 font-mono text-stone-900" data-testid="va-ifsc">
               {account.ifsc}
@@ -117,7 +119,7 @@ export const VirtualBankAccountCard: React.FC<Props> = ({ account, currency = 'I
 
         {account.bankName && (
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <dt className="text-stone-600">Bank</dt>
+            <dt className="text-stone-600">{t('sweep.bank')}</dt>
             <dd className="font-medium text-stone-900" data-testid="va-bank-name">
               {account.bankName}
             </dd>
@@ -126,7 +128,7 @@ export const VirtualBankAccountCard: React.FC<Props> = ({ account, currency = 'I
 
         {typeof account.amountExpectedInr === 'number' && account.amountExpectedInr > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <dt className="text-stone-600">Amount</dt>
+            <dt className="text-stone-600">{t('sweep.amount')}</dt>
             <dd className="font-semibold text-stone-900" data-testid="va-amount">
               {formatInr(account.amountExpectedInr, currency)}
             </dd>
@@ -135,7 +137,7 @@ export const VirtualBankAccountCard: React.FC<Props> = ({ account, currency = 'I
       </dl>
 
       <p className="mt-3 text-xs text-stone-600">
-        Transfers to this dedicated booking account are matched automatically — no screenshot needed.
+        {t('sweep.transfersToThisDedicatedBookingAccount')}
       </p>
     </section>
   );

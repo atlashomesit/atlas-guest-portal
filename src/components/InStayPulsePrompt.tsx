@@ -2,8 +2,10 @@
 import { useEffect, useState } from "react";
 import { buildApiUrl, getApiHeaders } from "@/api/client";
 import { isMarketplaceMode } from "@/tenant/tenantResolver";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export default function InStayPulsePrompt({ token }: { token: string }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
@@ -40,11 +42,11 @@ export default function InStayPulsePrompt({ token }: { token: string }) {
   return (
     <section data-testid="in-stay-pulse" className="rounded-2xl border border-border-subtle bg-bg-surface p-5 shadow-level1">
       {state === "saved" ? (
-        <p role="status" className="text-sm text-text-primary">Thank you. Your host can see this.</p>
+        <p role="status" className="text-sm text-text-primary">{t('sweep.thankYouYourHostCanSee')}</p>
       ) : (
         <>
-          <h2 className="text-lg font-semibold text-text-primary">How was your first night?</h2>
-          <p className="text-sm text-text-secondary">Only your host sees this.</p>
+          <h2 className="text-lg font-semibold text-text-primary">{t('sweep.howWasYourFirstNight')}</h2>
+          <p className="text-sm text-text-secondary">{t('sweep.onlyYourHostSeesThis')}</p>
           <div className="mt-3 flex gap-2">
             {[1, 2, 3, 4, 5].map((n) => (
               <button
@@ -60,21 +62,21 @@ export default function InStayPulsePrompt({ token }: { token: string }) {
             ))}
           </div>
           <textarea
-            aria-label="Anything we should fix?"
-            placeholder="Anything we should fix? (optional)"
+            aria-label={t('sweep.anythingWeShouldFix')}
+            placeholder={t('sweep.anythingWeShouldFixOptional')}
             maxLength={1000}
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             className="mt-3 w-full rounded-lg border border-border-subtle bg-bg-surface p-2 text-sm"
           />
-          {state === "error" && <p role="alert" className="text-sm text-red-700">That did not send. Please try again.</p>}
+          {state === "error" && <p role="alert" className="text-sm text-red-700">{t('sweep.thatDidNotSendPleaseTry')}</p>}
           <button
             type="button"
             disabled={rating === 0 || state === "saving"}
             onClick={() => void send()}
             className="mt-2 min-h-[44px] rounded-lg border border-border-subtle px-4 text-sm font-semibold text-brand disabled:opacity-50"
           >
-            Send to host
+            {t('sweep.sendToHost')}
           </button>
         </>
       )}

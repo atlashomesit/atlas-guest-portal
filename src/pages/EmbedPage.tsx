@@ -23,6 +23,7 @@ import { isMobileCheckoutUserAgent } from '@/utils/razorpayCheckoutOptions';
 import { buildHostFailureContact } from '@/utils/hostPaymentFailure';
 import { isPricingNotConfiguredError } from '@/utils/pricingNotConfigured';
 import PoweredByAtlasLink from '@/components/PoweredByAtlasLink';
+import { useTranslation } from '@/hooks/useTranslation';
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -273,6 +274,7 @@ function ListingSelector({
   listings: EmbedListingSummary[];
   onSelect: (listing: EmbedListingSummary) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div data-testid="embed-listing-select">
       {/* TASK-10180 defect 3: the parent only ever mounts ListingSelector when
@@ -295,7 +297,7 @@ function ListingSelector({
               {l.propertyName && <div className="truncate text-xs text-text-secondary">{l.propertyName}</div>}
               <div className="mt-0.5 flex items-center gap-2 text-xs text-text-muted">
                 {l.baseNightlyRate != null && <span>{formatCurrency(l.baseNightlyRate)}/night</span>}
-                <span>{l.maxGuests} guests max</span>
+                <span>{t('sweep.guestsMax', { maxGuests: l.maxGuests })}</span>
               </div>
             </div>
             <span className="text-lg text-text-muted">&#8250;</span>
@@ -315,6 +317,7 @@ export function DateGuestPicker({
   onConfirm: (checkIn: Date, checkOut: Date, guests: number) => void;
   brand: string;
 }) {
+  const { t } = useTranslation();
   const today = useMemo(() => getIstCalendarDate(), []);
   const maxDate = useMemo(() => addDays(today, 365), [today]);
   const [checkIn, setCheckIn] = useState<Date | null>(null);
@@ -378,7 +381,7 @@ export function DateGuestPicker({
 
   return (
     <div data-testid="embed-date-guest">
-      <label htmlFor="embed-checkin-date" className="mb-1 block text-xs font-medium text-text-secondary">Check-in</label>
+      <label htmlFor="embed-checkin-date" className="mb-1 block text-xs font-medium text-text-secondary">{t('searchPage.checkIn')}</label>
       <input
         id="embed-checkin-date"
         type="date"
@@ -394,7 +397,7 @@ export function DateGuestPicker({
         className="mb-2 w-full rounded-lg border border-border-input bg-bg-surface px-3 py-2 text-sm text-text-primary"
       />
 
-      <label htmlFor="embed-checkout-date" className="mb-1 block text-xs font-medium text-text-secondary">Check-out</label>
+      <label htmlFor="embed-checkout-date" className="mb-1 block text-xs font-medium text-text-secondary">{t('searchPage.checkOut')}</label>
       <input
         id="embed-checkout-date"
         type="date"
@@ -414,17 +417,17 @@ export function DateGuestPicker({
 
       {rangeSelected && !loadingAvail && !availError && !rangeBookable && (
         <div role="alert" className="mb-2 rounded-lg border border-red-300 bg-red-50 p-2 text-xs text-red-700">
-          Some of the selected nights aren&apos;t available. Please choose different dates.
+          {t('sweep.someOfTheSelectedNightsAren')}
         </div>
       )}
 
       {availError && (
         <div role="alert" className="mb-2 rounded-lg border border-red-300 bg-red-50 p-2 text-xs text-red-700">
-          Couldn&apos;t check availability. Please retry before continuing.
+          {t('sweep.couldnTCheckAvailabilityPleaseRetry')}
         </div>
       )}
 
-      <label htmlFor="embed-guests" className="mb-1 block text-xs font-medium text-text-secondary">Guests</label>
+      <label htmlFor="embed-guests" className="mb-1 block text-xs font-medium text-text-secondary">{t('searchPage.guests')}</label>
       <select
         id="embed-guests"
         value={guests}
@@ -432,7 +435,7 @@ export function DateGuestPicker({
         className="mb-3 w-full rounded-lg border border-border-input bg-bg-surface px-3 py-2 text-sm text-text-primary"
       >
         {Array.from({ length: Math.min(effectiveMaxGuests, 16) }, (_, i) => i + 1).map((n) => (
-          <option key={n} value={n}>{n} guest{n === 1 ? '' : 's'}</option>
+          <option key={n} value={n}>{n} {t('bookingWidget.guest')}{n === 1 ? '' : 's'}</option>
         ))}
       </select>
 
@@ -470,6 +473,7 @@ function GuestDetailsForm({
   onBack: () => void;
   brand: string;
 }) {
+  const { t } = useTranslation();
   const savedInitial = useMemo(() => {
     try {
       const savedName = localStorage.getItem('atlas_guest_name')?.trim() ?? '';
@@ -520,7 +524,7 @@ function GuestDetailsForm({
       await reportUpiPaid(upiCheckout.bookingId, upiCheckout.bookingToken, tenantSlug);
       setUpiReported(true);
     } catch (err) {
-      setUpiReportError(err instanceof Error ? err.message : 'Could not tell the host. Please try again.');
+      setUpiReportError(err instanceof Error ? err.message : t('payLink.reportPaidError'));
     } finally {
       setUpiReportBusy(false);
     }
@@ -615,26 +619,26 @@ function GuestDetailsForm({
     fetchGuestPriceBreakdown(listing.id, checkInStr, checkOutStr, undefined, undefined, guests)
       .then((p) => { if (!cancelled) setPricing(p); })
       // 409 PRICING_NOT_CONFIGURED (founder-ruled 2026-11-03): the host has not set this room's pricing yet - say that, in the API's words.
-      .catch((err: unknown) => { if (!cancelled) setError(isPricingNotConfiguredError(err) ? err.message : 'Could not load pricing. Please try again.'); })
+      .catch((err: unknown) => { if (!cancelled) setError(isPricingNotConfiguredError(err) ? err.message : t('sweep.couldNotLoadPricingPleaseTry')); })
       .finally(() => { if (!cancelled) setLoadingPricing(false); });
     return () => { cancelled = true; };
   }, [listing.id, checkInStr, checkOutStr, guests]);
 
   const handleSubmit = async () => {
     if (!name.trim() || !email.trim() || !phone.trim()) {
-      setError('Please fill in all guest details.');
+      setError(t('sweep.pleaseFillInAllGuestDetails'));
       return;
     }
     if (!consentAccepted) {
-      setError('Please accept the privacy notice to continue.');
+      setError(t('sweep.pleaseAcceptThePrivacyNoticeTo'));
       return;
     }
     if (depositRequired && !depositAccepted) {
-      setError('Please accept the refundable security deposit terms to continue.');
+      setError(t('r5.guestDetails.depositRequired'));
       return;
     }
     if (houseRulesRequired && !houseRulesAccepted) {
-      setError('Please accept the house rules to continue.');
+      setError(t('r5.guestDetails.houseRulesRequired'));
       return;
     }
     setError(null);
@@ -764,7 +768,7 @@ function GuestDetailsForm({
             } catch { /* ignore */ }
             onBook({ bookingId: order.bookingId, bookingToken: order.bookingToken, awaitingApproval: verified?.awaitingApproval === true });
           } catch {
-            setError('Payment succeeded but confirmation failed. Please contact support.');
+            setError(t('sweep.paymentSucceededButConfirmationFailedPle'));
             setSubmitting(false);
           }
         },
@@ -805,14 +809,14 @@ function GuestDetailsForm({
         setSubmitting(false);
       }, 1000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      setError(err instanceof Error ? err.message : t('sweep.somethingWentWrongPleaseTryAgain'));
       setSubmitting(false);
     }
   };
 
   return (
     <div data-testid="embed-guest-details">
-      <button type="button" onClick={onBack} className="mb-3 text-xs text-text-secondary hover:underline">&larr; Back</button>
+      <button type="button" onClick={onBack} className="mb-3 text-xs text-text-secondary hover:underline">{t('sweep.back')}</button>
 
       <div className="mb-3 rounded-lg bg-bg-muted p-2 text-xs text-text-secondary">
         {listing.name} &middot; {format(checkIn, 'MMM d')} &ndash; {format(checkOut, 'MMM d')} &middot; {formatNightCount(nights)}
@@ -830,28 +834,28 @@ function GuestDetailsForm({
       )}
 
       {loadingPricing ? (
-        <div className="py-4 text-center text-sm text-text-muted">Loading pricing...</div>
+        <div className="py-4 text-center text-sm text-text-muted">{t('sweep.loadingPricing')}</div>
       ) : pricing && pricing.finalAmount != null ? (
         <div className="mb-3 rounded-lg border border-border-subtle p-3 text-sm">
-          <div className="mb-1 font-medium">Price breakdown</div>
+          <div className="mb-1 font-medium">{t('checkout.priceBreakdown')}</div>
           <div className="flex justify-between text-text-secondary">
-            <span>Room fare ({nights} night{nights === 1 ? '' : 's'})</span>
+            <span>{nights === 1 ? t('sweep.roomFareNightOne', { count: nights }) : t('sweep.roomFareNightMany', { count: nights })}</span>
             <span>{formatCurrency(netChargeableRoomFare(pricing))}</span>
           </div>
           {pricing.convenienceFeeAmount > 0 && (
             <div className="flex justify-between text-text-secondary">
-              <span>Convenience fee</span>
+              <span>{t('sweep.convenienceFee')}</span>
               <span>{formatCurrency(pricing.convenienceFeeAmount)}</span>
             </div>
           )}
           {pricing.touristTaxAmount > 0 && (
             <div className="flex justify-between text-text-secondary">
-              <span>Tourist tax</span>
+              <span>{t('bookingWidget.touristTax')}</span>
               <span>{formatCurrency(pricing.touristTaxAmount)}</span>
             </div>
           )}
           <div className="mt-1 flex justify-between border-t border-border-subtle pt-1 font-semibold">
-            <span>Total <span className="text-xs font-normal text-text-muted">(all fees included)</span></span>
+            <span>{t('bookingWidget.total')} <span className="text-xs font-normal text-text-muted">{t('sweep.allFeesIncluded')}</span></span>
             <span>{formatCurrency(pricing.finalAmount!)}</span>
           </div>
         </div>
@@ -868,18 +872,18 @@ function GuestDetailsForm({
       <div className="mb-3 grid gap-2">
         {isPrefilledFromSaved && (
           <div className="flex items-center justify-between rounded-md bg-bg-muted px-2.5 py-1.5 text-xs text-text-secondary">
-            <span>Saved details pre-filled</span>
+            <span>{t('sweep.savedDetailsPreFilled')}</span>
             <button
               type="button"
               onClick={handleClearPrefilled}
               data-testid="clear-prefilled-guest-details"
               className="font-medium text-text-primary underline hover:no-underline"
             >
-              Clear
+              {t('searchPage.clear')}
             </button>
           </div>
         )}
-        <label htmlFor="embed-guest-name" className="text-xs font-medium text-text-secondary">Full name</label>
+        <label htmlFor="embed-guest-name" className="text-xs font-medium text-text-secondary">{t('checkout.fullName')}</label>
         <input
           id="embed-guest-name"
           type="text"
@@ -888,7 +892,7 @@ function GuestDetailsForm({
           onChange={(e) => setName(e.target.value)}
           className="rounded-lg border border-border-input bg-bg-surface px-3 py-2 text-sm text-text-primary"
         />
-        <label htmlFor="embed-guest-email" className="text-xs font-medium text-text-secondary">Email address</label>
+        <label htmlFor="embed-guest-email" className="text-xs font-medium text-text-secondary">{t('checkout.emailAddress')}</label>
         <input
           id="embed-guest-email"
           type="email"
@@ -897,7 +901,7 @@ function GuestDetailsForm({
           onChange={(e) => setEmail(e.target.value)}
           className="rounded-lg border border-border-input bg-bg-surface px-3 py-2 text-sm text-text-primary"
         />
-        <label htmlFor="embed-guest-phone" className="text-xs font-medium text-text-secondary">Phone number</label>
+        <label htmlFor="embed-guest-phone" className="text-xs font-medium text-text-secondary">{t('checkout.phoneNumber')}</label>
         <input
           id="embed-guest-phone"
           type="tel"
@@ -924,10 +928,9 @@ function GuestDetailsForm({
           className="mt-0.5"
         />
         <span>
-          I consent to {tenantName} collecting and using my name, phone, and email to process this booking
-          and send booking-related communications.{' '}
-          <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="underline">Privacy Policy</Link>.
-          <span className="ml-1 text-text-muted">Required · DPDP Act, 2023</span>
+          {t('checkout.dpdpConsentPrefix')} {tenantName} {t('checkout.dpdpConsentSuffix')}{' '}
+          <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="underline">{t('footer.privacyPolicyTitle')}</Link>.
+          <span className="ml-1 text-text-muted">{t('sweep.requiredDpdpAct')}</span>
         </span>
       </label>
 
@@ -941,7 +944,7 @@ function GuestDetailsForm({
             className="mt-0.5"
           />
           <span>
-            I accept the refundable security deposit of {formatCurrency(listing.securityDepositAmount ?? 0)}.
+            {t('sweep.iAcceptTheRefundableSecurityDeposit')} {formatCurrency(listing.securityDepositAmount ?? 0)}.
           </span>
         </label>
       )}
@@ -961,15 +964,15 @@ function GuestDetailsForm({
       )}
       {upiCheckout && upiReported && (
         <div role="status" className="mb-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-testid="embed-upi-awaiting-host">
-          <b className="block">Waiting for the host to confirm your payment</b>
-          <span className="block">We told the host you paid. Your booking is confirmed once they see the money arrive.</span>
+          <b className="block">{t('confirmation.waitingHostPaymentTitle')}</b>
+          <span className="block">{t('sweep.weToldTheHostYouPaid')}</span>
           <a
             href={`${window.location.origin}/booking/${upiCheckout.bookingId}${upiCheckout.bookingToken ? `?t=${encodeURIComponent(upiCheckout.bookingToken)}` : ''}`}
             target="_blank"
             rel="noopener noreferrer"
             className="mt-1 inline-block font-semibold underline"
           >
-            View your booking &rarr;
+            {t('sweep.viewYourBooking')}
           </a>
         </div>
       )}
@@ -1004,8 +1007,8 @@ function GuestDetailsForm({
       {checkoutInfo?.onlinePaymentsAvailable === false ? (
         <div className="space-y-2" data-testid="embed-offline-section">
           <div role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-800">
-            <b>Online payment is currently not enabled for this property.</b><br />
-            <span>Contact the host directly to complete your reservation.</span>
+            <b>{t('checkout.onlinePaymentNotEnabledPrefix')}</b><br />
+            <span>{t('sweep.contactTheHostDirectlyToComplete')}</span>
           </div>
           {checkoutInfo?.hostWhatsAppDigits ? (
             <a
@@ -1015,7 +1018,7 @@ function GuestDetailsForm({
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#075e54] px-4 py-2.5 text-sm font-semibold text-white no-underline"
               data-testid="embed-whatsapp-cta"
             >
-              Contact Host via WhatsApp · Request to Book
+              {t('checkout.contactHostWhatsappRequest')}
             </a>
           ) : checkoutInfo?.hostPhoneDigits ? (
             <a
@@ -1023,11 +1026,11 @@ function GuestDetailsForm({
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-gray-800 px-4 py-2.5 text-sm font-semibold text-white no-underline"
               data-testid="embed-phone-cta"
             >
-              Contact Host · Request to Book
+              {t('sweep.contactHostRequestToBook')}
             </a>
           ) : (
             <div className="text-center text-xs text-text-secondary" data-testid="embed-no-host-number">
-              Please contact the host directly to make a reservation.
+              {t('checkout.pleaseContactHostDirectly')}
             </div>
           )}
         </div>
@@ -1047,13 +1050,13 @@ function GuestDetailsForm({
           pays through the Razorpay gateway, so the claims hold unconditionally. */}
       <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5" data-testid="embed-trust-badges">
         <span className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-bg-muted px-2 py-1 text-[10px] font-medium leading-none text-text-secondary">
-          <Lock size={11} className="shrink-0" /> 256-Bit SSL Encrypted
+          <Lock size={11} className="shrink-0" /> {t('checkout.sslEncryptedBadge')}
         </span>
         <span className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-bg-muted px-2 py-1 text-[10px] font-medium leading-none text-text-secondary">
-          <ShieldCheck size={11} className="shrink-0" /> RBI-Regulated Gateway
+          <ShieldCheck size={11} className="shrink-0" /> {t('checkout.rbiRegulatedBadge')}
         </span>
         <span className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-bg-muted px-2 py-1 text-[10px] font-medium leading-none text-text-secondary">
-          <Check size={11} className="shrink-0" /> Instant Booking Confirmation
+          <Check size={11} className="shrink-0" /> {t('checkout.instantBookingConfirmationBadge')}
         </span>
       </div>
     </div>
@@ -1077,6 +1080,7 @@ function ConfirmationView({
   checkOut: Date;
   brand: string;
 }) {
+  const { t } = useTranslation();
   const nights = calculateNights(checkIn, checkOut);
   // TASK-10180 defect 1: inside a 600px iframe on a stranger's website there is no other route
   // back to this reservation once the widget unmounts -- the API returns bookingToken precisely
@@ -1091,13 +1095,13 @@ function ConfirmationView({
       <h3 className="mb-1 text-base font-bold">{awaitingApproval ? 'Awaiting host approval' : 'Booking confirmed!'}</h3>
       <p className="mb-3 text-sm text-text-secondary">
         {awaitingApproval ? (
-          <>Your payment for <strong>{listing.name}</strong> is held, not taken. The host will confirm; if they do not, the money comes back to you.</>
+          <>{t('sweep.yourPaymentFor')} <strong>{listing.name}</strong> {t('sweep.isHeldNotTakenTheHost')}</>
         ) : (
-          <>Your stay at <strong>{listing.name}</strong> is booked.</>
+          <>{t('sweep.yourStayAt')} <strong>{listing.name}</strong> {t('sweep.isBooked')}</>
         )}
       </p>
       <div className="mb-3 rounded-lg bg-bg-muted p-3 text-xs text-text-secondary">
-        <div>Booking #{bookingId}</div>
+        <div>{t('sweep.booking', { bookingId })}</div>
         <div>{format(checkIn, 'MMM d')} &ndash; {format(checkOut, 'MMM d')} &middot; {formatNightCount(nights)}</div>
       </div>
       {/* target="_blank" + rel="noopener noreferrer": this widget runs inside a 600px iframe on a
@@ -1112,10 +1116,10 @@ function ConfirmationView({
         className="mb-3 inline-block text-sm font-semibold underline"
         style={{ color: brand }}
       >
-        View or manage your booking &rarr;
+        {t('sweep.viewOrManageYourBooking')}
       </a>
       <p className="text-xs text-text-muted">
-        A confirmation has been sent to your email. Powered by Atlas.
+        {t('sweep.aConfirmationHasBeenSentTo')}
       </p>
     </div>
   );
@@ -1124,6 +1128,7 @@ function ConfirmationView({
 // ── Main component ──────────────────────────────────────────────────────────
 
 export default function EmbedPage() {
+  const { t } = useTranslation();
   const { embedKey: routeEmbedKey } = useParams<{ embedKey: string }>();
   const embedKey = routeEmbedKey ?? '';
   const [config, setConfig] = useState<EmbedConfig | null>(null);
@@ -1141,7 +1146,7 @@ export default function EmbedPage() {
 
   // Fetch config
   useEffect(() => {
-    if (!embedKey) { setError('Missing embed key'); setLoading(false); return; }
+    if (!embedKey) { setError(t('sweep.missingEmbedKey')); setLoading(false); return; }
     let cancelled = false;
     const base = getApiBaseUrl().replace(/\/$/, '');
     fetch(`${base}/api/public/embed/${encodeURIComponent(embedKey)}/config`, {
@@ -1183,7 +1188,7 @@ export default function EmbedPage() {
     return (
       <div data-testid="embed-loading" role="status" aria-live="polite" aria-busy="true"
         className="min-h-24 bg-bg-primary p-6 font-sans text-text-primary">
-        Loading booking widget…
+        {t('sweep.loadingBookingWidget')}
       </div>
     );
   }
@@ -1192,7 +1197,7 @@ export default function EmbedPage() {
     return (
       <div data-testid="embed-error" role="alert"
         className="min-h-24 border border-border-subtle bg-bg-surface p-6 font-sans text-support-error">
-        Booking widget unavailable. {error ? `(${error.slice(0, 200)})` : ''}
+        {t('sweep.bookingWidgetUnavailable')} {error ? `(${error.slice(0, 200)})` : ''}
       </div>
     );
   }
@@ -1201,9 +1206,9 @@ export default function EmbedPage() {
     return (
       <div data-testid="embed-not-eligible"
         className="border border-border-subtle bg-bg-surface p-6 font-sans text-text-primary rounded-xl">
-        <h3 className="m-0 font-semibold">Booking not available</h3>
+        <h3 className="m-0 font-semibold">{t('sweep.bookingNotAvailable')}</h3>
         <p className="mt-2 text-text-secondary">
-          This property is not currently taking bookings. Please contact the host directly.
+          {t('sweep.thisPropertyIsNotCurrentlyTaking')}
         </p>
       </div>
     );
@@ -1213,8 +1218,8 @@ export default function EmbedPage() {
     return (
       <div data-testid="embed-no-listings"
         className="border border-border-subtle bg-bg-surface p-6 font-sans text-text-primary rounded-xl">
-        <h3 className="m-0 font-semibold">No stays available</h3>
-        <p className="mt-2 text-text-secondary">Check back soon for available stays.</p>
+        <h3 className="m-0 font-semibold">{t('sweep.noStaysAvailable')}</h3>
+        <p className="mt-2 text-text-secondary">{t('sweep.checkBackSoonForAvailableStays')}</p>
       </div>
     );
   }

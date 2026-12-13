@@ -526,8 +526,8 @@ export default function FavoritesPage() {
                 className="flex flex-col rounded-2xl border border-border-subtle bg-bg-surface overflow-hidden shadow-level1 hover:shadow-level2 transition-shadow"
               >
                 <div className="relative">
-                  <Link to={path} className="block" aria-label={`View ${l.name || 'saved home'}`}>
-                    <SavedHomeCover src={l.coverPhotoUrl} alt={l.name ?? "Home"} />
+                  <Link to={path} className="block" aria-label={t('sweep.view', { value1: l.name || 'saved home' })}>
+                    <SavedHomeCover src={l.coverPhotoUrl} alt={l.name ?? t('nav.home')} />
                   </Link>
                   {/* MKT-062: Compare toggle on favorites cards when >= 2 favorites */}
                   {favorites.length >= 2 && (() => {

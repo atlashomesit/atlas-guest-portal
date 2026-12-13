@@ -5,6 +5,7 @@ import { Button } from "../../ui/Button";
 import OptimizedImage from "../../ui/OptimizedImage";
 import { useFocusTrap } from "../../../hooks/useFocusTrap";
 import { repairMojibake } from "../../../utils/textUtils";
+import { useTranslation } from '@/hooks/useTranslation';
 // Define the types for the property amenities
 interface Amenity {
     amenities_type: string;
@@ -27,6 +28,7 @@ interface PropertyModalProps {
 }
 
 const PropertyModal: React.FC<PropertyModalProps> = ({ property, onClose, handleNavigate }) => {
+  const { t } = useTranslation();
     const isOpen = property !== null;
     // TASK-4959: same accessible-dialog pattern as `ui/Modal.tsx` (focus trap + focus
     // return, WCAG 2.4.3 / 2.1.2).
@@ -93,7 +95,7 @@ const PropertyModal: React.FC<PropertyModalProps> = ({ property, onClose, handle
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close property preview"
+                        aria-label={t('sweep.closePropertyPreview')}
                         className="fixed right-2 top-2 cursor-pointer z-[var(--z-dropdown)] text-2xl text-[var(--text-contrast)] h-8 w-8 bg-[color:color-mix(in_srgb,var(--text-primary)_40%,transparent)] hover:bg-[color:color-mix(in_srgb,var(--text-primary)_60%,transparent)] flex justify-center items-center rounded-full"
                     >
                         <IoMdClose />
@@ -108,7 +110,7 @@ const PropertyModal: React.FC<PropertyModalProps> = ({ property, onClose, handle
                         <p className="text-text-muted mb-4 text-justify text-sm md:text-base tracking-wide">{repairMojibake(property.property_description)} </p>
                         <hr />
                         <div className="flex flex-row gap-1 md:gap-3">
-                            <h3 className="font-semibold">Location </h3>
+                            <h3 className="font-semibold">{t('footer.navLocation')} </h3>
                             <p className="text-text-muted">: {property.property_location}</p>
                         </div>
                         <hr />
@@ -126,7 +128,7 @@ const PropertyModal: React.FC<PropertyModalProps> = ({ property, onClose, handle
                         </div>
                         {/* redirecting button (redirecting to the property  detail page ) */}
                         <Button onClick={() => handleNavigate(property)} className="mt-4">
-                            View Details
+                            {t('sweep.viewDetails')}
                         </Button>
                     </div>
 

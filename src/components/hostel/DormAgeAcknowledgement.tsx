@@ -5,6 +5,7 @@
  */
 import React from 'react';
 import { ageYearsFromDob, dormNeedsAgeAcknowledgement, formatDormMinAgeBadge } from '@/utils/dormListing';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface DormAgeAcknowledgementProps {
   dormMinAge: number | null | undefined;
@@ -28,6 +29,7 @@ export const DormAgeAcknowledgement: React.FC<DormAgeAcknowledgementProps> = ({
   privateRoomsHref,
   error,
 }) => {
+  const { t } = useTranslation();
   if (!dormNeedsAgeAcknowledgement(dormMinAge)) return null;
   const minAge = dormMinAge!;
   const inputId = 'gd-dorm-age-ack';
@@ -38,11 +40,9 @@ export const DormAgeAcknowledgement: React.FC<DormAgeAcknowledgementProps> = ({
 
   return (
     <section className="gd-rules" aria-labelledby={`${inputId}-title`} data-testid="dorm-age-ack-card">
-      <h3 id={`${inputId}-title`} className="gd-rules-title">
-        {minAge}+ age rule for this dorm
-      </h3>
+      <h3 id={`${inputId}-title`} className="gd-rules-title">{t('sweep.ageRuleForThisDorm', { minAge })}</h3>
       <p className="gd-rules-text" data-testid="dorm-age-ack-text">
-        {badgeLabel}. Children and infants cannot stay in shared dorm beds.
+        {badgeLabel}. {t('sweep.childrenAndInfantsCannotStayIn')}
         {privateRoomsHref && (
           <>
             {' '}
@@ -51,7 +51,7 @@ export const DormAgeAcknowledgement: React.FC<DormAgeAcknowledgementProps> = ({
               className="underline font-semibold"
               data-testid="dorm-age-private-rooms-link"
             >
-              View private rooms
+              {t('bookingWidget.viewPrivateRooms')}
             </a>
           </>
         )}
@@ -60,7 +60,7 @@ export const DormAgeAcknowledgement: React.FC<DormAgeAcknowledgementProps> = ({
       {onYoungestDobChange && (
         <div className="mb-3">
           <label htmlFor={dobId} className="block text-xs font-medium text-neutral-700 mb-1">
-            Youngest guest date of birth (optional check)
+            {t('sweep.youngestGuestDateOfBirthOptional')}
           </label>
           <input
             id={dobId}
@@ -72,9 +72,7 @@ export const DormAgeAcknowledgement: React.FC<DormAgeAcknowledgementProps> = ({
             className="w-full sm:w-56 rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900"
           />
           {isUnderage && (
-            <div className="gd-input-help error mt-1" role="alert" data-testid="dorm-age-underage-error">
-              Guests under {minAge} cannot stay in this shared dorm (age {computedAge}). Please book a private room instead.
-            </div>
+            <div className="gd-input-help error mt-1" role="alert" data-testid="dorm-age-underage-error">{t('sweep.guestsUnderCannotStayInThis', { minAge, computedAge })}</div>
           )}
         </div>
       )}
@@ -91,10 +89,8 @@ export const DormAgeAcknowledgement: React.FC<DormAgeAcknowledgementProps> = ({
           data-testid="dorm-age-ack-checkbox"
         />
         <div className="gd-consent-body">
-          <label htmlFor={inputId}>
-            I confirm every guest on this booking is at least {minAge} years old.
-          </label>
-          <span className="gd-consent-tag">Required before you pay</span>
+          <label htmlFor={inputId}>{t('sweep.iConfirmEveryGuestOnThis', { minAge })}</label>
+          <span className="gd-consent-tag">{t('sweep.requiredBeforeYouPay')}</span>
         </div>
       </div>
 

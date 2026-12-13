@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface PaymentMethodDowntimeNotice {
   method: 'UPI' | 'CARD' | 'NETBANKING';
@@ -16,6 +17,7 @@ export const PaymentDowntimeBanner: React.FC<PaymentDowntimeBannerProps> = ({
   incidents,
   onSelectAlternative,
 }) => {
+  const { t } = useTranslation();
   if (!incidents.length) return null;
   const primary = incidents[0];
 
@@ -26,11 +28,11 @@ export const PaymentDowntimeBanner: React.FC<PaymentDowntimeBannerProps> = ({
       className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950"
     >
       <p className="font-semibold text-amber-900">
-        {primary.issuerName} ({primary.method}) is experiencing{' '}
-        {primary.severity === 'down' ? 'an outage' : 'high failure rates'} right now
+        {primary.issuerName} ({primary.method}) {t('sweep.isExperiencing')}{' '}
+        {primary.severity === 'down' ? 'an outage' : 'high failure rates'} {t('sweep.rightNow')}
       </p>
       <p className="mt-1 text-amber-800">
-        For instant confirmation, we recommend paying via{' '}
+        {t('sweep.forInstantConfirmationWeRecommendPaying')}{' '}
         <span className="font-semibold">{primary.recommendedAlternative}</span>.
       </p>
       {onSelectAlternative && (
@@ -38,9 +40,7 @@ export const PaymentDowntimeBanner: React.FC<PaymentDowntimeBannerProps> = ({
           type="button"
           onClick={() => onSelectAlternative(primary.recommendedAlternative)}
           className="mt-2 rounded-lg bg-amber-900 px-3 py-1.5 font-semibold text-white hover:bg-amber-800"
-        >
-          Switch to {primary.recommendedAlternative}
-        </button>
+        >{t('sweep.switchTo', { recommendedAlternative: primary.recommendedAlternative })}</button>
       )}
     </div>
   );

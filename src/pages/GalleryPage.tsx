@@ -7,6 +7,7 @@ import { buildGuestImageSrcSet, filterGuestImageUrls, GUEST_IMAGE_SRCSET_WIDTHS,
 import { getTenantBrandName } from "../tenant/displayBrand";
 import { getTenantContext } from "../tenant/tenantContext";
 import { getTenantOverrides } from "../tenant/tenantOverrides";
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface GalleryItem {
   propertyId: number;
@@ -95,6 +96,7 @@ export function resolveGallerySegment(
 }
 
 const GalleryPage = () => {
+  const { t } = useTranslation();
   const { properties } = useTenantListings();
   const tenant = getTenantContext();
   const brandName = getTenantBrandName();
@@ -138,7 +140,7 @@ const GalleryPage = () => {
     }, {});
 
     return [
-      { id: "all", label: "All homes", count: galleryItems.length },
+      { id: "all", label: t('sweep.allHomes'), count: galleryItems.length },
       ...Object.entries(segmentCounts).map(([id, count]) => ({ id, label: id, count })),
     ];
   }, [galleryItems]);
@@ -190,16 +192,15 @@ const GalleryPage = () => {
       <div className="max-w-6xl mx-auto space-y-10">
         <div className="space-y-3 text-center md:text-left">
           <p className="uppercase tracking-[0.2em] text-primary-dark font-semibold">{brandName}</p>
-          <h1 className="text-3xl md:text-4xl font-bold text-text-primary">Gallery</h1>
+          <h1 className="text-3xl md:text-4xl font-bold text-text-primary">{t('footer.navGallery')}</h1>
           <p className="text-lg text-text-muted">
-            Explore our homes through curated photography. Filter by suite type or select a specific room to see
-            everything available.
+            {t('sweep.exploreOurHomesThroughCuratedPhotography')}
           </p>
         </div>
 
         {roomTaggedPhotos.length > 0 && (
           <div className="bg-bg-surface border border-border-subtle shadow-level1 rounded-2xl p-6 md:p-8 space-y-4">
-            <h2 className="text-xl font-bold text-text-primary">Room-by-room photos</h2>
+            <h2 className="text-xl font-bold text-text-primary">{t('sweep.roomByRoomPhotos')}</h2>
             <RoomTaggedPhotoGallery photos={roomTaggedPhotos} />
           </div>
         )}
@@ -225,13 +226,13 @@ const GalleryPage = () => {
 
             <div className="flex flex-col md:flex-row gap-3 w-full md:w-auto">
               <label className="w-full md:w-56">
-                <span className="text-base text-text-muted">Filter by property</span>
+                <span className="text-base text-text-muted">{t('sweep.filterByProperty')}</span>
                 <select
                   className="mt-1 min-h-12 w-full rounded-lg border border-border-subtle bg-bg-muted px-3 py-2 text-base text-text-primary focus:border-primary focus:outline-none"
                   value={propertyFilter}
                   onChange={(event) => setPropertyFilter(event.target.value)}
                 >
-                  <option value="all">All properties</option>
+                  <option value="all">{t('sweep.allProperties')}</option>
                   {properties
                     .map((property) => {
                       const rawId = property.id;
@@ -248,10 +249,10 @@ const GalleryPage = () => {
               </label>
 
               <label className="w-full md:w-64">
-                <span className="text-base text-text-muted">Search</span>
+                <span className="text-base text-text-muted">{t('searchPage.search')}</span>
                 <input
                   type="search"
-                  placeholder="Search by location or name"
+                  placeholder={t('sweep.searchByLocationOrName')}
                   className="mt-1 min-h-12 w-full rounded-lg border border-border-subtle bg-bg-muted px-3 py-2 text-base text-text-primary focus:border-primary focus:outline-none"
                   value={searchTerm}
                   onChange={(event) => setSearchTerm(event.target.value)}
@@ -261,7 +262,7 @@ const GalleryPage = () => {
           </div>
 
           {filteredItems.length === 0 ? (
-            <div className="text-center py-16 text-text-muted">No images match your filters yet.</div>
+            <div className="text-center py-16 text-text-muted">{t('sweep.noImagesMatchYourFiltersYet')}</div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {filteredItems.map((item) => (
@@ -283,7 +284,7 @@ const GalleryPage = () => {
                     <div
                       className="h-60 w-full bg-bg-muted bg-[linear-gradient(135deg,color-mix(in_srgb,var(--border-subtle)_55%,transparent)_0%,color-mix(in_srgb,var(--bg-muted)_92%,transparent)_100%)]"
                       role="img"
-                      aria-label={`${item.propertyName} — no photo`}
+                      aria-label={t('sweep.noPhoto', { propertyName: item.propertyName })}
                     />
                   )}
                   <figcaption className="absolute inset-x-0 bottom-0 bg-[color:color-mix(in_srgb,var(--text-primary)_80%,transparent)] text-[var(--text-contrast)] p-3">

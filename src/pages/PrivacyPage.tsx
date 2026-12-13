@@ -11,6 +11,7 @@ import { resetCookieConsent } from "../utils/cookieConsent";
 import { MARKETPLACE_BRAND_BASELINE, getTenantBrandName } from "../tenant/displayBrand";
 import { getTenantContext } from "../tenant/tenantContext";
 import { buildApiUrl, getApiHeaders } from "../api/client";
+import { useTranslation } from '@/hooks/useTranslation';
 
 /**
  * RA-006 §3.5: substitute the baseline notice's marketplace brand / "atlashomestays.com" /
@@ -29,6 +30,7 @@ const legalizeText = (
     .replace(/atlastays\.com/g, pack.shareDomain);
 
 const PrivacyPage = () => {
+  const { t } = useTranslation();
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [revoked, setRevoked] = useState(false);
@@ -99,7 +101,7 @@ const PrivacyPage = () => {
     setGrievanceError(null);
     setGrievanceTicket(null);
     if (!grievanceEmail.trim() || !grievanceDescription.trim()) {
-      setGrievanceError("Please enter your email and a description of your grievance.");
+      setGrievanceError(t('sweep.pleaseEnterYourEmailAndA'));
       return;
     }
     setGrievanceSubmitting(true);
@@ -120,7 +122,7 @@ const PrivacyPage = () => {
       setGrievanceTicket(data.ticketReference ?? "Submitted");
       setGrievanceDescription("");
     } catch (err) {
-      setGrievanceError(err instanceof Error ? err.message : "Could not submit grievance.");
+      setGrievanceError(err instanceof Error ? err.message : t('sweep.couldNotSubmitGrievance'));
     } finally {
       setGrievanceSubmitting(false);
     }
@@ -151,10 +153,10 @@ const PrivacyPage = () => {
         url="/privacy"
       />
 
-      <nav className="privacy-actions" aria-label="Privacy actions">
-        <a href="#dpdp-rights" onClick={event => jumpToSection(event, "dpdp-rights")}>Your rights</a>
-        <a href="#cookie-consent-revocation" onClick={event => jumpToSection(event, "cookie-consent-revocation")}>Cookie choices</a>
-        <a href="#privacy-request" onClick={event => jumpToSection(event, "privacy-request")}>Send a privacy request</a>
+      <nav className="privacy-actions" aria-label={t('sweep.privacyActions')}>
+        <a href="#dpdp-rights" onClick={event => jumpToSection(event, "dpdp-rights")}>{t('sweep.yourRights')}</a>
+        <a href="#cookie-consent-revocation" onClick={event => jumpToSection(event, "cookie-consent-revocation")}>{t('sweep.cookieChoices')}</a>
+        <a href="#privacy-request" onClick={event => jumpToSection(event, "privacy-request")}>{t('sweep.sendAPrivacyRequest')}</a>
       </nav>
       <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-6">
         <SectionNav sections={sectionNav} collapsibleOnMobile nativeDisclosure toggleLabel="Browse privacy topics" />
@@ -162,10 +164,10 @@ const PrivacyPage = () => {
         <div className="space-y-6">
           <div className="bg-bg-surface border border-border-subtle rounded-2xl p-6 shadow-level1 space-y-4">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-              <LegalSearch value={search} onChange={setSearch} placeholder="Search privacy notice" />
+              <LegalSearch value={search} onChange={setSearch} placeholder={t('sweep.searchPrivacyNotice')} />
               <div className="bg-[color:color-mix(in_srgb,var(--accent-soft)_65%,var(--bg-surface))] text-text-primary border border-border-subtle rounded-xl p-4 text-sm">
-                <p className="font-semibold">Data Fiduciary: {pack.legalName}</p>
-                <p>Grievance Officer: {pack.grievanceName} ({pack.contactEmail})</p>
+                <p className="font-semibold">{t('sweep.dataFiduciary', { legalName: pack.legalName })}</p>
+                <p>{t('sweep.grievanceOfficer', { grievanceName: pack.grievanceName, contactEmail: pack.contactEmail })}</p>
               </div>
             </div>
           </div>
@@ -177,77 +179,58 @@ const PrivacyPage = () => {
           >
             <div>
               <h2 id="dpdp-glance-heading" className="text-xl font-bold text-text-primary">
-                Digital Personal Data Protection Act, 2023 (DPDP) — summary
+                {t('sweep.digitalPersonalDataProtectionActDpdp')}
               </h2>
-              <p className="text-text-muted text-sm mt-2">
-                The sections below highlight how {pack.legalName} meets core DPDP notice expectations. For full detail,
-                expand the topic areas further down this page or jump to the linked sections.
-              </p>
+              <p className="text-text-muted text-sm mt-2">{t('sweep.theSectionsBelowHighlightHowMeets', { legalName: pack.legalName })}</p>
             </div>
 
             <div id="dpdp-lawful-purposes" className="space-y-2">
-              <h3 className="text-lg font-semibold text-text-primary">Lawful purposes</h3>
+              <h3 className="text-lg font-semibold text-text-primary">{t('sweep.lawfulPurposes')}</h3>
               <p className="text-text-primary text-sm leading-relaxed">
-                We process your personal data only for specified purposes and on a lawful basis under the DPDP Act.
-                Where we rely on your consent (for example, non-essential cookies or marketing messages), you may
-                withdraw it at any time without affecting the lawfulness of earlier processing. Where the Act permits
-                processing without consent—such as taking steps at your request before a booking, performing a
-                contract, complying with Indian law, or protecting safety and security—we limit use to what is
-                necessary for that purpose. A fuller itemised list of data categories and purposes appears under{" "}
+                {t('sweep.weProcessYourPersonalDataOnly')}{" "}
                 <a className="text-primary font-semibold underline" href="#purposes-of-processing">
-                  Why we process your personal data
+                  {t('sweep.whyWeProcessYourPersonalData')}
                 </a>
                 .
               </p>
             </div>
 
             <div id="dpdp-retention" className="space-y-2">
-              <h3 className="text-lg font-semibold text-text-primary">Retention period</h3>
+              <h3 className="text-lg font-semibold text-text-primary">{t('sweep.retentionPeriod')}</h3>
               <p className="text-text-primary text-sm leading-relaxed">
-                We retain personal data only as long as needed for the purpose collected or as required by applicable
-                Indian law, whichever is longer. In practice, booking and tax-related records are kept for the period
-                described under{" "}
+                {t('sweep.weRetainPersonalDataOnlyAs')}{" "}
                 <a className="text-primary font-semibold underline" href="#retention">
-                  How long we keep your personal data
+                  {t('sweep.howLongWeKeepYourPersonal')}
                 </a>{" "}
-                (including GST and income-tax record-keeping). Communications logs and cookie lifetimes are shorter.
-                When retention ends, we delete or irreversibly de-identify data except where a narrow legal carve-out
-                applies, and we explain that to you if you ask.
+                {t('sweep.includingGstAndIncomeTaxRecord')}
               </p>
             </div>
 
             <div id="dpdp-rights" tabIndex={-1} className="space-y-2">
               <h3 className="text-lg font-semibold text-text-primary">
-                Your rights — access, correction, erasure, and withdrawal of consent
+                {t('sweep.yourRightsAccessCorrectionErasureAnd')}
               </h3>
               <p className="text-text-primary text-sm leading-relaxed">
-                As a Data Principal you may request access to a summary of your personal data and information about how
-                it is processed; request correction of inaccurate or incomplete data; request erasure where the Act
-                allows (we will retain minimum fields where statute requires, and tell you why); and withdraw consent
-                where processing is consent-based—including cookie preferences via the footer link or the reset control
-                on this page. You may also nominate another person to exercise certain rights on your behalf as
-                permitted under the Act. Step-by-step guidance is under{" "}
+                {t('sweep.asADataPrincipalYouMay')}{" "}
                 <a className="text-primary font-semibold underline" href="#your-rights">
-                  Your rights as a Data Principal
+                  {t('sweep.yourRightsAsADataPrincipal')}
                 </a>
                 .
               </p>
             </div>
 
             <div id="dpdp-grievance" className="space-y-2">
-              <h3 className="text-lg font-semibold text-text-primary">Grievance contact</h3>
+              <h3 className="text-lg font-semibold text-text-primary">{t('sweep.grievanceContact')}</h3>
               <p className="text-text-primary text-sm leading-relaxed">
-                Questions or complaints about personal data should first go to our Grievance Officer at{" "}
+                {t('sweep.questionsOrComplaintsAboutPersonalData')}{" "}
                 <a className="text-primary font-semibold underline" href={`mailto:${pack.contactEmail}`}>
                   {pack.contactEmail}
                 </a>{" "}
-                (phone / WhatsApp: {pack.grievancePhone}). We acknowledge grievances promptly and work to resolve them
-                within the timelines set out under{" "}
+                (phone / WhatsApp: {pack.grievancePhone}). {t('sweep.weAcknowledgeGrievancesPromptlyAndWork')}{" "}
                 <a className="text-primary font-semibold underline" href="#grievance-redressal">
-                  Grievance Officer and how to complain
+                  {t('sweep.grievanceOfficerAndHowToComplain')}
                 </a>
-                . If you remain dissatisfied after our response, you may escalate to the Data Protection Board of India
-                when its complaint channel is available.
+                . {t('sweep.ifYouRemainDissatisfiedAfterOur')}
               </p>
             </div>
           </section>
@@ -257,11 +240,9 @@ const PrivacyPage = () => {
             tabIndex={-1}
             className="bg-bg-surface border border-border-subtle rounded-2xl p-6 shadow-level1 space-y-3"
           >
-            <h2 className="text-xl font-bold text-text-primary">Cookie &amp; consent settings</h2>
+            <h2 className="text-xl font-bold text-text-primary">{t('sweep.cookieConsentSettings')}</h2>
             <p className="text-text-muted text-sm">
-              Under Rule 3 of the DPDP Rules 2025 and Section 6(4) of the DPDP Act, withdrawing consent must be as
-              easy as giving it. Click the button below to reset your cookie consent. The banner will reappear on
-              your next page load so you can choose again.
+              {t('sweep.underRuleOfTheDpdpRules')}
             </p>
             <div className="flex items-center gap-3 flex-wrap">
               <button
@@ -269,11 +250,11 @@ const PrivacyPage = () => {
                 onClick={handleRevokeConsent}
                 className="px-4 py-3 bg-primary text-[var(--text-on-cta)] font-semibold rounded-xl shadow-level1 hover:shadow-level2"
               >
-                Reset my cookie consent
+                {t('sweep.resetMyCookieConsent')}
               </button>
               {revoked && (
                 <span className="text-sm text-primary font-semibold" role="status" aria-live="polite">
-                  Consent reset. Refresh the page to see the banner again.
+                  {t('sweep.consentResetRefreshThePageTo')}
                 </span>
               )}
             </div>
@@ -288,7 +269,7 @@ const PrivacyPage = () => {
               >
                 <header className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
                   <div>
-                    <p className="text-xs uppercase tracking-[0.2em] text-primary">Privacy</p>
+                    <p className="text-xs uppercase tracking-[0.2em] text-primary">{t('footer.privacy')}</p>
                     <h2 className="text-2xl font-bold text-text-primary">{legalize(section.title)}</h2>
                     <p className="text-text-muted mt-1">{legalize(section.summary)}</p>
                   </div>
@@ -317,7 +298,7 @@ const PrivacyPage = () => {
 
             {filteredSections.length === 0 && (
               <div className="bg-bg-surface border border-border-subtle rounded-2xl p-6 text-text-muted shadow-level1">
-                No sections match your search. Try a different keyword.
+                {t('sweep.noSectionsMatchYourSearchTry')}
               </div>
             )}
           </div>
@@ -325,47 +306,46 @@ const PrivacyPage = () => {
           <div className="bg-gradient-to-r from-primary/90 to-primary text-[var(--text-contrast)] rounded-2xl p-6 shadow-level2">
             <div id="privacy-request" tabIndex={-1} className="flex flex-col gap-6">
               <div>
-                <h3 className="text-xl font-bold">File a data protection grievance</h3>
+                <h3 className="text-xl font-bold">{t('sweep.fileADataProtectionGrievance')}</h3>
                 <p className="text-[color-mix(in_srgb,var(--text-contrast)_90%,transparent)] mt-1">
-                  We acknowledge grievances within 72 hours and aim to resolve them within 90 days under the DPDP Act.
-                  You will receive a ticket reference immediately after submitting this form.
+                  {t('sweep.weAcknowledgeGrievancesWithinHoursAnd')}
                 </p>
               </div>
               <form onSubmit={handleSubmitGrievance} className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-bg-surface/10 rounded-xl p-4">
                 <label className="flex flex-col gap-1 text-sm">
-                  <span className="font-semibold text-[var(--text-contrast)]">Category</span>
+                  <span className="font-semibold text-[var(--text-contrast)]">{t('searchPage.category')}</span>
                   <select
                     value={grievanceCategory}
                     onChange={(e) => setGrievanceCategory(e.target.value)}
                     className="min-h-11 rounded-xl border border-border-subtle px-3 text-text-primary bg-bg-surface"
                   >
-                    <option value="access">Access my data</option>
-                    <option value="correction">Correct my data</option>
-                    <option value="erasure">Erase my data</option>
-                    <option value="consent">Consent / marketing</option>
-                    <option value="other">Other</option>
+                    <option value="access">{t('sweep.accessMyData')}</option>
+                    <option value="correction">{t('sweep.correctMyData')}</option>
+                    <option value="erasure">{t('sweep.eraseMyData')}</option>
+                    <option value="consent">{t('sweep.consentMarketing')}</option>
+                    <option value="other">{t('selfCheckIn.visaOther')}</option>
                   </select>
                 </label>
                 <label className="flex flex-col gap-1 text-sm">
-                  <span className="font-semibold text-[var(--text-contrast)]">Your email</span>
+                  <span className="font-semibold text-[var(--text-contrast)]">{t('sweep.yourEmail')}</span>
                   <input
                     type="email"
                     required
                     value={grievanceEmail}
                     onChange={(e) => setGrievanceEmail(e.target.value)}
                     className="min-h-11 rounded-xl border border-border-subtle px-3 text-text-primary bg-bg-surface"
-                    placeholder="you@example.com"
+                    placeholder={t('yourBooking.directPassEmailPlaceholder')}
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-sm md:col-span-2">
-                  <span className="font-semibold text-[var(--text-contrast)]">Describe your grievance</span>
+                  <span className="font-semibold text-[var(--text-contrast)]">{t('sweep.describeYourGrievance')}</span>
                   <textarea
                     required
                     rows={4}
                     value={grievanceDescription}
                     onChange={(e) => setGrievanceDescription(e.target.value)}
                     className="rounded-xl border border-border-subtle px-3 py-2 text-text-primary bg-bg-surface"
-                    placeholder="Tell us what happened and what you need us to do."
+                    placeholder={t('sweep.tellUsWhatHappenedAndWhat')}
                   />
                 </label>
                 <div className="md:col-span-2 flex flex-wrap items-center gap-3">
@@ -377,9 +357,7 @@ const PrivacyPage = () => {
                     {grievanceSubmitting ? "Submitting…" : "Submit grievance"}
                   </button>
                   {grievanceTicket && (
-                    <span className="text-sm font-semibold" role="status" aria-live="polite">
-                      Ticket reference: {grievanceTicket}
-                    </span>
+                    <span className="text-sm font-semibold" role="status" aria-live="polite">{t('sweep.ticketReference2', { grievanceTicket })}</span>
                   )}
                   {grievanceError && (
                     <span className="text-sm font-semibold text-red-100" role="alert">
@@ -390,27 +368,27 @@ const PrivacyPage = () => {
               </form>
               <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-t border-[color-mix(in_srgb,var(--text-contrast)_25%,transparent)] pt-4">
                 <div>
-                  <h4 className="text-lg font-bold">Prefer email or WhatsApp?</h4>
+                  <h4 className="text-lg font-bold">{t('sweep.preferEmailOrWhatsapp')}</h4>
                   <p className="text-[color-mix(in_srgb,var(--text-contrast)_90%,transparent)] text-sm">
-                    You can still reach our Grievance Officer directly — acknowledgement within 72 hours.
+                    {t('sweep.youCanStillReachOurGrievance')}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-3">
                   <a
                     href={`mailto:${pack.contactEmail}`}
-                    aria-label={`Email Grievance Officer: ${pack.legalName}, ${pack.contactEmail}`}
+                    aria-label={t('sweep.emailGrievanceOfficer', { legalName: pack.legalName, contactEmail: pack.contactEmail })}
                     className="inline-flex min-h-11 items-center gap-2 px-4 py-3 bg-bg-surface text-primary font-semibold rounded-xl shadow-level1 hover:shadow-level2"
                   >
-                    Email Grievance Officer
+                    {t('sweep.emailGrievanceOfficer2')}
                   </a>
                   <a
                     href={whatsappLink}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`Message on WhatsApp: contact ${pack.legalName}`}
+                    aria-label={t('sweep.messageOnWhatsappContact', { legalName: pack.legalName })}
                     className="inline-flex min-h-11 items-center gap-2 px-4 py-3 bg-bg-surface text-primary font-semibold rounded-xl shadow-level1 hover:shadow-level2"
                   >
-                    Message on WhatsApp
+                    {t('propertyDetails.messageOnWhatsapp')}
                   </a>
                 </div>
               </div>

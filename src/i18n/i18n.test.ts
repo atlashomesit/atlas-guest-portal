@@ -15,7 +15,9 @@
 
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import enLocale from './locales/en.json';
+import { _setTenantContextForTests } from '@/tenant/tenantContext';
 import {
+  COMPLETE_LANGUAGES,
   LANGUAGE_SWITCHER_ENABLED,
   formatLocaleCurrency,
   formatLocaleDate,
@@ -28,6 +30,8 @@ import {
   getSupportedLanguages,
   isLocaleFullyTranslated,
   loadLocale,
+  resolveGuestLanguage,
+  setLanguage,
   translate,
   type Language,
 } from './i18n';
@@ -156,6 +160,96 @@ describe('TASK-8103: switcher enabled, advertised set now equals the loadable se
     for (const lang of getAvailableLanguages()) {
       expect(loadable.has(lang)).toBe(true);
     }
+  });
+});
+
+describe('GUEST-134 / R5c: COMPLETE_LANGUAGES guard across localStorage, URL, tenant default, and browser detection', () => {
+  const STUB_LOCALES: Language[] = ['es', 'fr', 'de', 'ar', 'ja', 'zh', 'pt', 'ko', 'it', 'ru'];
+
+  afterEach(() => {
+    _setTenantContextForTests(null);
+    window.history.replaceState(null, '', '/');
+    vi.restoreAllMocks();
+  });
+
+  it('validates localStorage atlas_language against COMPLETE_LANGUAGES so stub locales like es fall back to en', () => {
+    localStorage.setItem(STORAGE_KEY, 'es');
+    expect(getCurrentLanguage()).toBe('en');
+
+    for (const stub of STUB_LOCALES) {
+      localStorage.setItem(STORAGE_KEY, stub);
+      expect(getCurrentLanguage()).toBe('en');
+    }
+
+    localStorage.setItem(STORAGE_KEY, 'hi-IN');
+    expect(getCurrentLanguage()).toBe('hi');
+
+    setLanguage('es');
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('en');
+    expect(getCurrentLanguage()).toBe('en');
+  });
+
+  it('validates URL ?lang= query parameter against COMPLETE_LANGUAGES and falls back to en for stub locales', () => {
+    localStorage.removeItem(STORAGE_KEY);
+    window.history.replaceState(null, '', '/?lang=es');
+    expect(getCurrentLanguage()).toBe('en');
+
+    window.history.replaceState(null, '', '/?lang=fr-FR');
+    expect(getCurrentLanguage()).toBe('en');
+
+    window.history.replaceState(null, '', '/?lang=te-IN');
+    expect(getCurrentLanguage()).toBe('te');
+
+    window.history.replaceState(null, '', '/?lang=ML');
+    expect(getCurrentLanguage()).toBe('ml');
+
+    // Even when localStorage holds a valid language, an explicit stub ?lang=es in URL falls back to en, never es
+    localStorage.setItem(STORAGE_KEY, 'hi');
+    window.history.replaceState(null, '', '/?lang=es');
+    expect(getCurrentLanguage()).toBe('en');
+  });
+
+  it('validates tenant default language and websiteLanguages.enabledLocales against COMPLETE_LANGUAGES', () => {
+    localStorage.removeItem(STORAGE_KEY);
+
+    _setTenantContextForTests({
+      name: 'Spanish Stub Villa',
+      slug: 'spanish-stub-villa',
+      defaultLanguage: 'es',
+      websiteLanguages: { enabledLocales: ['es', 'fr'], autoTranslateEnabled: true, defaultLocale: 'es' },
+    });
+    expect(getCurrentLanguage()).toBe('en');
+
+    _setTenantContextForTests({
+      name: 'Coorg Estate',
+      slug: 'coorg-estate',
+      defaultLanguage: 'kn-IN',
+    });
+    expect(getCurrentLanguage()).toBe('kn');
+
+    _setTenantContextForTests({
+      name: 'Munnar Retreat',
+      slug: 'munnar-retreat',
+      websiteLanguages: { enabledLocales: ['ml', 'en'], autoTranslateEnabled: true },
+    });
+    expect(getCurrentLanguage()).toBe('ml');
+  });
+
+  it('validates browser navigator.languages / navigator.language against COMPLETE_LANGUAGES', () => {
+    localStorage.removeItem(STORAGE_KEY);
+    _setTenantContextForTests(null);
+
+    vi.spyOn(window.navigator, 'languages', 'get').mockReturnValue(['es-ES', 'fr-FR']);
+    vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('es-ES');
+    expect(getCurrentLanguage()).toBe('en');
+
+    vi.spyOn(window.navigator, 'languages', 'get').mockReturnValue(['ta-IN', 'en-US']);
+    vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('ta-IN');
+    expect(getCurrentLanguage()).toBe('ta');
+
+    expect(COMPLETE_LANGUAGES).toEqual(['en', 'hi', 'te', 'mr', 'bn', 'ta', 'kn', 'ml']);
+    expect(resolveGuestLanguage('es')).toBe('en');
+    expect(resolveGuestLanguage('bn-BD')).toBe('bn');
   });
 });
 

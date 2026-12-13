@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { buildApiUrl, getApiHeaders } from "../../api/client";
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface MidStayPulseState {
   isInHouse: boolean;
@@ -16,6 +17,7 @@ export function MidStayPulseCard({
   bookingId: string | number;
   token: string;
 }) {
+  const { t } = useTranslation();
   const [pulse, setPulse] = useState<MidStayPulseState | null>(null);
   const [showNoteForm, setShowNoteForm] = useState(false);
   const [note, setNote] = useState("");
@@ -60,7 +62,7 @@ export function MidStayPulseCard({
         },
       );
       if (!res.ok) {
-        setError("Could not send your check-in pulse. Please try again.");
+        setError(t('sweep.couldNotSendYourCheckIn'));
         return;
       }
       const data = (await res.json()) as { status?: string; note?: string | null; opsTaskId?: number | null };
@@ -73,7 +75,7 @@ export function MidStayPulseCard({
       });
       setShowNoteForm(false);
     } catch {
-      setError("Could not send your check-in pulse. Please try again.");
+      setError(t('sweep.couldNotSendYourCheckIn'));
     } finally {
       setSubmitting(false);
     }
@@ -98,9 +100,9 @@ export function MidStayPulseCard({
       className="rounded-xl border border-border-subtle bg-bg-surface p-4 space-y-3"
     >
       <div>
-        <p className="text-sm font-semibold text-text-primary">How is your stay going so far?</p>
+        <p className="text-sm font-semibold text-text-primary">{t('sweep.howIsYourStayGoingSo')}</p>
         <p className="text-xs text-text-secondary">
-          One tap lets your host know everything is smooth — or flags anything that needs attention.
+          {t('sweep.oneTapLetsYourHostKnow')}
         </p>
       </div>
       {error && (
@@ -116,7 +118,7 @@ export function MidStayPulseCard({
           onClick={() => void submit("Great")}
           className="rounded-lg border border-emerald-600 bg-emerald-50 px-3.5 py-2 text-sm font-medium text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
         >
-          Everything is great
+          {t('sweep.everythingIsGreat')}
         </button>
         <button
           type="button"
@@ -125,7 +127,7 @@ export function MidStayPulseCard({
           onClick={() => setShowNoteForm(true)}
           className="rounded-lg border border-amber-600 bg-amber-50 px-3.5 py-2 text-sm font-medium text-amber-900 hover:bg-amber-100 disabled:opacity-50"
         >
-          Needs attention
+          {t('sweep.needsAttention')}
         </button>
       </div>
       {showNoteForm && (
@@ -134,7 +136,7 @@ export function MidStayPulseCard({
             rows={2}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Tell us what needs attention (optional, e.g. AC remote, extra towels)"
+            placeholder={t('sweep.tellUsWhatNeedsAttentionOptional')}
             data-testid="mid-stay-pulse-note"
             className="w-full rounded-lg border border-border-subtle bg-white p-2 text-sm text-text-primary"
           />

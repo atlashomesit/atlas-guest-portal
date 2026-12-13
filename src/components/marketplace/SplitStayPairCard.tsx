@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { SplitStayPairDto } from '@/utils/splitStayPairing';
+import { useTranslation } from '@/hooks/useTranslation';
 
 function formatShortDateRange(checkIn: string, checkOut: string): string {
   const start = new Date(`${checkIn}T00:00:00Z`);
@@ -41,6 +42,7 @@ export type SplitStayPairCardProps = {
 };
 
 export default function SplitStayPairCard({ pair, guests = 2 }: SplitStayPairCardProps) {
+  const { t } = useTranslation();
   const leg1Range = formatShortDateRange(pair.leg1.checkIn, pair.leg1.checkOut);
   const leg2Range = formatShortDateRange(pair.leg2.checkIn, pair.leg2.checkOut);
   const leg1Href = buildLegHref(pair.leg1, guests);
@@ -59,9 +61,7 @@ export default function SplitStayPairCard({ pair, guests = 2 }: SplitStayPairCar
           <span
             data-testid="split-stay-distance"
             className="inline-flex items-center rounded-full bg-bg-muted px-2.5 py-0.5 text-xs font-medium text-text-secondary"
-          >
-            {pair.distanceKm} km apart
-          </span>
+          >{t('sweep.kmApart', { distanceKm: pair.distanceKm })}</span>
         )}
       </div>
 
@@ -90,9 +90,7 @@ export default function SplitStayPairCard({ pair, guests = 2 }: SplitStayPairCar
               )}
             </div>
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">
-                {label} · {range} ({leg.nights} nights)
-              </p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">{t('sweep.nights2', { label, range, nights: leg.nights })}</p>
               <h3 className="truncate text-sm font-semibold text-text-primary">{leg.title}</h3>
               {leg.totalPrice != null && (
                 <p className="text-xs text-text-secondary">{formatInr(leg.totalPrice)}</p>
@@ -102,19 +100,15 @@ export default function SplitStayPairCard({ pair, guests = 2 }: SplitStayPairCar
               to={href}
               data-testid={`${testId}-link`}
               className="mt-auto inline-flex min-h-[44px] items-center justify-center rounded-lg border border-black bg-white px-3 py-2 text-xs font-semibold text-black hover:bg-gray-50 transition-colors"
-            >
-              Book {label}
-            </Link>
+            >{t('sweep.book2', { label })}</Link>
           </div>
         ))}
       </div>
 
       {pair.combinedTotal != null && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-2.5">
-          <span className="text-xs text-text-muted">Combined stay total (booked as 2 separate legs)</span>
-          <span className="text-sm font-bold text-text-primary" data-testid="split-stay-combined-total">
-            {formatInr(pair.combinedTotal)} total
-          </span>
+          <span className="text-xs text-text-muted">{t('sweep.combinedStayTotalBookedAsSeparate')}</span>
+          <span className="text-sm font-bold text-text-primary" data-testid="split-stay-combined-total">{t('sweep.total3', { formatInr: formatInr(pair.combinedTotal) })}</span>
         </div>
       )}
     </article>

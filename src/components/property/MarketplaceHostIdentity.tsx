@@ -6,6 +6,7 @@ import { buildApiUrl } from '@/api/client';
 import { isMarketplaceMode } from '@/tenant/tenantResolver';
 import HostIdentityLabel from './HostIdentityLabel';
 import { TopHostBadge, type TopHostStatsDto } from '@/components/marketplace/TopHostBadge';
+import { useTranslation } from '@/hooks/useTranslation';
 
 /** Read only the public marketplace DTO; tenant listing payloads never establish this claim. */
 export default function MarketplaceHostIdentity({
@@ -24,6 +25,7 @@ export default function MarketplaceHostIdentity({
 }
 
 function IdentityRead({ listingId, hostSlug }: { listingId: number; hostSlug?: string | null }) {
+  const { t } = useTranslation();
   const [reportOpen, setReportOpen] = useState(false);
   const [result, setResult] = useState<{
     id: number;
@@ -72,7 +74,7 @@ function IdentityRead({ listingId, hostSlug }: { listingId: number; hostSlug?: s
             className="inline-flex min-h-[44px] items-center text-sm font-medium underline"
             data-testid="host-profile-link"
           >
-            About this host
+            {t('sweep.aboutThisHost')}
           </Link>
         )}
         <button
@@ -81,7 +83,7 @@ function IdentityRead({ listingId, hostSlug }: { listingId: number; hostSlug?: s
           onClick={() => setReportOpen(true)}
           data-testid="report-listing-button"
         >
-          Report this listing
+          {t('sweep.reportThisListing')}
         </button>
       </div>
       <ReportListingModal listingId={listingId} open={reportOpen} onClose={() => setReportOpen(false)} />

@@ -1,7 +1,10 @@
 import axios from 'axios';
+import { translate } from '@/i18n/i18n';
 
-/** Guest-facing copy when the browser never reached the API (TASK-2460). */
-export const NETWORK_ERROR_MESSAGE = 'Network error. Please check your connection and try again.';
+/** Guest-facing copy when the browser never reached the API (TASK-2460). Resolved lazily so it follows the guest's language. */
+export function getNetworkErrorMessage(): string {
+  return translate('sweep.networkErrorCheckConnection');
+}
 
 export const PROVIDER_NOT_CONFIGURED_WHATSAPP_HINT =
   'Tap Continue on WhatsApp to message the host directly.';
@@ -73,7 +76,7 @@ export function isProviderNotConfiguredError(error: unknown): boolean {
  * Falls back to `fallbackMessage` when the body has no usable message.
  */
 export function getOrderCreationGuestErrorMessage(error: unknown, fallbackMessage: string): string {
-  if (isTransportLayerFailure(error)) return NETWORK_ERROR_MESSAGE;
+  if (isTransportLayerFailure(error)) return getNetworkErrorMessage();
 
   if (axios.isAxiosError(error) && error.response && typeof error.response.data === 'object') {
     const status = error.response.status;

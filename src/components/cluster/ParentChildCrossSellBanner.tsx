@@ -1,5 +1,6 @@
 import React from 'react';
 import type { ClusterChildrenAvailability } from '@/api/clusterChildrenClient';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface ChildRoomPreview {
   id: string | number;
@@ -90,6 +91,7 @@ export const ParentChildCrossSellBanner: React.FC<ParentChildCrossSellBannerProp
   isHostelWholeRoom = false,
   className = '',
 }) => {
+  const { t } = useTranslation();
   // Only claim something about the rooms when the API says some Children are booked AND some are free.
   // Parent itself booked/blocked, nothing booked, or no free Child -> no cross-sell at all.
   if (!isParentCluster || !isUnavailable || !availability) return null;
@@ -172,7 +174,7 @@ export const ParentChildCrossSellBanner: React.FC<ParentChildCrossSellBannerProp
                 <p className="text-indigo-700 font-medium">₹{room.price.toLocaleString('en-IN')}/night</p>
               )}
               {typeof room.maxGuests === 'number' && room.maxGuests > 0 && (
-                <p className="text-slate-600">Up to {room.maxGuests} {room.maxGuests === 1 ? 'guest' : 'guests'}</p>
+                <p className="text-slate-600">{t('sweep.upTo')} {room.maxGuests} {room.maxGuests === 1 ? 'guest' : 'guests'}</p>
               )}
             </div>
             <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -192,7 +194,7 @@ export const ParentChildCrossSellBanner: React.FC<ParentChildCrossSellBannerProp
               )}
               <a
                 href={room.href}
-                aria-label={`View ${room.name}`}
+                aria-label={t('sweep.view3', { name: room.name })}
                 onClick={(e) => {
                   if (onSelectChildRoom) {
                     e.preventDefault();
@@ -202,7 +204,7 @@ export const ParentChildCrossSellBanner: React.FC<ParentChildCrossSellBannerProp
                 data-testid={`select-child-room-${room.id}`}
                 className="flex-shrink-0 whitespace-nowrap rounded-md bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-700 transition"
               >
-                View room
+                {t('sweep.viewRoom2')}
               </a>
             </div>
           </div>
@@ -221,9 +223,7 @@ export const ParentChildCrossSellBanner: React.FC<ParentChildCrossSellBannerProp
             onClick={onBookSelectedTogether}
             data-testid="cluster-book-rooms-together"
             className="min-h-[44px] rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition"
-          >
-            Book these rooms together ({selectedRoomIds.length})
-          </button>
+          >{t('sweep.bookTheseRoomsTogether', { length: selectedRoomIds.length })}</button>
         </div>
       )}
     </div>

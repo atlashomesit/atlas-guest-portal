@@ -8,6 +8,7 @@
  */
 import React from 'react';
 import { dormNeedsGenderAcknowledgement, type DormGenderPolicy } from '@/utils/dormListing';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface Props {
   policy: DormGenderPolicy | null | undefined;
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export const DormGenderAcknowledgement: React.FC<Props> = ({ policy, accepted, onChange, error }) => {
+  const { t } = useTranslation();
   if (!dormNeedsGenderAcknowledgement(policy)) return null;
   const women = policy === 'FemaleOnly';
   const who = women ? 'women' : 'men';
@@ -29,7 +31,7 @@ export const DormGenderAcknowledgement: React.FC<Props> = ({ policy, accepted, o
         {women ? 'Women-only dorm' : 'Men-only dorm'}
       </h3>
       <p className="gd-rules-text" data-testid="dorm-gender-ack-text">
-        This dorm is for {who} only. Every guest on this booking must be {women ? 'a woman' : 'a man'}.
+        {t('sweep.thisDormIsFor')} {who} {t('sweep.onlyEveryGuestOnThisBooking')} {women ? 'a woman' : 'a man'}.
       </p>
       <div className={`gd-consent-row required${accepted ? ' checked' : ''}`} data-testid="dorm-gender-ack-row">
         <input
@@ -42,8 +44,8 @@ export const DormGenderAcknowledgement: React.FC<Props> = ({ policy, accepted, o
           data-testid="dorm-gender-ack-checkbox"
         />
         <div className="gd-consent-body">
-          <label htmlFor={inputId}>I confirm every guest on this booking is {women ? 'a woman' : 'a man'}.</label>
-          <span className="gd-consent-tag">Required before you pay</span>
+          <label htmlFor={inputId}>{t('sweep.iConfirmEveryGuestOnThis2')} {women ? 'a woman' : 'a man'}.</label>
+          <span className="gd-consent-tag">{t('sweep.requiredBeforeYouPay')}</span>
         </div>
       </div>
       {error && (

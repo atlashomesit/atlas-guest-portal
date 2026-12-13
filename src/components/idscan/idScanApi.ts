@@ -1,4 +1,5 @@
 import { buildApiUrl, getApiHeaders } from "../../api/client";
+import { translate } from "@/i18n/i18n";
 import type { IdScanDocumentType, IdScanResult } from "./idScanTypes";
 
 export const MAX_ID_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -27,7 +28,7 @@ export class IdScanRejectedError extends Error {
   }
 }
 
-const TOO_LARGE_MESSAGE = "That photo is larger than 10 MB. Retake it, or choose a smaller photo.";
+const tooLargeMessage = (): string => translate('sweep.photoTooLarge');
 
 function isCanceled(err: unknown): boolean {
   const e = err as { code?: string; name?: string } | null;
@@ -118,14 +119,14 @@ export async function prepareImageForScan(file: File): Promise<File> {
   if (blob && blob.size > 0 && blob.size < file.size) {
     return new File([blob], jpegName(file.name), { type: "image/jpeg", lastModified: Date.now() });
   }
-  if (file.size > MAX_ID_IMAGE_BYTES) throw new IdScanRejectedError("file_too_large", TOO_LARGE_MESSAGE);
+  if (file.size > MAX_ID_IMAGE_BYTES) throw new IdScanRejectedError("file_too_large", tooLargeMessage());
   return file;
 }
 
 export async function prepareImageForStorage(file: File): Promise<File> {
   if (file.size <= MAX_ID_IMAGE_BYTES) return file;
   const shrunk = await prepareImageForScan(file);
-  if (shrunk.size > MAX_ID_IMAGE_BYTES) throw new IdScanRejectedError("file_too_large", TOO_LARGE_MESSAGE);
+  if (shrunk.size > MAX_ID_IMAGE_BYTES) throw new IdScanRejectedError("file_too_large", tooLargeMessage());
   return shrunk;
 }
 
@@ -182,7 +183,7 @@ export async function scanGuestIdImage(file: File, opts: ScanGuestIdOptions): Pr
   }
   if (res.status === 400 || res.status === 413 || res.status === 415) {
     const code = body.code || (res.status === 413 ? "file_too_large" : res.status === 415 ? "unsupported_media_type" : "invalid_image");
-    throw new IdScanRejectedError(code, body.message || body.error || (code === "file_too_large" ? TOO_LARGE_MESSAGE : "That photo can't be used. Please try another one."));
+    throw new IdScanRejectedError(code, body.message || body.error || (code === "file_too_large" ? tooLargeMessage() : translate('sweep.photoCannotBeUsed')));
   }
   throw new IdScanUnavailableError("unavailable", body.message || "Automatic ID reading isn't available right now.");
 }

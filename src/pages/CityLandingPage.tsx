@@ -24,6 +24,7 @@ import nashikContent from "@/content/cities/nashik.json";
 import guwahatiContent from "@/content/cities/guwahati.json";
 import jalandharContent from "@/content/cities/jalandhar.json";
 import { type CityLandingSlug } from "@/content/cities/cityLandingSlugs";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export type CityLandingPageProps = {
   citySlug: CityLandingSlug;
@@ -216,6 +217,7 @@ function toMarketplaceCardModel(item: MarketplaceCityListingRow): CityLandingCar
 }
 
 const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const forwardedParams = useMemo(() => {
@@ -291,7 +293,7 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
       } catch (e) {
         setCards([]);
         console.error("City landing listings load failed:", e);
-        setLoadError("We couldn't load homestays for this destination right now. Please try search or refresh.");
+        setLoadError(t('sweep.weCouldnTLoadHomestaysFor'));
       } finally {
         setLoading(false);
       }
@@ -320,7 +322,7 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
 
       {/* MKT-056: compact header + stay count so the first stay card renders above the fold on 393px */}
       <header className="mb-4 sm:mb-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Destination guide</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">{t('sweep.destinationGuide')}</p>
         <h1 className="mt-1 text-2xl sm:text-4xl font-bold text-text-primary">{content.h1}</h1>
         <p className="mt-1.5 text-sm text-text-muted max-w-3xl">
           {!loading && !loadError && cardList.length > 0
@@ -333,7 +335,7 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
       <article className="prose prose-neutral max-w-none dark:prose-invert">
         {loading && (
           <p className="text-text-muted not-prose" role="status">
-            Loading listings…
+            {t('sweep.loadingListings')}
           </p>
         )}
         {loadError && (
@@ -343,10 +345,7 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
         )}
         {!loading && !loadError && cardList.length === 0 && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 not-prose">
-            <p className="text-text-muted">
-              No published listings matched our {content.cityName} keywords yet. Try the main search to browse all
-              homes.
-            </p>
+            <p className="text-text-muted">{t('sweep.noPublishedListingsMatchedOurKeywords', { cityName: content.cityName })}</p>
             <button
               type="button"
               onClick={() => {
@@ -361,14 +360,14 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
               }}
               className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-cta-primary px-5 py-3 text-sm font-semibold text-[var(--text-on-cta)] shadow hover:bg-cta-secondary"
             >
-              Open search
+              {t('sweep.openSearch')}
             </button>
           </div>
         )}
         {!loading && cardList.length > 0 && (
           <section
             className="grid grid-cols-1 gap-6 md:grid-cols-2 not-prose"
-            aria-label={`Homestays in ${content.cityName}`}
+            aria-label={t('sweep.homestaysIn', { cityName: content.cityName })}
             data-testid="city-landing-listings"
           >
             {cardList.map((c) => {
@@ -453,7 +452,7 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
             ))}
           </div>
 
-          <h2 className="text-2xl font-bold text-text-primary mt-14 mb-4">Frequently asked questions</h2>
+          <h2 className="text-2xl font-bold text-text-primary mt-14 mb-4">{t('sweep.frequentlyAskedQuestions')}</h2>
           <dl className="space-y-6">
             {pageCopy.faq.map((item) => (
               <div key={item.question} className="rounded-2xl border border-border-subtle bg-bg-surface p-5">

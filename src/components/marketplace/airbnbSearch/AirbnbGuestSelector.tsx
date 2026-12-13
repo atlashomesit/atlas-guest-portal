@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import type { GuestCounts } from '@/components/ui/GuestTypeSelector';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
+import { useTranslation } from '@/hooks/useTranslation';
 
 type RowProps = {
   label: string;
@@ -14,6 +15,7 @@ type RowProps = {
 };
 
 function GuestRow({ label, sublabel, value, min, max, onChange, disabled }: RowProps) {
+  const { t } = useTranslation();
   return (
     <div className="flex items-center justify-between border-b border-border py-3 last:border-0">
       <div>
@@ -23,7 +25,7 @@ function GuestRow({ label, sublabel, value, min, max, onChange, disabled }: RowP
       <div className="flex items-center gap-3">
         <button
           type="button"
-          aria-label={`Decrease ${label.toLowerCase()}`}
+          aria-label={t('sweep.decrease2', { toLowerCase: label.toLowerCase() })}
           disabled={disabled || value <= min}
           onClick={() => onChange(value - 1)}
           className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border disabled:opacity-40"
@@ -33,7 +35,7 @@ function GuestRow({ label, sublabel, value, min, max, onChange, disabled }: RowP
         <span className="min-w-[1.5rem] text-center text-sm font-medium">{value}</span>
         <button
           type="button"
-          aria-label={`Increase ${label.toLowerCase()}`}
+          aria-label={t('sweep.increase2', { toLowerCase: label.toLowerCase() })}
           disabled={disabled || (max !== undefined && value >= max)}
           onClick={() => onChange(value + 1)}
           className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border disabled:opacity-40"
@@ -66,6 +68,7 @@ export function AirbnbGuestSelector({
   summary,
   preserveFlowPointerTargets = false,
 }: Props) {
+  const { t } = useTranslation();
   const rootRef = useRef<HTMLDivElement>(null);
   const totalOccupancy = value.adults + value.children;
   const isAtCapacity = totalOccupancy >= maxCapacity;
@@ -97,7 +100,7 @@ export function AirbnbGuestSelector({
       <button
         type="button"
         aria-expanded={isOpen}
-        aria-label="Select guests"
+        aria-label={t('sweep.selectGuests')}
         onClick={onToggle}
         className="mt-1 w-full text-left text-sm text-text-body"
         data-testid="airbnb-search-guests-trigger"
@@ -108,11 +111,11 @@ export function AirbnbGuestSelector({
         <div
           ref={dialogRef}
           role="dialog"
-          aria-label="Guest selector"
+          aria-label={t('sweep.guestSelector')}
           className="absolute left-0 top-full z-50 mt-2 min-w-[300px] rounded-2xl border border-border bg-bg-surface p-4 shadow-lg"
         >
           <GuestRow
-            label="Adults"
+            label={t('sweep.adults')}
             sublabel="Ages 13+"
             value={value.adults}
             min={1}
@@ -124,7 +127,7 @@ export function AirbnbGuestSelector({
             }}
           />
           <GuestRow
-            label="Children"
+            label={t('bookingWidget.children')}
             sublabel="Ages 2–12"
             value={value.children}
             min={0}
@@ -133,7 +136,7 @@ export function AirbnbGuestSelector({
             disabled={isAtCapacity}
           />
           <GuestRow
-            label="Infants"
+            label={t('sweep.infants')}
             sublabel="Under 2"
             value={value.infants}
             min={0}
@@ -141,7 +144,7 @@ export function AirbnbGuestSelector({
             onChange={(n) => onChange({ ...value, infants: Math.max(0, Math.min(5, n)) })}
           />
           <GuestRow
-            label="Pets"
+            label={t('sweep.pets')}
             value={value.pets}
             min={0}
             max={5}

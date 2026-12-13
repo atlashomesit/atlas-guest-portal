@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { createPayNowOrder, loadRazorpayCheckout, openCheckout, PayNowError, verifyPayNow } from "./payNow";
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface Props {
   tenantSlug: string;
@@ -15,6 +16,7 @@ type Phase = "idle" | "starting" | "paying" | "verifying" | "paid";
 
 /** POS-067: "Pay now" for an unsettled QR order. Opens Razorpay Checkout with the order the API created and settles it only through verify-payment. */
 const QrPayNow: React.FC<Props> = ({ tenantSlug, tenantName, orderNumber, amountDue, onPaid }) => {
+  const { t } = useTranslation();
   const [phase, setPhase] = useState<Phase>("idle");
   const [message, setMessage] = useState<string | null>(null);
 
@@ -32,7 +34,7 @@ const QrPayNow: React.FC<Props> = ({ tenantSlug, tenantName, orderNumber, amount
       setPhase("paid");
       onPaid();
     } catch (err) {
-      setMessage(err instanceof PayNowError ? err.message : "Something went wrong. If money was taken, do not pay again - show this to the staff.");
+      setMessage(err instanceof PayNowError ? err.message : t('sweep.somethingWentWrongIfMoneyWas'));
       setPhase("idle");
     }
   };
@@ -40,7 +42,7 @@ const QrPayNow: React.FC<Props> = ({ tenantSlug, tenantName, orderNumber, amount
   if (phase === "paid") {
     return (
       <div role="status" data-testid="pos-qr-pay-now-paid" style={{ margin: "0 4px 16px 4px", padding: "10px 12px", borderRadius: "8px", backgroundColor: "#ecfdf5", color: "#065f46", fontSize: "13px", fontWeight: 700 }}>
-        Payment received. Thank you!
+        {t('sweep.paymentReceivedThankYou')}
       </div>
     );
   }

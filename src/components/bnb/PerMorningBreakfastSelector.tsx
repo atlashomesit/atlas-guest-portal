@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface PerMorningBreakfastConfig {
   mornings: string[]; // ISO dates e.g. ['2026-12-02', '2026-12-03']
@@ -33,6 +34,7 @@ export const PerMorningBreakfastSelector: React.FC<PerMorningBreakfastSelectorPr
   selectedMornings,
   onChange,
 }) => {
+  const { t } = useTranslation();
   const toggleMorning = (date: string) => {
     if (selectedMornings.includes(date)) {
       onChange(selectedMornings.filter((d) => d !== date));
@@ -52,10 +54,8 @@ export const PerMorningBreakfastSelector: React.FC<PerMorningBreakfastSelectorPr
   return (
     <div data-testid="per-morning-breakfast-selector" className="rounded-xl border border-slate-200 bg-white p-4">
       <div className="flex items-baseline justify-between gap-2">
-        <h4 className="text-sm font-semibold text-slate-900">Add home-cooked breakfast by morning</h4>
-        <span className="text-xs text-slate-600">
-          Adult ₹{adultPriceInr} · Child ₹{childPriceInr} / morning
-        </span>
+        <h4 className="text-sm font-semibold text-slate-900">{t('sweep.addHomeCookedBreakfastByMorning')}</h4>
+        <span className="text-xs text-slate-600">{t('sweep.adultChildMorning', { adultPriceInr, childPriceInr })}</span>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         {mornings.map((m) => {
@@ -77,9 +77,7 @@ export const PerMorningBreakfastSelector: React.FC<PerMorningBreakfastSelectorPr
           );
         })}
       </div>
-      <p className="mt-3 text-xs font-semibold text-slate-900" data-testid="breakfast-total">
-        Breakfast add-on total: ₹{total}
-      </p>
+      <p className="mt-3 text-xs font-semibold text-slate-900" data-testid="breakfast-total">{t('sweep.breakfastAddOnTotal', { total })}</p>
     </div>
   );
 };

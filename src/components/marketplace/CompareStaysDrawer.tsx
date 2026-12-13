@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { X, Scale } from 'lucide-react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export const MAX_COMPARE_STAYS = 4;
 
@@ -37,6 +38,7 @@ export const CompareStaysDrawer: React.FC<CompareStaysDrawerProps> = ({
   onRemove,
   onClear,
 }) => {
+  const { t } = useTranslation();
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -67,9 +69,7 @@ export const CompareStaysDrawer: React.FC<CompareStaysDrawerProps> = ({
                 />
               ))}
             </div>
-            <span className="truncate text-xs sm:text-sm font-semibold text-text-primary">
-              Compare stays ({items.length}/{MAX_COMPARE_STAYS})
-            </span>
+            <span className="truncate text-xs sm:text-sm font-semibold text-text-primary">{t('sweep.compareStays', { length: items.length, MAX_COMPARE_STAYS })}</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -79,7 +79,7 @@ export const CompareStaysDrawer: React.FC<CompareStaysDrawerProps> = ({
               onClick={onClear}
               className="min-h-[44px] rounded-xl border border-border px-3 py-1.5 text-xs font-medium text-text-muted hover:bg-bg-muted hover:text-text-primary"
             >
-              Clear
+              {t('searchPage.clear')}
             </button>
             <button
               type="button"
@@ -88,7 +88,7 @@ export const CompareStaysDrawer: React.FC<CompareStaysDrawerProps> = ({
               onClick={onOpen}
               className="min-h-[44px] rounded-xl bg-black px-4 py-1.5 text-xs sm:text-sm font-semibold text-white shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Compare now
+              {t('sweep.compareNow')}
             </button>
           </div>
         </div>
@@ -99,7 +99,7 @@ export const CompareStaysDrawer: React.FC<CompareStaysDrawerProps> = ({
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4"
           role="dialog"
           aria-modal="true"
-          aria-label="Compare shortlisted stays"
+          aria-label={t('sweep.compareShortlistedStays')}
           data-testid="compare-stays-drawer"
           onClick={(e) => {
             if (e.target === e.currentTarget) onClose();
@@ -108,11 +108,9 @@ export const CompareStaysDrawer: React.FC<CompareStaysDrawerProps> = ({
           <div className="flex max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-bg-surface shadow-2xl">
             <div className="flex items-center justify-between border-b border-border px-4 py-3 sm:px-6">
               <div>
-                <h2 className="text-base sm:text-lg font-bold text-text-primary">
-                  Compare stays ({items.length})
-                </h2>
+                <h2 className="text-base sm:text-lg font-bold text-text-primary">{t('sweep.compareStays2', { length: items.length })}</h2>
                 <p className="text-xs text-text-muted">
-                  Live all-in prices, cancellation terms, meals, and amenities side by side
+                  {t('sweep.liveAllInPricesCancellationTerms')}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -124,11 +122,11 @@ export const CompareStaysDrawer: React.FC<CompareStaysDrawerProps> = ({
                   }}
                   className="min-h-[44px] rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text-muted hover:bg-bg-muted"
                 >
-                  Clear all
+                  {t('sweep.clearAll')}
                 </button>
                 <button
                   type="button"
-                  aria-label="Close comparison"
+                  aria-label={t('sweep.closeComparison')}
                   data-testid="compare-stays-close"
                   onClick={onClose}
                   className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border text-text-primary hover:bg-bg-muted"
@@ -144,7 +142,7 @@ export const CompareStaysDrawer: React.FC<CompareStaysDrawerProps> = ({
                   <thead>
                     <tr className="border-b border-border align-top">
                       <th className="w-36 py-3 pr-3 text-xs font-semibold uppercase tracking-wide text-text-muted">
-                        Stay
+                        {t('sweep.stay')}
                       </th>
                       {items.map((item) => (
                         <th key={item.id} className="min-w-[180px] px-3 py-3 align-top">
@@ -156,7 +154,7 @@ export const CompareStaysDrawer: React.FC<CompareStaysDrawerProps> = ({
                             />
                             <button
                               type="button"
-                              aria-label={`Remove ${item.title} from comparison`}
+                              aria-label={t('sweep.removeFromComparison', { title: item.title })}
                               data-testid={`compare-stay-remove-${item.id}`}
                               onClick={() => onRemove(item.id)}
                               className="absolute right-1.5 top-1.5 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/70 text-white hover:bg-black"
@@ -174,7 +172,7 @@ export const CompareStaysDrawer: React.FC<CompareStaysDrawerProps> = ({
                   </thead>
                   <tbody className="divide-y divide-border">
                     <tr data-testid="compare-stays-row-price">
-                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">All-in price</th>
+                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">{t('sweep.allInPrice')}</th>
                       {items.map((item) => (
                         <td key={item.id} className="px-3 py-3">
                           <div className="font-bold text-text-primary">{item.allInTotalLabel}</div>
@@ -185,7 +183,7 @@ export const CompareStaysDrawer: React.FC<CompareStaysDrawerProps> = ({
                       ))}
                     </tr>
                     <tr data-testid="compare-stays-row-rating">
-                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">Rating</th>
+                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">{t('sweep.rating')}</th>
                       {items.map((item) => (
                         <td key={item.id} className="px-3 py-3 text-text-body">
                           {item.rating != null && item.rating >= 4 && (item.reviewCount ?? 0) > 0
@@ -195,7 +193,7 @@ export const CompareStaysDrawer: React.FC<CompareStaysDrawerProps> = ({
                       ))}
                     </tr>
                     <tr data-testid="compare-stays-row-guests">
-                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">Guests</th>
+                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">{t('searchPage.guests')}</th>
                       {items.map((item) => (
                         <td key={item.id} className="px-3 py-3 text-text-body">
                           {item.maxGuests ? `Up to ${item.maxGuests} guests` : '—'}
@@ -203,7 +201,7 @@ export const CompareStaysDrawer: React.FC<CompareStaysDrawerProps> = ({
                       ))}
                     </tr>
                     <tr data-testid="compare-stays-row-meals">
-                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">Meals</th>
+                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">{t('sweep.meals')}</th>
                       {items.map((item) => (
                         <td key={item.id} className="px-3 py-3 text-text-body">
                           {item.breakfastIncluded === true
@@ -215,7 +213,7 @@ export const CompareStaysDrawer: React.FC<CompareStaysDrawerProps> = ({
                       ))}
                     </tr>
                     <tr data-testid="compare-stays-row-cancellation">
-                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">Cancellation</th>
+                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">{t('confirmation.cancellation')}</th>
                       {items.map((item) => (
                         <td key={item.id} className="px-3 py-3 text-text-body">
                           {item.cancellationLabel || 'Not stated'}
@@ -223,7 +221,7 @@ export const CompareStaysDrawer: React.FC<CompareStaysDrawerProps> = ({
                       ))}
                     </tr>
                     <tr data-testid="compare-stays-row-amenities">
-                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">Amenities</th>
+                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">{t('listingDetail.amenities')}</th>
                       {items.map((item) => (
                         <td key={item.id} className="px-3 py-3 text-text-body">
                           {item.amenities && item.amenities.length > 0 ? item.amenities.join(', ') : 'Not stated'}
@@ -231,7 +229,7 @@ export const CompareStaysDrawer: React.FC<CompareStaysDrawerProps> = ({
                       ))}
                     </tr>
                     <tr>
-                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">Book</th>
+                      <th className="py-3 pr-3 text-xs font-semibold text-text-muted">{t('sweep.book')}</th>
                       {items.map((item) => (
                         <td key={item.id} className="px-3 py-3">
                           <Link
@@ -240,7 +238,7 @@ export const CompareStaysDrawer: React.FC<CompareStaysDrawerProps> = ({
                             data-testid={`compare-stay-book-${item.id}`}
                             className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-black px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
                           >
-                            View home
+                            {t('marketplace.viewHome')}
                           </Link>
                         </td>
                       ))}

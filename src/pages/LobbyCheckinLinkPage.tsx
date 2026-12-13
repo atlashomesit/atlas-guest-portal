@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { buildApiUrl, getApiHeaders } from "../api/client";
 import SEO from "../components/SEO";
+import { useTranslation } from '@/hooks/useTranslation';
 
 /**
  * HSL-031: the lobby poster page, opened from the QR on the property's printed poster (`/lobby/:token`). A guest who lost the check-in link types the booking reference
@@ -20,6 +21,7 @@ interface LobbyPage {
 type Phase = "loading" | "ready" | "notfound" | "error";
 
 export default function LobbyCheckinLinkPage() {
+  const { t } = useTranslation();
   const { token } = useParams<{ token: string }>();
   const [page, setPage] = useState<LobbyPage | null>(null);
   const [phase, setPhase] = useState<Phase>("loading");
@@ -90,7 +92,7 @@ export default function LobbyCheckinLinkPage() {
         return;
       }
       const body = (await res.json()) as { message?: string };
-      setMessage(body.message ?? "If these match, we sent a message to the phone on your booking.");
+      setMessage(body.message ?? t('sweep.ifTheseMatchWeSentA'));
       // The typed details are cleared the moment they are used: nothing stays on a shared screen.
       setBookingRef("");
       setLastName("");
@@ -105,20 +107,20 @@ export default function LobbyCheckinLinkPage() {
 
   return (
     <main className="mx-auto max-w-md p-4" data-testid="lobby-page">
-      <SEO title="Get your check-in link" robots="noindex, nofollow" />
+      <SEO title={t('sweep.getYourCheckInLink')} robots="noindex, nofollow" />
       {phase === "loading" && <p data-testid="lobby-loading">Loading...</p>}
-      {phase === "notfound" && <p data-testid="lobby-notfound">This page is not available. Please ask the front desk.</p>}
-      {phase === "error" && <p data-testid="lobby-error">We could not load this page. Please ask the front desk.</p>}
+      {phase === "notfound" && <p data-testid="lobby-notfound">{t('sweep.thisPageIsNotAvailablePlease')}</p>}
+      {phase === "error" && <p data-testid="lobby-error">{t('sweep.weCouldNotLoadThisPage')}</p>}
       {phase === "ready" && page && (
         <>
           <h1 className="text-xl font-semibold" data-testid="lobby-heading">{page.propertyName}</h1>
-          <p className="mt-1 text-sm text-slate-600">Lost your check-in link? We can send it to the phone on your booking.</p>
+          <p className="mt-1 text-sm text-slate-600">{t('sweep.lostYourCheckInLinkWe')}</p>
           {!page.available ? (
             <p className="mt-4" data-testid="lobby-unavailable">{desk}</p>
           ) : (
             <form onSubmit={submit} className="mt-4 space-y-3" autoComplete="off" data-testid="lobby-form">
               <label className="block text-sm">
-                Booking reference
+                {t('stayPage.bookingReference')}
                 <input
                   className="mt-1 w-full rounded border p-3 text-base"
                   value={bookingRef}
@@ -130,7 +132,7 @@ export default function LobbyCheckinLinkPage() {
                 />
               </label>
               <label className="block text-sm">
-                Last name
+                {t('selfCheckIn.lastName')}
                 <input
                   className="mt-1 w-full rounded border p-3 text-base"
                   value={lastName}
@@ -146,7 +148,7 @@ export default function LobbyCheckinLinkPage() {
                 disabled={busy || !bookingRef.trim() || !lastName.trim()}
                 data-testid="lobby-submit"
               >
-                Send me my check-in link
+                {t('sweep.sendMeMyCheckInLink')}
               </button>
             </form>
           )}

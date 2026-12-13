@@ -3,6 +3,7 @@ import {
   ACCESSIBILITY_UNKNOWN_COPY,
   getAccessibilityDeclarations,
 } from "../../utils/amenityCodes";
+import { useTranslation } from '@/hooks/useTranslation';
 
 type AccessibilitySectionProps = {
   /** Raw amenity codes declared for the listing (API amenityCodes or legacy icons). */
@@ -16,16 +17,17 @@ type AccessibilitySectionProps = {
  * or medical claim. Host-declared values only, not a certification.
  */
 export default function AccessibilitySection({ codes }: AccessibilitySectionProps) {
+  const { t } = useTranslation();
   const declared = getAccessibilityDeclarations(codes);
 
   return (
     <section
       className="pp-section"
-      aria-label="Accessibility"
+      aria-label={t('sweep.accessibility')}
       data-testid="property-accessibility-section"
     >
       <div className="pp-section-head">
-        <h2>Accessibility</h2>
+        <h2>{t('sweep.accessibility')}</h2>
       </div>
       {declared.length > 0 ? (
         <>
@@ -36,7 +38,7 @@ export default function AccessibilitySection({ codes }: AccessibilitySectionProp
               </div>
             ))}
           </div>
-          <p className="pp-prose">Declared by the host, not verified by Atlas.</p>
+          <p className="pp-prose">{t('sweep.declaredByTheHostNotVerified')}</p>
         </>
       ) : (
         <p className="pp-prose">{ACCESSIBILITY_UNKNOWN_COPY}</p>

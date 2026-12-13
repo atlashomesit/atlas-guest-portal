@@ -39,7 +39,7 @@ export function useTranslation() {
 
   const changeLanguage = (lang: Language) => {
     setLanguage(lang);
-    setLanguageState(lang);
+    setLanguageState(getCurrentLanguage());
   };
 
   const t = useCallback(

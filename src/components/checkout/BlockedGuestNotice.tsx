@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface BlockedGuestErrorPayload {
   code?: string;
@@ -41,6 +42,7 @@ export const BlockedGuestNotice: React.FC<BlockedGuestNoticeProps> = ({
   hostEmail,
   onDismiss,
 }) => {
+  const { t } = useTranslation();
   return (
     <div
       role="alert"
@@ -48,27 +50,23 @@ export const BlockedGuestNotice: React.FC<BlockedGuestNoticeProps> = ({
       className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 shadow-sm"
     >
       <p className="font-semibold text-amber-900">
-        Online booking is currently unavailable for these details
+        {t('sweep.onlineBookingIsCurrentlyUnavailableFor')}
       </p>
-      <p className="mt-1 text-amber-800">
-        We could not complete an instant online reservation at {propertyName}. Please contact the host directly to confirm availability.
-      </p>
+      <p className="mt-1 text-amber-800">{t('sweep.weCouldNotCompleteAnInstant', { propertyName })}</p>
       {(hostPhone || hostEmail) && (
         <div className="mt-3 flex flex-wrap gap-3 text-xs font-medium">
           {hostPhone && (
             <a
               href={`tel:${hostPhone.replace(/\s+/g, '')}`}
               className="rounded-lg bg-amber-900 px-3 py-1.5 text-white hover:bg-amber-800"
-            >
-              Call host ({hostPhone})
-            </a>
+            >{t('sweep.callHost2', { hostPhone })}</a>
           )}
           {hostEmail && (
             <a
               href={`mailto:${hostEmail}`}
               className="rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-amber-900 hover:bg-amber-100"
             >
-              Email host
+              {t('sweep.emailHost')}
             </a>
           )}
         </div>
@@ -79,7 +77,7 @@ export const BlockedGuestNotice: React.FC<BlockedGuestNoticeProps> = ({
           onClick={onDismiss}
           className="mt-3 text-xs underline text-amber-900 hover:text-amber-700"
         >
-          Back to stay details
+          {t('sweep.backToStayDetails')}
         </button>
       )}
     </div>

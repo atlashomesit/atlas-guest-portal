@@ -3,11 +3,13 @@ import { useParams } from 'react-router-dom';
 import SEO from '../components/SEO';
 import { getCollect, type CollectPageSummary } from '../api/collect';
 import { CollectCheckout, CollectHostHeader, formatInr } from '../components/collect/CollectCheckout';
+import { useTranslation } from '@/hooks/useTranslation';
 
 const input = 'mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-base';
 
 /** PAY-100: a host's own payment page. The guest picks an amount the host set; they can never type one. */
 export default function CollectPage() {
+  const { t } = useTranslation();
   const { slug = '' } = useParams<{ slug: string }>();
   const [page, setPage] = useState<CollectPageSummary | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -27,11 +29,11 @@ export default function CollectPage() {
 
   const orderBody = () => {
     if (name.trim().length < 2) {
-      setFormError('Enter your name.');
+      setFormError(t('sweep.enterYourName'));
       return null;
     }
     if (phone.replace(/\D/g, '').length < 10) {
-      setFormError('Enter a 10 digit mobile number.');
+      setFormError(t('sweep.enterADigitMobileNumber'));
       return null;
     }
     setFormError(null);
@@ -40,8 +42,8 @@ export default function CollectPage() {
 
   return (
     <main className="mx-auto max-w-lg px-4 py-8" data-testid="collect-page">
-      <SEO title="Payment" description="Pay your host securely." robots="noindex, nofollow" />
-      {!page && !loadError && <p className="text-stone-600">Loading…</p>}
+      <SEO title={t('bookingSteps.payment')} description="Pay your host securely." robots="noindex, nofollow" />
+      {!page && !loadError && <p className="text-stone-600">{t('reviewSubmit.loading')}</p>}
       {loadError && <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-800" role="alert">{loadError}</p>}
       {page && (
         <>
@@ -50,7 +52,7 @@ export default function CollectPage() {
           {page.description && <p className="mb-4 whitespace-pre-line break-words text-stone-700">{page.description}</p>}
           {page.amounts.length > 1 ? (
             <fieldset className="mb-4 space-y-2">
-              <legend className="mb-1 text-sm font-medium">Choose an amount</legend>
+              <legend className="mb-1 text-sm font-medium">{t('giftCertificates.chooseAmount')}</legend>
               {page.amounts.map((a, i) => (
                 <label key={i} className="flex items-center justify-between gap-3 rounded-lg border border-stone-300 p-3">
                   <span className="flex items-center gap-2">
@@ -65,19 +67,19 @@ export default function CollectPage() {
             <p className="mb-4 text-2xl font-semibold">{formatInr(page.amounts[0].amountInr)}</p>
           ) : (
             <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="status" data-testid="collect-no-amounts">
-              No payment amount is configured for this page yet. Please contact your host.
+              {t('sweep.noPaymentAmountIsConfiguredFor')}
             </p>
           )}
           {page.amounts.length > 0 && (
             <>
               <div className="mb-4 space-y-3">
-                <label className="block text-sm font-medium">Your name
+                <label className="block text-sm font-medium">{t('quickPay.yourNamePlaceholder')}
                   <input className={input} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
                 </label>
-                <label className="block text-sm font-medium">Mobile number
+                <label className="block text-sm font-medium">{t('sweep.mobileNumber')}
                   <input className={input} value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" />
                 </label>
-                <label className="block text-sm font-medium">Email for the receipt (optional)
+                <label className="block text-sm font-medium">{t('sweep.emailForTheReceiptOptional')}
                   <input className={input} value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" />
                 </label>
               </div>

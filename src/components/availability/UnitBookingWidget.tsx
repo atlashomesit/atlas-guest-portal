@@ -3,7 +3,7 @@ import { feePercent, feeAmount } from "../../utils/paymentFeeCopy";
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { addDays, differenceInCalendarDays, format, startOfMonth } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
-import { NETWORK_ERROR_MESSAGE } from './unitBookingPaymentOrderErrors';
+import { getNetworkErrorMessage } from './unitBookingPaymentOrderErrors';
 import { ReserveWhatsAppHandoff } from './ReserveWhatsAppHandoff';
 import { buildReserveWhatsAppUrl } from './reserveHandoffLink';
 import { Button } from '@/components/ui/Button';
@@ -254,7 +254,7 @@ function isNetworkError(error: unknown): boolean {
 
 /** Map API error to actionable guest-facing message (quote/availability/payment/duplicate/network). */
 function getBookingErrorMessage(error: unknown, context: 'order' | 'verify'): string {
-  if (isNetworkError(error)) return NETWORK_ERROR_MESSAGE;
+  if (isNetworkError(error)) return getNetworkErrorMessage();
   const status = (error as { response?: { status?: number } })?.response?.status;
   const data = (error as { response?: { data?: { message?: string } } })?.response?.data;
   const message = (typeof data?.message === 'string' ? data.message : '') || (error as Error)?.message || '';

@@ -1,3 +1,4 @@
+import { useTranslation } from '@/hooks/useTranslation';
 export const REVIEW_TOPIC_CHIPS = [
   "wifi",
   "breakfast",
@@ -20,21 +21,22 @@ type Props = {
 };
 
 export default function PublicReviewsSection({ keyword, topic, onKeywordChange, onTopicChange }: Props) {
+  const { t } = useTranslation();
   return (
     <div className="mb-4" data-testid="public-reviews-filter">
       <label className="sr-only" htmlFor="review-keyword-search">
-        Search reviews
+        {t('sweep.searchReviews')}
       </label>
       <input
         id="review-keyword-search"
         type="search"
         value={keyword}
         onChange={(e) => onKeywordChange(e.target.value)}
-        placeholder="Search reviews (Wi-Fi, breakfast…)"
+        placeholder={t('sweep.searchReviewsWiFiBreakfast')}
         className="w-full rounded-lg border border-border-subtle px-3 py-2 text-sm mb-2 min-h-[44px]"
         data-testid="review-keyword-input"
       />
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Review topics">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t('sweep.reviewTopics')}>
         {REVIEW_TOPIC_CHIPS.map((chip) => {
           const active = topic === chip;
           return (

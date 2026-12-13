@@ -4,21 +4,23 @@ import SEO from "../../components/SEO";
 import { getLocalizedBlogPosts, BlogCategory as BlogCategoryType } from "../../data/blogPosts";
 import { getTenantBrandName } from "../../tenant/displayBrand";
 import BlogPostPage from "./BlogPostPage";
+import { useTranslation } from '@/hooks/useTranslation';
 
 const BlogCategory = () => {
+  const { t } = useTranslation();
   const brandName = getTenantBrandName();
   const posts = useMemo(() => getLocalizedBlogPosts(brandName), [brandName]);
 
   const categoryMeta: Record<BlogCategoryType, { title: string; description: string; label: string }> = {
     "guest-guides": {
-      title: `Guest Guides | ${brandName}`,
-      description: `Destination tips and stay guidance for ${brandName} guests.`,
-      label: "Guest Guides",
+      title: t('sweep.guestGuides', { brandName }),
+      description: t('sweep.destinationTipsAndStayGuidanceFor', { brandName }),
+      label: t('sweep.guestGuides2'),
     },
     "hospitality-tech": {
-      title: `Hospitality Tech & AI | ${brandName}`,
-      description: `Technology updates and automation powering ${brandName}.`,
-      label: "Hospitality Tech & AI",
+      title: t('sweep.hospitalityTechAi', { brandName }),
+      description: t('sweep.technologyUpdatesAndAutomationPowering', { brandName }),
+      label: t('sweep.hospitalityTechAi2'),
     },
   };
 
@@ -48,12 +50,12 @@ const BlogCategory = () => {
         </div>
 
         <div className="flex gap-3 flex-wrap">
-          <Link to="/blog" className="btn-chip">All Posts</Link>
+          <Link to="/blog" className="btn-chip">{t('sweep.allPosts')}</Link>
           <Link to="/blog/guest-guides" className={`btn-chip ${safeCategory === "guest-guides" ? "btn-chip--active" : ""}`}>
-            Guest Guides
+            {t('sweep.guestGuides2')}
           </Link>
           <Link to="/blog/hospitality-tech" className={`btn-chip ${safeCategory === "hospitality-tech" ? "btn-chip--active" : ""}`}>
-            Hospitality Tech &amp; AI
+            {t('sweep.hospitalityTechAi2')}
           </Link>
         </div>
 
@@ -70,7 +72,7 @@ const BlogCategory = () => {
               )}
               <h2 className="text-xl font-semibold text-text-primary">{post.title}</h2>
               <p className="text-text-muted mt-2">{post.excerpt}</p>
-              <span className="text-primary font-semibold mt-3 inline-flex">Read more</span>
+              <span className="text-primary font-semibold mt-3 inline-flex">{t('propertyDetails.readMore')}</span>
             </Link>
           ))}
         </div>

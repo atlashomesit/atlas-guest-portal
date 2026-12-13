@@ -5,6 +5,7 @@ import { getTenantContext } from '@/tenant/tenantContext';
 import { toISODate } from '@/utils/dateRange';
 import { formatCurrency } from '@/utils/formatting';
 import { clampMin, toEditableInt } from '@/utils/numericInput';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface ChainSearchPropertyDto {
   propertyId: number;
@@ -68,6 +69,7 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
   initialGuests,
   initialCity,
 }) => {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [checkIn, setCheckIn] = useState<string>(
@@ -123,7 +125,7 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
         setResult(data);
       } catch (err) {
         if (requestId !== requestSeqRef.current || controller.signal.aborted) return;
-        setError(err instanceof Error ? err.message : 'Unable to load chain availability.');
+        setError(err instanceof Error ? err.message : t('sweep.unableToLoadChainAvailability'));
         setResult(null);
       } finally {
         if (requestId === requestSeqRef.current && !controller.signal.aborted) {
@@ -174,10 +176,10 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
     >
       <header className="space-y-1">
         <h1 className="text-2xl sm:text-3xl font-bold text-neutral-900">
-          Compare Our Properties
+          {t('sweep.compareOurProperties')}
         </h1>
         <p className="text-sm text-neutral-600">
-          Search dates and guests once to compare live room availability and all-in starting rates across every hotel.
+          {t('sweep.searchDatesAndGuestsOnceTo')}
         </p>
       </header>
 
@@ -187,7 +189,7 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
         data-testid="chain-search-form"
       >
         <label className="flex flex-col gap-1 text-xs font-semibold text-neutral-700">
-          <span>Check-in</span>
+          <span>{t('searchPage.checkIn')}</span>
           <input
             type="date"
             value={checkIn}
@@ -198,7 +200,7 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
         </label>
 
         <label className="flex flex-col gap-1 text-xs font-semibold text-neutral-700">
-          <span>Check-out</span>
+          <span>{t('searchPage.checkOut')}</span>
           <input
             type="date"
             value={checkOut}
@@ -209,7 +211,7 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
         </label>
 
         <label className="flex flex-col gap-1 text-xs font-semibold text-neutral-700">
-          <span>Guests</span>
+          <span>{t('searchPage.guests')}</span>
           <input
             type="number"
             min={1}
@@ -223,14 +225,14 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
         </label>
 
         <label className="flex flex-col gap-1 text-xs font-semibold text-neutral-700">
-          <span>City</span>
+          <span>{t('sweep.city')}</span>
           <select
             value={selectedCity}
             onChange={(e) => setSelectedCity(e.target.value)}
             className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 bg-white"
             data-testid="chain-search-city-select"
           >
-            <option value="">All cities</option>
+            <option value="">{t('sweep.allCities')}</option>
             {cities.map((city) => (
               <option key={city} value={city}>
                 {city}
@@ -245,13 +247,13 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
             className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 transition-colors"
             data-testid="chain-search-submit"
           >
-            Search
+            {t('searchPage.search')}
           </button>
         </div>
       </form>
 
       {cities.length > 1 && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by city" data-testid="chain-city-chips">
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t('sweep.filterByCity')} data-testid="chain-city-chips">
           <button
             type="button"
             onClick={() => setSelectedCity('')}
@@ -263,7 +265,7 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
             }`}
             data-testid="chain-city-chip-all"
           >
-            All cities
+            {t('sweep.allCities')}
           </button>
           {cities.map((city) => {
             const active = selectedCity.toLowerCase() === city.toLowerCase();
@@ -289,7 +291,7 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
 
       {loading && (
         <div className="py-10 text-center text-sm text-neutral-500" role="status" data-testid="chain-search-loading">
-          Checking live availability across properties…
+          {t('sweep.checkingLiveAvailabilityAcrossProperties')}
         </div>
       )}
 
@@ -308,7 +310,7 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
           className="rounded-xl border border-neutral-200 bg-neutral-50 p-8 text-center text-sm text-neutral-600"
           data-testid="chain-search-empty"
         >
-          No properties matched your selected filters.
+          {t('sweep.noPropertiesMatchedYourSelectedFilters')}
         </div>
       )}
 
@@ -371,8 +373,8 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
                           className="text-sm font-bold text-neutral-900 mt-0.5"
                           data-testid={`chain-property-price-${property.propertyId}`}
                         >
-                          From {formatCurrency(property.lowestAllInNightlyRateInr, { maximumFractionDigits: 0 })}
-                          <span className="text-xs font-normal text-neutral-500"> / night (all-in)</span>
+                          {t('bookingWidget.fromPrefix')} {formatCurrency(property.lowestAllInNightlyRateInr, { maximumFractionDigits: 0 })}
+                          <span className="text-xs font-normal text-neutral-500"> {t('sweep.nightAllIn')}</span>
                         </p>
                       )}
                     </div>
@@ -383,14 +385,14 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
                         className="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition-colors"
                         data-testid={`chain-property-cta-${property.propertyId}`}
                       >
-                        View rooms →
+                        {t('sweep.viewRooms')}
                       </Link>
                     ) : (
                       <span
                         className="rounded-lg bg-neutral-100 px-3.5 py-2 text-xs font-semibold text-neutral-500"
                         data-testid={`chain-property-soldout-${property.propertyId}`}
                       >
-                        Unavailable
+                        {t('bookingWidget.unavailable')}
                       </span>
                     )}
                   </div>

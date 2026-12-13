@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { buildApiUrl, getApiHeaders } from '../../api/client';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface BlendedNightLine {
   date: string;
@@ -30,6 +31,7 @@ export const PrivatePromoAndBlendedStayCard: React.FC<PrivatePromoAndBlendedStay
   blendedNights,
   onUnlockedOffer,
 }) => {
+  const { t } = useTranslation();
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [unlocked, setUnlocked] = useState<PublicRatePlanOffer[]>([]);
@@ -71,8 +73,8 @@ export const PrivatePromoAndBlendedStayCard: React.FC<PrivatePromoAndBlendedStay
           type="text"
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          placeholder="Have a private offer code?"
-          aria-label="Private offer voucher code"
+          placeholder={t('sweep.haveAPrivateOfferCode')}
+          aria-label={t('sweep.privateOfferVoucherCode')}
           className="min-h-[44px] flex-1 rounded-lg border border-slate-300 px-3 text-sm"
         />
         <button
@@ -99,7 +101,7 @@ export const PrivatePromoAndBlendedStayCard: React.FC<PrivatePromoAndBlendedStay
 
       {blendedNights && blendedNights.length > 0 && (
         <div className="space-y-1.5 border-t border-slate-100 pt-2.5" data-testid="blended-nightly-breakdown">
-          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Nightly Rate Breakdown</div>
+          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t('sweep.nightlyRateBreakdown')}</div>
           {blendedNights.map((n) => (
             <div key={n.date} className="flex items-center justify-between text-xs text-slate-700">
               <span>

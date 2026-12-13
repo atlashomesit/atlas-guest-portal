@@ -8,7 +8,8 @@ import {
 import { getTenantContext } from "../tenant/tenantContext";
 import { getGuestDataProcessingEntityName } from "../tenant/displayBrand";
 import { getTenantOverrides } from "../tenant/tenantOverrides"; // TASK-1877
-import { COOKIE_BAR_OFFSET_VAR, STICKY_BAR_OFFSET_VAR } from "./property/propertyHelpEvents"; // GUEST-065 / GUEST-152
+import { COOKIE_BAR_OFFSET_VAR, STICKY_BAR_OFFSET_VAR } from "./property/propertyHelpEvents";
+import { useTranslation } from '@/hooks/useTranslation'; // GUEST-065 / GUEST-152
 
 const DISMISS_KEY = "atlas:cookie-banner-dismissed";
 const readSessionDismissed = (): boolean => {
@@ -31,6 +32,7 @@ const writeSessionDismissed = () => {
 // reader, and "Read more" shows it all); on a phone the bar shows two lines of it, then the privacy link and "Read more".
 // From 768 px up nothing is clamped. Consent logic is untouched: this only changes how much of the notice is visible.
 const TenantNoticeText = ({ text, privacyUrl, privacyLinkLabel }: { text: string; privacyUrl: string; privacyLinkLabel: string }) => {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const [overflows, setOverflows] = useState(false);
   const textRef = useRef<HTMLSpanElement>(null);
@@ -57,9 +59,7 @@ const TenantNoticeText = ({ text, privacyUrl, privacyLinkLabel }: { text: string
       <Link to={privacyUrl} className="text-primary underline font-semibold">
         {privacyLinkLabel}
       </Link>
-      <span className={expanded ? undefined : "hidden md:inline"}>
-        {" "}for details. You can change your choice any time.
-      </span>
+      <span className={expanded ? undefined : "hidden md:inline"}>{t('sweep.forDetailsYouCanChangeYour')}</span>
       {(overflows || expanded) && (
         <button
           type="button"
@@ -83,6 +83,7 @@ const TenantNoticeText = ({ text, privacyUrl, privacyLinkLabel }: { text: string
 // - Clicking the X (close without choice) is NOT treated as consent — banner re-appears next page.
 // - TASK-1877: banner copy + privacy link are tenant-aware for white-label subdomains.
 const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
+  const { t } = useTranslation();
   const [record, setRecord] = useState<CookieConsentRecord | null>(() => {
     // SSR-safe default: no record. We re-read in useEffect after mount.
     return null;
@@ -190,7 +191,7 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
           <button
             type="button"
             onClick={onDismiss}
-            aria-label="Dismiss for now (no choice saved)"
+            aria-label={t('sweep.dismissForNowNoChoiceSaved')}
             data-testid="cookie-consent-dismiss"
             className="absolute right-1 top-1/2 -translate-y-1/2 md:top-1 md:translate-y-0 inline-flex h-8 w-8 md:h-10 md:w-10 items-center justify-center rounded-full text-text-muted hover:text-text-primary"
           >
@@ -215,9 +216,7 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
                 <Link to={privacyUrl} className="text-primary underline font-semibold">
                   {privacyLinkLabel}
                 </Link>
-                <span className={useCompactCopy && !inline ? "hidden md:inline" : undefined}>
-                  {" "}for details. You can change your choice any time.
-                </span>
+                <span className={useCompactCopy && !inline ? "hidden md:inline" : undefined}>{t('sweep.forDetailsYouCanChangeYour')}</span>
               </p>
             ) : (
               <TenantNoticeText text={bannerText} privacyUrl={privacyUrl} privacyLinkLabel={privacyLinkLabel} />
@@ -229,14 +228,14 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
               onClick={onReject}
               className={inline ? "px-3 py-2 min-h-11 rounded-xl border border-border-subtle text-text-primary text-xs md:text-sm font-semibold hover:border-primary flex-1" : "px-2 py-1.5 min-h-[34px] md:px-3 md:py-2 md:min-h-11 rounded-lg md:rounded-xl border border-border-subtle text-text-primary text-[11px] md:text-sm font-semibold hover:border-primary whitespace-nowrap md:flex-1"}
             >
-              Reject non-essential
+              {t('sweep.rejectNonEssential')}
             </button>
             <button
               type="button"
               onClick={onAccept}
               className={inline ? "px-3 py-2 min-h-11 rounded-xl border border-border-subtle text-text-primary text-xs md:text-sm font-semibold hover:border-primary flex-1" : "px-2 py-1.5 min-h-[34px] md:px-3 md:py-2 md:min-h-11 rounded-lg md:rounded-xl border border-border-subtle text-text-primary text-[11px] md:text-sm font-semibold hover:border-primary whitespace-nowrap md:flex-1"}
             >
-              Accept all
+              {t('sweep.acceptAll')}
             </button>
           </div>
         </div>

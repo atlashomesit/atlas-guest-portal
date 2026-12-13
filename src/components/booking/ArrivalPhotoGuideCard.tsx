@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface ArrivalGuidePhoto {
   caption: string;
@@ -18,6 +19,7 @@ export const ArrivalPhotoGuideCard: React.FC<ArrivalPhotoGuideCardProps> = ({
   photos,
   canReveal = false,
 }) => {
+  const { t } = useTranslation();
   const [activeIndex, setActiveIndex] = useState(0);
 
   if (!canReveal) return null;
@@ -33,20 +35,20 @@ export const ArrivalPhotoGuideCard: React.FC<ArrivalPhotoGuideCardProps> = ({
   return (
     <section
       data-testid="arrival-photo-guide-card"
-      aria-label="Arrival photo guide"
+      aria-label={t('sweep.arrivalPhotoGuide')}
       className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3 shadow-sm"
     >
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-base font-bold text-slate-900">Arrival photo guide</h3>
+        <h3 className="text-base font-bold text-slate-900">{t('sweep.arrivalPhotoGuide')}</h3>
         <span className="text-xs font-medium text-slate-500">
-          Step {safeIdx + 1} of {validPhotos.length}
+          {t('checkout.stepPrefix')} {safeIdx + 1} of {validPhotos.length}
         </span>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
         <img
           src={current.photoUrl}
-          alt={current.caption || `Arrival step ${safeIdx + 1}`}
+          alt={current.caption || t('sweep.arrivalStep', { value1: safeIdx + 1 })}
           className="w-full max-h-[280px] object-cover"
           loading="lazy"
         />
@@ -69,14 +71,14 @@ export const ArrivalPhotoGuideCard: React.FC<ArrivalPhotoGuideCardProps> = ({
             onClick={() => setActiveIndex((i) => Math.max(0, i - 1))}
             className="min-h-[44px] px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 disabled:opacity-40"
           >
-            Previous
+            {t('sweep.previous')}
           </button>
           <div className="flex gap-1.5">
             {validPhotos.map((_, idx) => (
               <button
                 key={idx}
                 type="button"
-                aria-label={`Go to arrival step ${idx + 1}`}
+                aria-label={t('sweep.goToArrivalStep', { value1: idx + 1 })}
                 onClick={() => setActiveIndex(idx)}
                 className={`w-2.5 h-2.5 rounded-full ${
                   idx === safeIdx ? 'bg-slate-900' : 'bg-slate-300'
@@ -91,7 +93,7 @@ export const ArrivalPhotoGuideCard: React.FC<ArrivalPhotoGuideCardProps> = ({
             onClick={() => setActiveIndex((i) => Math.min(validPhotos.length - 1, i + 1))}
             className="min-h-[44px] px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 disabled:opacity-40"
           >
-            Next
+            {t('common.next')}
           </button>
         </div>
       )}

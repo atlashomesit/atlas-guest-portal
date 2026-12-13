@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface RoomTaggedPhoto {
   id: string;
@@ -13,6 +14,7 @@ export interface RoomTaggedPhotoGalleryProps {
 }
 
 export default function RoomTaggedPhotoGallery({ photos }: RoomTaggedPhotoGalleryProps) {
+  const { t } = useTranslation();
   const rooms = useMemo(() => {
     const set = new Set<string>();
     for (const p of photos) {
@@ -33,12 +35,12 @@ export default function RoomTaggedPhotoGallery({ photos }: RoomTaggedPhotoGaller
   return (
     <section
       data-testid="clu041-room-tagged-gallery"
-      aria-label="Room-by-room villa photo gallery"
+      aria-label={t('sweep.roomByRoomVillaPhotoGallery')}
       className="space-y-4"
     >
       <div
         role="tablist"
-        aria-label="Filter photos by room"
+        aria-label={t('sweep.filterPhotosByRoom')}
         className="flex flex-nowrap sm:flex-wrap gap-2 overflow-x-auto pb-1 -mx-1 px-1"
       >
         {rooms.map((room) => {

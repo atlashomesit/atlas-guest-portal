@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface BedroomBedItem {
   bedType: string;
@@ -75,6 +76,7 @@ export const SleepingArrangementsSection: React.FC<SleepingArrangementsSectionPr
   bedroomsConfig,
   className = "",
 }) => {
+  const { t } = useTranslation();
   const rooms = useMemo(() => parseBedroomsConfig(bedroomsConfig), [bedroomsConfig]);
 
   if (rooms.length === 0) {
@@ -91,7 +93,7 @@ export const SleepingArrangementsSection: React.FC<SleepingArrangementsSectionPr
         id="where-youll-sleep-heading"
         className="text-lg font-semibold text-text-primary mb-3"
       >
-        Where you&apos;ll sleep
+        {t('sweep.whereYouLlSleep')}
       </h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {rooms.map((room, idx) => {

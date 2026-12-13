@@ -1,5 +1,6 @@
 import React from 'react';
 import type { PublicUpgradeWaterfallOffer } from '@/api/upgradeWaterfallClient';
+import { translate } from '@/i18n/i18n';
 
 export function formatUpgradeWaterfallCopy(
   offer: PublicUpgradeWaterfallOffer | null | undefined,
@@ -51,7 +52,7 @@ export function resolveUpgradeWaterfallDateAlert(
 
   return {
     show: true,
-    message: dateError ?? 'These dates aren’t available. Please select a different check-in date.',
+    message: dateError ?? translate('sweep.theseDatesArenTAvailablePlease'),
     isCheckinUnavailableAlert: !hasWaterfallUpgrade && checkinUnavailable,
   };
 }

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { getApiBaseUrl } from "@/runtime-config";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface PosCustomerDisplayLineItem {
   name: string;
@@ -32,6 +33,7 @@ function formatInr(amount: number | undefined | null): string {
 }
 
 export default function PosCustomerDisplayGuestPage(): React.ReactElement {
+  const { t } = useTranslation();
   const { pairCode: routePairCode } = useParams<{ pairCode?: string }>();
   const navigate = useNavigate();
   const activeCode = (routePairCode ?? "").trim().toUpperCase();
@@ -134,9 +136,9 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
             boxShadow: "0 12px 32px rgba(0,0,0,0.35)",
           }}
         >
-          <h1 style={{ margin: "0 0 8px", fontSize: 22, fontWeight: 700 }}>Customer Display</h1>
+          <h1 style={{ margin: "0 0 8px", fontSize: 22, fontWeight: 700 }}>{t('sweep.customerDisplay')}</h1>
           <p style={{ margin: "0 0 16px", fontSize: 14, color: "#cbd5e1" }}>
-            Enter the 6-character pairing code shown on the staff POS screen.
+            {t('sweep.enterTheCharacterPairingCodeShown')}
           </p>
           {errorMsg && (
             <div
@@ -157,11 +159,11 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
           <form onSubmit={handlePairSubmit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <input
               type="text"
-              aria-label="Pairing code"
+              aria-label={t('sweep.pairingCode')}
               data-testid="pos-cfd-code-input"
               value={codeInput}
               onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
-              placeholder="e.g. A1B2C3"
+              placeholder={t('sweep.egPairingCode')}
               maxLength={12}
               style={{
                 padding: "12px 14px",
@@ -189,7 +191,7 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
                 cursor: "pointer",
               }}
             >
-              Connect Display
+              {t('sweep.connectDisplay')}
             </button>
           </form>
         </div>
@@ -251,7 +253,7 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
 
         {loading ? (
           <div data-testid="pos-cfd-loading" style={{ padding: 32, textAlign: "center", color: "#94a3b8" }}>
-            Connecting to till…
+            {t('sweep.connectingToTill')}
           </div>
         ) : isSettled ? (
           <section
@@ -263,7 +265,7 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
               textAlign: "center",
             }}
           >
-            <h2 style={{ margin: "0 0 8px", fontSize: 26, fontWeight: 700 }}>Payment Received</h2>
+            <h2 style={{ margin: "0 0 8px", fontSize: 26, fontWeight: 700 }}>{t('sweep.paymentReceived')}</h2>
             <p style={{ margin: 0, fontSize: 16, color: "#d1fae5" }}>
               {`Thank you! Paid ${formatInr(snapshot?.netPayable)}`}
             </p>
@@ -280,7 +282,7 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
           >
             <h2 style={{ margin: "0 0 8px", fontSize: 24, fontWeight: 700 }}>{brandName}</h2>
             <p style={{ margin: 0, fontSize: 15, color: "#cbd5e1" }}>
-              Your bill will appear here as items are added.
+              {t('sweep.yourBillWillAppearHereAs')}
             </p>
           </section>
         ) : (
@@ -300,7 +302,7 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
                 padding: 16,
               }}
             >
-              <h2 style={{ margin: "0 0 12px", fontSize: 16, fontWeight: 600, color: "#cbd5e1" }}>Your Bill</h2>
+              <h2 style={{ margin: "0 0 12px", fontSize: 16, fontWeight: 600, color: "#cbd5e1" }}>{t('sweep.yourBill')}</h2>
               <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
                 {items.map((item, idx) => (
                   <li
@@ -331,12 +333,12 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
 
               <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", color: "#cbd5e1" }}>
-                  <span>Subtotal</span>
+                  <span>{t('bookingWidget.subtotal')}</span>
                   <span>{formatInr(snapshot?.subtotal)}</span>
                 </div>
                 {(snapshot?.discount ?? 0) > 0 && (
                   <div style={{ display: "flex", justifyContent: "space-between", color: "#86efac" }}>
-                    <span>Discount</span>
+                    <span>{t('sweep.discount')}</span>
                     <span>{`-${formatInr(snapshot?.discount)}`}</span>
                   </div>
                 )}
@@ -357,7 +359,7 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
                     borderTop: "1px solid #475569",
                   }}
                 >
-                  <span>Total Payable</span>
+                  <span>{t('sweep.totalPayable')}</span>
                   <span>{formatInr(snapshot?.netPayable)}</span>
                 </div>
               </div>
@@ -378,13 +380,13 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
                   textAlign: "center",
                 }}
               >
-                <div style={{ fontSize: 16, fontWeight: 700 }}>Scan &amp; Pay via UPI</div>
+                <div style={{ fontSize: 16, fontWeight: 700 }}>{t('sweep.scanPayViaUpi')}</div>
                 <div data-testid="pos-cfd-qr-svg" style={{ padding: 8, background: "#ffffff" }}>
                   <QRCodeSVG value={upiPayload} size={200} level="M" includeMargin />
                 </div>
                 <div style={{ fontSize: 18, fontWeight: 700 }}>{formatInr(snapshot?.netPayable)}</div>
                 <div style={{ fontSize: 12, color: "#475569" }}>
-                  Use GPay, PhonePe, Paytm, or any UPI app
+                  {t('sweep.useGpayPhonepePaytmOrAny')}
                 </div>
               </section>
             )}

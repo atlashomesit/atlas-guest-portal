@@ -6,6 +6,7 @@ import { buildApiUrl, getApiHeaders } from "../api/client";
 import { isMarketplaceMode } from "../tenant/tenantResolver";
 import { getPoweredBySlug } from "../tenant/poweredByAtlas";
 import { toSafeRedirectUrl } from "../utils/safeUrl";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface RepeatGuestPassPayload {
   hostBrand: string;
@@ -37,6 +38,7 @@ function formatExpiry(iso?: string | null): string | null {
  * promo code and guest contact pre-applied.
  */
 export default function RepeatGuestPassPage() {
+  const { t } = useTranslation();
   const { token } = useParams<{ token: string }>();
   const [state, setState] = useState<PassState>({ kind: "loading" });
 
@@ -82,11 +84,11 @@ export default function RepeatGuestPassPage() {
 
   return (
     <div className="min-h-screen bg-bg-page px-4 py-10">
-      <SEO title="Personal Book-Direct Pass" robots="noindex, nofollow" />
+      <SEO title={t('sweep.personalBookDirectPass')} robots="noindex, nofollow" />
       <div className="mx-auto max-w-md space-y-5">
         {state.kind === "loading" && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 text-center text-sm text-text-secondary">
-            Loading your personal Book-Direct pass…
+            {t('sweep.loadingYourPersonalBookDirectPass')}
           </div>
         )}
 
@@ -96,9 +98,9 @@ export default function RepeatGuestPassPage() {
             role="alert"
             className="rounded-2xl border border-border-subtle bg-bg-surface p-6 text-center space-y-2"
           >
-            <h1 className="text-xl font-bold text-text-primary">This pass link is no longer valid</h1>
+            <h1 className="text-xl font-bold text-text-primary">{t('sweep.thisPassLinkIsNoLonger')}</h1>
             <p className="text-sm text-text-secondary">
-              Your repeat-guest pass may have expired or been used. Please contact your host for a fresh link.
+              {t('sweep.yourRepeatGuestPassMayHave')}
             </p>
           </div>
         )}
@@ -109,8 +111,8 @@ export default function RepeatGuestPassPage() {
             role="alert"
             className="rounded-2xl border border-border-subtle bg-bg-surface p-6 text-center space-y-2"
           >
-            <h1 className="text-xl font-bold text-text-primary">Could not load your pass right now</h1>
-            <p className="text-sm text-text-secondary">Please refresh the page in a moment.</p>
+            <h1 className="text-xl font-bold text-text-primary">{t('sweep.couldNotLoadYourPassRight')}</h1>
+            <p className="text-sm text-text-secondary">{t('sweep.pleaseRefreshThePageInA')}</p>
           </div>
         )}
 
@@ -129,13 +131,13 @@ export default function RepeatGuestPassPage() {
                   : "Your personal Book-Direct pass"}
               </h1>
               <p className="text-sm text-text-secondary">
-                Save on your next stay at <strong className="text-text-primary">{state.data.propertyName}</strong>.
+                {t('sweep.saveOnYourNextStayAt')} <strong className="text-text-primary">{state.data.propertyName}</strong>.
               </p>
             </div>
 
             <div className="rounded-xl border border-dashed border-brand/40 bg-brand/5 p-4 space-y-2 text-center">
               <p className="text-base font-bold text-text-primary">{state.data.discountLabel}</p>
-              <p className="text-xs text-text-secondary">Personal code (applied automatically)</p>
+              <p className="text-xs text-text-secondary">{t('sweep.personalCodeAppliedAutomatically')}</p>
               <p
                 data-testid="repeat-pass-promo-code"
                 className="font-mono text-lg font-bold tracking-widest text-brand"
@@ -143,9 +145,7 @@ export default function RepeatGuestPassPage() {
                 {state.data.promoCode}
               </p>
               {formatExpiry(state.data.validUntilUtc) && (
-                <p className="text-xs text-text-muted">
-                  Valid until {formatExpiry(state.data.validUntilUtc)}
-                </p>
+                <p className="text-xs text-text-muted">{t('sweep.validUntil', { formatExpiry: formatExpiry(state.data.validUntilUtc) })}</p>
               )}
             </div>
 
@@ -154,7 +154,7 @@ export default function RepeatGuestPassPage() {
               href={state.data.directBookingUrl}
               className="flex w-full min-h-[48px] items-center justify-center rounded-xl bg-brand-primary px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90"
             >
-              Book Direct with Discount
+              {t('sweep.bookDirectWithDiscount')}
             </a>
           </section>
         )}

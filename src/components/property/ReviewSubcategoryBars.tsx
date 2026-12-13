@@ -1,4 +1,5 @@
 import React from 'react';
+import { translate } from '@/i18n/i18n';
 
 export interface ReviewSubcategoryScores {
   cleanliness?: number | null;
@@ -14,12 +15,12 @@ export interface ReviewSubcategoryBarsProps {
 }
 
 const SUBCATEGORY_LABELS: { key: keyof ReviewSubcategoryScores; label: string }[] = [
-  { key: 'cleanliness', label: 'Cleanliness' },
-  { key: 'accuracy', label: 'Accuracy' },
+  { key: 'cleanliness', get label() { return translate('reviews.cleanliness'); } },
+  { key: 'accuracy', get label() { return translate('propertyDetails.subAccuracy'); } },
   { key: 'checkin', label: 'Check-in' },
-  { key: 'communication', label: 'Communication' },
-  { key: 'location', label: 'Location' },
-  { key: 'value', label: 'Value' },
+  { key: 'communication', get label() { return translate('propertyDetails.subCommunication'); } },
+  { key: 'location', get label() { return translate('footer.navLocation'); } },
+  { key: 'value', get label() { return translate('reviewSubmit.subValue'); } },
 ];
 
 /**

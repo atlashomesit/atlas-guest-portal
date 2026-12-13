@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 const DISMISS_KEY = 'atlas:add-to-home-dismissed';
 
@@ -41,6 +42,7 @@ function isIosSafari(): boolean {
  * GUEST-148: dismissible Add-to-Home-Screen guidance on the stay confirmation hub.
  */
 export default function AddToHomeScreenCard() {
+  const { t } = useTranslation();
   const [hidden, setHidden] = useState(true);
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [ios] = useState(() => isIosSafari());
@@ -79,11 +81,11 @@ export default function AddToHomeScreenCard() {
       className="rounded-2xl border border-border-subtle bg-bg-surface p-4"
       data-testid="add-to-home-screen-card"
       role="region"
-      aria-label="Add stay hub to home screen"
+      aria-label={t('sweep.addStayHubToHomeScreen')}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold text-text-primary">Save this stay to your home screen</p>
+          <p className="text-sm font-semibold text-text-primary">{t('sweep.saveThisStayToYourHome')}</p>
           <p className="mt-1 text-xs text-text-muted leading-relaxed">
             {deferred
               ? 'Install the Atlas stay hub for one-tap gate access and your offline guidebook.'
@@ -95,7 +97,7 @@ export default function AddToHomeScreenCard() {
         <button
           type="button"
           className="shrink-0 text-text-muted hover:text-text-primary min-h-11 min-w-11"
-          aria-label="Dismiss add to home screen tips"
+          aria-label={t('sweep.dismissAddToHomeScreenTips')}
           data-testid="add-to-home-dismiss"
           onClick={onDismiss}
         >
@@ -109,7 +111,7 @@ export default function AddToHomeScreenCard() {
           data-testid="add-to-home-install"
           onClick={() => void onInstall()}
         >
-          Add to Home Screen
+          {t('sweep.addToHomeScreen')}
         </button>
       ) : null}
     </div>

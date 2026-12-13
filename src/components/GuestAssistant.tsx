@@ -12,6 +12,7 @@ import { toSafeRedirectUrl } from '../utils/safeUrl';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useBookingContentVisible } from '../hooks/useBookingContentVisible';
 import { LISTING_FAQ_BODY_ATTR, OPEN_LISTING_FAQ_EVENT } from './property/propertyHelpEvents';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface FaqEntry {
   q: string;
@@ -66,8 +67,9 @@ interface RoomComparisonItem {
 }
 
 function RoomComparisonCards({ rooms }: { rooms: RoomComparisonItem[] }) {
+  const { t } = useTranslation();
   return (
-    <ul className="space-y-2" data-testid="webchat-room-cards" aria-label="Free rooms compared">
+    <ul className="space-y-2" data-testid="webchat-room-cards" aria-label={t('sweep.freeRoomsCompared')}>
       {rooms.map((room) => (
         <li key={room.bookingLink} className="rounded-lg border border-border-subtle p-3 text-sm" data-testid="webchat-room-card">
           <p className="font-semibold break-words">{room.name}</p>
@@ -76,14 +78,14 @@ function RoomComparisonCards({ rooms }: { rooms: RoomComparisonItem[] }) {
           </p>
           <div className="mt-1 flex items-center justify-between gap-2">
             <span className="font-semibold">
-              {new Intl.NumberFormat('en-IN', { style: 'currency', currency: room.currency || 'INR', maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(room.total)} total
+              {new Intl.NumberFormat('en-IN', { style: 'currency', currency: room.currency || 'INR', maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(room.total)} {t('sweep.total')}
             </span>
             {toSafeRedirectUrl(room.bookingLink) && (
               <a
                 href={toSafeRedirectUrl(room.bookingLink)!}
                 className="inline-flex min-h-[44px] items-center font-semibold text-cta-primary underline"
               >
-                Book
+                {t('sweep.book')}
               </a>
             )}
           </div>
@@ -175,6 +177,7 @@ interface GuestAssistantProps {
  * Positioned bottom-left to avoid conflict with SupportWidget (bottom-right).
  */
 export default function GuestAssistant({ listingId, tenantSlug, tenantId }: GuestAssistantProps) {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const bookingContentVisible = useBookingContentVisible();
   const [faqs, setFaqs] = useState<FaqEntry[]>([]);
@@ -271,7 +274,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
         const isNetworkError = err instanceof TypeError;
         setFaqs([]);
         if (!is404 && !isNetworkError) {
-          setFetchErrorMessage("We couldn't load answers right now. Please try again in a moment.");
+          setFetchErrorMessage(t('sweep.weCouldnTLoadAnswersRight'));
         }
       })
       .finally(() => {
@@ -528,7 +531,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
           type="button"
           onClick={() => setIsOpen(true)}
           data-testid="guest-faq-trigger"
-          aria-label="FAQs — View frequently asked questions"
+          aria-label={t('sweep.faqsViewFrequentlyAskedQuestions')}
           className={[
             'fixed left-4 z-[var(--z-floating)]',
             // On mobile clear the reserve bar (~56 px); on md+ use standard 20 px gap
@@ -544,7 +547,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--cta-primary)_12%,transparent)] text-accent-primary">
             <HelpCircle size={16} aria-hidden="true" />
           </span>
-          <span className="hidden sm:block">FAQs</span>
+          <span className="hidden sm:block">{t('footer.navFaqs')}</span>
         </button>
       )}
 
@@ -563,7 +566,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
             ref={panelRef}
             role="dialog"
             aria-modal="true"
-            aria-label="Listing FAQ"
+            aria-label={t('sweep.listingFaq')}
             className={[
               'fixed bottom-0 left-0 right-0 z-[calc(var(--z-modal)+2)]',
               'flex flex-col bg-bg-surface',
@@ -577,7 +580,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
             <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-3 border-b border-border-subtle">
               <div className="min-w-0">
                 <h2 className="text-base font-semibold text-text-primary leading-tight">
-                  Questions &amp; Answers
+                  {t('sweep.questionsAnswers')}
                 </h2>
                 {!loading && (
                   <p className="text-xs text-text-muted mt-0.5">
@@ -591,7 +594,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
                 type="button"
                 className="flex-shrink-0 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-text-muted hover:bg-bg-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-cta-primary"
                 onClick={() => setIsOpen(false)}
-                aria-label="Close FAQ panel"
+                aria-label={t('sweep.closeFaqPanel')}
               >
                 <X size={16} aria-hidden="true" />
               </button>
@@ -605,8 +608,8 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search questions…"
-                  aria-label="Search FAQs"
+                  placeholder={t('sweep.searchQuestions')}
+                  aria-label={t('sweep.searchFaqs')}
                   className={[
                     'w-full rounded-lg border border-border-subtle',
                     'bg-bg-subtle px-3 py-2 text-sm text-text-primary',
@@ -622,7 +625,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
               {loading && (
                 <div className="flex items-center justify-center py-10">
                   <div
-                    aria-label="Loading FAQs"
+                    aria-label={t('sweep.loadingFaqs')}
                     role="status"
                     className="h-6 w-6 rounded-full border-2 border-border-subtle border-t-cta-primary animate-spin"
                   />
@@ -679,8 +682,8 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
                 ))}
 
               {!loading && (
-                <section className="mt-2 border-t border-border-subtle pt-3 space-y-2 text-left" data-testid="webchat-host-section" aria-label="Message the host">
-                  <h3 className="text-sm font-semibold text-text-primary">Message the host</h3>
+                <section className="mt-2 border-t border-border-subtle pt-3 space-y-2 text-left" data-testid="webchat-host-section" aria-label={t('sweep.messageTheHost')}>
+                  <h3 className="text-sm font-semibold text-text-primary">{t('sweep.messageTheHost')}</h3>
                   {chatMessages.length > 0 && (
                     <div className="space-y-2" data-testid="webchat-thread-messages">
                       {chatMessages.map((msg) => {
@@ -703,11 +706,11 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
                                 className="mt-2 flex flex-wrap items-center gap-1.5"
                                 data-testid={`webchat-feedback-bar-${msgKey}`}
                               >
-                                <span className="text-[11px] text-text-muted mr-0.5">Helpful?</span>
+                                <span className="text-[11px] text-text-muted mr-0.5">{t('sweep.helpful')}</span>
                                 <button
                                   type="button"
                                   disabled={isBusy}
-                                  aria-label="Helpful reply"
+                                  aria-label={t('sweep.helpfulReply')}
                                   aria-pressed={rated === 'up'}
                                   data-testid={`webchat-feedback-up-${msgKey}`}
                                   onClick={() => void handleMessageFeedback(msgKey, 'up', msg.body)}
@@ -724,7 +727,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
                                 <button
                                   type="button"
                                   disabled={isBusy}
-                                  aria-label="Not helpful reply"
+                                  aria-label={t('sweep.notHelpfulReply')}
                                   aria-pressed={rated === 'down'}
                                   data-testid={`webchat-feedback-down-${msgKey}`}
                                   onClick={() => void handleMessageFeedback(msgKey, 'down', msg.body)}
@@ -740,7 +743,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
                                 </button>
                                 {rated === 'up' && (
                                   <span className="text-[11px] text-text-muted" data-testid={`webchat-feedback-status-${msgKey}`}>
-                                    Thanks!
+                                    {t('sweep.thanks')}
                                   </span>
                                 )}
                                 {rated === 'down' && (
@@ -756,8 +759,8 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
                                   type="text"
                                   value={downvoteComment}
                                   onChange={(e) => setDownvoteComment(e.target.value)}
-                                  placeholder="What was wrong? (optional)"
-                                  aria-label="Tell the host what was wrong"
+                                  placeholder={t('sweep.whatWasWrongOptional')}
+                                  aria-label={t('sweep.tellTheHostWhatWasWrong')}
                                   data-testid={`webchat-feedback-comment-input-${msgKey}`}
                                   maxLength={300}
                                   className="w-full rounded-lg border border-border-subtle bg-bg-surface px-2.5 py-1.5 text-xs text-text-primary"
@@ -770,14 +773,14 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
                                     onClick={() => void handleMessageFeedback(msgKey, 'down', msg.body, downvoteComment)}
                                     className="inline-flex min-h-[36px] items-center rounded-lg bg-cta-primary px-3 py-1 text-xs font-semibold text-[var(--text-on-cta)] disabled:opacity-50"
                                   >
-                                    Send note
+                                    {t('sweep.sendNote')}
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => setDownvoteCommentMsgId(null)}
                                     className="inline-flex min-h-[36px] items-center px-2 py-1 text-xs text-text-muted underline"
                                   >
-                                    Skip
+                                    {t('selfCheckIn.skip')}
                                   </button>
                                 </div>
                               </div>
@@ -791,8 +794,8 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
                   <textarea
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Write your message to the host"
-                    aria-label="Your message to the host"
+                    placeholder={t('sweep.writeYourMessageToTheHost')}
+                    aria-label={t('sweep.yourMessageToTheHost')}
                     data-testid="webchat-message"
                     rows={2}
                     className="w-full rounded-lg border border-border-subtle bg-bg-subtle px-2.5 py-1.5 text-sm text-text-primary"
@@ -803,8 +806,8 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
                         type="text"
                         value={visitorName}
                         onChange={(e) => setVisitorName(e.target.value)}
-                        placeholder="Your name (optional)"
-                        aria-label="Your name"
+                        placeholder={t('giftCertificates.yourNameOptional')}
+                        aria-label={t('quickPay.yourNamePlaceholder')}
                         data-testid="webchat-visitor-name"
                         className="w-full rounded-lg border border-border-subtle bg-bg-subtle px-2.5 py-1.5 text-xs text-text-primary"
                       />
@@ -812,8 +815,8 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
                         type="tel"
                         value={visitorPhone}
                         onChange={(e) => setVisitorPhone(e.target.value)}
-                        placeholder="Phone for WhatsApp reply (optional)"
-                        aria-label="Your phone"
+                        placeholder={t('sweep.phoneForWhatsappReplyOptional')}
+                        aria-label={t('sweep.yourPhone')}
                         data-testid="webchat-visitor-phone"
                         className="w-full rounded-lg border border-border-subtle bg-bg-subtle px-2.5 py-1.5 text-xs text-text-primary"
                       />
@@ -821,8 +824,8 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
                         type="email"
                         value={visitorEmail}
                         onChange={(e) => setVisitorEmail(e.target.value)}
-                        placeholder="Email for host reply (optional)"
-                        aria-label="Your email"
+                        placeholder={t('sweep.emailForHostReplyOptional')}
+                        aria-label={t('sweep.yourEmail')}
                         data-testid="webchat-visitor-email"
                         className="w-full rounded-lg border border-border-subtle bg-bg-subtle px-2.5 py-1.5 text-xs text-text-primary"
                       />
@@ -837,15 +840,15 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
                         data-testid="webchat-send-btn"
                         className="inline-flex min-h-11 items-center rounded-lg bg-cta-primary px-4 py-3 text-sm font-semibold text-[var(--text-on-cta)] hover:opacity-90 transition"
                       >
-                        Send to host &amp; AI →
+                        {t('sweep.sendToHostAi')}
                       </button>
                     )}
                     {aiLoading && (
-                      <p className="text-xs text-text-muted">Sending message…</p>
+                      <p className="text-xs text-text-muted">{t('sweep.sendingMessage')}</p>
                     )}
                     {aiReply && chatMessages.length === 0 && (
                       <div className="mt-2 rounded-xl border border-border-subtle bg-bg-subtle p-3 text-left text-sm text-text-secondary">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-text-muted mb-1">AI answer</p>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-text-muted mb-1">{t('sweep.aiAnswer')}</p>
                         <p className="break-words">{renderChatBodyWithLinks(aiReply)}</p>
                       </div>
                     )}
@@ -857,7 +860,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
                       onChange={(e) => handleKeepToggle(e.target.checked)}
                       data-testid="webchat-keep-device"
                     />
-                    Keep this chat on this device for {KEEP_CHAT_DAYS} days
+                    {t('sweep.keepThisChatOnThisDevice')} {KEEP_CHAT_DAYS} {t('sweep.days')}
                   </label>
                   {sessionId && (
                     <button
@@ -866,7 +869,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
                       data-testid="webchat-new-chat"
                       className="text-[11px] font-medium text-text-muted underline"
                     >
-                      Not you? Start a new chat
+                      {t('sweep.notYouStartANewChat')}
                     </button>
                   )}
                 </section>
@@ -876,7 +879,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
             {/* Footer */}
             <div className="px-4 py-2 border-t border-border-subtle bg-bg-subtle rounded-b-2xl md:rounded-b-2xl">
               <p className="text-xs text-text-muted text-center">
-                Keyword search · AI answers available
+                {t('sweep.keywordSearchAiAnswersAvailable')}
               </p>
             </div>
           </div>

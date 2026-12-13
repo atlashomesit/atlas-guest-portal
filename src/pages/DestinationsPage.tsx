@@ -19,6 +19,7 @@ import gurugramContent from "@/content/cities/gurugram.json";
 import nashikContent from "@/content/cities/nashik.json";
 import guwahatiContent from "@/content/cities/guwahati.json";
 import jalandharContent from "@/content/cities/jalandhar.json";
+import { useTranslation } from '@/hooks/useTranslation';
 
 /** The same keyword lists each city guide uses to decide which listings belong to it. */
 const CITY_KEYWORDS: Record<CityLandingSlug, readonly string[]> = {
@@ -70,6 +71,7 @@ export function countStaysByCity(rows: readonly MarketplaceCityMatchCandidate[])
 const stayCountLabel = (n: number): string => `${n} ${n === 1 ? "stay" : "stays"}`;
 
 function DestinationsDirectory() {
+  const { t } = useTranslation();
   const onMarketplace = isMarketplaceMode() && isAtlastaysMarketplaceSurface();
   const [counts, setCounts] = useState<Partial<Record<CityLandingSlug, number>>>({});
 
@@ -114,15 +116,15 @@ function DestinationsDirectory() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 text-text-primary sm:px-6" data-testid="destinations-page">
       <SEO
-        title="Explore destinations | Homestays across India"
+        title={t('sweep.exploreDestinationsHomestaysAcrossIndia')}
         description="Browse homestay destinations across India: Goa, Coorg, Manali, Hyderabad, Bengaluru, Gurugram, Nashik, Guwahati and Jalandhar. Book direct with the host."
         url="/destinations"
       />
       <header className="mb-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Destinations</p>
-        <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Explore destinations</h1>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">{t('sweep.destinations')}</p>
+        <h1 className="mt-2 text-3xl font-bold sm:text-4xl">{t('sweep.exploreDestinations')}</h1>
         <p className="mt-3 max-w-3xl text-sm text-text-muted">
-          Pick a city to see its homestay guide and the stays you can book direct with the host.
+          {t('sweep.pickACityToSeeIts')}
         </p>
       </header>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="list">
@@ -142,7 +144,7 @@ function DestinationsDirectory() {
                     {stayCountLabel(count)}
                   </span>
                 ) : onMarketplace && Object.keys(counts).length > 0 ? (
-                  <span className="mt-2 text-xs text-text-muted">Coming soon</span>
+                  <span className="mt-2 text-xs text-text-muted">{t('sweep.comingSoon')}</span>
                 ) : null}
               </Link>
             </li>

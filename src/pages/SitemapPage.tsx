@@ -4,33 +4,36 @@ import { getTenantBrandName } from "../tenant/displayBrand";
 import { CITY_LANDING_SLUGS } from "../content/cities/cityLandingSlugs";
 import { getTenantContext } from "../tenant/tenantContext";
 import { getTenantOverrides, shouldHideAtlasBranding } from "../tenant/tenantOverrides";
+import { useTranslation } from '@/hooks/useTranslation';
+import { translate } from '@/i18n/i18n';
 
 // TASK-4308: human-readable sitemap page. Mirrors functions/sitemap.xml.ts's
 // static core paths so the two don't silently drift — if you add a path here,
 // add it there too (and vice versa). The XML sitemap at /sitemap.xml stays
 // live for crawlers; this page is for people.
 const SHARED_SITEMAP_LINKS: { label: string; path: string }[] = [
-  { label: "Home", path: "/" },
-  { label: "Amenities", path: "/amenities" },
-  { label: "Location", path: "/location" },
-  { label: "Gallery", path: "/gallery" },
-  { label: "Offers", path: "/offers" },
-  { label: "Blog", path: "/blog" },
-  { label: "Guest Guides", path: "/blog/guest-guides" },
-  { label: "Hospitality Tech", path: "/blog/hospitality-tech" },
-  { label: "Policies", path: "/policies" },
-  { label: "Contact", path: "/contact" },
-  { label: "About", path: "/about" },
+  { get label() { return translate('nav.home'); }, path: "/" },
+  { get label() { return translate('listingDetail.amenities'); }, path: "/amenities" },
+  { get label() { return translate('footer.navLocation'); }, path: "/location" },
+  { get label() { return translate('footer.navGallery'); }, path: "/gallery" },
+  { get label() { return translate('footer.navOffers'); }, path: "/offers" },
+  { get label() { return translate('sweep.blog2'); }, path: "/blog" },
+  { get label() { return translate('sweep.guestGuides2'); }, path: "/blog/guest-guides" },
+  { get label() { return translate('sweep.hospitalityTech'); }, path: "/blog/hospitality-tech" },
+  { get label() { return translate('footer.policies'); }, path: "/policies" },
+  { get label() { return translate('footer.contact'); }, path: "/contact" },
+  { get label() { return translate('sweep.about2'); }, path: "/about" },
   { label: "FAQ", path: "/faq" },
-  { label: "Terms", path: "/terms" },
+  { get label() { return translate('footer.terms'); }, path: "/terms" },
 ];
 
 const ATLAS_CITY_LINKS = CITY_LANDING_SLUGS.map((slug) => ({
-  label: `Homestays in ${slug.charAt(0).toUpperCase()}${slug.slice(1)}`,
+  label: translate('sweep.homestaysIn2', { toUpperCase: slug.charAt(0).toUpperCase(), slice: slug.slice(1) }),
   path: `/homestays-in-${slug}`,
 }));
 
 const SitemapPage = () => {
+  const { t } = useTranslation();
   const brandName = getTenantBrandName();
   const tenant = getTenantContext();
   const overrides = getTenantOverrides(tenant?.slug);
@@ -50,8 +53,8 @@ const SitemapPage = () => {
 
       <div className="max-w-3xl mx-auto space-y-8">
         <div className="space-y-2">
-          <h1 className="text-3xl md:text-4xl font-bold text-text-primary">Sitemap</h1>
-          <p className="text-lg text-text-muted">Every page on the {brandName} website, in one place.</p>
+          <h1 className="text-3xl md:text-4xl font-bold text-text-primary">{t('footer.sitemap')}</h1>
+          <p className="text-lg text-text-muted">{t('sweep.everyPageOnTheWebsiteIn', { brandName })}</p>
         </div>
 
         <div className="rounded-2xl bg-bg-surface border border-border-subtle shadow-level1 p-6">

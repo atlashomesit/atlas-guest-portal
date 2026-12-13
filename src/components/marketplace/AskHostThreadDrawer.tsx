@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useState } from 'react';
 import { MessageSquare, Send, X } from 'lucide-react';
 import { buildApiUrl } from '@/api/client';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export type InquiryMessage = {
   id: string;
@@ -71,6 +72,7 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
   checkOut,
   guests,
 }) => {
+  const { t } = useTranslation();
   const titleId = useId();
   const key = storageKey(tenantSlug, listingId);
 
@@ -141,15 +143,15 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
     const trimmedContact = guestContact.trim();
     const trimmedQuestion = question.trim();
     if (!trimmedName) {
-      setError('Please enter your name.');
+      setError(t('r5.quickPay.enterName'));
       return;
     }
     if (!trimmedContact) {
-      setError('Please enter an email or phone number so we can notify you when the host replies.');
+      setError(t('sweep.pleaseEnterAnEmailOrPhone'));
       return;
     }
     if (!trimmedQuestion) {
-      setError('Please write your question for the host.');
+      setError(t('sweep.pleaseWriteYourQuestionForThe'));
       return;
     }
 
@@ -178,14 +180,14 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
         setError(
           typeof errBody?.error === 'string' && errBody.error.trim()
             ? errBody.error
-            : 'We could not send your question right now. Please try again.',
+            : t('sweep.weCouldNotSendYourQuestion'),
         );
         return;
       }
       const data = await res.json();
       const token = typeof data?.threadToken === 'string' ? data.threadToken.trim() : '';
       if (!token) {
-        setError('We could not start this message thread. Please try again.');
+        setError(t('sweep.weCouldNotStartThisMessage'));
         return;
       }
       const serverMsgs: InquiryMessage[] = Array.isArray(data?.messages)
@@ -210,7 +212,7 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
       setQuestion('');
       writeStoredThread(key, { threadToken: token, guestName: trimmedName, messages: serverMsgs });
     } catch {
-      setError('We could not reach the host right now. Please check your connection and try again.');
+      setError(t('sweep.weCouldNotReachTheHost'));
     } finally {
       setSubmitting(false);
     }
@@ -234,7 +236,7 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
         setError(
           typeof errBody?.error === 'string' && errBody.error.trim()
             ? errBody.error
-            : 'We could not send your follow-up message. Please try again.',
+            : t('sweep.weCouldNotSendYourFollow'),
         );
         return;
       }
@@ -257,7 +259,7 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
       setReplyText('');
       writeStoredThread(key, { threadToken, guestName, messages: nextMsgs });
     } catch {
-      setError('We could not send your follow-up message. Please check your connection and try again.');
+      setError(t('sweep.weCouldNotSendYourFollow2'));
     } finally {
       setSubmitting(false);
     }
@@ -282,13 +284,13 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
           <div className="min-w-0">
             <h2 id={titleId} className="flex items-center gap-2 text-base font-semibold text-neutral-900">
               <MessageSquare className="h-4 w-4 shrink-0" aria-hidden />
-              Ask {hostName}
+              {t('sweep.askHostName', { hostName })}
             </h2>
             <p className="truncate text-xs text-neutral-500">{listingTitle}</p>
           </div>
           <button
             type="button"
-            aria-label="Close Ask the host drawer"
+            aria-label={t('sweep.closeAskTheHostDrawer')}
             data-testid="ask-host-drawer-close"
             onClick={onClose}
             className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-100"
@@ -298,10 +300,10 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
         </div>
 
         <div className="border-b border-neutral-100 bg-neutral-50 px-4 py-2.5 text-xs text-neutral-600">
-          Typically replies within a few hours · Stay right on atlastays.com without sharing your personal WhatsApp number.
+          {t('sweep.typicallyRepliesWithinAFewHours')}
           {checkIn && checkOut && (
             <span className="mt-1 block font-medium text-neutral-800">
-              Trip context: {checkIn} to {checkOut}{guests ? ` · ${guests} guests` : ''}
+              {t('sweep.tripContext')} {checkIn} to {checkOut}{guests ? ` · ${guests} guests` : ''}
             </span>
           )}
         </div>
@@ -311,7 +313,7 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
             <form onSubmit={handleStartThread} className="flex flex-col gap-3" data-testid="ask-host-start-form">
               <div>
                 <label htmlFor="ask-host-name" className="mb-1 block text-xs font-semibold text-neutral-800">
-                  Your name
+                  {t('quickPay.yourNamePlaceholder')}
                 </label>
                 <input
                   id="ask-host-name"
@@ -319,7 +321,7 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
                   type="text"
                   value={guestName}
                   onChange={(e) => setGuestName(e.target.value)}
-                  placeholder="e.g. Ananya"
+                  placeholder={t('sweep.egAnanya')}
                   maxLength={80}
                   className="min-h-[44px] w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-black focus:outline-none"
                 />
@@ -327,7 +329,7 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
 
               <div>
                 <label htmlFor="ask-host-contact" className="mb-1 block text-xs font-semibold text-neutral-800">
-                  Email or phone (for reply alerts)
+                  {t('sweep.emailOrPhoneForReplyAlerts')}
                 </label>
                 <input
                   id="ask-host-contact"
@@ -335,7 +337,7 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
                   type="text"
                   value={guestContact}
                   onChange={(e) => setGuestContact(e.target.value)}
-                  placeholder="you@example.com or +91..."
+                  placeholder={t('sweep.youExampleComOr')}
                   maxLength={120}
                   className="min-h-[44px] w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-black focus:outline-none"
                 />
@@ -349,12 +351,12 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
                   onChange={(e) => setNotifyConsent(e.target.checked)}
                   className="mt-0.5 h-4 w-4 rounded border-neutral-300"
                 />
-                <span>Notify me by email or WhatsApp when the host replies with a link to this thread.</span>
+                <span>{t('sweep.notifyMeByEmailOrWhatsapp')}</span>
               </label>
 
               <div>
                 <label htmlFor="ask-host-question" className="mb-1 block text-xs font-semibold text-neutral-800">
-                  Your question
+                  {t('sweep.yourQuestion')}
                 </label>
                 <textarea
                   id="ask-host-question"
@@ -362,7 +364,7 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
                   rows={4}
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
-                  placeholder="Ask about early check-in, parking height, inverter backup, kitchen utensils..."
+                  placeholder={t('sweep.askAboutEarlyCheckInParking')}
                   maxLength={1000}
                   className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-black focus:outline-none"
                 />
@@ -416,11 +418,11 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
           >
             <input
               type="text"
-              aria-label="Write a follow-up message"
+              aria-label={t('sweep.writeAFollowUpMessage')}
               data-testid="ask-host-reply-input"
               value={replyText}
               onChange={(e) => setReplyText(e.target.value)}
-              placeholder="Write a follow-up…"
+              placeholder={t('sweep.writeAFollowUp')}
               maxLength={1000}
               className="min-h-[44px] flex-1 rounded-xl border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-black focus:outline-none"
             />
@@ -428,7 +430,7 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
               type="submit"
               disabled={submitting || !replyText.trim()}
               data-testid="ask-host-reply-submit"
-              aria-label="Send reply"
+              aria-label={t('sweep.sendReply')}
               className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-black px-3 text-white hover:opacity-90 disabled:opacity-40"
             >
               <Send className="h-4 w-4" aria-hidden />

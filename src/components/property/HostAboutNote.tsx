@@ -1,3 +1,4 @@
+import { useTranslation } from '@/hooks/useTranslation';
 /**
  * TASK-5181 — the guest-facing "note from your host" panel, factored out of
  * Homepage_PropertyDetails.tsx and themes/heritage/PropertyDetails.tsx so both layouts share one
@@ -45,6 +46,7 @@ export default function HostAboutNote({
   ariaLabel,
   testId = 'pp-host-about-note',
 }: HostAboutNoteProps) {
+  const { t } = useTranslation();
   const note = hostAbout?.trim() ?? '';
   if (!note) return null;
 
@@ -85,9 +87,7 @@ export default function HostAboutNote({
         {note}
       </blockquote>
       {hasRealHost ? (
-        <p style={{ marginTop: 10, fontSize: 13, color: 'var(--lavender-text, #6f5aa8)' }}>
-          — {hostDisplayName}, your host
-        </p>
+        <p style={{ marginTop: 10, fontSize: 13, color: 'var(--lavender-text, #6f5aa8)' }}>{t('sweep.yourHost', { hostDisplayName })}</p>
       ) : null}
     </div>
   );

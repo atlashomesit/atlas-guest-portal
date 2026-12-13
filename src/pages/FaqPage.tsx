@@ -13,8 +13,10 @@ import FaqHighlights from "../components/faq/FaqHighlights";
 import { getFaqHighlights } from "../content/faqHighlights";
 import { getTenantBrandName } from "../tenant/displayBrand";
 import "./FaqPage.css";
+import { useTranslation } from '@/hooks/useTranslation';
 
 const FaqPage = () => {
+  const { t } = useTranslation();
   const brandName = getTenantBrandName();
   useScrollToHash();
   const [search, setSearch] = useState("");
@@ -70,7 +72,7 @@ const FaqPage = () => {
     <LegalLayout
       className="faq-page"
       current="faq"
-      title="Frequently Asked Questions"
+      title={t('sweep.frequentlyAskedQuestions2')}
       description="Quick answers that link directly to the underlying policy and terms sections."
     >
       <SEO
@@ -86,9 +88,9 @@ const FaqPage = () => {
         <div className="faq-answers space-y-6">
           <div className="faq-search bg-bg-surface border border-border-subtle rounded-2xl p-6 shadow-level1 space-y-4">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-              <LegalSearch value={search} onChange={setSearch} placeholder="Search FAQs" />
+              <LegalSearch value={search} onChange={setSearch} placeholder={t('sweep.searchFaqs')} />
               <div className="bg-[color:color-mix(in_srgb,var(--accent-soft)_65%,var(--bg-surface))] text-text-primary border border-border-subtle rounded-xl p-4 text-sm">
-                <p className="font-semibold">If anything here conflicts with Terms, the Terms apply.</p>
+                <p className="font-semibold">{t('policiesPage.termsConflictNotice')}</p>
               </div>
             </div>
           </div>
@@ -104,7 +106,7 @@ const FaqPage = () => {
               >
                 <div className="space-y-1">
                   <h2 className="text-2xl font-bold text-text-primary">{category}</h2>
-                  <p className="text-sm text-text-muted">Search within this category or expand answers below.</p>
+                  <p className="text-sm text-text-muted">{t('sweep.searchWithinThisCategoryOrExpand')}</p>
                 </div>
 
                 <div className="divide-y divide-border-subtle">
@@ -112,7 +114,7 @@ const FaqPage = () => {
                     <details key={item.id} className="py-3 group" id={item.id} open>
                       <summary className="flex items-center justify-between cursor-pointer">
                         <h3 className="text-lg font-semibold text-text-primary">{item.question}</h3>
-                        <span className="text-primary-dark text-sm">Toggle</span>
+                        <span className="text-primary-dark text-sm">{t('sweep.toggle')}</span>
                       </summary>
                       <div className="mt-2 space-y-2 text-text-primary">
                         <p>{item.answer}</p>
@@ -136,7 +138,7 @@ const FaqPage = () => {
 
             {grouped.length === 0 && matchingHighlights.length === 0 && (
               <div className="bg-bg-surface border border-border-subtle rounded-2xl p-6 text-text-muted shadow-level1">
-                No FAQs match your search yet. Try a different keyword.
+                {t('sweep.noFaqsMatchYourSearchYet')}
               </div>
             )}
           </div>
@@ -144,8 +146,8 @@ const FaqPage = () => {
           <div className="bg-gradient-to-r from-primary/90 to-primary text-[var(--text-contrast)] rounded-2xl p-6 shadow-level2">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>
-                <h3 className="text-xl font-bold">Need help?</h3>
-                <p className="text-[color-mix(in_srgb,var(--text-contrast)_90%,transparent)]">Message us with your question and we will direct you to the right section.</p>
+                <h3 className="text-xl font-bold">{t('stayPage.needHelp')}</h3>
+                <p className="text-[color-mix(in_srgb,var(--text-contrast)_90%,transparent)]">{t('sweep.messageUsWithYourQuestionAnd')}</p>
               </div>
               <a
                 href={whatsappLink}
@@ -153,7 +155,7 @@ const FaqPage = () => {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 px-4 py-3 bg-bg-surface text-primary-dark font-semibold rounded-xl shadow-level1 hover:shadow-level2"
               >
-                Message on WhatsApp
+                {t('propertyDetails.messageOnWhatsapp')}
               </a>
             </div>
           </div>

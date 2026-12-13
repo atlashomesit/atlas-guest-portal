@@ -15,6 +15,7 @@ import {
 } from "@/tenant/tenantOverrides";
 import { resolveEffectiveListingAddress } from "@/utils/listingAddress";
 import type { DormGenderPolicy } from "@/utils/dormListing";
+import { useTranslation } from '@/hooks/useTranslation';
 
 type LocalProperty = (typeof propertyData)[number];
 
@@ -288,6 +289,7 @@ export function _clearTenantListingsCacheForTests(): void {
 }
 
 export function useTenantListings(): UseTenantListings {
+  const { t } = useTranslation();
   const tenant = getTenantContext();
   const overrides = getTenantOverrides(tenant?.slug);
   // TASK-1040186: only the Atlas Homes storefront (no tenant, or slug atlas/marketplace) may show the bundled catalog.
@@ -342,7 +344,7 @@ export function useTenantListings(): UseTenantListings {
       setFetchErrorMessage(
         error instanceof Error && error.message
           ? error.message
-          : "We're having trouble loading apartments right now. Please try again.",
+          : t('sweep.weReHavingTroubleLoadingApartments'),
       );
       setState("error");
     }

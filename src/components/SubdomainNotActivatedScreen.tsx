@@ -5,6 +5,7 @@
  * tenant branding is applied so a non-paying tenant's subdomain never leaks Atlas branding.
  */
 import { NOT_TAKING_BOOKINGS_COPY } from '../tenant/paymentRail';
+import { useTranslation } from '@/hooks/useTranslation';
 
 const screenStyle = {
   minHeight: '100vh',
@@ -25,6 +26,7 @@ const screenStyle = {
  * get a plain guest-facing message: no owner pitch, no button, no link.
  */
 export default function SubdomainNotActivatedScreen({ notTakingBookings = false }: { notTakingBookings?: boolean } = {}) {
+  const { t } = useTranslation();
   if (notTakingBookings) {
     return (
       <div data-testid="subdomain-not-taking-bookings" style={screenStyle}>
@@ -49,13 +51,13 @@ export default function SubdomainNotActivatedScreen({ notTakingBookings = false 
         background: '#ffffff',
       }}
     >
-      <h1 style={{ fontSize: '22px', fontWeight: 600, margin: 0 }}>This site isn&apos;t set up yet.</h1>
+      <h1 style={{ fontSize: '22px', fontWeight: 600, margin: 0 }}>{t('sweep.thisSiteIsnTSetUp')}</h1>
       <p style={{ fontSize: '15px', lineHeight: 1.5, maxWidth: '460px', margin: 0, color: '#4b5563' }}>
-        If you own this property, sign in at{' '}
+        {t('sweep.ifYouOwnThisPropertySign')}{' '}
         <a href="https://atlaspms.in" style={{ color: '#2563eb' }}>
-          atlaspms.in
+          {t('sweep.atlaspmsIn')}
         </a>{' '}
-        to activate your branded booking site.
+        {t('sweep.toActivateYourBrandedBookingSite')}
       </p>
       <a
         href="https://atlaspms.in/#pricing"
@@ -71,7 +73,7 @@ export default function SubdomainNotActivatedScreen({ notTakingBookings = false 
           textDecoration: 'none',
         }}
       >
-        Activate your site
+        {t('sweep.activateYourSite')}
       </a>
     </div>
   );

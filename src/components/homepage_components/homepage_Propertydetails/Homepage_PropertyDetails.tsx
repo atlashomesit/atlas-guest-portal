@@ -629,7 +629,7 @@ const PropertyDetails = () => {
                 id: `property-${pid}`,
                 lat,
                 lng,
-                title: l.propertyName?.trim() || `Property ${pid}`,
+                title: l.propertyName?.trim() || t('sweep.property2', { pid }),
                 subtitle: l.propertyAddress ?? undefined,
             });
         }

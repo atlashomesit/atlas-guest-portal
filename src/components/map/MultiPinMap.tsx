@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GOOGLE_MAPS_API_KEY } from "../../config/googleMaps";
+import { useTranslation } from '@/hooks/useTranslation';
 
 // TL-PROP: Multi-pin map. Used by LocationPage (multi-property tenants) and
 // MarketplaceHomepage (all marketplace listings). Loads the Google Maps JS SDK
@@ -97,6 +98,7 @@ export default function MultiPinMap({
   polygon = null,
   onPolygonChange,
 }: MultiPinMapProps) {
+  const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<any>(null);
   const markersRef = useRef<any[]>([]);
@@ -309,9 +311,9 @@ export default function MultiPinMap({
         className={`rounded-2xl border border-border-subtle bg-bg-surface p-6 text-center ${className ?? ""}`}
         style={{ minHeight: height }}
       >
-        <p className="text-text-primary font-semibold">Map unavailable</p>
+        <p className="text-text-primary font-semibold">{t('sweep.mapUnavailable')}</p>
         <p className="text-text-muted text-sm mt-1">
-          {validPins.length} location{validPins.length === 1 ? "" : "s"} configured.
+          {validPins.length} {t('sweep.location')}{validPins.length === 1 ? "" : "s"} configured.
         </p>
       </div>
     );
@@ -345,7 +347,7 @@ export default function MultiPinMap({
               onClick={handleResetArea}
               className="min-h-[36px] rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-800 shadow-md hover:bg-neutral-50"
             >
-              Reset area
+              {t('sweep.resetArea')}
             </button>
           )}
         </div>
@@ -355,7 +357,7 @@ export default function MultiPinMap({
           data-testid="map-draw-overlay"
           onClick={handleDrawOverlayClick}
           className="absolute inset-0 z-10 cursor-crosshair bg-black/10"
-          aria-label="Tap or click at least 3 points to outline your search area"
+          aria-label={t('sweep.tapOrClickAtLeastPoints')}
         />
       )}
       {/* MKT-070: Compact photo, rating, and live all-in price preview card anchored inside the map */}
@@ -386,7 +388,7 @@ export default function MultiPinMap({
                 </div>
                 <button
                   type="button"
-                  aria-label="Close map preview"
+                  aria-label={t('sweep.closeMapPreview')}
                   data-testid="map-pin-preview-close"
                   onClick={() => setSelectedPinId(null)}
                   className="inline-flex h-11 w-11 -mr-1.5 -mt-1.5 shrink-0 items-center justify-center rounded-full text-text-muted hover:bg-bg-muted hover:text-text-primary"
@@ -411,7 +413,7 @@ export default function MultiPinMap({
                     data-testid="map-pin-preview-link"
                     className="inline-flex min-h-[44px] items-center rounded-xl bg-black px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90"
                   >
-                    View home
+                    {t('marketplace.viewHome')}
                   </a>
                 )}
               </div>

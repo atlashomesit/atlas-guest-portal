@@ -5,6 +5,7 @@
  */
 import React, { useState } from 'react';
 import { parseStructuredHouseRules } from '@/utils/houseRules';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface HouseRulesInfo {
   hasHouseRules: boolean;
@@ -28,6 +29,7 @@ interface Props {
 const COLLAPSE_AT_CHARS = 320;
 
 export const HouseRulesAcceptance: React.FC<Props> = ({ info, accepted, onChange, error, variant = 'details' }) => {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   if (!info || !info.hasHouseRules) return null;
 
@@ -46,7 +48,7 @@ export const HouseRulesAcceptance: React.FC<Props> = ({ info, accepted, onChange
       data-testid="house-rules-card"
     >
       <h3 id={`${inputId}-title`} className={isEmbed ? 'mb-2 font-medium' : 'gd-rules-title'}>
-        House rules{host ? ` of ${host}` : ''}
+        {t('listingDetail.houseRules')}{host ? ` of ${host}` : ''}
       </h3>
 
       {chips.length > 0 && (
@@ -85,7 +87,7 @@ export const HouseRulesAcceptance: React.FC<Props> = ({ info, accepted, onChange
       {info.houseRulesPdfUrl && (
         <p className={isEmbed ? 'mb-2' : 'gd-rules-pdf'}>
           <a href={info.houseRulesPdfUrl} target="_blank" rel="noopener noreferrer" data-testid="house-rules-pdf">
-            Open the house rules (PDF)
+            {t('sweep.openTheHouseRulesPdf')}
           </a>
         </p>
       )}
@@ -102,9 +104,9 @@ export const HouseRulesAcceptance: React.FC<Props> = ({ info, accepted, onChange
         />
         <div className={isEmbed ? 'text-xs' : 'gd-consent-body'}>
           <label htmlFor={inputId}>
-            I accept the house rules{host ? <> of <b>{host}</b></> : null}.
+            {t('sweep.iAcceptTheHouseRules')}{host ? <> of <b>{host}</b></> : null}.
           </label>
-          <span className={isEmbed ? 'ml-1 text-text-muted' : 'gd-consent-tag'}>Required before you pay</span>
+          <span className={isEmbed ? 'ml-1 text-text-muted' : 'gd-consent-tag'}>{t('sweep.requiredBeforeYouPay')}</span>
         </div>
       </div>
       {error && (

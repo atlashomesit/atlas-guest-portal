@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { buildApiUrl, getApiHeaders } from "@/api/client";
 import { toSafeRedirectUrl } from "@/utils/safeUrl";
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface GroupPickupInfo {
   groupName: string;
@@ -28,6 +29,7 @@ interface GroupPickupConfirmation {
 }
 
 export const GroupPickupPage: React.FC = () => {
+  const { t } = useTranslation();
   const { code = "" } = useParams<{ code: string }>();
   const [info, setInfo] = useState<GroupPickupInfo | null>(null);
   const [guestName, setGuestName] = useState("");
@@ -49,7 +51,7 @@ export const GroupPickupPage: React.FC = () => {
         if (active) setInfo(data);
       })
       .catch(() => {
-        if (active) setError("Group pickup link not found or expired.");
+        if (active) setError(t('sweep.groupPickupLinkNotFoundOr'));
       });
     return () => {
       active = false;
@@ -97,7 +99,7 @@ export const GroupPickupPage: React.FC = () => {
         }
       }
     } catch {
-      setError("Could not claim beds from this allotment.");
+      setError(t('sweep.couldNotClaimBedsFromThis'));
     } finally {
       setSubmitting(false);
     }
@@ -120,7 +122,7 @@ export const GroupPickupPage: React.FC = () => {
 
   return (
     <div style={{ maxWidth: 480, width: "100%", boxSizing: "border-box", margin: "2rem auto", padding: "1rem" }} data-testid="group-pickup-page">
-      <h1 style={{ fontSize: "1.5rem", marginBottom: "0.75rem" }}>Group Bed Pickup</h1>
+      <h1 style={{ fontSize: "1.5rem", marginBottom: "0.75rem" }}>{t('sweep.groupBedPickup')}</h1>
       {error && (
         <p role="alert" style={{ color: "#b91c1c", background: "#fef2f2", padding: "0.75rem", borderRadius: 8 }}>
           {error}
@@ -139,13 +141,11 @@ export const GroupPickupPage: React.FC = () => {
           }}
         >
           <p style={{ margin: 0, fontWeight: 600 }}>
-            Reserved {confirmation.bedsBooked} bed(s)
-            {confirmation.bookingRef ? ` · Ref ${confirmation.bookingRef}` : ""}. {confirmation.remainingBeds} bed(s) remaining in group.
+            {t('sweep.reserved')} {confirmation.bedsBooked} bed(s)
+            {confirmation.bookingRef ? ` · Ref ${confirmation.bookingRef}` : ""}. {confirmation.remainingBeds} {t('sweep.bedSRemainingInGroup')}
           </p>
           {typeof confirmation.totalAmountInr === "number" && confirmation.totalAmountInr > 0 && (
-            <p style={{ margin: "0.35rem 0 0" }}>
-              Total due: ₹{confirmation.totalAmountInr.toLocaleString("en-IN")}
-            </p>
+            <p style={{ margin: "0.35rem 0 0" }}>{t('sweep.totalDue', { toLocaleString: confirmation.totalAmountInr.toLocaleString("en-IN") })}</p>
           )}
           {toSafeRedirectUrl(confirmation.payUrl) && (
             <a
@@ -165,7 +165,7 @@ export const GroupPickupPage: React.FC = () => {
                 fontWeight: 600,
               }}
             >
-              Pay now
+              {t('bookingWidget.payNow')}
             </a>
           )}
         </div>
@@ -176,12 +176,10 @@ export const GroupPickupPage: React.FC = () => {
             <strong>{info.groupName}</strong>
             {info.listingName ? ` · ${info.listingName}` : ""}
           </p>
-          <p style={{ margin: 0, color: "#475569" }}>
-            {info.checkIn} to {info.checkOut} · {info.remainingBeds} bed(s) left
-          </p>
+          <p style={{ margin: 0, color: "#475569" }}>{t('sweep.toBedSLeft', { checkIn: info.checkIn, checkOut: info.checkOut, remainingBeds: info.remainingBeds })}</p>
           {perBedNight > 0 && (
             <p style={{ margin: 0, color: "#0f172a", fontWeight: 500 }} data-testid="group-pickup-pricing">
-              ₹{perBedNight.toLocaleString("en-IN")} / bed / night · Est. total ({beds} bed{beds === 1 ? "" : "s"}, {nights} night{nights === 1 ? "" : "s"}): ₹{estimatedTotal.toLocaleString("en-IN")}
+              {t('sweep.groupPickupPriceSummary', { price: `₹${perBedNight.toLocaleString("en-IN")}`, beds: beds === 1 ? t('sweep.bedCountOne', { count: beds }) : t('sweep.bedCountMany', { count: beds }), nights: nights === 1 ? t('sweep.nightCountOne', { count: nights }) : t('sweep.nightCountMany', { count: nights }), total: `₹${estimatedTotal.toLocaleString("en-IN")}` })}
             </p>
           )}
           {isClosed ? (
@@ -197,27 +195,27 @@ export const GroupPickupPage: React.FC = () => {
                 color: "#92400e",
               }}
             >
-              This group bed allotment is closed (cut-off passed, released, or all held beds have been claimed).
+              {t('sweep.thisGroupBedAllotmentIsClosed')}
             </div>
           ) : (
             <form onSubmit={(e) => void handleBook(e)} style={{ marginTop: "0.5rem" }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 <input
-                  placeholder="Your full name"
+                  placeholder={t('groupHold.yourFullName')}
                   value={guestName}
                   onChange={(e) => setGuestName(e.target.value)}
                   required
                   style={{ minHeight: 44, padding: "0.5rem 0.75rem", boxSizing: "border-box", width: "100%" }}
                 />
                 <input
-                  placeholder="Email"
+                  placeholder={t('checkout.email')}
                   type="email"
                   value={guestEmail}
                   onChange={(e) => setGuestEmail(e.target.value)}
                   style={{ minHeight: 44, padding: "0.5rem 0.75rem", boxSizing: "border-box", width: "100%" }}
                 />
                 <input
-                  placeholder="Phone"
+                  placeholder={t('checkout.phone')}
                   value={guestPhone}
                   onChange={(e) => setGuestPhone(e.target.value)}
                   required

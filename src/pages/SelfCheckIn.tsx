@@ -1645,7 +1645,7 @@ function SelfCheckInBooking() {
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? "checkin-auth-error" : undefined}
               className="w-full rounded-lg border border-border-subtle px-4 py-2.5 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-brand-primary"
-              placeholder="e.g. ATL2026-001234"
+              placeholder={t('sweep.egBookingRefLong')}
               value={bookingRef}
               onChange={e => setBookingRef(e.target.value)}
             />
@@ -1881,7 +1881,7 @@ function SelfCheckInBooking() {
                   setGuestCount(e.target.value);
                   if (error) setError("");
                 }}
-                placeholder="e.g. 2"
+                placeholder={t('sweep.egGuestCountTwo')}
                 className="w-full rounded-lg border border-border-subtle px-4 py-2.5 text-sm mb-5 focus:outline-none focus:ring-2 focus:ring-brand-primary"
               />
             </div>
@@ -1914,7 +1914,7 @@ function SelfCheckInBooking() {
                         setOtaVerifyPhone(e.target.value);
                         if (otaVerifyError) setOtaVerifyError("");
                       }}
-                      placeholder="e.g. 98765 43210 or +44 7911 123456"
+                      placeholder={t('sweep.egPhoneUkIn')}
                       className="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-primary"
                     />
                   </div>
@@ -2044,13 +2044,13 @@ function SelfCheckInBooking() {
                   setContactPhone(e.target.value);
                   if (contactPhoneError) setContactPhoneError("");
                 }}
-                placeholder="e.g. 98765 43210 or +44 7911 123456"
+                placeholder={t('sweep.egPhoneUkIn')}
                 className="w-full rounded-lg border border-border-subtle px-4 py-2.5 text-sm mb-1 focus:outline-none focus:ring-2 focus:ring-brand-primary"
               />
               <p id="checkin-contact-phone-help" className="text-xs text-text-secondary mb-1">
                 {details.guestHasDeliverablePhone === false
-                  ? "Required to receive your Wi-Fi details, arrival directions and door passkey on WhatsApp."
-                  : "We already have a WhatsApp number for you. Add one here only if you want us to use a different number."}
+                  ? t('sweep.whatsappRequiredForArrivalDetails')
+                  : t('sweep.whatsappAlreadyOnFileHint')}
               </p>
               {contactPhoneError && (
                 <p id="checkin-contact-phone-error" role="alert" className="text-xs text-red-700 mb-2">{contactPhoneError}</p>
@@ -2542,12 +2542,12 @@ function SelfCheckInBooking() {
                       className="w-full rounded-lg border border-border-subtle px-4 py-2.5 text-sm mb-1 focus:outline-none focus:ring-2 focus:ring-brand-primary bg-white"
                       placeholder={
                         g.govtIdType === "Aadhaar"
-                          ? "12 digits or masked XXXX-XXXX-1234"
+                          ? t('sweep.digitsOrMaskedXxxxXxxx')
                           : g.govtIdType === "Passport"
-                            ? "e.g. A1234567"
+                            ? t('sweep.eGA')
                             : g.govtIdType === "PAN"
-                              ? "e.g. ABCDE1234F"
-                              : "Enter ID number"
+                              ? t('sweep.eGAbcdeF')
+                              : t('sweep.enterIdNumber')
                       }
                       value={g.govtIdNumber}
                       onChange={(e) => updateGuest(idx, { govtIdNumber: e.target.value })}
@@ -2681,7 +2681,7 @@ function SelfCheckInBooking() {
                                     <input
                                       id={`checkin-phone-${idx}`}
                                       type="tel"
-                                      placeholder="e.g. 9876543210"
+                                      placeholder={t('sweep.egTenDigitPhone')}
                                       value={g.phoneNumber}
                                       onChange={(e) => updateGuest(idx, { phoneNumber: e.target.value })}
                                       className="flex-1 rounded-lg border border-border-subtle px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary bg-white"
@@ -3215,7 +3215,7 @@ function StayAccessBlock({
   return (
     <div className="mb-5" data-testid="stay-access-block">
       {wifiName && <CopyableInfoRow label="WiFi" value={wifiName} copyAriaLabel="Copy Wi-Fi network name" copyTestId="copy-wifi-name-btn" />}
-      {wifiPass && <CopyableInfoRow label="WiFi password" value={wifiPass} mono copyAriaLabel="Copy Wi-Fi password" copyTestId="copy-wifi-password-btn" />}
+      {wifiPass && <CopyableInfoRow label={t('sweep.wifiPassword')} value={wifiPass} mono copyAriaLabel="Copy Wi-Fi password" copyTestId="copy-wifi-password-btn" />}
       {wifiName && <WifiScanToConnect ssid={wifiName} passphrase={wifiPass} />}
       {doorCode && (
         <CopyableInfoRow

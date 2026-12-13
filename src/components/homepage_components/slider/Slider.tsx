@@ -50,7 +50,7 @@ const Slider = () => {
   const heroCity = showAtlasContent
     ? 'Hyderabad'
     : resolveHomesPlace(heroListings, tenant?.legalContactPack?.city);
-  const { language } = useTranslation();
+  const { t, language } = useTranslation();
   const effectiveTenantSlug = tenant?.slug || getTenantSlug() || '';
   const localizedStory = useLocalizedWebsiteStory(effectiveTenantSlug, language);
   const savedHeroPhoto = tenant?.heroPhotoUrl?.trim() || '';
@@ -101,11 +101,11 @@ const Slider = () => {
             savedHeadline
           ) : (
             <>
-              Thoughtfully curated{' '}
+              {t('sweep.thoughtfullyCurated')}{' '}
               {heroCity ? (
-                <span className="ahv2-city">stays in {heroCity}</span>
+                <span className="ahv2-city">{t('sweep.staysIn', { heroCity })}</span>
               ) : (
-                <span className="ahv2-city">stays</span>
+                <span className="ahv2-city">{t('sweep.stays')}</span>
               )}
             </>
           )}
@@ -129,7 +129,7 @@ const Slider = () => {
             className="w-full max-w-2xl rounded-xl border border-emerald-400/35 bg-emerald-950/95 px-4 py-3 text-center text-emerald-50 shadow-lg"
             data-testid="home-direct-booking-promo"
             role="region"
-            aria-label="Direct booking savings"
+            aria-label={t('sweep.directBookingSavings')}
             style={{ marginBottom: 24, minHeight: 126 }}
           >
             <p className="text-sm font-semibold tracking-tight sm:text-base">{directPromo.savingsStripLine}</p>
@@ -141,7 +141,7 @@ const Slider = () => {
                 className="font-medium text-emerald-200 underline underline-offset-2 hover:text-white"
                 data-testid="home-direct-booking-promo-dates"
               >
-                Pick dates →
+                {t('sweep.pickDates')}
               </Link>
               <span className="text-emerald-300/80" aria-hidden>
                 ·
@@ -152,7 +152,7 @@ const Slider = () => {
                 rel="noopener noreferrer"
                 className="font-medium text-emerald-200 underline underline-offset-2 hover:text-white"
               >
-                Why direct booking matters →
+                {t('sweep.whyDirectBookingMatters')}
               </a>
             </div>
           </div>
@@ -166,13 +166,13 @@ const Slider = () => {
             "Verified homes" is gone — no home verification exists (MKT-002: none ever recorded);
             "Instant confirmation" shows only when the tenant takes online payment, because
             WhatsApp/manual-booking tenants confirm by hand. */}
-        <ul className="ahv2-chip-row" role="list" aria-label="Booking guarantees">
+        <ul className="ahv2-chip-row" role="list" aria-label={t('sweep.bookingGuarantees')}>
           {hasOnlinePaymentRail(tenant) && (
             <li role="listitem" className="ahv2-chip">
               <span className="ahv2-tick" aria-hidden="true">
                 <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
               </span>
-              Instant confirmation
+              {t('checkout.instantConfirmation')}
             </li>
           )}
           {/* GUEST-037 & TASK-101317: Atlas approves online refunds within 24h.
@@ -188,7 +188,7 @@ const Slider = () => {
               <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
             </span>
             <Link to="/policies" className="underline-offset-2 hover:underline" data-testid="hero-cancellation-policy-link">
-              See cancellation policy
+              {t('sweep.seeCancellationPolicy')}
             </Link>
           </li>
         </ul>
@@ -227,7 +227,7 @@ const Slider = () => {
         {showAtlasContent && hasHeroPhoto ? (
           <div className="ahv2-caption-pill">
             <span className="ahv2-dot" aria-hidden="true" />
-            Neighbourhood
+            {t('sweep.neighbourhood')}
           </div>
         ) : null}
       </div>

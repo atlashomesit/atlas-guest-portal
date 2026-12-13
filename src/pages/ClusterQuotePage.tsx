@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { buildApiUrl, getApiHeaders } from "../api/client";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface PublicClusterQuote {
   token: string;
@@ -20,6 +21,7 @@ export interface PublicClusterQuote {
 }
 
 export default function ClusterQuotePage({ initialQuote }: { initialQuote?: PublicClusterQuote | null }) {
+  const { t } = useTranslation();
   const { token } = useParams<{ token: string }>();
   const [quote, setQuote] = useState<PublicClusterQuote | null>(initialQuote ?? null);
   const [loading, setLoading] = useState(!initialQuote);
@@ -31,7 +33,7 @@ export default function ClusterQuotePage({ initialQuote }: { initialQuote?: Publ
     const trimmedToken = token?.trim() ?? "";
     if (!trimmedToken) {
       setQuote(null);
-      setError("Quote not found");
+      setError(t('sweep.quoteNotFound'));
       setLoading(false);
       return;
     }
@@ -54,7 +56,7 @@ export default function ClusterQuotePage({ initialQuote }: { initialQuote?: Publ
       })
       .catch((e) => {
         if (!cancelled) {
-          setError(e.message || "Failed to load quote");
+          setError(e.message || t('sweep.failedToLoadQuote'));
           setLoading(false);
         }
       });
@@ -78,14 +80,14 @@ export default function ClusterQuotePage({ initialQuote }: { initialQuote?: Publ
       }
       setQuote({ ...quote, status: "Converted" });
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Failed to accept quote");
+      setError(e instanceof Error ? e.message : t('sweep.failedToAcceptQuote'));
     } finally {
       setAccepting(false);
     }
   }
 
   if (loading) {
-    return <div className="p-6 text-center text-sm text-text-muted">Loading villa group quote…</div>;
+    return <div className="p-6 text-center text-sm text-text-muted">{t('sweep.loadingVillaGroupQuote')}</div>;
   }
 
   if (error || !quote) {
@@ -96,7 +98,7 @@ export default function ClusterQuotePage({ initialQuote }: { initialQuote?: Publ
     <div className="max-w-lg mx-auto p-4 sm:p-6 space-y-4" data-testid="cluster-quote-page">
       <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h1 className="text-lg font-semibold text-text-primary">Custom Villa Group Quote</h1>
+          <h1 className="text-lg font-semibold text-text-primary">{t('sweep.customVillaGroupQuote')}</h1>
           <span
             className="text-xs px-2.5 py-1 rounded-full border border-border-subtle text-text-muted"
             data-testid="quote-status-badge"
@@ -106,7 +108,7 @@ export default function ClusterQuotePage({ initialQuote }: { initialQuote?: Publ
         </div>
 
         <p className="text-sm text-text-muted">
-          Prepared for <span className="font-medium text-text-primary">{quote.guestName}</span> · {quote.guestsCount} guests
+          {t('sweep.preparedFor')} <span className="font-medium text-text-primary">{quote.guestName}</span> · {quote.guestsCount} {t('bookingWidget.guestsLower')}
         </p>
 
         <div className="text-xs text-text-muted">
@@ -116,30 +118,30 @@ export default function ClusterQuotePage({ initialQuote }: { initialQuote?: Publ
 
         <div className="border-t border-border-subtle pt-3 space-y-1.5 text-sm">
           <div className="flex justify-between">
-            <span>Room Rent</span>
+            <span>{t('sweep.roomRent')}</span>
             <span>₹{quote.roomRentInr.toLocaleString("en-IN")}</span>
           </div>
           <div className="flex justify-between">
-            <span>Cleaning Fee</span>
+            <span>{t('sweep.cleaningFee')}</span>
             <span>₹{quote.cleaningFeeInr.toLocaleString("en-IN")}</span>
           </div>
           <div className="flex justify-between">
-            <span>Refundable Security Deposit</span>
+            <span>{t('sweep.refundableSecurityDeposit')}</span>
             <span>₹{quote.securityDepositInr.toLocaleString("en-IN")}</span>
           </div>
           <div className="flex justify-between font-semibold border-t border-border-subtle pt-2">
-            <span>Total Payable</span>
+            <span>{t('sweep.totalPayable')}</span>
             <span data-testid="quote-total">₹{quote.totalAmountInr.toLocaleString("en-IN")}</span>
           </div>
         </div>
 
         {quote.isExpired ? (
           <div className="rounded-lg bg-red-50 text-red-700 text-xs p-3">
-            This quote has expired. Please contact the host for a refreshed quote.
+            {t('sweep.thisQuoteHasExpiredPleaseContact')}
           </div>
         ) : quote.status === "Converted" ? (
           <div className="rounded-lg bg-green-50 text-green-700 text-xs p-3" data-testid="quote-converted-banner">
-            Quote confirmed! Your booking has been secured.
+            {t('sweep.quoteConfirmedYourBookingHasBeen')}
           </div>
         ) : (
           <button

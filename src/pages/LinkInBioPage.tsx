@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { getApiBaseUrl, getRuntimeConfig, hasRuntimeConfig } from '@/runtime-config';
 import { getTenantContext } from '@/tenant/tenantContext';
 import { getTenantSlug } from '@/tenant/tenantResolver';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface LinkInBioItem {
   key: 'book_direct' | 'offers' | 'whatsapp' | 'directions';
@@ -74,6 +75,7 @@ export const LinkInBioPage: React.FC<{
   apiBase?: string;
   initialConfig?: LinkInBioConfig;
 }> = ({ tenantSlug, apiBase = '', initialConfig }) => {
+  const { t } = useTranslation();
   const [config, setConfig] = useState<LinkInBioConfig | null>(initialConfig ?? null);
   const [loading, setLoading] = useState<boolean>(!initialConfig);
   const [error, setError] = useState<string | null>(null);
@@ -89,7 +91,7 @@ export const LinkInBioPage: React.FC<{
     const cleanSlug = tenantSlug.trim();
     if (!cleanSlug) {
       setLoading(false);
-      setError('This links page could not be found.');
+      setError(t('sweep.thisLinksPageCouldNotBe'));
       return;
     }
     let cancelled = false;
@@ -102,13 +104,13 @@ export const LinkInBioPage: React.FC<{
         if (data && Array.isArray(data.links)) {
           setConfig(data as LinkInBioConfig);
         } else {
-          setError('This links page could not be found.');
+          setError(t('sweep.thisLinksPageCouldNotBe'));
         }
         setLoading(false);
       })
       .catch(() => {
         if (cancelled) return;
-        setError('Could not load links right now. Please try again.');
+        setError(t('sweep.couldNotLoadLinksRightNow'));
         setLoading(false);
       });
     return () => {
@@ -117,7 +119,7 @@ export const LinkInBioPage: React.FC<{
   }, [apiBase, tenantSlug, initialConfig]);
 
   if (loading) {
-    return <div className="p-6 text-center text-sm text-slate-500" data-testid="link-in-bio-loading">Loading links...</div>;
+    return <div className="p-6 text-center text-sm text-slate-500" data-testid="link-in-bio-loading">{t('sweep.loadingLinks')}</div>;
   }
 
   if (error || !config) {
@@ -131,7 +133,7 @@ export const LinkInBioPage: React.FC<{
   return (
     <section className="mx-auto w-full max-w-md px-4 py-8" data-testid="link-in-bio-page">
       <h1 className="mb-2 text-center text-xl font-semibold text-slate-900">{config.brandName}</h1>
-      <p className="mb-6 text-center text-sm text-slate-500">Direct booking, offers &amp; quick help</p>
+      <p className="mb-6 text-center text-sm text-slate-500">{t('sweep.directBookingOffersQuickHelp')}</p>
       <div className="flex flex-col gap-3">
         {config.links.filter((item) => isSafeHttpsUrl(item.url)).map((item) => {
           const external = isExternalBioLink(item);
@@ -154,9 +156,7 @@ export const LinkInBioPage: React.FC<{
         })}
       </div>
       {clickedKey && (
-        <p className="mt-4 text-center text-xs text-slate-400" data-testid="link-bio-clicked">
-          Opening {clickedKey}
-        </p>
+        <p className="mt-4 text-center text-xs text-slate-400" data-testid="link-bio-clicked">{t('sweep.opening', { clickedKey })}</p>
       )}
     </section>
   );
@@ -195,6 +195,7 @@ export const GuestChatFeedbackButtons: React.FC<{
   messageId: string;
   apiBase?: string;
 }> = ({ tenantSlug, sessionId, messageId, apiBase = '' }) => {
+  const { t } = useTranslation();
   const [voted, setVoted] = useState<'up' | 'down' | null>(null);
 
   const handleVote = async (rating: 'up' | 'down') => {
@@ -206,7 +207,7 @@ export const GuestChatFeedbackButtons: React.FC<{
     <div className="mt-1 flex items-center gap-2 text-xs text-slate-500" data-testid={`chat-feedback-${messageId}`}>
       <button
         type="button"
-        aria-label="Helpful reply"
+        aria-label={t('sweep.helpfulReply')}
         disabled={voted !== null}
         onClick={() => void handleVote('up')}
         className={`rounded px-2 py-0.5 border ${voted === 'up' ? 'bg-emerald-50 border-emerald-400 text-emerald-700' : 'border-slate-200'}`}
@@ -215,7 +216,7 @@ export const GuestChatFeedbackButtons: React.FC<{
       </button>
       <button
         type="button"
-        aria-label="Unhelpful reply"
+        aria-label={t('sweep.unhelpfulReply')}
         disabled={voted !== null}
         onClick={() => void handleVote('down')}
         className={`rounded px-2 py-0.5 border ${voted === 'down' ? 'bg-rose-50 border-rose-400 text-rose-700' : 'border-slate-200'}`}
