@@ -176,6 +176,7 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
   const slowTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mediaRecorderRef = useRef<MediaRecorderLike | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
+  const recordingGenRef = useRef<number>(0);
   const recordedChunksRef = useRef<Blob[]>([]);
   const uploadedSessionIdsRef = useRef<Set<string>>(new Set());
 
@@ -210,6 +211,7 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
 
   const stopMediaRecording = useCallback(
     (shouldUpload: boolean) => {
+      recordingGenRef.current += 1;
       const sid = sessionId.current;
       const recorder = mediaRecorderRef.current;
       const stream = mediaStreamRef.current;
@@ -266,8 +268,17 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
     const RecorderCtor = (window as unknown as { MediaRecorder?: MediaRecorderCtorLike }).MediaRecorder;
     const getUserMedia = typeof navigator !== "undefined" ? navigator.mediaDevices?.getUserMedia : undefined;
     if (!RecorderCtor || typeof getUserMedia !== "function") return;
+    const gen = ++recordingGenRef.current;
     try {
       const stream = await getUserMedia.call(navigator.mediaDevices, { audio: true });
+      if (recordingGenRef.current !== gen || mediaRecorderRef.current) {
+        try {
+          stream?.getTracks?.().forEach((t) => t.stop?.());
+        } catch {
+          /* already stopped */
+        }
+        return;
+      }
       const preferredMimes = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg", "audio/mp4"];
       const pickedMime =
         typeof RecorderCtor.isTypeSupported === "function"

@@ -157,4 +157,58 @@ describe("TalkToUsVoiceWidget browser audio recording (TVOI-125)", () => {
     await settle();
     expect(fetchMock.mock.calls.some(([url]) => url === "https://api.test/api/public/voice/recording")).toBe(false);
   });
+
+  it("stops resolved MediaStream tracks immediately if caller hangs up while getUserMedia is still pending", async () => {
+    const stopTrack = vi.fn();
+    let resolveMedia!: (s: MediaStream) => void;
+    const pendingStreamPromise = new Promise<MediaStream>((resolve) => {
+      resolveMedia = resolve;
+    });
+    const getUserMedia = vi.fn().mockReturnValue(pendingStreamPromise);
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia },
+    });
+    const recorderStart = vi.fn();
+    (window as unknown as Json).MediaRecorder = class {
+      state = "inactive";
+      start = recorderStart;
+      stop = vi.fn();
+    };
+    (window as unknown as Json).webkitSpeechRecognition = function () {
+      return {
+        lang: "",
+        interimResults: false,
+        continuous: false,
+        onresult: null,
+        onerror: null,
+        onend: null,
+        start: vi.fn(),
+        stop: vi.fn(),
+        abort: vi.fn(),
+      };
+    };
+
+    fetchMock.mockResolvedValueOnce(res(true, { enabled: true, recordingEnabled: true }));
+
+    render(<TalkToUsVoiceWidget />);
+    await settle();
+
+    fireEvent.click(screen.getByText("Talk to us"));
+    fireEvent.click(screen.getByTestId("voice-mic"));
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+
+    // Caller hangs up BEFORE getUserMedia resolves
+    fireEvent.click(screen.getByTestId("voice-hangup"));
+    await settle();
+
+    // Now getUserMedia resolves late — track.stop() must fire immediately and MediaRecorder must NOT start!
+    await act(async () => {
+      resolveMedia({ getTracks: () => [{ stop: stopTrack }] } as unknown as MediaStream);
+    });
+    await settle();
+
+    expect(stopTrack).toHaveBeenCalledTimes(1);
+    expect(recorderStart).not.toHaveBeenCalled();
+  });
 });
