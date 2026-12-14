@@ -41,7 +41,7 @@ export default function ClusterQuotePage({ initialQuote }: { initialQuote?: Publ
     setLoading(true);
     setError(null);
     setQuote(null);
-    fetch(buildApiUrl(`/api/public/quotes/${encodeURIComponent(trimmedToken)}`), {
+    fetch(buildApiUrl(`/api/public/cluster-quotes/${encodeURIComponent(trimmedToken)}`), {
       headers: getApiHeaders(),
     })
       .then((r) => {
@@ -70,7 +70,7 @@ export default function ClusterQuotePage({ initialQuote }: { initialQuote?: Publ
     setAccepting(true);
     setError(null);
     try {
-      const res = await fetch(buildApiUrl(`/api/public/quotes/${encodeURIComponent(quote.token)}/accept`), {
+      const res = await fetch(buildApiUrl(`/api/public/cluster-quotes/${encodeURIComponent(quote.token)}/accept`), {
         method: "POST",
         headers: getApiHeaders(),
       });
