@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { GOOGLE_MAPS_API_KEY } from "../../config/googleMaps";
 import { isMapsAuthFailed, MAPS_AUTH_FAILURE_EVENT } from "./googleMapsJsLoader";
+import { useTranslation } from '@/hooks/useTranslation';
 
 // TL-PROP: Single-pin map for listing detail pages. Uses Google Maps Embed API
 // (iframe) to avoid loading the full JS SDK on this lightweight page. Falls back
@@ -31,6 +32,7 @@ export default function EmbeddedListingMap({
   height = 320,
   className,
 }: EmbeddedListingMapProps) {
+  const { t } = useTranslation();
   // Switch to graceful fallback if gm_authFailure fires (billing not enabled).
   const [authFailed, setAuthFailed] = useState<boolean>(() => isMapsAuthFailed());
 
@@ -77,7 +79,7 @@ export default function EmbeddedListingMap({
           rel="noopener noreferrer"
           className="rb-button rb-button--secondary mt-3 inline-flex"
         >
-          View on Google Maps
+          {t('sweep.viewOnGoogleMaps')}
         </a>
       </div>
     );
@@ -86,7 +88,7 @@ export default function EmbeddedListingMap({
   return (
     <div className={`rounded-2xl overflow-hidden border border-border-subtle ${className ?? ""}`}>
       <iframe
-        title={label ? `Map of ${label}` : "Property map"}
+        title={label ? t('sweep.mapOf', { label }) : t('sweep.propertyMap')}
         src={embedUrl}
         width="100%"
         height={height}

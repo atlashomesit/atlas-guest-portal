@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { api } from "../../api/client";
+import { useTranslation } from '@/hooks/useTranslation';
+import { translate } from '@/i18n/i18n';
 
 export interface StayPreferenceOption {
   slug: string;
@@ -8,12 +10,12 @@ export interface StayPreferenceOption {
 }
 
 export const STAY_PREFERENCE_OPTIONS: readonly StayPreferenceOption[] = [
-  { slug: "infant_crib", label: "Infant crib", emoji: "🍼" },
-  { slug: "ground_floor_access", label: "Ground-floor access", emoji: "♿" },
-  { slug: "quiet_room", label: "Quiet room", emoji: "🤫" },
-  { slug: "extra_pillows", label: "Extra pillows", emoji: "🛏️" },
-  { slug: "early_arrival", label: "Early arrival request", emoji: "⏰" },
-  { slug: "celebration_setup", label: "Anniversary / birthday setup", emoji: "🎉" },
+  { slug: "infant_crib", get label() { return translate('sweep.infantCrib'); }, emoji: "🍼" },
+  { slug: "ground_floor_access", get label() { return translate('sweep.groundFloorAccess'); }, emoji: "♿" },
+  { slug: "quiet_room", get label() { return translate('sweep.quietRoom'); }, emoji: "🤫" },
+  { slug: "extra_pillows", get label() { return translate('sweep.extraPillows'); }, emoji: "🛏️" },
+  { slug: "early_arrival", get label() { return translate('sweep.earlyArrivalRequest'); }, emoji: "⏰" },
+  { slug: "celebration_setup", get label() { return translate('sweep.anniversaryBirthdaySetup'); }, emoji: "🎉" },
 ] as const;
 
 export interface StayPreferenceChipsProps {
@@ -126,6 +128,7 @@ export const SelfCheckInStayPreferences: React.FC<SelfCheckInStayPreferencesProp
   initialTags = [],
   initialNote = "",
 }) => {
+  const { t } = useTranslation();
   const [tags, setTags] = useState<string[]>(initialTags);
   const [note, setNote] = useState<string>(initialNote);
   const [saving, setSaving] = useState(false);
@@ -162,7 +165,7 @@ export const SelfCheckInStayPreferences: React.FC<SelfCheckInStayPreferencesProp
           setTags(next);
           if (status === "saved") setStatus("idle");
         }}
-        title="Stay preferences"
+        title={t('selfCheckIn.stayPreferences')}
         subtitle="Update your room setup requests before arrival."
         testIdPrefix="checkin-stay-pref"
       />
@@ -171,7 +174,7 @@ export const SelfCheckInStayPreferences: React.FC<SelfCheckInStayPreferencesProp
           htmlFor="checkin-stay-pref-note"
           className="block text-xs font-medium text-text-secondary mb-1"
         >
-          Optional note for your host
+          {t('sweep.optionalNoteForYourHost')}
         </label>
         <textarea
           id="checkin-stay-pref-note"
@@ -183,7 +186,7 @@ export const SelfCheckInStayPreferences: React.FC<SelfCheckInStayPreferencesProp
             setNote(e.target.value);
             if (status === "saved") setStatus("idle");
           }}
-          placeholder="Any extra details for your stay…"
+          placeholder={t('sweep.anyExtraDetailsForYourStay')}
           className="w-full rounded-lg border border-border-subtle bg-bg-page px-3 py-2 text-sm text-text-primary"
         />
       </div>
@@ -198,12 +201,12 @@ export const SelfCheckInStayPreferences: React.FC<SelfCheckInStayPreferencesProp
           {saving ? "Saving…" : "Save preferences"}
         </button>
         {status === "saved" && (
-          <span data-testid="checkin-stay-pref-saved" className="text-xs font-semibold text-green-700">
-            ✓ Preferences saved
+          <span role="status" data-testid="checkin-stay-pref-saved" className="text-xs font-semibold text-green-700">
+            {t('sweep.preferencesSaved')}
           </span>
         )}
         {status === "error" && errorMsg && (
-          <span data-testid="checkin-stay-pref-error" className="text-xs text-red-600">
+          <span role="alert" data-testid="checkin-stay-pref-error" className="text-xs text-red-600">
             {errorMsg}
           </span>
         )}

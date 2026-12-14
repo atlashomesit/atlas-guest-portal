@@ -5,6 +5,7 @@
  */
 import React, { useState } from 'react';
 import { parseStructuredHouseRules } from '@/utils/houseRules';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface ListingHouseRulesProps {
   houseRulesText?: string | null;
@@ -31,6 +32,7 @@ const safeHttps = (v: string | null | undefined): string | null => {
 };
 
 export const ListingHouseRules: React.FC<ListingHouseRulesProps> = ({ houseRulesText, houseRulesPdfUrl, houseRulesStructured, googleMapsUrl }) => {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const chips = parseStructuredHouseRules(houseRulesStructured);
   const text = clean(houseRulesText);
@@ -48,7 +50,7 @@ export const ListingHouseRules: React.FC<ListingHouseRulesProps> = ({ houseRules
       style={{ margin: '24px 0', padding: 16, border: '1px solid var(--border-subtle, #e6e0d8)', borderRadius: 12 }}
     >
       <h2 id="listing-house-rules-title" style={{ margin: '0 0 8px', fontSize: 18, fontWeight: 700 }}>
-        House rules
+        {t('listingDetail.houseRules')}
       </h2>
 
       {chips.length > 0 && (
@@ -84,7 +86,7 @@ export const ListingHouseRules: React.FC<ListingHouseRulesProps> = ({ houseRules
       {pdf && safeHttps(pdf) && (
         <p style={{ margin: '0 0 8px' }}>
           <a href={safeHttps(pdf)!} target="_blank" rel="noopener noreferrer" data-testid="listing-house-rules-pdf" style={{ textDecoration: 'underline' }}>
-            Open the house rules (PDF)
+            {t('sweep.openTheHouseRulesPdf')}
           </a>
         </p>
       )}
@@ -92,7 +94,7 @@ export const ListingHouseRules: React.FC<ListingHouseRulesProps> = ({ houseRules
       {map && (
         <p style={{ margin: 0 }}>
           <a href={map} target="_blank" rel="noopener noreferrer" data-testid="listing-host-map-link" style={{ textDecoration: 'underline' }}>
-            Open the host&rsquo;s map link
+            {t('sweep.openTheHostSMapLink')}
           </a>
         </p>
       )}

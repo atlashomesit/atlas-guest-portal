@@ -38,6 +38,12 @@ export interface TenantInfo {
    * sanitizeGaMeasurementId, never injected raw.
    */
   gaMeasurementId?: string;
+  /**
+   * MKTG-127 / CFB-061: host-configured Meta Pixel ID (10–20 digits), exposed by the server ONLY
+   * when both the tenant enabled website-viewer retargeting and Marketing:Roadmap:ViewRetargetingEnabled
+   * is on. Always consumed via sanitizeMetaPixelId + hasAcceptedCookies() DPDP gate.
+   */
+  metaPixelId?: string;
   // ── RA-006: TenantBrandPack payment fields ─────────────────────────────────
   /** Active payment provider type (RAZORPAY, UPI_QR, MANUAL…). Undefined = not configured. */
   paymentProvider?: string;
@@ -148,7 +154,8 @@ export interface TenantInfo {
   websiteHostPhotoUrl?: string;
   websiteAboutPhotoUrls?: string[];
   websitePages?: Array<{ slug: string; title: string; sortOrder: number }>;
-  websiteLanguages?: { enabledLocales: string[]; autoTranslateEnabled: boolean };
+  defaultLanguage?: string;
+  websiteLanguages?: { enabledLocales: string[]; autoTranslateEnabled: boolean; defaultLocale?: string };
 }
 
 /** RA-006 §3.5: legal/contact identity returned by /tenants/from-domain.LegalContactPack. */
@@ -369,6 +376,9 @@ export async function resolveFromDomain(apiBaseUrl: string, domain: string): Pro
         gaMeasurementId: typeof data.gaMeasurementId === 'string' && data.gaMeasurementId.trim().length > 0
           ? data.gaMeasurementId.trim()
           : undefined,
+        metaPixelId: typeof data.metaPixelId === 'string' && /^\d{10,20}$/.test(data.metaPixelId.trim())
+          ? data.metaPixelId.trim()
+          : undefined,
         // RA-006: TenantBrandPack payment fields
         paymentProvider: data.paymentProvider ?? undefined,
         displayMerchantName: data.displayMerchantName ?? undefined,
@@ -535,6 +545,10 @@ export async function validateTenant(slug: string): Promise<TenantInfo> {
         gaMeasurementId: typeof (data as Record<string, unknown>).gaMeasurementId === 'string' &&
           ((data as Record<string, unknown>).gaMeasurementId as string).trim().length > 0
           ? ((data as Record<string, unknown>).gaMeasurementId as string).trim()
+          : undefined,
+        metaPixelId: typeof (data as Record<string, unknown>).metaPixelId === 'string' &&
+          /^\d{10,20}$/.test(((data as Record<string, unknown>).metaPixelId as string).trim())
+          ? ((data as Record<string, unknown>).metaPixelId as string).trim()
           : undefined,
         // TASK-1040214: preserve payment, WhatsApp contact, UPI, and lifecycle fields from
         // /tenants/{slug}/public identically to resolveFromDomain() so ?tenant=<slug> and

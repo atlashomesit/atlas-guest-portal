@@ -110,9 +110,13 @@ describe('UnitBookingWidget - TASK-2612: Button text is "Reserve" (two-step flow
   it('button text contains "Reserve" and not "Book Now" after TASK-2612 two-step flow', () => {
     const filePath = resolve(__dirname, './UnitBookingWidget.tsx');
     const content = readFileSync(filePath, 'utf-8');
+    const enLocale = JSON.parse(
+      readFileSync(resolve(__dirname, '../../i18n/locales/en.json'), 'utf-8'),
+    ) as { bookingWidget: { reserve: string } };
 
-    // TASK-2612: Reserve button — widget only does init-hold, form is on GuestDetailsPage
-    expect(content).toContain("'Reserve'");
+    // TASK-2612 / GUEST-134: Reserve button — widget only does init-hold, form is on GuestDetailsPage
+    expect(content).toContain("t('bookingWidget.reserve')");
+    expect(enLocale.bookingWidget.reserve).toBe('Reserve');
     expect(content).not.toContain("'Book Now'");
 
     // Verify the button has disabled conditions including date checks
@@ -265,7 +269,7 @@ describe('UnitBookingWidget - TASK-4285: past-dated check-in from URL params is 
     // The hydration effect must compare the incoming check-in against today and, when it is in
     // the past, surface the guest-facing error instead of silently accepting the range.
     expect(content).toContain('start.getTime() < today.getTime()');
-    expect(content).toContain('Check-in date must be today or in the future.');
+    expect(content).toContain("t('r5.unit.checkInPast')");
   });
 
   it('invalidIstStayRange treats a past-dated check-in as invalid (disables Reserve + hides price)', () => {
@@ -426,11 +430,16 @@ describe('UnitBookingWidget - TASK-4293: Reserve button disabled when the select
     // `datesUnavailable` flag instead of referencing `checkinUnavailable` directly — assert the
     // consolidated flag's own definition still folds in checkinUnavailable, AND that it is wired
     // into the button, so the two can never fall out of sync.
+    const nightsTakenDef = content.slice(
+      content.indexOf('const nightsGenuinelyTaken ='),
+      content.indexOf('const nightsGenuinelyTaken =') + 120,
+    );
+    expect(nightsTakenDef).toContain('checkinUnavailable');
     const datesUnavailableDef = content.slice(
       content.indexOf('const datesUnavailable ='),
       content.indexOf('const datesUnavailable =') + 200,
     );
-    expect(datesUnavailableDef).toContain('checkinUnavailable');
+    expect(datesUnavailableDef).toContain('nightsGenuinelyTaken');
     const buttonSection = content.slice(
       content.indexOf('data-testid="guest-booking-submit"') - 900,
       content.indexOf('data-testid="guest-booking-submit"'),
@@ -449,7 +458,12 @@ describe('UnitBookingWidget - TASK-4293: Reserve button disabled when the select
     // Reserve CTA, relabelled it "Unavailable", and attached a tooltip contradicting the inline text
     // — with only a calendar click able to revive it. Never re-introduce the dateError term here.
     expect(datesUnavailableDef).not.toContain('dateError');
-    expect(datesUnavailableDef).toContain('availabilityConflict');
+    const nightsTakenDef = content.slice(
+      content.indexOf('const nightsGenuinelyTaken ='),
+      content.indexOf('const nightsGenuinelyTaken =') + 120,
+    );
+    expect(nightsTakenDef).toContain('availabilityConflict');
+    expect(datesUnavailableDef).toContain('nightsGenuinelyTaken');
     // …and the conflict flag is written ONLY by the dedicated setter, at sites that actually
     // evaluated availability. Every other writer goes through setDateError, which clears it.
     expect(content).toContain('const setDateConflictError = useCallback(');
@@ -474,9 +488,15 @@ describe('UnitBookingWidget - TASK-4293: Reserve button disabled when the select
       content.indexOf('id={dateErrorId}') - 200,
       content.indexOf('id={dateErrorId}') + 450,
     );
+    const alertStateDef = content.slice(
+      content.indexOf('const dateAlertState ='),
+      content.indexOf('const dateAlertState =') + 260,
+    );
+    expect(alertStateDef).toContain('resolveUpgradeWaterfallDateAlert');
+    expect(alertStateDef).toContain('checkinUnavailable');
     expect(alertSection).toContain('"guest-booking-checkin-unavailable"');
-    expect(alertSection).toContain('checkinUnavailable');
-    expect(alertSection).toContain('These dates aren’t available. Please select a different check-in date.');
+    expect(alertSection).toContain('dateAlertState.isCheckinUnavailableAlert');
+    expect(alertSection).toContain('dateAlertState.message');
   });
 
   it('keeps the check-in-unavailable state discoverable even when the overlap copy wins the ternary', () => {
@@ -492,7 +512,7 @@ describe('UnitBookingWidget - TASK-4293: Reserve button disabled when the select
       content.indexOf('id={dateErrorId}'),
       content.indexOf('id={dateErrorId}') + 450,
     );
-    expect(alertSection).toContain("data-checkin-unavailable={checkinUnavailable ? 'true' : undefined}");
+    expect(alertSection).toContain("data-checkin-unavailable={dateAlertState.isCheckinUnavailableAlert ? 'true' : undefined}");
   });
 
   it('re-hydrates URL dates after listingId resolves (listingId is a hydration dep)', () => {
@@ -502,7 +522,7 @@ describe('UnitBookingWidget - TASK-4293: Reserve button disabled when the select
     const content = readFileSync(filePath, 'utf-8');
     const hydrateIdx = content.indexOf('Hydrate widget from booking context');
     expect(hydrateIdx).toBeGreaterThan(-1);
-    const hydrateBlock = content.slice(hydrateIdx, hydrateIdx + 3200);
+    const hydrateBlock = content.slice(hydrateIdx, hydrateIdx + 4500);
     expect(hydrateBlock).toMatch(/\}, \[booking\.checkIn, booking\.checkOut, today, listingId/);
   });
 

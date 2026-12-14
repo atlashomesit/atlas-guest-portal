@@ -3,6 +3,7 @@
  * Omits fabricated Offer prices and hardcoded addresses — listing address only when present.
  */
 import { CONTACT } from "@/config/contact";
+import { translate } from '@/i18n/i18n';
 
 const ATLAS_SOCIAL_SAME_AS = [
   "https://www.facebook.com/profile.php?id=100040632723189",
@@ -43,8 +44,8 @@ export function buildHomepageJsonLd(input: {
     url: input.canonicalUrl,
     ...(input.schemaLogo ? { logo: input.schemaLogo } : {}),
     description: input.hideAtlasBranding
-      ? `Book your stay with ${input.schemaBrandName}.`
-      : "Serviced apartments in Hyderabad designed for business travel, family trips, and extended stays.",
+      ? translate('sweep.bookYourStayWith', { schemaBrandName: input.schemaBrandName })
+      : translate('sweep.servicedApartmentsInHyderabadDesignedFor'),
     ...(input.hideAtlasBranding ? {} : { sameAs: ATLAS_SOCIAL_SAME_AS }),
     contactPoint: [
       {
@@ -67,7 +68,7 @@ export function buildHomepageJsonLd(input: {
         url: input.canonicalUrl,
         ...(input.schemaLogo ? { logo: input.schemaLogo } : {}),
         description:
-          "Serviced apartments in Hyderabad with Wi-Fi, parking, and responsive support for business and family stays.",
+          translate('sweep.servicedApartmentsInHyderabadWithWi'),
         slogan: "Best price on our website",
         telephone: `+91-${CONTACT.business.phone}`,
         email: input.contactEmail,

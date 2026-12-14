@@ -2,13 +2,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { LogOut, CheckCircle2, Star, CreditCard, Sparkles, RefreshCw, AlertTriangle } from 'lucide-react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { toISODate } from '@/utils/dateRange';
-import { translate } from '@/i18n/i18n';
+import { toSafeRedirectUrl } from '@/utils/safeUrl';
+import { translate, useTranslation } from '@/i18n';
 
-const DEFAULT_CHECKOUT_ITEMS = [
-  'Keys returned or left as instructed',
-  'Lights, AC, and appliances switched off',
-  'Windows and doors locked',
-];
+const DEFAULT_CHECKOUT_ITEM_KEYS = [
+  'selfCheckout.defaultItemKeys',
+  'selfCheckout.defaultItemLights',
+  'selfCheckout.defaultItemLocks',
+] as const;
 
 /**
  * Returns YYYY-MM-DD in Asia/Kolkata (IST) for the given Date.
@@ -28,12 +29,13 @@ export function isDepartureDayIst(checkoutDateIso?: string | null, now: Date = n
 }
 
 export function parseCheckoutChecklist(raw?: string | null): string[] {
-  if (!raw?.trim()) return DEFAULT_CHECKOUT_ITEMS;
+  const defaults = DEFAULT_CHECKOUT_ITEM_KEYS.map((k) => translate(k));
+  if (!raw?.trim()) return defaults;
   const lines = raw
     .split(/\r?\n/)
     .map((l) => l.replace(/^[\s\-•*·\d.)]+/, '').trim())
     .filter(Boolean);
-  return lines.length > 0 ? lines.slice(0, 8) : DEFAULT_CHECKOUT_ITEMS;
+  return lines.length > 0 ? lines.slice(0, 8) : defaults;
 }
 
 export interface SelfCheckoutCardProps {
@@ -68,9 +70,11 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
   paymentUrl,
   now,
 }) => {
+  const { t, language } = useTranslation();
   const items = useMemo(
     () => parseCheckoutChecklist(guidebookCheckoutChecklistText),
-    [guidebookCheckoutChecklistText],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- recompute default translated checklist when language changes
+    [guidebookCheckoutChecklistText, language],
   );
   const [checked, setChecked] = useState<Record<number, boolean>>({});
   const [rating, setRating] = useState<number>(0);
@@ -80,6 +84,7 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
   const [currentBalance, setCurrentBalance] = useState<number>(Math.max(0, balanceDue));
   const [paymentLinkOpened, setPaymentLinkOpened] = useState(false);
   const [balanceDueAtCheckout, setBalanceDueAtCheckout] = useState<number>(0);
+  const [cleanerNotified, setCleanerNotified] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [checkedOutAt, setCheckedOutAt] = useState<string | null>(guestReportedCheckoutAtUtc ?? null);
 
@@ -101,12 +106,13 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
 
   const handleOpenPayLink = () => {
     setError(null);
-    if (paymentUrl) {
-      window.open(paymentUrl, '_blank', 'noopener,noreferrer');
+    const safeUrl = toSafeRedirectUrl(paymentUrl);
+    if (safeUrl) {
+      window.open(safeUrl, '_blank', 'noopener,noreferrer');
       // GUEST-135: Opening the link MUST NOT mark the balance settled.
       setPaymentLinkOpened(true);
     } else {
-      setError('Online balance payment link is not available. You can still check out and settle with your host.');
+      setError(t('selfCheckout.payLinkUnavailable'));
     }
   };
 
@@ -116,11 +122,11 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
     setCheckingPayment(true);
     try {
       const qs = token ? `?t=${encodeURIComponent(token)}` : '';
-      const res = await fetch(buildApiUrl(`/api/public/bookings/${bookingId}${qs}`), {
+      const res = await fetch(buildApiUrl(`/api/guest/bookings/${bookingId}/summary${qs}`), {
         headers: getApiHeaders(),
       });
       if (!res.ok) {
-        setError('Could not verify payment status yet. Please try again.');
+        setError(t('selfCheckout.verifyPaymentError'));
         return;
       }
       const data = await res.json().catch(() => null);
@@ -128,7 +134,7 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
         setCurrentBalance(Math.max(0, data.balanceDue));
       }
     } catch {
-      setError('Could not reach the server to verify payment status.');
+      setError(t('selfCheckout.serverReachError'));
     } finally {
       setCheckingPayment(false);
     }
@@ -157,15 +163,18 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
       });
       if (!res.ok) {
         const errBody = await res.json().catch(() => null);
-        throw new Error(errBody?.message || errBody?.error || 'Could not record checkout. Please try again.');
+        throw new Error(errBody?.message || errBody?.error || t('selfCheckout.recordCheckoutError'));
       }
       const data = await res.json().catch(() => null);
       const serverBalance = typeof data?.balanceDue === 'number' ? Math.max(0, data.balanceDue) : currentBalance;
       setCurrentBalance(serverBalance);
       setBalanceDueAtCheckout(data?.balanceDueAtCheckout ? serverBalance : 0);
+      if (typeof data?.cleanerNotified === 'boolean') {
+        setCleanerNotified(data.cleanerNotified);
+      }
       setCheckedOutAt(data?.guestReportedCheckoutAtUtc || new Date().toISOString());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not record checkout.');
+      setError(err instanceof Error ? err.message : t('selfCheckout.recordCheckoutError'));
     } finally {
       setSubmitting(false);
     }
@@ -175,11 +184,11 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
     <section
       className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5 space-y-4"
       data-testid="self-checkout-card"
-      aria-label="Self checkout"
+      aria-label={t('selfCheckout.ariaLabel')}
     >
       <div className="flex items-center gap-2">
         <LogOut className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
-        <h2 className="text-sm font-semibold text-text-primary">{translate('selfCheckout.title')}</h2>
+        <h2 className="text-sm font-semibold text-text-primary">{t('selfCheckout.title')}</h2>
       </div>
 
       {checkedOutAt ? (
@@ -190,15 +199,25 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
           <div className="flex items-start gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-1">
-              <p className="font-semibold">{translate('selfCheckout.confirmedTitle')}</p>
-              <p className="text-emerald-800">{translate('selfCheckout.confirmedBody')}</p>
-              <span
-                className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-900"
-                data-testid="housekeeping-notified-badge"
-              >
-                <Sparkles className="w-3 h-3" aria-hidden="true" />
-                {translate('selfCheckout.cleanerNotified')}
-              </span>
+              <p className="font-semibold">{t('selfCheckout.confirmedTitle')}</p>
+              <p className="text-emerald-800">{t('selfCheckout.confirmedBody')}</p>
+              {cleanerNotified === false ? (
+                <span
+                  className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-900"
+                  data-testid="housekeeping-queued-badge"
+                >
+                  <Sparkles className="w-3 h-3" aria-hidden="true" />
+                  {t('selfCheckout.housekeepingQueued')}
+                </span>
+              ) : (
+                <span
+                  className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-900"
+                  data-testid="housekeeping-notified-badge"
+                >
+                  <Sparkles className="w-3 h-3" aria-hidden="true" />
+                  {t('selfCheckout.cleanerNotified')}
+                </span>
+              )}
             </div>
           </div>
           {balanceDueAtCheckout > 0 && (
@@ -208,7 +227,7 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
             >
               <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
               <p>
-                Balance due at checkout: <strong>{currency} {balanceDueAtCheckout}</strong>. Your host has been alerted to arrange settlement.
+                {t('selfCheckout.balanceDueAtCheckout')}: <strong>{currency} {balanceDueAtCheckout}</strong>. {t('selfCheckout.hostAlertedSettlement')}
               </p>
             </div>
           )}
@@ -216,7 +235,7 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
       ) : (
         <>
           <p className="text-xs text-text-secondary">
-            {translate('selfCheckout.subtitle')}
+            {t('selfCheckout.subtitle')}
           </p>
 
           {!balanceSettled && (
@@ -226,7 +245,7 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
             >
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div className="text-xs text-amber-950">
-                  <p className="font-semibold">{translate('selfCheckout.balanceDue')}</p>
+                  <p className="font-semibold">{t('selfCheckout.balanceDue')}</p>
                   <p className="text-amber-800" data-testid="self-checkout-balance-amount">
                     {currency} {currentBalance}
                   </p>
@@ -239,7 +258,7 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
                     className="shrink-0 inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
                   >
                     <CreditCard className="w-3.5 h-3.5" aria-hidden="true" />
-                    {translate('selfCheckout.settleBalance')}
+                    {t('selfCheckout.settleBalance')}
                   </button>
                   {paymentLinkOpened && (
                     <button
@@ -250,14 +269,14 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
                       className="shrink-0 inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-semibold text-amber-950 hover:bg-amber-100 disabled:opacity-50"
                     >
                       <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-                      {checkingPayment ? 'Checking…' : 'Check payment status'}
+                      {checkingPayment ? t('selfCheckout.checking') : t('selfCheckout.checkPaymentStatus')}
                     </button>
                   )}
                 </div>
               </div>
               {paymentLinkOpened && (
                 <p className="text-[11px] text-amber-900" data-testid="self-checkout-payment-pending-note">
-                  Payment link opened. Balance stays due until payment is confirmed — or you can check out now and settle with your host.
+                  {t('selfCheckout.paymentLinkOpenedNote')}
                 </p>
               )}
             </div>
@@ -269,7 +288,7 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
               className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900"
             >
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
-              Balance settled
+              {t('selfCheckout.balanceSettled')}
             </div>
           )}
 
@@ -289,8 +308,8 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
           </div>
 
           <div className="pt-2 border-t border-emerald-200/70 space-y-2">
-            <div className="text-xs font-medium text-text-secondary">How was your stay? (optional)</div>
-            <div className="flex items-center gap-1" role="radiogroup" aria-label="Stay rating">
+            <div className="text-xs font-medium text-text-secondary">{t('selfCheckout.howWasStay')}</div>
+            <div className="flex items-center gap-1" role="radiogroup" aria-label={t('selfCheckout.stayRating')}>
               {[1, 2, 3, 4, 5].map((star) => (
                 <button
                   key={star}
@@ -312,7 +331,7 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
             <textarea
               rows={2}
               maxLength={300}
-              placeholder="Quick note for your host (optional)"
+              placeholder={t('selfCheckout.notePlaceholder')}
               value={note}
               onChange={(e) => setNote(e.target.value)}
               className="w-full rounded-lg border border-border-strong bg-bg-surface px-3 py-2 text-xs text-text-primary"
@@ -334,7 +353,7 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
             data-testid="self-checkout-confirm-btn"
           >
             <LogOut className="w-4 h-4" aria-hidden="true" />
-            {submitting ? 'Confirming checkout…' : 'I have checked out'}
+            {submitting ? t('selfCheckout.confirmingCheckout') : t('selfCheckout.confirmCheckoutBtn')}
           </button>
         </>
       )}

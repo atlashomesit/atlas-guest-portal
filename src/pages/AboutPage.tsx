@@ -4,7 +4,11 @@ import { HostFrontPageStoryCard } from "../components/bnb/HostFrontPageStoryCard
 import { getPublicSiteOrigin } from "../config/siteOrigin";
 import { getTenantBrandName } from "../tenant/displayBrand";
 import { getTenantContext } from "../tenant/tenantContext";
+import { getTenantSlug } from "../tenant/tenantResolver";
+import { useLocalizedWebsiteStory } from "@/utils/localizedWebsiteStory";
+import { useTranslation } from "@/hooks/useTranslation";
 import "./AboutPage.css";
+import { translate } from '@/i18n/i18n';
 
 const stayIllustration = `data:image/svg+xml;utf8,${encodeURIComponent(`
   <svg width="640" height="360" viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
@@ -65,46 +69,46 @@ const serviceIllustration = `data:image/svg+xml;utf8,${encodeURIComponent(`
 
 const hospitalityStandards = [
   {
-    title: "Thoughtful arrivals",
-    description: "Clear check-in instructions and host contact details shared before your stay begins.",
+    get title() { return translate('sweep.thoughtfulArrivals'); },
+    get description() { return translate('sweep.clearCheckInInstructionsAndHost'); },
     icon: Clock4,
   },
   {
-    title: "Comfort-first stays",
-    description: "Spaces prepared by the host with amenities listed clearly on each room page before you book.",
+    get title() { return translate('sweep.comfortFirstStays'); },
+    get description() { return translate('sweep.spacesPreparedByTheHostWith'); },
     icon: BedDouble,
   },
   {
-    title: "Direct host support",
-    description: "Reach your host directly for arrival questions, local tips, or anything you need during your stay.",
+    get title() { return translate('sweep.directHostSupport'); },
+    get description() { return translate('sweep.reachYourHostDirectlyForArrival'); },
     icon: MapPin,
   },
   {
-    title: "Clear house standards",
-    description: "House rules, check-in times, and cancellation terms are shown upfront before you confirm.",
+    get title() { return translate('sweep.clearHouseStandards'); },
+    get description() { return translate('sweep.houseRulesCheckInTimesAnd'); },
     icon: CheckCircle2,
   },
 ];
 
 const trustBadges = [
   {
-    title: "Direct bookings",
-    description: "Book straight with the property host — your reservation and payment details stay transparent from start to finish.",
+    get title() { return translate('sweep.directBookings'); },
+    get description() { return translate('sweep.bookStraightWithThePropertyHost'); },
     icon: ShieldCheck,
   },
   {
-    title: "Guest-first policies",
-    description: "Clear cancellation, transparent pricing, and full price breakdowns before you pay.",
+    get title() { return translate('sweep.guestFirstPolicies'); },
+    get description() { return translate('sweep.clearCancellationTransparentPricingAndFu'); },
     icon: HeartHandshake,
   },
   {
-    title: "Owner-run hosts",
-    description: "Every home is managed by its host, with direct communication before and during your stay.",
+    get title() { return translate('sweep.ownerRunHosts'); },
+    get description() { return translate('sweep.everyHomeIsManagedByIts'); },
     icon: Medal,
   },
   {
-    title: "Protected checkout",
-    description: "Instant booking confirmations and encrypted payment processing keep your reservation details safe.",
+    get title() { return translate('sweep.protectedCheckout'); },
+    get description() { return translate('sweep.instantBookingConfirmationsAndEncryptedP'); },
     icon: Sparkles,
   },
 ];
@@ -116,6 +120,7 @@ const missionHighlights = [
 ];
 
 const AboutPage = () => {
+  const { t, language } = useTranslation();
   const brandName = getTenantBrandName();
   const tenant = getTenantContext() as (ReturnType<typeof getTenantContext> & {
     hostName?: string;
@@ -123,20 +128,25 @@ const AboutPage = () => {
     aboutStory?: string | null;
     city?: string;
   }) | null;
+  const localizedStory = useLocalizedWebsiteStory(tenant?.slug || getTenantSlug() || "", language);
+
+  const effectiveHeadline = localizedStory?.welcomeHeadline?.trim() || tenant?.websiteWelcomeHeadline?.trim() || null;
+  const effectiveAboutStory = localizedStory?.aboutStory?.trim() || tenant?.aboutStory || tenant?.tagline || null;
+
   const origin = getPublicSiteOrigin();
   const aboutUrl = origin ? `${origin}/about` : "/about";
 
   return (
   <div className="bg-bg-muted text-text-primary min-h-screen">
     <SEO
-      title={`About ${brandName} | Mission, Team & Hospitality Standards`}
+      title={t('sweep.aboutMissionTeamHospitalityStandards', { brandName })}
       description={`Discover the mission behind ${brandName}, meet the team that powers guest experiences, and explore the hospitality standards and trust badges that guide every stay.`}
       jsonLd={{
         '@context': 'https://schema.org',
         '@type': 'Organization',
         name: brandName,
         description:
-          'Serviced apartments designed for modern travelers with verified hosts, trusted standards, and responsive local teams.',
+          t('sweep.servicedApartmentsDesignedForModernTrave'),
         url: aboutUrl,
         brand: brandName,
       }}
@@ -146,8 +156,10 @@ const AboutPage = () => {
       <section className="about-intro bg-bg-surface border border-border-subtle shadow-level2 rounded-3xl p-8 md:p-12 grid gap-10 lg:grid-cols-[1.1fr_0.9fr] items-center" data-testid="mission-section">
         <div className="space-y-6">
           <p className="uppercase tracking-[0.2em] text-primary-dark font-semibold">{brandName}</p>
-          <h1 className="text-3xl md:text-4xl font-bold leading-tight">Where dependable stays meet human hospitality</h1>
-          <nav className="about-topic-links" aria-label="About page topics">
+          <h1 className="text-3xl md:text-4xl font-bold leading-tight">
+            {effectiveHeadline || "Where dependable stays meet human hospitality"}
+          </h1>
+          <nav className="about-topic-links" aria-label={t('sweep.aboutPageTopics')}>
             {[["about-standards", "Standards"], ["about-host", "Your host"], ["about-promises", "Booking promises"]].map(([id, label]) => (
               <a key={id} href={`#${id}`} onClick={(event) => {
                 if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -160,7 +172,7 @@ const AboutPage = () => {
             ))}
           </nav>
           <p className="text-lg text-text-muted max-w-2xl">
-            We believe every stay should feel personal and straightforward. From your first question to checkout, our goal is to make booking directly with the host simple and transparent.
+            {t('sweep.weBelieveEveryStayShouldFeel')}
           </p>
           <ul className="space-y-3 text-base text-text-muted leading-relaxed">
             {missionHighlights.map((highlight) => (
@@ -173,27 +185,25 @@ const AboutPage = () => {
           <div className="flex flex-wrap gap-3">
             <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary-dark font-semibold">
               <HeartHandshake className="w-4 h-4" />
-              Guest-first by design
+              {t('sweep.guestFirstByDesign')}
             </span>
             <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-secondary/10 text-secondary font-semibold">
               <Sparkles className="w-4 h-4" />
-              Detail-obsessed spaces
+              {t('sweep.detailObsessedSpaces')}
             </span>
           </div>
         </div>
         <figure className="bg-primary/10 rounded-2xl p-4 border border-border-subtle">
-          <img src={stayIllustration} alt="Apartment interior with warm lighting" className="w-full rounded-xl shadow-level2" loading="lazy" decoding="async" />
-          <figcaption className="sr-only">Illustration of a modern homestay with warm lighting and layered textures.</figcaption>
+          <img src={stayIllustration} alt={t('sweep.apartmentInteriorWithWarmLighting')} className="w-full rounded-xl shadow-level2" loading="lazy" decoding="async" />
+          <figcaption className="sr-only">{t('sweep.illustrationOfAModernHomestayWith')}</figcaption>
         </figure>
       </section>
 
       <section id="about-standards" tabIndex={-1} className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr] items-center" data-testid="hospitality-section">
         <div className="space-y-4">
-          <p className="text-base uppercase tracking-[0.18em] text-primary-dark font-semibold">Hospitality standards</p>
-          <h2 className="text-2xl md:text-3xl font-bold">Standards that travel with you</h2>
-          <p className="text-base text-text-muted max-w-3xl leading-relaxed">
-            Every {brandName} home is audited on the same quality framework. We match hotel-grade consistency with the warmth of local hosts so travelers never have to choose between comfort and character.
-          </p>
+          <p className="text-base uppercase tracking-[0.18em] text-primary-dark font-semibold">{t('sweep.hospitalityStandards')}</p>
+          <h2 className="text-2xl md:text-3xl font-bold">{t('sweep.standardsThatTravelWithYou')}</h2>
+          <p className="text-base text-text-muted max-w-3xl leading-relaxed">{t('sweep.everyHomeIsAuditedOnThe', { brandName })}</p>
           <div className="grid gap-4 sm:grid-cols-2">
             {hospitalityStandards.map(({ title, description, icon: Icon }) => (
               <article key={title} className="bg-bg-surface border border-border-subtle rounded-2xl p-4 shadow-level1 flex gap-3">
@@ -209,8 +219,8 @@ const AboutPage = () => {
           </div>
         </div>
         <figure className="bg-bg-surface border border-border-subtle rounded-2xl p-4 shadow-level1">
-          <img src={serviceIllustration} alt="Concierge illustration" className="w-full rounded-xl" loading="lazy" decoding="async" />
-          <figcaption className="sr-only">Illustration of concierge-style support, messaging, and guided stays.</figcaption>
+          <img src={serviceIllustration} alt={t('sweep.conciergeIllustration')} className="w-full rounded-xl" loading="lazy" decoding="async" />
+          <figcaption className="sr-only">{t('sweep.illustrationOfConciergeStyleSupportMessa')}</figcaption>
         </figure>
       </section>
 
@@ -222,22 +232,20 @@ const AboutPage = () => {
       <section id="about-host" tabIndex={-1} className="bg-bg-surface border border-border-subtle rounded-3xl p-8 shadow-level1 space-y-6" data-testid="team-section">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <p className="text-base uppercase tracking-[0.18em] text-primary-dark font-semibold">Who you're booking with</p>
-            <h2 className="text-2xl md:text-3xl font-bold">{brandName} is owner-run</h2>
-            <p className="text-base text-text-muted max-w-2xl mt-2 leading-relaxed">
-              There's no distant call center and no cast of department heads here. Every {brandName} home is looked after by the people who actually own it — the same person who checks the linens is the one who'll reply to your message.
-            </p>
+            <p className="text-base uppercase tracking-[0.18em] text-primary-dark font-semibold">{t('sweep.whoYouReBookingWith')}</p>
+            <h2 className="text-2xl md:text-3xl font-bold">{t('sweep.isOwnerRun', { brandName })}</h2>
+            <p className="text-base text-text-muted max-w-2xl mt-2 leading-relaxed">{t('sweep.thereSNoDistantCallCenter', { brandName })}</p>
           </div>
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-cta-primary text-[var(--text-on-cta)] font-semibold shadow-level1">
             <Users className="w-4 h-4" />
-            Owner-run, not outsourced
+            {t('sweep.ownerRunNotOutsourced')}
           </div>
         </div>
         <HostFrontPageStoryCard
           hostName={tenant?.hostName?.trim() || brandName}
           propertyName={brandName}
           heroPhotoUrl={tenant?.heroPhotoUrl ?? tenant?.logoUrl ?? null}
-          aboutStory={tenant?.aboutStory ?? tenant?.tagline ?? null}
+          aboutStory={effectiveAboutStory}
           city={tenant?.city ?? tenant?.legalContactPack?.city}
         />
         {tenant?.websiteAboutPhotoUrls && tenant.websiteAboutPhotoUrls.length > 0 && (
@@ -259,15 +267,15 @@ const AboutPage = () => {
       <section id="about-promises" tabIndex={-1} className="bg-bg-surface border border-border-subtle rounded-3xl p-8 shadow-level1" data-testid="trust-section">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <p className="text-base uppercase tracking-[0.18em] text-primary-dark font-semibold">Trust badges</p>
-            <h2 className="text-2xl md:text-3xl font-bold">Confidence built into every booking</h2>
+            <p className="text-base uppercase tracking-[0.18em] text-primary-dark font-semibold">{t('sweep.trustBadges')}</p>
+            <h2 className="text-2xl md:text-3xl font-bold">{t('sweep.confidenceBuiltIntoEveryBooking')}</h2>
             <p className="text-base text-text-muted max-w-3xl mt-2 leading-relaxed">
-              We publish the promises that guide our team, so guests know exactly how we operate before they arrive.
+              {t('sweep.wePublishThePromisesThatGuide')}
             </p>
           </div>
           <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary-dark font-semibold">
             <ShieldCheck className="w-4 h-4" />
-            Direct host booking
+            {t('sweep.directHostBooking')}
           </span>
         </div>
         <div className="grid gap-4 mt-6 sm:grid-cols-2 lg:grid-cols-4">

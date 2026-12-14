@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { buildApiUrl } from "@/api/client";
 import { buildHomeUnitPath, getPropertySlug } from "@/utils/navigation";
 import VerifiedLocationBadge from "@/components/marketplace/VerifiedLocationBadge";
+import { useTranslation } from '@/hooks/useTranslation';
 
 type HostListing = {
   id: number;
@@ -28,14 +29,22 @@ type HostProfile = {
 };
 
 export default function MarketplaceHostProfilePage() {
+  const { t } = useTranslation();
   const { slug } = useParams<{ slug: string }>();
   const [profile, setProfile] = useState<HostProfile | null>(null);
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    if (!slug) return;
+    const trimmedSlug = slug?.trim() ?? "";
+    if (!trimmedSlug) {
+      setProfile(null);
+      setError(true);
+      return;
+    }
     const ac = new AbortController();
-    void fetch(buildApiUrl(`/marketplace/hosts/${encodeURIComponent(slug)}`), { signal: ac.signal })
+    setProfile(null);
+    setError(false);
+    void fetch(buildApiUrl(`/marketplace/hosts/${encodeURIComponent(trimmedSlug)}`), { signal: ac.signal })
       .then(async (res) => {
         if (!res.ok) throw new Error("missing");
         return res.json() as Promise<HostProfile>;
@@ -52,9 +61,9 @@ export default function MarketplaceHostProfilePage() {
   if (error) {
     return (
       <main className="container mx-auto px-4 py-8 max-w-3xl" data-testid="host-profile-missing">
-        <p className="text-text-secondary">Host profile not found.</p>
+        <p className="text-text-secondary">{t('sweep.hostProfileNotFound')}</p>
         <Link to="/" className="text-brand-primary underline">
-          Back to stays
+          {t('sweep.backToStays')}
         </Link>
       </main>
     );
@@ -63,7 +72,7 @@ export default function MarketplaceHostProfilePage() {
   if (!profile) {
     return (
       <main className="container mx-auto px-4 py-8 max-w-3xl" data-testid="host-profile-loading">
-        <p className="text-text-muted">Loading host profile…</p>
+        <p className="text-text-muted">{t('sweep.loadingHostProfile')}</p>
       </main>
     );
   }
@@ -71,28 +80,26 @@ export default function MarketplaceHostProfilePage() {
   return (
     <main className="container mx-auto px-4 py-8 max-w-3xl" data-testid="host-profile-page">
       <Link to="/" className="text-sm text-brand-primary mb-4 inline-block">
-        ← All stays
+        {t('sweep.allStays')}
       </Link>
       <h1 className="text-2xl font-semibold text-text-primary">{profile.displayName}</h1>
       {profile.hostIdentityVerified && (
         <p className="text-sm text-emerald-700 mt-1" data-testid="host-kyc-verified">
-          Identity verified
+          {t('sweep.identityVerified')}
         </p>
       )}
       {profile.hostingSinceYear && (
-        <p className="text-sm text-text-muted mt-1">Hosting since {profile.hostingSinceYear}</p>
+        <p className="text-sm text-text-muted mt-1">{t('sweep.hostingSince', { hostingSinceYear: profile.hostingSinceYear })}</p>
       )}
       {profile.spokenLanguages.length > 0 && (
         <p className="text-sm text-text-secondary mt-2">Languages: {profile.spokenLanguages.join(", ")}</p>
       )}
       {profile.averageRating != null && profile.reviewCount > 0 && (
-        <p className="text-sm font-medium mt-2">
-          ★ {profile.averageRating.toFixed(1)} · {profile.reviewCount} guest reviews (4★+)
-        </p>
+        <p className="text-sm font-medium mt-2">{t('sweep.guestReviews', { toFixed: profile.averageRating.toFixed(1), reviewCount: profile.reviewCount })}</p>
       )}
       {profile.bio?.trim() && <p className="text-sm text-text-secondary mt-4 whitespace-pre-wrap">{profile.bio}</p>}
       <section className="mt-8">
-        <h2 className="text-lg font-semibold mb-3">Stays by this host</h2>
+        <h2 className="text-lg font-semibold mb-3">{t('sweep.staysByThisHost')}</h2>
         <ul className="space-y-3">
           {profile.listings.map((l) => {
             // Same address as the search cards; "/homes/{id}" alone is a legacy route that finds nothing.

@@ -2,6 +2,7 @@ import { clampMin, toEditableInt } from "../../utils/numericInput";
 import React, { useEffect, useState } from "react";
 import { buildApiUrl } from "../../api/client";
 import { formatCurrency } from "../../utils/formatting";
+import { useTranslation } from "@/i18n";
 
 interface StayModifyOptions {
   allowed: boolean;
@@ -26,10 +27,9 @@ interface Props {
   onChanged: () => void;
 }
 
-const FAILED = "Could not reach the server. Please try again.";
-
 /** BNB-103: a direct-booking guest changes their own dates or guest count. Hidden unless the host allows it. */
 const StayModifyCard: React.FC<Props> = ({ bookingId, token, currency, onChanged }) => {
+  const { t, intlLocale, formatNumber } = useTranslation();
   const [options, setOptions] = useState<StayModifyOptions | null>(null);
   const [open, setOpen] = useState(false);
   const [checkin, setCheckin] = useState("");
@@ -69,7 +69,7 @@ const StayModifyCard: React.FC<Props> = ({ bookingId, token, currency, onChanged
   if (!options) return null;
 
   const unchanged = checkin === options.checkinDate && checkout === options.checkoutDate && guests === options.guests;
-  const money = (n: number) => formatCurrency(n, { currency });
+  const money = (n: number) => formatCurrency(n, { locale: intlLocale, currency });
   const edit = (apply: () => void) => {
     apply();
     setQuote(null);
@@ -83,7 +83,7 @@ const StayModifyCard: React.FC<Props> = ({ bookingId, token, currency, onChanged
       body: JSON.stringify({ checkinDate: checkin, checkoutDate: checkout, guests, ...body }),
     });
     const data = (await res.json().catch(() => null)) as (StayModifyQuote & { message?: string }) | null;
-    if (!res.ok || !data) throw new Error(data?.message || FAILED);
+    if (!res.ok || !data) throw new Error(data?.message || t("stayModify.serverError"));
     return data;
   }
 
@@ -94,7 +94,7 @@ const StayModifyCard: React.FC<Props> = ({ bookingId, token, currency, onChanged
       await action();
     } catch (e) {
       setQuote(null);
-      setMessage({ error: true, text: e instanceof Error && e.name === "Error" ? e.message : FAILED });
+      setMessage({ error: true, text: e instanceof Error && e.name === "Error" ? e.message : t("stayModify.serverError") });
     } finally {
       setBusy(false);
     }
@@ -110,8 +110,8 @@ const StayModifyCard: React.FC<Props> = ({ bookingId, token, currency, onChanged
         error: false,
         text:
           done.balanceDueAfter > 0
-            ? `Your stay is changed. ${money(done.balanceDueAfter)} is now due.`
-            : "Your stay is changed.",
+            ? t("stayModify.stayChangedBalanceDue", { amount: money(done.balanceDueAfter) })
+            : t("stayModify.stayChanged"),
       });
       setVersion((v) => v + 1);
       onChanged();
@@ -128,32 +128,32 @@ const StayModifyCard: React.FC<Props> = ({ bookingId, token, currency, onChanged
         data-testid="modify-stay-trigger"
         className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-brand-primary/40 bg-brand-primary/5 px-3.5 py-2 text-sm font-semibold text-brand-primary"
       >
-        <span>Change dates or guests</span>
+        <span>{t("stayModify.trigger")}</span>
         <span aria-hidden="true">{open ? "▴" : "▾"}</span>
       </button>
 
       {open && (
         <div className="mt-3 rounded-xl border border-border-subtle bg-bg-page p-4 space-y-3">
           <p className="text-xs text-text-secondary">
-            You can change this booking up to {options.cutoffHours} hours before check-in.
+            {t("stayModify.cutoffNotice", { hours: formatNumber(options.cutoffHours) })}
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="block text-xs font-medium text-text-secondary">
-              Check-in
+              {t("searchPage.checkIn")}
               <input type="date" value={checkin} data-testid="modify-stay-checkin" className={field}
                 onChange={(e) => edit(() => setCheckin(e.target.value))} />
             </label>
             <label className="block text-xs font-medium text-text-secondary">
-              Check-out
+              {t("searchPage.checkOut")}
               <input type="date" value={checkout} min={checkin} data-testid="modify-stay-checkout" className={field}
                 onChange={(e) => edit(() => setCheckout(e.target.value))} />
             </label>
             <label className="block text-xs font-medium text-text-secondary">
-              Guests
+              {t("searchPage.guests")}
               <select value={guests} data-testid="modify-stay-guests" className={field}
                 onChange={(e) => edit(() => setGuests(clampMin(toEditableInt(e.target.value), 1)))}>
                 {Array.from({ length: Math.max(options.maxGuests, options.guests) }, (_, i) => i + 1).map((n) => (
-                  <option key={n} value={n}>{n}</option>
+                  <option key={n} value={n}>{formatNumber(n)}</option>
                 ))}
               </select>
             </label>
@@ -162,17 +162,19 @@ const StayModifyCard: React.FC<Props> = ({ bookingId, token, currency, onChanged
             <button type="button" onClick={() => void check()} disabled={busy || unchanged || !checkin || !checkout}
               data-testid="modify-stay-check"
               className="w-full min-h-11 rounded-lg bg-brand-primary px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
-              {busy ? "Checking…" : "Check availability and price"}
+              {busy ? t("stayModify.checking") : t("stayModify.checkAvailabilityAndPrice")}
             </button>
           )}
           {quote && (
             <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 space-y-2" data-testid="modify-stay-quote">
               <p className="text-sm text-text-primary">
-                {quote.difference > 0 ? `${money(quote.difference)} extra. New total ${money(quote.newTotal)}.` : `No change in price. Total ${money(quote.newTotal)}.`}
+                {quote.difference > 0
+                  ? t("stayModify.extraChargeQuote", { diff: money(quote.difference), total: money(quote.newTotal) })
+                  : t("stayModify.noChangeQuote", { total: money(quote.newTotal) })}
               </p>
               <button type="button" onClick={() => void confirm()} disabled={busy} data-testid="modify-stay-confirm"
                 className="w-full min-h-11 rounded-lg bg-brand-primary px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
-                {busy ? "Saving…" : "Confirm change"}
+                {busy ? t("stayModify.saving") : t("stayModify.confirmChange")}
               </button>
             </div>
           )}

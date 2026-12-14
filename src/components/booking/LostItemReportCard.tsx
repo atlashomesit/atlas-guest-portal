@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { api } from "../../api/client";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export type LostItemStatus = "Reported" | "Found" | "Returned" | "Not found";
 
@@ -76,6 +77,7 @@ export const LostItemReportCard: React.FC<LostItemReportCardProps> = ({
   initialReports = [],
   now,
 }) => {
+  const { t } = useTranslation();
   const eligible = useMemo(
     () =>
       isWithinLostItemWindow({
@@ -112,12 +114,12 @@ export const LostItemReportCard: React.FC<LostItemReportCardProps> = ({
     }
     if (!ALLOWED_MIME_TYPES.has(file.type)) {
       setPhotoFile(null);
-      setPhotoError("Please upload a JPG, PNG, or WebP image.");
+      setPhotoError(t('sweep.pleaseUploadAJpgPngOr'));
       return;
     }
     if (file.size > MAX_PHOTO_BYTES) {
       setPhotoFile(null);
-      setPhotoError("Photo must be 5 MB or smaller.");
+      setPhotoError(t('sweep.photoMustBeMbOrSmaller'));
       return;
     }
     setPhotoFile(file);
@@ -182,9 +184,9 @@ export const LostItemReportCard: React.FC<LostItemReportCardProps> = ({
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-base font-semibold text-text-primary">Lost &amp; Found</h3>
+          <h3 className="text-base font-semibold text-text-primary">{t('sweep.lostFound')}</h3>
           <p className="text-xs text-text-secondary mt-0.5">
-            Forgot a charger, jewellery, or documents? Report it within 30 days of checkout.
+            {t('sweep.forgotAChargerJewelleryOrDocuments')}
           </p>
         </div>
         <button
@@ -218,7 +220,7 @@ export const LostItemReportCard: React.FC<LostItemReportCardProps> = ({
         >
           <div>
             <label htmlFor="lost-item-desc" className="block text-xs font-medium text-text-primary mb-1">
-              What did you leave behind? *
+              {t('sweep.whatDidYouLeaveBehind')}
             </label>
             <textarea
               id="lost-item-desc"
@@ -228,14 +230,14 @@ export const LostItemReportCard: React.FC<LostItemReportCardProps> = ({
               required
               value={itemDescription}
               onChange={(e) => setItemDescription(e.target.value)}
-              placeholder="E.g. Black USB-C laptop charger"
+              placeholder={t('sweep.eGBlackUsbCLaptop')}
               className="w-full rounded-lg border border-border-subtle bg-bg-page px-3 py-2 text-sm text-text-primary"
             />
           </div>
 
           <div>
             <label htmlFor="lost-item-where" className="block text-xs font-medium text-text-primary mb-1">
-              Room or where you think it was left
+              {t('sweep.roomOrWhereYouThinkIt')}
             </label>
             <input
               id="lost-item-where"
@@ -244,25 +246,27 @@ export const LostItemReportCard: React.FC<LostItemReportCardProps> = ({
               maxLength={200}
               value={whereLeft}
               onChange={(e) => setWhereLeft(e.target.value)}
-              placeholder="E.g. Master bedroom nightstand"
+              placeholder={t('sweep.eGMasterBedroomNightstand')}
               className="w-full min-h-[44px] rounded-lg border border-border-subtle bg-bg-page px-3 py-2 text-sm text-text-primary"
             />
           </div>
 
           <div>
             <label htmlFor="lost-item-photo" className="block text-xs font-medium text-text-primary mb-1">
-              Optional photo (JPG, PNG, or WebP, max 5 MB)
+              {t('sweep.optionalPhotoJpgPngOrWebp')}
             </label>
             <input
               id="lost-item-photo"
               data-testid="lost-item-photo"
               type="file"
               accept="image/jpeg,image/png,image/webp"
+              aria-invalid={photoError ? true : undefined}
+              aria-describedby={photoError ? "lost-item-photo-error" : undefined}
               onChange={handlePhotoChange}
               className="w-full text-xs text-text-secondary"
             />
             {photoError && (
-              <p data-testid="lost-item-photo-error" className="mt-1 text-xs text-red-600">
+              <p id="lost-item-photo-error" role="alert" data-testid="lost-item-photo-error" className="mt-1 text-xs text-red-600">
                 {photoError}
               </p>
             )}
@@ -271,7 +275,7 @@ export const LostItemReportCard: React.FC<LostItemReportCardProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label htmlFor="lost-item-address" className="block text-xs font-medium text-text-primary mb-1">
-                Return shipping address
+                {t('sweep.returnShippingAddress')}
               </label>
               <input
                 id="lost-item-address"
@@ -280,13 +284,13 @@ export const LostItemReportCard: React.FC<LostItemReportCardProps> = ({
                 maxLength={300}
                 value={returnAddress}
                 onChange={(e) => setReturnAddress(e.target.value)}
-                placeholder="Street, city, PIN code"
+                placeholder={t('sweep.streetCityPinCode')}
                 className="w-full min-h-[44px] rounded-lg border border-border-subtle bg-bg-page px-3 py-2 text-sm text-text-primary"
               />
             </div>
             <div>
               <label htmlFor="lost-item-phone" className="block text-xs font-medium text-text-primary mb-1">
-                Contact phone for courier
+                {t('sweep.contactPhoneForCourier')}
               </label>
               <input
                 id="lost-item-phone"
@@ -302,7 +306,7 @@ export const LostItemReportCard: React.FC<LostItemReportCardProps> = ({
           </div>
 
           {errorMsg && (
-            <p data-testid="lost-item-error" className="text-xs text-red-600">
+            <p role="alert" data-testid="lost-item-error" className="text-xs text-red-600">
               {errorMsg}
             </p>
           )}

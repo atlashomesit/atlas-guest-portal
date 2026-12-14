@@ -6,6 +6,7 @@ import { getTenantContext } from '@/tenant/tenantContext';
 import { getTenantOverrides, getTenantListingAddress } from '@/tenant/tenantOverrides';
 import { resolveEffectiveListingAddress } from '@/utils/listingAddress';
 import { readDormListingFields } from '@/utils/dormListing';
+import { sanitizeGuestImageUrl } from '@/utils/guestImageUrl';
 
 /** Parse maxGuests from listing JSON (camelCase or PascalCase). Returns undefined if missing/invalid. */
 export function parseMaxGuestsFromPayload(payload: Record<string, unknown>): number | undefined {
@@ -22,6 +23,56 @@ export function resolveStaticMaxGuests(source: Record<string, unknown>): number 
   return Number.isFinite(cap) && cap >= 1 ? Math.min(16, Math.floor(cap)) : undefined;
 }
 
+export type PublicListingPhoto = {
+  url: string;
+  altText?: string | null;
+  roomTag?: string | null;
+  roomBedSummary?: string | null;
+  sortOrder?: number | null;
+};
+
+function isValidPublicPhotoUrl(rawUrl: string): boolean {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return false;
+  if (/^https?:\/\//i.test(trimmed)) {
+    return sanitizeGuestImageUrl(trimmed) != null;
+  }
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * CLU-135: Normalize `PublicListingDto.photos` preserving roomTag, roomBedSummary, altText, and sortOrder.
+ * Filters out invalid/blank URLs safely and never invents fake room tags when roomTag is null/empty.
+ */
+export function normalizePublicListingPhotos(raw: unknown): PublicListingPhoto[] {
+  if (!Array.isArray(raw)) return [];
+  const out: PublicListingPhoto[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') continue;
+    const o = entry as Record<string, unknown>;
+    const rawUrl = o.url ?? o.Url;
+    if (typeof rawUrl !== 'string' || !isValidPublicPhotoUrl(rawUrl)) continue;
+    const url = rawUrl.trim();
+    const rawAlt = o.altText ?? o.AltText;
+    const rawRoomTag = o.roomTag ?? o.RoomTag;
+    const rawBedSummary = o.roomBedSummary ?? o.RoomBedSummary;
+    const rawSort = o.sortOrder ?? o.SortOrder;
+    const sortNum = rawSort == null || rawSort === '' ? NaN : Number(rawSort);
+    out.push({
+      url,
+      altText: typeof rawAlt === 'string' && rawAlt.trim() ? rawAlt.trim() : null,
+      roomTag: typeof rawRoomTag === 'string' && rawRoomTag.trim() ? rawRoomTag.trim() : null,
+      roomBedSummary:
+        typeof rawBedSummary === 'string' && rawBedSummary.trim() ? rawBedSummary.trim() : null,
+      sortOrder: Number.isFinite(sortNum) ? sortNum : null,
+    });
+  }
+  return out;
+}
+
 export type ListingDetail = {
   id: string | number;
   propertyId?: string | number;
@@ -30,6 +81,7 @@ export type ListingDetail = {
   displayName?: string | null;
   coverPhotoUrl?: string;
   photoUrls?: string[];
+  photos?: PublicListingPhoto[];
   [key: string]: unknown;
 };
 
@@ -117,6 +169,8 @@ export type PublicListing = {
   currency?: string;
   coverPhotoUrl?: string | null;
   photoUrls?: string[];
+  /** CLU-135: Structured photo metadata with roomTag / roomBedSummary / sortOrder for room-grouped photo tours. */
+  photos?: PublicListingPhoto[];
   timezoneId?: string;
   /** Pre-booking: not returned by API (TASK-1466). Filled from `fetchListingContact` when `bookingId`+`t` are known. */
   hostPhone?: string | null;
@@ -195,6 +249,12 @@ export type PublicListing = {
   dormGenderPolicy?: 'FemaleOnly' | 'MaleOnly' | 'Mixed' | null;
   /** HSL-034: `Listing.DormMinAge` - optional minimum age for shared dorm guests (e.g. 18). */
   dormMinAge?: number | null;
+  /** HSL-109: `Listing.AllowGuestBunkSelection` - host allows guests to pick Lower/Upper bunk. */
+  allowGuestBunkSelection?: boolean;
+  /** HSL-109: `Listing.LowerBunkSurchargePerNight` - optional INR per bed per night surcharge for lower bunk. */
+  lowerBunkSurchargePerNight?: number | null;
+  /** HSL-117: whether this HostelDorm uses night-by-night flexible Mixed / Female-Only gender locking. */
+  flexibleGenderEnabled?: boolean;
   /** TASK-1039977 / PAY-006: refundable security deposit configured on listing (null/0 = none). */
   securityDepositAmount?: number | null;
   /** TASK-10299183: online payment / checkout gateway available for listing. */
@@ -267,6 +327,7 @@ function normalizePublicListing(payload: Record<string, unknown>): PublicListing
         ? (payload.coverPhotoUrl as string | null)
         : undefined,
     photoUrls: Array.isArray(photos) ? photos.filter((u): u is string => typeof u === 'string') : [],
+    photos: normalizePublicListingPhotos(payload.photos ?? payload.Photos),
     timezoneId: typeof payload.timezoneId === 'string' ? payload.timezoneId : undefined,
     hostPhone:
       payload.hostPhone === null || typeof payload.hostPhone === 'string'
@@ -343,6 +404,13 @@ function normalizePublicListing(payload: Record<string, unknown>): PublicListing
         dormMinAge: dorm.dormMinAge,
       };
     })(),
+    allowGuestBunkSelection: Boolean(payload.allowGuestBunkSelection ?? payload.AllowGuestBunkSelection),
+    lowerBunkSurchargePerNight: (() => {
+      const raw = payload.lowerBunkSurchargePerNight ?? payload.LowerBunkSurchargePerNight;
+      if (raw == null || raw === '') return null;
+      const n = Number(raw);
+      return Number.isFinite(n) && n >= 0 ? n : null;
+    })(),
     securityDepositAmount: (() => {
       const raw = payload.securityDepositAmount ?? payload.SecurityDepositAmount;
       if (raw == null || raw === '') return null;
@@ -355,6 +423,7 @@ function normalizePublicListing(payload: Record<string, unknown>): PublicListing
       return typeof raw === 'string' && raw.trim() ? raw.trim() : null;
     })(),
     hasSmallPartyPricing: Boolean(payload.hasSmallPartyPricing || payload.HasSmallPartyPricing || payload.occupancyPricingEnabled || payload.OccupancyPricingEnabled),
+    flexibleGenderEnabled: Boolean(payload.flexibleGenderEnabled ?? payload.FlexibleGenderEnabled),
     clusterRole: (() => {
       const raw = payload.clusterRole ?? payload.ClusterRole;
       return typeof raw === 'string' && raw.trim() ? raw.trim().toUpperCase() : null;
@@ -423,10 +492,12 @@ interface TenantListingsCacheEntry {
 
 const listingsCacheByTenant = new Map<string, TenantListingsCacheEntry>();
 
-function getListingsCacheKey(): string {
+function getListingsCacheKey(locale?: string): string {
   const headers = getApiHeaders() as Record<string, string | undefined>;
   const slug = headers['X-Tenant-Slug'] ?? headers['x-tenant-slug'] ?? '__default__';
-  return slug.trim().toLowerCase() || '__default__';
+  const tenantPart = slug.trim().toLowerCase() || '__default__';
+  const localePart = locale?.trim().toLowerCase() || '__default__';
+  return `${tenantPart}|${localePart}`;
 }
 
 /**
@@ -457,7 +528,7 @@ export const fetchPublicListings = async (
   options?: { locale?: string; bypassCache?: boolean },
 ): Promise<PublicListing[]> => {
   const bypassCache = options?.bypassCache === true;
-  const cacheKey = getListingsCacheKey();
+  const cacheKey = getListingsCacheKey(options?.locale);
   const entry = listingsCacheByTenant.get(cacheKey);
   // Return cached result if still within the freshness window (unless bypass requested)
   if (!bypassCache && entry?.listings != null && Date.now() - entry.cachedAt < PUBLIC_LISTINGS_TTL_MS) {
@@ -699,6 +770,7 @@ export const fetchListingById = async (
         : null,
     // TASK-101640: keep the server-resolved display name (camelCase or PascalCase).
     displayName: (payload.displayName ?? payload.DisplayName ?? null) as string | null | undefined,
+    photos: normalizePublicListingPhotos(payload.photos ?? payload.Photos),
   };
 
   return normalized;

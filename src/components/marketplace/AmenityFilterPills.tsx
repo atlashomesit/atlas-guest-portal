@@ -4,6 +4,7 @@ import {
   toggleSelectedAmenity,
   type AmenityFilterPillItem,
 } from '@/utils/amenityFilters';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export type PaymentTimingFilter = 'pay_at_property' | 'partial_advance' | 'no_full_prepayment';
 
@@ -71,6 +72,7 @@ export default function AmenityFilterPills({
   dealsOnly = false,
   onToggleDealsOnly,
 }: AmenityFilterPillsProps) {
+  const { t } = useTranslation();
   const selectedList = parseSelectedAmenities(selectedAmenity);
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="marketplace-amenities-pills">
@@ -88,7 +90,7 @@ export default function AmenityFilterPills({
           onClick={onToggleTopHost}
         >
           <span aria-hidden="true">★</span>
-          <span>Top hosts</span>
+          <span>{t('sweep.topHosts')}</span>
         </button>
       )}
       {onToggleFreeCancellation && (
@@ -104,7 +106,7 @@ export default function AmenityFilterPills({
           onClick={onToggleFreeCancellation}
         >
           <span aria-hidden="true">✓</span>
-          <span>Free cancellation</span>
+          <span>{t('cancellation.freeCancellation')}</span>
         </button>
       )}
       {onToggleBreakfastIncluded && (
@@ -120,7 +122,7 @@ export default function AmenityFilterPills({
           onClick={onToggleBreakfastIncluded}
         >
           <span aria-hidden="true">☕</span>
-          <span>Breakfast included</span>
+          <span>{t('marketplace.breakfastIncluded')}</span>
         </button>
       )}
       {onToggleSelfCheckIn && (
@@ -136,7 +138,7 @@ export default function AmenityFilterPills({
           onClick={onToggleSelfCheckIn}
         >
           <span aria-hidden="true">🔑</span>
-          <span>Self check-in</span>
+          <span>{t('marketplace.selfCheckIn')}</span>
         </button>
       )}
       {onSelectMinRating && (
@@ -168,7 +170,7 @@ export default function AmenityFilterPills({
           onClick={onToggleInstantBook}
         >
           <span aria-hidden="true">⚡</span>
-          <span>Instant Book</span>
+          <span>{t('marketplace.instantBook')}</span>
         </button>
       )}
       {onToggleWorkation && (
@@ -184,7 +186,7 @@ export default function AmenityFilterPills({
           onClick={onToggleWorkation}
         >
           <span aria-hidden="true">💻</span>
-          <span>Workation (Wi-Fi + Desk)</span>
+          <span>{t('sweep.workationWiFiDesk')}</span>
         </button>
       )}
       {onToggleCouplesWelcome && (
@@ -200,7 +202,7 @@ export default function AmenityFilterPills({
           onClick={onToggleCouplesWelcome}
         >
           <span aria-hidden="true">♥</span>
-          <span>Couples welcome</span>
+          <span>{t('marketplace.couplesWelcome')}</span>
         </button>
       )}
       {onSelectPaymentTiming && (
@@ -218,7 +220,7 @@ export default function AmenityFilterPills({
               onSelectPaymentTiming(paymentTiming === 'pay_at_property' ? null : 'pay_at_property')
             }
           >
-            <span>Pay at property</span>
+            <span>{t('marketplace.payAtProperty')}</span>
           </button>
           <button
             type="button"
@@ -233,7 +235,7 @@ export default function AmenityFilterPills({
               onSelectPaymentTiming(paymentTiming === 'partial_advance' ? null : 'partial_advance')
             }
           >
-            <span>Partial advance</span>
+            <span>{t('sweep.partialAdvance')}</span>
           </button>
         </>
       )}
@@ -250,7 +252,7 @@ export default function AmenityFilterPills({
           onClick={onToggleGstInvoiceAssured}
         >
           <span aria-hidden="true">🧾</span>
-          <span>GST invoice assured</span>
+          <span>{t('sweep.gstInvoiceAssured')}</span>
         </button>
       )}
       {onToggleDealsOnly && (
@@ -265,7 +267,7 @@ export default function AmenityFilterPills({
           }`}
           onClick={onToggleDealsOnly}
         >
-          <span>Special deals</span>
+          <span>{t('sweep.specialDeals')}</span>
         </button>
       )}
       {onToggleEcoCertified && (
@@ -281,7 +283,7 @@ export default function AmenityFilterPills({
           onClick={onToggleEcoCertified}
         >
           <span aria-hidden="true">🌿</span>
-          <span>Eco-certified</span>
+          <span>{t('marketplace.ecoCertified')}</span>
         </button>
       )}
       {pills.map(({ label, icon }) => {
@@ -291,10 +293,10 @@ export default function AmenityFilterPills({
             key={label}
             type="button"
             data-testid={`marketplace-amenity-${label.toLowerCase().replace(/\s+/g, '-')}`}
-            className={`min-h-[38px] rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors border flex items-center gap-1.5 ${
+            className={`min-h-[44px] rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors border flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cta-primary)] focus-visible:ring-offset-1 ${
               isSelected
-                ? 'bg-black text-white border-black'
-                : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'
+                ? 'bg-black text-white border-black shadow-sm'
+                : 'bg-bg-surface text-text-body border-border-subtle hover:border-border hover:bg-bg-muted/60'
             }`}
             aria-pressed={isSelected}
             onClick={() => onSelectAmenity(toggleSelectedAmenity(selectedAmenity, label))}
@@ -310,7 +312,7 @@ export default function AmenityFilterPills({
           className="text-xs text-text-muted hover:text-black underline ml-1"
           onClick={() => onSelectAmenity(null)}
         >
-          Clear
+          {t('searchPage.clear')}
         </button>
       )}
     </div>

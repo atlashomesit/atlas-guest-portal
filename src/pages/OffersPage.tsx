@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import SEO from "../components/SEO";
 import { Button } from "../components/ui/Button";
-import { buildApiUrl } from "@/api/client";
+import { buildApiUrl, getApiHeaders } from "@/api/client";
 import { normalizePromoCodeInput, normalizePromoCodeSubmit } from "@/utils/promoCodeInput";
 import { useTenantListings, type TenantPropertyRecord } from "@/hooks/useTenantListings";
 import { useAdvertisedPromoActive } from "@/hooks/useAdvertisedPromoActive";
@@ -9,6 +9,7 @@ import { useAbSuggest } from "@/hooks/useAbSuggest";
 import { useTenantProcessingFee } from "@/hooks/useTenantProcessingFee";
 import { getTenantBrandName } from "@/tenant/displayBrand";
 import { getTenantContext } from "@/tenant/tenantContext";
+import { useTranslation } from '@/hooks/useTranslation';
 
 const DIRECT5_CODE = "DIRECT5";
 
@@ -47,6 +48,7 @@ function extractLastMinutePercent(properties: TenantPropertyRecord[]): number {
 }
 
 function DirectBookingCodeCopy() {
+  const { t } = useTranslation();
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
   const [copying, setCopying] = useState(false);
   const manualCodeRef = useRef<HTMLInputElement>(null);
@@ -89,7 +91,7 @@ function DirectBookingCodeCopy() {
         disabled={copying}
         aria-busy={copying}
         className="self-start sm:self-center inline-flex items-center gap-2 rounded-xl bg-white border border-emerald-300 px-4 py-2 font-mono font-bold text-emerald-700 text-sm hover:bg-emerald-50 transition"
-        aria-label={DIRECT5_CODE + " " + (status === "copied" ? "Copied!" : "Copy") + " promo code"}
+        aria-label={DIRECT5_CODE + " " + (status === "copied" ? t('confirmation.copied') : t('companion.copy')) + " " + t('sweep.promoCode')}
       >
         {DIRECT5_CODE}{" "}
         <span className="text-xs font-normal text-emerald-700" aria-live="polite">
@@ -99,10 +101,10 @@ function DirectBookingCodeCopy() {
       {status === "failed" && (
         <div className="w-full basis-full border-t border-emerald-200 pt-3" data-testid="offers-direct5-copy-fallback">
           <p id="offers-direct5-copy-error" role="alert" className="mb-2 text-sm text-emerald-900">
-            Could not copy the code. Select it below and copy it manually.
+            {t('sweep.couldNotCopyTheCodeSelect')}
           </p>
           <label htmlFor="offers-direct5-manual-code" className="text-xs font-semibold text-emerald-900">
-            Promo code to copy
+            {t('sweep.promoCodeToCopy')}
           </label>
           <div className="mt-1 flex flex-wrap gap-2">
             <input
@@ -115,7 +117,7 @@ function DirectBookingCodeCopy() {
               className="w-32 min-w-0 min-h-11 rounded-lg border border-emerald-600 bg-white p-2 font-mono text-base font-bold text-emerald-900 scroll-mt-[120px] scroll-mb-[120px]"
             />
             <button type="button" onClick={selectCode} className="min-h-11 rounded-lg border border-emerald-600 bg-white px-3 py-2 text-emerald-900">
-              Select code
+              {t('sweep.selectCode')}
             </button>
           </div>
         </div>
@@ -125,6 +127,7 @@ function DirectBookingCodeCopy() {
 }
 
 export default function OffersPage() {
+  const { t } = useTranslation();
   const { properties, state, fetchErrorMessage, refetch } = useTenantListings();
   const brandName = getTenantBrandName();
   const feePercent = useTenantProcessingFee();
@@ -172,13 +175,13 @@ export default function OffersPage() {
     try {
       const res = await fetch(buildApiUrl("/api/promo-codes/validate"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...getApiHeaders() },
         body: JSON.stringify({ code, listingId: 0, subtotal: 10000 }),
       });
       const data = (await res.json()) as PromoResult;
       setPromoResult(data);
     } catch {
-      setPromoResult({ valid: false, message: "Could not check code. Please try at checkout." });
+      setPromoResult({ valid: false, message: t('sweep.couldNotCheckCodePleaseTry') });
     } finally {
       setPromoLoading(false);
     }
@@ -198,7 +201,7 @@ export default function OffersPage() {
         {/* Header */}
         <div className="space-y-2">
           <p className="uppercase tracking-[0.2em] text-primary-dark font-semibold text-sm">{brandName}</p>
-          <h1 className="text-3xl md:text-4xl font-bold text-text-primary">Exclusive Offers</h1>
+          <h1 className="text-3xl md:text-4xl font-bold text-text-primary">{t('sweep.exclusiveOffers')}</h1>
           <p className="text-lg text-text-muted" data-testid="offers-hero-subtitle">
             {showBestRates
               ? "Book direct and unlock the best rates — no OTA fees, no middlemen."
@@ -214,9 +217,9 @@ export default function OffersPage() {
           >
             <div className="text-3xl">🎁</div>
             <div className="flex-1">
-              <h2 className="font-bold text-emerald-900 text-lg">Direct Booking Discount</h2>
+              <h2 className="font-bold text-emerald-900 text-lg">{t('sweep.directBookingDiscount')}</h2>
               <p className="text-emerald-800 text-sm mt-1">
-                Use promo code <strong>{DIRECT5_CODE}</strong> at checkout for 5% off any direct booking.
+                {t('sweep.usePromoCode')} <strong>{DIRECT5_CODE}</strong> {t('sweep.atCheckoutForOffAnyDirect')}
               </p>
             </div>
             <DirectBookingCodeCopy />
@@ -232,9 +235,9 @@ export default function OffersPage() {
           >
             <div className="text-3xl">✨</div>
             <div className="flex-1">
-              <h2 className="font-bold text-violet-900 text-lg">Suggested offer for you</h2>
+              <h2 className="font-bold text-violet-900 text-lg">{t('sweep.suggestedOfferForYou')}</h2>
               <p className="text-violet-800 text-sm mt-1">
-                Use promo code <strong>{abState.suggestion.code}</strong>
+                {t('sweep.usePromoCode')} <strong>{abState.suggestion.code}</strong>
                 {abState.suggestion.discountType === "Percent" &&
                 Number(abState.suggestion.discountValue) > 0
                   ? ` for ${Number(abState.suggestion.discountValue)}% off`
@@ -242,7 +245,7 @@ export default function OffersPage() {
                       Number(abState.suggestion.discountValue) > 0
                     ? ` for ₹${Number(abState.suggestion.discountValue)} off`
                     : ""}
-                {" "}at checkout.
+                {" "}{t('sweep.atCheckout')}
               </p>
             </div>
             <button
@@ -250,9 +253,9 @@ export default function OffersPage() {
               data-testid="offers-ab-suggest-apply"
               onClick={() => setPromoCode(normalizePromoCodeInput(abState.suggestion.code))}
               className="self-start sm:self-center inline-flex items-center gap-2 rounded-xl bg-white border border-violet-300 px-4 py-2 font-semibold text-violet-700 text-sm hover:bg-violet-100 transition"
-              aria-label={`Apply suggested code ${abState.suggestion.code}`}
+              aria-label={t('sweep.applySuggestedCode', { code: abState.suggestion.code })}
             >
-              Apply code
+              {t('sweep.applyCode')}
             </button>
           </div>
         )}
@@ -265,13 +268,13 @@ export default function OffersPage() {
             data-testid="offers-deals-error"
             className="rounded-2xl bg-red-50 border border-red-200 p-6 space-y-3"
           >
-            <h2 className="font-bold text-red-900 text-lg">We couldn't load current deals</h2>
+            <h2 className="font-bold text-red-900 text-lg">{t('sweep.weCouldnTLoadCurrentDeals')}</h2>
             <p className="text-red-800 text-sm">
               {fetchErrorMessage?.trim() ||
                 "We're having trouble loading current deals right now. Please try again."}
             </p>
             <Button type="button" variant="secondary" size="sm" onClick={() => void refetch()}>
-              Try again
+              {t('yourBooking.tryAgain')}
             </Button>
           </div>
         )}
@@ -279,14 +282,14 @@ export default function OffersPage() {
         {/* LOS discount tiers */}
         {(state === "loading" || discountTiers.length > 0) && (
           <div className="space-y-4">
-            <h2 className="font-bold text-text-primary text-xl">Extended-Stay Discounts</h2>
+            <h2 className="font-bold text-text-primary text-xl">{t('sweep.extendedStayDiscounts')}</h2>
             {state === "loading" ? (
               <div className="flex items-center gap-2 text-text-muted text-sm">
                 <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
                 </svg>
-                Loading current deals…
+                {t('sweep.loadingCurrentDeals')}
               </div>
             ) : (
               <div className="grid sm:grid-cols-2 gap-4">
@@ -297,11 +300,9 @@ export default function OffersPage() {
                   >
                     <span className="text-2xl mt-0.5">🏷</span>
                     <div>
-                      <p className="font-bold text-amber-900 text-base">
-                        Stay {tier.minNights}+ nights
-                      </p>
+                      <p className="font-bold text-amber-900 text-base">{t('sweep.stayNights', { minNights: tier.minNights })}</p>
                       <p className="text-amber-800 text-sm mt-0.5">
-                        Save <strong>{Math.round(tier.percent)}%</strong> — automatically applied at checkout
+                        {t('common.save')} <strong>{Math.round(tier.percent)}%</strong> — {t('sweep.automaticallyAppliedAtCheckout')}
                       </p>
                     </div>
                   </div>
@@ -316,9 +317,9 @@ export default function OffersPage() {
           <div className="rounded-2xl bg-sky-50 border border-sky-200 p-6 flex items-start gap-4">
             <div className="text-3xl">⚡</div>
             <div>
-              <h2 className="font-bold text-sky-900 text-lg">Last-Minute Deals</h2>
+              <h2 className="font-bold text-sky-900 text-lg">{t('sweep.lastMinuteDeals')}</h2>
               <p className="text-sky-800 text-sm mt-1">
-                Book check-in within 48 hours and save <strong>{Math.round(lastMinutePercent)}%</strong> — applied automatically.
+                {t('sweep.bookCheckInWithinHoursAnd')} <strong>{Math.round(lastMinutePercent)}%</strong> — {t('sweep.appliedAutomatically')}
               </p>
             </div>
           </div>
@@ -326,9 +327,9 @@ export default function OffersPage() {
 
         {/* Promo code checker */}
         <div className="rounded-2xl bg-bg-surface border border-border-subtle shadow-level1 p-6 space-y-4">
-          <h2 className="font-bold text-text-primary text-xl">Have a Promo Code?</h2>
-          <p id="promo-code-help" className="text-text-muted text-sm">Enter your code below to check its validity before booking.</p>
-          <label htmlFor="guest-promo-code" className="block text-sm font-semibold" style={{ marginBottom: 8 }}>Promo code</label>
+          <h2 className="font-bold text-text-primary text-xl">{t('sweep.haveAPromoCode')}</h2>
+          <p id="promo-code-help" className="text-text-muted text-sm">{t('sweep.enterYourCodeBelowToCheck')}</p>
+          <label htmlFor="guest-promo-code" className="block text-sm font-semibold" style={{ marginBottom: 8 }}>{t('checkout.promoCode')}</label>
           <form onSubmit={handleValidate} className="flex gap-2">
             <input
               ref={inputRef}
@@ -336,9 +337,9 @@ export default function OffersPage() {
               type="text"
               value={promoCode}
               onChange={(e) => setPromoCode(normalizePromoCodeInput(e.target.value))}
-              placeholder="e.g. SUMMER25"
+              placeholder={t('sweep.egPromoSummer')}
               className="flex-1 rounded-xl border border-border-subtle bg-white px-4 py-2.5 text-sm font-mono uppercase tracking-widest text-text-primary placeholder:normal-case placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-brand-primary"
-              aria-label="Promo code"
+              aria-label={t('checkout.promoCode')}
               aria-describedby="promo-code-help"
               maxLength={32}
             />
@@ -347,7 +348,7 @@ export default function OffersPage() {
               disabled={!promoCode.trim() || promoLoading}
               className="rounded-xl bg-cta-primary px-5 py-2.5 text-sm font-semibold text-[var(--text-on-cta)] shadow-level1 hover:shadow-level2 transition disabled:opacity-50"
             >
-              {promoLoading ? "Checking…" : "Check"}
+              {promoLoading ? t('sweep.checkingEllipsis') : t('sweep.checkPromoBtn')}
             </button>
           </form>
 
@@ -378,14 +379,14 @@ export default function OffersPage() {
         {/* Browse properties CTA */}
         <div className="rounded-2xl bg-bg-surface border border-border-subtle shadow-level1 p-6 flex flex-col sm:flex-row items-center gap-4">
           <div className="flex-1">
-            <h2 className="font-bold text-text-primary text-lg">Ready to book?</h2>
-            <p className="text-text-muted text-sm mt-1">Browse all apartments and apply your discount at checkout.</p>
+            <h2 className="font-bold text-text-primary text-lg">{t('sweep.readyToBook')}</h2>
+            <p className="text-text-muted text-sm mt-1">{t('sweep.browseAllApartmentsAndApplyYour')}</p>
           </div>
           <a
             href="/apartments"
             className="inline-flex items-center gap-2 rounded-xl bg-cta-primary px-6 py-3 font-semibold text-[var(--text-on-cta)] shadow-level1 hover:shadow-level2 transition text-sm"
           >
-            View apartments →
+            {t('sweep.viewApartments')}
           </a>
         </div>
       </div>

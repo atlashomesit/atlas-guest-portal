@@ -54,4 +54,40 @@ describe("QrTableBillAndRepeatPanel (POS-192 + POS-196)", () => {
     expect(screen.getByText("2 × Filter Coffee")).toBeTruthy();
     expect(screen.queryByText(/^Pay ₹/)).toBeNull();
   });
+
+  it("renders verified QrPayNow button when payableOrders are present on live table bill", async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.includes("/table-bill/")) {
+        return {
+          ok: true,
+          json: async () => ({
+            tenantSlug: "demo",
+            tableCode: "T4",
+            subtotalInr: 450,
+            taxInr: 0,
+            paidInr: 0,
+            balanceDueInr: 450,
+            lines: [{ lineId: 1, itemName: "Filter Coffee", qty: 2, unitPriceInr: 225, lineTotalInr: 450 }],
+            payableOrders: [{ orderNumber: "POS-20261212-001", amountDueInr: 450 }],
+          }),
+        };
+      }
+      return { ok: true, json: async () => ({ items: [] }) };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <QrTableBillAndRepeatPanel
+        tenantSlug="demo"
+        tenantName="Cafe Demo"
+        tableCode="T4"
+        isKitchenOpen={true}
+        onOrderAgain={vi.fn()}
+      />
+    );
+
+    await settle();
+    expect(screen.getByTestId("qr-table-bill-pay-now-list")).toBeTruthy();
+    expect(screen.getByTestId("pos-qr-pay-now-btn").textContent).toContain("Pay now ₹450");
+  });
 });

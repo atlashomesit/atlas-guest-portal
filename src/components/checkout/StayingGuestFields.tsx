@@ -1,5 +1,6 @@
 import React from 'react';
 import { UserPlus } from 'lucide-react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface StayingGuestFieldsProps {
   enabled: boolean;
@@ -57,6 +58,7 @@ export const StayingGuestFields: React.FC<StayingGuestFieldsProps> = ({
   phoneError,
   emailError,
 }) => {
+  const { t } = useTranslation();
   return (
     <div
       className="rounded-2xl border border-border-subtle bg-bg-surface p-4 mb-4"
@@ -65,7 +67,7 @@ export const StayingGuestFields: React.FC<StayingGuestFieldsProps> = ({
       <label className="flex items-center justify-between gap-3 cursor-pointer">
         <span className="flex items-center gap-2 text-sm font-semibold text-text-primary">
           <UserPlus className="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true" />
-          I&apos;m booking for someone else
+          {t('sweep.iMBookingForSomeoneElse')}
         </span>
         <input
           type="checkbox"
@@ -79,18 +81,18 @@ export const StayingGuestFields: React.FC<StayingGuestFieldsProps> = ({
       {enabled && (
         <div className="mt-3 pt-3 border-t border-border-subtle space-y-3" data-testid="checkout-staying-guest-fields">
           <p className="text-xs text-text-secondary">
-            You&apos;ll receive the payment receipt. The staying guest will receive check-in instructions, Wi-Fi, and arrival messages directly.
+            {t('sweep.youLlReceiveThePaymentReceipt')}
           </p>
 
           <div>
             <label htmlFor="gd-staying-guest-name" className="block text-xs font-medium text-text-secondary mb-1">
-              Staying guest full name
+              {t('sweep.stayingGuestFullName')}
             </label>
             <input
               id="gd-staying-guest-name"
               type="text"
               maxLength={120}
-              placeholder="e.g. Priya Sharma"
+              placeholder={t('sweep.eGPriyaSharma')}
               value={name}
               onChange={(e) => onNameChange(e.target.value)}
               className="gd-input w-full"
@@ -105,7 +107,7 @@ export const StayingGuestFields: React.FC<StayingGuestFieldsProps> = ({
 
           <div>
             <label htmlFor="gd-staying-guest-phone" className="block text-xs font-medium text-text-secondary mb-1">
-              Staying guest phone (with country code)
+              {t('sweep.stayingGuestPhoneWithCountryCode')}
             </label>
             <input
               id="gd-staying-guest-phone"
@@ -126,13 +128,13 @@ export const StayingGuestFields: React.FC<StayingGuestFieldsProps> = ({
 
           <div>
             <label htmlFor="gd-staying-guest-email" className="block text-xs font-medium text-text-secondary mb-1">
-              Staying guest email (optional)
+              {t('sweep.stayingGuestEmailOptional')}
             </label>
             <input
               id="gd-staying-guest-email"
               type="email"
               maxLength={160}
-              placeholder="priya@example.com"
+              placeholder={t('sweep.priyaExampleCom')}
               value={email}
               onChange={(e) => onEmailChange(e.target.value)}
               className="gd-input w-full"

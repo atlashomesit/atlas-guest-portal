@@ -7,6 +7,7 @@
  */
 import React from 'react';
 import type { HostFailureContactAction } from '@/utils/hostPaymentFailure';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface Props {
   /** One plain sentence on why, from Razorpay's own answer (e.g. "Your bank did not approve it."). Optional. */
@@ -30,6 +31,7 @@ export const PaymentFailedPanel: React.FC<Props> = ({
   busy = false,
   variant = 'details',
 }) => {
+  const { t } = useTranslation();
   const isEmbed = variant === 'embed';
   return (
     <div
@@ -39,10 +41,10 @@ export const PaymentFailedPanel: React.FC<Props> = ({
     >
       <div>
         <b className={isEmbed ? 'block text-base' : 'gd-fail-title'} data-testid="payment-failed-title">
-          Payment didn&apos;t go through
+          {t('sweep.paymentDidnTGoThrough')}
         </b>
         <span className={isEmbed ? 'block' : 'gd-fail-sub'}>
-          No money was taken.{reasonText ? ` ${reasonText}` : ''}
+          {t('sweep.noMoneyWasTaken')}{reasonText ? ` ${reasonText}` : ''}
         </span>
         <span className={isEmbed ? 'mt-1 block' : 'gd-fail-hold'} data-testid="payment-failed-hold-line">
           {holdActive && countdown && countdown !== '0:00'
@@ -73,7 +75,7 @@ export const PaymentFailedPanel: React.FC<Props> = ({
         </div>
         {contact?.kind === 'whatsapp' && (
           <span className={isEmbed ? 'mt-1 block text-xs' : 'gd-fail-note'}>
-            This opens your WhatsApp with the message already written — you only tap Send.
+            {t('sweep.thisOpensYourWhatsappWithThe')}
           </span>
         )}
       </div>

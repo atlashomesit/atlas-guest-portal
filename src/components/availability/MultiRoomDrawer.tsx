@@ -1,5 +1,6 @@
 import React from 'react';
 import type { MultiRoomOption, MultiRoomOptionsResponse } from '@/api/multiRoomClient';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface MultiRoomDrawerProps {
   open: boolean;
@@ -69,6 +70,7 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
   onBookTogether,
   submitting = false,
 }) => {
+  const { t } = useTranslation();
   if (!open) return null;
 
   const maxRooms = options?.maxRoomsPerBooking ?? 4;
@@ -97,22 +99,22 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Add another room"
+      aria-label={t('sweep.addAnotherRoom')}
       data-testid="multi-room-drawer"
     >
       <div className="w-full max-w-lg rounded-t-2xl sm:rounded-2xl bg-bg-surface border border-border-subtle shadow-xl max-h-[85vh] flex flex-col">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border-subtle">
           <div>
-            <h3 className="text-base font-semibold text-text-primary">Add another room</h3>
+            <h3 className="text-base font-semibold text-text-primary">{t('sweep.addAnotherRoom')}</h3>
             <p className="text-xs text-text-secondary">
-              Combine up to {maxRooms} open rooms at {options?.propertyName || 'this property'} in one checkout.
+              {t('sweep.combineUpTo')} {maxRooms} {t('sweep.openRoomsAt')} {options?.propertyName || 'this property'} {t('sweep.inOneCheckout')}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="min-h-[44px] min-w-[44px] rounded-lg text-sm font-medium text-text-secondary hover:bg-bg-muted"
-            aria-label="Close"
+            aria-label={t('common.close')}
             data-testid="multi-room-close"
           >
             ✕
@@ -123,7 +125,7 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
           <div className="rounded-xl border border-brand-primary/40 bg-brand-primary/5 p-3 flex items-center justify-between">
             <div>
               <p className="text-sm font-semibold text-text-primary">{anchorListingName}</p>
-              <p className="text-xs text-text-secondary">Primary room · {anchorGuests} guest{anchorGuests === 1 ? '' : 's'}</p>
+              <p className="text-xs text-text-secondary">{t('sweep.primaryRoom')} {anchorGuests} {t('bookingWidget.guest')}{anchorGuests === 1 ? '' : 's'}</p>
             </div>
             <span className="text-sm font-semibold text-text-primary">{formatInr(anchorTotal)}</span>
           </div>
@@ -133,9 +135,7 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
               role="alert"
               className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
               data-testid="multi-room-insufficient-capacity"
-            >
-              Not enough free beds for a group of {totalGroupGuests} on these dates (only {totalAvailableCapacity} total free spots available across open rooms). Please reduce group size or pick different dates.
-            </div>
+            >{t('sweep.notEnoughFreeBedsForA', { totalGroupGuests, totalAvailableCapacity })}</div>
           )}
 
           {totalGroupGuests != null && totalGroupGuests > anchorGuests && !groupCannotBeSeated && (
@@ -160,17 +160,17 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
                   }}
                   className="shrink-0 rounded-lg border border-brand-primary px-2.5 py-1 text-xs font-semibold text-brand-primary hover:bg-brand-primary/5"
                 >
-                  Auto-select split
+                  {t('sweep.autoSelectSplit')}
                 </button>
               )}
             </div>
           )}
 
           {loading ? (
-            <p className="text-sm text-text-secondary py-4 text-center">Checking other open rooms…</p>
+            <p className="text-sm text-text-secondary py-4 text-center">{t('sweep.checkingOtherOpenRooms')}</p>
           ) : !options || options.rooms.length === 0 ? (
             <p className="text-sm text-text-secondary py-4 text-center" data-testid="multi-room-empty">
-              No other rooms are available for these dates.
+              {t('sweep.noOtherRoomsAreAvailableFor')}
             </p>
           ) : (
             <div className="space-y-2">
@@ -190,7 +190,7 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
                       <p className="text-xs text-text-secondary">
                         {isDormOption
                           ? `${freeCap} free ${freeCap === 1 ? 'bed' : 'beds'}`
-                          : `Up to ${freeCap} guest${freeCap === 1 ? '' : 's'}`} · {formatInr(room.totalStayAmount)} total
+                          : `Up to ${freeCap} guest${freeCap === 1 ? '' : 's'}`} · {formatInr(room.totalStayAmount)} {t('sweep.total')}
                       </p>
                     </div>
                     <button

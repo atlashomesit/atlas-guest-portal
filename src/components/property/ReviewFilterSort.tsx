@@ -1,3 +1,4 @@
+import { useTranslation } from '@/hooks/useTranslation';
 /**
  * TASK-102112 — guest review star filter (All / 5★ / 4★ pills) + sort
  * ('Most Recent' / 'Highest Rated' dropdown).
@@ -90,6 +91,7 @@ export default function ReviewFilterSortControls({
   onSortChange,
   counts,
 }: ReviewFilterSortControlsProps) {
+  const { t } = useTranslation();
   const pill = (active: boolean) => (active ? PILL_ACTIVE : PILL_BASE);
   return (
     <div
@@ -102,22 +104,22 @@ export default function ReviewFilterSortControls({
         margin: '14px 0 4px',
       }}
     >
-      <div role="group" aria-label="Filter reviews by star rating" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+      <div role="group" aria-label={t('sweep.filterReviewsByStarRating')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         <button
           type="button"
           data-testid="review-filter-all"
           aria-pressed={starFilter == null}
-          aria-label={`Show all reviews (${counts.all})`}
+          aria-label={t('sweep.showAllReviews', { all: counts.all })}
           style={pill(starFilter == null)}
           onClick={() => onStarFilterChange(null)}
         >
-          All ({counts.all})
+          {t('sweep.allWithCount', { count: counts.all })}
         </button>
         <button
           type="button"
           data-testid="review-filter-5"
           aria-pressed={starFilter === 5}
-          aria-label={`Show 5-star reviews (${counts.five})`}
+          aria-label={t('sweep.showStarReviews', { five: counts.five })}
           style={pill(starFilter === 5)}
           onClick={() => onStarFilterChange(5)}
         >
@@ -127,7 +129,7 @@ export default function ReviewFilterSortControls({
           type="button"
           data-testid="review-filter-4"
           aria-pressed={starFilter === 4}
-          aria-label={`Show 4-star reviews (${counts.four})`}
+          aria-label={t('sweep.showStarReviews2', { four: counts.four })}
           style={pill(starFilter === 4)}
           onClick={() => onStarFilterChange(4)}
         >
@@ -145,10 +147,10 @@ export default function ReviewFilterSortControls({
           marginLeft: 'auto',
         }}
       >
-        Sort
+        {t('sweep.sort')}
         <select
           data-testid="review-sort-select"
-          aria-label="Sort reviews"
+          aria-label={t('sweep.sortReviews')}
           value={sort}
           onChange={(e) => onSortChange(e.target.value as ReviewSortKey)}
           style={{
@@ -162,8 +164,8 @@ export default function ReviewFilterSortControls({
             cursor: 'pointer',
           }}
         >
-          <option value="recent">Most Recent</option>
-          <option value="highest">Highest Rated</option>
+          <option value="recent">{t('sweep.mostRecent')}</option>
+          <option value="highest">{t('sweep.highestRated')}</option>
         </select>
       </label>
     </div>

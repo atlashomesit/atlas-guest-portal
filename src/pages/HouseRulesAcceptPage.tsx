@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { buildApiUrl, getApiHeaders } from "../api/client";
 import SEO from "../components/SEO";
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface HouseRulesData {
   bookingRef: string;
@@ -25,6 +26,7 @@ function normalizeOutcome(raw: HouseRulesData): "pending" | "confirmed" | "decli
 }
 
 export default function HouseRulesAcceptPage() {
+  const { t } = useTranslation();
   const { bookingRef } = useParams<{ bookingRef: string }>();
   const [searchParams] = useSearchParams();
   const lastName = searchParams.get("lastName") ?? "";
@@ -53,7 +55,7 @@ export default function HouseRulesAcceptPage() {
     setCanRetryLoad(false);
     setNoLongerPending(false);
     if (!bookingRef || !lastName) {
-      setError("This link is missing information. Please use the link from your booking email.");
+      setError(t('sweep.thisLinkIsMissingInformationPlease'));
       setLoading(false);
       return;
     }
@@ -69,8 +71,8 @@ export default function HouseRulesAcceptPage() {
           const temporary = res.status >= 500 || res.status === 408 || res.status === 429;
           setCanRetryLoad(temporary);
           setError(temporary
-            ? "We could not load your booking right now. Please try again."
-            : "We couldn't find this booking. Please check the link from your booking email.");
+            ? t('sweep.weCouldNotLoadYourBooking')
+            : t('sweep.weCouldnTFindThisBooking'));
           return;
         }
         const loaded = await res.json();
@@ -78,7 +80,7 @@ export default function HouseRulesAcceptPage() {
       } catch {
         if (!cancelled) {
           setCanRetryLoad(true);
-          setError("We could not load your booking right now. Please try again.");
+          setError(t('sweep.weCouldNotLoadYourBooking'));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -104,7 +106,7 @@ export default function HouseRulesAcceptPage() {
         body: JSON.stringify({ lastName, token: token || undefined }),
       });
       if (res.status === 409) {
-        setError("This booking is no longer awaiting host approval, so House Rules cannot be accepted.");
+        setError(t('sweep.thisBookingIsNoLongerAwaiting'));
         setNoLongerPending(true);
         // The 409 body names the booking's real state; show it through the page's own confirmed / declined banner when it is one.
         try {
@@ -116,12 +118,12 @@ export default function HouseRulesAcceptPage() {
         return;
       }
       if (!res.ok) {
-        setError("We couldn't record your acceptance. Please try again.");
+        setError(t('sweep.weCouldnTRecordYourAcceptance'));
         return;
       }
       setData(await res.json());
     } catch {
-      setError("Something went wrong. Please try again.");
+      setError(t('sweep.somethingWentWrongPleaseTryAgain'));
     } finally {
       setAccepting(false);
     }
@@ -140,14 +142,14 @@ export default function HouseRulesAcceptPage() {
 
   return (
     <div className="min-h-screen bg-bg-page px-4 py-10">
-      <SEO title="House Rules" />
+      <SEO title={t('sweep.houseRules')} robots="noindex, nofollow" />
       <div className="mx-auto max-w-lg">
         <p className="text-center text-sm font-semibold uppercase tracking-widest text-text-muted mb-6">
-          Confirm your stay
+          {t('sweep.confirmYourStay')}
         </p>
 
         <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1">
-          {loading && <p className="text-text-secondary text-sm">Loading your booking…</p>}
+          {loading && <p role="status" className="text-text-secondary text-sm">{t('yourBooking.loading')}</p>}
 
           {!loading && error && (
             <p role="alert" className="rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 mb-6">
@@ -158,7 +160,7 @@ export default function HouseRulesAcceptPage() {
           {!loading && !data && canRetryLoad && (
             <button type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}
               className="w-full min-h-11 rounded-lg bg-cta-primary text-white font-semibold py-3 text-sm">
-              Try again
+              {t('yourBooking.tryAgain')}
             </button>
           )}
 
@@ -171,24 +173,26 @@ export default function HouseRulesAcceptPage() {
               is still there as the retry control. */}
           {!loading && data && (
             <>
-              <h1 ref={rulesHeadingRef} tabIndex={-1} className="text-2xl font-bold text-text-primary mb-1">House Rules</h1>
+              <h1 ref={rulesHeadingRef} tabIndex={-1} className="text-2xl font-bold text-text-primary mb-1">{t('sweep.houseRules')}</h1>
               <p className="text-text-secondary text-sm mb-6">{data.listingName}</p>
 
               {outcome === "declined" && (
                 <div
+                  role="status"
                   data-testid="house-rules-outcome-declined"
                   className="rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm px-4 py-3"
                 >
-                  This request was declined. Your host is not confirming this stay.
+                  {t('sweep.thisRequestWasDeclinedYourHost')}
                 </div>
               )}
 
               {outcome === "confirmed" && (
                 <div
+                  role="status"
                   data-testid="house-rules-outcome-confirmed"
                   className="rounded-lg bg-green-50 border border-green-200 text-green-800 text-sm px-4 py-3"
                 >
-                  Your stay is confirmed. Thank you for reviewing the House Rules.
+                  {t('sweep.yourStayIsConfirmedThankYou')}
                 </div>
               )}
 
@@ -199,8 +203,7 @@ export default function HouseRulesAcceptPage() {
                   tabIndex={-1}
                   className="rounded-lg bg-green-50 border border-green-200 text-green-800 text-sm px-4 py-3 outline-none"
                 >
-                  ✓ You&apos;ve accepted the House Rules. Your host has been notified and will confirm your
-                  booking shortly.
+                  {t('sweep.youVeAcceptedTheHouseRules')}
                 </div>
               )}
 
@@ -213,10 +216,10 @@ export default function HouseRulesAcceptPage() {
                     <a
                       href={data.houseRulesPdfUrl}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="block text-sm text-brand underline mb-6"
                     >
-                      View full house rules document
+                      {t('sweep.viewFullHouseRulesDocument')}
                     </a>
                   )}
                   <button
@@ -229,7 +232,7 @@ export default function HouseRulesAcceptPage() {
                     {accepting ? "Submitting…" : "I Accept the House Rules"}
                   </button>
                   <p className="text-xs text-text-muted mt-3 text-center">
-                    Your host will be notified as soon as you accept, and will confirm your booking shortly after.
+                    {t('sweep.yourHostWillBeNotifiedAs')}
                   </p>
                 </>
               )}

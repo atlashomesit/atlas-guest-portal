@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Users, Copy, Check, Trash2, Share2, UserPlus } from 'lucide-react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface BookingCoTraveller {
   id: number | string;
@@ -29,6 +30,7 @@ export const CoTravellersCard: React.FC<CoTravellersCardProps> = ({
   maxCoTravellers = 4,
   initialCoTravellers,
 }) => {
+  const { t } = useTranslation();
   const cap = Math.max(1, maxCoTravellers);
   const [coTravellers, setCoTravellers] = useState<BookingCoTraveller[]>(
     Array.isArray(initialCoTravellers) ? initialCoTravellers : [],
@@ -53,11 +55,11 @@ export const CoTravellersCard: React.FC<CoTravellersCardProps> = ({
     const trimmedName = name.trim();
     const trimmedContact = contact.trim();
     if (!trimmedName) {
-      setError('Enter your co-traveller’s name.');
+      setError(t('sweep.enterYourCoTravellerSName'));
       return;
     }
     if (coTravellers.length >= cap) {
-      setError(`You can add up to ${cap} co-traveller${cap === 1 ? '' : 's'} for this stay.`);
+      setError(t('sweep.youCanAddUpToCo', { cap, value2: cap === 1 ? '' : 's' }));
       return;
     }
 
@@ -94,7 +96,7 @@ export const CoTravellersCard: React.FC<CoTravellersCardProps> = ({
       setName('');
       setContact('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not add co-traveller.');
+      setError(err instanceof Error ? err.message : t('sweep.couldNotAddCoTraveller'));
     } finally {
       setSubmitting(false);
     }
@@ -118,7 +120,7 @@ export const CoTravellersCard: React.FC<CoTravellersCardProps> = ({
       }
       setCoTravellers((prev) => prev.filter((item) => item.id !== ct.id));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not remove co-traveller.');
+      setError(err instanceof Error ? err.message : t('sweep.couldNotRemoveCoTraveller'));
     } finally {
       setRemovingId(null);
     }
@@ -144,7 +146,7 @@ export const CoTravellersCard: React.FC<CoTravellersCardProps> = ({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Users className="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true" />
-          <h2 className="text-sm font-semibold text-text-primary">Who&apos;s travelling with you?</h2>
+          <h2 className="text-sm font-semibold text-text-primary">{t('sweep.whoSTravellingWithYou')}</h2>
         </div>
         <span className="text-xs text-text-muted">
           {coTravellers.length}/{cap}
@@ -152,7 +154,7 @@ export const CoTravellersCard: React.FC<CoTravellersCardProps> = ({
       </div>
 
       <p className="text-xs text-text-secondary">
-        Share a private arrival-hub link (directions, Wi-Fi, guidebook &amp; check-in) without showing payment details or invoices.
+        {t('sweep.shareAPrivateArrivalHubLink')}
       </p>
 
       {coTravellers.length > 0 && (
@@ -185,12 +187,12 @@ export const CoTravellersCard: React.FC<CoTravellersCardProps> = ({
                     {copiedId === ct.id ? (
                       <>
                         <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
-                        Copied
+                        {t('companion.copied')}
                       </>
                     ) : (
                       <>
                         <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                        Copy link
+                        {t('companion.copyLink')}
                       </>
                     )}
                   </button>
@@ -214,7 +216,7 @@ export const CoTravellersCard: React.FC<CoTravellersCardProps> = ({
                     data-testid={`co-traveller-remove-${ct.id}`}
                   >
                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    Remove
+                    {t('payLink.remove')}
                   </button>
                 </div>
               </li>
@@ -229,7 +231,8 @@ export const CoTravellersCard: React.FC<CoTravellersCardProps> = ({
             <input
               type="text"
               maxLength={100}
-              placeholder="Co-traveller name"
+              aria-label={t('sweep.coTravellerName')}
+              placeholder={t('sweep.coTravellerName')}
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="w-full rounded-lg border border-border-strong bg-bg-surface px-3 py-2 text-sm text-text-primary"
@@ -238,7 +241,8 @@ export const CoTravellersCard: React.FC<CoTravellersCardProps> = ({
             <input
               type="text"
               maxLength={160}
-              placeholder="Phone or email (optional)"
+              aria-label={t('sweep.phoneOrEmailOptional')}
+              placeholder={t('sweep.phoneOrEmailOptional')}
               value={contact}
               onChange={(e) => setContact(e.target.value)}
               className="w-full rounded-lg border border-border-strong bg-bg-surface px-3 py-2 text-sm text-text-primary"

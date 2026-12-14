@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface CustomCheckInQuestion {
   id: string;
@@ -19,6 +20,7 @@ export const CustomCheckInQuestions: React.FC<CustomCheckInQuestionsProps> = ({
   answers,
   onChange,
 }) => {
+  const { t } = useTranslation();
   if (!Array.isArray(questions) || questions.length === 0) {
     return null;
   }
@@ -26,10 +28,10 @@ export const CustomCheckInQuestions: React.FC<CustomCheckInQuestionsProps> = ({
   return (
     <section
       className="rounded-2xl border border-neutral-200 bg-white p-4 space-y-3"
-      aria-label="Additional property questions"
+      aria-label={t('sweep.additionalPropertyQuestions')}
       data-testid="custom-checkin-questions"
     >
-      <h3 className="text-base font-semibold text-neutral-900">Additional host questions</h3>
+      <h3 className="text-base font-semibold text-neutral-900">{t('sweep.additionalHostQuestions')}</h3>
       <div className="space-y-3">
         {questions.slice(0, 5).map((q) => {
           const val = answers[q.id] ?? "";
@@ -48,7 +50,7 @@ export const CustomCheckInQuestions: React.FC<CustomCheckInQuestionsProps> = ({
                   onChange={(e) => onChange(q.id, e.target.value)}
                   className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm"
                 >
-                  <option value="">Select an option</option>
+                  <option value="">{t('sweep.selectAnOption')}</option>
                   {q.options.map((opt) => (
                     <option key={opt} value={opt}>
                       {opt}
@@ -62,7 +64,7 @@ export const CustomCheckInQuestions: React.FC<CustomCheckInQuestionsProps> = ({
                   value={val}
                   required={Boolean(q.required)}
                   onChange={(e) => onChange(q.id, e.target.value)}
-                  placeholder="Your answer"
+                  placeholder={t('sweep.yourAnswer')}
                   className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm"
                 />
               )}

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { buildApiUrl } from '@/api/client';
+import { useTranslation } from '@/hooks/useTranslation';
 
 type ThreadMessage = { id: string; sender: 'guest' | 'host'; body: string; createdAt: string };
 
@@ -21,16 +22,26 @@ function mapMessages(raw: unknown): ThreadMessage[] {
  * (`GET /marketplace/inquiries/{token}`) and lets the guest reply (`POST .../messages`).
  */
 export default function MarketplaceInquiryThreadPage() {
+  const { t } = useTranslation();
   const { token = '' } = useParams<{ token: string }>();
   const [state, setState] = useState<LoadState>('loading');
   const [messages, setMessages] = useState<ThreadMessage[]>([]);
   const [reply, setReply] = useState('');
   const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (signal?: AbortSignal) => {
+    const trimmedToken = token.trim();
+    if (!trimmedToken) {
+      setMessages([]);
+      setError(null);
+      setState('notFound');
+      return;
+    }
     try {
-      const res = await fetch(buildApiUrl(`/marketplace/inquiries/${encodeURIComponent(token)}`));
+      const res = await fetch(buildApiUrl(`/marketplace/inquiries/${encodeURIComponent(trimmedToken)}`), { signal });
+      if (signal?.aborted) return;
       if (res.status === 404) {
         setState('notFound');
         return;
@@ -40,61 +51,69 @@ export default function MarketplaceInquiryThreadPage() {
         return;
       }
       const data = await res.json();
+      if (signal?.aborted) return;
       setMessages(mapMessages(data?.messages));
       setState('ready');
     } catch {
-      setState('error');
+      if (!signal?.aborted) setState('error');
     }
   }, [token]);
 
   useEffect(() => {
-    void load();
+    const ac = new AbortController();
+    setMessages([]);
+    setError(null);
+    setState('loading');
+    void load(ac.signal);
+    return () => ac.abort();
   }, [load]);
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
     const body = reply.trim();
-    if (!body) return;
+    if (!body || sending || sendingRef.current || !token.trim()) return;
+    sendingRef.current = true;
     setSending(true);
     setError(null);
     try {
-      const res = await fetch(buildApiUrl(`/marketplace/inquiries/${encodeURIComponent(token)}/messages`), {
+      const res = await fetch(buildApiUrl(`/marketplace/inquiries/${encodeURIComponent(token.trim())}/messages`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ body }),
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        setError(typeof err?.error === 'string' && err.error.trim() ? err.error : 'We could not send your message. Please try again.');
+        setError(typeof err?.error === 'string' && err.error.trim() ? err.error : t('sweep.weCouldNotSendYourMessage'));
         return;
       }
       setReply('');
       await load();
     } catch {
-      setError('We could not reach the host right now. Please check your connection and try again.');
+      setError(t('sweep.weCouldNotReachTheHost'));
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   };
 
   if (state === 'loading') {
-    return <main className="mx-auto max-w-xl px-4 py-8" data-testid="mkt-inquiry-loading">Loading your conversation...</main>;
+    return <main className="mx-auto max-w-xl px-4 py-8" data-testid="mkt-inquiry-loading">{t('sweep.loadingYourConversation')}</main>;
   }
   if (state === 'notFound') {
     return (
       <main className="mx-auto max-w-xl px-4 py-8" data-testid="mkt-inquiry-not-found">
-        <h1 className="text-xl font-semibold">This conversation was not found</h1>
-        <p className="mt-2 text-sm text-text-muted">The link may be incomplete. Check the email you received and try again.</p>
-        <Link className="mt-4 inline-block underline" to="/">Back to home</Link>
+        <h1 className="text-xl font-semibold">{t('sweep.thisConversationWasNotFound')}</h1>
+        <p className="mt-2 text-sm text-text-muted">{t('sweep.theLinkMayBeIncompleteCheck')}</p>
+        <Link className="mt-4 inline-block underline" to="/">{t('favorites.backToHome')}</Link>
       </main>
     );
   }
   if (state === 'error') {
     return (
       <main className="mx-auto max-w-xl px-4 py-8" data-testid="mkt-inquiry-error">
-        <p>We could not load this conversation right now.</p>
+        <p>{t('sweep.weCouldNotLoadThisConversation')}</p>
         <button type="button" className="mt-3 min-h-[44px] rounded-lg border px-4" onClick={() => { setState('loading'); void load(); }}>
-          Try again
+          {t('yourBooking.tryAgain')}
         </button>
       </main>
     );
@@ -102,8 +121,8 @@ export default function MarketplaceInquiryThreadPage() {
 
   return (
     <main className="mx-auto max-w-xl px-4 py-6" data-testid="mkt-inquiry-thread">
-      <h1 className="text-xl font-semibold">Your conversation with the host</h1>
-      <ul className="mt-4 space-y-3" aria-label="Messages">
+      <h1 className="text-xl font-semibold">{t('sweep.yourConversationWithTheHost')}</h1>
+      <ul className="mt-4 space-y-3" aria-label={t('sweep.messages')}>
         {messages.map((m) => (
           <li
             key={m.id}
@@ -116,7 +135,7 @@ export default function MarketplaceInquiryThreadPage() {
         ))}
       </ul>
       <form className="mt-4 flex flex-col gap-2" onSubmit={send}>
-        <label htmlFor="mkt-inquiry-reply" className="text-sm font-medium">Your reply</label>
+        <label htmlFor="mkt-inquiry-reply" className="text-sm font-medium">{t('sweep.yourReply')}</label>
         <textarea
           id="mkt-inquiry-reply"
           data-testid="mkt-inquiry-reply"

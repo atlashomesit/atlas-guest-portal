@@ -11,6 +11,7 @@ import { getTenantBrandName } from "../tenant/displayBrand";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { estimateStayNights, formatEstTotalInclGst } from "../utils/guestPriceEstimate";
 import SavedHomeCover from "../components/SavedHomeCover";
+import { useTranslation } from '@/hooks/useTranslation';
 
 type LiveListingPrice = {
   rate: number;
@@ -18,6 +19,7 @@ type LiveListingPrice = {
 };
 
 export default function RecentlyViewedPage() {
+  const { t } = useTranslation();
   const brandName = getTenantBrandName();
   const { format: formatDisplayCurrency } = useCurrency();
   const processingFeePercent = useTenantProcessingFee();
@@ -60,15 +62,15 @@ export default function RecentlyViewedPage() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-6">
-      <SEO title={`Recently viewed | ${brandName}`} description={`Homes you viewed recently on ${brandName}.`} />
+      <SEO title={t('sweep.recentlyViewed', { brandName })} description={`Homes you viewed recently on ${brandName}.`} />
       <div className="flex items-baseline justify-between gap-2 flex-wrap">
         <div className="flex items-baseline gap-3 flex-wrap">
-          <h1 className="text-2xl font-bold text-text-primary">Recently viewed</h1>
+          <h1 className="text-2xl font-bold text-text-primary">{t('sweep.recentlyViewed2')}</h1>
           {items.length > 0 ? (
             <button
               type="button"
               data-testid="recently-viewed-clear-history"
-              className="text-sm text-text-muted hover:text-text-primary underline underline-offset-2"
+              className="inline-flex min-h-11 items-center text-sm text-text-muted hover:text-text-primary underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 rounded"
               onClick={() => {
                 clearRecentlyViewed();
                 setItems([]);
@@ -76,24 +78,28 @@ export default function RecentlyViewedPage() {
                 setLivePricesLoading(false);
               }}
             >
-              Clear history
+              {t('sweep.clearHistory')}
             </button>
           ) : null}
         </div>
         <Link to="/" className="text-sm text-brand-primary underline underline-offset-2">
-          Back to home
+          {t('favorites.backToHome')}
         </Link>
       </div>
 
       {items.length === 0 ? (
-        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 space-y-4">
-          <p className="text-text-secondary">No recent homes yet.</p>
+        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-8 sm:p-10 text-center space-y-4 shadow-level1">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-primary/10 text-brand-primary" aria-hidden="true">
+            <FaRegHeart className="h-5 w-5" />
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold text-text-primary">{t('sweep.noRecentHomesYet')}</h2>
+            <p className="text-sm text-text-secondary">{t('sweep.homesYouExploreWillAppearHere')}</p>
+          </div>
           <Link
             to="/search"
-            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-primary text-white text-base font-medium px-5 py-3 hover:opacity-95 transition-opacity"
-          >
-            Browse {brandName}
-          </Link>
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-primary text-white text-sm font-semibold px-6 py-3 hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50 focus-visible:ring-offset-2"
+          >{t('sweep.browse', { brandName })}</Link>
         </div>
       ) : (
         <>
@@ -117,33 +123,44 @@ export default function RecentlyViewedPage() {
                 Number.isFinite(stored) &&
                 Number.isFinite(current);
               const delta = hasCompare ? current - stored : null;
+              const roundedDelta = delta != null ? Math.round(delta) : null;
               const showWasPrice =
                 !livePricesLoading &&
                 current != null &&
                 stored != null &&
                 stored > 0 &&
-                delta != null &&
-                delta !== 0;
+                roundedDelta != null &&
+                roundedDelta !== 0;
+              const viewedDate = (() => {
+                const parsed = new Date(it.viewedAtUtc);
+                if (Number.isNaN(parsed.getTime())) return null;
+                return parsed.toLocaleDateString("en-IN", {
+                  timeZone: "Asia/Kolkata",
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric",
+                });
+              })();
 
               const saved = isFavorite(it.listingId);
               return (
                 <div
                   key={`${it.listingId}-${it.viewedAtUtc}-${favEpoch}`}
-                  className="rounded-xl border border-border-subtle bg-bg-surface overflow-hidden shadow-level1 hover:shadow-level2 transition-shadow"
+                  className="flex flex-col rounded-2xl border border-border-subtle bg-bg-surface overflow-hidden shadow-level1 hover:shadow-level2 transition-shadow"
                 >
                   <div className="relative">
                     <Link to={it.path} className="block">
-                      <SavedHomeCover src={it.coverPhotoUrl} alt={it.name ?? "Home"} />
+                      <SavedHomeCover src={it.coverPhotoUrl} alt={it.name ?? t('nav.home')} />
                     </Link>
                     <button
                       type="button"
                       data-testid={`recently-viewed-save-${it.listingId}`}
-                      className="absolute top-2 right-2 z-10 rounded-full bg-bg-surface/95 p-2 shadow-level1 border border-border-subtle hover:opacity-95 transition-opacity"
-                      aria-label={saved ? "Remove from saved" : "Save to favorites"}
+                      className="absolute top-2 right-2 z-10 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-bg-surface/95 p-2 shadow-level1 border border-border-subtle hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
+                      aria-label={saved ? t('marketplace.removeFromSaved') : t('sweep.saveToFavorites')}
                       onClick={() => {
                         toggleFavorite(it.listingId);
                         setFavEpoch((e) => e + 1);
-                        toast(saved ? "Removed from saved" : "Saved!", { position: "bottom-center" });
+                        toast(saved ? t('sweep.removedFromSaved') : t('sweep.saved'), { position: "bottom-center" });
                       }}
                     >
                       {saved ? (
@@ -153,7 +170,7 @@ export default function RecentlyViewedPage() {
                       )}
                     </button>
                   </div>
-                  <Link to={it.path} className="block">
+                  <Link to={it.path} className="block flex-1">
                     <div className="p-4 pb-2">
                       <p className="font-semibold text-text-primary">{it.name ?? `Listing ${it.listingId}`}</p>
                       <p className="text-sm text-text-secondary">{it.location ?? ""}</p>
@@ -185,11 +202,11 @@ export default function RecentlyViewedPage() {
                               className="text-xs text-text-muted mt-0.5"
                               data-testid={`recently-viewed-price-was-${it.listingId}`}
                             >
-                              Was {formatDisplayCurrency(stored!)}
-                              {delta != null && delta < 0
-                                ? ` · ↓ ${formatDisplayCurrency(Math.round(Math.abs(delta)))} lower`
-                                : delta != null && delta > 0
-                                  ? ` · ↑ ${formatDisplayCurrency(Math.round(delta))} higher`
+                              {t('sweep.wasPrice', { amount: formatDisplayCurrency(stored!) })}
+                              {roundedDelta != null && roundedDelta < 0
+                                ? ` · ↓ ${t('sweep.amountLower', { amount: formatDisplayCurrency(Math.abs(roundedDelta)) })}`
+                                : roundedDelta != null && roundedDelta > 0
+                                  ? ` · ↑ ${t('sweep.amountHigher', { amount: formatDisplayCurrency(roundedDelta) })}`
                                   : ""}
                             </p>
                           ) : (
@@ -197,17 +214,17 @@ export default function RecentlyViewedPage() {
                           )}
                         </div>
                       ) : null}
-                      <p className="text-xs text-text-muted mt-1">
-                        Viewed {new Date(it.viewedAtUtc).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
-                      </p>
+                      {viewedDate && (
+                        <p className="text-xs text-text-muted mt-1">{t('sweep.viewed', { viewedDate })}</p>
+                      )}
                     </div>
                   </Link>
-                  <div className="px-4 pb-4">
+                  <div className="mt-auto px-4 pb-4">
                     <Link
                       to={it.path}
-                      className="inline-flex items-center justify-center rounded-lg bg-brand-primary text-white text-sm font-medium px-4 py-2 hover:opacity-95 transition-opacity"
+                      className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-primary text-white text-sm font-semibold px-4 py-2.5 hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50"
                     >
-                      {delta != null && delta < 0 ? 'Book at new lower price' : 'Book now'}
+                      {roundedDelta != null && roundedDelta < 0 ? 'Book at new lower price' : 'Book now'}
                     </Link>
                   </div>
                 </div>

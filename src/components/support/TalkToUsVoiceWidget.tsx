@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { getApiBaseUrl } from "@/runtime-config";
 import { getApiHeaders } from "@/api/client";
+import { useTranslation } from '@/hooks/useTranslation';
 
 /**
  * Website "Talk to us" live browser voice widget (founder ruling 2026-11-19, point 4).
@@ -10,10 +11,32 @@ import { getApiHeaders } from "@/api/client";
 
 type Turn = { role: "guest" | "agent"; text: string };
 
+type SpeechGrammarListLike = {
+  addFromString: (grammar: string, weight?: number) => void;
+};
+
+type MediaRecorderDataEvent = { data?: Blob };
+
+type MediaRecorderLike = {
+  state: string;
+  mimeType?: string;
+  ondataavailable: ((e: MediaRecorderDataEvent) => void) | null;
+  onstop: (() => void) | null;
+  onerror?: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+};
+
+type MediaRecorderCtorLike = {
+  new (stream: MediaStream, options?: { mimeType?: string }): MediaRecorderLike;
+  isTypeSupported?: (mimeType: string) => boolean;
+};
+
 type SpeechRecognitionLike = {
   lang: string;
   interimResults: boolean;
   continuous: boolean;
+  grammars?: SpeechGrammarListLike;
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
   onerror: ((e?: { error?: string }) => void) | null;
   onend: (() => void) | null;
@@ -25,7 +48,34 @@ type SpeechRecognitionLike = {
 type SpeechWindow = {
   SpeechRecognition?: new () => SpeechRecognitionLike;
   webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+  SpeechGrammarList?: new () => SpeechGrammarListLike;
+  webkitSpeechGrammarList?: new () => SpeechGrammarListLike;
 };
+
+/**
+ * TVOI-122: Builds a JSGF V1.0 grammar string from tenant ASR vocabulary boost terms
+ * so browsers supporting SpeechGrammarList / webkitSpeechGrammarList boost local property names and landmarks.
+ */
+export function buildJsgfVocabularyGrammar(terms?: ReadonlyArray<string> | null): string | null {
+  if (!terms || terms.length === 0) return null;
+  const seen = new Set<string>();
+  const cleaned: string[] = [];
+  for (const raw of terms) {
+    if (typeof raw !== "string") continue;
+    const sanitized = raw
+      .replace(/[;=|<>#/*[\]()\r\n]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (sanitized.length < 2 || sanitized.length > 64) continue;
+    const lower = sanitized.toLowerCase();
+    if (seen.has(lower)) continue;
+    seen.add(lower);
+    cleaned.push(sanitized);
+    if (cleaned.length >= 50) break;
+  }
+  if (cleaned.length === 0) return null;
+  return `#JSGF V1.0; grammar landmarks; public <term> = ${cleaned.join(" | ")};`;
+}
 
 export type VoiceLanguage = "en-IN" | "hi-IN" | "te-IN" | "ta-IN" | "kn-IN";
 
@@ -103,6 +153,7 @@ export interface TalkToUsVoiceWidgetProps {
 }
 
 export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetProps): React.ReactElement | null {
+  const { t } = useTranslation();
   const [enabled, setEnabled] = useState(false);
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -113,6 +164,8 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
   const [language, setLanguage] = useState<VoiceLanguage>("en-IN");
   const [allowedLanguages, setAllowedLanguages] = useState<ReadonlyArray<{ code: VoiceLanguage; label: string }>>(VOICE_LANGUAGE_OPTIONS);
   const [personaKey, setPersonaKey] = useState<string | null>(null);
+  const [vocabularyTerms, setVocabularyTerms] = useState<ReadonlyArray<string>>([]);
+  const [recordingEnabled, setRecordingEnabled] = useState(false);
   const [followUpUrl, setFollowUpUrl] = useState<string | null>(null);
   const [showRating, setShowRating] = useState(false);
   const [rating, setRating] = useState<number>(0);
@@ -123,6 +176,129 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
   const recognition = useRef<SpeechRecognitionLike | null>(null);
   const inFlightController = useRef<AbortController | null>(null);
   const slowTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorderLike | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const recordingGenRef = useRef<number>(0);
+  const recordedChunksRef = useRef<Blob[]>([]);
+  const uploadedSessionIdsRef = useRef<Set<string>>(new Set());
+
+  const uploadRecordedAudio = useCallback((sid: string, chunks: Blob[], rawMime?: string) => {
+    if (!sid || chunks.length === 0 || uploadedSessionIdsRef.current.has(sid)) return;
+    const baseMime = (rawMime ?? chunks[0]?.type ?? "audio/webm").split(";")[0].trim().toLowerCase() || "audio/webm";
+    const blob = new Blob(chunks, { type: baseMime });
+    if (blob.size <= 0 || blob.size > 10 * 1024 * 1024) return;
+    uploadedSessionIdsRef.current.add(sid);
+    const ext =
+      baseMime === "audio/ogg"
+        ? "ogg"
+        : baseMime === "audio/mp4"
+          ? "m4a"
+          : baseMime === "audio/mpeg"
+            ? "mp3"
+            : baseMime === "audio/wav"
+              ? "wav"
+              : "webm";
+    const form = new FormData();
+    form.append("surface", "guest");
+    form.append("sessionId", sid);
+    form.append("audio", blob, `voice-${sid}.${ext}`);
+    void fetch(`${getApiBaseUrl()}/api/public/voice/recording`, {
+      method: "POST",
+      headers: { ...getApiHeaders() },
+      body: form,
+    }).catch(() => {
+      /* best-effort upload: never block caller */
+    });
+  }, []);
+
+  const stopMediaRecording = useCallback(
+    (shouldUpload: boolean) => {
+      recordingGenRef.current += 1;
+      const sid = sessionId.current;
+      const recorder = mediaRecorderRef.current;
+      const stream = mediaStreamRef.current;
+      mediaRecorderRef.current = null;
+      mediaStreamRef.current = null;
+
+      const releaseStream = () => {
+        try {
+          stream?.getTracks?.().forEach((t) => t.stop?.());
+        } catch {
+          /* already released */
+        }
+      };
+
+      if (!recorder) {
+        releaseStream();
+        const pending = recordedChunksRef.current.splice(0);
+        if (shouldUpload && pending.length > 0) uploadRecordedAudio(sid, pending);
+        return;
+      }
+
+      const rawMime = recorder.mimeType;
+      let finalized = false;
+      const finalize = () => {
+        if (finalized) return;
+        finalized = true;
+        releaseStream();
+        const chunks = recordedChunksRef.current.splice(0);
+        if (shouldUpload && chunks.length > 0) {
+          uploadRecordedAudio(sid, chunks, rawMime);
+        }
+      };
+
+      if (recorder.state && recorder.state !== "inactive") {
+        recorder.onstop = finalize;
+        try {
+          recorder.stop();
+        } catch {
+          finalize();
+        }
+        if (recorder.state === "inactive") {
+          finalize();
+        }
+      } else {
+        finalize();
+      }
+    },
+    [uploadRecordedAudio],
+  );
+
+  const startMediaRecordingIfEnabled = useCallback(async () => {
+    if (!recordingEnabled || mediaRecorderRef.current) return;
+    if (typeof window === "undefined") return;
+    const RecorderCtor = (window as unknown as { MediaRecorder?: MediaRecorderCtorLike }).MediaRecorder;
+    const getUserMedia = typeof navigator !== "undefined" ? navigator.mediaDevices?.getUserMedia : undefined;
+    if (!RecorderCtor || typeof getUserMedia !== "function") return;
+    const gen = ++recordingGenRef.current;
+    try {
+      const stream = await getUserMedia.call(navigator.mediaDevices, { audio: true });
+      if (recordingGenRef.current !== gen || mediaRecorderRef.current) {
+        try {
+          stream?.getTracks?.().forEach((t) => t.stop?.());
+        } catch {
+          /* already stopped */
+        }
+        return;
+      }
+      const preferredMimes = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg", "audio/mp4"];
+      const pickedMime =
+        typeof RecorderCtor.isTypeSupported === "function"
+          ? preferredMimes.find((m) => RecorderCtor.isTypeSupported?.(m))
+          : undefined;
+      const recorder = pickedMime ? new RecorderCtor(stream, { mimeType: pickedMime }) : new RecorderCtor(stream);
+      recorder.ondataavailable = (e) => {
+        if (e?.data && e.data.size > 0) {
+          recordedChunksRef.current.push(e.data);
+        }
+      };
+      recorder.start();
+      mediaStreamRef.current = stream;
+      mediaRecorderRef.current = recorder;
+    } catch {
+      /* graceful degradation to transcript-only when mic capture or MediaRecorder is unavailable */
+    }
+  }, [recordingEnabled]);
 
   useEffect(() => {
     let cancelled = false;
@@ -130,10 +306,20 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
       try {
         const res = await fetch(`${getApiBaseUrl()}/api/public/voice/config?surface=guest`, { headers: getApiHeaders() });
         if (!res.ok) return;
-        const body = (await res.json()) as { enabled?: boolean; voicePersonaKey?: string | null; allowedLanguages?: string | null };
+        const body = (await res.json()) as {
+          enabled?: boolean;
+          voicePersonaKey?: string | null;
+          allowedLanguages?: string | null;
+          vocabularyTerms?: string[] | null;
+          recordingEnabled?: boolean;
+        };
         if (!cancelled && body?.enabled === true) {
           setEnabled(true);
           if (body.voicePersonaKey) setPersonaKey(body.voicePersonaKey);
+          if (body.recordingEnabled === true) setRecordingEnabled(true);
+          if (Array.isArray(body.vocabularyTerms) && body.vocabularyTerms.length > 0) {
+            setVocabularyTerms(body.vocabularyTerms.filter((t): t is string => typeof t === "string" && t.trim().length > 0));
+          }
           if (body.allowedLanguages) {
             const serverLocales = body.allowedLanguages
               .split(",")
@@ -184,7 +370,13 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
     interruptPlaybackAndPending();
   }, [interruptPlaybackAndPending]);
 
-  useEffect(() => stopAudio, [stopAudio]);
+  useEffect(
+    () => () => {
+      stopAudio();
+      stopMediaRecording(false);
+    },
+    [stopAudio, stopMediaRecording],
+  );
 
   // TVOI-105: Chrome loads the voice list lazily; ask once when the panel opens so the first reply has the list.
   useEffect(() => {
@@ -266,6 +458,17 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
     rec.lang = language;
     rec.interimResults = false;
     rec.continuous = false;
+    const GrammarListCtor = w.SpeechGrammarList ?? w.webkitSpeechGrammarList;
+    const jsgf = buildJsgfVocabularyGrammar(vocabularyTerms);
+    if (GrammarListCtor && jsgf) {
+      try {
+        const grammarList = new GrammarListCtor();
+        grammarList.addFromString(jsgf, 1);
+        rec.grammars = grammarList;
+      } catch {
+        /* graceful fallback when browser rejects SpeechGrammarList */
+      }
+    }
     rec.onresult = (e) => {
       const text = e.results?.[0]?.[0]?.transcript ?? "";
       void send(text.trim() ? text : UNCLEAR_TURN);
@@ -277,14 +480,16 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
     rec.onend = () => setListening(false);
     recognition.current = rec;
     setListening(true);
+    void startMediaRecordingIfEnabled();
     try {
       rec.start();
     } catch {
       setListening(false);
     }
-  }, [send, language, interruptPlaybackAndPending]);
+  }, [send, language, vocabularyTerms, interruptPlaybackAndPending, startMediaRecordingIfEnabled]);
 
   const closeAndReset = useCallback(() => {
+    stopMediaRecording(true);
     stopAudio();
     setOpen(false);
     setTurns([]);
@@ -295,16 +500,17 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
     setRatingSubmitting(false);
     setRatingSubmitted(false);
     sessionId.current = newSessionId();
-  }, [stopAudio]);
+  }, [stopAudio, stopMediaRecording]);
 
   const hangUp = useCallback(() => {
+    stopMediaRecording(true);
     stopAudio();
     if (turns.length > 0 && !showRating) {
       setShowRating(true);
       return;
     }
     closeAndReset();
-  }, [stopAudio, turns.length, showRating, closeAndReset]);
+  }, [stopAudio, stopMediaRecording, turns.length, showRating, closeAndReset]);
 
   const submitRating = useCallback(async () => {
     if (rating < 1 || rating > 5 || ratingSubmitting) return;
@@ -341,24 +547,24 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
           onClick={() => setOpen(true)}
           style={{ minHeight: 44, minWidth: 44, padding: "0 18px", borderRadius: 999, border: "none", background: "#0f172a", color: "#fff", fontWeight: 600, cursor: "pointer" }}
         >
-          Talk to us
+          {t('sweep.talkToUs')}
         </button>
       )}
       {open && (
-        <div role="dialog" aria-label="Talk to us" style={{ width: "min(360px, calc(100vw - 32px))", background: "#fff", borderRadius: 16, boxShadow: "0 8px 30px rgba(0,0,0,.2)", padding: 16 }}>
+        <div role="dialog" aria-label={t('sweep.talkToUs')} style={{ width: "min(360px, calc(100vw - 32px))", background: "#fff", borderRadius: 16, boxShadow: "0 8px 30px rgba(0,0,0,.2)", padding: 16 }}>
           {showRating ? (
             <div data-testid="voice-csat-card">
               {ratingSubmitted ? (
                 <div style={{ textAlign: "center", padding: "8px 0" }}>
-                  <p style={{ margin: "0 0 10px", fontSize: 14, fontWeight: 600, color: "#0f172a" }}>Thanks for your feedback!</p>
+                  <p style={{ margin: "0 0 10px", fontSize: 14, fontWeight: 600, color: "#0f172a" }}>{t('sweep.thanksForYourFeedback')}</p>
                   <button type="button" data-testid="voice-csat-done" onClick={closeAndReset} style={{ minHeight: 40, padding: "0 16px", borderRadius: 10, border: "none", background: "#0f172a", color: "#fff", fontWeight: 600, cursor: "pointer" }}>
-                    Close
+                    {t('common.close')}
                   </button>
                 </div>
               ) : (
                 <div>
-                  <p style={{ margin: "0 0 8px", fontSize: 14, fontWeight: 600, color: "#0f172a" }}>How was your voice call?</p>
-                  <div role="group" aria-label="Call satisfaction rating" style={{ display: "flex", gap: 6, marginBottom: 8 }}>
+                  <p style={{ margin: "0 0 8px", fontSize: 14, fontWeight: 600, color: "#0f172a" }}>{t('sweep.howWasYourVoiceCall')}</p>
+                  <div role="group" aria-label={t('sweep.callSatisfactionRating')} style={{ display: "flex", gap: 6, marginBottom: 8 }}>
                     {[1, 2, 3, 4, 5].map((star) => (
                       <button
                         key={star}
@@ -384,11 +590,11 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
                     ))}
                   </div>
                   <textarea
-                    aria-label="Optional call feedback"
+                    aria-label={t('sweep.optionalCallFeedback')}
                     data-testid="voice-csat-comment"
                     maxLength={300}
                     rows={2}
-                    placeholder="Optional comment (up to 300 characters)"
+                    placeholder={t('sweep.optionalCommentUpToCharacters')}
                     value={ratingComment}
                     onChange={(e) => setRatingComment(e.target.value)}
                     style={{ width: "100%", boxSizing: "border-box", padding: 8, borderRadius: 10, border: "1px solid #cbd5e1", fontSize: 13, marginBottom: 8 }}
@@ -409,7 +615,7 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
                       onClick={closeAndReset}
                       style={{ minHeight: 40, padding: "0 12px", borderRadius: 10, border: "1px solid #cbd5e1", background: "#fff", color: "#475569", cursor: "pointer" }}
                     >
-                      Skip
+                      {t('selfCheckIn.skip')}
                     </button>
                   </div>
                 </div>
@@ -417,7 +623,7 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
             </div>
           ) : (
             <>
-          <div role="group" aria-label="Voice language" data-testid="voice-language-picker" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+          <div role="group" aria-label={t('sweep.voiceLanguage')} data-testid="voice-language-picker" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
             {allowedLanguages.map((opt) => {
               const active = language === opt.code;
               return (
@@ -453,7 +659,7 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
             ))}
             {slowLookup && (
               <div data-testid="voice-slow-indicator" style={{ alignSelf: "flex-start", fontSize: 12, color: "#64748b", fontStyle: "italic" }}>
-                Checking live availability…
+                {t('sweep.checkingLiveAvailability')}
               </div>
             )}
           </div>
@@ -476,14 +682,14 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
             style={{ display: "flex", gap: 6, marginTop: 8 }}
           >
             <input
-              aria-label="Type your question"
+              aria-label={t('sweep.typeYourQuestion')}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               disabled={busy}
               style={{ flex: 1, minHeight: 44, padding: "0 10px", borderRadius: 10, border: "1px solid #cbd5e1" }}
             />
             <button type="submit" disabled={busy || !draft.trim()} style={{ minHeight: 44, padding: "0 14px" }}>
-              Send
+              {t('sweep.send')}
             </button>
           </form>
           <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
@@ -493,7 +699,7 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
               </button>
             )}
             <button type="button" data-testid="voice-hangup" onClick={hangUp} style={{ minHeight: 44, flex: 1, background: "#dc2626", color: "#fff", border: "none", borderRadius: 10 }}>
-              End call
+              {t('sweep.endCall')}
             </button>
           </div>
             </>

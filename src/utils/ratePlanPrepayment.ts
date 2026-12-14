@@ -21,29 +21,33 @@ export function resolveRatePlanPrepayment(
   propertyDefault: PrepaymentPolicy,
   ratePlanOverride?: PrepaymentPolicy | null
 ): ResolvedPrepayment {
+  const safeTotal = Number.isFinite(totalInr) && totalInr > 0 ? totalInr : 0;
   const effective = ratePlanOverride ?? propertyDefault;
   if (effective.mode === 'PAY_AT_PROPERTY') {
     return {
       mode: 'PAY_AT_PROPERTY',
       dueNowInr: 0,
-      dueAtPropertyInr: totalInr,
+      dueAtPropertyInr: safeTotal,
       summaryLabel: 'Pay ₹0 now · Pay at property',
     };
   }
   if (effective.mode === 'PARTIAL_DEPOSIT') {
-    const pct = Math.min(100, Math.max(1, effective.depositPct ?? 25));
-    const dueNowInr = Math.round((totalInr * pct) / 100);
+    const rawPct = typeof effective.depositPct === 'number' && Number.isFinite(effective.depositPct)
+      ? effective.depositPct
+      : 25;
+    const pct = Math.min(100, Math.max(1, rawPct));
+    const dueNowInr = Math.round((safeTotal * pct) / 100);
     return {
       mode: 'PARTIAL_DEPOSIT',
       dueNowInr,
-      dueAtPropertyInr: Math.max(0, totalInr - dueNowInr),
+      dueAtPropertyInr: Math.max(0, safeTotal - dueNowInr),
       summaryLabel: `Pay ${pct}% (₹${dueNowInr.toLocaleString('en-IN')}) now · Balance at property`,
     };
   }
   return {
     mode: 'FULL_PREPAYMENT',
-    dueNowInr: totalInr,
+    dueNowInr: safeTotal,
     dueAtPropertyInr: 0,
-    summaryLabel: `Full prepayment (₹${totalInr.toLocaleString('en-IN')}) due now`,
+    summaryLabel: `Full prepayment (₹${safeTotal.toLocaleString('en-IN')}) due now`,
   };
 }

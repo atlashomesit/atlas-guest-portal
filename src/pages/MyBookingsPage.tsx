@@ -7,9 +7,11 @@ import { buildApiUrl, getApiHeaders } from "../api/client";
 import { messageFromApiResponse } from "../utils/serverErrorFromResponse";
 import { getContactEmail, getTelLink, hasHostContact } from "../config/contact";
 import { getTenantBrandName } from "../tenant/displayBrand";
+import { isMarketplaceMode } from "../tenant/tenantResolver";
 import { useGuestAuth } from "../contexts/GuestAuthContext";
 import { formatCurrency, parseDate } from "../utils/formatting";
 import { buildHomeUnitPath, getPropertySlug } from "../utils/navigation";
+import { useTranslation } from "../i18n";
 
 /**
  * TASK-6056: a signed-in guest whose JWT had merely expired was shown "Bookings not found" —
@@ -52,6 +54,9 @@ interface BookingItem {
   // GetMyBookings) does not yet, so the CTA is gracefully absent for logged-in guests until that
   // endpoint is updated to match (see PR description / task report for the exact diff needed).
   listingId?: number;
+  /** MKT-129: Host identity for cross-host marketplace trips (enables 1-tap rebook across hosts). */
+  tenantSlug?: string | null;
+  tenantName?: string | null;
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -89,6 +94,7 @@ function parseBookingDate(s: string): Date {
 }
 
 export default function MyBookingsPage() {
+  const { t, intlLocale, formatNumber } = useTranslation();
   const brandName = getTenantBrandName();
   const [searchParams] = useSearchParams();
   const guestId = searchParams.get("guestId");
@@ -144,15 +150,17 @@ export default function MyBookingsPage() {
 
     const loadFromJwt = async () => {
       const url = buildApiUrl("/api/guest/auth/bookings");
+      const marketplace = isMarketplaceMode();
       const res = await fetch(url, {
         headers: {
           Accept: "application/json",
           Authorization: `Bearer ${auth.token}`,
           ...getApiHeaders(),
+          ...(marketplace ? { "X-Atlas-Surface": "marketplace" } : {}),
         },
       });
       if (res.status === 401) {
-        throw new BookingsLoadError("session-expired", "Your session expired. Please log in again.");
+        throw new BookingsLoadError("session-expired", t("myBookings.sessionExpiredMsg"));
       }
       if (res.status === 404) {
         // TASK-6056: same principle as the magic-link 404 above — a signed-in guest getting a
@@ -177,7 +185,7 @@ export default function MyBookingsPage() {
 
         if (!hasMagicLink && !hasJwt) {
           setErrorKind("unauthenticated");
-          setError("Sign in to view your trips, or use the link from your booking confirmation email.");
+          setError(t("myBookings.unauthenticatedMsg"));
           setBookings([]);
           return;
         }
@@ -200,7 +208,7 @@ export default function MyBookingsPage() {
             setError(err.message);
           } else {
             setErrorKind("load-failed");
-            setError(err instanceof Error ? err.message : "We couldn't load your bookings — please try again.");
+            setError(err instanceof Error ? err.message : t("r5.myBookings.loadFailed"));
           }
         }
       } finally {
@@ -213,6 +221,23 @@ export default function MyBookingsPage() {
       cancelled = true;
     };
   }, [guestId, token, auth.isAuthenticated, auth.token, authLoading, retryCount]);
+
+  const tabCounts = useMemo(() => {
+    const today = startOfTodayLocal();
+    let upcoming = 0;
+    let past = 0;
+    let cancelled = 0;
+    for (const b of bookings) {
+      if (b.status?.toLowerCase() === "cancelled") {
+        cancelled += 1;
+      } else if (parseBookingDate(b.checkoutDate) >= today) {
+        upcoming += 1;
+      } else {
+        past += 1;
+      }
+    }
+    return { upcoming, past, cancelled };
+  }, [bookings]);
 
   const filteredBookings = useMemo(() => {
     const today = startOfTodayLocal();
@@ -231,7 +256,7 @@ export default function MyBookingsPage() {
   if (loading || authLoading) {
     return (
       <div className="max-w-2xl mx-auto px-4 sm:px-6 py-10">
-        <LoadingState kind="skeleton-list" count={4} message="Loading bookings…" />
+        <LoadingState kind="skeleton-list" count={4} message={t("myBookings.loading")} />
       </div>
     );
   }
@@ -242,21 +267,21 @@ export default function MyBookingsPage() {
     // which is exactly how "Bookings not found" got shown to a paying guest with a live booking).
     const title =
       errorKind === "session-expired"
-        ? "Your session expired"
+        ? t("myBookings.sessionExpiredTitle")
         : errorKind === "unauthenticated"
-          ? "Sign in to view your bookings"
+          ? t("myBookings.signInTitle")
           : errorKind === "link-invalid"
-            ? "We couldn't find that booking"
-            : "We couldn't load your bookings";
+            ? t("myBookings.linkInvalidTitle")
+            : t("myBookings.loadFailedTitle");
 
     const primaryAction: StateAction =
       errorKind === "session-expired"
-        ? { label: "Log in again", to: "/login" }
+        ? { label: t("myBookings.logInAgain"), to: "/login" }
         : errorKind === "unauthenticated"
-          ? { label: "Log in", to: "/login" }
+          ? { label: t("myBookings.logIn"), to: "/login" }
           : errorKind === "load-failed"
-            ? { label: "Try again", onClick: () => setRetryCount((n) => n + 1) }
-            : { label: "Browse homes", to: "/" };
+            ? { label: t("yourBooking.tryAgain"), onClick: () => setRetryCount((n) => n + 1) }
+            : { label: t("myBookings.browseHomes"), to: "/" };
 
     return (
       <StateMessage
@@ -267,26 +292,37 @@ export default function MyBookingsPage() {
         primaryAction={primaryAction}
         secondaryActions={[
           {
-            label: "Email support",
+            label: t("myBookings.emailSupport"),
             href: `mailto:${getContactEmail()}?subject=${encodeURIComponent(`${brandName} booking history link`)}`,
           },
-          { label: "Return to homepage", to: "/" },
+          { label: t("myBookings.returnHomepage"), to: "/" },
         ]}
       />
     );
   }
 
+  const tabLabel = (id: BookingsTab) =>
+    id === "upcoming"
+      ? t("myBookings.tabUpcoming")
+      : id === "past"
+        ? t("myBookings.tabPast")
+        : t("myBookings.tabCancelled");
+
   return (
     <>
-      <SEO title="My Bookings" description={`View your booking history at ${brandName}.`} />
+      <SEO title={t("myBookings.title")} description={`View your booking history at ${brandName}.`} />
       <div className="max-w-2xl mx-auto px-4 sm:px-6 py-10 space-y-6">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold text-text-primary">My Bookings</h1>
-          <p className="text-sm text-text-secondary">{bookings.length} booking{bookings.length !== 1 ? "s" : ""} found</p>
+          <h1 className="text-2xl font-bold text-text-primary">{t("myBookings.title")}</h1>
+          <p className="text-sm text-text-secondary">
+            {bookings.length === 1
+              ? t("myBookings.bookingsFoundOne", { count: formatNumber(bookings.length) })
+              : t("myBookings.bookingsFoundMany", { count: formatNumber(bookings.length) })}
+          </p>
         </div>
 
         {bookings.length > 0 && (
-          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter bookings">
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("myBookings.filterLabel")}>
             {BOOKINGS_TABS.map((id) => (
               <button
                 key={id}
@@ -299,13 +335,14 @@ export default function MyBookingsPage() {
                 tabIndex={tab === id ? 0 : -1}
                 onKeyDown={(event) => handleTabKeyDown(event, id)}
                 onClick={() => setTab(id)}
-                className={`min-h-11 rounded-full px-4 py-2.5 text-sm font-semibold capitalize transition-colors border ${
+                data-count={formatNumber(tabCounts[id])}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold capitalize transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 after:content-[attr(data-count)] after:inline-flex after:min-w-[20px] after:items-center after:justify-center after:rounded-full after:px-1.5 after:py-0.5 after:text-xs after:font-semibold ${
                   tab === id
-                    ? "bg-brand-primary text-white border-brand-primary"
-                    : "bg-bg-surface text-text-primary border-border-subtle hover:bg-bg-muted"
+                    ? "bg-brand-primary text-white border-brand-primary shadow-level1 after:bg-white/20 after:text-white"
+                    : "bg-bg-surface text-text-primary border-border-subtle hover:bg-bg-muted after:bg-bg-muted after:text-text-secondary"
                 }`}
               >
-                {id === "upcoming" ? "Upcoming" : id === "past" ? "Past" : "Cancelled"}
+                {tabLabel(id)}
               </button>
             ))}
           </div>
@@ -315,10 +352,10 @@ export default function MyBookingsPage() {
           <StateMessage
             data-testid="my-bookings-empty-state"
             icon="🧳"
-            title="No bookings yet"
-            message="Once you book a home it'll show up here. Bookings are linked to the email or phone used at checkout — if you used a different contact, open the link from that confirmation email or WhatsApp message."
-            primaryAction={{ label: "Browse our homes", to: "/" }}
-            secondaryActions={hasHostContact() ? [{ label: "Call us to find a booking", href: getTelLink() }] : []}
+            title={t("myBookings.noBookingsTitle")}
+            message={t("myBookings.noBookingsMessage")}
+            primaryAction={{ label: t("myBookings.browseOurHomes"), to: "/" }}
+            secondaryActions={hasHostContact() ? [{ label: t("myBookings.callToFind"), href: getTelLink() }] : []}
           />
         ) : (
           <div role="tabpanel" id={panelId} aria-labelledby={`${tabsId}-${tab}`} tabIndex={0}>
@@ -326,20 +363,20 @@ export default function MyBookingsPage() {
           <StateMessage
             data-testid="my-bookings-filter-empty"
             icon="🔍"
-            title={`No ${tab === "upcoming" ? "upcoming" : tab === "past" ? "past" : "cancelled"} bookings`}
-            message="Try another tab to see bookings in a different stage."
-            primaryAction={{ label: tab === "upcoming" ? "View past stays" : "View upcoming", onClick: () => setTab(tab === "upcoming" ? "past" : "upcoming") }}
+            title={t("myBookings.noTabBookings", { tab: tabLabel(tab).toLowerCase() })}
+            message={t("myBookings.tryAnotherTab")}
+            primaryAction={{ label: tab === "upcoming" ? t("myBookings.viewPastStays") : t("myBookings.viewUpcoming"), onClick: () => setTab(tab === "upcoming" ? "past" : "upcoming") }}
           />
         ) : (
           <div className="space-y-3">
             {filteredBookings.map((b) => {
               const statusClass = STATUS_COLORS[b.status] ?? "bg-gray-100 text-gray-700";
               const inStay = b.status === "CheckedIn";
-              const checkoutFormatted = parseBookingDate(b.checkoutDate).toLocaleDateString("en-IN", {
+              const checkoutFormatted = parseBookingDate(b.checkoutDate).toLocaleDateString(intlLocale, {
                 day: "2-digit", month: "short", year: "numeric",
               });
               const statusLabel = inStay
-                ? `In progress · check out ${checkoutFormatted}`
+                ? t("myBookings.inProgressCheckout", { date: checkoutFormatted })
                 : b.status;
               // TASK-4360: funnel in-portal browsers of completed stays to the review page.
               // Eligibility is derived client-side (Past tab = checkout passed, non-cancelled);
@@ -359,63 +396,77 @@ export default function MyBookingsPage() {
               // published/active/same-tenant — so a missing/deleted/unpublished listing simply
               // hides the CTA rather than linking to a dead route.
               const canRebook = reviewEligible && b.listingId != null && b.listingId > 0;
-              const rebookHref = canRebook
+              const rebookBase = canRebook
                 ? buildHomeUnitPath(getPropertySlug({ property_name: b.propertyName }), b.listingId!)
                 : null;
+              const rebookHref = rebookBase
+                ? isMarketplaceMode() && b.tenantSlug
+                  ? `${rebookBase}?tenant=${encodeURIComponent(b.tenantSlug)}&brand=atlastays`
+                  : rebookBase
+                : null;
+              const bookingDetailHref =
+                isMarketplaceMode() && b.tenantSlug
+                  ? `/booking/${b.id}?t=${encodeURIComponent(b.token)}&tenant=${encodeURIComponent(b.tenantSlug)}`
+                  : `/booking/${b.id}?t=${encodeURIComponent(b.token)}`;
               return (
                 <div key={b.id} className="space-y-2">
                 <Link
-                  to={`/booking/${b.id}?t=${encodeURIComponent(b.token)}`}
-                  className="block rounded-xl border border-border-subtle bg-bg-surface px-4 py-4 hover:border-brand-primary/40 transition-colors"
+                  to={bookingDetailHref}
+                  className="group block rounded-2xl border border-border-subtle bg-bg-surface px-4 sm:px-5 py-4 shadow-level1 hover:border-brand-primary/40 hover:shadow-level2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="space-y-0.5 flex-1">
-                      <div className="flex items-center gap-2">
-                        <p className="text-base font-semibold text-text-primary">{b.listingName}</p>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-0.5 flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-base font-semibold text-text-primary group-hover:text-brand-primary transition-colors">
+                          {b.listingName}
+                        </p>
                         {/* TASK-4359: unread message indicator on booking card */}
                         {b.hasUnreadMessages && (
-                          <>
-                            <span aria-hidden="true" className="inline-flex w-2 h-2 bg-blue-500 rounded-full" data-testid="my-bookings-unread-dot" />
-                            <span className="sr-only">Unread messages</span>
-                          </>
+                          <span
+                            className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700"
+                          >
+                            <span className="inline-flex w-2 h-2 bg-blue-500 rounded-full" aria-hidden="true" data-testid="my-bookings-unread-dot" />
+                            {t("myBookings.unreadMessages")}
+                          </span>
                         )}
                       </div>
                       <p className="text-sm text-text-muted">{b.propertyName}</p>
                     </div>
                     <span
-                      className={`text-base font-medium px-2 py-1 rounded-full shrink-0 ${statusClass}`}
+                      className={`text-xs font-semibold px-2.5 py-1 rounded-full shrink-0 ${statusClass}`}
                       data-testid={inStay ? "my-bookings-in-stay-badge" : undefined}
                     >
                       {statusLabel}
                     </span>
                   </div>
-                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-secondary">
-                    <span>{b.checkinDate} → {b.checkoutDate}</span>
-                    <span className="font-mono text-base text-text-muted">#{b.bookingRef}</span>
-                    <span className="ml-auto font-medium text-text-primary">{formatCurrency(b.totalAmount ?? 0)}</span>
+                  <div className="mt-3 pt-3 border-t border-border-subtle flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-text-secondary">
+                    <span className="font-medium text-text-primary">{b.checkinDate} → {b.checkoutDate}</span>
+                    <span className="font-mono text-xs text-text-muted">#{b.bookingRef}</span>
+                    <span className="ml-auto font-semibold text-text-primary">{formatCurrency(b.totalAmount ?? 0, { locale: intlLocale })}</span>
                   </div>
                   {inStay && (
-                    <p className="mt-2 text-sm text-text-muted" data-testid="my-bookings-in-stay-hint">
-                      View check-in details, address, and host contact on your confirmation page.
+                    <p className="mt-2 text-xs text-text-muted" data-testid="my-bookings-in-stay-hint">
+                      {t("myBookings.inStayHint")}
                     </p>
                   )}
                 </Link>
+                {(canReview || alreadyReviewed || (canRebook && rebookHref)) && (
                 <div className="flex flex-wrap items-center gap-2">
                   {canReview && (
                     <Link
                       to={`/review/${b.id}?t=${encodeURIComponent(b.token)}`}
                       data-testid="my-bookings-review-cta"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-brand-primary/40 px-3 py-2 text-sm font-semibold text-brand-primary hover:bg-brand-primary/5 transition-colors"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-brand-primary/40 bg-bg-surface px-3.5 py-2 text-sm font-semibold text-brand-primary hover:bg-brand-primary/5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
                     >
-                      <span aria-hidden="true">★</span> Rate your stay
+                      <span aria-hidden="true">★</span> {t("myBookings.rateYourStay")}
                     </Link>
                   )}
                   {alreadyReviewed && (
                     <span
                       data-testid="my-bookings-reviewed-badge"
-                      className="inline-flex items-center gap-1.5 text-sm font-medium text-text-muted"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700"
                     >
-                      <span aria-hidden="true">✓</span> Reviewed
+                      <span aria-hidden="true">✓</span> {t("myBookings.reviewed")}
                     </span>
                   )}
                   {/* TASK-10091: convenience link only — blank dates/guests, no reconstructed
@@ -424,12 +475,13 @@ export default function MyBookingsPage() {
                     <Link
                       to={rebookHref}
                       data-testid="my-bookings-rebook-cta"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle px-3 py-2 text-sm font-semibold text-text-primary hover:bg-bg-muted transition-colors"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-subtle bg-bg-surface px-3.5 py-2 text-sm font-semibold text-text-primary hover:bg-bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
                     >
-                      <span aria-hidden="true">↻</span> Book this home again
+                      <span aria-hidden="true">↻</span> {t("myBookings.bookHomeAgain")}
                     </Link>
                   )}
                 </div>
+                )}
                 </div>
               );
             })}
@@ -439,20 +491,20 @@ export default function MyBookingsPage() {
         )}
 
         {bookings.length > 0 && bookings[0].id && bookings[0].token && (
-          <div className="text-center pt-2 flex flex-col items-center gap-2">
+          <div className="rounded-2xl border border-border-subtle bg-bg-surface p-3 shadow-level1 grid grid-cols-1 sm:grid-cols-2 gap-2">
             <Link
               to={`/profile?bookingId=${bookings[0].id}&t=${encodeURIComponent(bookings[0].token)}`}
-              className="text-sm text-text-muted underline underline-offset-2 hover:text-text-primary"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2 text-sm font-medium text-text-primary hover:bg-bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
               data-testid="my-bookings-update-profile"
             >
-              Update contact details
+              {t("myBookings.updateContactDetails")}
             </Link>
             <Link
               to={`/preferences/${encodeURIComponent(bookings[0].token)}`}
-              className="text-sm text-text-muted underline underline-offset-2 hover:text-text-primary"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2 text-sm font-medium text-text-primary hover:bg-bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
               data-testid="my-bookings-manage-preferences"
             >
-              Manage email &amp; WhatsApp preferences
+              {t("myBookings.managePreferences")}
             </Link>
           </div>
         )}

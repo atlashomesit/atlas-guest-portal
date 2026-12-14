@@ -1,11 +1,22 @@
 export {
+  COMPLETE_LANGUAGES,
   LANGUAGE_SWITCHER_ENABLED,
+  formatLocaleCurrency,
+  formatLocaleDate,
+  formatLocaleNumber,
   getAvailableLanguages,
   getCurrentLanguage,
+  getIntlLocale,
   getLanguageName,
+  getMissingOrEmptyKeys,
   getSupportedLanguages,
+  isLocaleFullyTranslated,
+  loadLocale,
+  resolveGuestLanguage,
   setLanguage,
   translate,
   type Language,
+  type LanguageResolutionInput,
+  type TranslationParams,
 } from './i18n';
 export { useTranslation } from '@/hooks/useTranslation';

@@ -1,4 +1,5 @@
 import { getFaqHighlights } from "../../content/faqHighlights";
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface FaqHighlightsProps {
   items?: ReturnType<typeof getFaqHighlights>;
@@ -6,6 +7,7 @@ interface FaqHighlightsProps {
 }
 
 const FaqHighlights = ({ items = getFaqHighlights(), compact = false }: FaqHighlightsProps) => {
+  const { t } = useTranslation();
   if (!items.length) return null;
 
   return (
@@ -18,7 +20,7 @@ const FaqHighlights = ({ items = getFaqHighlights(), compact = false }: FaqHighl
           {compact ? "Popular questions" : "Frequently Asked Questions"}
         </h2>
         {!compact && <p className="mt-3 text-[var(--text-secondary)] text-sm md:text-base leading-relaxed">
-          Check-in basics, cancellations, extra guests, Wi-Fi, parking, work-friendly setups, and how to reach us.
+          {t('sweep.checkInBasicsCancellationsExtraGuests')}
         </p>}
       </div>
       <div className="grid gap-4 md:gap-5 md:grid-cols-2">

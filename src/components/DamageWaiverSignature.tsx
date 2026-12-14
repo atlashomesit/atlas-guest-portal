@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export type SignatureMode = "typed" | "drawn";
 
@@ -10,11 +11,20 @@ interface Props {
 
 /** TASK-1975: typed-name or canvas draw signature capture for damage waiver. */
 export default function DamageWaiverSignature({ busy, onCancel, onSign }: Props) {
+  const { t } = useTranslation();
   const [mode, setMode] = useState<SignatureMode>("typed");
   const [typedName, setTypedName] = useState("");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const [hasInk, setHasInk] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !busy) onCancel();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [busy, onCancel]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -93,42 +103,47 @@ export default function DamageWaiverSignature({ busy, onCancel, onSign }: Props)
       aria-modal="true"
       aria-labelledby="waiver-sign-title"
       data-testid="damage-waiver-signature-modal"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !busy) onCancel();
+      }}
     >
       <div className="w-full max-w-md rounded-2xl bg-bg-surface border border-border-subtle p-5 shadow-level2">
         <h3 id="waiver-sign-title" className="text-lg font-bold text-text-primary mb-1">
-          Sign damage waiver
+          {t('sweep.signDamageWaiver')}
         </h3>
         <p className="text-sm text-text-secondary mb-4">
-          Type your full legal name or draw your signature.
+          {t('sweep.typeYourFullLegalNameOr')}
         </p>
 
         <div className="flex gap-2 mb-4">
           <button
             type="button"
-            className={`flex-1 rounded-lg py-2 text-sm font-medium border ${
+            aria-pressed={mode === "typed"}
+            className={`min-h-[44px] flex-1 rounded-lg py-2 text-sm font-medium border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary ${
               mode === "typed" ? "bg-brand-primary text-white border-brand-primary" : "border-border-subtle text-text-secondary"
             }`}
             onClick={() => setMode("typed")}
             data-testid="waiver-mode-typed"
           >
-            Type name
+            {t('sweep.typeName')}
           </button>
           <button
             type="button"
-            className={`flex-1 rounded-lg py-2 text-sm font-medium border ${
+            aria-pressed={mode === "drawn"}
+            className={`min-h-[44px] flex-1 rounded-lg py-2 text-sm font-medium border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary ${
               mode === "drawn" ? "bg-brand-primary text-white border-brand-primary" : "border-border-subtle text-text-secondary"
             }`}
             onClick={() => setMode("drawn")}
             data-testid="waiver-mode-drawn"
           >
-            Draw
+            {t('sweep.draw')}
           </button>
         </div>
 
         {mode === "typed" ? (
           <div className="mb-4">
             <label htmlFor="waiver-typed-name" className="block text-sm font-medium text-text-primary mb-1">
-              Full legal name
+              {t('sweep.fullLegalName')}
             </label>
             <input
               id="waiver-typed-name"
@@ -137,7 +152,7 @@ export default function DamageWaiverSignature({ busy, onCancel, onSign }: Props)
               value={typedName}
               onChange={(e) => setTypedName(e.target.value)}
               className="w-full rounded-lg border border-border-subtle px-4 py-2.5 text-sm italic focus:outline-none focus:ring-2 focus:ring-brand-primary"
-              placeholder="As on your government ID"
+              placeholder={t('sweep.asOnYourGovernmentId')}
               style={{ fontFamily: "Segoe Script, Brush Script MT, cursive" }}
             />
           </div>
@@ -147,6 +162,7 @@ export default function DamageWaiverSignature({ busy, onCancel, onSign }: Props)
               ref={canvasRef}
               width={640}
               height={220}
+              aria-label={t('sweep.signatureDrawingArea')}
               className="w-full touch-none rounded-lg border border-border-subtle bg-white"
               data-testid="waiver-draw-canvas"
               onPointerDown={onPointerDown}
@@ -155,7 +171,7 @@ export default function DamageWaiverSignature({ busy, onCancel, onSign }: Props)
               onPointerCancel={onPointerUp}
             />
             <button type="button" className="mt-2 text-xs text-text-muted underline" onClick={clearCanvas}>
-              Clear signature
+              {t('sweep.clearSignature')}
             </button>
           </div>
         )}
@@ -167,7 +183,7 @@ export default function DamageWaiverSignature({ busy, onCancel, onSign }: Props)
             disabled={busy}
             className="flex-1 rounded-xl border border-border-subtle py-3 text-sm font-medium text-text-secondary"
           >
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"

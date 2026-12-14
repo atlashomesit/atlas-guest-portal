@@ -62,7 +62,7 @@ describe("marketplaceSiteMeta pure logic (MKT-013)", () => {
       expect(meta.url).toBe("https://atlastays.com/");
       expect(meta.image).toBe("https://atlastays.com/icons/logo512.png");
       expect(meta.image.endsWith(".svg")).toBe(false);
-      expect(meta.jsonLd).toBeNull();
+      expect(meta.jsonLd).toMatchObject({ "@type": "WebSite", name: "Atlastays" });
     });
 
     it("produces city-specific title, description, self canonical and raster image for /homestays-in-*", () => {
@@ -75,7 +75,7 @@ describe("marketplaceSiteMeta pure logic (MKT-013)", () => {
       expect(meta.url).toBe("https://atlastays.com/homestays-in-hyderabad");
       expect(meta.image).toBe("https://atlastays.com/icons/logo512.png");
       expect(meta.image.endsWith(".svg")).toBe(false);
-      expect(meta.jsonLd).toBeNull();
+      expect(meta.jsonLd).toMatchObject({ "@type": "CollectionPage" });
     });
 
     it("produces listing-specific title, raster image, and LodgingBusiness JSON-LD for /homes/*", () => {

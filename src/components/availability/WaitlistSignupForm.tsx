@@ -4,6 +4,7 @@ import { getTenantContext } from '@/tenant/tenantContext';
 import { getTenantSlug } from '@/tenant/tenantResolver';
 import { getCurrentLanguage } from '@/i18n/i18n';
 import { clampMin, toEditableInt } from '@/utils/numericInput';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface WaitlistSignupFormProps {
   listingId?: number | null;
@@ -26,6 +27,7 @@ export const WaitlistSignupForm: React.FC<WaitlistSignupFormProps> = ({
   roomsRequested: initialRooms = 1,
   onDatesActuallyFree,
 }) => {
+  const { t } = useTranslation();
   const [guestName, setGuestName] = useState('');
   const [guestPhone, setGuestPhone] = useState('');
   const [guestEmail, setGuestEmail] = useState('');
@@ -38,16 +40,17 @@ export const WaitlistSignupForm: React.FC<WaitlistSignupFormProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     if (!guestName.trim()) {
-      setError('Please enter your name.');
+      setError(t('r5.quickPay.enterName'));
       return;
     }
     if (!guestPhone.trim() && !guestEmail.trim()) {
-      setError('Please enter your phone number or email so we can alert you.');
+      setError(t('sweep.pleaseEnterYourPhoneNumberOr'));
       return;
     }
     if (!consentAccepted) {
-      setError('Please tick the box to agree to receive an alert if these dates open.');
+      setError(t('sweep.pleaseTickTheBoxToAgree'));
       return;
     }
 
@@ -75,17 +78,17 @@ export const WaitlistSignupForm: React.FC<WaitlistSignupFormProps> = ({
       });
       const data = await res.json().catch(() => null);
       if (res.status === 409) {
-        setDatesFreeMessage(data?.message || 'Good news — rooms are free for these dates right now!');
+        setDatesFreeMessage(data?.message || t('sweep.goodNewsRoomsAreFreeFor'));
         onDatesActuallyFree?.();
         return;
       }
       if (!res.ok) {
-        setError(data?.message || 'Could not add you to the waiting list right now.');
+        setError(data?.message || t('sweep.couldNotAddYouToThe'));
         return;
       }
       setJoined(true);
     } catch {
-      setError('Could not connect right now. Please try again.');
+      setError(t('sweep.couldNotConnectRightNowPlease'));
     } finally {
       setSubmitting(false);
     }
@@ -98,9 +101,9 @@ export const WaitlistSignupForm: React.FC<WaitlistSignupFormProps> = ({
         role="status"
         data-testid="waitlist-signup-success"
       >
-        <h3 className="text-base font-bold">You're on the waiting list</h3>
+        <h3 className="text-base font-bold">{t('sweep.youReOnTheWaitingList')}</h3>
         <p className="mt-1 text-sm">
-          If a room opens for <strong>{checkinDate}</strong> to <strong>{checkoutDate}</strong>, we'll send you one alert with a direct booking link.
+          {t('sweep.ifARoomOpensFor')} <strong>{checkinDate}</strong> to <strong>{checkoutDate}</strong>, {t('sweep.weLlSendYouOneAlert')}
         </p>
       </div>
     );
@@ -113,10 +116,8 @@ export const WaitlistSignupForm: React.FC<WaitlistSignupFormProps> = ({
       data-testid="waitlist-signup-form"
     >
       <div>
-        <h3 className="text-base font-bold text-text-primary">Tell me if this opens</h3>
-        <p className="mt-0.5 text-xs text-text-muted">
-          Dates full ({checkinDate} to {checkoutDate})? Leave your contact and we'll message you once if a room opens.
-        </p>
+        <h3 className="text-base font-bold text-text-primary">{t('sweep.tellMeIfThisOpens')}</h3>
+        <p className="mt-0.5 text-xs text-text-muted">{t('sweep.datesFullToLeaveYourContact', { checkinDate, checkoutDate })}</p>
       </div>
 
       {error && (
@@ -132,7 +133,7 @@ export const WaitlistSignupForm: React.FC<WaitlistSignupFormProps> = ({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label htmlFor="wl-name" className="block text-xs font-medium text-text-primary">Your name *</label>
+          <label htmlFor="wl-name" className="block text-xs font-medium text-text-primary">{t('sweep.yourName')}</label>
           <input
             id="wl-name"
             type="text"
@@ -140,11 +141,11 @@ export const WaitlistSignupForm: React.FC<WaitlistSignupFormProps> = ({
             value={guestName}
             onChange={(e) => setGuestName(e.target.value)}
             className="mt-1 min-h-[44px] w-full rounded-xl border border-border-subtle px-3 py-2 text-sm"
-            placeholder="Meera Nair"
+            placeholder={t('sweep.meeraNair')}
           />
         </div>
         <div>
-          <label htmlFor="wl-rooms" className="block text-xs font-medium text-text-primary">Rooms needed</label>
+          <label htmlFor="wl-rooms" className="block text-xs font-medium text-text-primary">{t('sweep.roomsNeeded')}</label>
           <input
             id="wl-rooms"
             type="number"
@@ -171,14 +172,14 @@ export const WaitlistSignupForm: React.FC<WaitlistSignupFormProps> = ({
           />
         </div>
         <div>
-          <label htmlFor="wl-email" className="block text-xs font-medium text-text-primary">Email</label>
+          <label htmlFor="wl-email" className="block text-xs font-medium text-text-primary">{t('checkout.email')}</label>
           <input
             id="wl-email"
             type="email"
             value={guestEmail}
             onChange={(e) => setGuestEmail(e.target.value)}
             className="mt-1 min-h-[44px] w-full rounded-xl border border-border-subtle px-3 py-2 text-sm"
-            placeholder="meera@example.com"
+            placeholder={t('sweep.meeraExampleCom')}
           />
         </div>
       </div>
@@ -191,7 +192,7 @@ export const WaitlistSignupForm: React.FC<WaitlistSignupFormProps> = ({
           data-testid="waitlist-consent-checkbox"
           className="mt-0.5 h-4 w-4 rounded border-gray-300"
         />
-        <span>I agree to receive one alert by WhatsApp or email if a room opens for these dates.</span>
+        <span>{t('sweep.iAgreeToReceiveOneAlert')}</span>
       </label>
 
       <button

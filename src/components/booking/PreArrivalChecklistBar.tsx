@@ -1,4 +1,6 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from '@/hooks/useTranslation';
+import { translate } from '@/i18n/i18n';
 
 /**
  * GUEST-139: compact "before you arrive" progress bar at the top of the stay page.
@@ -33,19 +35,20 @@ export function computePreArrivalSteps(input: PreArrivalChecklistInput): PreArri
   if (input.hasIdDocument === undefined && input.hasArrivalTime === undefined) return [];
   const steps: PreArrivalStep[] = [
     { key: "id", label: "ID upload", done: input.hasIdDocument === true, href: input.checkinPath || null },
-    { key: "arrival", label: "Arrival time", done: input.hasArrivalTime === true, href: input.checkinPath || null },
+    { key: "arrival", label: translate('sweep.arrivalTime'), done: input.hasArrivalTime === true, href: input.checkinPath || null },
   ];
   if (input.houseRulesPending === true) {
-    steps.push({ key: "rules", label: "House rules", done: false, href: input.checkinPath || null });
+    steps.push({ key: "rules", label: translate('listingDetail.houseRules'), done: false, href: input.checkinPath || null });
   }
   const balance = Number(input.balanceDue ?? 0);
   if (!input.isOtaBooking && balance > 0) {
-    steps.push({ key: "balance", label: "Remaining balance", done: false, href: input.payPath || null });
+    steps.push({ key: "balance", label: translate('sweep.remainingBalance'), done: false, href: input.payPath || null });
   }
   return steps;
 }
 
 export function PreArrivalChecklistBar(props: PreArrivalChecklistInput) {
+  const { t } = useTranslation();
   const steps = computePreArrivalSteps(props);
   const pending = steps.filter((s) => !s.done);
   if (steps.length === 0 || pending.length === 0) return null;
@@ -54,11 +57,9 @@ export function PreArrivalChecklistBar(props: PreArrivalChecklistInput) {
     <section
       className="rounded-2xl border border-amber-200 bg-amber-50 p-4 space-y-2"
       data-testid="pre-arrival-checklist-bar"
-      aria-label="Before you arrive"
+      aria-label={t('r5.bookingConfirm.beforeYouArrive')}
     >
-      <p className="text-sm font-semibold text-text-primary" data-testid="pre-arrival-checklist-progress">
-        Before you arrive: {doneCount} of {steps.length} done
-      </p>
+      <p className="text-sm font-semibold text-text-primary" data-testid="pre-arrival-checklist-progress">{t('sweep.beforeYouArriveOfDone', { doneCount, length: steps.length })}</p>
       <ul className="flex flex-wrap gap-2">
         {pending.map((s) => (
           <li key={s.key}>

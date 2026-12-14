@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { buildApiUrl, getApiHeaders } from "../../api/client";
+import { appendQuerySuffix, buildHomeUnitPath, getPropertySlug } from "../../utils/navigation";
 import {
   addTripWishlistNote,
   getTripWishlistByToken,
   voteTripWishlistItem,
 } from "../../utils/tripWishlists";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export const SHARED_WISHLIST_MAX_NOTE_LEN = 200;
 const VISITOR_SESSION_KEY = "atlas_wishlist_visitor_id_v1";
@@ -13,19 +15,25 @@ const VISITOR_SESSION_KEY = "atlas_wishlist_visitor_id_v1";
 export interface SharedWishlistNoteDto {
   id: string;
   authorName: string;
-  text: string;
+  text?: string;
+  body?: string;
   createdAtUtc?: string;
 }
 
 export interface SharedWishlistItemDto {
   listingId: number;
   title?: string;
+  tenantSlug?: string | null;
+  coverPhotoUrl?: string | null;
+  baseNightlyRate?: number | null;
+  city?: string | null;
   voteCount: number;
   viewerVoted: boolean;
   notes: SharedWishlistNoteDto[];
 }
 
 export interface SharedWishlistBoardDto {
+  boardToken?: string;
   token: string;
   title: string;
   items: SharedWishlistItemDto[];
@@ -61,6 +69,7 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
   listingsById,
   defaultVisitorName,
 }) => {
+  const { t } = useTranslation();
   const [board, setBoard] = useState<SharedWishlistBoardDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [visitorName, setVisitorName] = useState(defaultVisitorName || "Guest");
@@ -78,13 +87,27 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
     async function loadBoard() {
       try {
         const res = await fetch(
-          buildApiUrl(`/api/public/wishlists/${encodeURIComponent(boardToken)}`),
+          buildApiUrl(`/api/public/wishlists/${encodeURIComponent(boardToken)}?voterKey=${encodeURIComponent(visitorId)}`),
           { headers: getApiHeaders() }
         );
         if (res.ok) {
           const data = (await res.json()) as SharedWishlistBoardDto;
           if (!cancelled && data && Array.isArray(data.items)) {
-            setBoard(data);
+            setBoard({
+              token: data.token || data.boardToken || boardToken,
+              boardToken: data.boardToken || data.token || boardToken,
+              title: data.title,
+              items: data.items.map((it) => ({
+                ...it,
+                notes: Array.isArray(it.notes)
+                  ? it.notes.map((n) => ({
+                      ...n,
+                      text: n.text ?? n.body ?? "",
+                      body: n.body ?? n.text ?? "",
+                    }))
+                  : [],
+              })),
+            });
             setUsingLocalFallback(false);
             setLoading(false);
             return;
@@ -160,12 +183,13 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
 
     try {
       const res = await fetch(
-        buildApiUrl(`/api/public/wishlists/${encodeURIComponent(boardToken)}/votes`),
+        buildApiUrl(`/api/public/wishlists/${encodeURIComponent(boardToken)}/vote`),
         {
           method: "POST",
           headers: { ...getApiHeaders(), "Content-Type": "application/json" },
           body: JSON.stringify({
             listingId,
+            voterKey: visitorId,
             visitorId,
             visitorName: visitorName.trim() || "Guest",
           }),
@@ -173,9 +197,21 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
       );
       if (res.ok) {
         const updated = (await res.json().catch(() => null)) as
-          | { voteCount?: number; viewerVoted?: boolean }
+          | { voteCount?: number; count?: number; viewerVoted?: boolean; voted?: boolean }
           | null;
-        if (updated && typeof updated.voteCount === "number") {
+        const resolvedCount =
+          typeof updated?.voteCount === "number"
+            ? updated.voteCount
+            : typeof updated?.count === "number"
+              ? updated.count
+              : undefined;
+        const resolvedVoted =
+          typeof updated?.viewerVoted === "boolean"
+            ? updated.viewerVoted
+            : typeof updated?.voted === "boolean"
+              ? updated.voted
+              : undefined;
+        if (typeof resolvedCount === "number") {
           setBoard((prev) =>
             prev
               ? {
@@ -184,8 +220,8 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
                     it.listingId === listingId
                       ? {
                           ...it,
-                          voteCount: updated.voteCount!,
-                          viewerVoted: Boolean(updated.viewerVoted),
+                          voteCount: resolvedCount,
+                          viewerVoted: resolvedVoted ?? it.viewerVoted,
                         }
                       : it
                   ),
@@ -242,6 +278,7 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
           body: JSON.stringify({
             listingId,
             authorName: author,
+            body: raw,
             text: raw,
           }),
         }
@@ -268,7 +305,7 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
         className="rounded-2xl border border-border-subtle bg-bg-surface p-5 text-sm text-text-secondary"
         data-testid="shared-wishlist-loading"
       >
-        Loading shared wishlist…
+        {t('sweep.loadingSharedWishlist')}
       </div>
     );
   }
@@ -279,7 +316,7 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
         className="rounded-2xl border border-border-subtle bg-bg-surface p-5 text-sm text-text-secondary"
         data-testid="shared-wishlist-not-found"
       >
-        This shared wishlist link could not be found or has expired.
+        {t('sweep.thisSharedWishlistLinkCouldNot')}
       </div>
     );
   }
@@ -288,14 +325,12 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
     <section
       className="rounded-2xl border border-brand-primary/30 bg-bg-surface p-4 sm:p-5 space-y-4 overflow-hidden"
       data-testid="shared-wishlist-board"
-      aria-label="Collaborative shared wishlist"
+      aria-label={t('sweep.collaborativeSharedWishlist')}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-lg font-bold text-text-primary break-words">{board.title}</h2>
-          <p className="text-xs text-text-secondary">
-            Upvote your favourite stays and leave a short note (max {SHARED_WISHLIST_MAX_NOTE_LEN} chars) to decide together.
-          </p>
+          <p className="text-xs text-text-secondary">{t('sweep.upvoteYourFavouriteStaysAndLeave', { SHARED_WISHLIST_MAX_NOTE_LEN })}</p>
         </div>
         <button
           type="button"
@@ -309,7 +344,7 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
 
       <div className="flex flex-wrap items-center gap-2">
         <label className="text-xs font-medium text-text-secondary" htmlFor="shared-wishlist-visitor-name">
-          Your name:
+          {t('sweep.yourName2')}
         </label>
         <input
           id="shared-wishlist-visitor-name"
@@ -319,7 +354,7 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
           onChange={(e) => setVisitorName(e.target.value)}
           data-testid="shared-wishlist-visitor-input"
           className="rounded-md border border-border-subtle bg-bg-page px-2.5 py-1.5 text-sm text-text-primary w-44 max-w-full"
-          placeholder="Your name"
+          placeholder={t('quickPay.yourNamePlaceholder')}
         />
       </div>
 
@@ -327,6 +362,18 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
         {board.items.map((item) => {
           const meta = listingsById.get(item.listingId);
           const title = meta?.name || item.title || `Home #${item.listingId}`;
+          const fallbackHref = (() => {
+            if (meta?.href) return meta.href;
+            const base = buildHomeUnitPath(getPropertySlug({ name: title }), item.listingId);
+            const params = new URLSearchParams();
+            if (item.tenantSlug) params.set("tenant", item.tenantSlug);
+            return appendQuerySuffix(base, params.toString());
+          })();
+          const priceLabel =
+            meta?.priceLabel ||
+            (typeof item.baseNightlyRate === "number" && item.baseNightlyRate > 0
+              ? `₹${Math.round(item.baseNightlyRate).toLocaleString("en-IN")} / night`
+              : undefined);
           const isExpanded = Boolean(expandedNotes[item.listingId]);
           const draft = noteDrafts[item.listingId] || "";
 
@@ -336,20 +383,27 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
               className="rounded-xl border border-border-subtle bg-bg-page p-4 space-y-3 min-w-0"
               data-testid={`shared-wishlist-card-${item.listingId}`}
             >
+              {item.coverPhotoUrl && (
+                <img
+                  src={item.coverPhotoUrl}
+                  alt={title}
+                  className="w-full h-36 object-cover rounded-lg border border-border-subtle"
+                  loading="lazy"
+                />
+              )}
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  {meta?.href ? (
-                    <Link
-                      to={meta.href}
-                      className="text-base font-semibold text-text-primary hover:text-brand-primary break-words"
-                    >
-                      {title}
-                    </Link>
-                  ) : (
-                    <h3 className="text-base font-semibold text-text-primary break-words">{title}</h3>
+                  <Link
+                    to={fallbackHref}
+                    className="text-base font-semibold text-text-primary hover:text-brand-primary break-words"
+                  >
+                    {title}
+                  </Link>
+                  {item.city && (
+                    <p className="text-xs text-text-muted mt-0.5 truncate">{item.city}</p>
                   )}
-                  {meta?.priceLabel && (
-                    <p className="text-xs text-text-secondary mt-0.5">{meta.priceLabel}</p>
+                  {priceLabel && (
+                    <p className="text-xs text-text-secondary mt-0.5">{priceLabel}</p>
                   )}
                 </div>
 
@@ -389,7 +443,7 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
                 {isExpanded && (
                   <div className="space-y-2" data-testid={`wishlist-notes-panel-${item.listingId}`}>
                     {item.notes.length === 0 ? (
-                      <p className="text-xs text-text-muted">No notes yet. Add a quick thought below.</p>
+                      <p className="text-xs text-text-muted">{t('sweep.noNotesYetAddAQuick')}</p>
                     ) : (
                       <ul className="space-y-1.5">
                         {item.notes.map((n) => (
@@ -397,7 +451,7 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
                             key={n.id}
                             className="rounded-lg border border-border-subtle bg-bg-surface px-2.5 py-1.5 text-xs text-text-primary break-words"
                           >
-                            <span className="font-semibold">{n.authorName}:</span> {n.text}
+                            <span className="font-semibold">{n.authorName}:</span> {n.text ?? n.body}
                           </li>
                         ))}
                       </ul>
@@ -417,7 +471,7 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
                             [item.listingId]: e.target.value.slice(0, SHARED_WISHLIST_MAX_NOTE_LEN),
                           }))
                         }
-                        placeholder="Add a short note (max 200 chars)…"
+                        placeholder={t('sweep.addAShortNoteMaxChars')}
                         data-testid={`wishlist-note-input-${item.listingId}`}
                         className="flex-1 min-w-0 rounded-md border border-border-subtle bg-bg-surface px-2.5 py-2 text-sm text-text-primary"
                       />
@@ -427,7 +481,7 @@ export const SharedWishlistBoard: React.FC<SharedWishlistBoardProps> = ({
                         data-testid={`wishlist-note-submit-${item.listingId}`}
                         className="min-h-11 rounded-md bg-brand-primary px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
                       >
-                        Post note
+                        {t('sweep.postNote')}
                       </button>
                     </form>
                   </div>

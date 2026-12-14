@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { getTenantContext } from '@/tenant/tenantContext';
+import { useTranslation } from '@/hooks/useTranslation';
+import { translate } from '@/i18n/i18n';
 
 export interface GroupInquirySubmission {
   city: string;
@@ -131,11 +133,11 @@ export async function submitGroupInquiry(
     });
 
     if (response.ok) {
-      return { ok: true, message: 'Your enquiry has been sent to the host.' };
+      return { ok: true, message: translate('sweep.yourEnquiryHasBeenSentTo') };
     }
     return { ok: false, message: await parseErrorMessage(response) };
   } catch {
-    return { ok: false, message: 'We could not send your enquiry right now. Please try again.' };
+    return { ok: false, message: translate('sweep.weCouldNotSendYourEnquiry') };
   }
 }
 
@@ -173,8 +175,8 @@ export async function submitQuoteLead(
           ok: true,
           message:
             channel === 'email'
-              ? 'Your saved quote link has been sent to your email.'
-              : 'Your saved quote link has been sent on WhatsApp.',
+              ? translate('sweep.yourSavedQuoteLinkHasBeen')
+              : translate('sweep.yourSavedQuoteLinkHasBeen2'),
         };
       }
       if (quoteRes.status !== 404 && quoteRes.status !== 405) {
@@ -202,11 +204,11 @@ export async function submitQuoteLead(
     });
 
     if (response.ok) {
-      return { ok: true, message: 'Your enquiry has been sent to the host.' };
+      return { ok: true, message: translate('sweep.yourEnquiryHasBeenSentTo') };
     }
     return { ok: false, message: await parseErrorMessage(response) };
   } catch {
-    return { ok: false, message: 'We could not send your enquiry right now. Please try again.' };
+    return { ok: false, message: translate('sweep.weCouldNotSendYourEnquiry') };
   }
 }
 
@@ -233,6 +235,7 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
   showGroupTrigger = true,
   showQuoteTrigger = true,
 }) => {
+  const { t } = useTranslation();
   const [activeModal, setActiveModal] = useState<'group' | 'quote' | null>(null);
 
   // Group inquiry fields
@@ -391,7 +394,7 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
             boxSizing: 'border-box',
           }}
         >
-          Booking for a group?
+          {t('sweep.bookingForAGroup')}
         </button>
       )}
 
@@ -414,7 +417,7 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
             boxSizing: 'border-box',
           }}
         >
-          Send me a quote
+          {t('sweep.sendMeAQuote')}
         </button>
       )}
 
@@ -466,7 +469,7 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
               </h3>
               <button
                 type="button"
-                aria-label="Close"
+                aria-label={t('common.close')}
                 data-testid="guest-inquiry-close"
                 onClick={closeModal}
                 style={{
@@ -511,21 +514,21 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                     cursor: 'pointer',
                   }}
                 >
-                  Done
+                  {t('sweep.done')}
                 </button>
               </div>
             ) : activeModal === 'group' ? (
               <form onSubmit={handleGroupSubmit} noValidate data-testid="group-inquiry-form">
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, fontWeight: 600 }}>
-                    <span>City or property</span>
+                    <span>{t('sweep.cityOrProperty')}</span>
                     <input
                       type="text"
                       name="city"
                       data-testid="group-inquiry-city"
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
-                      placeholder="e.g. Hyderabad or Penthouse"
+                      placeholder={t('sweep.eGHyderabadOrPenthouse')}
                       style={{
                         width: '100%',
                         padding: '8px 10px',
@@ -548,7 +551,7 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                         fontWeight: 600,
                       }}
                     >
-                      <span>Check-in</span>
+                      <span>{t('searchPage.checkIn')}</span>
                       <input
                         type="date"
                         name="checkIn"
@@ -575,7 +578,7 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                         fontWeight: 600,
                       }}
                     >
-                      <span>Check-out</span>
+                      <span>{t('searchPage.checkOut')}</span>
                       <input
                         type="date"
                         name="checkOut"
@@ -595,7 +598,7 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                   </div>
 
                   <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, fontWeight: 600 }}>
-                    <span>Group size (guests)</span>
+                    <span>{t('sweep.groupSizeGuests')}</span>
                     <input
                       type="number"
                       name="groupSize"
@@ -616,14 +619,14 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                   </label>
 
                   <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, fontWeight: 600 }}>
-                    <span>Your name</span>
+                    <span>{t('quickPay.yourNamePlaceholder')}</span>
                     <input
                       type="text"
                       name="contactName"
                       data-testid="group-inquiry-name"
                       value={contactName}
                       onChange={(e) => setContactName(e.target.value)}
-                      placeholder="Full name"
+                      placeholder={t('checkout.fullName')}
                       style={{
                         width: '100%',
                         padding: '8px 10px',
@@ -636,14 +639,14 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                   </label>
 
                   <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, fontWeight: 600 }}>
-                    <span>Phone number</span>
+                    <span>{t('checkout.phoneNumber')}</span>
                     <input
                       type="tel"
                       name="contactPhone"
                       data-testid="group-inquiry-phone"
                       value={contactPhone}
                       onChange={(e) => setContactPhone(e.target.value)}
-                      placeholder="10-digit mobile number"
+                      placeholder={t('quickPay.mobilePlaceholder')}
                       style={{
                         width: '100%',
                         padding: '8px 10px',
@@ -656,14 +659,14 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                   </label>
 
                   <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, fontWeight: 600 }}>
-                    <span>Email (optional)</span>
+                    <span>{t('groupHold.emailOptional')}</span>
                     <input
                       type="email"
                       name="contactEmail"
                       data-testid="group-inquiry-email"
                       value={contactEmail}
                       onChange={(e) => setContactEmail(e.target.value)}
-                      placeholder="you@example.com"
+                      placeholder={t('yourBooking.directPassEmailPlaceholder')}
                       style={{
                         width: '100%',
                         padding: '8px 10px',
@@ -676,14 +679,14 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                   </label>
 
                   <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, fontWeight: 600 }}>
-                    <span>Requirements (optional)</span>
+                    <span>{t('sweep.requirementsOptional')}</span>
                     <textarea
                       name="requirements"
                       rows={2}
                       data-testid="group-inquiry-requirements"
                       value={requirements}
                       onChange={(e) => setRequirements(e.target.value)}
-                      placeholder="Rooms needed, special requests..."
+                      placeholder={t('sweep.roomsNeededSpecialRequests')}
                       style={{
                         width: '100%',
                         padding: '8px 10px',
@@ -738,14 +741,14 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
               <form onSubmit={handleQuoteSubmit} noValidate data-testid="send-quote-form">
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, fontWeight: 600 }}>
-                    <span>Your name</span>
+                    <span>{t('quickPay.yourNamePlaceholder')}</span>
                     <input
                       type="text"
                       name="guestName"
                       data-testid="quote-lead-name"
                       value={quoteName}
                       onChange={(e) => setQuoteName(e.target.value)}
-                      placeholder="Full name"
+                      placeholder={t('checkout.fullName')}
                       style={{
                         width: '100%',
                         padding: '8px 10px',
@@ -758,14 +761,14 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                   </label>
 
                   <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, fontWeight: 600 }}>
-                    <span>Phone number</span>
+                    <span>{t('checkout.phoneNumber')}</span>
                     <input
                       type="tel"
                       name="phone"
                       data-testid="quote-lead-phone"
                       value={quotePhone}
                       onChange={(e) => setQuotePhone(e.target.value)}
-                      placeholder="10-digit mobile number"
+                      placeholder={t('quickPay.mobilePlaceholder')}
                       style={{
                         width: '100%',
                         padding: '8px 10px',
@@ -778,14 +781,14 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                   </label>
 
                   <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, fontWeight: 600 }}>
-                    <span>Email (optional)</span>
+                    <span>{t('groupHold.emailOptional')}</span>
                     <input
                       type="email"
                       name="email"
                       data-testid="quote-lead-email"
                       value={quoteEmail}
                       onChange={(e) => setQuoteEmail(e.target.value)}
-                      placeholder="you@example.com"
+                      placeholder={t('yourBooking.directPassEmailPlaceholder')}
                       style={{
                         width: '100%',
                         padding: '8px 10px',
@@ -808,7 +811,7 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                         fontWeight: 600,
                       }}
                     >
-                      <span>Check-in (optional)</span>
+                      <span>{t('sweep.checkInOptional')}</span>
                       <input
                         type="date"
                         name="checkIn"
@@ -835,7 +838,7 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                         fontWeight: 600,
                       }}
                     >
-                      <span>Check-out (optional)</span>
+                      <span>{t('sweep.checkOutOptional')}</span>
                       <input
                         type="date"
                         name="checkOut"
@@ -855,14 +858,14 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                   </div>
 
                   <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, fontWeight: 600 }}>
-                    <span>Notes (optional)</span>
+                    <span>{t('sweep.notesOptional')}</span>
                     <textarea
                       name="message"
                       rows={2}
                       data-testid="quote-lead-message"
                       value={quoteMessage}
                       onChange={(e) => setQuoteMessage(e.target.value)}
-                      placeholder="Dates, guests, or questions..."
+                      placeholder={t('sweep.datesGuestsOrQuestions')}
                       style={{
                         width: '100%',
                         padding: '8px 10px',

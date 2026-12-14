@@ -1,5 +1,6 @@
 import React from "react";
 import { Button } from "./ui/Button";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export type ErrorSeverity = "error" | "warning" | "info";
 
@@ -18,6 +19,7 @@ const ErrorBanner: React.FC<ErrorBannerProps> = ({
   onDismiss,
   className = "",
 }) => {
+  const { t } = useTranslation();
   const severityStyles: Record<ErrorSeverity, string> = {
     error: "bg-[color:color-mix(in_srgb,var(--support-error)_10%,var(--bg-surface))] border-border-strong text-text-primary",
     warning: "bg-[color:color-mix(in_srgb,var(--support-warning)_10%,var(--bg-surface))] border-border-subtle text-text-primary",
@@ -50,14 +52,14 @@ const ErrorBanner: React.FC<ErrorBannerProps> = ({
               onClick={onRetry}
               className="whitespace-nowrap"
             >
-              Retry
+              {t('confirmation.retry')}
             </Button>
           )}
           {onDismiss && (
             <button
               onClick={onDismiss}
               className="text-text-muted hover:text-text-primary transition-colors"
-              aria-label="Dismiss"
+              aria-label={t('confirmation.dismiss')}
             >
               ✕
             </button>

@@ -131,13 +131,13 @@ describe("REV-046 home-page 'Notes shared by guests' line (TestimonialsSection.t
   const bandBgToken = boundToken(testimonials, "backgroundColor", "const testimonialsBandStyle");
 
   it("the note line and the band header line bind to the AA-safe secondary text token, not --text-muted", () => {
-    const noteLine = testimonials.match(/<p className="([^"]*)">\s*Notes shared by guests\./);
-    expect(noteLine, "the 'Notes shared by guests' paragraph").not.toBeNull();
-    expect(noteLine![1]).toContain("text-text-secondary");
-    expect(noteLine![1]).not.toContain("text-text-muted");
+    expect(testimonials, "the 'Notes shared by guests' supporting line").toContain(
+      "supportingLine={t('sweep.notesSharedByGuestsTheseAre')}",
+    );
     const headerLine = testimonials.match(/<p className="([^"]*)">\{supportingLine \?\? testimonialsCopy\.supporting\}/);
     expect(headerLine, "the band header supporting paragraph").not.toBeNull();
     expect(headerLine![1]).toContain("text-text-secondary");
+    expect(headerLine![1]).not.toContain("text-text-muted");
   });
 
   it.each(PRESETS)("$id: --text-secondary clears AA on the testimonials band surface", ({ block }) => {

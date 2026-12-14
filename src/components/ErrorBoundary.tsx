@@ -1,6 +1,9 @@
 import { Component, ReactNode } from 'react';
 import ErrorLayout from './ErrorLayout';
 import { reportError, logUserAction } from '../lib/monitoring';
+import { getApiBaseUrl } from '../runtime-config';
+import { reportGuestPortalCrash } from '../perf/sessionHealthTracker';
+import { translate } from '@/i18n/i18n';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -32,6 +35,19 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
       routeSearch: typeof window !== 'undefined' ? window.location.search : undefined,
       tags: { boundary: boundaryName },
     });
+    try {
+      const apiBase = getApiBaseUrl();
+      if (apiBase) {
+        reportGuestPortalCrash(
+          apiBase,
+          error,
+          import.meta.env.VITE_BUILD_SHA as string | undefined,
+          typeof window !== 'undefined' ? window.location.pathname : '/',
+        );
+      }
+    } catch {
+      // Non-fatal telemetry guard when runtime config is not yet loaded.
+    }
   }
 
   handleReload = () => {
@@ -42,10 +58,10 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
     if (this.state.hasError) {
       return (
         <ErrorLayout
-          title="We couldn’t load this page"
+          title={translate('sweep.weCouldnTLoadThisPage2')}
           description="Something unexpected happened while rendering this view. Please try again or head back to the home page."
-          primaryAction={{ label: "Try again", onClick: this.handleReload }}
-          secondaryAction={{ label: "Back to home", href: "/" }}
+          primaryAction={{ label: translate('yourBooking.tryAgain'), onClick: this.handleReload }}
+          secondaryAction={{ label: translate('favorites.backToHome'), href: "/" }}
         />
       );
     }

@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { prepareIdFile } from '../../utils/idUploadImage';
 import { checkStaticImageQuality } from '../../components/idscan/imageQualityCheck';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface GuestIdUploadProps {
   label?: string;
@@ -21,6 +22,7 @@ export const GuestIdUpload: React.FC<GuestIdUploadProps> = ({
   onError,
   className = '',
 }) => {
+  const { t } = useTranslation();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -84,7 +86,7 @@ export const GuestIdUpload: React.FC<GuestIdUploadProps> = ({
             {label} {guestName ? `(${guestName})` : ''}
           </h4>
           <p className="text-xs text-neutral-500">
-            Government issued ID (Aadhaar, Passport, Driving License) · Max 5 MB
+            {t('sweep.governmentIssuedIdAadhaarPassportDriving')}
           </p>
         </div>
       </div>
@@ -93,7 +95,7 @@ export const GuestIdUpload: React.FC<GuestIdUploadProps> = ({
         <div className="rounded-lg border border-neutral-200 p-3 bg-neutral-50 text-center space-y-2" data-testid="id-preview-box">
           <img
             src={previewUrl}
-            alt="Government ID preview"
+            alt={t('sweep.governmentIdPreview')}
             data-testid="id-preview-thumbnail"
             className="max-h-40 mx-auto rounded-lg object-contain shadow-2xs border border-neutral-200"
           />
@@ -107,7 +109,7 @@ export const GuestIdUpload: React.FC<GuestIdUploadProps> = ({
               className="px-3 py-1.5 rounded-lg border border-neutral-300 text-xs font-medium text-neutral-700 bg-white hover:bg-neutral-100 transition-colors"
               data-testid="id-remove-button"
             >
-              Remove / Replace
+              {t('sweep.removeReplace')}
             </button>
           </div>
         </div>
@@ -123,7 +125,7 @@ export const GuestIdUpload: React.FC<GuestIdUploadProps> = ({
             className="px-2.5 py-1 rounded border border-neutral-300 text-xs text-neutral-700 bg-white hover:bg-neutral-100"
             data-testid="id-remove-button"
           >
-            Remove
+            {t('payLink.remove')}
           </button>
         </div>
       ) : (
@@ -131,10 +133,10 @@ export const GuestIdUpload: React.FC<GuestIdUploadProps> = ({
           <label className="flex flex-col items-center justify-center p-5 border-2 border-dashed border-neutral-300 hover:border-indigo-500 rounded-xl cursor-pointer bg-neutral-50/60 hover:bg-indigo-50/30 transition-colors">
             <span className="text-2xl mb-1">📷</span>
             <span className="text-xs font-semibold text-neutral-800">
-              Select or Take Photo of Government ID
+              {t('sweep.selectOrTakePhotoOfGovernment')}
             </span>
             <span className="text-[11px] text-neutral-500 mt-0.5">
-              JPG, PNG, or WEBP under 5 MB
+              {t('sweep.jpgPngOrWebpUnderMb')}
             </span>
             <input
               ref={fileInputRef}

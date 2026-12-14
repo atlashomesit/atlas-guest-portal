@@ -2,6 +2,7 @@ import { Navigate, useLocation, useParams } from "react-router-dom";
 import { getTenantFilteredHomes } from "../../content/homes";
 import { usePropertyListings } from "../../hooks/usePropertyListings";
 import { buildHomeUnitPath, getPropertySlug } from "../../utils/navigation";
+import { useTranslation } from '@/hooks/useTranslation';
 
 /**
  * TASK-5193 / TASK-5203: single-segment `/homes/:roomNo` used to render HomeDetails
@@ -9,6 +10,7 @@ import { buildHomeUnitPath, getPropertySlug } from "../../utils/navigation";
  * two-segment property URL so PropertyDetails + UnitBookingWidget own the page.
  */
 export default function LegacyHomeRoomRedirect() {
+  const { t } = useTranslation();
   const { roomNo } = useParams<{ roomNo: string }>();
   const location = useLocation();
   const { homes, listingsById, isLoading } = usePropertyListings();
@@ -28,10 +30,10 @@ export default function LegacyHomeRoomRedirect() {
       <div
         role="status"
         aria-live="polite"
-        aria-label="Loading listing"
+        aria-label={t('sweep.loadingListing')}
         className="mx-auto max-w-3xl p-8 text-sm text-text-muted"
       >
-        Loading…
+        {t('reviewSubmit.loading')}
       </div>
     );
   }

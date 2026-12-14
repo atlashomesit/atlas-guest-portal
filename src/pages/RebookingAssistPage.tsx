@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { buildApiUrl } from '@/api/client';
 import { formatCurrency } from '@/utils/formatting';
 import { buildHomeUnitPath, getPropertySlug } from '@/utils/navigation';
+import { useTranslation } from '@/hooks/useTranslation';
 import SEO from '@/components/SEO';
 
 interface AlternativeStay {
@@ -15,6 +16,7 @@ interface AlternativeStay {
   tenantSlug?: string;
   nightlyRate?: number | null;
   pricePerNight?: number | null;
+  matchedTotalPrice?: number | null;
   maxGuests?: number | null;
   coverImageUrl?: string | null;
   rating?: number | null;
@@ -22,36 +24,76 @@ interface AlternativeStay {
   isInstantBookable?: boolean;
 }
 
+interface ClaimSuccessState {
+  action: 'rebook' | 'refund';
+  newBookingId?: number;
+  newBookingRef?: string;
+  newBookingStatus?: string;
+  balanceDifference?: number;
+  balancePaymentUrl?: string | null;
+  bookingId?: number;
+  message: string;
+}
+
+type DisruptionReason = 'host_cancelled' | 'listing_mismatch' | '';
+
 const RebookingAssistPage: React.FC = () => {
   const { bookingRef } = useParams<{ bookingRef?: string }>();
   const [searchParams] = useSearchParams();
+  const { t } = useTranslation();
 
+  // MKT-125 / marketplace#1: accept BOTH ?t= and ?token= signed offer query parameters.
+  const offerToken = searchParams.get('t')?.trim() || searchParams.get('token')?.trim() || '';
+  const queryReason = (searchParams.get('reason')?.trim().toLowerCase() || '') as DisruptionReason;
   const city = searchParams.get('city')?.trim() || '';
   const checkIn = searchParams.get('checkIn')?.trim() || '';
   const checkOut = searchParams.get('checkOut')?.trim() || '';
   const guests = searchParams.get('guests')?.trim() || '';
 
+  const [resolvedReason, setResolvedReason] = useState<DisruptionReason>(queryReason);
   const [resolvedCity, setResolvedCity] = useState(city);
   const [resolvedCheckIn, setResolvedCheckIn] = useState(checkIn);
   const [resolvedCheckOut, setResolvedCheckOut] = useState(checkOut);
   const [resolvedGuests, setResolvedGuests] = useState(guests);
+  const [originalTotal, setOriginalTotal] = useState<number | null>(null);
+  const [capturedAmount, setCapturedAmount] = useState<number>(0);
   const [alternatives, setAlternatives] = useState<AlternativeStay[]>([]);
   const [loading, setLoading] = useState(true);
+  const [tokenInvalid, setTokenInvalid] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [claimingKey, setClaimingKey] = useState<string | null>(null);
+  const [claimSuccess, setClaimSuccess] = useState<ClaimSuccessState | null>(null);
+  const [claimError, setClaimError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setError(null);
+    setResolvedReason(queryReason);
+    setResolvedCity(city);
+    setResolvedCheckIn(checkIn);
+    setResolvedCheckOut(checkOut);
+    setResolvedGuests(guests);
+    setTokenInvalid(false);
 
-    // The page only ever sends the city, dates and guest count it was given; the server never looks up the booking.
+    // MKT-125: Fail closed when a bookingRef route is opened without a signed offer token (?t= or ?token=).
+    if (bookingRef && !offerToken) {
+      setTokenInvalid(true);
+      setAlternatives([]);
+      setLoading(false);
+      return () => {
+        cancelled = true;
+      };
+    }
+
     const qs = new URLSearchParams();
+    if (bookingRef && offerToken) qs.set('t', offerToken);
     if (city) qs.set('city', city);
     if (checkIn) qs.set('checkIn', checkIn);
     if (checkOut) qs.set('checkOut', checkOut);
     if (guests) qs.set('guests', guests);
     const url = bookingRef
-      ? buildApiUrl(`/marketplace/rebooking-assist/${encodeURIComponent(bookingRef)}${qs.toString() ? `?${qs.toString()}` : ''}`)
+      ? buildApiUrl(`/marketplace/rebooking-assist/${encodeURIComponent(bookingRef)}?${qs.toString()}`)
       : (() => {
           qs.set('pageSize', '12');
           return buildApiUrl(`/marketplace/listings?${qs.toString()}`);
@@ -59,15 +101,26 @@ const RebookingAssistPage: React.FC = () => {
 
     fetch(url)
       .then(async (res) => {
+        if (bookingRef && (res.status === 401 || res.status === 404)) {
+          const body = (await res.json().catch(() => null)) as { error?: string } | null;
+          throw Object.assign(new Error(body?.error || t('rebookingAssist.tokenInvalidTitle')), {
+            isTokenError: true,
+          });
+        }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
       })
       .then((data) => {
         if (cancelled) return;
+        if (data?.reason === 'listing_mismatch' || data?.reason === 'host_cancelled') {
+          setResolvedReason(data.reason);
+        }
         if (data?.city) setResolvedCity(data.city);
         if (data?.checkInDate) setResolvedCheckIn(data.checkInDate);
         if (data?.checkOutDate) setResolvedCheckOut(data.checkOutDate);
         if (data?.guests) setResolvedGuests(String(data.guests));
+        if (typeof data?.originalTotal === 'number') setOriginalTotal(data.originalTotal);
+        if (typeof data?.capturedAmount === 'number') setCapturedAmount(data.capturedAmount);
         const rows: AlternativeStay[] = Array.isArray(data?.alternatives)
           ? data.alternatives
           : Array.isArray(data?.listings)
@@ -77,11 +130,15 @@ const RebookingAssistPage: React.FC = () => {
               : [];
         setAlternatives(rows);
       })
-      .catch(() => {
-        if (!cancelled) {
-          setError('We could not load alternative stays right now. Please try again or browse all homes.');
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        if ((err as { isTokenError?: boolean })?.isTokenError) {
+          setTokenInvalid(true);
           setAlternatives([]);
+          return;
         }
+        setError(t('rebookingAssist.loadError'));
+        setAlternatives([]);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -90,7 +147,85 @@ const RebookingAssistPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [bookingRef, city, checkIn, checkOut, guests]);
+  }, [bookingRef, offerToken, queryReason, city, checkIn, checkOut, guests, t]);
+
+  const handleClaim = async (action: 'rebook' | 'refund', alternativeListingId?: number) => {
+    if (!bookingRef || !offerToken || claimingKey) return;
+    const key = action === 'refund' ? 'refund' : `rebook:${alternativeListingId}`;
+    setClaimingKey(key);
+    setClaimError(null);
+
+    try {
+      const url = buildApiUrl(
+        `/marketplace/rebooking-assist/${encodeURIComponent(bookingRef)}/claim?t=${encodeURIComponent(offerToken)}`,
+      );
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          action,
+          ...(alternativeListingId != null ? { alternativeListingId } : {}),
+        }),
+      });
+      const body = (await res.json().catch(() => null)) as {
+        error?: string;
+        newBookingId?: number;
+        newBookingRef?: string;
+        newBookingStatus?: string;
+        balanceDifference?: number;
+        balancePaymentUrl?: string | null;
+        bookingId?: number;
+      } | null;
+
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 404) {
+          setTokenInvalid(true);
+        }
+        setClaimError(body?.error || t('rebookingAssist.claimErrorFallback'));
+        return;
+      }
+
+      if (action === 'refund') {
+        setClaimSuccess({
+          action: 'refund',
+          bookingId: body?.bookingId,
+          message: t('rebookingAssist.refundSuccess'),
+        });
+      } else {
+        const resolvedRef =
+          body?.newBookingRef || (body?.newBookingId ? `ATL-${body.newBookingId}` : undefined);
+        const balanceDifference =
+          typeof body?.balanceDifference === 'number' && body.balanceDifference > 0
+            ? body.balanceDifference
+            : 0;
+        const balancePaymentUrl = body?.balancePaymentUrl || null;
+        const isPendingBalance =
+          balanceDifference > 0 ||
+          Boolean(balancePaymentUrl) ||
+          body?.newBookingStatus === 'PaymentPending';
+        const formattedDiff = formatCurrency(balanceDifference);
+        setClaimSuccess({
+          action: 'rebook',
+          newBookingId: body?.newBookingId,
+          newBookingRef: resolvedRef,
+          newBookingStatus: body?.newBookingStatus,
+          balanceDifference,
+          balancePaymentUrl,
+          message: isPendingBalance
+            ? resolvedRef
+              ? t('rebookingAssist.rebookPendingWithRef', { ref: resolvedRef, amount: formattedDiff })
+              : t('rebookingAssist.rebookPendingNoRef', { amount: formattedDiff })
+            : resolvedRef
+              ? t('rebookingAssist.rebookConfirmedWithRef', { ref: resolvedRef })
+              : t('rebookingAssist.rebookConfirmedNoRef'),
+        });
+      }
+    } catch {
+      setClaimError(t('rebookingAssist.networkError'));
+    } finally {
+      setClaimingKey(null);
+    }
+  };
 
   const buildBookingLink = (stay: AlternativeStay) => {
     const slug = getPropertySlug({
@@ -108,54 +243,126 @@ const RebookingAssistPage: React.FC = () => {
     return `${base}?${params.toString()}`;
   };
 
+  const isMismatch = resolvedReason === 'listing_mismatch';
+  const headingText = isMismatch
+    ? t('rebookingAssist.headingMismatch')
+    : resolvedReason === 'host_cancelled'
+      ? t('rebookingAssist.headingCancelled')
+      : t('rebookingAssist.headingDefault');
+
+  const subtitleText = isMismatch
+    ? bookingRef
+      ? t('rebookingAssist.subtitleMismatchWithRef', { ref: bookingRef })
+      : t('rebookingAssist.subtitleMismatchNoRef')
+    : bookingRef
+      ? t('rebookingAssist.subtitleCancelledWithRef', { ref: bookingRef })
+      : t('rebookingAssist.subtitleCancelledNoRef');
+
   return (
     <>
       <SEO
-        title="Rebooking Assist — Alternative Stays | Atlastays"
-        description="Find a similar available stay quickly if your host cancelled or your stay did not match its listing."
+        title={t('rebookingAssist.seoTitle')}
+        description={t('rebookingAssist.seoDescription')}
         robots="noindex, nofollow"
       />
       <section
         data-testid="rebooking-assist-page"
+        data-disruption-reason={resolvedReason || 'default'}
         className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8 space-y-6"
       >
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 sm:p-6 space-y-2">
+        <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 sm:p-6 space-y-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-amber-900">
-            Atlastays Rebooking Assist
+            {t('rebookingAssist.eyebrow')}
           </p>
-          <h1 className="text-2xl sm:text-3xl font-bold text-text-primary">
-            Similar available stays for your trip
+          <h1 data-testid="rebooking-assist-heading" className="text-2xl sm:text-3xl font-bold text-text-primary">
+            {headingText}
           </h1>
-          <p className="text-sm text-text-secondary">
-            {bookingRef
-              ? `We're sorry your booking (${bookingRef}) was disrupted. Choose a similar verified stay below — your dates and guest count are pre-filled.`
-              : "We're sorry your stay was disrupted. Choose a similar verified stay below — your dates and guest count are pre-filled."}
+          <p data-testid="rebooking-assist-subtitle" className="text-sm text-text-secondary">
+            {subtitleText}
           </p>
-          {(resolvedCity || resolvedCheckIn || resolvedGuests) && (
+          {(resolvedCity || resolvedCheckIn || resolvedGuests || originalTotal != null) && (
             <div className="flex flex-wrap gap-2 pt-1 text-xs font-medium text-amber-950">
               {resolvedCity && <span className="rounded-full bg-white px-3 py-1 border border-amber-200">{resolvedCity}</span>}
               {resolvedCheckIn && resolvedCheckOut && (
                 <span className="rounded-full bg-white px-3 py-1 border border-amber-200">
-                  {resolvedCheckIn} → {resolvedCheckOut}
+                  {`${resolvedCheckIn} → ${resolvedCheckOut}`}
                 </span>
               )}
               {resolvedGuests && (
                 <span className="rounded-full bg-white px-3 py-1 border border-amber-200">
-                  {resolvedGuests} {Number(resolvedGuests) === 1 ? 'guest' : 'guests'}
+                  {Number(resolvedGuests) === 1
+                    ? t('rebookingAssist.guestOne', { count: resolvedGuests })
+                    : t('rebookingAssist.guestMany', { count: resolvedGuests })}
+                </span>
+              )}
+              {capturedAmount > 0 && (
+                <span className="rounded-full bg-white px-3 py-1 border border-emerald-200 text-emerald-900">
+                  {t('rebookingAssist.paidAmount', { amount: formatCurrency(capturedAmount) })}
                 </span>
               )}
             </div>
           )}
-          {bookingRef && (
-            <div
-              data-testid="rebooking-contact-host"
-              role="status"
-              className="rounded-lg border border-amber-300 bg-white px-3.5 py-2.5 text-sm font-medium text-amber-950"
-            >
-              To change or refund this booking, please contact your host.
+
+          {bookingRef && offerToken && !tokenInvalid && !claimSuccess && capturedAmount > 0 && (
+            <div className="pt-2 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                data-testid="rebooking-claim-refund"
+                disabled={Boolean(claimingKey)}
+                onClick={() => void handleClaim('refund')}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-red-300 bg-white px-4 py-2 text-xs font-semibold text-red-800 hover:bg-red-50 disabled:opacity-60"
+              >
+                {claimingKey === 'refund'
+                  ? t('rebookingAssist.processingRefund')
+                  : t('rebookingAssist.requestFullRefund', { amount: formatCurrency(capturedAmount) })}
+              </button>
             </div>
           )}
         </div>
+
+        {claimSuccess && (
+          <div
+            role="status"
+            data-testid="rebooking-claim-success"
+            className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 space-y-2"
+          >
+            <p className="font-semibold">{claimSuccess.message}</p>
+            {claimSuccess.balanceDifference && claimSuccess.balanceDifference > 0 ? (
+              <p className="text-xs font-medium text-amber-900" data-testid="rebooking-balance-due">
+                {t('rebookingAssist.remainingBalanceDue', { amount: formatCurrency(claimSuccess.balanceDifference) })}
+              </p>
+            ) : null}
+            <div className="flex flex-wrap items-center gap-3">
+              {claimSuccess.balancePaymentUrl ? (
+                <a
+                  href={claimSuccess.balancePaymentUrl}
+                  data-testid="rebooking-pay-balance-cta"
+                  className="inline-flex min-h-[44px] items-center rounded-xl bg-amber-700 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-800"
+                >
+                  {claimSuccess.balanceDifference && claimSuccess.balanceDifference > 0
+                    ? t('rebookingAssist.payRemainingBalanceWithAmount', { amount: formatCurrency(claimSuccess.balanceDifference) })
+                    : t('rebookingAssist.payRemainingBalance')}
+                </a>
+              ) : null}
+              <Link
+                to="/my-bookings"
+                className="inline-flex min-h-[44px] items-center rounded-xl bg-emerald-800 px-4 py-2 text-xs font-semibold text-white"
+              >
+                {t('rebookingAssist.viewMyBookings')}
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {claimError && (
+          <div
+            role="alert"
+            data-testid="rebooking-claim-error"
+            className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+          >
+            {claimError}
+          </div>
+        )}
 
         {loading && (
           <div data-testid="rebooking-assist-loading" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -165,7 +372,24 @@ const RebookingAssistPage: React.FC = () => {
           </div>
         )}
 
-        {!loading && error && (
+        {!loading && tokenInvalid && (
+          <div
+            role="alert"
+            data-testid="rebooking-token-invalid"
+            className="rounded-xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950 space-y-3"
+          >
+            <p className="font-semibold">{t('rebookingAssist.tokenInvalidTitle')}</p>
+            <p className="text-xs text-amber-900">{t('rebookingAssist.tokenInvalidBody')}</p>
+            <Link
+              to="/?brand=atlastays"
+              className="inline-flex min-h-[44px] items-center rounded-xl bg-black px-4 py-2 text-xs font-semibold text-white"
+            >
+              {t('rebookingAssist.browseAllStays')}
+            </Link>
+          </div>
+        )}
+
+        {!loading && !tokenInvalid && error && (
           <div
             role="alert"
             data-testid="rebooking-assist-error"
@@ -176,38 +400,39 @@ const RebookingAssistPage: React.FC = () => {
               to="/?brand=atlastays"
               className="inline-flex min-h-[44px] items-center rounded-xl bg-black px-4 py-2 text-xs font-semibold text-white"
             >
-              Browse all stays
+              {t('rebookingAssist.browseAllStays')}
             </Link>
           </div>
         )}
 
-        {!loading && !error && alternatives.length === 0 && (
+        {!loading && !tokenInvalid && !error && alternatives.length === 0 && (
           <div
             data-testid="rebooking-assist-empty"
             className="rounded-2xl border border-border bg-bg-surface p-6 text-center space-y-3"
           >
             <h2 className="text-lg font-semibold text-text-primary">
-              No exact matches available right now
+              {t('rebookingAssist.emptyTitle')}
             </h2>
             <p className="text-sm text-text-muted">
-              Try widening your dates or exploring nearby neighbourhoods on Atlastays.
+              {t('rebookingAssist.emptyBody')}
             </p>
             <Link
               to="/?brand=atlastays"
               className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-black px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90"
             >
-              Explore all available stays
+              {t('rebookingAssist.exploreAllStays')}
             </Link>
           </div>
         )}
 
-        {!loading && !error && alternatives.length > 0 && (
+        {!loading && !tokenInvalid && !error && alternatives.length > 0 && (
           <div
             data-testid="rebooking-assist-grid"
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
           >
             {alternatives.map((stay) => {
-              const title = stay.name || stay.title || 'Verified Stay';
+              const title = stay.name || stay.title || t('rebookingAssist.verifiedStay');
+              const claimKey = `rebook:${stay.id}`;
               return (
                 <article
                   key={stay.id}
@@ -223,7 +448,7 @@ const RebookingAssistPage: React.FC = () => {
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center text-xs text-text-muted">
-                        Photo coming soon
+                        {t('rebookingAssist.photoComingSoon')}
                       </div>
                     )}
                   </div>
@@ -235,18 +460,21 @@ const RebookingAssistPage: React.FC = () => {
                         </h2>
                         {stay.rating != null && stay.rating >= 4 && (stay.reviewCount ?? 0) > 0 && (
                           <span className="shrink-0 text-xs font-semibold text-text-primary">
-                            ★ {stay.rating.toFixed(1)}
+                            {`★ ${stay.rating.toFixed(1)}`}
                           </span>
                         )}
                       </div>
                       <p className="text-xs text-text-muted">
-                        {[stay.city, stay.maxGuests ? `Up to ${stay.maxGuests} guests` : null]
+                        {[
+                          stay.city,
+                          stay.maxGuests ? t('rebookingAssist.upToGuests', { count: stay.maxGuests }) : null,
+                        ]
                           .filter(Boolean)
                           .join(' · ')}
                       </p>
                       {stay.isInstantBookable && (
                         <span className="inline-block rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
-                          Instant Book
+                          {t('rebookingAssist.instantBook')}
                         </span>
                       )}
                     </div>
@@ -256,20 +484,32 @@ const RebookingAssistPage: React.FC = () => {
                         {(stay.nightlyRate ?? stay.pricePerNight) != null && (stay.nightlyRate ?? stay.pricePerNight)! > 0 ? (
                           <p className="text-sm font-bold text-text-primary">
                             {formatCurrency((stay.nightlyRate ?? stay.pricePerNight)!)}
-                            <span className="text-xs font-normal text-text-muted"> / night</span>
+                            <span className="text-xs font-normal text-text-muted">{` ${t('rebookingAssist.perNight')}`}</span>
                           </p>
                         ) : (
-                          <p className="text-xs text-text-muted">Check live price</p>
+                          <p className="text-xs text-text-muted">{t('rebookingAssist.checkLivePrice')}</p>
                         )}
                       </div>
                       <div className="flex items-center gap-2">
-                        <Link
-                          to={buildBookingLink(stay)}
-                          data-testid={`rebooking-book-${stay.id}`}
-                          className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-black px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
-                        >
-                          Book alternative
-                        </Link>
+                        {bookingRef && offerToken && !claimSuccess ? (
+                          <button
+                            type="button"
+                            data-testid={`rebooking-claim-rebook-${stay.id}`}
+                            disabled={Boolean(claimingKey)}
+                            onClick={() => void handleClaim('rebook', stay.id)}
+                            className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-black px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60"
+                          >
+                            {claimingKey === claimKey ? t('rebookingAssist.switchingStay') : t('rebookingAssist.switchToStay')}
+                          </button>
+                        ) : (
+                          <Link
+                            to={buildBookingLink(stay)}
+                            data-testid={`rebooking-book-${stay.id}`}
+                            className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-black px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+                          >
+                            {t('rebookingAssist.bookAlternative')}
+                          </Link>
+                        )}
                       </div>
                     </div>
                   </div>

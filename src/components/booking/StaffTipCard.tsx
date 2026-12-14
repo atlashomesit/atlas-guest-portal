@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Heart, Smartphone, ExternalLink } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
-import { translate } from '@/i18n/i18n';
+import { useTranslation } from '@/i18n';
 
 export type StaffTipRole = 'caretaker' | 'cook' | 'housekeeping' | 'team';
 
@@ -37,10 +37,6 @@ const STAFF_ROLES: ReadonlyArray<{ id: StaffTipRole; labelKey: string; fallback:
 
 const PRESET_AMOUNTS = [100, 200, 500] as const;
 
-function honestStatusLabel(): string {
-  return 'UPI link opened';
-}
-
 /**
  * GUEST-108 / GUEST-133: Digital UPI tipping card for stay staff.
  * - Hidden completely when the host has not configured a tip UPI ID (fail safe).
@@ -55,6 +51,8 @@ export const StaffTipCard: React.FC<StaffTipCardProps> = ({
   allowedRoles: initialAllowedRoles,
   initialTips,
 }) => {
+  const { t, formatCurrency } = useTranslation();
+  const honestStatusLabel = () => t('staffTip.upiLinkOpened');
   const [enabled, setEnabled] = useState<boolean>(tipEnabled ?? true);
   const [allowedRoles, setAllowedRoles] = useState<StaffTipRole[]>(
     initialAllowedRoles && initialAllowedRoles.length > 0
@@ -129,7 +127,7 @@ export const StaffTipCard: React.FC<StaffTipCardProps> = ({
     e.preventDefault();
     const numericAmount = Number(amountInput);
     if (!Number.isFinite(numericAmount) || numericAmount < 10 || numericAmount > 25000) {
-      setError('Enter a tip amount between ₹10 and ₹25,000.');
+      setError(t('staffTip.amountRangeError'));
       return;
     }
 
@@ -157,14 +155,14 @@ export const StaffTipCard: React.FC<StaffTipCardProps> = ({
 
       if (!res.ok) {
         const errBody = await res.json().catch(() => null);
-        setError(errBody?.message || 'Could not start the UPI tip right now. Please try again.');
+        setError(errBody?.message || t('staffTip.startTipError'));
         return;
       }
 
       const body = await res.json().catch(() => null);
       const upiUri = typeof body?.upiUri === 'string' && body.upiUri.startsWith('upi://pay') ? body.upiUri : null;
       if (!upiUri) {
-        setError('Staff UPI link is not available for this property.');
+        setError(t('staffTip.upiLinkUnavailable'));
         return;
       }
 
@@ -184,21 +182,21 @@ export const StaffTipCard: React.FC<StaffTipCardProps> = ({
       setTips((prev) => [created, ...prev]);
       setNote('');
     } catch {
-      setError('Could not reach the server. Please check your connection and try again.');
+      setError(t('staffTip.serverError'));
     } finally {
       setSubmitting(false);
     }
   };
 
-  const titleText = translate('staffTip.title');
-  const subtitleText = translate('staffTip.subtitle');
-  const submitText = translate('staffTip.submit');
+  const titleText = t('staffTip.title');
+  const subtitleText = t('staffTip.subtitle');
+  const submitText = t('staffTip.submit');
 
   return (
     <section
       data-testid="staff-tip-card"
       className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-      aria-label="Tip stay staff via UPI"
+      aria-label={t('staffTip.ariaLabel')}
     >
       <div className="flex items-start gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
@@ -206,12 +204,11 @@ export const StaffTipCard: React.FC<StaffTipCardProps> = ({
         </div>
         <div className="min-w-0 flex-1">
           <h3 className="text-base font-semibold text-slate-900">
-            {titleText !== 'staffTip.title' ? titleText : 'Thank the stay team with a UPI tip'}
+            {titleText}
           </h3>
           <p className="mt-1 text-sm text-slate-600">
-            {subtitleText !== 'staffTip.subtitle'
-              ? subtitleText
-              : `100% optional — goes directly to the staff UPI ID${propertyName ? ` at ${propertyName}` : ''}. Atlas holds nothing.`}
+            {subtitleText}
+            {propertyName ? ` (${propertyName})` : ''}
           </p>
         </div>
       </div>
@@ -219,12 +216,11 @@ export const StaffTipCard: React.FC<StaffTipCardProps> = ({
       <form noValidate onSubmit={handleSubmit} className="mt-4 space-y-4">
         <div>
           <span className="block text-xs font-medium uppercase tracking-wide text-slate-500">
-            Who would you like to thank?
+            {t('staffTip.whoToThank')}
           </span>
           <div className="mt-2 flex flex-wrap gap-2">
             {visibleRoles.map((item) => {
-              const translated = translate(item.labelKey);
-              const label = translated !== item.labelKey ? translated : item.fallback;
+              const label = t(item.labelKey);
               const selected = role === item.id;
               return (
                 <button
@@ -246,7 +242,7 @@ export const StaffTipCard: React.FC<StaffTipCardProps> = ({
 
         <div>
           <span className="block text-xs font-medium uppercase tracking-wide text-slate-500">
-            Tip amount (INR)
+            {t('staffTip.tipAmountInr')}
           </span>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {PRESET_AMOUNTS.map((amt) => {
@@ -262,12 +258,12 @@ export const StaffTipCard: React.FC<StaffTipCardProps> = ({
                       : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
                   }`}
                 >
-                  ₹{amt}
+                  {formatCurrency(amt, 'INR')}
                 </button>
               );
             })}
             <label className="sr-only" htmlFor={`staff-tip-amount-${bookingId}`}>
-              Custom amount
+              {t('staffTip.customAmount')}
             </label>
             <input
               id={`staff-tip-amount-${bookingId}`}
@@ -277,8 +273,8 @@ export const StaffTipCard: React.FC<StaffTipCardProps> = ({
               inputMode="numeric"
               value={amountInput}
               onChange={(e) => setAmountInput(e.target.value)}
-              placeholder="Custom ₹"
-              aria-label="Custom amount"
+              placeholder={t('staffTip.customPlaceholder')}
+              aria-label={t('staffTip.customAmount')}
               className="min-h-[44px] w-28 rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
             />
           </div>
@@ -286,7 +282,7 @@ export const StaffTipCard: React.FC<StaffTipCardProps> = ({
 
         <div>
           <label className="sr-only" htmlFor={`staff-tip-note-${bookingId}`}>
-            Optional thank you note
+            {t('staffTip.noteLabel')}
           </label>
           <input
             id={`staff-tip-note-${bookingId}`}
@@ -294,7 +290,7 @@ export const StaffTipCard: React.FC<StaffTipCardProps> = ({
             maxLength={160}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Optional thank you note for the team"
+            placeholder={t('staffTip.notePlaceholder')}
             className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
           />
         </div>
@@ -315,11 +311,7 @@ export const StaffTipCard: React.FC<StaffTipCardProps> = ({
           className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
         >
           <Smartphone className="h-4 w-4" aria-hidden="true" />
-          {submitting
-            ? 'Preparing UPI link...'
-            : submitText !== 'staffTip.submit'
-              ? submitText
-              : 'Open UPI tip link'}
+          {submitting ? t('staffTip.preparingUpi') : submitText}
         </button>
       </form>
 
@@ -330,17 +322,20 @@ export const StaffTipCard: React.FC<StaffTipCardProps> = ({
         >
           <div className="flex items-center justify-between gap-2">
             <span className="font-semibold">
-              UPI link ready for ₹{latestTip.amountInr} ({latestTip.recipientRole})
+              {t('staffTip.upiLinkReady', {
+                amount: formatCurrency(latestTip.amountInr, 'INR'),
+                role: latestTip.recipientRole,
+              })}
             </span>
             <span
               data-testid="staff-tip-status-badge"
               className="rounded-full bg-amber-200 px-2.5 py-0.5 text-xs font-semibold text-amber-950"
             >
-              UPI link opened
+              {honestStatusLabel()}
             </span>
           </div>
           <p className="text-xs text-amber-900">
-            Complete the payment in your UPI app. Tip goes directly to staff; Atlas does not collect or verify direct UPI tips.
+            {t('staffTip.completeInUpiApp')}
           </p>
           <div className="flex flex-col sm:flex-row items-center gap-3">
             <div className="rounded-lg bg-white p-2 border border-amber-200" data-testid="staff-tip-upi-qr">
@@ -351,7 +346,7 @@ export const StaffTipCard: React.FC<StaffTipCardProps> = ({
               href={latestTip.upiUri}
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
             >
-              <span>Open UPI app to tip ₹{latestTip.amountInr}</span>
+              <span>{t('staffTip.openUpiAppToTip', { amount: formatCurrency(latestTip.amountInr, 'INR') })}</span>
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
           </div>
@@ -361,17 +356,17 @@ export const StaffTipCard: React.FC<StaffTipCardProps> = ({
       {tips.length > 0 && (
         <div className="mt-4 border-t border-slate-100 pt-3">
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-            Tip links you opened
+            {t('staffTip.tipLinksOpened')}
           </p>
           <ul className="mt-2 space-y-1.5">
-            {tips.map((t) => (
+            {tips.map((tip) => (
               <li
-                key={t.id}
+                key={tip.id}
                 className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700"
               >
                 <span className="capitalize">
-                  {t.recipientRole} — ₹{t.amountInr}
-                  {t.note ? ` · "${t.note}"` : ''}
+                  {tip.recipientRole} — {formatCurrency(tip.amountInr, 'INR')}
+                  {tip.note ? ` · "${tip.note}"` : ''}
                 </span>
                 <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-900">
                   {honestStatusLabel()}

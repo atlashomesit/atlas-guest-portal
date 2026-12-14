@@ -1,4 +1,6 @@
 import React from "react";
+import { useTranslation } from '@/hooks/useTranslation';
+import { translate } from '@/i18n/i18n';
 
 export type DateFlexibilityMode = "exact" | "plus_minus_1" | "plus_minus_3" | "any_weekend";
 
@@ -9,10 +11,10 @@ export interface FlexibleDateOption {
 }
 
 export const FLEXIBLE_DATE_OPTIONS: readonly FlexibleDateOption[] = [
-  { value: "exact", label: "Exact dates", shortLabel: "Exact dates" },
+  { value: "exact", get label() { return translate('sweep.exactDates'); }, shortLabel: "Exact dates" },
   { value: "plus_minus_1", label: "±1 day", shortLabel: "±1 day" },
   { value: "plus_minus_3", label: "±3 days", shortLabel: "±3 days" },
-  { value: "any_weekend", label: "Any weekend (this/next month)", shortLabel: "Any weekend" },
+  { value: "any_weekend", get label() { return translate('sweep.anyWeekendThisNextMonth'); }, shortLabel: "Any weekend" },
 ] as const;
 
 export interface FlexibleAvailabilityMatch {
@@ -58,10 +60,11 @@ export const FlexibleDateChips: React.FC<FlexibleDateChipsProps> = ({
   testIdPrefix = "flex-date",
   className = "",
 }) => {
+  const { t } = useTranslation();
   return (
     <div
       role="radiogroup"
-      aria-label="Date flexibility"
+      aria-label={t('sweep.dateFlexibility')}
       data-testid={`${testIdPrefix}-group`}
       className={`flex flex-wrap items-center gap-2 ${className}`.trim()}
     >

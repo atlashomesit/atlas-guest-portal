@@ -1,6 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { buildApiUrl } from "../../api/client";
 import { formatCurrency } from "../../utils/formatting";
+import { toSafeHttpsUrl } from "../../utils/safeUrl";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface ExtendQuoteResponse {
   available: boolean;
@@ -61,6 +63,7 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
   propertyName,
   onExtended,
 }) => {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [newCheckoutDate, setNewCheckoutDate] = useState("");
   const [quoteLoading, setQuoteLoading] = useState(false);
@@ -70,10 +73,21 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
   const [payError, setPayError] = useState<string | null>(null);
   const [upiLink, setUpiLink] = useState<string | null>(null);
   const [extendedMessage, setExtendedMessage] = useState<string | null>(null);
+  const quoteSeqRef = useRef(0);
+  const quoteAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      quoteAbortRef.current?.abort();
+    };
+  }, []);
 
   const minDate = currentCheckoutDateIso ? addDaysIso(currentCheckoutDateIso, 1) : undefined;
 
   async function handleDateChange(nextDate: string) {
+    quoteAbortRef.current?.abort();
+    const seq = ++quoteSeqRef.current;
+
     setNewCheckoutDate(nextDate);
     setQuote(null);
     setQuoteError(null);
@@ -81,26 +95,35 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
     setUpiLink(null);
     setExtendedMessage(null);
 
-    if (!nextDate) return;
+    if (!nextDate) {
+      setQuoteLoading(false);
+      return;
+    }
     if (currentCheckoutDateIso && nextDate <= currentCheckoutDateIso.slice(0, 10)) {
-      setQuoteError("Please choose a checkout date after your current checkout.");
+      setQuoteLoading(false);
+      setQuoteError(t('sweep.pleaseChooseACheckoutDateAfter'));
       return;
     }
 
+    const controller = new AbortController();
+    quoteAbortRef.current = controller;
     setQuoteLoading(true);
     try {
       const res = await fetch(
         buildApiUrl(
           `/api/public/bookings/${bookingId}/extend-quote?newCheckoutDate=${encodeURIComponent(nextDate)}&t=${encodeURIComponent(token)}`
-        )
+        ),
+        { signal: controller.signal }
       );
+      if (seq !== quoteSeqRef.current) return;
       if (res.status === 404 || res.status === 501) {
         setQuoteError(
-          "Instant online extension is not available for this stay yet. Use 'Need different dates?' below to message your host."
+          t('sweep.instantOnlineExtensionIsNotAvailable')
         );
         return;
       }
       const data = (await res.json().catch(() => null)) as ExtendQuoteResponse | null;
+      if (seq !== quoteSeqRef.current) return;
       if (res.status === 409) {
         setQuote({
           available: false,
@@ -112,14 +135,18 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
         return;
       }
       if (!res.ok || !data) {
-        setQuoteError(data?.message || "Could not check availability right now. Please try again.");
+        setQuoteError(data?.message || t('sweep.couldNotCheckAvailabilityRightNow'));
         return;
       }
       setQuote(data);
-    } catch {
-      setQuoteError("Network error while checking extension availability. Please try again.");
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (seq !== quoteSeqRef.current) return;
+      setQuoteError(t('sweep.networkErrorWhileCheckingExtensionAvaila'));
     } finally {
-      setQuoteLoading(false);
+      if (seq === quoteSeqRef.current) {
+        setQuoteLoading(false);
+      }
     }
   }
 
@@ -143,12 +170,12 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
       );
       const data = (await res.json().catch(() => null)) as ExtendOrderResponse | null;
       if (!res.ok || !data) {
-        setPayError(data?.message || "Could not start extension payment. Please try again.");
+        setPayError(data?.message || t('sweep.couldNotStartExtensionPaymentPlease'));
         return;
       }
 
       if (data.extended) {
-        setExtendedMessage(`Your stay has been extended to ${newCheckoutDate}.`);
+        setExtendedMessage(t('sweep.yourStayHasBeenExtendedTo', { newCheckoutDate }));
         onExtended?.(newCheckoutDate, data.newTotalAmount);
         return;
       }
@@ -163,7 +190,7 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
           amount: data.amountPaise ?? Math.round(extraAmount * 100),
           currency: data.currency || quoteCurrency,
           name: propertyName,
-          description: `Extend stay to ${newCheckoutDate}`,
+          description: t('sweep.extendStayTo', { newCheckoutDate }),
           prefill: {
             name: guestName,
             contact: guestPhone || "",
@@ -186,13 +213,13 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
               );
               if (verifyRes.ok) {
                 const verified = (await verifyRes.json().catch(() => null)) as { newTotalAmount?: number } | null;
-                setExtendedMessage(`Payment confirmed! Your stay is now extended to ${newCheckoutDate}.`);
+                setExtendedMessage(t('sweep.paymentConfirmedYourStayIsNow', { newCheckoutDate }));
                 onExtended?.(newCheckoutDate, verified?.newTotalAmount);
               } else {
-                setPayError("Payment received — we are confirming your extension. Refresh in a moment.");
+                setPayError(t('sweep.paymentReceivedWeAreConfirmingYour'));
               }
             } catch {
-              setPayError("Payment received — please refresh to see your updated checkout date.");
+              setPayError(t('sweep.paymentReceivedPleaseRefreshToSee'));
             }
           },
         });
@@ -206,13 +233,18 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
       }
 
       if (data.paymentUrl) {
-        window.location.assign(data.paymentUrl);
+        const safePaymentUrl = toSafeHttpsUrl(data.paymentUrl);
+        if (safePaymentUrl) {
+          window.location.assign(safePaymentUrl);
+        } else {
+          setPayError(t('sweep.receivedAnInvalidPaymentLinkPlease'));
+        }
         return;
       }
 
-      setPayError("Payment gateway is not loaded on this page. Please refresh and try again.");
+      setPayError(t('sweep.paymentGatewayIsNotLoadedOn'));
     } catch {
-      setPayError("Network error while starting payment. Please try again.");
+      setPayError(t('sweep.networkErrorWhileStartingPaymentPlease'));
     } finally {
       setPaying(false);
     }
@@ -227,7 +259,7 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
         data-testid="extend-stay-trigger"
         aria-expanded={open}
       >
-        <span>Extend your stay</span>
+        <span>{t('stayPage.extendStay')}</span>
         <span aria-hidden="true">{open ? "▴" : "▾"}</span>
       </button>
 
@@ -237,14 +269,14 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
           data-testid="extend-stay-drawer"
         >
           <div>
-            <h3 className="text-sm font-semibold text-text-primary">Add extra nights instantly</h3>
+            <h3 className="text-sm font-semibold text-text-primary">{t('sweep.addExtraNightsInstantly')}</h3>
             <p className="text-xs text-text-secondary mt-0.5">
-              Current check-out: <span className="font-medium text-text-primary">{currentCheckoutDisplay}</span>. Pick a later date to see the live all-in price difference and pay online via UPI.
+              {t('sweep.currentCheckOut')} <span className="font-medium text-text-primary">{currentCheckoutDisplay}</span>. {t('sweep.pickALaterDateToSee')}
             </p>
           </div>
 
           <label className="block text-xs font-medium text-text-secondary">
-            New check-out date
+            {t('sweep.newCheckOutDate')}
             <input
               type="date"
               min={minDate}
@@ -257,7 +289,7 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
 
           {quoteLoading && (
             <p className="text-xs text-text-secondary" data-testid="extend-stay-loading">
-              Checking availability &amp; live price…
+              {t('sweep.checkingAvailabilityLivePrice')}
             </p>
           )}
 
@@ -307,13 +339,13 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
 
           {upiLink && (
             <div className="rounded-lg border border-brand-primary/30 bg-bg-surface p-3 space-y-2" data-testid="extend-stay-upi-box">
-              <p className="text-xs text-text-secondary">Tap below to complete your instant UPI payment:</p>
+              <p className="text-xs text-text-secondary">{t('sweep.tapBelowToCompleteYourInstant')}</p>
               <a
                 href={upiLink}
                 data-testid="extend-stay-upi-link"
                 className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-brand-primary px-4 py-2 text-sm font-semibold text-white"
               >
-                Open UPI app to pay
+                {t('sweep.openUpiAppToPay')}
               </a>
             </div>
           )}

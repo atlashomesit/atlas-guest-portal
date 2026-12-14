@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export type BedTypeFilter = "" | "twin" | "double";
 export type BathroomPrivacyFilter = "" | "private" | "shared";
@@ -39,6 +40,7 @@ export interface BedPrivacyFilterChipsProps {
 }
 
 export default function BedPrivacyFilterChips({ value, onChange }: BedPrivacyFilterChipsProps) {
+  const { t } = useTranslation();
   const chipStyle = (active: boolean): React.CSSProperties => ({
     minHeight: 36,
     padding: "6px 12px",
@@ -56,7 +58,7 @@ export default function BedPrivacyFilterChips({ value, onChange }: BedPrivacyFil
       data-testid="mkt074-bed-privacy-filters"
       style={{ border: "none", padding: 0, margin: "12px 0", display: "grid", gap: 8 }}
     >
-      <legend style={{ fontSize: 13, fontWeight: 700, color: "#0f172a", marginBottom: 4 }}>Bed &amp; privacy</legend>
+      <legend style={{ fontSize: 13, fontWeight: 700, color: "#0f172a", marginBottom: 4 }}>{t('sweep.bedPrivacy')}</legend>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         <button
           type="button"
@@ -64,7 +66,7 @@ export default function BedPrivacyFilterChips({ value, onChange }: BedPrivacyFil
           onClick={() => onChange({ ...value, bedType: value.bedType === "twin" ? "" : "twin" })}
           style={chipStyle(value.bedType === "twin")}
         >
-          Twin beds
+          {t('sweep.twinBeds')}
         </button>
         <button
           type="button"
@@ -72,7 +74,7 @@ export default function BedPrivacyFilterChips({ value, onChange }: BedPrivacyFil
           onClick={() => onChange({ ...value, bedType: value.bedType === "double" ? "" : "double" })}
           style={chipStyle(value.bedType === "double")}
         >
-          Double/King bed
+          {t('sweep.doubleKingBed2')}
         </button>
         <button
           type="button"
@@ -82,7 +84,7 @@ export default function BedPrivacyFilterChips({ value, onChange }: BedPrivacyFil
           }
           style={chipStyle(value.bathroomPrivacy === "private")}
         >
-          Private bathroom
+          {t('sweep.privateBathroom')}
         </button>
         <button
           type="button"
@@ -92,7 +94,7 @@ export default function BedPrivacyFilterChips({ value, onChange }: BedPrivacyFil
           }
           style={chipStyle(value.bathroomPrivacy === "shared")}
         >
-          Shared bathroom
+          {t('sweep.sharedBathroom')}
         </button>
         <button
           type="button"
@@ -102,7 +104,7 @@ export default function BedPrivacyFilterChips({ value, onChange }: BedPrivacyFil
           }
           style={chipStyle(value.roomPrivacy === "entire_place")}
         >
-          Entire place
+          {t('sweep.entirePlace')}
         </button>
         <button
           type="button"
@@ -112,7 +114,7 @@ export default function BedPrivacyFilterChips({ value, onChange }: BedPrivacyFil
           }
           style={chipStyle(value.roomPrivacy === "private_room")}
         >
-          Private room
+          {t('sweep.privateRoom')}
         </button>
         <button
           type="button"
@@ -122,7 +124,7 @@ export default function BedPrivacyFilterChips({ value, onChange }: BedPrivacyFil
           }
           style={chipStyle(value.roomPrivacy === "shared_dorm")}
         >
-          Shared dorm bed
+          {t('sweep.sharedDormBed')}
         </button>
       </div>
     </fieldset>

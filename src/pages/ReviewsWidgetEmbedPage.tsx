@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { getApiBaseUrl } from "@/runtime-config";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface PublicEmbedReviewItem {
   id: number | string;
@@ -47,6 +48,7 @@ export function formatFirstName(name?: string | null): string {
 }
 
 export default function ReviewsWidgetEmbedPage(): React.ReactElement | null {
+  const { t } = useTranslation();
   const { embedKey } = useParams<{ embedKey: string }>();
   const [searchParams] = useSearchParams();
   const layout = (searchParams.get("layout") ?? "carousel").toLowerCase();
@@ -134,7 +136,7 @@ export default function ReviewsWidgetEmbedPage(): React.ReactElement | null {
       }}
     >
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 12, gap: 8, flexWrap: "wrap" }}>
-        <strong style={{ fontSize: 16 }}>What guests say</strong>
+        <strong style={{ fontSize: 16 }}>{t('sweep.whatGuestsSay')}</strong>
         <span data-testid="rev058-embed-summary" style={{ fontSize: 14, color: "#475569" }}>
           {`${avgText} ★ · ${reviews.length} ${reviews.length === 1 ? "review" : "reviews"}`}
         </span>

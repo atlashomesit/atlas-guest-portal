@@ -13,14 +13,25 @@
  * `?locale=` for every later test in the same worker.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import enLocale from './locales/en.json';
+import { _setTenantContextForTests } from '@/tenant/tenantContext';
 import {
+  COMPLETE_LANGUAGES,
   LANGUAGE_SWITCHER_ENABLED,
+  formatLocaleCurrency,
+  formatLocaleDate,
+  formatLocaleNumber,
   getAvailableLanguages,
   getCurrentLanguage,
+  getIntlLocale,
   getLanguageName,
+  getMissingOrEmptyKeys,
   getSupportedLanguages,
+  isLocaleFullyTranslated,
+  loadLocale,
+  resolveGuestLanguage,
+  setLanguage,
   translate,
   type Language,
 } from './i18n';
@@ -45,6 +56,10 @@ const ALL_LOCALES: Language[] = [
 ];
 
 let savedLanguage: string | null = null;
+
+beforeAll(async () => {
+  await Promise.all(ALL_LOCALES.map((lang) => loadLocale(lang)));
+});
 
 beforeEach(() => {
   savedLanguage = localStorage.getItem(STORAGE_KEY);
@@ -148,6 +163,96 @@ describe('TASK-8103: switcher enabled, advertised set now equals the loadable se
   });
 });
 
+describe('GUEST-134 / R5c: COMPLETE_LANGUAGES guard across localStorage, URL, tenant default, and browser detection', () => {
+  const STUB_LOCALES: Language[] = ['es', 'fr', 'de', 'ar', 'ja', 'zh', 'pt', 'ko', 'it', 'ru'];
+
+  afterEach(() => {
+    _setTenantContextForTests(null);
+    window.history.replaceState(null, '', '/');
+    vi.restoreAllMocks();
+  });
+
+  it('validates localStorage atlas_language against COMPLETE_LANGUAGES so stub locales like es fall back to en', () => {
+    localStorage.setItem(STORAGE_KEY, 'es');
+    expect(getCurrentLanguage()).toBe('en');
+
+    for (const stub of STUB_LOCALES) {
+      localStorage.setItem(STORAGE_KEY, stub);
+      expect(getCurrentLanguage()).toBe('en');
+    }
+
+    localStorage.setItem(STORAGE_KEY, 'hi-IN');
+    expect(getCurrentLanguage()).toBe('hi');
+
+    setLanguage('es');
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('en');
+    expect(getCurrentLanguage()).toBe('en');
+  });
+
+  it('validates URL ?lang= query parameter against COMPLETE_LANGUAGES and falls back to en for stub locales', () => {
+    localStorage.removeItem(STORAGE_KEY);
+    window.history.replaceState(null, '', '/?lang=es');
+    expect(getCurrentLanguage()).toBe('en');
+
+    window.history.replaceState(null, '', '/?lang=fr-FR');
+    expect(getCurrentLanguage()).toBe('en');
+
+    window.history.replaceState(null, '', '/?lang=te-IN');
+    expect(getCurrentLanguage()).toBe('te');
+
+    window.history.replaceState(null, '', '/?lang=ML');
+    expect(getCurrentLanguage()).toBe('ml');
+
+    // Even when localStorage holds a valid language, an explicit stub ?lang=es in URL falls back to en, never es
+    localStorage.setItem(STORAGE_KEY, 'hi');
+    window.history.replaceState(null, '', '/?lang=es');
+    expect(getCurrentLanguage()).toBe('en');
+  });
+
+  it('validates tenant default language and websiteLanguages.enabledLocales against COMPLETE_LANGUAGES', () => {
+    localStorage.removeItem(STORAGE_KEY);
+
+    _setTenantContextForTests({
+      name: 'Spanish Stub Villa',
+      slug: 'spanish-stub-villa',
+      defaultLanguage: 'es',
+      websiteLanguages: { enabledLocales: ['es', 'fr'], autoTranslateEnabled: true, defaultLocale: 'es' },
+    });
+    expect(getCurrentLanguage()).toBe('en');
+
+    _setTenantContextForTests({
+      name: 'Coorg Estate',
+      slug: 'coorg-estate',
+      defaultLanguage: 'kn-IN',
+    });
+    expect(getCurrentLanguage()).toBe('kn');
+
+    _setTenantContextForTests({
+      name: 'Munnar Retreat',
+      slug: 'munnar-retreat',
+      websiteLanguages: { enabledLocales: ['ml', 'en'], autoTranslateEnabled: true },
+    });
+    expect(getCurrentLanguage()).toBe('ml');
+  });
+
+  it('validates browser navigator.languages / navigator.language against COMPLETE_LANGUAGES', () => {
+    localStorage.removeItem(STORAGE_KEY);
+    _setTenantContextForTests(null);
+
+    vi.spyOn(window.navigator, 'languages', 'get').mockReturnValue(['es-ES', 'fr-FR']);
+    vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('es-ES');
+    expect(getCurrentLanguage()).toBe('en');
+
+    vi.spyOn(window.navigator, 'languages', 'get').mockReturnValue(['ta-IN', 'en-US']);
+    vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('ta-IN');
+    expect(getCurrentLanguage()).toBe('ta');
+
+    expect(COMPLETE_LANGUAGES).toEqual(['en', 'hi', 'te', 'mr', 'bn', 'ta', 'kn', 'ml']);
+    expect(resolveGuestLanguage('es')).toBe('en');
+    expect(resolveGuestLanguage('bn-BD')).toBe('bn');
+  });
+});
+
 describe('TASK-8103: script/glyph coverage — endonyms and translated strings use the right Unicode block', () => {
   /**
    * A unit test cannot render a font, so it cannot prove glyphs paint on screen. What it
@@ -187,30 +292,77 @@ describe('TASK-8103: script/glyph coverage — endonyms and translated strings u
       let realTranslationCount = 0;
       for (const key of ENGLISH_KEYS) {
         const value = translate(key);
+        const enValue = getEnglishValue(key);
         // A value differs from the English corpus only when a real translation exists
         // for that key in this locale (the stub locales have exactly one such key today).
-        if (value !== getEnglishValue(key)) {
+        if (value !== enValue) {
           realTranslationCount += 1;
-          expect(value, `${lang}:${key} = "${value}" is not in the ${lang} script block`).toMatch(
+          // Strip {{param}} interpolation tokens before checking native script block.
+          const stripped = value.replace(/\{\{[a-zA-Z0-9_]+\}\}/g, '');
+          expect(stripped, `${lang}:${key} = "${value}" is not in the ${lang} script block`).toMatch(
             SCRIPT_RANGES[lang],
           );
+          // Every {{param}} placeholder present in English must also exist in the translation.
+          const enPlaceholders = [...enValue.matchAll(/\{\{([a-zA-Z0-9_]+)\}\}/g)].map((m) => m[1]).sort();
+          const trPlaceholders = [...value.matchAll(/\{\{([a-zA-Z0-9_]+)\}\}/g)].map((m) => m[1]).sort();
+          expect(trPlaceholders, `${lang}:${key} placeholder mismatch`).toEqual(enPlaceholders);
         }
       }
-      // GUEST-094 / GUEST-110: every Indian locale must have full core key parity with en.json (>= 100 keys across booking & stay pages).
-      expect(ENGLISH_KEYS.length).toBeGreaterThanOrEqual(100);
+      // GUEST-094 / GUEST-110 / GUEST-134: every Indian locale must have full key parity with en.json.
+      expect(ENGLISH_KEYS.length).toBeGreaterThanOrEqual(400);
       expect(realTranslationCount).toBe(ENGLISH_KEYS.length);
     },
   );
 
-  it('GUEST-123: translates > 150 phrases across booking and stay pages in all 8 locales', () => {
-    expect(ENGLISH_KEYS.length).toBeGreaterThanOrEqual(160);
+  it('GUEST-123 / GUEST-134: translates > 400 phrases across booking and stay pages with zero missing/empty keys', () => {
+    expect(ENGLISH_KEYS.length).toBeGreaterThanOrEqual(400);
     for (const locale of ALL_LOCALES) {
+      expect(getMissingOrEmptyKeys(locale), `${locale} has missing or empty keys`).toEqual([]);
       if (locale === 'en') continue;
       for (const key of ENGLISH_KEYS) {
         const val = translate(key, locale);
         expect(val, `${locale} missing or empty for ${key}`).toBeTruthy();
         expect(val, `${locale} returned raw key for ${key}`).not.toBe(key);
       }
+    }
+    for (const offered of getAvailableLanguages()) {
+      expect(isLocaleFullyTranslated(offered), `${offered} must be fully translated`).toBe(true);
+      expect(getMissingOrEmptyKeys(offered)).toEqual([]);
+    }
+  });
+
+  it('GUEST-134: supports {{param}} interpolation and locale-aware date/number/currency helpers', () => {
+    expect(translate('yourBooking.greeting', { name: 'Aarav' }, 'en')).toBe('Hi Aarav, this is your booking.');
+    expect(translate('yourBooking.greeting', { name: 'Aarav' }, 'hi')).toBe('नमस्ते Aarav, यह आपकी बुकिंग है।');
+    expect(translate('bookingSteps.backToStep', { step: 2, label: 'Guest Info' }, 'en')).toBe('Back to step 2: Guest Info');
+    expect(getIntlLocale('hi')).toBe('hi-IN');
+    expect(getIntlLocale('te')).toBe('te-IN');
+    expect(getIntlLocale('ta')).toBe('ta-IN');
+    expect(getIntlLocale('kn')).toBe('kn-IN');
+    // Calendar date strings remain timezone-safe (no day shift) and format per locale.
+    expect(formatLocaleDate('2026-12-10', { day: 'numeric', month: 'short', year: 'numeric' }, 'en')).toContain('10');
+    expect(formatLocaleDate('2026-12-10', { day: 'numeric', month: 'short', year: 'numeric' }, 'hi')).toContain('2026');
+    expect(formatLocaleNumber(12500, undefined, 'en')).toBe('12,500');
+    expect(formatLocaleCurrency(5600, 'INR', 'hi')).toContain('5,600');
+  });
+
+  it('PERF-006: caches Intl.DateTimeFormat and Intl.NumberFormat instances across repeated calls', () => {
+    const dateSpy = vi.spyOn(Intl, 'DateTimeFormat');
+    const numSpy = vi.spyOn(Intl, 'NumberFormat');
+    try {
+      const opts: Intl.DateTimeFormatOptions = { day: '2-digit', month: '2-digit', year: 'numeric' };
+      formatLocaleDate('2026-12-10', opts, 'ta');
+      formatLocaleDate('2026-12-11', opts, 'ta');
+      formatLocaleDate('2026-12-12', opts, 'ta');
+      expect(dateSpy).toHaveBeenCalledTimes(1);
+
+      formatLocaleCurrency(4000, 'INR', 'kn');
+      formatLocaleCurrency(5000, 'INR', 'kn');
+      formatLocaleCurrency(6000, 'INR', 'kn');
+      expect(numSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      dateSpy.mockRestore();
+      numSpy.mockRestore();
     }
   });
 });

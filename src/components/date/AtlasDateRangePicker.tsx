@@ -15,6 +15,7 @@ import { FlexibleDateChips, type DateFlexibilityMode } from './FlexibleDateChips
 // both consumes and hands to its consumers. Instants (`new Date()`) are converted at the
 // boundary with getIstCalendarDate and never leak inward.
 import { getIstCalendarDate, startOfCalendarDay } from '@/utils/date';
+import { useTranslation } from '@/hooks/useTranslation';
 
 // Helper to normalize date to start of month (avoids timezone issues with date-fns startOfMonth)
 const normalizeToStartOfMonth = (date: Date): Date => {
@@ -97,6 +98,7 @@ export const AtlasDateRangePicker: React.FC<AtlasDateRangePickerProps> = ({
   flexibility = 'exact',
   onFlexibilityChange,
 }) => {
+  const { t } = useTranslation();
   const fallbackLabelId = useId();
   const fallbackContentId = useId();
   const fallbackCalendarRef = useRef<HTMLDivElement | null>(null);
@@ -151,11 +153,11 @@ export const AtlasDateRangePicker: React.FC<AtlasDateRangePickerProps> = ({
     };
 
     return [
-      { label: 'Tonight',      start: today,           end: addDays(today, 1),  disabled: isDisabled(today) },
-      { label: 'This weekend', start: thisWeekendStart, end: thisWeekendEnd,     disabled: isDisabled(thisWeekendStart) },
-      { label: 'Next weekend', start: nextWeekendStart, end: nextWeekendEnd,     disabled: isDisabled(nextWeekendStart) },
-      { label: 'This week',    start: today,            end: thisWeekEnd,        disabled: isDisabled(today) },
-      { label: 'Next month',   start: nextMonthFirst,   end: nextMonthEnd,       disabled: isDisabled(nextMonthFirst) },
+      { label: t('selfCheckIn.tonight'),      start: today,           end: addDays(today, 1),  disabled: isDisabled(today) },
+      { label: t('sweep.thisWeekend'), start: thisWeekendStart, end: thisWeekendEnd,     disabled: isDisabled(thisWeekendStart) },
+      { label: t('sweep.nextWeekend'), start: nextWeekendStart, end: nextWeekendEnd,     disabled: isDisabled(nextWeekendStart) },
+      { label: t('sweep.thisWeek'),    start: today,            end: thisWeekEnd,        disabled: isDisabled(today) },
+      { label: t('sweep.nextMonth'),   start: nextMonthFirst,   end: nextMonthEnd,       disabled: isDisabled(nextMonthFirst) },
     ];
   }, [minDate]);
 
@@ -205,14 +207,14 @@ export const AtlasDateRangePicker: React.FC<AtlasDateRangePickerProps> = ({
     // comparison would reject Dec 28 → Jan 3 (0 >= 11 is false). Identical
     // semantics to the previous `checkOut <= checkIn`, single source of truth.
     if (!isCheckoutAfterCheckin(checkIn, checkOut)) {
-      return { valid: false, error: 'Check-out date must be after check-in date' };
+      return { valid: false, error: t('sweep.checkOutDateMustBeAfter') };
     }
     if (diffDays < 1) {
-      return { valid: false, error: 'Minimum stay is 1 night. Check-out must be at least 1 day after check-in' };
+      return { valid: false, error: t('sweep.minimumStayIsNightCheckOut') };
     }
     if (diffDays > 30) {
       const contactNum = formatDisplayNumber();
-      return { valid: false, error: `Maximum stay is 30 nights. For longer stays, please contact us${contactNum ? ` at ${contactNum}` : ''}.` };
+      return { valid: false, error: t('sweep.maximumStayIsNightsForLonger', { value1: contactNum ? ` at ${contactNum}` : '' }) };
     }
     return { valid: true, error: null };
   };
@@ -300,7 +302,7 @@ export const AtlasDateRangePicker: React.FC<AtlasDateRangePickerProps> = ({
     // 1-night minimum, judged against the candidate check-out. The grid already greys these days
     // out, so this is the backstop for a consumer that overrides `disabledDay` via dateRangeProps.
     if (isCheckoutCommit && endDate && isTooEarlyForCheckout(endDate)) {
-      setValidationError('Minimum stay is one night. Select a check-out date after check-in.');
+      setValidationError(t('sweep.minimumStayIsOneNightSelect'));
       return;
     }
 
@@ -461,20 +463,20 @@ export const AtlasDateRangePicker: React.FC<AtlasDateRangePickerProps> = ({
   const statusConfig =
     selectionState === 'IDLE'
       ? {
-          label: 'Step 1: Select your check-in date',
+          label: t('sweep.stepSelectYourCheckInDate'),
           bg: 'bg-[#fffaf5]',
           color: 'text-[#1a1a2e]',
           dot: 'bg-[#ffb347]',
         }
       : selectionState === 'CHECK_IN_SELECTED'
       ? {
-          label: 'Step 2: Select your check-out date',
+          label: t('sweep.stepSelectYourCheckOutDate'),
           bg: 'bg-[#ffe8d6]',
           color: 'text-[#1a1a2e]',
           dot: 'bg-[#c2410c]',
         }
       : {
-          label: nights ? `Range selected: ${nights} night${nights === 1 ? '' : 's'}` : 'Range selected',
+          label: nights ? t('sweep.rangeSelectedNight', { nights, value2: nights === 1 ? '' : 's' }) : t('sweep.rangeSelected'),
           bg: 'bg-[#ffe8d6]',
           color: 'text-[#9a3412]',
           dot: 'bg-[#c2410c]',
@@ -503,21 +505,21 @@ export const AtlasDateRangePicker: React.FC<AtlasDateRangePickerProps> = ({
             setValidationError(null);
             onChange({ startDate: null, endDate: null });
             onActiveFieldChange?.('checkin');
-          }}>Clear dates</button>
-          <button type="button" className="adr-apply" disabled={selectionState !== 'RANGE_SELECTED' || !!validationError} onClick={onClose}>Use dates</button>
+          }}>{t('sweep.clearDates')}</button>
+          <button type="button" className="adr-apply" disabled={selectionState !== 'RANGE_SELECTED' || !!validationError} onClick={onClose}>{t('sweep.useDates')}</button>
         </div>
       )}
     >
       <div className="adr-selection" data-testid="search-calendar-selection">
-        <div><span>Check-in</span><strong>{value.startDate ? format(value.startDate, 'd MMM yyyy') : 'Add date'}</strong></div>
-        <div><span>Check-out</span><strong>{value.endDate ? format(value.endDate, 'd MMM yyyy') : 'Add date'}</strong></div>
+        <div><span>{t('searchPage.checkIn')}</span><strong>{value.startDate ? format(value.startDate, 'd MMM yyyy') : 'Add date'}</strong></div>
+        <div><span>{t('searchPage.checkOut')}</span><strong>{value.endDate ? format(value.endDate, 'd MMM yyyy') : 'Add date'}</strong></div>
       </div>
       <div className={`mx-3 mt-2 mb-1.5 rounded-md px-3 py-1.5 text-xs font-semibold ${statusConfig.bg} ${statusConfig.color}`} aria-live="polite">
         <span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${statusConfig.dot}`} aria-hidden />
         {statusConfig.label}
       </div>
       {/* TASK-1712: Quick-preset pills */}
-      <div className="mx-3 mb-2 flex flex-wrap gap-1" role="group" aria-label="Quick date presets">
+      <div className="mx-3 mb-2 flex flex-wrap gap-1" role="group" aria-label={t('sweep.quickDatePresets')}>
         {quickPresets.map((preset) => (
           <button
             key={preset.label}

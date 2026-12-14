@@ -20,6 +20,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { buildApiUrl, getApiHeaders } from "@/api/client";
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface ReviewSummaryData {
   listingId: number;
@@ -86,6 +87,7 @@ function fetchReviewSummary(listingId: number): Promise<ReviewSummaryData | null
 const LAZY_ROOT_MARGIN = "300px 0px";
 
 export default function ReviewSummary({ listingId, verifiedStayCount, lazy = false, showGuestsLove = false }: ReviewSummaryProps) {
+  const { t } = useTranslation();
   const [data, setData] = useState<ReviewSummaryData | null>(null);
   // Fetch at mount unless the card asked to be lazy AND the browser can tell us when it is near the viewport.
   const [shouldFetch, setShouldFetch] = useState<boolean>(() => !lazy || typeof IntersectionObserver === "undefined");
@@ -155,12 +157,12 @@ export default function ReviewSummary({ listingId, verifiedStayCount, lazy = fal
     <div className="mt-1 flex flex-wrap items-center gap-1.5">
       <span
         className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${style.bg} ${style.text}`}
-        title={`${data.positivePercent}% positive reviews (${data.reviewCount} checked)`}
+        title={t('sweep.positiveReviewsChecked', { positivePercent: data.positivePercent, reviewCount: data.reviewCount })}
       >
         {style.emoji} {data.sentiment === "positive" ? "Mostly positive" : data.sentiment === "negative" ? "Mixed reviews" : "Mixed"}
       </span>
       <span className="text-[11px] text-text-muted">
-        Guests mention: <span className="font-medium text-text-secondary">{data.topKeywords.join(", ")}</span>
+        {t('sweep.guestsMention')} <span className="font-medium text-text-secondary">{data.topKeywords.join(", ")}</span>
       </span>
     </div>
   );
@@ -170,7 +172,7 @@ export default function ReviewSummary({ listingId, verifiedStayCount, lazy = fal
   return (
     <>
       <section className="my-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3" data-testid="guests-love-card">
-        <h4 className="m-0 text-sm font-semibold text-emerald-800">What guests love most</h4>
+        <h4 className="m-0 text-sm font-semibold text-emerald-800">{t('sweep.whatGuestsLoveMost')}</h4>
         <p className="m-0 mt-1 break-words text-sm text-emerald-900">{data.guestsLove}</p>
       </section>
       {chips}

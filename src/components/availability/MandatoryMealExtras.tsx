@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatCurrency } from '@/utils/formatting';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface MandatoryMealExtra {
   id: string | number;
@@ -89,6 +90,7 @@ export interface MandatoryMealExtrasSummaryProps {
 export const MandatoryMealExtrasSummary: React.FC<MandatoryMealExtrasSummaryProps> = ({
   calculation,
 }) => {
+  const { t } = useTranslation();
   if (calculation.items.length === 0) return null;
 
   return (
@@ -96,7 +98,7 @@ export const MandatoryMealExtrasSummary: React.FC<MandatoryMealExtrasSummaryProp
       className="rounded-lg border border-amber-200/80 bg-amber-50/60 px-3 py-2 space-y-1.5 text-xs"
       data-testid="mandatory-meal-extras-summary"
     >
-      <div className="font-semibold text-amber-950">Mandatory meal extras (included in total)</div>
+      <div className="font-semibold text-amber-950">{t('sweep.mandatoryMealExtrasIncludedInTotal')}</div>
       {calculation.items.map((item) => (
         <div
           key={item.id}
@@ -104,7 +106,7 @@ export const MandatoryMealExtrasSummary: React.FC<MandatoryMealExtrasSummaryProp
           data-testid={`mandatory-meal-line-${item.id}`}
         >
           <span>
-            {item.name} ({item.adults} adult{item.adults === 1 ? '' : 's'}
+            {item.name} ({item.adults} {t('sweep.adult')}{item.adults === 1 ? '' : 's'}
             {item.children > 0
               ? `, ${item.children} child${item.children === 1 ? '' : 'ren'}`
               : ''}

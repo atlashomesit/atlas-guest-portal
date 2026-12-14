@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface WalletStayPassProps {
   bookingCode: string;
@@ -22,6 +23,7 @@ export function buildWalletPassFallbackPayload(props: WalletStayPassProps) {
 }
 
 export const WalletStayPassCard: React.FC<WalletStayPassProps> = (props) => {
+  const { t } = useTranslation();
   const { bookingCode, propertyName, googleWalletUrl, applePassUrl } = props;
   const fallbackHref = `data:application/json;charset=utf-8,${encodeURIComponent(
     JSON.stringify(buildWalletPassFallbackPayload(props), null, 2)
@@ -33,11 +35,9 @@ export const WalletStayPassCard: React.FC<WalletStayPassProps> = (props) => {
       className="rounded-xl border border-slate-200 bg-slate-50 p-4"
     >
       <p className="text-sm font-semibold text-slate-900">
-        Save Offline Stay Pass
+        {t('sweep.saveOfflineStayPass')}
       </p>
-      <p className="mt-0.5 text-xs text-slate-600">
-        Keep {propertyName} ({bookingCode}) handy in your phone wallet even without signal.
-      </p>
+      <p className="mt-0.5 text-xs text-slate-600">{t('sweep.keepHandyInYourPhoneWallet', { propertyName, bookingCode })}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <a
           href={googleWalletUrl || fallbackHref}
@@ -47,7 +47,7 @@ export const WalletStayPassCard: React.FC<WalletStayPassProps> = (props) => {
           data-testid="save-google-wallet-link"
           className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
         >
-          Add to Google Wallet
+          {t('sweep.addToGoogleWallet')}
         </a>
         <a
           href={applePassUrl || fallbackHref}
@@ -55,7 +55,7 @@ export const WalletStayPassCard: React.FC<WalletStayPassProps> = (props) => {
           data-testid="save-apple-wallet-link"
           className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-100"
         >
-          Add to Apple Wallet (.pkpass)
+          {t('sweep.addToAppleWalletPkpass')}
         </a>
       </div>
     </div>

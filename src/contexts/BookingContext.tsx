@@ -39,6 +39,8 @@ export type BookingPriceBreakdown = {
   includeBreakfast?: boolean;
   /** CFB-009 / BNB-009 / BNB-010: Total breakfast extra amount included in finalAmount. */
   breakfastExtraAmount?: number;
+  /** HSL-119: Itemized lower-bunk surcharge included in finalAmount (matches RazorpayPaymentService.lowerBunkSurchargeInr). */
+  lowerBunkSurchargeInr?: number;
   /** MRP-086: Child charge included in finalAmount and plain summary. */
   childChargeAmount?: number;
   childPricingSummary?: string;
@@ -98,8 +100,13 @@ type BookingState = {
   holdDormGenderPolicy?: DormGenderPolicy | null;
   /** HSL-034: the dorm's minimum age rule (from the listing API) forwarded from UnitBookingWidget; null when unstated. */
   holdDormMinAge?: number | null;
+  /** HSL-109: whether host enabled guest bunk selection and optional per-bed per-night lower-bunk surcharge (INR). */
+  holdAllowGuestBunkSelection?: boolean | null;
+  holdLowerBunkSurchargePerNight?: number | null;
   /** HSL-063: guest bunk position preference ('any' | 'lower' | 'upper') for hostel dorm bookings. */
   bunkPreference?: 'any' | 'lower' | 'upper';
+  /** HSL-117: selected dorm gender kind ('Mixed' | 'FemaleOnly') on flexible dorms (session-only). */
+  dormGenderKind?: 'Mixed' | 'FemaleOnly' | null;
   /** BNB-105: the named room the guest picked on a listing that allows it (session-only). */
   assignedUnitLabel?: string | null;
   /** TASK-1039977 / PAY-006: Refundable security deposit configured on the listing (session-only). */
@@ -134,6 +141,7 @@ type BookingState = {
     hasPets?: boolean;
     listingRatePlanId?: number | null;
     bunkPreference?: 'Lower' | 'Upper' | 'Any';
+    dormGenderKind?: 'Mixed' | 'FemaleOnly';
   }> | null;
 };
 
@@ -144,6 +152,8 @@ type BookingContextValue = {
 
   setDates: (checkIn: string | null, checkOut: string | null) => void;
   setGuests: (guests: number) => void;
+  /** MRP-106: sync per-child ages (0-17) from UnitBookingWidget into booking context. */
+  setChildAges: (childAges: number[]) => void;
   pendingScrollTarget: string | null;
   setPendingScrollTarget: (target: string | null) => void;
 };
@@ -305,6 +315,15 @@ export const BookingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [updateBooking],
   );
   const setGuests = useCallback((guests: number) => updateBooking({ guests }), [updateBooking]);
+  const setChildAges = useCallback(
+    (childAges: number[]) => {
+      const normalized = childAges
+        .map((a) => Math.floor(Number(a)))
+        .filter((a) => Number.isFinite(a) && a >= 0 && a <= 17);
+      updateBooking({ childAges: normalized, children: normalized.length });
+    },
+    [updateBooking],
+  );
 
   const value = useMemo<BookingContextValue>(
     () => ({
@@ -315,8 +334,9 @@ export const BookingProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setProperty,
       setDates,
       setGuests,
+      setChildAges,
     }),
-    [booking, pendingScrollTarget, updateBooking, setProperty, setDates, setGuests],
+    [booking, pendingScrollTarget, updateBooking, setProperty, setDates, setGuests, setChildAges],
   );
 
   return <BookingContext.Provider value={value}>{children}</BookingContext.Provider>;

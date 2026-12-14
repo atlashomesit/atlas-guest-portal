@@ -22,6 +22,7 @@ import { ID1_ASPECT, PASSPORT_ASPECT } from "./cardEdgeDetector";
 import { checkStaticImageQuality } from "./imageQualityCheck";
 import IdCameraStage from "./IdCameraStage";
 import IdScanReview, { type IdScanNotice } from "./IdScanReview";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export type { IdScanConfirmed, IdScanDocumentChoice, IdScanDocumentType, IdScanFields, IdScanResult } from "./idScanTypes";
 
@@ -91,6 +92,7 @@ function IdScannerFlow({
   confirmLabel = "Confirm & continue",
   initialDocumentChoice,
 }: IdScannerDialogProps) {
+  const { t } = useTranslation();
   const [step, setStep] = useState<Step>(initialDocumentChoice ? "front" : "choose");
   const [choice, setChoice] = useState<IdScanDocumentChoice>(initialDocumentChoice ?? "aadhaar");
   const [frontFile, setFrontFile] = useState<File | null>(null);
@@ -277,7 +279,7 @@ function IdScannerFlow({
           </h2>
           <button
             type="button"
-            aria-label="Close scanner"
+            aria-label={t('sweep.closeScanner')}
             onClick={onClose}
             disabled={busy}
             className="p-2 rounded-lg text-neutral-500 hover:bg-neutral-100 disabled:opacity-50"
@@ -290,14 +292,14 @@ function IdScannerFlow({
           {step === "choose" && (
             <>
               <p className="text-sm text-neutral-600">
-                Which ID are you using? Lay it flat in good light. You can check and correct everything before saving.
+                {t('sweep.whichIdAreYouUsingLay')}
               </p>
               <div className="flex flex-col gap-2.5">
                 {(
                   [
-                    { key: "aadhaar" as const, icon: <IdCard className="w-5 h-5 text-brand-primary" />, testId: "id-scan-choose-aadhaar", hint: "Front, then optionally the back for your address" },
-                    { key: "passport" as const, icon: <BookOpen className="w-5 h-5 text-brand-primary" />, testId: "id-scan-choose-passport", hint: "Photo page with the two code lines" },
-                    { key: "other_id" as const, icon: <CreditCard className="w-5 h-5 text-brand-primary" />, testId: "id-scan-choose-other", hint: "Front, then optionally the back for your address" },
+                    { key: "aadhaar" as const, icon: <IdCard className="w-5 h-5 text-brand-primary" />, testId: "id-scan-choose-aadhaar", hint: t('sweep.frontThenOptionallyTheBackFor') },
+                    { key: "passport" as const, icon: <BookOpen className="w-5 h-5 text-brand-primary" />, testId: "id-scan-choose-passport", hint: t('sweep.photoPageWithTheTwoCode') },
+                    { key: "other_id" as const, icon: <CreditCard className="w-5 h-5 text-brand-primary" />, testId: "id-scan-choose-other", hint: t('sweep.frontThenOptionallyTheBackFor') },
                   ]
                 ).map((o) => (
                   <button
@@ -344,8 +346,8 @@ function IdScannerFlow({
           {step === "scanning" && (
             <div className="flex flex-col items-center justify-center gap-3 py-10" role="status" aria-live="polite" data-testid="id-scan-scanning">
               <Loader2 className="w-8 h-8 animate-spin text-brand-primary" />
-              <p className="text-base font-medium text-neutral-900">Reading your ID…</p>
-              <p className="text-xs text-neutral-500 text-center">If this takes long you can still type your details on the next screen.</p>
+              <p className="text-base font-medium text-neutral-900">{t('sweep.readingYourId')}</p>
+              <p className="text-xs text-neutral-500 text-center">{t('sweep.ifThisTakesLongYouCan')}</p>
             </div>
           )}
 
@@ -379,7 +381,7 @@ function IdScannerFlow({
               data-testid="id-scan-skip-back"
               className="min-h-11 px-4 py-2 rounded-xl border border-neutral-300 bg-white text-sm font-medium text-neutral-700 hover:bg-neutral-100"
             >
-              Skip back side
+              {t('sweep.skipBackSide')}
             </button>
           )}
           {step === "review" && (
@@ -390,7 +392,7 @@ function IdScannerFlow({
               data-testid="id-scan-start-over"
               className="min-h-11 mr-auto px-4 py-2 rounded-xl border border-neutral-300 bg-white text-sm font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50"
             >
-              Start over
+              {t('sweep.startOver2')}
             </button>
           )}
           <button
@@ -400,7 +402,7 @@ function IdScannerFlow({
             data-testid="id-scan-cancel"
             className="min-h-11 px-4 py-2 rounded-xl border border-neutral-300 bg-white text-sm font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50"
           >
-            Cancel
+            {t('common.cancel')}
           </button>
           {step === "review" && (
             <button

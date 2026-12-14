@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface DayForecast {
   date: string;   // YYYY-MM-DD
@@ -41,16 +42,37 @@ function weatherLabel(code: number): string {
   return "Storm";
 }
 
+const DAY_FORMATTER = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short" });
+const FORECAST_CACHE_TTL_MS = 15 * 60 * 1000;
+const MAX_FORECAST_CACHE = 32;
+const forecastCache = new Map<string, { days: DayForecast[]; storedAt: number }>();
+
+export function _clearWeatherForecastCacheForTests(): void {
+  forecastCache.clear();
+}
+
 function formatDay(dateStr: string): string {
   const d = new Date(dateStr + "T12:00:00");
-  return d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+  return DAY_FORMATTER.format(d);
 }
 
 export default function WeatherWidget({ lat, lng, fromDate, toDate }: Props) {
+  const { t } = useTranslation();
   const [days, setDays] = useState<DayForecast[] | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    const cacheKey = `${lat.toFixed(4)}|${lng.toFixed(4)}|${fromDate}|${toDate}`;
+    const cached = forecastCache.get(cacheKey);
+    if (cached && Date.now() - cached.storedAt < FORECAST_CACHE_TTL_MS) {
+      setFailed(false);
+      setDays(cached.days);
+      return;
+    }
+
+    const controller = new AbortController();
+    setFailed(false);
+
     const params = new URLSearchParams({
       latitude: String(lat),
       longitude: String(lng),
@@ -60,7 +82,9 @@ export default function WeatherWidget({ lat, lng, fromDate, toDate }: Props) {
       end_date: toDate,
     });
 
-    fetch(`https://api.open-meteo.com/v1/forecast?${params.toString()}`)
+    fetch(`https://api.open-meteo.com/v1/forecast?${params.toString()}`, {
+      signal: controller.signal,
+    })
       .then((r) => {
         if (!r.ok) throw new Error("weather fetch failed");
         return r.json() as Promise<{
@@ -73,24 +97,31 @@ export default function WeatherWidget({ lat, lng, fromDate, toDate }: Props) {
         }>;
       })
       .then((data) => {
+        if (controller.signal.aborted) return;
         const { time, temperature_2m_max, temperature_2m_min, weathercode } = data.daily;
-        setDays(
-          time.slice(0, 7).map((date, i) => ({
-            date,
-            maxTemp: Math.round(temperature_2m_max[i]),
-            minTemp: Math.round(temperature_2m_min[i]),
-            weatherCode: weathercode[i],
-          }))
-        );
+        const nextDays = time.slice(0, 7).map((date, i) => ({
+          date,
+          maxTemp: Math.round(temperature_2m_max[i]),
+          minTemp: Math.round(temperature_2m_min[i]),
+          weatherCode: weathercode[i],
+        }));
+        if (forecastCache.size >= MAX_FORECAST_CACHE) forecastCache.clear();
+        forecastCache.set(cacheKey, { days: nextDays, storedAt: Date.now() });
+        setDays(nextDays);
       })
-      .catch(() => setFailed(true));
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        setFailed(true);
+      });
+
+    return () => controller.abort();
   }, [lat, lng, fromDate, toDate]);
 
   if (failed || days === null) return null;
 
   return (
     <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-3" data-testid="weather-widget">
-      <h2 className="text-sm font-semibold text-text-primary">Weather at check-in</h2>
+      <h2 className="text-sm font-semibold text-text-primary">{t('sweep.weatherAtCheckIn')}</h2>
       <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
         {days.map((day) => (
           <div
@@ -112,7 +143,7 @@ export default function WeatherWidget({ lat, lng, fromDate, toDate }: Props) {
           </div>
         ))}
       </div>
-      <p className="text-[10px] text-text-muted">Forecast via Open-Meteo. Conditions may change.</p>
+      <p className="text-[10px] text-text-muted">{t('sweep.forecastViaOpenMeteoConditionsMay')}</p>
     </div>
   );
 }

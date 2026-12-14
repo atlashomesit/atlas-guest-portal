@@ -4,6 +4,7 @@ import { getTenantContext } from '../tenant/tenantContext';
 import { getTenantOverrides, getTenantPublicListingIdAllowlist } from '../tenant/tenantOverrides';
 import { buildHomeUnitPath, getPropertySlug } from '../utils/navigation';
 import { getCurrentLanguage } from '../i18n/i18n';
+import { translate } from '@/i18n/i18n';
 
 export type HomeLink = {
   roomNo: string;
@@ -31,7 +32,7 @@ function mapPublicListingToHomeLink(listing: {
   });
   return {
     roomNo: String(listing.id),
-    title: listing.name?.trim() || `Listing ${listing.id}`,
+    title: listing.name?.trim() || translate('sweep.listing3', { id: listing.id }),
     href: buildHomeUnitPath(propertySlug, listing.id),
   };
 }
@@ -56,12 +57,16 @@ export function usePropertyListings(): PropertyListingsState {
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+    const controller = new AbortController();
+
     const load = async () => {
       setIsLoading(true);
       setUsedFallback(false);
       try {
         const currentLang = getCurrentLanguage();
-        const listings = await fetchPublicListings(undefined, { locale: currentLang });
+        const listings = await fetchPublicListings(controller.signal, { locale: currentLang });
+        if (cancelled) return;
         const overrides = getTenantOverrides(tenant?.slug);
         const tenantAllowedIds = getTenantPublicListingIdAllowlist(overrides);
 
@@ -77,6 +82,7 @@ export function usePropertyListings(): PropertyListingsState {
         for (const l of filtered) byId[String(l.id)] = l;
         setListingsById(byId);
       } catch (error) {
+        if (cancelled || controller.signal.aborted) return;
         console.error('Error fetching /listings/public:', error);
         const overrides = getTenantOverrides(tenant?.slug);
         const shouldUseFallback = overrides.onlyApiListings !== true;
@@ -85,11 +91,17 @@ export function usePropertyListings(): PropertyListingsState {
         setHomes([]);
         setListingsById({});
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
 
     void load();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [tenant?.slug, langVersion]);
 
   return { homes, listingsById, isLoading, usedFallback };

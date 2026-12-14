@@ -1,4 +1,5 @@
 import React from 'react';
+import { translate } from '@/i18n/i18n';
 
 interface PostBookingExtrasProps {
   bookingId: number;
@@ -10,7 +11,7 @@ interface PostBookingExtrasProps {
  */
 export const PostBookingExtras: React.FC<PostBookingExtrasProps> = () => (
   <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm mt-6" data-testid="post-booking-extras">
-    <h3 className="text-lg font-semibold text-slate-900 mb-1">Add Meals &amp; Paid Extras</h3>
-    <p className="text-sm text-slate-600">To add extras, please message your host.</p>
+    <h3 className="text-lg font-semibold text-slate-900 mb-1">{translate('sweep.addMealsPaidExtras')}</h3>
+    <p className="text-sm text-slate-600">{translate('sweep.toAddExtrasPleaseMessageYour')}</p>
   </div>
 );

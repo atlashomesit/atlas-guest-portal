@@ -6,8 +6,20 @@ const FAV_KEY = "atlas_favorites_v1";
 
 /** TASK-4515: track if we've synced favorites this session to avoid redundant API calls */
 let favoritesSynced = false;
+/** MKT-124: track which guest account last synced favorites to prevent cross-guest bleed */
+let lastSyncedFavoritesGuestKey: string | null = null;
 /** GUEST-009: track if we've synced recently viewed listings this session */
 let recentlyViewedSynced = false;
+/** Track which guest account last synced recently viewed to prevent cross-guest bleed */
+let lastSyncedRecentlyViewedGuestKey: string | null = null;
+
+function resolveGuestKey(authState: ReturnType<typeof getCachedGuestAuthState>): string | null {
+  if (!authState) return null;
+  if (authState.guestId != null) return `id:${authState.guestId}`;
+  if (authState.email?.trim()) return `email:${authState.email.trim().toLowerCase()}`;
+  if (authState.token?.trim()) return `tok:${authState.token.trim()}`;
+  return null;
+}
 
 export type GuestListingHistoryItem = {
   listingId: number;
@@ -30,7 +42,8 @@ function safeParse<T>(raw: string | null): T | null {
 }
 
 export function addRecentlyViewed(item: Omit<GuestListingHistoryItem, "viewedAtUtc">) {
-  const list = safeParse<GuestListingHistoryItem[]>(localStorage.getItem(RECENT_KEY)) ?? [];
+  const parsed = safeParse<GuestListingHistoryItem[]>(localStorage.getItem(RECENT_KEY));
+  const list = Array.isArray(parsed) ? parsed : [];
   const next: GuestListingHistoryItem = { ...item, viewedAtUtc: new Date().toISOString() };
   const deduped = [next, ...list.filter((x) => x.listingId !== item.listingId)].slice(0, 24);
   localStorage.setItem(RECENT_KEY, JSON.stringify(deduped));
@@ -51,7 +64,8 @@ export function getRecentlyViewed(): GuestListingHistoryItem[] {
 }
 
 export function removeRecentlyViewed(listingId: number): void {
-  const list = safeParse<GuestListingHistoryItem[]>(localStorage.getItem(RECENT_KEY)) ?? [];
+  const parsed = safeParse<GuestListingHistoryItem[]>(localStorage.getItem(RECENT_KEY));
+  const list = Array.isArray(parsed) ? parsed : [];
   const next = list.filter((x) => x.listingId !== listingId);
   localStorage.setItem(RECENT_KEY, JSON.stringify(next));
   try {
@@ -63,7 +77,7 @@ export function removeRecentlyViewed(listingId: number): void {
   if (getCachedGuestAuthState()?.isAuthenticated) {
     fetch(buildApiUrl(`/api/guest/recently-viewed/${listingId}`), {
       method: "DELETE",
-      headers: getApiHeaders(),
+      headers: { ...getApiHeaders(), ...guestAuthHeaders() },
     }).catch(() => { /* non-critical — fire and forget */ });
   }
 }
@@ -84,7 +98,7 @@ export function clearRecentlyViewed(): void {
   if (getCachedGuestAuthState()?.isAuthenticated) {
     fetch(buildApiUrl("/api/guest/recently-viewed"), {
       method: "DELETE",
-      headers: getApiHeaders(),
+      headers: { ...getApiHeaders(), ...guestAuthHeaders() },
     }).catch(() => { /* non-critical — fire and forget */ });
   }
 }
@@ -131,9 +145,9 @@ export function toggleFavorite(listingId: number): boolean {
   return next.includes(listingId);
 }
 
-/** MKT-115: the account endpoints need the signed-in guest's own token (api headers carry only the tenant). */
-function guestAuthHeaders(): Record<string, string> {
-  const token = getCachedGuestAuthState()?.token;
+/** MKT-115 / MKT-124: the account endpoints need the signed-in guest's own token (api headers carry only the tenant). */
+export function guestAuthHeaders(tokenOverride?: string | null): Record<string, string> {
+  const token = (tokenOverride ?? getCachedGuestAuthState()?.token)?.trim();
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
@@ -154,10 +168,22 @@ async function syncFavoritesToServer(favoriteIds: number[]): Promise<void> {
 }
 
 /**
- * TASK-4515: load favorite listing IDs from server if guest is authenticated (merge server + local).
+ * TASK-4515 / MKT-124: load favorite listing IDs from server if guest is authenticated (merge server + local).
+ * Resets favoritesSynced on non-ok or network errors so transient failures do not wedge sync.
  */
 export async function loadFavoritesIfAuthenticated(): Promise<void> {
-  if (favoritesSynced || !getCachedGuestAuthState()?.isAuthenticated) return;
+  const authState = getCachedGuestAuthState();
+  if (!authState?.isAuthenticated) return;
+
+  const guestKey = resolveGuestKey(authState);
+
+  // MKT-124: if switching directly to a different guest without an explicit logout, drop the
+  // previous guest's local favorites before merging so Guest A's wishlist never bleeds into Guest B.
+  if (lastSyncedFavoritesGuestKey && guestKey && lastSyncedFavoritesGuestKey !== guestKey) {
+    resetFavoritesSyncOnLogout();
+  }
+
+  if (favoritesSynced) return;
   favoritesSynced = true;
 
   try {
@@ -166,10 +192,14 @@ export async function loadFavoritesIfAuthenticated(): Promise<void> {
     });
     if (response.ok) {
       const data = await response.json();
-      const serverFavorites = (data.favoriteListingIds ?? []) as number[];
-      const localFavorites = getFavoriteIds();
-      const merged = Array.from(new Set([...serverFavorites, ...localFavorites]));
+      const rawServerFavorites = Array.isArray(data.favoriteListingIds) ? data.favoriteListingIds : [];
+      const serverFavorites = rawServerFavorites.filter(
+        (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n > 0,
+      );
+      const localFavorites = getFavoriteIds().filter((n) => Number.isFinite(n) && n > 0);
+      const merged = Array.from(new Set([...serverFavorites, ...localFavorites])).slice(0, 200);
       localStorage.setItem(FAV_KEY, JSON.stringify(merged));
+      lastSyncedFavoritesGuestKey = guestKey;
       try {
         window.dispatchEvent(new CustomEvent("atlas-favorites-changed"));
       } catch {
@@ -177,10 +207,14 @@ export async function loadFavoritesIfAuthenticated(): Promise<void> {
       }
       // MKT-115: push the merged list back when this device knew homes the account did not.
       if (merged.length > serverFavorites.length) {
-        await syncFavoritesToServer(merged.slice(0, 200));
+        await syncFavoritesToServer(merged);
       }
+    } else {
+      favoritesSynced = false;
+      console.warn("Failed to load server favorites:", response.status, response.statusText);
     }
   } catch (err) {
+    favoritesSynced = false;
     console.warn("Failed to load server favorites:", err);
   }
 }
@@ -196,7 +230,7 @@ export async function syncRecentlyViewedToServer(items: GuestListingHistoryItem[
     };
     const response = await fetch(buildApiUrl("/api/guest/recently-viewed"), {
       method: "POST",
-      headers: { "Content-Type": "application/json", ...getApiHeaders() },
+      headers: { "Content-Type": "application/json", ...getApiHeaders(), ...guestAuthHeaders() },
       body: JSON.stringify(payload),
     });
     if (!response.ok) {
@@ -213,16 +247,24 @@ export async function syncRecentlyViewedToServer(items: GuestListingHistoryItem[
  * caps at 24 newest items, updates localStorage, and syncs merged items back to server.
  */
 export async function loadRecentlyViewedIfAuthenticated(): Promise<void> {
-  if (recentlyViewedSynced || !getCachedGuestAuthState()?.isAuthenticated) return;
+  const authState = getCachedGuestAuthState();
+  if (!authState?.isAuthenticated) return;
+
+  const guestKey = resolveGuestKey(authState);
+  if (lastSyncedRecentlyViewedGuestKey && guestKey && lastSyncedRecentlyViewedGuestKey !== guestKey) {
+    resetRecentlyViewedOnLogout();
+  }
+
+  if (recentlyViewedSynced) return;
   recentlyViewedSynced = true;
 
   try {
     const response = await fetch(buildApiUrl("/api/guest/recently-viewed"), {
-      headers: getApiHeaders(),
+      headers: { ...getApiHeaders(), ...guestAuthHeaders() },
     });
     if (response.ok) {
       const data = await response.json();
-      const serverItems = (data.items ?? []) as Array<{ listingId: number; viewedAtUtc: string }>;
+      const serverItems = (Array.isArray(data.items) ? data.items : []) as Array<{ listingId: number; viewedAtUtc: string }>;
       const localItems = getRecentlyViewed();
 
       const localMap = new Map<number, GuestListingHistoryItem>();
@@ -274,6 +316,7 @@ export async function loadRecentlyViewedIfAuthenticated(): Promise<void> {
         .slice(0, 24);
 
       localStorage.setItem(RECENT_KEY, JSON.stringify(merged));
+      lastSyncedRecentlyViewedGuestKey = guestKey;
       try {
         window.dispatchEvent(new CustomEvent("atlas-recently-viewed-changed"));
       } catch {
@@ -283,9 +326,32 @@ export async function loadRecentlyViewedIfAuthenticated(): Promise<void> {
       if (localItems.length > 0) {
         syncRecentlyViewedToServer(merged).catch(() => {});
       }
+    } else {
+      recentlyViewedSynced = false;
+      console.warn("Failed to load server recently viewed:", response.status, response.statusText);
     }
   } catch (err) {
+    recentlyViewedSynced = false;
     console.warn("Failed to load server recently viewed:", err);
+  }
+}
+
+/**
+ * MKT-124: reset local favorites and sync flag on logout so Guest A's saved homes
+ * never bleed into Guest B's account on a shared device and the next login re-hydrates.
+ */
+export function resetFavoritesSyncOnLogout(): void {
+  try {
+    localStorage.removeItem(FAV_KEY);
+  } catch {
+    /* ignore */
+  }
+  favoritesSynced = false;
+  lastSyncedFavoritesGuestKey = null;
+  try {
+    window.dispatchEvent(new CustomEvent("atlas-favorites-changed"));
+  } catch {
+    /* non-browser */
   }
 }
 
@@ -300,7 +366,9 @@ export function resetRecentlyViewedOnLogout(): void {
     /* ignore */
   }
   recentlyViewedSynced = false;
+  lastSyncedRecentlyViewedGuestKey = null;
   favoritesSynced = false; // MKT-115: the next sign-in loads that guest's saved homes
+  lastSyncedFavoritesGuestKey = null;
   try {
     window.dispatchEvent(new CustomEvent("atlas-recently-viewed-changed"));
   } catch {
@@ -311,5 +379,6 @@ export function resetRecentlyViewedOnLogout(): void {
 /** Reset sync flag for unit testing */
 export function _resetRecentlyViewedSyncedForTesting(): void {
   recentlyViewedSynced = false;
+  lastSyncedRecentlyViewedGuestKey = null;
 }
 

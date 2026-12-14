@@ -11,10 +11,11 @@ import { useVerifiedReviews } from "../../hooks/useVerifiedReviews";
 import ReviewLocaleChip from "../property/ReviewLocaleChip";
 import {
   ANONYMOUS_GUEST_NAME,
-  GUEST_FEEDBACK_LABEL,
   formatGuestFeedbackDate,
   type GuestFeedbackItem,
 } from "../property/guestFeedback";
+import { useTranslation } from '@/hooks/useTranslation';
+import { translate } from '@/i18n/i18n';
 
 /* Kind-words band — light peach wash from the Stay by City Focus mockups
    (dark navy band replaced 2026-07: cards are white with alternating
@@ -59,7 +60,7 @@ const StarRow = ({ stars, label }: { stars: number; label?: string }) => (
     className="flex items-center gap-1 text-lg leading-none"
     style={{ color: "var(--brand-accent, #f08c71)" }}
     role="img"
-    aria-label={label ?? `${stars} out of 5 stars`}
+    aria-label={label ?? translate('sweep.outOfStars', { stars })}
   >
     <span aria-hidden>{"★".repeat(stars)}</span>
     {stars < 5 ? (
@@ -82,7 +83,7 @@ const KindWordsHeader = ({
 }) => (
   <div className="text-center max-w-prose mx-auto mb-12">
     <p className="font-semibold tracking-[0.18em] uppercase text-xs md:text-sm mb-3" style={{ color: "var(--accent-text, #a84832)" }}>
-      Kind words
+      {translate('sweep.kindWords')}
     </p>
     <h2
       id="testimonials-heading"
@@ -128,10 +129,10 @@ const GuestFeedbackGrid = ({ items }: { items: GuestFeedbackItem[] }) => (
             style={{ border: "1px solid var(--border-strong, #e5cfc0)" }}
             data-testid="homepage-guest-feedback-label"
           >
-            {GUEST_FEEDBACK_LABEL}
+            {translate('sweep.guestFeedback')}
           </span>
           <div className="mt-3">
-            <StarRow stars={item.rating} label={`${item.rating} out of 5 stars`} />
+            <StarRow stars={item.rating} label={translate('sweep.outOfStars2', { rating: item.rating })} />
           </div>
           <p className="mt-4 font-display text-xl md:text-2xl font-normal text-text-primary leading-relaxed" style={{ fontFamily: 'var(--font-family-display)' }}>
             “{quote}”
@@ -156,6 +157,7 @@ const GuestFeedbackGrid = ({ items }: { items: GuestFeedbackItem[] }) => (
 );
 
 const TestimonialsSection = () => {
+  const { t } = useTranslation();
   // TASK-2872 / TASK-1039970: drive testimonials from real verified-stay reviews.
   // Prioritize listings that have verified reviews according to the public listing DTO,
   // preventing N+1 queries against units with zero reviews.
@@ -188,7 +190,7 @@ const TestimonialsSection = () => {
               <div key={card} className={reviewCardBaseClassName} style={reviewCardBorderStyle(index)}>
                 <StarRow stars={5} />
                 <p className="mt-4 font-display text-xl md:text-2xl font-normal text-text-primary leading-relaxed" style={{ fontFamily: 'var(--font-family-display)' }}>
-                  “Guests highlight spotless rooms, warm hosts, and easy check-ins.”
+                  {t('sweep.guestsHighlightSpotlessRoomsWarmHosts')}
                 </p>
                 <div className="mt-6 flex items-center gap-3">
                   <span
@@ -199,8 +201,8 @@ const TestimonialsSection = () => {
                     G
                   </span>
                   <div>
-                    <p className="font-semibold text-text-primary leading-tight">Guest name</p>
-                    <p className="text-xs text-text-muted">Source pending verification</p>
+                    <p className="font-semibold text-text-primary leading-tight">{t('sweep.guestName')}</p>
+                    <p className="text-xs text-text-muted">{t('sweep.sourcePendingVerification')}</p>
                   </div>
                 </div>
               </div>
@@ -225,13 +227,13 @@ const TestimonialsSection = () => {
             <p className="mt-4 text-text-muted text-base md:text-lg">{testimonialsCopy.spotlightSupporting}</p>
             <div className="mt-8">
               <p className="font-display text-xl md:text-2xl font-normal text-text-primary leading-relaxed" style={{ fontFamily: 'var(--font-family-display)' }}>
-                “Staying here was seamless from booking to checkout.”
+                {t('sweep.stayingHereWasSeamlessFromBooking')}
               </p>
               <div className="mt-4 flex justify-center">
                 <StarRow stars={5} />
               </div>
-              <p className="mt-4 font-semibold text-text-primary">Guest name</p>
-              <p className="text-xs text-text-muted">Source pending verification</p>
+              <p className="mt-4 font-semibold text-text-primary">{t('sweep.guestName')}</p>
+              <p className="text-xs text-text-muted">{t('sweep.sourcePendingVerification')}</p>
             </div>
           </div>
         </div>
@@ -255,8 +257,8 @@ const TestimonialsSection = () => {
       >
         <div className="mx-auto max-w-luxury px-[5%]">
           <KindWordsHeader
-            headline={GUEST_FEEDBACK_LABEL}
-            supportingLine="Notes shared by guests. These are not part of the star rating."
+            headline={t('sweep.guestFeedback')}
+            supportingLine={t('sweep.notesSharedByGuestsTheseAre')}
           />
           <GuestFeedbackGrid items={guestFeedback} />
         </div>
@@ -284,7 +286,7 @@ const TestimonialsSection = () => {
             const initials = r.firstName.trim().charAt(0).toUpperCase() || "G";
             return (
               <div key={r.id} className={reviewCardBaseClassName} style={reviewCardBorderStyle(index)}>
-                <StarRow stars={stars} label={`${stars} out of 5 stars`} />
+                <StarRow stars={stars} label={t('sweep.outOfStars', { stars })} />
                 <p className="mt-4 font-display text-xl md:text-2xl font-normal text-text-primary leading-relaxed" style={{ fontFamily: 'var(--font-family-display)' }}>
                   “{quote}”
                 </p>
@@ -314,10 +316,10 @@ const TestimonialsSection = () => {
             data-testid="homepage-guest-feedback"
           >
             <h3 id="guest-feedback-heading" className="text-center text-lg md:text-xl font-semibold text-text-primary">
-              {GUEST_FEEDBACK_LABEL}
+              {t('sweep.guestFeedback')}
             </h3>
             <p className="mt-1 mb-6 text-center text-sm text-text-secondary">
-              Notes shared by guests. These are not part of the star rating.
+              {t('sweep.notesSharedByGuestsTheseAre')}
             </p>
             <GuestFeedbackGrid items={guestFeedback} />
           </div>

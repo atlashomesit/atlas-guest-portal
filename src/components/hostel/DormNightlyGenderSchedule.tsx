@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export type DormNightGender = 'Mixed' | 'FemaleOnly' | 'MaleOnly';
 
@@ -24,10 +25,11 @@ export function isStayEligibleForDormGenderSchedule(
 }
 
 export const DormNightlyGenderSchedule: React.FC<{ slots: DormNightGenderSlot[] }> = ({ slots }) => {
+  const { t } = useTranslation();
   if (!slots.length) return null;
   return (
     <div data-testid="dorm-nightly-gender-schedule" className="rounded-xl border border-slate-200 bg-white p-3">
-      <p className="text-xs font-semibold text-slate-900">Night-by-night dorm gender availability</p>
+      <p className="text-xs font-semibold text-slate-900">{t('sweep.nightByNightDormGenderAvailability')}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {slots.map((s) => (
           <span
@@ -37,7 +39,7 @@ export const DormNightlyGenderSchedule: React.FC<{ slots: DormNightGenderSlot[] 
             <span className="font-medium">{s.date}</span>
             <span>·</span>
             <span>{s.genderMode === 'FemaleOnly' ? 'Female-Only' : s.genderMode === 'MaleOnly' ? 'Male-Only' : 'Mixed'}</span>
-            <span className="text-slate-500">({s.availableBeds} beds)</span>
+            <span className="text-slate-500">{t('sweep.beds', { availableBeds: s.availableBeds })}</span>
           </span>
         ))}
       </div>

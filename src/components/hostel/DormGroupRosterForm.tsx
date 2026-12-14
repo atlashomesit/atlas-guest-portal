@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface DormSleeperEntry {
   fullName: string;
@@ -41,36 +42,33 @@ export const DormGroupRosterForm: React.FC<DormGroupRosterFormProps> = ({
   maxBeds,
   onSubmitRoster,
 }) => {
+  const { t } = useTranslation();
   const [rawCsv, setRawCsv] = useState('');
   const parsed = parseDormRosterCsv(rawCsv).slice(0, maxBeds);
 
   return (
     <div data-testid="dorm-group-roster-form" className="rounded-xl border border-slate-200 bg-white p-4">
-      <h4 className="text-sm font-semibold text-slate-900">
-        Group Rooming List (up to {maxBeds} sleepers)
-      </h4>
+      <h4 className="text-sm font-semibold text-slate-900">{t('sweep.groupRoomingListUpToSleepers', { maxBeds })}</h4>
       <p className="mt-1 text-xs text-slate-600">
-        Paste CSV rows: <code>Full Name, Gender, Phone, Bunk Preference</code>
+        {t('sweep.pasteCsvRows')} <code>{t('sweep.fullNameGenderPhoneBunkPreference')}</code>
       </p>
       <textarea
-        aria-label="Group rooming list CSV"
+        aria-label={t('sweep.groupRoomingListCsv')}
         rows={4}
         value={rawCsv}
         onChange={(e) => setRawCsv(e.target.value)}
-        placeholder="Ananya Rao, Female, 9876543210, Lower"
+        placeholder={t('sweep.ananyaRaoFemaleLower')}
         className="mt-2 w-full rounded-lg border border-slate-300 p-2 text-xs font-mono"
       />
       <div className="mt-2 flex items-center justify-between">
-        <span className="text-xs text-slate-600" data-testid="parsed-sleeper-count">
-          {parsed.length} sleeper(s) ready
-        </span>
+        <span className="text-xs text-slate-600" data-testid="parsed-sleeper-count">{t('sweep.sleeperSReady', { length: parsed.length })}</span>
         <button
           type="button"
           disabled={parsed.length === 0}
           onClick={() => onSubmitRoster(parsed)}
           className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
         >
-          Save Group Roster
+          {t('sweep.saveGroupRoster')}
         </button>
       </div>
     </div>

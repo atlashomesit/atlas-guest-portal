@@ -10,10 +10,11 @@
 import { format } from 'date-fns';
 import { calculateNights } from '@/utils/dateHelpers';
 import { buildWaLink } from '@/utils/whatsapp';
+import { translate } from '@/i18n/i18n';
 
 export const RESERVE_HANDOFF_COPY = {
   /** GuestDetailsPage offline notice, bold line. */
-  title: 'Online payment is not available for this property.',
+  get title() { return translate('checkout.onlinePaymentUnavailableTitle'); },
   /** GuestDetailsPage offline notice, second line - minus "your hold is reserved for {countdown}". */
   withHostNumber: 'Contact the host on WhatsApp to confirm your dates.',
   /** UnitBookingWidget "Bookings opening soon" banner, second sentence. */

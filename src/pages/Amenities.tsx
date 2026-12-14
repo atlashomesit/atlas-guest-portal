@@ -16,6 +16,7 @@ import { MdElevator, MdSecurity, MdLocalLaundryService, MdOutlineKitchen } from 
 import SEO from "../components/SEO";
 import { useTenantListings } from "@/hooks/useTenantListings";
 import { getTenantBrandName } from "@/tenant/displayBrand";
+import { useTranslation } from "@/hooks/useTranslation";
 
 type IconKey = "wifi" | "tv" | "ac" | "kitchen" | "parking" | "pool" | "gym" | "couch" | "shower" | "laptop" | "elevator" | "security" | "laundry" | "refrigerator";
 
@@ -78,6 +79,7 @@ function AmenityCard({ icon, name, desc, variant = "standard" }: AmenityCardProp
 }
 
 export default function Amenities() {
+  const { t } = useTranslation();
   const { properties, state } = useTenantListings();
   const brandName = getTenantBrandName();
 
@@ -108,21 +110,27 @@ export default function Amenities() {
         {/* Header */}
         <div className="text-center space-y-3">
           <p className="uppercase tracking-[0.2em] text-primary-dark font-semibold text-sm">{brandName}</p>
-          <h1 className="text-3xl md:text-4xl font-bold text-text-primary">What's included</h1>
+          <h1 className="text-3xl md:text-4xl font-bold text-text-primary">{t("amenitiesPage.heading")}</h1>
           <p className="text-lg text-text-muted max-w-2xl mx-auto">
-            Every apartment is set up for comfort and productivity. Here's what you'll find across our properties.
+            {t("amenitiesPage.subtitle")}
           </p>
         </div>
 
         {/* Standard amenities */}
         <section className="space-y-5">
           <div className="flex items-center gap-3">
-            <h2 className="text-xl font-bold text-text-primary">Standard in every property</h2>
-            <span className="rounded-full bg-green-100 border border-green-300 px-3 py-0.5 text-xs font-semibold text-green-700">All units</span>
+            <h2 className="text-xl font-bold text-text-primary">{t("amenitiesPage.standardHeading")}</h2>
+            <span className="rounded-full bg-green-100 border border-green-300 px-3 py-0.5 text-xs font-semibold text-green-700">{t("amenitiesPage.allUnits")}</span>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {STANDARD_AMENITIES.map((a) => (
-              <AmenityCard key={a.key} icon={ICON_MAP[a.key]} name={a.name} desc={a.desc} variant="standard" />
+              <AmenityCard
+                key={a.key}
+                icon={ICON_MAP[a.key]}
+                name={t(`amenitiesPage.items.${a.key}.name`)}
+                desc={t(`amenitiesPage.items.${a.key}.desc`)}
+                variant="standard"
+              />
             ))}
           </div>
         </section>
@@ -130,13 +138,19 @@ export default function Amenities() {
         {/* Premium amenities */}
         <section className="space-y-5">
           <div className="flex items-center gap-3">
-            <h2 className="text-xl font-bold text-text-primary">Premium amenities</h2>
-            <span className="rounded-full bg-amber-100 border border-amber-300 px-3 py-0.5 text-xs font-semibold text-amber-700">Select properties</span>
+            <h2 className="text-xl font-bold text-text-primary">{t("amenitiesPage.premiumHeading")}</h2>
+            <span className="rounded-full bg-amber-100 border border-amber-300 px-3 py-0.5 text-xs font-semibold text-amber-700">{t("amenitiesPage.selectProperties")}</span>
           </div>
-          <p className="text-sm text-text-muted">Available at specific apartments — check the listing page for what's included.</p>
+          <p className="text-sm text-text-muted">{t("amenitiesPage.premiumNote")}</p>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {shownPremium.map((a) => (
-              <AmenityCard key={a.key} icon={ICON_MAP[a.key]} name={a.name} desc={a.desc} variant="premium" />
+              <AmenityCard
+                key={a.key}
+                icon={ICON_MAP[a.key]}
+                name={t(`amenitiesPage.items.${a.key}.name`)}
+                desc={t(`amenitiesPage.items.${a.key}.desc`)}
+                variant="premium"
+              />
             ))}
           </div>
         </section>
@@ -144,21 +158,21 @@ export default function Amenities() {
         {/* CTA */}
         <div className="rounded-2xl bg-bg-surface border border-border-subtle shadow-level1 p-8 flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
           <div className="flex-1">
-            <h2 className="font-bold text-text-primary text-lg">Want to know what's in a specific apartment?</h2>
-            <p className="text-text-muted text-sm mt-1">Each listing page shows the exact amenities for that unit.</p>
+            <h2 className="font-bold text-text-primary text-lg">{t("amenitiesPage.specificApartmentHeading")}</h2>
+            <p className="text-text-muted text-sm mt-1">{t("amenitiesPage.specificApartmentBody")}</p>
           </div>
           <div className="flex gap-3 flex-shrink-0">
             <Link
               to="/apartments"
               className="inline-flex items-center gap-2 rounded-xl bg-cta-primary px-5 py-3 font-semibold text-[var(--text-on-cta)] shadow-level1 hover:shadow-level2 transition text-sm"
             >
-              Browse apartments →
+              {t("amenitiesPage.browseApartments")} →
             </Link>
             <Link
               to="/contact"
               className="inline-flex items-center gap-2 rounded-xl bg-white border border-border-subtle px-5 py-3 font-semibold text-text-primary shadow-level1 hover:shadow-level2 transition text-sm"
             >
-              Ask us
+              {t("amenitiesPage.askUs")}
             </Link>
           </div>
         </div>

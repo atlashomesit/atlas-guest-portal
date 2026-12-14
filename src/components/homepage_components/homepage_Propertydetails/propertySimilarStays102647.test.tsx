@@ -5,9 +5,14 @@ import { resolve } from 'path';
 const filePath = resolve(__dirname, './Homepage_PropertyDetails.tsx');
 
 describe('TASK-102647 "Similar stays" cards ship via /img transform, not a raw blob URL', () => {
+  const findSimilarSectionStart = (content: string) => {
+    const localized = content.indexOf("aria-label={t('propertyDetails.similarStays')}");
+    return localized > -1 ? localized : content.indexOf('aria-label="Similar stays"');
+  };
+
   it('sanitizes and transforms the similar-listing cover photo before rendering it', () => {
     const content = readFileSync(filePath, 'utf-8');
-    const sectionStart = content.indexOf('aria-label="Similar stays"');
+    const sectionStart = findSimilarSectionStart(content);
     expect(sectionStart, 'Similar stays section not found').toBeGreaterThan(-1);
     const section = content.slice(sectionStart, sectionStart + 4000);
 
@@ -30,7 +35,7 @@ describe('TASK-102647 "Similar stays" cards ship via /img transform, not a raw b
 
   it('still skips rendering the photo (not the whole card) when a similar listing has none', () => {
     const content = readFileSync(filePath, 'utf-8');
-    const sectionStart = content.indexOf('aria-label="Similar stays"');
+    const sectionStart = findSimilarSectionStart(content);
     const section = content.slice(sectionStart, sectionStart + 4000);
     expect(section).toContain('{img && (');
   });

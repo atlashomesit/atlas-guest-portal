@@ -12,6 +12,7 @@ import { getTenantOverrides, getUnitNoun } from "../../tenant/tenantOverrides";
 import { appendQuerySuffix } from "../../utils/navigation";
 
 import "leaflet/dist/leaflet.css";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export type SearchMapUnit = {
   numericId: number;
@@ -85,6 +86,7 @@ const MAX_MARKERS = 100;
  * Listings without API coordinates still appear using deterministic fallback pins.
  */
 export default function SearchResultsMap({ units, formatPrice, querySuffix }: SearchResultsMapProps) {
+  const { t } = useTranslation();
   const capped = useMemo(() => units.slice(0, MAX_MARKERS), [units]);
   // TASK-102490: units with neither API coords nor a recognised fallback city render
   // NO pin rather than a fake Hyderabad pin.
@@ -119,7 +121,7 @@ export default function SearchResultsMap({ units, formatPrice, querySuffix }: Se
           zoom={12}
           className="h-full w-full [&_.leaflet-container]:h-full [&_.leaflet-container]:min-h-[50vh] [&_.leaflet-container]:rounded-2xl"
           scrollWheelZoom
-          aria-label="Search results map"
+          aria-label={t('sweep.searchResultsMap')}
         >
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'

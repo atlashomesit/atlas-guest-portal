@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { buildApiUrl, getApiHeaders } from "../../api/client";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface SavedSearchPayload {
   destination?: string;
@@ -28,6 +29,7 @@ export const SaveSearchModal: React.FC<SaveSearchModalProps> = ({
   onClose,
   searchCriteria,
 }) => {
+  const { t } = useTranslation();
   const [contactChannel, setContactChannel] = useState<"email" | "whatsapp">("email");
   const [contactValue, setContactValue] = useState("");
   const [consentGiven, setConsentGiven] = useState(false);
@@ -35,17 +37,28 @@ export const SaveSearchModal: React.FC<SaveSearchModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
+  useEffect(() => {
+    if (!open) return;
+    setError(null);
+    setSaved(false);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = contactValue.trim();
     if (!trimmed) {
-      setError(contactChannel === "email" ? "Please enter your email address." : "Please enter your WhatsApp number.");
+      setError(contactChannel === "email" ? t('sweep.pleaseEnterYourEmailAddress') : t('sweep.pleaseEnterYourWhatsappNumber'));
       return;
     }
     if (!consentGiven) {
-      setError("Please confirm consent to receive search alerts.");
+      setError(t('sweep.pleaseConfirmConsentToReceiveSearch'));
       return;
     }
     setSubmitting(true);
@@ -67,7 +80,7 @@ export const SaveSearchModal: React.FC<SaveSearchModalProps> = ({
       }
       setSaved(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save search right now.");
+      setError(err instanceof Error ? err.message : t('sweep.couldNotSaveSearchRightNow'));
     } finally {
       setSubmitting(false);
     }
@@ -80,60 +93,67 @@ export const SaveSearchModal: React.FC<SaveSearchModalProps> = ({
       aria-labelledby="save-search-modal-title"
       data-testid="save-search-modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
         <div className="flex items-start justify-between gap-3">
           <h2 id="save-search-modal-title" className="text-lg font-semibold text-neutral-900">
-            Save this search
+            {t('marketplace.saveThisSearch')}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close save search modal"
-            className="rounded-lg p-1 text-neutral-500 hover:bg-neutral-100"
+            aria-label={t('sweep.closeSaveSearchModal')}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
           >
             ✕
           </button>
         </div>
 
         {saved ? (
-          <div className="mt-4 space-y-3" data-testid="save-search-success">
+          <div role="status" className="mt-4 space-y-3" data-testid="save-search-success">
             <p className="text-sm text-emerald-700 font-medium">
-              Search saved! We&apos;ll alert you when a matching stay opens up or drops in price.
+              {t('sweep.searchSavedWeLlAlertYou')}
             </p>
             <p className="text-xs text-neutral-500">
-              You can unsubscribe in one tap from any alert.
+              {t('sweep.youCanUnsubscribeInOneTap')}
             </p>
             <button
               type="button"
               onClick={onClose}
-              className="w-full rounded-xl bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white"
+              className="min-h-[44px] w-full rounded-xl bg-neutral-900 px-4 py-2.5 text-sm font-medium text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2"
             >
-              Done
+              {t('sweep.done')}
             </button>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-3 space-y-4">
             <p className="text-sm text-neutral-600">
-              Get notified when a stay matching your filters opens up or drops in price.
+              {t('sweep.getNotifiedWhenAStayMatching')}
             </p>
 
-            <div className="flex gap-2" role="radiogroup" aria-label="Alert channel">
+            <div className="flex gap-2" role="radiogroup" aria-label={t('sweep.alertChannel')}>
               <button
                 type="button"
+                role="radio"
+                aria-checked={contactChannel === "email"}
                 onClick={() => setContactChannel("email")}
-                className={`flex-1 rounded-xl border px-3 py-2 text-sm font-medium ${
+                className={`min-h-[44px] flex-1 rounded-xl border px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${
                   contactChannel === "email"
                     ? "border-neutral-900 bg-neutral-900 text-white"
                     : "border-neutral-300 bg-white text-neutral-700"
                 }`}
               >
-                Email
+                {t('checkout.email')}
               </button>
               <button
                 type="button"
+                role="radio"
+                aria-checked={contactChannel === "whatsapp"}
                 onClick={() => setContactChannel("whatsapp")}
-                className={`flex-1 rounded-xl border px-3 py-2 text-sm font-medium ${
+                className={`min-h-[44px] flex-1 rounded-xl border px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${
                   contactChannel === "whatsapp"
                     ? "border-neutral-900 bg-neutral-900 text-white"
                     : "border-neutral-300 bg-white text-neutral-700"
@@ -166,7 +186,7 @@ export const SaveSearchModal: React.FC<SaveSearchModalProps> = ({
                 className="mt-0.5"
               />
               <span>
-                I agree to receive availability and price-drop alerts for this search (DPDP consent; one-tap unsubscribe anytime).
+                {t('sweep.iAgreeToReceiveAvailabilityAnd')}
               </span>
             </label>
 

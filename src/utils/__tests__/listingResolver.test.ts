@@ -201,4 +201,22 @@ describe('resolveListing', () => {
     const shortLink301 = await resolveListing('atlas-homes-room-301');
     expect(shortLink301).toMatchObject({ id: 5, name: 'Atlas301' });
   });
+
+  it('DATA-012: skips malformed catalog rows with non-string truthy name without throwing', async () => {
+    fetchMock
+      .mockResolvedValueOnce(makeResponse({ ok: false, status: 404 }))
+      .mockResolvedValueOnce(
+        makeResponse({
+          ok: true,
+          status: 200,
+          json: async () => [
+            { id: 1, name: 12345 },
+            { id: 2, name: 'Ocean View Villa', propertyId: 9 },
+          ],
+        }),
+      );
+
+    const resolved = await resolveListing('oceanviewvilla');
+    expect(resolved).toMatchObject({ id: 2, name: 'Ocean View Villa' });
+  });
 });

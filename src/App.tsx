@@ -1,5 +1,7 @@
 import React, { Suspense, useEffect, useState } from "react"
+import { useTranslation } from "@/hooks/useTranslation"
 import { captureVoiceCallId } from "./utils/voiceCallAttribution"
+import { captureDirectLeadAttribution } from "./utils/directLeadAttribution"
 import { BrowserRouter as Router, Routes, Route, useLocation, matchPath, Navigate, useParams } from "react-router-dom"
 import './App.css'
 import Navbar from "./components/commonComponents/navbar/Navbar"
@@ -15,6 +17,8 @@ import { GuestAuthProvider, useGuestAuth } from "./contexts/GuestAuthContext"
 import { usePushNotifications } from "./hooks/usePushNotifications"
 import NativeShellBridge from "./native/NativeShellBridge"
 import { trackEvent } from "./utils/analytics"
+import { bindMetaPixelConsentListener, initMetaPixel, trackMetaPageView } from "./utils/metaPixel"
+import { track } from "./lib/events"
 import { isAtlastaysMarketplaceSurface, isMarketplaceMode } from "./tenant/tenantResolver"
 import { getTenantContext } from "./tenant/tenantContext"
 import { isTenantNotTakingBookings, NOT_TAKING_BOOKINGS_COPY } from "./tenant/paymentRail"
@@ -25,6 +29,17 @@ import { SupportTriggerSlotProvider } from "./components/support-drawer/SupportT
 // outside `src/themes/` itself (ESLint boundary rule, eslint.config.js) — resolves which
 // registered layout theme's Home/PropertyDetails/Gallery/About/Contact pages to render.
 import { getCurrentLayoutThemeId, loadLayoutTheme } from "./themes/registry"
+import {
+  preloadBookingConfirmation,
+  preloadGuestDetails,
+  preloadReserve,
+  preloadSelfCheckIn,
+  registerListingDetailPreloader,
+  startGuestIdleRoutePrefetch,
+} from "./router/routePrefetch"
+
+// PERF-164: Register the ADR-0081 layout theme loader with routePrefetch so card hover/idle can warm ListingDetail.
+registerListingDetailPreloader(() => loadLayoutTheme(getCurrentLayoutThemeId()))
 
 // TASK-4903: the five themed pages (home, listing detail, gallery, about, contact) are
 // resolved from the boot-resolved layout theme's package instead of a fixed page-file path.
@@ -40,6 +55,7 @@ const Homepage_PropertyDetails = React.lazy(() => loadLayoutTheme(getCurrentLayo
 const GalleryPage = React.lazy(() => loadLayoutTheme(getCurrentLayoutThemeId()).then((mod) => ({ default: mod.Gallery })))
 const AboutPage = React.lazy(() => loadLayoutTheme(getCurrentLayoutThemeId()).then((mod) => ({ default: mod.About })))
 const Homepage_LocationDetails = React.lazy(() => import("./components/homepage_components/homepage_locationsdetails/Homepage_LocationDetails"))
+const ClusterQuotePage = React.lazy(() => import("./pages/ClusterQuotePage"))
 const Policies = React.lazy(() => import("./pages/Policies"))
 const Terms = React.lazy(() => import("./pages/Terms"))
 const PrivacyPage = React.lazy(() => import("./pages/PrivacyPage"))
@@ -57,12 +73,12 @@ const ShortLinkRedirect = React.lazy(() => import("./components/ShortLinkRedirec
 const LegacyHomeRoomRedirect = React.lazy(() => import("./pages/home/LegacyHomeRoomRedirect"))
 const TalkToUsVoiceWidget = React.lazy(() => import("./components/support/TalkToUsVoiceWidget"))
 const SupportWidget = React.lazy(() => import("./components/support/SupportWidget"))
-const Reserve = React.lazy(() => import("./pages/Reserve"))
+const Reserve = React.lazy(preloadReserve)
 const BecomeHost = React.lazy(() => import("./pages/BecomeHost"))
-const BookingConfirmationPage = React.lazy(() => import("./pages/BookingConfirmationPage"))
+const BookingConfirmationPage = React.lazy(preloadBookingConfirmation)
 const TripSummarySharePage = React.lazy(() => import("./pages/TripSummarySharePage"))
 const SecurityDepositPage = React.lazy(() => import("./pages/SecurityDepositPage")) // TASK-10299239
-const SelfCheckIn = React.lazy(() => import("./pages/SelfCheckIn")) // TASK-1254
+const SelfCheckIn = React.lazy(preloadSelfCheckIn) // TASK-1254
 const KioskCheckIn = React.lazy(() => import("./pages/KioskCheckIn"))
 const LobbyCheckinLinkPage = React.lazy(() => import("./pages/LobbyCheckinLinkPage")) // HSL-031
 const HouseRulesAcceptPage = React.lazy(() => import("./pages/HouseRulesAcceptPage")) // TASK-guest-automation-phase3
@@ -80,20 +96,24 @@ const RecentlyViewedPage = React.lazy(() => import("./pages/RecentlyViewedPage")
 const MarketplaceHostProfilePage = React.lazy(() => import("./pages/MarketplaceHostProfilePage")) // MKT-121
 const MarketplaceInquiryThreadPage = React.lazy(() => import("./pages/MarketplaceInquiryThreadPage")) // MKT-110
 const CookieConsentBanner = React.lazy(() => import("./components/CookieConsentBanner"))
+const CleanerRoomListPage = React.lazy(() => import("./pages/CleanerRoomListPage"))
 const PageNotFound = React.lazy(() => import("./pages/pagenotfound/PageNotFound"))
 const AtlasOnlyCityLanding = React.lazy(() => import("./pages/AtlasOnlyCityLanding"))
 const DestinationsPage = React.lazy(() => import("./pages/DestinationsPage"))
 const CityVanityRedirect = React.lazy(() => import("./components/CityVanityRedirect"))
 // TASK-2612: Two-step booking flow — guest details step after Reserve
-const GuestDetailsPage = React.lazy(() => import("./pages/booking/GuestDetailsPage"))
+const GuestDetailsPage = React.lazy(preloadGuestDetails)
 // TASK-8093: Embeddable booking widget (iframe entry)
 const EmbedPage = React.lazy(() => import("./pages/EmbedPage"))
+const ClusterEmbedPage = React.lazy(() => import("./pages/ClusterEmbedPage"))
 const ReviewsWidgetEmbedPage = React.lazy(() => import("./pages/ReviewsWidgetEmbedPage"))
 // TASK-4017: Guest OTP login
 const GuestLoginPage = React.lazy(() => import("./pages/GuestLoginPage"))
 const QrMenuPage = React.lazy(() => import("./pages/QrMenuPage"))
 // REV-046: the page a guest reaches by scanning the host's review QR code (`/rate/:tenantSlug/:code`).
 const ReviewQrPage = React.lazy(() => import("./pages/ReviewQrPage"))
+// MKTG-119: mobile link-in-bio hub (`/links` and `/links/:tenantSlug`).
+const LinkInBioRoutePage = React.lazy(() => import("./pages/LinkInBioPage"))
 // ADMIN-166: Guest-facing held-rooms claim & checkout page (`/group/:token`)
 const GroupHoldBookingPage = React.lazy(() => import("./pages/GroupHoldBookingPage"))
 // HSL-084: Hostel dorm group allotment pickup page (`/group-pickup/:code`)
@@ -108,8 +128,17 @@ const RebookingAssistPage = React.lazy(() => import("./pages/RebookingAssistPage
 const LlmsTxtPage = React.lazy(() => import("./pages/LlmsTxtPage"))
 const GiftCertificatesPage = React.lazy(() => import("./pages/GiftCertificatesPage"))
 const CustomWebsitePage = React.lazy(() => import("./pages/CustomWebsitePage"))
+// BNB-122: Post-checkout two-tap repeat-guest direct rebook pass (`/repeat-pass/:token`).
+const RepeatGuestPassPage = React.lazy(() => import("./pages/RepeatGuestPassPage"))
+// PAY-078: Standalone public Quick-Pay checkout (`/quick-pay/:packageCode`).
+const QuickPayPage = React.lazy(() => import("./pages/QuickPayPage"))
+// NOTIF-174: Pre-arrival WhatsApp Flow fallback form (`/pre-arrival?bookingId=&token=`).
+const PreArrivalFormPage = React.lazy(() => import("./pages/PreArrivalFormPage"))
+// NOTIF-176: One-tap gap-night stay extension offer (`/stay-extension/:token`).
+const StayExtensionPage = React.lazy(() => import("./pages/StayExtensionPage"))
 
 function LazyFallback() {
+  const { t } = useTranslation();
   // TASK-7822: 50vh left the site footer in the first desktop viewport. Home then
   // replaced this fallback and shoved `footer.pt-16` down the page — that single
   // shift is CLS 0.377 of the measured 0.385 (Lighthouse 13.4 desktop on
@@ -119,13 +148,13 @@ function LazyFallback() {
     <div
       role="status"
       aria-live="polite"
-      aria-label="Loading page"
+      aria-label={t('sweep.loadingPage2')}
       data-testid="lazy-route-fallback"
       style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}
     >
       <div style={{ textAlign: 'center' }}>
         <div style={{ width: 40, height: 40, border: '4px solid #f5ebe0', borderTopColor: 'var(--cta-primary, #b8472f)', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto 1rem' }} />
-        <p style={{ color: 'var(--text-muted, #6b5a55)', fontSize: '14px' }}>Loading page...</p>
+        <p style={{ color: 'var(--text-muted, #6b5a55)', fontSize: '14px' }}>{t('sweep.loadingPage')}</p>
       </div>
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
@@ -133,11 +162,12 @@ function LazyFallback() {
 }
 
 export function PropertyDetailsLazyFallback() {
+  const { t } = useTranslation();
   return (
     <div
       role="status"
       aria-live="polite"
-      aria-label="Loading property details"
+      aria-label={t('propertyDetails.loadingDetailsAria')}
       data-testid="property-details-lazy-fallback"
       className="min-h-screen bg-bg-primary px-4 py-8"
     >
@@ -155,7 +185,7 @@ export function PropertyDetailsLazyFallback() {
             aria-hidden="true"
             className="inline-block h-5 w-5 rounded-full border-2 border-border-subtle border-t-cta-primary animate-spin"
           />
-          <span>Loading property details...</span>
+          <span>{t('sweep.loadingPropertyDetails')}</span>
         </div>
       </div>
     </div>
@@ -226,13 +256,15 @@ export function LegacyPropertyRedirect() {
 }
 
 function AppWrapper() {
+  const { t } = useTranslation();
   const location = useLocation();
   const [, setLanguageVersion] = useState(0);
   const [tenantSearchEmpty, setTenantSearchEmpty] = useState(false);
 
-  // TVOI-114: remember the website voice call that sent the guest here (kept for this tab only).
+  // TVOI-114 & AGT-1116: remember voice call and direct lead attribution (?src=ai_receptionist, utm_source, utm_campaign) across room hops.
   useEffect(() => {
     captureVoiceCallId(location.search)
+    captureDirectLeadAttribution(location.search)
   }, [location.search])
 
   // TASK-4018: Listen for language changes across the app
@@ -247,18 +279,22 @@ function AppWrapper() {
   }, []);
 
   const hideNavbarRoutes = ['/property_LocationDetails/:id'];
-  // TASK-8093: embed widget runs inside an iframe on a host's own site — no Atlas chrome.
-  const isEmbedRoute = Boolean(matchPath('/embed/:embedKey', location.pathname) || matchPath('/embed/:embedKey/reviews', location.pathname));
+  // TASK-8093 / CLU-131: embed widget runs inside an iframe on a host's own site — no Atlas chrome.
+  const isEmbedRoute = Boolean(matchPath('/embed/:embedKey', location.pathname) || matchPath('/embed/:embedKey/reviews', location.pathname) || matchPath('/embed/cluster/:clusterId', location.pathname));
   const isQrMenuRoute = Boolean(matchPath('/qr-menu/:tenantSlug', location.pathname));
   // REV-046: the review QR page is a standalone, one-screen page (no navbar, footer, support widget or cookie banner).
   const isReviewQrRoute = Boolean(matchPath('/rate/:tenantSlug/:code', location.pathname));
+  // MKTG-119: mobile link-in-bio hub — standalone page with no navbar, footer, support widget or cookie banner.
+  const isLinkInBioRoute = Boolean(matchPath('/links', location.pathname) || matchPath('/links/:tenantSlug', location.pathname));
   // KIOSK: Standalone touchscreen lobby terminal — hide navbar, footer, support widget and cookie banner.
   const isKioskRoute = Boolean(matchPath('/kiosk/:bookingRef', location.pathname)) || Boolean(matchPath('/kiosk', location.pathname));
+  // PAY-078: Standalone copy-paste Quick-Pay checkout page.
+  const isQuickPayRoute = Boolean(matchPath('/quick-pay/:packageCode', location.pathname));
 
-  const shouldHideNavbar = isEmbedRoute || isQrMenuRoute || isReviewQrRoute || isKioskRoute || hideNavbarRoutes.some((pattern) =>
+  const shouldHideNavbar = isEmbedRoute || isQrMenuRoute || isReviewQrRoute || isLinkInBioRoute || isKioskRoute || isQuickPayRoute || hideNavbarRoutes.some((pattern) =>
     Boolean(matchPath(pattern, location.pathname))
   );
-  const shouldHideFooter = isEmbedRoute || isQrMenuRoute || isReviewQrRoute || isKioskRoute;
+  const shouldHideFooter = isEmbedRoute || isQrMenuRoute || isReviewQrRoute || isLinkInBioRoute || isKioskRoute || isQuickPayRoute;
   // GUEST-149: classic tenant home no longer inlines the DPDP card in the hero (it pushed room cards
   // below the fold at 393px). The slim floating bottom bar is used on every route, including `/`.
   const inlineHomeConsent = false;
@@ -279,15 +315,33 @@ function AppWrapper() {
   );
 
   useEffect(() => {
+    bindMetaPixelConsentListener(() => getTenantContext()?.metaPixelId);
+    const pixelId = getTenantContext()?.metaPixelId;
+    if (pixelId) {
+      initMetaPixel(pixelId);
+    }
+  }, []);
+
+  useEffect(() => {
     trackEvent('page_view', { surface: 'router' }, { route: location.pathname });
-  }, [location.pathname]);
+    trackMetaPageView();
+    if (!isEmbedRoute && !isQrMenuRoute && !isReviewQrRoute && !isKioskRoute) {
+      track('site_visit', undefined, { tenantSlug: getTenantContext()?.slug ?? null });
+    }
+  }, [location.pathname, isEmbedRoute, isQrMenuRoute, isReviewQrRoute, isKioskRoute]);
+
+  // PERF-164: Quietly prefetch booking-funnel lazy chunks during browser idle time on non-embed pages.
+  useEffect(() => {
+    if (isEmbedRoute) return;
+    return startGuestIdleRoutePrefetch();
+  }, [isEmbedRoute]);
 
   return (
     <>
       <InternalTenantRobotsMeta />
       <GuestNativeHooks />
       <a href="#main-content" className="skip-to-main">
-        Skip to main content
+        {t('sweep.skipToMainContent')}
       </a>
       {!shouldHideNavbar && <Navbar />}
       {isTenantNotTakingBookings(getTenantContext()) && (
@@ -365,6 +419,7 @@ function AppWrapper() {
               and the category listing otherwise. The old shadowed /blog/:slug route is gone. */}
           <Route path="/blog/:category" element={withBoundary(<Suspense fallback={<LazyFallback />}><BlogCategory /></Suspense>, "blog-category-route")} />
           <Route path="/blog/:category/:slug" element={withBoundary(<Suspense fallback={<LazyFallback />}><BlogPostPage /></Suspense>, "blog-post-route")} />
+          <Route path="/quote/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><ClusterQuotePage /></Suspense>, "cluster-quote-route")} />
           <Route path="/policies" element={withBoundary(<Suspense fallback={<LazyFallback />}><Policies /></Suspense>, "policies-route")} />
           <Route path="/privacy" element={withBoundary(<Suspense fallback={<LazyFallback />}><PrivacyPage /></Suspense>, "privacy-route")} />
           <Route path="/privacy-policy" element={withBoundary(<Navigate to="/privacy" replace />, "privacy-policy-redirect-route")} />
@@ -380,7 +435,8 @@ function AppWrapper() {
           <Route path="/booking/:bookingId" element={withBoundary(<Suspense fallback={<LazyFallback />}><BookingConfirmationPage /></Suspense>, "booking-confirmation-route")} />
           <Route path="/my-booking/:bookingId" element={withBoundary(<MyBookingAliasRedirect />, "my-booking-alias-route")} />
           <Route path="/trip-summary/:shareToken" element={withBoundary(<Suspense fallback={<LazyFallback />}><TripSummarySharePage /></Suspense>, "trip-summary-share-route")} />
-          {/* ADMIN-166: Shared group-hold room selection & claim page */}
+          {/* ADMIN-166 / BNB-111: Shared group-hold room selection, code lookup & claim page */}
+          <Route path="/group" element={withBoundary(<Suspense fallback={<LazyFallback />}><GroupHoldBookingPage /></Suspense>, "group-hold-code-route")} />
           <Route path="/group/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><GroupHoldBookingPage /></Suspense>, "group-hold-booking-route")} />
           {/* HSL-084: Hostel dorm group allotment pickup page */}
           <Route path="/group-pickup/:code" element={withBoundary(<Suspense fallback={<LazyFallback />}><GroupPickupPage /></Suspense>, "group-pickup-route")} />
@@ -399,22 +455,31 @@ function AppWrapper() {
           {/* GUEST-052: Unhyphenated /checkin aliases preserving query params (?t=...) */}
           <Route path="/checkin/:bookingRef" element={withBoundary(<CheckinBookingRefAliasRedirect />, "self-checkin-alias-ref-route")} />
           <Route path="/checkin" element={withBoundary(<CheckinAliasRedirect />, "self-checkin-alias-route")} />
+          {/* BNB-102: Scoped single-day tokenized cleaner room list (zero PII/money) */}
+          <Route path="/cleaner/:token" element={withBoundary(<CleanerRoomListPage />, "cleaner-room-list-route")} />
           {/* GUEST-043: /guest/portal and /portal aliases routing to /my-bookings (authenticated) or /check-in (unauthenticated) */}
           <Route path="/guest/portal" element={withBoundary(<GuestPortalAliasRedirect />, "guest-portal-alias-route")} />
           <Route path="/portal" element={withBoundary(<GuestPortalAliasRedirect />, "portal-alias-route")} />
           <Route path="/pay/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><PayLinkPage /></Suspense>, "pay-link-route")} />
+          <Route path="/pre-arrival" element={withBoundary(<Suspense fallback={<LazyFallback />}><PreArrivalFormPage /></Suspense>, "pre-arrival-route")} />
+          <Route path="/stay-extension/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><StayExtensionPage /></Suspense>, "stay-extension-route")} />
+          <Route path="/quick-pay/:packageCode" element={withBoundary(<Suspense fallback={<LazyFallback />}><QuickPayPage /></Suspense>, "quick-pay-route")} />
           <Route path="/collect/:slug" element={withBoundary(<Suspense fallback={<LazyFallback />}><CollectPage /></Suspense>, "collect-route")} />
           <Route path="/pay-batch/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><PayBatchPage /></Suspense>, "pay-batch-route")} />
           <Route path="/house-rules/:bookingRef" element={withBoundary(<Suspense fallback={<LazyFallback />}><HouseRulesAcceptPage /></Suspense>, "house-rules-accept-route")} />
           <Route path="/your-booking/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><YourBookingPage /></Suspense>, "your-booking-route")} />
           <Route path="/rebooking-assist/:bookingRef" element={withBoundary(<Suspense fallback={<LazyFallback />}><RebookingAssistPage /></Suspense>, "rebooking-assist-ref-route")} />
           <Route path="/rebooking-assist" element={withBoundary(<Suspense fallback={<LazyFallback />}><RebookingAssistPage /></Suspense>, "rebooking-assist-route")} />
+          <Route path="/marketplace/rebooking-assist/:bookingRef" element={withBoundary(<Suspense fallback={<LazyFallback />}><RebookingAssistPage /></Suspense>, "marketplace-rebooking-assist-ref-route")} />
+          <Route path="/marketplace/rebooking-assist" element={withBoundary(<Suspense fallback={<LazyFallback />}><RebookingAssistPage /></Suspense>, "marketplace-rebooking-assist-route")} />
           {/* BNB-060: Plain-text AI-readable overview (/llms.txt and /ai-info) */}
           <Route path="/llms.txt" element={withBoundary(<Suspense fallback={<LazyFallback />}><LlmsTxtPage /></Suspense>, "llms-txt-route")} />
           {/* BNB-071: Public online gift certificate purchase */}
           <Route path="/gift-certificates" element={withBoundary(<Suspense fallback={<LazyFallback />}><GiftCertificatesPage /></Suspense>, "gift-certificates-route")} />
           {/* BNB-073: Host-authored custom website pages */}
           <Route path="/p/:slug" element={withBoundary(<Suspense fallback={<LazyFallback />}><CustomWebsitePage /></Suspense>, "custom-website-page-route")} />
+          {/* BNB-122: Two-tap post-checkout repeat-guest direct rebook pass — MUST be before /:shortCode */}
+          <Route path="/repeat-pass/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><RepeatGuestPassPage /></Suspense>, "repeat-guest-pass-route")} />
           <Route path="/ai-info" element={withBoundary(<Suspense fallback={<LazyFallback />}><LlmsTxtPage /></Suspense>, "ai-info-route")} />
           <Route path="/review/:bookingId" element={withBoundary(<Suspense fallback={<LazyFallback />}><ReviewSubmitPage /></Suspense>, "review-submit-route")} />
           <Route path="/communication-preferences" element={withBoundary(<Suspense fallback={<LazyFallback />}><CommunicationPreferences /></Suspense>, "communication-preferences-route")} />
@@ -424,7 +489,8 @@ function AppWrapper() {
           <Route path="/my-bookings" element={withBoundary(<Suspense fallback={<LazyFallback />}><MyBookingsPage /></Suspense>, "my-bookings-route")} />
           {/* TASK-4283: /bookings used to hit the catch-all "Link not found" — alias it to /my-bookings. */}
           <Route path="/bookings" element={withBoundary(<Navigate to="/my-bookings" replace />, "bookings-alias-route")} />
-          {/* TASK-8093: embeddable widget iframe — must be before /:shortCode catch-all, no navbar/footer */}
+          {/* TASK-8093 / CLU-131: embeddable widget iframe — must be before /:shortCode catch-all, no navbar/footer */}
+          <Route path="/embed/cluster/:clusterId" element={withBoundary(<Suspense fallback={<LazyFallback />}><ClusterEmbedPage /></Suspense>, "embed-cluster-widget-route")} />
           <Route path="/embed/:embedKey/reviews" element={withBoundary(<Suspense fallback={<LazyFallback />}><ReviewsWidgetEmbedPage /></Suspense>, "embed-reviews-widget-route")} />
           <Route path="/embed/:embedKey" element={withBoundary(<Suspense fallback={<LazyFallback />}><EmbedPage /></Suspense>, "embed-widget-route")} />
           {/* POS-153: cross-device Customer-Facing Display (CFD) — must be before /:shortCode catch-all */}
@@ -439,6 +505,8 @@ function AppWrapper() {
           {/* MKT-121: public host profile — MUST be before /:shortCode */}
           <Route path="/host/:slug" element={withBoundary(<Suspense fallback={<LazyFallback />}><MarketplaceHostProfilePage /></Suspense>, "marketplace-host-profile-route")} />
           <Route path="/recent" element={withBoundary(<Suspense fallback={<LazyFallback />}><RecentlyViewedPage /></Suspense>, "recent-route")} />
+          {/* LAND-100: legacy /become-host referral links redirect to /become-a-host preserving ?ref=&sub= query and hash before /:shortCode */}
+          <Route path="/become-host" element={withBoundary(<BecomeHostAliasRedirect />, "become-host-alias-route")} />
           <Route path="/become-a-host" element={withBoundary(<Suspense fallback={<LazyFallback />}><BecomeHost /></Suspense>, "become-host-route")} />
           <Route path="/property_LocationDetails/:id" element={withBoundary(<Suspense fallback={<LazyFallback />}><Homepage_LocationDetails /></Suspense>, "location-details-route")} />
           {/* TASK-2612: Guest details step — MUST be before /:shortCode catch-all */}
@@ -447,6 +515,10 @@ function AppWrapper() {
           <Route path="/qr-menu/:tenantSlug" element={withBoundary(<Suspense fallback={<LazyFallback />}><QrMenuPage /></Suspense>, "qr-menu-route")} />
           {/* REV-046: review QR page — MUST be before the /:shortCode catch-all, no navbar/footer */}
           <Route path="/rate/:tenantSlug/:code" element={withBoundary(<Suspense fallback={<LazyFallback />}><ReviewQrPage /></Suspense>, "review-qr-route")} />
+          {/* MKTG-119: mobile link-in-bio hub — MUST be before the /:shortCode catch-all, no navbar/footer */}
+          <Route path="/links" element={withBoundary(<Suspense fallback={<LazyFallback />}><LinkInBioRoutePage /></Suspense>, "link-in-bio-route")} />
+          <Route path="/links/:tenantSlug" element={withBoundary(<Suspense fallback={<LazyFallback />}><LinkInBioRoutePage /></Suspense>, "link-in-bio-slug-route")} />
+          <Route path="/group-pickup/:code" element={withBoundary(<Suspense fallback={<LazyFallback />}><GroupPickupPage /></Suspense>, "group-pickup-route")} />
           {/* TASK-4308: human-readable sitemap page — MUST be before /:shortCode catch-all */}
           <Route path="/sitemap" element={withBoundary(<Suspense fallback={<LazyFallback />}><SitemapPage /></Suspense>, "sitemap-route")} />
           <Route path="/:shortCode" element={withBoundary(<Suspense fallback={<LazyFallback />}><ShortLinkRedirect /></Suspense>, "shortlink-route")} />
@@ -462,6 +534,11 @@ function AppWrapper() {
       <ToastContainer position="top-right" newestOnTop pauseOnFocusLoss={false} />
     </>
   );
+}
+
+export function BecomeHostAliasRedirect() {
+  const location = useLocation();
+  return <Navigate to={{ pathname: "/become-a-host", search: location.search, hash: location.hash }} replace />;
 }
 
 function App() {

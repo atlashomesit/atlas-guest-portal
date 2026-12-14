@@ -13,6 +13,7 @@ import Subheading from "../../commonComponents/subheading/Subheading";
 import Homepage_form from "../hotelBooking_form/BookingCard";
 import { filterGuestImageUrls } from "../../../utils/guestImageUrl";
 import { repairMojibake } from "../../../utils/textUtils";
+import { useTranslation } from '@/hooks/useTranslation';
 
 type LocationProperty = {
     id?: number;
@@ -27,6 +28,7 @@ type LocationProperty = {
 };
 
 const Homepage_LocationDetails = () => {
+  const { t } = useTranslation();
     const location = useLocation();
     const navigate = useNavigate();
     const [selectedProperty, setSelectedProperty] = useState<LocationProperty | null>(null);
@@ -82,7 +84,7 @@ const Homepage_LocationDetails = () => {
                     <Homepage_form />
                 </div>
                 <div className="mt-10 text-3xl font-bold text-center">
-                    Exciting Properties Arriving Soon!
+                    {t('sweep.excitingPropertiesArrivingSoon')}
                 </div>
             </section>
         );
@@ -98,20 +100,20 @@ const Homepage_LocationDetails = () => {
                     <Homepage_form />
                 </div>
             </section>
-            <Heading title="Explore Our Hotels" />
+            <Heading title={t('sweep.exploreOurHotels')} />
             <section className="relative flex justify-center items-center px-4 lg:px-14 py-8 pb-10 md:pb-20">
                 <div className=" flex flex-col gap-5  md:flex-row items-start">
                     {/* filters Left side  */}
                     <div className="flex-[1] md:sticky md:top-14 bg-bg-surface shadow-level1 rounded-md p-4 h-fit border border-border-subtle text-text-primary">
-                        <h2 className="text-lg font-semibold mb-4 border-b border-border-subtle pb-2">Filter by:</h2>
+                        <h2 className="text-lg font-semibold mb-4 border-b border-border-subtle pb-2">{t('sweep.filterBy')}</h2>
 
                         {/* Price per night */}
                         <div className="mb-6">
-                            <h3 className="text-sm font-semibold text-text-primary mb-2">Price per night</h3>
+                            <h3 className="text-sm font-semibold text-text-primary mb-2">{t('sweep.pricePerNight')}</h3>
                             <div className="flex flex-col gap-2 text-sm text-text-muted">
                                 <label className="flex items-center gap-2">
                                     <input type="checkbox" className="accent-accent-primary" />
-                                    Under ₹1,500
+                                    {t('sweep.under')}
                                 </label>
                                 <label className="flex items-center gap-2">
                                     <input type="checkbox" className="accent-accent-primary" />
@@ -127,34 +129,34 @@ const Homepage_LocationDetails = () => {
                                 </label>
                                 <label className="flex items-center gap-2">
                                     <input type="checkbox" className="accent-accent-primary" />
-                                    ₹3,000 & above
+                                    {t('sweep.above')}
                                 </label>
                             </div>
                         </div>
 
                         {/* Other filters */}
                         <div>
-                            <h3 className="text-sm font-semibold text-text-primary mb-2">Other filters</h3>
+                            <h3 className="text-sm font-semibold text-text-primary mb-2">{t('sweep.otherFilters')}</h3>
                             <div className="flex flex-col gap-2 text-sm text-text-muted">
                                 <label className="flex items-center gap-2">
                                     <input type="checkbox" className="accent-accent-primary" />
-                                    Couple friendly
+                                    {t('sweep.coupleFriendly')}
                                 </label>
                                 <label className="flex items-center gap-2">
                                     <input type="checkbox" className="accent-accent-primary" />
-                                    Triple occupancy
+                                    {t('sweep.tripleOccupancy')}
                                 </label>
                             </div>
                         </div>
 
                         {/* Icons */}
                         <div className="bg-cta-primary text-[var(--text-on-cta)] text-center p-4 py-10 rounded-lg my-7 shadow-level1">
-                            <div className="font-semibold text-sm">Excellent sleep & shower</div>
+                            <div className="font-semibold text-sm">{t('sweep.excellentSleepShower')}</div>
                             <div className="text-xs mb-3"></div>
                             <div className="grid grid-cols-4 gap-4 text-xs">
                                 <div className="flex flex-col items-center">
                                     <span>📶</span>
-                                    Free WiFi
+                                    {t('sweep.freeWifi')}
                                 </div>
                                 <div className="flex flex-col items-center">
                                     <span>📺</span>
@@ -166,50 +168,50 @@ const Homepage_LocationDetails = () => {
                                 </div>
                                 <div className="flex flex-col items-center">
                                     <span>🛡️</span>
-                                    24×7 Security
+                                    {t('sweep.security')}
                                 </div>
                                 <div className="flex flex-col items-center">
                                     <span>🧼</span>
-                                    Clean towels
+                                    {t('sweep.cleanTowels')}
                                 </div>
                                 <div className="flex flex-col items-center">
                                     <span>💧</span>
-                                    Hot water
+                                    {t('sweep.hotWater')}
                                 </div>
                                 <div className="flex flex-col items-center">
                                     <span>🧴</span>
-                                    Toiletries
+                                    {t('sweep.toiletries')}
                                 </div>
                                 <div className="flex flex-col items-center">
                                     <span>🛎️</span>
-                                    Room service
+                                    {t('sweep.roomService')}
                                 </div>
                             </div>
                         </div>
 
                         {/* Amenities checkboxes */}
                         <div className="p-4">
-                            <h3 className="text-sm font-semibold text-text-primary mb-2">Amenities</h3>
+                            <h3 className="text-sm font-semibold text-text-primary mb-2">{t('listingDetail.amenities')}</h3>
                             <div className="flex flex-col gap-2 text-sm text-text-muted">
                                 <label className="flex items-center gap-2 text-text-muted opacity-70">
                                     <input type="checkbox" disabled className="accent-accent-primary" />
-                                    Swimming Pool
+                                    {t('sweep.swimmingPool')}
                                 </label>
                                 <label className="flex items-center gap-2">
                                     <input type="checkbox" className="accent-accent-primary" />
-                                    Lift
+                                    {t('sweep.lift')}
                                 </label>
                                 <label className="flex items-center gap-2">
                                     <input type="checkbox" className="accent-accent-primary" />
-                                    Gym
+                                    {t('sweep.gym')}
                                 </label>
                                 <label className="flex items-center gap-2 text-text-muted opacity-70">
                                     <input type="checkbox" disabled className="accent-accent-primary" />
-                                    Study Table
+                                    {t('sweep.studyTable')}
                                 </label>
                                 <label className="flex items-center gap-2 text-text-muted opacity-70">
                                     <input type="checkbox" disabled className="accent-accent-primary" />
-                                    Electric Kettle
+                                    {t('sweep.electricKettle')}
                                 </label>
                             </div>
                         </div>
@@ -253,16 +255,14 @@ const Homepage_LocationDetails = () => {
                                                 <div
                                                     className="h-full w-full min-h-[240px] bg-bg-muted bg-[linear-gradient(135deg,color-mix(in_srgb,var(--border-subtle)_55%,transparent)_0%,color-mix(in_srgb,var(--bg-muted)_92%,transparent)_100%)]"
                                                     role="img"
-                                                    aria-label="No photos"
+                                                    aria-label={t('sweep.noPhotos')}
                                                 />
                                             </SwiperSlide>
                                         )}
                                     </Swiper>
 
                                     {/* Overlay Elements */}
-                                    <div className="absolute bottom-2 left-2 bg-[color:color-mix(in_srgb,var(--text-primary)_65%,transparent)] text-[var(--text-contrast)] text-xs px-2 py-1 rounded">
-                                        📷 {imgs.length} photos
-                                    </div>
+                                    <div className="absolute bottom-2 left-2 bg-[color:color-mix(in_srgb,var(--text-primary)_65%,transparent)] text-[var(--text-contrast)] text-xs px-2 py-1 rounded">{t('sweep.photos', { length: imgs.length })}</div>
                                     <span
                                         onClick={handleModal(data)}
                                         className="absolute right-2 top-2 cursor-pointer z-[var(--z-dropdown)] bg-[color:color-mix(in_srgb,var(--bg-surface)_60%,transparent)] hover:bg-bg-surface p-1 rounded-full"
@@ -314,9 +314,9 @@ const Homepage_LocationDetails = () => {
 
                                         {/* Highlights */}
                                         <div className="flex flex-wrap gap-3 mt-3 text-green-600 text-xs">
-                                            <span>✔ Free cancellation</span>
-                                            <span>✔ Pay @ hotel</span>
-                                            <span>✔ Couple friendly</span>
+                                            <span>{t('sweep.freeCancellation')}</span>
+                                            <span>{t('sweep.payHotel')}</span>
+                                            <span>{t('sweep.coupleFriendly2')}</span>
                                             {data.additional_cost_note && (
                                                 <span className="text-red-700">⚠ {data.additional_cost_note}</span>
                                             )}

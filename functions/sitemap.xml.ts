@@ -168,12 +168,30 @@ export const SHARED_SITEMAP_PATHS = SHARED_CORE_PATHS;
 /** Full marketplace sitemap paths (includes Atlas city landing pages). */
 export const SITEMAP_PATHS = CORE_PATHS;
 
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 export function buildSitemapXml(baseUrl: string, paths: string[]): string {
   const normalizedBase = baseUrl.endsWith("/") ? baseUrl.slice(0, -1) : baseUrl;
 
   const urlEntries = paths.map((path) => {
     const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-    return `  <url><loc>${normalizedBase}${normalizedPath}</loc></url>`;
+    return `  <url><loc>${escapeXml(`${normalizedBase}${normalizedPath}`)}</loc></url>`;
   });
 
   return [
@@ -291,7 +309,7 @@ export const onRequestGet = async ({ request, env }: { request: Request; env?: E
     isWorkerProxiedOrigin &&
     configuredSecret.length > 0 &&
     presentedSecret.length > 0 &&
-    presentedSecret === configuredSecret;
+    constantTimeEqual(presentedSecret, configuredSecret);
   const forwardedHost = proxyProvenanceOk
     ? (request.headers.get("x-forwarded-host") ?? "").trim().toLowerCase()
     : "";
@@ -348,28 +366,53 @@ export const onRequestGet = async ({ request, env }: { request: Request; env?: E
   // them here would hand every non-JS crawler a full index of fabricated Atlas inventory and prices,
   // which is precisely what the JS-only noindex meta tag (TASK-4386) cannot prevent.
   if (!isMarketplaceHost(host) && apiBase && tenantSlug && !isNoindexHost(host)) {
-    try {
-      const res = await fetch(`${apiBase}/listings/public`, {
-        headers: {
-          Accept: "application/json",
-          "X-Tenant-Slug": tenantSlug,
-        },
-      });
-      if (res.ok) {
+    const tenantHeaders = {
+      Accept: "application/json",
+      "X-Tenant-Slug": tenantSlug,
+    };
+
+    const listingsTask = (async (): Promise<string[]> => {
+      try {
+        const res = await fetch(`${apiBase}/listings/public`, { headers: tenantHeaders });
+        if (!res.ok) return [];
         const list = (await res.json()) as unknown[];
-        if (Array.isArray(list)) {
-          for (const raw of list) {
-            const l = raw as Record<string, unknown>;
-            const id = Number(l?.id);
-            if (!Number.isFinite(id) || id <= 0) continue;
-            if (!isSitemapEligibleListing(l)) continue;
-            const propertySlug = listingPathSlug(l, { allowAtlasHomesFallback });
-            listingPaths.push(`/homes/${propertySlug}/${id}`);
-          }
+        if (!Array.isArray(list)) return [];
+        const out: string[] = [];
+        for (const raw of list) {
+          const l = raw as Record<string, unknown>;
+          const id = Number(l?.id);
+          if (!Number.isFinite(id) || id <= 0) continue;
+          if (!isSitemapEligibleListing(l)) continue;
+          const propertySlug = listingPathSlug(l, { allowAtlasHomesFallback });
+          out.push(`/homes/${propertySlug}/${id}`);
         }
+        return out;
+      } catch {
+        // sitemap still works with core paths only
+        return [];
       }
-    } catch {
-      // sitemap still works with core paths only
+    })();
+
+    // BNB-115: expose /gift-certificates in sitemap only when online sales are enabled for this host.
+    const giftCertTask = (async (): Promise<boolean> => {
+      try {
+        const gcRes = await fetch(
+          `${apiBase}/api/public/gift-certificates/config?tenantSlug=${encodeURIComponent(tenantSlug)}`,
+          { headers: tenantHeaders },
+        );
+        if (!gcRes.ok) return false;
+        const gcData = (await gcRes.json()) as { onlinePurchaseEnabled?: boolean };
+        return gcData?.onlinePurchaseEnabled === true;
+      } catch {
+        // omit /gift-certificates when config cannot be verified
+        return false;
+      }
+    })();
+
+    const [fetchedListings, giftCertsEnabled] = await Promise.all([listingsTask, giftCertTask]);
+    listingPaths.push(...fetchedListings);
+    if (giftCertsEnabled) {
+      listingPaths.push("/gift-certificates");
     }
   }
 

@@ -20,7 +20,7 @@ import { useTenantProcessingFee } from "../../hooks/useTenantProcessingFee";
  */
 import './Home.css';
 import HomePage_Locations from '../../components/homepage_components/homepage_locations/HomePage_Locations';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTenantListings } from '../../hooks/useTenantListings';
 import { getTenantOverrides, shouldHideAtlasBranding } from '../../tenant/tenantOverrides';
 import { getTenantContext } from '../../tenant/tenantContext';
@@ -102,7 +102,8 @@ const NoirHome = () => {
         ? (toTransformedGuestImageUrl(HERO_IMAGE_URL, 1200) ?? '')
         : '';
     const heroImageSrcSet = showAtlasContent ? buildGuestImageSrcSet(HERO_IMAGE_URL) : undefined;
-    const hasHeroPhoto = Boolean(heroImageUrl.trim());
+    const [heroFailed, setHeroFailed] = useState(false);
+    const hasHeroPhoto = Boolean(heroImageUrl.trim()) && !heroFailed;
     const heroPhotoAriaLabel = showAtlasContent
         ? `A warm, owner-run ${schemaBrandName} living room, shown at night`
         : `Welcome to ${schemaBrandName}`;
@@ -163,7 +164,7 @@ const NoirHome = () => {
                 twitterSite={hideAtlasBranding ? undefined : '@atlashomestays'}
                 jsonLd={homepageJsonLd}
             />
-            <section className="noir-home font-roboto select-none" data-testid="noir-home">
+            <section className="noir-home font-roboto" data-testid="noir-home">
                 {/* Full-bleed hero — a single edge-to-edge photograph, dark scrim, minimal chrome:
                     no split editorial column, no persistent nav-bar treatment above the fold
                     beyond one restrained search card. */}
@@ -176,6 +177,7 @@ const NoirHome = () => {
                             sizes="100vw"
                             alt={heroPhotoAriaLabel}
                             fetchPriority="high"
+                            onError={() => setHeroFailed(true)}
                         />
                     ) : (
                         <div

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
+import en from '../../../i18n/locales/en.json';
 
 const filePath = resolve(__dirname, './Homepage_PropertyDetails.tsx');
 
@@ -45,7 +46,8 @@ describe('TASK-8216 gallery ships via /img transform, not raw blob', () => {
     // The container is a NAMED LANDMARK. It is deliberately not role="img": it holds several
     // photos, and each rendered photo is a real <img alt=...> that carries the img role natively.
     expect(gallerySlice).toContain('role="region"');
-    expect(gallerySlice).toContain('aria-label="Property photos"');
+    expect(gallerySlice).toMatch(/aria-label=(?:"Property photos"|\{t\('propertyDetails\.propertyPhotosAria'\)\})/);
+    expect(en.propertyDetails.propertyPhotosAria).toBe('Property photos');
 
     // role="img" survives exactly where it is still needed -- the EMPTY placeholder, which has no
     // <img> to carry it. Both role and name are conditional on there being no photo, so assert the
@@ -61,19 +63,21 @@ describe('TASK-8216 gallery ships via /img transform, not raw blob', () => {
     // an `img` role and a COMPUTED name -- not how the ternary is spelled.
     expect(gallerySlice).toMatch(/role=(?:["']img["']|\{[^}]*["']img["'][^}]*\})/);
     // A computed (expression-valued) aria-label, which is what distinguishes the hero cell's
-    // conditional name from the container's literal aria-label="Property photos" asserted above.
-    // Its wording is pinned separately by the 'photo coming soon' assertion below, so this only
-    // has to establish that the name is computed rather than absent.
+    // conditional name from the container's region label asserted above.
     expect(gallerySlice).toMatch(/aria-label=\{/);
-    expect(gallerySlice).toContain('photo coming soon');
-    expect(gallerySlice).toContain('Photos coming soon');
+    expect(gallerySlice).toMatch(/photo coming soon|propertyDetails\.photoComingSoonAria/);
+    expect(en.propertyDetails.photoComingSoonAria).toContain('photo coming soon');
+    expect(gallerySlice).toMatch(/Photos coming soon|propertyDetails\.photosComingSoon/);
+    expect(en.propertyDetails.photosComingSoon).toBe('Photos coming soon');
   });
 
   it('thumbnail alt matches aria-label pattern and hero stays eager', () => {
     const content = readFileSync(filePath, 'utf-8');
     // hero img alt contains main photo
-    expect(content).toContain('— main photo');
+    expect(content).toMatch(/— main photo|propertyDetails\.mainPhotoAlt/);
+    expect(en.propertyDetails.mainPhotoAlt).toContain('main photo');
     // thumbs alt contains photo N
-    expect(content).toContain('— photo ${i + 1}');
+    expect(content).toMatch(/— photo \$\{i \+ 1\}|propertyDetails\.galleryPhotoAlt/);
+    expect(en.propertyDetails.galleryPhotoAlt).toContain('photo {{index}}');
   });
 });

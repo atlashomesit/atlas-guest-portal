@@ -43,7 +43,10 @@ import { useTenantListings } from '../../../hooks/useTenantListings';
 import { usePropertyListings } from '../../../hooks/usePropertyListings';
 import { useFocusTrap } from '../../../hooks/useFocusTrap';
 import { useListingHostDescription } from '../../../hooks/useListingHostDescription';
+import { useTranslation } from '@/hooks/useTranslation';
 import { trackEvent } from '../../../utils/analytics';
+import { trackMetaViewContent } from '../../../utils/metaPixel';
+import { track } from '@/lib/events';
 import { Button } from '../../ui/Button';
 import { PriceDropAlertControl } from '../../PriceDropAlertModal';
 import Lightbox from '../../ui/Lightbox';
@@ -53,7 +56,6 @@ import {
   buildPropertyDetailBackHref,
   buildSimilarStayHref,
   extractSimilarStayMeta,
-  SIMILAR_STAY_PRICE_HINT,
   hasPropertyDetailSearchFilters,
   selectSimilarStaysForParty,
   keepSimilarStaysInSameCity,
@@ -78,11 +80,12 @@ import {
   resolveEffectiveCancellationTier,
   withRatePlanCancellation,
 } from '../../../utils/cancellationPolicy';
-import type { ListingDetail, PublicListing } from '../../../api/listingClient';
+import type { ListingDetail, PublicListing, PublicListingPhoto } from '../../../api/listingClient';
 import {
     fetchListingById,
     fetchListingContact,
     fetchSimilarListings,
+    normalizePublicListingPhotos,
     parseMaxGuestsFromPayload,
     resolveStaticMaxGuests,
 } from '../../../api/listingClient';
@@ -123,7 +126,7 @@ const AvailabilityCalendar = lazy(() => import('../../AvailabilityCalendar'));
 const GuestAssistant = lazy(() => import('../../GuestAssistant')); // TASK-1728
 const VirtualTourSection = lazy(() => import('../../VirtualTourSection')); // Task 37
 const ReviewSummary = lazy(() => import('../../ReviewSummary')); // TASK-4404
-import PhotoTourSection, { buildPhotoTourSpaces, type PhotoTourSpace, type RoomTaggedPhotoLike } from '../../property/PhotoTourSection'; // MKT-083 / CLU-113
+import PhotoTourSection, { buildPhotoTourSpaces, type PhotoTourSpace } from '../../property/PhotoTourSection'; // MKT-083 / CLU-113 / CLU-135
 import ReviewSubcategoryBars, { type ReviewSubcategoryScores } from '../../property/ReviewSubcategoryBars'; // MKT-084
 
 interface PropertyAmenity {
@@ -212,12 +215,7 @@ function PpGridIcon({ size = 14 }: { size?: number }) {
 
 // ---- Cancellation helpers (pp-* design system) ------------------------------
 
-const PP_REFUND_STEPS = [
-  { title: 'Cancel from your booking', desc: REFUND_REQUEST_STEP_DESC },
-  { title: 'Refund initiated', desc: REFUND_INITIATED_STEP_DESC },
-  { title: 'Money in your account', desc: REFUND_SETTLEMENT_STEP_DESC },
-  { title: 'Confirmation', desc: REFUND_CONFIRMATION_STEP_DESC },
-];
+type TranslateFn = (key: string, params?: Record<string, string | number>) => string;
 
 interface PpCancellationInfo {
   headline: string;
@@ -225,16 +223,21 @@ interface PpCancellationInfo {
   steps: Array<{ title: string; desc: string }>;
 }
 
-function getPpRefundSteps(hasOnlinePayment: boolean): Array<{ title: string; desc: string }> {
+function getPpRefundSteps(hasOnlinePayment: boolean, t: TranslateFn): Array<{ title: string; desc: string }> {
   if (!hasOnlinePayment) {
     return [
-      { title: 'Cancel from your booking', desc: REFUND_REQUEST_STEP_DESC },
-      { title: 'Refund with your host', desc: 'Your host confirms the refund amount and timing directly with you.' },
-      { title: 'Money returned', desc: 'UPI or bank transfer as arranged with the host — timing varies.' },
-      { title: 'Confirmation', desc: 'Your host or our team confirms when the refund is complete.' },
+      { title: t('propertyDetails.refundStepCancel'), desc: REFUND_REQUEST_STEP_DESC },
+      { title: t('propertyDetails.refundStepWithHost'), desc: t('propertyDetails.refundStepWithHostDesc') },
+      { title: t('propertyDetails.refundStepReturned'), desc: t('propertyDetails.refundStepReturnedDesc') },
+      { title: t('propertyDetails.refundStepConfirm'), desc: t('propertyDetails.refundStepConfirmHostDesc') },
     ];
   }
-  return PP_REFUND_STEPS;
+  return [
+    { title: t('propertyDetails.refundStepCancel'), desc: REFUND_REQUEST_STEP_DESC },
+    { title: t('propertyDetails.refundStepInitiated'), desc: REFUND_INITIATED_STEP_DESC },
+    { title: t('propertyDetails.refundStepSettled'), desc: REFUND_SETTLEMENT_STEP_DESC },
+    { title: t('propertyDetails.refundStepConfirm'), desc: REFUND_CONFIRMATION_STEP_DESC },
+  ];
 }
 
 // TASK-7012 (founder ruling, 2026-08-03): this panel deliberately says NOTHING about the universal
@@ -249,9 +252,10 @@ function getPpRefundSteps(hasOnlinePayment: boolean): Array<{ title: string; des
 // Do not re-add a grace sentence here without a date-gated value to compute it from.
 function getPpCancellationInfo(
   tier: string | null | undefined,
+  t: TranslateFn,
   opts?: { fallbackText?: string; hasOnlinePayment?: boolean },
 ): PpCancellationInfo {
-  const steps = getPpRefundSteps(opts?.hasOnlinePayment !== false);
+  const steps = getPpRefundSteps(opts?.hasOnlinePayment !== false, t);
   const policyInfo = describeCancellationPolicy(tier);
 
   // TASK-7539: all tiers now read from the single source of truth.
@@ -264,15 +268,15 @@ function getPpCancellationInfo(
   const description =
     resolveEffectiveCancellationTier(tier) === 'Flexible'
       ? (opts?.hasOnlinePayment !== false
-          ? 'Money returns to the exact UPI or card you paid with. No phone calls needed.'
-          : 'Your host arranges the refund directly with you.')
+          ? t('propertyDetails.cancelFlexibleOnlineDesc')
+          : t('propertyDetails.cancelFlexibleHostDesc'))
       : policyInfo.afterWindowCopy
-        ? `${policyInfo.afterWindowCopy} Check your booking for exact terms.`
-        : 'Check your booking for exact terms.';
+        ? `${policyInfo.afterWindowCopy} ${t('propertyDetails.cancelCheckBookingTerms')}`
+        : t('propertyDetails.cancelCheckBookingTerms');
 
   if (opts?.fallbackText?.trim()) {
     return {
-      headline: 'Cancellation policy',
+      headline: t('propertyDetails.cancellationPolicy'),
       description: opts.fallbackText.trim(),
       steps,
     };
@@ -290,12 +294,13 @@ const PP_REVIEW_TEXT_COLORS = ['#fff8e7', '#4a3535', '#fff8e7', '#fff8e7', '#157
 
 /** Shown while listing data is resolving (incl. API fallback). Matches loaded page layout for perceived performance. */
 function PropertyDetailsSkeleton() {
+    const { t } = useTranslation();
     return (
         <section
             className="w-full pt-28 md:pt-0 tracking-wide"
             data-testid="property-details-skeleton"
             aria-busy="true"
-            aria-label="Loading property details"
+            aria-label={t('propertyDetails.loadingDetailsAria')}
         >
             <div className="pt-10 pl-32">
                 <div className="h-4 w-32 rounded bg-bg-muted" />
@@ -355,7 +360,7 @@ function PropertyDetailsSkeleton() {
                       className="mt-2"
                       variant="secondary"
                     >
-                        Go Back
+                        {t('propertyDetails.goBack')}
                     </Button>
                 </div>
             </div>
@@ -424,6 +429,9 @@ interface Property {
     dormGenderPolicy?: DormGenderPolicy | null;
     /** HSL-011: total beds in the dorm (Listing.Quantity). */
     dormBedCount?: number | null;
+    /** HSL-109: host bunk preference toggle & lower-bunk surcharge per night (INR). */
+    allowGuestBunkSelection?: boolean;
+    lowerBunkSurchargePerNight?: number | null;
     /** CLU-011: `PublicListingDto.ClusterRole` / `.ClusterId` (API only). */
     clusterRole?: string | null;
     clusterId?: number | null;
@@ -438,6 +446,9 @@ interface Property {
     includedGuests?: number | null;
     extraGuestRate?: number | null;
     priceChangesWithGuests?: boolean | null;
+    /** CLU-135: structured photo metadata with roomTag / roomBedSummary / sortOrder for PhotoTourSection. */
+    photos?: PublicListingPhoto[];
+    photoTour?: PhotoTourSpace[] | null;
 }
 
 function coerceProperty(item: Partial<Property> & { id?: number | string }): Property {
@@ -446,6 +457,8 @@ function coerceProperty(item: Partial<Property> & { id?: number | string }): Pro
         listingId: item.listingId,
         property_name: item.property_name ?? "",
         property_img: item.property_img ?? [],
+        photos: Array.isArray(item.photos) ? item.photos : undefined,
+        photoTour: Array.isArray(item.photoTour) ? item.photoTour : undefined,
         property_location: item.property_location ?? "",
         property_neighborhoods: item.property_neighborhoods ?? [],
         property_amenities: item.property_amenities ?? [],
@@ -488,6 +501,8 @@ function coerceProperty(item: Partial<Property> & { id?: number | string }): Pro
         accommodationType: item.accommodationType ?? null,
         dormGenderPolicy: item.dormGenderPolicy ?? null,
         dormBedCount: item.dormBedCount ?? null,
+        allowGuestBunkSelection: item.allowGuestBunkSelection,
+        lowerBunkSurchargePerNight: item.lowerBunkSurchargePerNight ?? null,
         clusterRole: item.clusterRole ?? null,
         clusterId: item.clusterId ?? null,
         isParentCluster: item.isParentCluster ?? (item.clusterRole ? item.clusterRole.toUpperCase() === 'PARENT' : null),
@@ -614,7 +629,7 @@ const PropertyDetails = () => {
                 id: `property-${pid}`,
                 lat,
                 lng,
-                title: l.propertyName?.trim() || `Property ${pid}`,
+                title: l.propertyName?.trim() || t('sweep.property2', { pid }),
                 subtitle: l.propertyAddress ?? undefined,
             });
         }
@@ -654,8 +669,17 @@ const PropertyDetails = () => {
     const [showAboutMore, setShowAboutMore] = useState(false);
     const [showAllReviews, setShowAllReviews] = useState(false);
     const [failedPhotos, setFailedPhotos] = useState<Record<string, boolean>>({});
+    const [bypassTransformPhotos, setBypassTransformPhotos] = useState<Record<string, boolean>>({});
     const handlePhotoError = useCallback((failedUrl: string) => {
-      setFailedPhotos((prev) => ({ ...prev, [failedUrl]: true }));
+      // GUEST-151: if /img transform fails on a gallery tile, fall back to the raw original image URL
+      // once before dropping the tile, so a transform glitch never collapses the 5-photo collage to 1 photo.
+      setBypassTransformPhotos((prev) => {
+        if (!prev[failedUrl]) {
+          return { ...prev, [failedUrl]: true };
+        }
+        setFailedPhotos((fp) => ({ ...fp, [failedUrl]: true }));
+        return prev;
+      });
     }, []);
     /** TASK-102112: guest review star filter (null = All) + sort. Pure client-side —
         filtering/sorting re-renders the already-fetched cards instantly, no reload. */
@@ -717,6 +741,9 @@ const PropertyDetails = () => {
     // real lookup-failure state instead: no resolved id, lookup settled, and an error recorded.
     const showAvailabilityPlaceholder =
       !resolvedListingId && !isListingLookupPending && listingLookupError != null;
+    const { t, language, formatDate } = useTranslation();
+    const activeLocale = language && language !== 'en' ? language : undefined;
+
     const [fav, setFav] = useState(false);
     const [similarFromApi, setSimilarFromApi] = useState<null | { loading: boolean; items: any[] }>(null);
     /** TASK-1726: host response time badge text (e.g. "Replies in <1h"). */
@@ -860,7 +887,7 @@ const PropertyDetails = () => {
         if (!lookupId) {
             setListingPropertyId(null);
             setResolvedListingId(null);
-            setListingLookupError('Availability temporarily unavailable.');
+            setListingLookupError(t('propertyDetails.availabilityTempUnavailable'));
             setIsListingLookupPending(false);
             return;
         }
@@ -873,13 +900,13 @@ const PropertyDetails = () => {
 
         const loadListing = async () => {
             try {
-                const listing = await resolveListing(String(lookupId), controller.signal);
+                const listing = await resolveListing(String(lookupId), controller.signal, undefined, activeLocale);
                 if (!listing) {
-                    setListingLookupError('Property not available.');
+                    setListingLookupError(t('propertyDetails.propertyNotAvailable'));
                     return;
                 }
                 if (!listing.propertyId) {
-                    setListingLookupError('Availability temporarily unavailable.');
+                    setListingLookupError(t('propertyDetails.availabilityTempUnavailable'));
                     return;
                 }
                 setListingPropertyId(listing.propertyId);
@@ -905,7 +932,7 @@ const PropertyDetails = () => {
                 }
             } catch {
                 if (controller.signal.aborted) return;
-                setListingLookupError('Availability temporarily unavailable.');
+                setListingLookupError(t('propertyDetails.availabilityTempUnavailable'));
                 // Fallback so booking widget still gets a listing ID from static data (e.g. when API tenant is misconfigured)
                 const fallbackId = data?.listingId;
                 if (typeof fallbackId === 'number' && Number.isFinite(fallbackId)) {
@@ -923,7 +950,7 @@ const PropertyDetails = () => {
         return () => {
             controller.abort();
         };
-    }, [listingIdParam, data?.listingId]);
+    }, [listingIdParam, data?.listingId, activeLocale]);
 
     // Public /listings only Includes cover + SortOrder==1, so catalog property_img is incomplete.
     // Hydrate full photoUrls from GET /listings/{id} once per listing for "View gallery".
@@ -931,7 +958,41 @@ const PropertyDetails = () => {
     // maxGuests / hostPhone) created a new object, re-ran the effect, and stacked 2–6 identical
     // GET /listings/{id} calls (plus resolveListing on the same URL). Depend on listing-id
     // primitives only; `dedupedJsonFetch` still collapses this caller with resolveListing.
-    const detailPhotosHydratedRef = React.useRef<number | null>(null);
+    const detailPhotosHydratedRef = React.useRef<string | null>(null);
+    // GUEST-151: remember the richest photo list seen per listingId so catalog re-renders (which carry
+    // only 1 cover photo from GET /listings/public) can NEVER overwrite a hydrated 5+ photo gallery.
+    const hydratedGalleryByListingRef = React.useRef<Map<number, string[]>>(new Map());
+    const setDataPreservingGallery = useCallback((next: Property) => {
+        setData((prev) => {
+            const nextLid = Number(next.listingId ?? next.id ?? NaN);
+            const nextGallery = filterGuestImageUrls(next.property_img ?? []);
+            const prevSameListing =
+                prev != null && Number(prev.listingId ?? prev.id ?? NaN) === nextLid;
+            const prevGallery = prevSameListing ? filterGuestImageUrls(prev.property_img ?? []) : [];
+            const cachedGallery =
+                Number.isFinite(nextLid) && nextLid > 0
+                    ? (hydratedGalleryByListingRef.current.get(nextLid) ?? [])
+                    : [];
+            let richest = nextGallery;
+            if (prevGallery.length > richest.length) richest = prevGallery;
+            if (cachedGallery.length > richest.length) richest = cachedGallery;
+            if (Number.isFinite(nextLid) && nextLid > 0 && richest.length > cachedGallery.length) {
+                hydratedGalleryByListingRef.current.set(nextLid, richest);
+            }
+            const merged: Property = richest.length > nextGallery.length ? { ...next, property_img: richest } : { ...next };
+            if (prevSameListing && prev) {
+                if (!merged.checkInTime && prev.checkInTime) merged.checkInTime = prev.checkInTime;
+                if (!merged.checkOutTime && prev.checkOutTime) merged.checkOutTime = prev.checkOutTime;
+                if ((!merged.photos || merged.photos.length === 0) && prev.photos && prev.photos.length > 0) {
+                    merged.photos = prev.photos;
+                }
+                if ((!merged.photoTour || merged.photoTour.length === 0) && prev.photoTour && prev.photoTour.length > 0) {
+                    merged.photoTour = prev.photoTour;
+                }
+            }
+            return merged;
+        });
+    }, []);
     const [photoDetailSettledFor, setPhotoDetailSettledFor] = useState<number | null>(null);
     const hasPropertyRow = data != null;
     const dataListingId = data?.listingId ?? null;
@@ -939,10 +1000,11 @@ const PropertyDetails = () => {
         if (!hasPropertyRow) return;
         const lid = Number(resolvedListingId ?? dataListingId ?? listingId ?? NaN);
         if (!Number.isFinite(lid) || lid <= 0) return;
-        if (detailPhotosHydratedRef.current === lid) return;
+        const hydrationKey = `${lid}:${activeLocale ?? 'en'}`;
+        if (detailPhotosHydratedRef.current === hydrationKey) return;
 
         const ac = new AbortController();
-        void fetchListingById(lid, ac.signal)
+        void fetchListingById(lid, ac.signal, activeLocale ? { locale: activeLocale } : undefined)
             .then((detail) => {
                 if (ac.signal.aborted) return;
                 const d = detail as Record<string, unknown>;
@@ -962,12 +1024,35 @@ const PropertyDetails = () => {
                     typeof d.coverPhotoUrl === 'string' ? d.coverPhotoUrl : undefined,
                 );
                 const hydratedImages = photoUrls.length > 0 ? photoUrls : (coverUrl ? [coverUrl] : []);
-                detailPhotosHydratedRef.current = lid;
+                if (hydratedImages.length > (hydratedGalleryByListingRef.current.get(lid)?.length ?? 0)) {
+                    hydratedGalleryByListingRef.current.set(lid, hydratedImages);
+                }
+                const detailCheckIn = typeof d.checkInTime === 'string' && d.checkInTime.trim() ? d.checkInTime.trim() : null;
+                const detailCheckOut = typeof d.checkOutTime === 'string' && d.checkOutTime.trim() ? d.checkOutTime.trim() : null;
+                detailPhotosHydratedRef.current = hydrationKey;
                 setPhotoDetailSettledFor(lid);
 
                 setData((prev) => {
                     if (!prev) return prev;
                     const updates: Partial<typeof prev> = {};
+                    if (activeLocale) {
+                        const locName =
+                            (typeof d.displayName === 'string' && d.displayName.trim())
+                            || (typeof d.name === 'string' && d.name.trim())
+                            || null;
+                        if (locName) updates.property_name = locName;
+                        const locDesc =
+                            (typeof d.metaDescription === 'string' && d.metaDescription.trim())
+                            || (typeof d.description === 'string' && d.description.trim())
+                            || null;
+                        if (locDesc) updates.property_description = locDesc;
+                        if (typeof d.hostAbout === 'string' && d.hostAbout.trim()) updates.hostAbout = d.hostAbout.trim();
+                        if (typeof d.houseRulesText === 'string' && d.houseRulesText.trim()) updates.houseRulesText = d.houseRulesText.trim();
+                    }
+                    if (detailCheckIn && !prev.checkInTime) updates.checkInTime = detailCheckIn;
+                    if (detailCheckOut && (!prev.checkOutTime || prev.checkOutTime.trim() === '09:00')) {
+                        updates.checkOutTime = detailCheckOut;
+                    }
                     // TASK-2635: raise to the API's max-occupancy when it exceeds what we have
                     // (e.g. the static default of 2); never downgrade. Keeps "Sleeps" stable.
                     if (mg != null && mg > (typeof prev.maxGuests === 'number' ? prev.maxGuests : 0)) {
@@ -980,6 +1065,11 @@ const PropertyDetails = () => {
                     if (dorm.accommodationType !== (prev.accommodationType ?? null)) updates.accommodationType = dorm.accommodationType;
                     if (dorm.dormGenderPolicy !== (prev.dormGenderPolicy ?? null)) updates.dormGenderPolicy = dorm.dormGenderPolicy;
                     if (dorm.bedCount !== (prev.dormBedCount ?? null)) updates.dormBedCount = dorm.bedCount;
+                    const rawAllowBunk = d.allowGuestBunkSelection ?? (d as Record<string, unknown>).AllowGuestBunkSelection;
+                    if (typeof rawAllowBunk === 'boolean' && rawAllowBunk !== prev.allowGuestBunkSelection) updates.allowGuestBunkSelection = rawAllowBunk;
+                    const rawLowerSurcharge = d.lowerBunkSurchargePerNight ?? (d as Record<string, unknown>).LowerBunkSurchargePerNight;
+                    const parsedLowerSurcharge = rawLowerSurcharge != null && rawLowerSurcharge !== '' && Number.isFinite(Number(rawLowerSurcharge)) && Number(rawLowerSurcharge) >= 0 ? Number(rawLowerSurcharge) : null;
+                    if (parsedLowerSurcharge !== (prev.lowerBunkSurchargePerNight ?? null)) updates.lowerBunkSurchargePerNight = parsedLowerSurcharge;
                     // CLU-011: cluster role/id from the listing detail payload only.
                     const cluster = readClusterListingFields(d);
                     if (cluster.clusterRole !== (prev.clusterRole ?? null)) updates.clusterRole = cluster.clusterRole;
@@ -996,6 +1086,15 @@ const PropertyDetails = () => {
                     if (hydratedImages.length > prevGallery.length) {
                         updates.property_img = hydratedImages;
                     }
+                    const hydratedPhotos = normalizePublicListingPhotos(d.photos ?? d.Photos);
+                    if (
+                        hydratedPhotos.length > 0 &&
+                        (!prev.photos ||
+                            prev.photos.length === 0 ||
+                            (hydratedPhotos.some((p) => Boolean(p.roomTag)) && !prev.photos.some((p) => Boolean(p.roomTag))))
+                    ) {
+                        updates.photos = hydratedPhotos;
+                    }
                     return Object.keys(updates).length > 0 ? { ...prev, ...updates } : prev;
                 });
             })
@@ -1004,7 +1103,7 @@ const PropertyDetails = () => {
                 if (!ac.signal.aborted) setPhotoDetailSettledFor(lid);
             });
         return () => ac.abort();
-    }, [hasPropertyRow, resolvedListingId, dataListingId, listingId]);
+    }, [hasPropertyRow, resolvedListingId, dataListingId, listingId, activeLocale]);
 
     // "About this home": the description the host entered under Rooms & prices → Listing details.
     const hostDescription = useListingHostDescription(Number(resolvedListingId ?? dataListingId ?? listingId ?? NaN));
@@ -1066,10 +1165,15 @@ const PropertyDetails = () => {
                         headers: getApiHeaders(),
                         signal: ac.signal,
                     }),
-                    fetch(buildApiUrl(`/api/public/listings/${num}`), {
-                        headers: getApiHeaders(),
-                        signal: ac.signal,
-                    }),
+                    fetch(
+                        buildApiUrl(
+                            `/api/public/listings/${num}${activeLocale ? `?locale=${encodeURIComponent(activeLocale)}` : ''}`,
+                        ),
+                        {
+                            headers: getApiHeaders(),
+                            signal: ac.signal,
+                        },
+                    ),
                 ]);
                 if (ac.signal.aborted) return;
 
@@ -1112,6 +1216,23 @@ const PropertyDetails = () => {
                                 : null;
                         setPublicRatingStarCounts(starCounts);
                         setPublicGuestFacts(readIncludedGuestFields(publicPayload as Record<string, unknown>));
+                        const publicPhotos = normalizePublicListingPhotos(
+                            (publicPayload as Record<string, unknown>).photos ??
+                                (publicPayload as Record<string, unknown>).Photos,
+                        );
+                        if (publicPhotos.length > 0) {
+                            setData((prev) => {
+                                if (!prev) return prev;
+                                if (
+                                    !prev.photos ||
+                                    prev.photos.length === 0 ||
+                                    (publicPhotos.some((p) => Boolean(p.roomTag)) && !prev.photos.some((p) => Boolean(p.roomTag)))
+                                ) {
+                                    return { ...prev, photos: publicPhotos };
+                                }
+                                return prev;
+                            });
+                        }
                     }
                 } else if (!ac.signal.aborted) {
                     setExternalReviewsFromApi([]);
@@ -1144,7 +1265,7 @@ const PropertyDetails = () => {
             }
         })();
         return () => ac.abort();
-    }, [resolvedListingId]);
+    }, [resolvedListingId, activeLocale]);
 
     // TASK-102112: reset the guest review filter/sort when the listing changes so a stale
     // pill cannot blank a newly-loaded review set.
@@ -1156,7 +1277,14 @@ const PropertyDetails = () => {
     useEffect(() => {
         setNotFound(false);
         setLoadFailed(false); // TASK-7195: clear the failure state on every re-resolve, like notFound.
-        setData(null);
+        // GUEST-151: Only clear `data` when navigating to a DIFFERENT listing. Calling setData(null)
+        // when `apiProperties` updates for the SAME listing unmounted UnitBookingWidget mid-hydration
+        // (aborting in-flight rate-plans/pricing requests) and wiped hydrated photos & checkout times.
+        setData((prev) => {
+            if (!prev) return null;
+            const prevLid = Number(prev.listingId ?? prev.id ?? NaN);
+            return Number.isFinite(listingId) && listingId > 0 && prevLid === listingId ? prev : null;
+        });
 
         if (listingIdParam && !Number.isNaN(listingId) && listingId <= 0) {
             setNotFound(true);
@@ -1198,7 +1326,7 @@ const PropertyDetails = () => {
 
         if (foundByListingId) {
             if (urlPropertySlugMatches(foundByListingId)) {
-                setData(coerceProperty({
+                setDataPreservingGallery(coerceProperty({
                     ...foundByListingId,
                     property_neighborhoods: Array.isArray(foundByListingId.property_neighborhoods)
                         ? foundByListingId.property_neighborhoods
@@ -1232,7 +1360,7 @@ const PropertyDetails = () => {
         });
 
         if (foundByUnitSlug) {
-            setData(coerceProperty({
+            setDataPreservingGallery(coerceProperty({
                 ...foundByUnitSlug,
                 property_neighborhoods: Array.isArray(foundByUnitSlug.property_neighborhoods)
                     ? foundByUnitSlug.property_neighborhoods
@@ -1250,7 +1378,7 @@ const PropertyDetails = () => {
         if (propertyId) {
             const foundById = apiProperties.find((item) => String(item.id) === String(propertyId));
             if (foundById && urlPropertySlugMatches(foundById)) {
-                setData(coerceProperty({
+                setDataPreservingGallery(coerceProperty({
                     ...foundById,
                     property_neighborhoods: Array.isArray(foundById.property_neighborhoods)
                         ? foundById.property_neighborhoods
@@ -1270,7 +1398,7 @@ const PropertyDetails = () => {
             const images = filterGuestImageUrls(
                 navGallery && navGallery.length > 0 ? navGallery : (prop.property_img || []),
             );
-            setData({
+            setDataPreservingGallery({
                 ...prop,
                 property_neighborhoods: Array.isArray(prop.property_neighborhoods)
                     ? prop.property_neighborhoods
@@ -1350,7 +1478,11 @@ const PropertyDetails = () => {
                         listingId: listingNumericId,
                         property_name: (apiListing.name as string) ?? `Listing ${apiListing.id}`,
                         property_img: photoUrlsList.length > 0 ? photoUrlsList : (coverUrl ? [coverUrl] : []),
-                        property_location: resolvedListingAddress ?? ((apiListing as Record<string, unknown>).property_location as string ?? 'Location not specified'),
+                        photos: normalizePublicListingPhotos(
+                            (apiListing as Record<string, unknown>).photos ??
+                                (apiListing as Record<string, unknown>).Photos,
+                        ),
+                        property_location: resolvedListingAddress ?? ((apiListing as Record<string, unknown>).property_location as string ?? t('propertyDetails.locationNotSpecified')),
                         property_neighborhoods: Array.isArray((apiListing as Record<string, unknown>).property_neighborhoods) ? (apiListing as Record<string, unknown>).property_neighborhoods as string[] : [],
                         property_amenities: Array.isArray((apiListing as Record<string, unknown>).property_amenities) ? (apiListing as Record<string, unknown>).property_amenities as PropertyAmenity[] : [],
                         property_description: (apiListing as Record<string, unknown>).property_description as string ?? '',
@@ -1455,6 +1587,15 @@ const PropertyDetails = () => {
                                 accommodationType: dorm.accommodationType,
                                 dormGenderPolicy: dorm.dormGenderPolicy,
                                 dormBedCount: dorm.bedCount,
+                                ...(typeof ((apiListing as Record<string, unknown>).allowGuestBunkSelection ?? (apiListing as Record<string, unknown>).AllowGuestBunkSelection) === 'boolean'
+                                    ? { allowGuestBunkSelection: Boolean((apiListing as Record<string, unknown>).allowGuestBunkSelection ?? (apiListing as Record<string, unknown>).AllowGuestBunkSelection) }
+                                    : {}),
+                                lowerBunkSurchargePerNight: (() => {
+                                    const raw = (apiListing as Record<string, unknown>).lowerBunkSurchargePerNight ?? (apiListing as Record<string, unknown>).LowerBunkSurchargePerNight;
+                                    if (raw == null || raw === '') return null;
+                                    const n = Number(raw);
+                                    return Number.isFinite(n) && n >= 0 ? n : null;
+                                })(),
                             };
                         })(),
                         // CLU-011: cluster role/id, API payload only.
@@ -1464,7 +1605,7 @@ const PropertyDetails = () => {
                         photoUrlsList.length > 0 ? photoUrlsList : (coverUrl ? [coverUrl] : []),
                     );
                     if (cancelled) return;
-                    setData({ ...mapped, property_img: images });
+                    setDataPreservingGallery({ ...mapped, property_img: images });
                 })
                 .catch(() => {
                     // TASK-7195: the fetch failed — we do NOT know the listing is absent.
@@ -1545,15 +1686,29 @@ useEffect(() => {
     useEffect(() => {
         if (!data) return;
 
+        const lid = Number(resolvedListingId ?? data.listingId ?? data.id ?? listingId);
+        if (Number.isFinite(lid) && lid > 0) {
+            track('view_listing', lid, { tenantSlug: mapTenantSlug ?? null });
+        }
+
+        const effectivePrice = nightlyPrice?.finalNightlyPrice ?? data.property_price;
         trackEvent(
             'listing_view',
             {
                 surface: 'property_details',
                 propertyName: data.property_name,
-                price: nightlyPrice?.finalNightlyPrice ?? data.property_price,
+                price: effectivePrice,
             },
             { listingId: data.listingId ?? data.id, unitCode: data.id, route: propertySlug && (data.listingId ?? listingId) ? buildHomeUnitPath(propertySlug, Number(data.listingId ?? listingId)) : location.pathname },
         );
+        const targetListingId = data.listingId ?? data.id;
+        if (targetListingId != null) {
+            trackMetaViewContent({
+                listingId: targetListingId,
+                value: Number(effectivePrice) || undefined,
+                currency: 'INR',
+            });
+        }
     }, [data, location.pathname, nightlyPrice?.finalNightlyPrice, propertySlug, listingIdParam, listingId]);
 
     /** AMN-001: maps amenity code to a React icon for guest portal display */
@@ -1726,16 +1881,16 @@ useEffect(() => {
         return (
             <>
                 <SEO
-                    title={`Not taking bookings | ${getTenantBrandName()}`}
-                    description={`This property is not taking bookings right now. Browse other homes on ${getTenantBrandName()}.`}
+                    title={t('propertyDetails.notTakingBookingsSeo', { brand: getTenantBrandName() })}
+                    description={`${t('propertyDetails.notTakingBookingsTitle')}. ${t('propertyDetails.browseOtherHomes', { brand: getTenantBrandName() })}`}
                     robots="noindex, nofollow"
                 />
                 <StateMessage
                     data-testid="listing-unavailable-marketplace"
                     icon="🏠"
-                    title="This property is not taking bookings right now"
-                    message={`Browse other homes on ${getTenantBrandName()}.`}
-                    primaryAction={{ label: "Browse available homes", to: "/" }}
+                    title={t('propertyDetails.notTakingBookingsTitle')}
+                    message={t('propertyDetails.browseOtherHomes', { brand: getTenantBrandName() })}
+                    primaryAction={{ label: t('propertyDetails.browseAvailableHomes'), to: "/" }}
                 />
             </>
         );
@@ -1750,10 +1905,10 @@ useEffect(() => {
                 <StateMessage
                     data-testid="listing-load-failed-homepage"
                     icon="⚠️"
-                    title="We couldn't load this home"
-                    message="Something went wrong on our side — the home is probably still there. Please try again in a moment."
-                    primaryAction={{ label: "Try again", onClick: () => window.location.reload() }}
-                    secondaryActions={[{ label: "Browse available homes", to: "/" }]}
+                    title={t('propertyDetails.couldNotLoadHomeTitle')}
+                    message={t('propertyDetails.couldNotLoadHomeMsg')}
+                    primaryAction={{ label: t('payLink.tryAgain'), onClick: () => window.location.reload() }}
+                    secondaryActions={[{ label: t('propertyDetails.browseAvailableHomes'), to: "/" }]}
                 />
             );
         }
@@ -1765,18 +1920,18 @@ useEffect(() => {
             return (
                 <>
                     <SEO
-                        title={`Home not found | ${getTenantBrandName()}`}
-                        description={`The home you were looking for could not be found. Browse available homes on ${getTenantBrandName()}.`}
+                        title={t('propertyDetails.homeNotFoundSeo', { brand: getTenantBrandName() })}
+                        description={t('propertyDetails.homeNotFoundMsg', { brand: getTenantBrandName() })}
                         robots="noindex, nofollow"
                     />
                     <StateMessage
                         data-testid="listing-not-found-homepage"
                         icon="🏠"
-                        title="Home not found"
-                        message={`Please check the link and try again, or return to browse available homes on ${getTenantBrandName()}.`}
-                        primaryAction={{ label: "Browse available homes", to: "/" }}
+                        title={t('propertyDetails.homeNotFoundTitle')}
+                        message={t('propertyDetails.homeNotFoundMsg', { brand: getTenantBrandName() })}
+                        primaryAction={{ label: t('propertyDetails.browseAvailableHomes'), to: "/" }}
                         secondaryActions={[{
-                          label: "Go back",
+                          label: t('propertyDetails.goBackLower'),
                           onClick: () => {
                             if (typeof window !== 'undefined' && window.history.length > 1 && document.referrer) {
                               window.history.back();
@@ -1870,11 +2025,11 @@ useEffect(() => {
     const galleryUrls = rawGalleryUrls.filter((url) => !failedPhotos[url]);
     const effectiveGalleryUrls = galleryUrls.length > 0 ? galleryUrls : rawGalleryUrls;
     const primaryImage = effectiveGalleryUrls[0];
-    // TASK-8216: route gallery URLs through /img transform (keeps mosaic visually identical via object-fit: cover)
+    // TASK-8216 + GUEST-151: route gallery URLs through /img transform, falling back to raw URL if /img errors
     const getGalleryTransformedUrl = (url: string, width: number) =>
-      toTransformedGuestImageUrl(url, width) ?? url;
+      bypassTransformPhotos[url] ? url : (toTransformedGuestImageUrl(url, width) ?? url);
     const getGallerySrcSet = (url: string) =>
-      buildGuestImageSrcSet(url, GUEST_IMAGE_SRCSET_WIDTHS);
+      bypassTransformPhotos[url] ? undefined : buildGuestImageSrcSet(url, GUEST_IMAGE_SRCSET_WIDTHS);
     const mapSrcTrimmed = (data?.property_mapSrc ?? "").trim();
 
     // ---- hi-fi design derived values ----------------------------------------
@@ -1890,8 +2045,8 @@ useEffect(() => {
     const ppHostDisplayName = ppHasRealHost
       ? data.hostName!.trim()
       : isMarketplaceDetail
-        ? (effectiveTenantBrand ? `Listed by ${effectiveTenantBrand}` : 'Your host')
-        : (effectiveTenantBrand ? `Listed by ${effectiveTenantBrand}` : `Listed by ${ppBrandName}`);
+        ? (effectiveTenantBrand ? t('propertyDetails.listedBy', { name: effectiveTenantBrand }) : t('propertyDetails.yourHost'))
+        : (effectiveTenantBrand ? t('propertyDetails.listedBy', { name: effectiveTenantBrand }) : t('propertyDetails.listedBy', { name: ppBrandName }));
     const ppHostInitial = getHostAvatarInitial(ppHostDisplayName);
     // TASK-7428 / MKT-011: shared predicate for "an online gateway will actually charge this guest" —
     // uses effectiveTenantCtx so marketplace listings use the listing host's real bookingMode.
@@ -1901,7 +2056,7 @@ useEffect(() => {
     // GUEST-062: a listing with no times of its own shows the standard times its tenant's FAQ states (null when the FAQ states none).
     const ppStandardStayTimes = getStandardStayTimes();
     const ppCancellationInfo = withRatePlanCancellation(
-      getPpCancellationInfo(data.cancellationTier, {
+      getPpCancellationInfo(data.cancellationTier, t, {
         fallbackText: _resolvedCancellationText,
         hasOnlinePayment: ppHasOnlinePayment,
       }),
@@ -2011,15 +2166,15 @@ useEffect(() => {
 
             {/* ---- Breadcrumbs & Back to Results ---- */}
             <div className="flex items-center justify-between gap-4 mb-2 flex-wrap" data-testid="detail-nav-header">
-              <nav className="pp-crumbs" aria-label="Breadcrumb">
+              <nav className="pp-crumbs" aria-label={t('propertyDetails.breadcrumbAria')}>
                 {backToResultsHref && (hasSearchFilters || isMarketplaceDetail) ? (
                   <>
                     <Link
                       to={backToResultsHref}
                       data-testid="back-to-results"
-                      aria-label={isMarketplaceDetail && !hasSearchFilters ? "Back to all listings" : "Search results"}
+                      aria-label={isMarketplaceDetail && !hasSearchFilters ? t('propertyDetails.backToAllListings') : t('propertyDetails.searchResults')}
                     >
-                      {isMarketplaceDetail && !hasSearchFilters ? "Back to all listings" : "Search results"}
+                      {isMarketplaceDetail && !hasSearchFilters ? t('propertyDetails.backToAllListings') : t('propertyDetails.searchResults')}
                     </Link>
                     {isMarketplaceDetail && !hasSearchFilters && (
                       <Link
@@ -2028,16 +2183,16 @@ useEffect(() => {
                         style={{ display: 'none' }}
                         aria-hidden="true"
                       >
-                        Back to all listings
+                        {t('propertyDetails.backToAllListings')}
                       </Link>
                     )}
                     <span className="pp-sep" aria-hidden="true">›</span>
                   </>
                 ) : (
                   <>
-                    <Link to={isMarketplaceDetail ? backToResultsHref : "/"}>Home</Link>
+                    <Link to={isMarketplaceDetail ? backToResultsHref : "/"}>{t('propertyDetails.home')}</Link>
                     <span className="pp-sep" aria-hidden="true">›</span>
-                    <Link to={isMarketplaceDetail ? backToResultsHref : "/#our-homes"}>{isMarketplaceDetail ? "All Homes" : "Stays"}</Link>
+                    <Link to={isMarketplaceDetail ? backToResultsHref : "/#our-homes"}>{isMarketplaceDetail ? t('propertyDetails.allHomes') : t('propertyDetails.stays')}</Link>
                     <span className="pp-sep" aria-hidden="true">›</span>
                   </>
                 )}
@@ -2049,9 +2204,9 @@ useEffect(() => {
                 to={backToResultsHref || (isMarketplaceDetail ? "/" : "/search")}
                 data-testid="back-to-results-btn"
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-text-primary hover:text-black bg-bg-muted hover:bg-neutral-200/80 px-3 py-1.5 rounded-lg border border-border-subtle transition-colors"
-                aria-label="Back to Results"
+                aria-label={t('propertyDetails.backToResults')}
               >
-                ← Back to Results
+                ← {t('propertyDetails.backToResults')}
               </Link>
             </div>
 
@@ -2080,7 +2235,7 @@ useEffect(() => {
                       border: '1px solid var(--border-strong, #e5cfc0)',
                     }}
                   >
-                    Draft — not yet live
+                    {t('propertyDetails.draftBadge')}
                   </span>
                 )}
                 <h1 className="pp-display">{getListingDisplayName(data.id, data.property_name)}</h1>
@@ -2093,7 +2248,7 @@ useEffect(() => {
                         href="#reviews"
                         className="pp-rating hover:opacity-80 transition-opacity"
                         data-testid="property-header-rating"
-                        title="View guest reviews"
+                        title={t('propertyDetails.viewGuestReviews')}
                         onClick={() => {
                           // TASK-102616: native fragment nav scrolls but never moves
                           // keyboard focus — move it explicitly (WCAG 2.4.3).
@@ -2103,7 +2258,9 @@ useEffect(() => {
                         }}
                       >
                         ★ {ppCombinedAverageRating.toFixed(1)}{' '}
-                        <em>({ppCombinedReviewCount} {ppCombinedReviewCount === 1 ? 'review' : 'reviews'})</em>
+                        <em>({ppCombinedReviewCount === 1
+                          ? t('propertyDetails.reviewsCountOne', { count: ppCombinedReviewCount })
+                          : t('propertyDetails.reviewsCountMany', { count: ppCombinedReviewCount })})</em>
                       </a>
                       <span className="pp-submeta-sep" aria-hidden="true">·</span>
                     </>
@@ -2117,7 +2274,7 @@ useEffect(() => {
                     </>
                   )}
                   {data.maxGuests != null && data.maxGuests > 0 && (
-                    <span>Sleeps {data.maxGuests}</span>
+                    <span>{t('propertyDetails.sleepsCount', { count: data.maxGuests })}</span>
                   )}
                 </div>
               </div>
@@ -2146,7 +2303,7 @@ useEffect(() => {
                       try {
                         if (navigator.clipboard?.writeText) {
                           await navigator.clipboard.writeText(url);
-                          toast.success('Link copied to clipboard.');
+                          toast.success(t('propertyDetails.linkCopied'));
                           return;
                         }
                       } catch {
@@ -2156,9 +2313,9 @@ useEffect(() => {
                     };
                     void share();
                   }}
-                  aria-label={`Share ${data.property_name}`}
+                  aria-label={t('propertyDetails.shareAria', { name: data.property_name })}
                 >
-                  Share
+                  {t('propertyDetails.share')}
                 </button>
                 <button
                   type="button"
@@ -2168,15 +2325,15 @@ useEffect(() => {
                     if (!Number.isFinite(lid) || lid <= 0) return;
                     setFav(toggleFavorite(lid));
                   }}
-                  aria-label={fav ? 'Remove from saved' : 'Save listing'}
+                  aria-label={fav ? t('propertyDetails.removeFromSaved') : t('propertyDetails.saveListing')}
                 >
-                  {fav ? '♥ Saved' : '♡ Save'}
+                  {fav ? `♥ ${t('propertyDetails.saved')}` : `♡ ${t('propertyDetails.save')}`}
                 </button>
               </div>
             </div>
 
             {/* ---- Gallery mosaic ---- */}
-            <div className="pp-gallery" role="region" aria-label="Property photos" data-testid="property-photo-gallery">
+            <div className="pp-gallery" role="region" aria-label={t('propertyDetails.propertyPhotosAria')} data-testid="property-photo-gallery">
                 {/* Hero cell — TASK-8216: real <img> via /img transform, eager hero.
                     role/name are conditional on the EMPTY state: with a photo the
                     Fancybox anchor + <img alt> carry semantics, and role="img" here
@@ -2184,7 +2341,7 @@ useEffect(() => {
                 <div
                   className={`pp-cell pp-cell-hero${ppHeroUrl ? ' pp-cell--photo' : ''}`}
                   role={ppHeroUrl ? undefined : 'img'}
-                  aria-label={ppHeroUrl ? undefined : ppPhotosPending ? 'Loading photos' : `${data.property_name} — photo coming soon`}
+                  aria-label={ppHeroUrl ? undefined : ppPhotosPending ? t('propertyDetails.loadingPhotosAria') : t('propertyDetails.photoComingSoonAria', { name: data.property_name })}
                 >
                 {ppHeroUrl ? (
                   <button onClick={(e) => { e.preventDefault(); setLightboxIndex(0); setShowLightbox(true); }} className="block w-full h-full p-0 border-0 bg-transparent cursor-pointer text-left focus:outline-none focus:ring-2 focus:ring-brand-accent transition-shadow">
@@ -2192,7 +2349,7 @@ useEffect(() => {
                       src={getGalleryTransformedUrl(ppHeroUrl, 768)}
                       srcSet={getGallerySrcSet(ppHeroUrl)}
                       sizes="(max-width: 767px) 100vw, (max-width: 1023px) 100vw, 600px"
-                      alt={`${data.property_name} — main photo`}
+                      alt={t('propertyDetails.mainPhotoAlt', { name: data.property_name })}
                       loading="eager"
                       fetchPriority="high"
                       decoding="async"
@@ -2206,7 +2363,7 @@ useEffect(() => {
                 ) : (
                   <div className="pp-cell-overlay">
                     <span className="pp-dot" aria-hidden="true" />
-                    <span>Photos coming soon</span>
+                    <span>{t('propertyDetails.photosComingSoon')}</span>
                   </div>
                 )}
               </div>
@@ -2227,7 +2384,7 @@ useEffect(() => {
                         src={getGalleryTransformedUrl(photo, 480)}
                         srcSet={getGallerySrcSet(photo)}
                         sizes="(max-width: 767px) 0px, (max-width: 1023px) 50vw, 280px"
-                        alt={`${data.property_name} — photo ${i + 1}`}
+                        alt={t('propertyDetails.galleryPhotoAlt', { name: data.property_name, index: i + 1 })}
                         loading="lazy"
                         decoding="async"
                         className="pp-gallery-img"
@@ -2249,7 +2406,7 @@ useEffect(() => {
                   }}
                 >
                   <PpGridIcon size={13} />
-                  {galleryUrls.length > 5 ? `View all ${galleryUrls.length} photos` : 'View gallery'}
+                  {galleryUrls.length > 5 ? t('propertyDetails.viewAllPhotos', { count: galleryUrls.length }) : t('propertyDetails.viewGallery')}
                 </button>
               )}
             </div>
@@ -2275,7 +2432,7 @@ useEffect(() => {
               <div className="pp-tour-block" style={{ borderRadius: 18, overflow: 'hidden', aspectRatio: '16/9', width: '100%' }}>
                 <iframe
                   src={toEmbedUrl(data.virtualTourUrl)!}
-                  title="Virtual property tour"
+                  title={t('propertyDetails.virtualTourTitle')}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
                   style={{ width: '100%', height: '100%', border: 0 }}
@@ -2286,6 +2443,99 @@ useEffect(() => {
               <Suspense fallback={null}>
                 <VirtualTourSection listingId={Number(resolvedListingId)} />
               </Suspense>
+            )}
+
+            {/* GUEST-152: Compact expandable Your stay & price breakdown card directly below hero photo + title on mobile (<1024px) */}
+            {!ppIsDraft && (
+              <details
+                data-testid="mobile-top-stay-price-summary"
+                className="lg:hidden mt-3 mb-2 rounded-2xl border border-border-subtle bg-bg-surface p-3.5 shadow-sm"
+              >
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 min-h-[44px]">
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                      {t('propertyDetails.yourStayPriceBreakdown')}
+                    </div>
+                    <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5">
+                      {stickyBookingSummary?.totalAmount != null && stickyBookingSummary.totalAmount > 0 ? (
+                        <span className="text-base font-bold text-text-primary" data-testid="mobile-top-stay-total">
+                          {t('propertyDetails.amountTotal', { amount: `₹${Math.round(stickyBookingSummary.totalAmount).toLocaleString('en-IN')}` })}
+                        </span>
+                      ) : directBookingNightly > 0 ? (
+                        <span className="text-base font-bold text-text-primary" data-testid="mobile-top-stay-nightly">
+                          {t('propertyDetails.amountPerNight', { amount: `₹${Math.round(directBookingNightly).toLocaleString('en-IN')}` })}
+                        </span>
+                      ) : (
+                        <span className="text-sm font-semibold text-text-primary">{t('propertyDetails.selectDatesExactTotal')}</span>
+                      )}
+                      {(() => {
+                        const stayText =
+                          stickyBookingSummary?.stayLabel ||
+                          (() => {
+                            const ci = searchParams.get('checkIn');
+                            const co = searchParams.get('checkOut');
+                            const g = searchParams.get('guests');
+                            if (!ci || !co) return null;
+                            const guestText = g
+                              ? (Number(g) === 1
+                                ? t('propertyDetails.guestsCountOne', { count: g })
+                                : t('propertyDetails.guestsCountMany', { count: g }))
+                              : null;
+                            return `${ci} → ${co}${guestText ? ` · ${guestText}` : ''}`;
+                          })();
+                        return stayText ? (
+                          <span className="text-xs text-text-muted" data-testid="mobile-top-stay-dates">
+                            · {stayText}
+                          </span>
+                        ) : null;
+                      })()}
+                    </div>
+                  </div>
+                  <span className="shrink-0 rounded-full border border-border-subtle px-2.5 py-1 text-xs font-semibold text-text-primary">
+                    {t('propertyDetails.details')} ▾
+                  </span>
+                </summary>
+                <div className="mt-2.5 space-y-2 border-t border-border-subtle pt-2.5 text-xs text-text-body">
+                  {stickyBookingSummary?.ratePlanLabel && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-text-muted">{t('propertyDetails.ratePlan')}</span>
+                      <span className="font-medium text-text-primary">
+                        {stickyBookingSummary.ratePlanLabel}
+                        {stickyBookingSummary.mealPlanLabel ? ` · ${stickyBookingSummary.mealPlanLabel}` : ''}
+                      </span>
+                    </div>
+                  )}
+                  {directBookingNightly > 0 && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-text-muted">{t('propertyDetails.directNightlyRate')}</span>
+                      <span className="font-medium text-text-primary">₹{Math.round(directBookingNightly).toLocaleString('en-IN')}</span>
+                    </div>
+                  )}
+                  {stickyBookingSummary?.totalAmount != null && stickyBookingSummary.totalAmount > 0 && (
+                    <div className="flex justify-between gap-2 font-semibold text-text-primary">
+                      <span>{t('propertyDetails.serverVerifiedTotal')}</span>
+                      <span>₹{Math.round(stickyBookingSummary.totalAmount).toLocaleString('en-IN')}</span>
+                    </div>
+                  )}
+                  <div className="text-[11px] text-text-muted">
+                    {stickyBookingSummary?.freeCancelUntil
+                      ? t('propertyDetails.freeCancelUntil', { date: stickyBookingSummary.freeCancelUntil })
+                      : ppCancellationInfo.headline}
+                    {` · ${t('propertyDetails.directBookingZeroCommission')}`}
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="mobile-top-stay-jump-btn"
+                    onClick={() => {
+                      const widget = document.querySelector('[data-testid="guest-booking-form"]');
+                      widget?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }}
+                    className="mt-1 inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-black px-4 py-2 text-xs font-semibold text-white"
+                  >
+                    {t('propertyDetails.changeDatesOrReserve')}
+                  </button>
+                </div>
+              </details>
             )}
 
             {/* GUEST-069: the host's house rules, above the booking box and before any date is chosen. */}
@@ -2300,7 +2550,7 @@ useEffect(() => {
             {ppHasLocation && (
               <div className="pp-v2-location">
                 <div className="pp-v2-location-head">
-                  <h2>Where you&rsquo;ll be</h2>
+                  <h2>{t('propertyDetails.whereYoullBe')}</h2>
                   {(data.propertyAddress || data.property_address || data.property_location) && (
                     <span className="pp-v2-loc-chip">
                       <PpV2PinIcon size={12} />
@@ -2360,7 +2610,7 @@ useEffect(() => {
                             loading="lazy"
                             allowFullScreen
                             referrerPolicy="no-referrer-when-downgrade"
-                            title="Property Location"
+                            title={t('propertyDetails.propertyLocationTitle')}
                           />
                         );
                       case 'multipin':
@@ -2383,13 +2633,13 @@ useEffect(() => {
             )}
 
             {/* ---- Two-column main ---- */}
-            <div className="pp-main">
+            <div className="pp-main pb-40 md:pb-8">
 
               {/* ===== LEFT COLUMN ===== */}
               <div>
 
                 {/* Host strip + trust panel */}
-                <section className="pp-section" style={{ paddingTop: 28 }} aria-label="About the host">
+                <section className="pp-section" style={{ paddingTop: 28 }} aria-label={t('propertyDetails.aboutHostAria')}>
                   <MarketplaceHostIdentity marketplace={isMarketplaceSurface} listingId={resolvedListingId} hostSlug={tenantSlugFromUrl} />
                   <div className="pp-host">
                     <div className="pp-host-avatar" aria-hidden="true">{ppHostInitial}</div>
@@ -2398,7 +2648,7 @@ useEffect(() => {
                         {ppHostDisplayName}
                       </div>
                       <div className="pp-host-sub">
-                        {isMarketplaceDetail && !ppHasHostPhone ? 'Hosted directly · Contact details unavailable' : 'Hosted directly · Responds on WhatsApp · Direct booking'}
+                        {isMarketplaceDetail && !ppHasHostPhone ? t('propertyDetails.hostedDirectlyNoContact') : t('propertyDetails.hostedDirectlyWhatsapp')}
                         {responseTimeBadge ? ` · ${responseTimeBadge}` : ''}
                         {reviewReplyRateBadge ? ` · ${reviewReplyRateBadge}` : ''}
                       </div>
@@ -2412,10 +2662,10 @@ useEffect(() => {
                           className="pp-btn pp-btn-whatsapp pp-btn-sm"
                           style={{ minHeight: 44 }}
                           data-testid="chat-with-host-btn"
-                          aria-label={`Message on WhatsApp: ${data.property_name}`}
+                          aria-label={t('propertyDetails.messageWhatsappAria', { name: data.property_name })}
                           onClick={() => trackEvent('whatsapp_cta_click', { listingId: resolvedListingId })}
                         >
-                          <PpWhatsAppIcon size={14} /> Message on WhatsApp
+                          <PpWhatsAppIcon size={14} /> {t('propertyDetails.messageOnWhatsapp')}
                         </a>
                       )}
                       {ppHasHostPhone && (
@@ -2425,13 +2675,13 @@ useEffect(() => {
                           rel="noopener noreferrer"
                           className={`pp-btn pp-btn-sm${ppIsDraft ? ' pp-btn-whatsapp' : ' pp-btn-ghost'}`}
                           style={{ minHeight: 44 }}
-                          aria-label="Ask a question to the host on WhatsApp"
+                          aria-label={t('propertyDetails.askQuestionWhatsappAria')}
                           data-testid={ppIsDraft ? 'draft-listing-ask-host' : undefined}
                         >
                           {ppIsDraft ? (
-                            <><PpWhatsAppIcon size={14} /> Ask a question</>
+                            <><PpWhatsAppIcon size={14} /> {t('propertyDetails.askAQuestion')}</>
                           ) : (
-                            'Ask a question'
+                            t('propertyDetails.askAQuestion')
                           )}
                         </a>
                       )}
@@ -2453,7 +2703,7 @@ useEffect(() => {
                     className="pp-verified-panel"
                     role="note"
                     data-testid="pp-host-note"
-                    aria-label="What verified means"
+                    aria-label={t('propertyDetails.whatVerifiedMeansAria')}
                     style={{
                       background: 'var(--lavender-soft, #f0eafd)',
                       borderLeft: '4px solid var(--lavender-deep, #8e7cc3)',
@@ -2462,20 +2712,20 @@ useEffect(() => {
                     <div className="pp-verified-panel-head">
                       <span className="pp-shield" aria-hidden="true"><PpShieldIcon size={22} /></span>
                       <h3>
-                        What &ldquo;verified&rdquo; means at {ppBrandName}
-                        <small style={{ color: 'var(--lavender-text, #6f5aa8)' }}>This isn&rsquo;t a badge we hand out. Here&rsquo;s what we actually checked.</small>
+                        {t('propertyDetails.whatVerifiedMeansAt', { brand: ppBrandName })}
+                        <small style={{ color: 'var(--lavender-text, #6f5aa8)' }}>{t('propertyDetails.whatVerifiedSubtitle')}</small>
                       </h3>
                     </div>
                     <ul className="pp-verified-list">
                       <li>
                         <PpCheckIcon size={16} />
                         <span>
-                          <b>Direct booking — no middlemen.</b>
+                          <b>{t('propertyDetails.directBookingNoMiddlemen')}</b>
                           {/* TASK-7428: only claim the Razorpay rail when a gateway will actually
                               take the payment. On a WhatsApp-handoff / pay-on-arrival tenant no
                               payment is taken on this site at all. */}
                           {ppHasOnlinePayment && (
-                            <span className="pp-meta">You pay the host directly via Razorpay.</span>
+                            <span className="pp-meta">{t('propertyDetails.payHostViaRazorpay')}</span>
                           )}
                         </span>
                       </li>
@@ -2483,7 +2733,7 @@ useEffect(() => {
                         <li>
                           <PpCheckIcon size={16} />
                           <span>
-                            <b>Map location provided by the host.</b>
+                            <b>{t('propertyDetails.mapLocationProvided')}</b>
                           </span>
                         </li>
                       ) : null}
@@ -2503,8 +2753,8 @@ useEffect(() => {
                   hostAbout={ppHostAbout}
                   hasRealHost={ppHasRealHost}
                   hostDisplayName={ppHostDisplayName}
-                  heading="A note from your host"
-                  ariaLabel="A note from your host"
+                  heading={t('home.hostNoteEyebrow')}
+                  ariaLabel={t('home.hostNoteEyebrow')}
                 />
 
                 {/* GUEST-097: Visual "Where you'll sleep" room-by-room sleeping arrangements */}
@@ -2518,8 +2768,8 @@ useEffect(() => {
                   resolvedCheckOutTime ||
                   (data.property_neighborhoods || []).length > 0 ||
                   ppShowAboutAskHost) && (
-                <section className="pp-section" aria-label="About this home" data-testid="property-about-section">
-                  <h2>About this home</h2>
+                <section className="pp-section" aria-label={t('propertyDetails.aboutThisHome')} data-testid="property-about-section">
+                  <h2>{t('propertyDetails.aboutThisHome')}</h2>
                   {ppAboutText ? (
                     <>
                       {/* pre-wrap keeps the host's own line breaks, blank lines and bullet lines. */}
@@ -2533,21 +2783,21 @@ useEffect(() => {
                           onClick={() => setShowAboutMore((s) => !s)}
                           aria-expanded={showAboutMore}
                         >
-                          {showAboutMore ? 'Show less' : 'Read more'}
+                          {showAboutMore ? t('propertyDetails.showLess') : t('propertyDetails.readMore')}
                           <PpChevronDown size={14} />
                         </button>
                       )}
                     </>
                   ) : ppShowAboutAskHost ? (
                     <p className="pp-prose" data-testid="property-about-ask-host">
-                      The host hasn&apos;t added a description yet.{' '}
+                      {t('propertyDetails.noDescriptionYet')}{' '}
                       <a
                         href={ppWaAskUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="underline underline-offset-2"
                       >
-                        Ask them about this home
+                        {t('propertyDetails.askAboutThisHome')}
                       </a>
                       .
                     </p>
@@ -2560,19 +2810,19 @@ useEffect(() => {
                     >
                       {resolvedCheckInTime && (
                         <span style={{ fontSize: 14, color: 'var(--text-muted, #6b5a55)' }} data-testid="property-check-in-time">
-                          <strong style={{ color: 'var(--text-primary, #4a3535)' }}>Check-in:</strong> {resolvedCheckInTime}
+                          <strong style={{ color: 'var(--text-primary, #4a3535)' }}>{t('searchPage.checkIn')}:</strong> {resolvedCheckInTime}
                         </span>
                       )}
                       {resolvedCheckOutTime && (
                         <span style={{ fontSize: 14, color: 'var(--text-muted, #6b5a55)' }}>
-                          <strong style={{ color: 'var(--text-primary, #4a3535)' }}>Check-out:</strong> {resolvedCheckOutTime}
+                          <strong style={{ color: 'var(--text-primary, #4a3535)' }}>{t('searchPage.checkOut')}:</strong> {resolvedCheckOutTime}
                         </span>
                       )}
                     </div>
                   )}
                   {/* Neighborhoods */}
                   {(data.property_neighborhoods || []).length > 0 && (
-                    <div style={{ marginTop: 14, display: 'flex', flexWrap: 'wrap', gap: 8 }} role="list" aria-label="Neighborhoods">
+                    <div style={{ marginTop: 14, display: 'flex', flexWrap: 'wrap', gap: 8 }} role="list" aria-label={t('propertyDetails.neighborhoodsAria')}>
                       {data.property_neighborhoods!.map((n, idx) => (
                         <span key={`${n}-${idx}`} className="pp-chip" role="listitem">
                           {n}
@@ -2585,9 +2835,9 @@ useEffect(() => {
 
                 {/* Amenities — DESIGN-031: omit empty "What's here" heading */}
                 {ppAmenityLabels.length > 0 && (
-                <section className="pp-section" aria-label="Amenities" data-testid="property-amenities-section">
+                <section className="pp-section" aria-label={t('propertyDetails.amenities')} data-testid="property-amenities-section">
                   <div className="pp-section-head">
-                    <h2>What&rsquo;s here</h2>
+                    <h2>{t('propertyDetails.whatsHere')}</h2>
                   </div>
                   <div className="pp-amenities">
                     {ppAmenityCodes
@@ -2619,7 +2869,7 @@ useEffect(() => {
                       onClick={() => setShowAmenitiesModal(true)}
                       aria-expanded={showAmenitiesModal}
                     >
-                      Show all {ppAmenityLabels.length} amenities
+                      {t('propertyDetails.showAllAmenities', { count: ppAmenityLabels.length })}
                       <PpChevronDown size={14} />
                     </button>
                   )}
@@ -2635,6 +2885,16 @@ useEffect(() => {
                       : (data.property_amenities ?? []).map((a) => a?.amenities_icon ?? '')
                   }
                 />
+
+                {/* CLU-113 / CLU-135 / MKT-083: Room-by-room Photo Tour renders on host websites even when a listing has 0 reviews yet */}
+                <Suspense fallback={null}>
+                  <PhotoTourSection
+                    photoTour={buildPhotoTourSpaces(
+                      property?.photoTour,
+                      property?.photos,
+                    )}
+                  />
+                </Suspense>
 
                 {/* Guest Reviews */}
                 {(() => {
@@ -2657,28 +2917,33 @@ useEffect(() => {
                   );
                   const externalSourcePhrase =
                     externalSources.length > 0
-                      ? `from ${externalSources.join(', ')}`
-                      : 'from external platforms';
+                      ? t('propertyDetails.fromExternalSources', { sources: externalSources.join(', ') })
+                      : t('propertyDetails.fromExternalPlatforms');
                   return (
-                    <section id="reviews" tabIndex={-1} className="pp-section" aria-label="Guest reviews" data-testid="reviews-section">
+                    <section id="reviews" tabIndex={-1} className="pp-section" aria-label={t('propertyDetails.guestReviews')} data-testid="reviews-section">
                       <div className="pp-section-head">
                         <h2>
-                          ★ {rating.toFixed(1)} from {count}{' '}
-                          {count === 1 ? 'guest' : 'guests'}
+                          ★ {count === 1
+                            ? t('propertyDetails.ratingFromGuestsOne', { rating: rating.toFixed(1), count })
+                            : t('propertyDetails.ratingFromGuestsMany', { rating: rating.toFixed(1), count })}
                         </h2>
                       </div>
 
                       {/* v2 reviews summary: big rating + breakdown bars */}
                       <div className="pp-v2-reviews-summary">
                         <div>
-                          <div className="pp-v2-rating-big" aria-label={`${rating.toFixed(1)} out of 5`}>
+                          <div className="pp-v2-rating-big" aria-label={t('propertyDetails.outOfFiveAria', { rating: rating.toFixed(1), max: 5 })}>
                             {rating.toFixed(1)}
                           </div>
                           <span className="pp-rating-stars" aria-hidden="true">★★★★★</span>
                           <div className="pp-v2-rating-big-sub">
                             {nativeVerifiedCount > 0
-                              ? `${nativeVerifiedCount} verified ${nativeVerifiedCount === 1 ? 'stay' : 'stays'}`
-                              : `${count} ${count === 1 ? 'review' : 'reviews'}`}
+                              ? (nativeVerifiedCount === 1
+                                ? t('propertyDetails.verifiedStaysOne', { count: nativeVerifiedCount })
+                                : t('propertyDetails.verifiedStaysMany', { count: nativeVerifiedCount }))
+                              : (count === 1
+                                ? t('propertyDetails.reviewsCountOne', { count })
+                                : t('propertyDetails.reviewsCountMany', { count }))}
                           </div>
                         </div>
                         <div className="pp-v2-reviews-detail">
@@ -2701,21 +2966,25 @@ useEffect(() => {
                           const checkin = avg(rs.map(r => r.ratingCheckin));
                           const value = avg(rs.map(r => r.ratingValue));
                           const bars = [
-                            { label: 'Cleanliness', v: cleanliness },
-                            { label: 'Communication', v: comms },
-                            { label: 'Check-in', v: checkin },
-                            { label: 'Value', v: value },
+                            { label: t('reviewSubmit.subCleanliness'), v: cleanliness },
+                            { label: t('propertyDetails.subCommunication'), v: comms },
+                            { label: t('searchPage.checkIn'), v: checkin },
+                            { label: t('reviewSubmit.subValue'), v: value },
                           ].filter(b => b.v != null);
                           if (bars.length === 0) {
                             // The distribution already states the count and source; do not repeat it.
                             if (publicRatingStarCounts || starDistribution(ppMergedReviews.map((r) => Math.round(Number(r.rating))), ppCombinedReviewCount)) return null;
                             return (
                               <div style={{ fontSize: 14, color: 'var(--text-muted, #6b5a55)', lineHeight: 1.6 }}>
-                                <p style={{ margin: '0 0 4px', fontWeight: 600, color: 'var(--text-primary, #4a3535)' }}>Overall rating</p>
+                                <p style={{ margin: '0 0 4px', fontWeight: 600, color: 'var(--text-primary, #4a3535)' }}>{t('propertyDetails.overallRating')}</p>
                                 <p style={{ margin: 0 }}>
                                   {nativeVerifiedCount > 0
-                                    ? `${nativeVerifiedCount} verified ${nativeVerifiedCount === 1 ? 'review' : 'reviews'} · all through this platform.`
-                                    : `${count} ${count === 1 ? 'review' : 'reviews'} including guest feedback ${externalSourcePhrase}.`}
+                                    ? (nativeVerifiedCount === 1
+                                      ? t('propertyDetails.verifiedReviewsThroughPlatformOne', { count: nativeVerifiedCount })
+                                      : t('propertyDetails.verifiedReviewsThroughPlatformMany', { count: nativeVerifiedCount }))
+                                    : (count === 1
+                                      ? t('propertyDetails.reviewsIncludingExternalOne', { count, sourcePhrase: externalSourcePhrase })
+                                      : t('propertyDetails.reviewsIncludingExternalMany', { count, sourcePhrase: externalSourcePhrase }))}
                                 </p>
                               </div>
                             );
@@ -2733,22 +3002,16 @@ useEffect(() => {
                                   </div>
                                 ))}
                               </div>
-                              <p style={{ fontSize: 12, color: 'var(--text-muted, #6b5a55)', marginTop: 6 }}>Based on {rs.length} recent review{rs.length !== 1 ? 's' : ''}</p>
+                              <p style={{ fontSize: 12, color: 'var(--text-muted, #6b5a55)', marginTop: 6 }}>
+                                {rs.length === 1
+                                  ? t('propertyDetails.basedOnRecentReviewsOne', { count: rs.length })
+                                  : t('propertyDetails.basedOnRecentReviewsMany', { count: rs.length })}
+                              </p>
                             </>
                           );
                         })()}
                         </div>
                       </div>
-
-                      {/* CLU-113 / MKT-083: Room-by-room Photo Tour renders on host websites even when a listing has 0 reviews yet */}
-                      <Suspense fallback={null}>
-                        <PhotoTourSection
-                          photoTour={buildPhotoTourSpaces(
-                            (property as { photoTour?: PhotoTourSpace[] | null } | null)?.photoTour,
-                            (property as { photos?: RoomTaggedPhotoLike[] | null } | null)?.photos,
-                          )}
-                        />
-                      </Suspense>
 
                       {ppMergedReviews.length > 0 ? (
                         <>
@@ -2785,7 +3048,7 @@ useEffect(() => {
                                 <span className="pp-v2-review-quote" aria-hidden="true">&ldquo;</span>
                                 {r.isGoogle ? (
                                   <span
-                                    title="Review from Google"
+                                    title={t('propertyDetails.reviewFromGoogle')}
                                     style={{
                                       display: 'inline-flex',
                                       alignItems: 'center',
@@ -2806,7 +3069,7 @@ useEffect(() => {
                                   const cardSource = normalizeReviewSource(r.source) ?? r.source;
                                   return (
                                     <span
-                                      title={`Review from ${cardSource}`}
+                                      title={t('propertyDetails.reviewFromSource', { source: cardSource })}
                                       style={{
                                         display: 'inline-flex',
                                         alignItems: 'center',
@@ -2824,7 +3087,7 @@ useEffect(() => {
                                   );
                                 })() : null}
                                 {r.rating > 0 && (
-                                  <div style={{ marginBottom: 8, fontSize: 13, color: 'var(--text-primary, #4a3535)' }} aria-label={`${r.rating} out of 5 stars`}>
+                                  <div style={{ marginBottom: 8, fontSize: 13, color: 'var(--text-primary, #4a3535)' }} aria-label={t('propertyDetails.starsOutOfFiveAria', { rating: r.rating, max: 5 })}>
                                     {'★'.repeat(Math.min(5, r.rating))}{'☆'.repeat(Math.max(0, 5 - r.rating))}
                                   </div>
                                 )}
@@ -2848,12 +3111,12 @@ useEffect(() => {
                                           cursor: 'pointer',
                                           background: 'none',
                                         }}
-                                        aria-label={`View photo ${pIdx + 1} from ${r.guestName ?? 'guest'}`}
+                                        aria-label={t('propertyDetails.viewReviewPhotoAria', { index: pIdx + 1, guest: r.guestName ?? t('propertyDetails.guestLower') })}
                                         data-testid={`review-photo-thumb-${pIdx}`}
                                       >
                                         <img
                                           src={url}
-                                          alt={`Review photo ${pIdx + 1}`}
+                                          alt={t('propertyDetails.reviewPhotoAlt', { index: pIdx + 1 })}
                                           style={{ width: 64, height: 64, objectFit: 'cover', display: 'block' }}
                                           loading="lazy"
                                         />
@@ -2863,12 +3126,12 @@ useEffect(() => {
                                 )}
                                 {(() => {
                                   const chips: { label: string; v: number }[] = [];
-                                  if (r.ratingCleanliness != null && r.ratingCleanliness >= 1) chips.push({ label: 'Cleanliness', v: r.ratingCleanliness });
-                                  if (r.ratingAccuracy != null && r.ratingAccuracy >= 1) chips.push({ label: 'Accuracy', v: r.ratingAccuracy });
-                                  if (r.ratingCheckin != null && r.ratingCheckin >= 1) chips.push({ label: 'Check-in', v: r.ratingCheckin });
-                                  if (r.ratingCommunication != null && r.ratingCommunication >= 1) chips.push({ label: 'Communication', v: r.ratingCommunication });
-                                  if (r.ratingLocation != null && r.ratingLocation >= 1) chips.push({ label: 'Location', v: r.ratingLocation });
-                                  if (r.ratingValue != null && r.ratingValue >= 1) chips.push({ label: 'Value', v: r.ratingValue });
+                                  if (r.ratingCleanliness != null && r.ratingCleanliness >= 1) chips.push({ label: t('reviewSubmit.subCleanliness'), v: r.ratingCleanliness });
+                                  if (r.ratingAccuracy != null && r.ratingAccuracy >= 1) chips.push({ label: t('propertyDetails.subAccuracy'), v: r.ratingAccuracy });
+                                  if (r.ratingCheckin != null && r.ratingCheckin >= 1) chips.push({ label: t('searchPage.checkIn'), v: r.ratingCheckin });
+                                  if (r.ratingCommunication != null && r.ratingCommunication >= 1) chips.push({ label: t('propertyDetails.subCommunication'), v: r.ratingCommunication });
+                                  if (r.ratingLocation != null && r.ratingLocation >= 1) chips.push({ label: t('propertyDetails.subLocation'), v: r.ratingLocation });
+                                  if (r.ratingValue != null && r.ratingValue >= 1) chips.push({ label: t('reviewSubmit.subValue'), v: r.ratingValue });
                                   if (chips.length === 0) return null;
                                   return (
                                     <p style={{ marginBottom: 6, fontSize: 11.5, color: 'var(--text-muted, #6b5a55)' }} data-testid="review-sub-ratings">
@@ -2878,7 +3141,7 @@ useEffect(() => {
                                 })()}
                                 {r.isVerifiedStay && (
                                   <span className="pp-review-verified" style={{ marginBottom: 10 }}>
-                                    <PpCheckIcon size={10} /> Verified stay
+                                    <PpCheckIcon size={10} /> {t('propertyDetails.verifiedStay')}
                                   </span>
                                 )}
                                 <div className="pp-v2-review-foot">
@@ -2893,9 +3156,9 @@ useEffect(() => {
                                     {(r.guestName ?? 'G').charAt(0).toUpperCase()}
                                   </div>
                                   <div>
-                                    <div className="pp-v2-review-name">{r.guestName ?? 'Guest'}</div>
+                                    <div className="pp-v2-review-name">{r.guestName ?? t('propertyDetails.guestCapital')}</div>
                                     <div className="pp-v2-review-date">
-                                      {new Date(r.createdAt).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}
+                                      {formatDate(new Date(r.createdAt), { month: 'long', year: 'numeric' })}
                                     </div>
                                     <ReviewLocaleChip locale={r.locale} />
                                   </div>
@@ -2903,9 +3166,9 @@ useEffect(() => {
                                 {r.hostResponse && (
                                   <div className="pp-review-host-resp" style={{ marginTop: 10 }}>
                                     <div className="pp-review-host-resp-label" data-testid="review-host-response-label">
-                                      Host response
+                                      {t('propertyDetails.hostResponse')}
                                       {r.hostResponseAt && !Number.isNaN(new Date(r.hostResponseAt).getTime())
-                                        ? ` · ${new Date(r.hostResponseAt).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}`
+                                        ? ` · ${formatDate(new Date(r.hostResponseAt), { month: 'short', year: 'numeric' })}`
                                         : ''}
                                     </div>
                                     <p>{r.hostResponse}</p>
@@ -2923,29 +3186,29 @@ useEffect(() => {
                               aria-expanded={showAllReviews}
                             >
                               {showAllReviews
-                                ? 'Show fewer reviews'
-                                : `View all ${ppFilteredSortedReviews.length} reviews`}
+                                ? t('propertyDetails.showFewerReviews')
+                                : t('propertyDetails.viewAllReviews', { count: ppFilteredSortedReviews.length })}
                               <PpChevronDown size={14} />
                             </button>
                           )}
                           </>
                           ) : (
                             <p data-testid="reviews-empty-filter" style={{ fontSize: 14, color: 'var(--text-muted, #6b5a55)', fontStyle: 'italic' }}>
-                              {reviewKeyword.trim() || reviewTopic ? 'No reviews match your search.' : `No ${reviewStarFilter}-star reviews yet.`}{' '}
+                              {reviewKeyword.trim() || reviewTopic ? t('propertyDetails.noReviewsMatchSearch') : t('propertyDetails.noStarReviewsYet', { stars: reviewStarFilter ?? 0 })}{' '}
                               <button
                                 type="button"
                                 onClick={() => { setReviewStarFilter(null); setReviewKeyword(''); setReviewTopic(null); }}
                                 className="pp-prose-more"
                                 style={{ display: 'inline' }}
                               >
-                                Clear filter
+                                {t('propertyDetails.clearFilter')}
                               </button>
                             </p>
                           )}
                         </>
                       ) : (
                         <p style={{ fontSize: 14, color: 'var(--text-muted, #6b5a55)', fontStyle: 'italic' }}>
-                          Ratings only — written reviews coming soon.
+                          {t('propertyDetails.ratingsOnlyNotice')}
                         </p>
                       )}
                     </section>
@@ -2957,8 +3220,8 @@ useEffect(() => {
                 <GuestFeedbackSection items={guestFeedbackFromApi} />
 
                 {/* Cancellation policy */}
-                <section className="pp-section" aria-label="Cancellation policy">
-                  <h2 style={{ marginBottom: 18 }}>If you need to cancel</h2>
+                <section className="pp-section" aria-label={t('propertyDetails.cancellationPolicy')}>
+                  <h2 style={{ marginBottom: 18 }}>{t('propertyDetails.ifYouNeedToCancel')}</h2>
                   <div className="pp-refund">
                     <div className="pp-refund-head">
                       <div>
@@ -2979,56 +3242,62 @@ useEffect(() => {
                 </section>
 
                 {/* Things to know — v2 3-card structure */}
-                <section className="pp-section" aria-label="Things to know">
-                  <h2 style={{ marginBottom: 18 }}>Things to know</h2>
+                <section className="pp-section" aria-label={t('propertyDetails.thingsToKnow')}>
+                  <h2 style={{ marginBottom: 18 }}>{t('propertyDetails.thingsToKnow')}</h2>
                   <div className="pp-v2-knowgrid">
                     {/* Base occupancy card */}
                     <div className="pp-v2-knowcard">
                       <div className="pp-v2-knowicon"><PpV2UsersIcon /></div>
                       {/* Founder ruling 2026-10-21: plain words — this is the most guests the home sleeps. */}
-                      <small>Sleeps up to</small>
+                      <small>{t('propertyDetails.sleepsUpTo')}</small>
                       <strong>
-                        {data.maxGuests != null && data.maxGuests > 0 ? `${data.maxGuests} guest${data.maxGuests === 1 ? '' : 's'}` : 'Ask host'}
+                        {data.maxGuests != null && data.maxGuests > 0
+                          ? (data.maxGuests === 1
+                            ? t('propertyDetails.guestsCountOne', { count: data.maxGuests })
+                            : t('propertyDetails.guestsCountMany', { count: data.maxGuests }))
+                          : t('propertyDetails.askHost')}
                       </strong>
                       <span>
                         {data.maxGuests != null && data.maxGuests > 0
-                          ? `Up to ${data.maxGuests} guest${data.maxGuests === 1 ? '' : 's'} welcome.${(() => {
+                          ? `${data.maxGuests === 1
+                              ? t('propertyDetails.upToGuestsWelcomeOne', { count: data.maxGuests })
+                              : t('propertyDetails.upToGuestsWelcomeMany', { count: data.maxGuests })}${(() => {
                               // GUEST-060: what the price covers, from the host's own numbers; nothing when the API sends none.
                               const facts = pickIncludedGuestFacts(publicGuestFacts, data);
                               const line = describeIncludedGuests(facts.includedGuests, facts.extraGuestRate, data.maxGuests, (n) => formatCurrency(n, { maximumFractionDigits: 0 }), facts.priceChangesWithGuests);
                               return line ? ` ${line}.` : '';
                             })()}`
-                          : 'Contact host for occupancy details.'}
+                          : t('propertyDetails.contactHostOccupancy')}
                       </span>
                     </div>
                     {/* Check-in card — DESIGN-031: same source as About; never invent "Confirmed after booking" */}
                     <div className="pp-v2-knowcard" data-testid="property-check-in-card">
                       <div className="pp-v2-knowicon"><PpV2ClockInIcon /></div>
-                      <small>Check-in</small>
+                      <small>{t('searchPage.checkIn')}</small>
                       <strong data-testid={resolvedCheckInTime ? 'property-check-in-time' : 'property-check-in-pending'}>
-                        {resolvedCheckInTime ?? ppStandardStayTimes?.checkIn ?? 'Ask host'}
+                        {resolvedCheckInTime ?? ppStandardStayTimes?.checkIn ?? t('propertyDetails.askHost')}
                       </strong>
                       {resolvedCheckInTime ? (
-                        <span>Early check-in subject to availability.</span>
+                        <span>{t('propertyDetails.earlyCheckInNote')}</span>
                       ) : ppStandardStayTimes ? (
-                        <span>Standard check-in time. Your confirmation says if it differs.</span>
+                        <span>{t('propertyDetails.standardCheckInNote')}</span>
                       ) : (
-                        <span>Host will confirm check-in time.</span>
+                        <span>{t('propertyDetails.hostWillConfirmCheckIn')}</span>
                       )}
                     </div>
                     {/* Check-out card */}
                     <div className="pp-v2-knowcard">
                       <div className="pp-v2-knowicon"><PpV2ClockOutIcon /></div>
-                      <small>Check-out</small>
+                      <small>{t('searchPage.checkOut')}</small>
                       <strong data-testid={resolvedCheckOutTime ? 'property-check-out-time' : 'property-check-out-pending'}>
-                        {resolvedCheckOutTime ?? ppStandardStayTimes?.checkOut ?? 'Ask host'}
+                        {resolvedCheckOutTime ?? ppStandardStayTimes?.checkOut ?? '12:00 PM'}
                       </strong>
                       {resolvedCheckOutTime ? (
-                        <span>Late check-out subject to availability.</span>
+                        <span>{t('propertyDetails.lateCheckOutNote')}</span>
                       ) : ppStandardStayTimes ? (
-                        <span>Standard check-out time. Your confirmation says if it differs.</span>
+                        <span>{t('propertyDetails.standardCheckOutNote')}</span>
                       ) : (
-                        <span>Host will confirm check-out time.</span>
+                        <span>{t('propertyDetails.standardCheckOutFallbackNote')}</span>
                       )}
                     </div>
                   </div>
@@ -3049,8 +3318,8 @@ useEffect(() => {
                 {(() => {
                   const s = similarFromApi;
                   if (s?.loading) return (
-                    <section className="pp-section" aria-label="Similar stays">
-                      <div className="pp-section-head"><h2>Similar stays</h2></div>
+                    <section className="pp-section" aria-label={t('propertyDetails.similarStays')}>
+                      <div className="pp-section-head"><h2>{t('propertyDetails.similarStays')}</h2></div>
                       <div style={{ height: 120, borderRadius: 16, background: '#f0ddd0' }} />
                     </section>
                   );
@@ -3060,8 +3329,8 @@ useEffect(() => {
                   const similarItems = selectSimilarStaysForParty(keepSimilarStaysInSameCity(s.items, data.city), targetPartyGuests, 4);
                   if (similarItems.length === 0) return null;
                   return (
-                    <section className="pp-section" aria-label="Similar stays">
-                      <div className="pp-section-head"><h2>Similar stays</h2></div>
+                    <section className="pp-section" aria-label={t('propertyDetails.similarStays')}>
+                      <div className="pp-section-head"><h2>{t('propertyDetails.similarStays')}</h2></div>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16 }}>
                         {similarItems.map((it: any) => {
                           const id = Number(it.id);
@@ -3109,7 +3378,11 @@ useEffect(() => {
                                 {(meta.maxGuests != null || meta.rating != null) && (
                                   <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text-muted, #6b5a55)', marginBottom: 6 }}>
                                     {meta.maxGuests != null && (
-                                      <span data-testid="similar-stay-guests">Up to {meta.maxGuests} {meta.maxGuests === 1 ? 'guest' : 'guests'}</span>
+                                      <span data-testid="similar-stay-guests">
+                                        {meta.maxGuests === 1
+                                          ? t('propertyDetails.upToGuestsOne', { count: meta.maxGuests })
+                                          : t('propertyDetails.upToGuestsMany', { count: meta.maxGuests })}
+                                      </span>
                                     )}
                                     {meta.maxGuests != null && meta.rating != null && <span aria-hidden="true">·</span>}
                                     {meta.rating != null && (
@@ -3120,7 +3393,7 @@ useEffect(() => {
                                   </div>
                                 )}
                                 <p data-testid="similar-stay-price-hint" style={{ fontWeight: 700, color: 'var(--text-primary, #4a3535)', fontSize: 13.5, margin: 0 }}>
-                                  {SIMILAR_STAY_PRICE_HINT}
+                                  {t('homeLocations.seePriceForDates')}
                                 </p>
                               </div>
                             </Link>
@@ -3147,17 +3420,19 @@ useEffect(() => {
               {/* ===== END LEFT COLUMN ===== */}
 
               {/* ===== RIGHT COLUMN — sticky booking ===== */}
-              <aside className="pp-booking-col" aria-label="Booking">
+              <aside className="pp-booking-col" aria-label={t('propertyDetails.bookingAria')}>
                 {galleryUrls.length > 0 && !ppPhotosPending && (
                   <p style={{ fontSize: 13, color: 'var(--text-muted, #6b5a55)', marginBottom: 8 }}>
-                    {galleryUrls.length} photo{galleryUrls.length !== 1 ? 's' : ''}
+                    {galleryUrls.length === 1
+                      ? t('propertyDetails.photosCountOne', { count: galleryUrls.length })
+                      : t('propertyDetails.photosCountMany', { count: galleryUrls.length })}
                   </p>
                 )}
                 {!ppIsBookable ? (
                   <div
                     className="pp-draft-notice"
                     data-testid="draft-booking-notice"
-                    aria-label="Listing not yet available for booking"
+                    aria-label={t('propertyDetails.notYetBookableAria')}
                     style={{
                       border: '1px solid var(--border-subtle, #f0ddd0)',
                       borderRadius: 12,
@@ -3169,11 +3444,10 @@ useEffect(() => {
                     }}
                   >
                     <div style={{ fontWeight: 600, color: 'var(--text-primary, #4a3535)', marginBottom: 6 }}>
-                      Not yet available for booking
+                      {t('propertyDetails.notYetBookableTitle')}
                     </div>
                     <div style={{ fontSize: 13 }}>
-                      This listing is still being prepared and isn’t open for reservations yet. Please
-                      check back soon.
+                      {t('propertyDetails.notYetBookableBody')}
                     </div>
                   </div>
                 ) : (
@@ -3205,6 +3479,8 @@ useEffect(() => {
                         accommodationType={data.accommodationType ?? null}
                         dormGenderPolicy={data.dormGenderPolicy ?? null}
                         dormBedCount={data.dormBedCount ?? null}
+                        allowGuestBunkSelection={data.allowGuestBunkSelection}
+                        lowerBunkSurchargePerNight={data.lowerBunkSurchargePerNight ?? null}
                         wholeRoomListingId={data.wholeRoomListingId ?? null}
                         wholeRoomName={data.wholeRoomName ?? null}
                         wholeRoomNightlyRate={data.wholeRoomNightlyRate ?? null}
@@ -3234,12 +3510,12 @@ useEffect(() => {
                 {/* Trust band — consolidates legitimacy, cancellation & payment
                     (DESIGN-003). Absorbs the former standalone verified pill.
                     Each row degrades gracefully on missing data. */}
-                <div className="pp-trust" data-testid="property-trust-band" aria-label="Booking trust details">
+                <div className="pp-trust" data-testid="property-trust-band" aria-label={t('propertyDetails.bookingTrustAria')}>
                   <div className="pp-trust-row">
                     <ShieldCheck className="pp-trust-ic" size={18} aria-hidden="true" />
                     <div>
                       <div className="pp-trust-t">
-                        {ppHasOnlinePayment ? `Instant book` : `Host-confirmed booking`}
+                        {ppHasOnlinePayment ? t('propertyDetails.instantBook') : t('propertyDetails.hostConfirmedBooking')}
                       </div>
                     </div>
                   </div>
@@ -3253,11 +3529,11 @@ useEffect(() => {
                   <div className="pp-trust-row">
                     <CreditCard className="pp-trust-ic" size={18} aria-hidden="true" />
                     <div>
-                      <div className="pp-trust-t">Direct booking · no OTA fees</div>
+                      <div className="pp-trust-t">{t('propertyDetails.directBookingNoOtaFees')}</div>
                       <div className="pp-trust-s">
                         {ppHasOnlinePayment
-                          ? 'You pay the host directly. Secure payment via Razorpay (UPI, cards, netbanking).'
-                          : 'You pay the host directly — no middle-man fees. The host confirms your dates.'}
+                          ? t('propertyDetails.payHostOnlineSub')
+                          : t('propertyDetails.payHostOfflineSub')}
                       </div>
                     </div>
                   </div>
@@ -3271,7 +3547,7 @@ useEffect(() => {
                     {!ppIsBookable ? (
                       <>
                         <p className="pp-host-sub" style={{ marginBottom: 8 }}>
-                          This home is not open for booking yet. You can still ask a question.
+                          {t('propertyDetails.draftAskNote')}
                         </p>
                         <a
                           href={ppWaAskUrl}
@@ -3279,10 +3555,10 @@ useEffect(() => {
                           rel="noopener noreferrer"
                           className="pp-btn pp-btn-whatsapp pp-btn-block"
                           data-testid="draft-listing-ask-host-sidebar"
-                          aria-label={`Ask about ${data.property_name} on WhatsApp`}
+                          aria-label={t('propertyDetails.askAboutWhatsappAria', { name: data.property_name })}
                         >
                           <PpWhatsAppIcon size={16} />
-                          Ask a question
+                          {t('propertyDetails.askAQuestion')}
                         </a>
                       </>
                     ) : (
@@ -3292,11 +3568,11 @@ useEffect(() => {
                         rel="noopener noreferrer"
                         className="pp-btn pp-btn-whatsapp pp-btn-block"
                         data-testid="chat-with-host-btn"
-                        aria-label={`Chat with host about ${data.property_name} on WhatsApp`}
+                        aria-label={t('propertyDetails.chatHostWhatsappAria', { name: data.property_name })}
                         onClick={() => trackEvent('whatsapp_cta_click', { listingId: resolvedListingId })}
                       >
                         <PpWhatsAppIcon size={16} />
-                        Chat with host
+                        {t('propertyDetails.chatWithHost')}
                       </a>
                     )}
                   </div>
@@ -3341,9 +3617,9 @@ useEffect(() => {
 
                 {showAvailabilityPlaceholder && (
                   <div data-testid="availability-lookup-fallback" style={{ borderRadius: 18, border: '1px solid #f0ddd0', background: '#fff', padding: 24, marginTop: 16 }}>
-                    <h3 style={{ fontSize: 18, fontWeight: 600, color: '#4a3535', marginBottom: 8 }}>Check Availability</h3>
+                    <h3 style={{ fontSize: 18, fontWeight: 600, color: '#4a3535', marginBottom: 8 }}>{t('propertyDetails.checkAvailabilityTitle')}</h3>
                     <p style={{ fontSize: 14, color: 'var(--text-muted, #6b5a55)', marginBottom: 16 }}>
-                      Availability check is currently unavailable. Please try again later.
+                      {t('propertyDetails.availabilityCheckUnavailable')}
                     </p>
                     <Button
                       variant="primary"
@@ -3351,7 +3627,7 @@ useEffect(() => {
                       onClick={() => window.location.reload()}
                       disabled={isListingLookupPending}
                     >
-                      {isListingLookupPending ? 'Loading...' : 'Try Again'}
+                      {isListingLookupPending ? t('propertyDetails.loadingLabel') : t('propertyDetails.tryAgainTitleCase')}
                     </Button>
                   </div>
                 )}
@@ -3362,13 +3638,13 @@ useEffect(() => {
 
             {/* Tourism registration row */}
             {ppShowRegRow && (
-              <div className="pp-reg-row" aria-label="Operator registration details">
-                <b>Registered operator.</b>{' '}
+              <div className="pp-reg-row" aria-label={t('propertyDetails.operatorRegAria')}>
+                <b>{t('propertyDetails.registeredOperator')}</b>{' '}
                 {ppTenantOverrides.gstin && (
-                  <>GSTIN <code>{ppTenantOverrides.gstin}</code>{' '}</>
+                  <>{t('propertyDetails.gstinLabel')} <code>{ppTenantOverrides.gstin}</code>{' '}</>
                 )}
                 {ppTenantOverrides.tourismRegNumbers?.map((reg) => (
-                  <span key={reg}>· Tourism Reg. <code>{reg}</code>{' '}</span>
+                  <span key={reg}>· {t('propertyDetails.tourismRegLabel')} <code>{reg}</code>{' '}</span>
                 ))}
                 · {ppBrandName}
               </div>
@@ -3413,16 +3689,16 @@ useEffect(() => {
           >
             <div className="bg-bg-surface rounded-lg max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col border border-border-subtle">
               <div className="flex items-center justify-between p-6 border-b border-border-subtle">
-                <h3 id={amenitiesModalTitleId} className="text-xl sm:text-2xl font-semibold text-text-primary">All Amenities</h3>
+                <h3 id={amenitiesModalTitleId} className="text-xl sm:text-2xl font-semibold text-text-primary">{t('propertyDetails.allAmenities')}</h3>
                 <button
                   onClick={() => setShowAmenitiesModal(false)}
-                  aria-label="Close"
+                  aria-label={t('propertyDetails.closeLabel')}
                   className="p-2 hover:bg-bg-muted rounded-full transition"
                 >
                   <X className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
                 </button>
               </div>
-              <div className="overflow-y-auto p-6" role="region" aria-label="List of all amenities" tabIndex={0}>
+              <div className="overflow-y-auto p-6" role="region" aria-label={t('propertyDetails.allAmenitiesListAria')} tabIndex={0}>
                 {/* TASK-8231 a11y fix: role="list" must sit directly on the element whose
                     children are role="listitem" (axe aria-required-children). The outer
                     wrapper spans multiple categories, each with its own heading + grid, so
@@ -3475,7 +3751,7 @@ useEffect(() => {
                 </div>
               </div>
               <div className="p-6 border-t border-border-subtle">
-                <Button onClick={() => setShowAmenitiesModal(false)} fullWidth variant="secondary">Close</Button>
+                <Button onClick={() => setShowAmenitiesModal(false)} fullWidth variant="secondary">{t('propertyDetails.closeLabel')}</Button>
               </div>
             </div>
           </div>
@@ -3507,9 +3783,10 @@ useEffect(() => {
               type="button"
               data-testid="ask-host-button"
               onClick={() => setAskHostOpen(true)}
-              className="fixed bottom-20 left-4 z-40 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-neutral-900 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-900 shadow-lg hover:bg-neutral-50 sm:bottom-6"
+              style={{ bottom: 'calc(var(--pp-sticky-bar-offset, 64px) + var(--atlas-cookie-bar-h, 0px) + env(safe-area-inset-bottom, 0px) + 12px)' }}
+              className="fixed left-4 z-40 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-neutral-900 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-900 shadow-lg hover:bg-neutral-50 sm:bottom-6"
             >
-              Ask the host
+              {t('propertyDetails.askTheHost')}
             </button>
             <AskHostThreadDrawer
               open={askHostOpen}

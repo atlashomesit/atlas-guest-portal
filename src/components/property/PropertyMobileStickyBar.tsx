@@ -21,6 +21,7 @@ import {
   STICKY_CHAT_BODY_ATTR,
 } from "./propertyHelpEvents";
 import "./PropertyMobileStickyBar.css";
+import { useTranslation } from '@/hooks/useTranslation';
 
 /**
  * TOP10-2026-10-27-01-D: on phones the one Chat button in this bar replaces the floating host
@@ -89,6 +90,7 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
   hostWhatsAppUrl = "",
   listingId,
 }) => {
+  const { t } = useTranslation();
   const bookingContentVisible = useBookingContentVisible();
   const barRef = React.useRef<HTMLDivElement>(null);
   const chatButtonRef = React.useRef<HTMLButtonElement>(null);
@@ -265,12 +267,12 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
     return (
       <div
         className="pp-m-sticky"
-        aria-label="Listing not yet available for booking"
+        aria-label={t('propertyDetails.notYetBookableAria')}
         data-testid="mobile-draft-notice"
       >
         <div className="pp-m-sticky-price" style={{ color: "var(--text-muted, #6b5a55)" }}>
-          <b style={{ fontWeight: 600 }}>Not yet available</b>
-          <span>for booking</span>
+          <b style={{ fontWeight: 600 }}>{t('sweep.notYetAvailable')}</b>
+          <span>{t('sweep.forBooking')}</span>
         </div>
       </div>
     );
@@ -301,7 +303,7 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
     <div
       ref={barRef}
       className="pp-m-sticky"
-      aria-label="Book this property"
+      aria-label={t('sweep.bookThisProperty')}
       aria-hidden={!isVisible}
       data-testid="mobile-reserve-bar"
       data-visible={isVisible ? "true" : "false"}
@@ -316,14 +318,14 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
         {datesUnavailable ? (
           <>
             <b data-testid="mobile-sticky-unavailable" style={{ fontWeight: 600 }}>
-              Dates unavailable
+              {t('bookingWidget.datesUnavailable')}
             </b>
-            <span className="pp-m-sticky-taxes">Pick different nights</span>
+            <span className="pp-m-sticky-taxes">{t('sweep.pickDifferentNights')}</span>
           </>
         ) : showLiveTotal && !pricingPending ? (
           <>
             <b data-testid="mobile-sticky-total">{formatCurrency(summary!.totalAmount!, { maximumFractionDigits: 0 })}</b>
-            <span> total</span>
+            <span> {t('sweep.total')}</span>
             {ratePlanBadgeText && (
               <span
                 className="pp-m-sticky-rate-plan"
@@ -339,12 +341,10 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
               </span>
             )}
             {summary?.freeCancelUntil ? (
-              <span className="pp-m-sticky-taxes" data-testid="mobile-sticky-cancel-deadline">
-                Free cancel until {summary.freeCancelUntil}
-              </span>
+              <span className="pp-m-sticky-taxes" data-testid="mobile-sticky-cancel-deadline">{t('sweep.freeCancelUntil', { freeCancelUntil: summary.freeCancelUntil })}</span>
             ) : (
               <span className="pp-m-sticky-taxes" data-testid="mobile-sticky-fees-included">
-                all fees included
+                {t('sweep.allFeesIncluded2')}
               </span>
             )}
             {summary?.hasMultipleRatePlans && (
@@ -355,29 +355,32 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
                 style={{
                   background: "none",
                   border: 0,
-                  padding: 0,
-                  fontSize: 11,
+                  padding: "6px 0",
+                  minHeight: 44,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  fontSize: 12,
                   textDecoration: "underline",
                   color: "inherit",
                   cursor: "pointer",
                   textAlign: "left",
                 }}
               >
-                Change plan / details
+                {t('sweep.changePlanDetails')}
               </button>
             )}
           </>
         ) : showLiveTotal && pricingPending ? (
           <>
-            <b style={{ fontWeight: 600 }}>Calculating…</b>
-            <span className="pp-m-sticky-taxes">Updating your total</span>
+            <b style={{ fontWeight: 600 }}>{t('sweep.calculating')}</b>
+            <span className="pp-m-sticky-taxes">{t('sweep.updatingYourTotal')}</span>
           </>
         ) : nightlyPending ? (
           <span
             className="pp-m-sticky-skeleton"
             data-testid="mobile-sticky-price-skeleton"
             aria-busy="true"
-            aria-label="Loading price"
+            aria-label={t('r5.unit.loadingPrice')}
           />
         ) : nightlyFallback > 0 ? (
           <>
@@ -386,10 +389,10 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
             {/* GUEST-064 follow-up: this is the bare nightly rate. The checkout total adds the payment
                 processing fee (online rail) and any tourist tax, cleaning fee or breakfast extra, so
                 "all fees included" is only true once dates are picked and the live total shows. */}
-            <span className="pp-m-sticky-taxes" data-testid="mobile-sticky-total-after-dates">total shown once you pick dates</span>
+            <span className="pp-m-sticky-taxes" data-testid="mobile-sticky-total-after-dates">{t('sweep.totalShownOnceYouPickDates')}</span>
           </>
         ) : (
-          <b style={{ fontWeight: 600 }} data-testid="mobile-sticky-select-dates">Select dates for price</b>
+          <b style={{ fontWeight: 600 }} data-testid="mobile-sticky-select-dates">{t('sweep.selectDatesForPrice')}</b>
         )}
       </div>
       <button
@@ -399,7 +402,7 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
         data-testid="mobile-sticky-chat"
         onClick={handleChat}
         tabIndex={isVisible ? 0 : -1}
-        aria-label="Chat with us: WhatsApp, call, FAQs"
+        aria-label={t('sweep.chatWithUsWhatsappCallFaqs')}
         aria-haspopup={hostWhatsAppUrl ? "menu" : undefined}
         aria-expanded={hostWhatsAppUrl ? menuOpen : undefined}
       >
@@ -412,7 +415,7 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
           ref={menuRef}
           className="pp-m-chat-menu"
           role="menu"
-          aria-label="Contact options"
+          aria-label={t('sweep.contactOptions')}
           data-testid="mobile-sticky-chat-menu"
         >
           {hostWhatsAppUrl && (
@@ -426,8 +429,8 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
               onClick={handleMenuHost}
             >
               <span>
-                <b>Message the host</b>
-                <small>WhatsApp about this property</small>
+                <b>{t('sweep.messageTheHost')}</b>
+                <small>{t('sweep.whatsappAboutThisProperty')}</small>
               </span>
             </a>
           )}
@@ -440,8 +443,8 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
               onClick={handleMenuFaq}
             >
               <span>
-                <b>Questions about this stay</b>
-                <small>Answers the host added for this listing</small>
+                <b>{t('sweep.questionsAboutThisStay')}</b>
+                <small>{t('sweep.answersTheHostAddedForThis')}</small>
               </span>
             </button>
           )}
@@ -453,8 +456,8 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
             onClick={handleMenuSupport}
           >
             <span>
-              <b>Booking and payment help</b>
-              <small>WhatsApp, call or callback</small>
+              <b>{t('sweep.bookingAndPaymentHelp')}</b>
+              <small>{t('sweep.whatsappCallOrCallback')}</small>
             </span>
           </button>
         </div>
@@ -465,7 +468,7 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
         data-testid="mobile-sticky-book-now"
         onClick={handleReserve}
         tabIndex={isVisible ? 0 : -1}
-        aria-label={canReviewBooking ? `Reserve — ${formatCurrency(summary!.totalAmount!, { maximumFractionDigits: 0 })}. Continue to checkout` : datesUnavailable ? "Change dates. Open the date picker" : "Reserve. Open the date picker to book"}
+        aria-label={canReviewBooking ? t('sweep.reserveContinueToCheckout', { formatCurrency: formatCurrency(summary!.totalAmount!, { maximumFractionDigits: 0 }) }) : datesUnavailable ? t('sweep.changeDatesOpenTheDatePicker') : t('sweep.reserveOpenTheDatePickerTo')}
       >
         {canReviewBooking ? `Reserve — ${formatCurrency(summary!.totalAmount!, { maximumFractionDigits: 0 })}` : datesUnavailable ? "Change dates" : "Reserve"}
       </button>

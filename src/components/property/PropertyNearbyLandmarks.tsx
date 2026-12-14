@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface NearbyLandmarkItem {
   name: string;
@@ -19,6 +20,7 @@ function formatDistance(km: number): string {
 }
 
 export const PropertyNearbyLandmarks: React.FC<PropertyNearbyLandmarksProps> = ({ landmarks }) => {
+  const { t } = useTranslation();
   if (!Array.isArray(landmarks) || landmarks.length === 0) {
     return null;
   }
@@ -35,11 +37,11 @@ export const PropertyNearbyLandmarks: React.FC<PropertyNearbyLandmarksProps> = (
   return (
     <section
       className="pp-section"
-      aria-label="What's nearby"
+      aria-label={t('sweep.whatSNearby')}
       data-testid="property-nearby-landmarks"
     >
       <div className="pp-section-head">
-        <h2>What&apos;s nearby</h2>
+        <h2>{t('sweep.whatSNearby')}</h2>
       </div>
       <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {valid.map((item, idx) => (

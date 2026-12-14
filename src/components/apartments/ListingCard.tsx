@@ -19,6 +19,8 @@ import {
 } from "../../utils/cancellationPolicy";
 import { hasOnlinePaymentRail } from "../../tenant/paymentRail";
 import { getListingDisplayName } from "../../lib/listingDisplayName";
+import { preloadGuestRouteNow, scheduleGuestRoutePreload } from "../../router/routePrefetch";
+import { useTranslation } from '@/hooks/useTranslation';
 
 type ListingCardProps = {
   hostIdentityVerified?: unknown;
@@ -128,6 +130,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
   onClick,
   href,
 }) => {
+  const { t } = useTranslation();
   const tenantProcessingFeePercent = useTenantProcessingFee(!marketplace);
   const processingFeePercent = marketplace
     ? chargesOnlinePaymentFee === false
@@ -226,12 +229,12 @@ const ListingCard: React.FC<ListingCardProps> = ({
       visible: hasWifi,
     },
     {
-      label: "Parking",
+      label: t('sweep.parking'),
       icon: <Car className="h-4 w-4" aria-hidden />,
       visible: hasParking,
     },
     {
-      label: "Pet friendly",
+      label: t('sweep.petFriendly'),
       icon: <PawPrint className="h-4 w-4" aria-hidden />,
       visible: petFriendly,
     },
@@ -251,7 +254,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
         // the focusable element; clicks on the image area follow it naturally.
         <a
           href={href}
-          aria-label={`View photos and room ${resolvedDisplayName}`}
+          aria-label={t('sweep.viewPhotosAndRoom', { resolvedDisplayName })}
           className="relative h-56 w-full shrink-0 overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[color:var(--accent-primary)]"
         >
           <OptimizedImage
@@ -266,7 +269,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
           </span>
         </a>
       ) : (
-        <button type="button" onClick={onClick} aria-label={`View photos and room ${resolvedDisplayName}`} className="relative h-56 w-full shrink-0 overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[color:var(--accent-primary)]">
+        <button type="button" onClick={onClick} aria-label={t('sweep.viewPhotosAndRoom', { resolvedDisplayName })} className="relative h-56 w-full shrink-0 overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[color:var(--accent-primary)]">
           <OptimizedImage
             src={image?.trim() ? image : getPropertyDesignImage(id)}
             alt={resolvedDisplayName}
@@ -318,7 +321,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
                   e.stopPropagation();
                 }}
                 className="inline-flex min-h-11 items-center gap-1 rounded-full bg-yellow-50 border border-yellow-200 px-2.5 py-1 text-sm font-semibold text-yellow-800 hover:bg-yellow-100 transition-colors"
-                aria-label="View guest reviews"
+                aria-label={t('propertyDetails.viewGuestReviews')}
               >
                 <span aria-hidden>★</span>
                 <span>{rating.toFixed(1)}</span>
@@ -331,14 +334,14 @@ const ListingCard: React.FC<ListingCardProps> = ({
                   e.stopPropagation();
                 }}
                 className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-text-primary hover:opacity-80 transition-opacity"
-                aria-label="View guest reviews"
+                aria-label={t('propertyDetails.viewGuestReviews')}
               >
                 <span aria-hidden>★</span>
                 <span>{rating.toFixed(2)}</span>
                 <span className="text-text-muted">({reviews.toLocaleString()})</span>
               </a>
             ) : (
-              <span className="text-xs font-semibold text-text-muted">New listing</span>
+              <span className="text-xs font-semibold text-text-muted">{t('sweep.newListing')}</span>
             )}
           </div>
         </div>
@@ -356,21 +359,15 @@ const ListingCard: React.FC<ListingCardProps> = ({
 
         {/* TASK-4011: Last-minute discount badge */}
         {(lastMinuteDiscountPercent ?? 0) > 0 && (
-          <span className="inline-flex items-center gap-1 self-start rounded-full bg-red-50 border border-red-200 px-2.5 py-0.5 text-xs font-medium text-red-700">
-            ⚡ Last-minute — save {Math.round(lastMinuteDiscountPercent!)}%
-          </span>
+          <span className="inline-flex items-center gap-1 self-start rounded-full bg-red-50 border border-red-200 px-2.5 py-0.5 text-xs font-medium text-red-700">{t('sweep.lastMinuteSave', { round: Math.round(lastMinuteDiscountPercent!) })}</span>
         )}
 
         {/* TASK-1695: LOS discount badges */}
         {((losDiscountMinNights ?? 0) > 0 && (losDiscountPercent ?? 0) > 0) && (
           <div className="flex flex-wrap gap-1.5">
-            <span className="inline-flex items-center gap-1 self-start rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-xs font-medium text-amber-700">
-              🏷 Stay {losDiscountMinNights}+ nights → save {Math.round(losDiscountPercent!)}%
-            </span>
+            <span className="inline-flex items-center gap-1 self-start rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-xs font-medium text-amber-700">{t('sweep.stayNightsSave', { losDiscountMinNights, round: Math.round(losDiscountPercent!) })}</span>
             {(losDiscount2MinNights ?? 0) > 0 && (losDiscount2Percent ?? 0) > 0 && (
-              <span className="inline-flex items-center gap-1 self-start rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-xs font-medium text-amber-700">
-                🏷 Stay {losDiscount2MinNights}+ nights → save {Math.round(losDiscount2Percent!)}%
-              </span>
+              <span className="inline-flex items-center gap-1 self-start rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-xs font-medium text-amber-700">{t('sweep.stayNightsSave2', { losDiscount2MinNights, round: Math.round(losDiscount2Percent!) })}</span>
             )}
           </div>
         )}
@@ -404,7 +401,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
                       className="inline-flex items-center gap-1 rounded-md bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-xs font-semibold text-indigo-700"
                       data-testid="hostel-per-bed-indicator"
                     >
-                      Starting from per bed
+                      {t('marketplace.startingPerBed')}
                     </span>
                   )}
                   <div className="text-2xl font-bold leading-tight text-cta-primary">
@@ -414,7 +411,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
                             estimate so the toggle never shows two different money totals
                             (previously omitted the 3% fee and the GST-registration flag). */}
                         {formatCurrency(estTotalInclGst(finalPrice, estimateNights, processingFeePercent, isGstRegistered))}
-                        <span className="ml-1 text-sm font-semibold text-text-muted">total</span>
+                        <span className="ml-1 text-sm font-semibold text-text-muted">{t('sweep.total')}</span>
                       </>
                     ) : (
                       <>
@@ -433,7 +430,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
                     onClick={() => setShowTotal(false)}
                     className="min-h-11 text-xs text-cta-primary hover:underline font-semibold self-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent-primary)]"
                   >
-                    Hide total
+                    {t('sweep.hideTotal')}
                   </button>
                 ) : (
                   <div className="flex flex-col gap-1">
@@ -445,7 +442,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
                       onClick={() => setShowTotal(true)}
                       className="min-h-11 text-xs text-cta-primary hover:underline font-semibold self-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent-primary)]"
                     >
-                      See total ↓
+                      {t('sweep.seeTotal')}
                     </button>}
                   </div>
                 )}
@@ -488,9 +485,9 @@ const ListingCard: React.FC<ListingCardProps> = ({
             <div className="flex flex-wrap gap-2">
               <div className="w-full rounded-xl bg-[color:color-mix(in_srgb,var(--bg-muted)_55%,var(--bg-surface))] px-3 py-2 text-xs font-semibold text-text-primary">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-bg-surface px-2 py-1">No hidden fees</span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-bg-surface px-2 py-1">{t('sweep.noHiddenFees')}</span>
                   {showRazorpayChip && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-bg-surface px-2 py-1">Secure Razorpay payments</span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-bg-surface px-2 py-1">{t('sweep.secureRazorpayPayments')}</span>
                   )}
                   {/* DESIGN-028: listing-scoped free-cancel promise (tier known here). */}
                   <span
@@ -513,25 +510,31 @@ const ListingCard: React.FC<ListingCardProps> = ({
               {href ? (
                 <a
                   href={href}
+                  onMouseEnter={() => scheduleGuestRoutePreload(href)}
+                  onPointerDown={() => preloadGuestRouteNow(href)}
+                  onFocus={() => preloadGuestRouteNow(href)}
                   className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-[color:var(--brand)] px-4 py-3 text-sm font-semibold text-[color:var(--text-on-cta)] transition duration-150 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--brand)]"
-                  aria-label={`View room ${name}`}
+                  aria-label={t('sweep.viewRoom', { name })}
                 >
-                  View room
+                  {t('sweep.viewRoom2')}
                 </a>
               ) : (
                 <button
                   type="button"
                   className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-[color:var(--brand)] px-4 py-3 text-sm font-semibold text-[color:var(--text-on-cta)] transition duration-150 hover:-translate-y-0.5  focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--brand)]"
+                  onMouseEnter={() => scheduleGuestRoutePreload(`/homes/${id}`)}
+                  onPointerDown={() => preloadGuestRouteNow(`/homes/${id}`)}
+                  onFocus={() => preloadGuestRouteNow(`/homes/${id}`)}
                   onClick={(event) => {
                     event.stopPropagation();
                     onClick?.();
                   }}
-                  aria-label={`View room ${name}`}
+                  aria-label={t('sweep.viewRoom', { name })}
                 >
-                  View room
+                  {t('sweep.viewRoom2')}
                 </button>
               )}
-              <p className="w-full text-xs font-semibold text-text-muted">Total shown before payment; no hidden charges.</p>
+              <p className="w-full text-xs font-semibold text-text-muted">{t('sweep.totalShownBeforePaymentNoHidden')}</p>
             </div>
           </div>
         </div>

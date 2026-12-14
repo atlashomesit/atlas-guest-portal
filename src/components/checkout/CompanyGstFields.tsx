@@ -1,6 +1,7 @@
 import React from 'react';
 import { Receipt } from 'lucide-react';
 import { normalizeGstin } from '@/utils/gstin';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface CompanyGstFieldsProps {
   enabled: boolean;
@@ -26,6 +27,7 @@ export const CompanyGstFields: React.FC<CompanyGstFieldsProps> = ({
   companyNameError,
   gstinError,
 }) => {
+  const { t } = useTranslation();
   return (
     <div
       className="rounded-2xl border border-border-subtle bg-bg-surface p-4 mb-4"
@@ -34,7 +36,7 @@ export const CompanyGstFields: React.FC<CompanyGstFieldsProps> = ({
       <label className="flex items-center justify-between gap-3 cursor-pointer">
         <span className="flex items-center gap-2 text-sm font-semibold text-text-primary">
           <Receipt className="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true" />
-          Need a GST invoice for your company?
+          {t('sweep.needAGstInvoiceForYour')}
         </span>
         <input
           type="checkbox"
@@ -49,13 +51,13 @@ export const CompanyGstFields: React.FC<CompanyGstFieldsProps> = ({
         <div className="mt-3 pt-3 border-t border-border-subtle space-y-3" data-testid="checkout-gst-fields">
           <div>
             <label htmlFor="gd-company-name" className="block text-xs font-medium text-text-secondary mb-1">
-              Company name
+              {t('profile.companyName')}
             </label>
             <input
               id="gd-company-name"
               type="text"
               maxLength={120}
-              placeholder="e.g. Acme Technologies Pvt Ltd"
+              placeholder={t('sweep.eGAcmeTechnologiesPvtLtd')}
               value={companyName}
               onChange={(e) => onCompanyNameChange(e.target.value)}
               className="gd-input w-full"
@@ -70,13 +72,13 @@ export const CompanyGstFields: React.FC<CompanyGstFieldsProps> = ({
 
           <div>
             <label htmlFor="gd-company-gstin" className="block text-xs font-medium text-text-secondary mb-1">
-              Company GSTIN (15 characters)
+              {t('sweep.companyGstinCharacters')}
             </label>
             <input
               id="gd-company-gstin"
               type="text"
               maxLength={15}
-              placeholder="29ABCDE1234F1Z5"
+              placeholder={t('sweep.abcdeFZ')}
               value={guestGstin}
               onChange={(e) => onGuestGstinChange(normalizeGstin(e.target.value))}
               className="gd-input w-full uppercase font-mono tracking-wide"
@@ -88,7 +90,7 @@ export const CompanyGstFields: React.FC<CompanyGstFieldsProps> = ({
               </p>
             )}
             <p className="mt-1 text-[11px] text-text-muted">
-              Printed on your B2B GST tax invoice for input tax credit (ITC).
+              {t('sweep.printedOnYourBBGst')}
             </p>
           </div>
         </div>

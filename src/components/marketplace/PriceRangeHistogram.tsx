@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export type PriceHistogramBucket = {
   from: number;
@@ -53,6 +54,7 @@ export default function PriceRangeHistogram({
   onMaxPriceChange,
   onClear,
 }: PriceRangeHistogramProps) {
+  const { t } = useTranslation();
   const parsedMin = minPriceInput.trim() !== '' && Number.isFinite(Number(minPriceInput))
     ? Number(minPriceInput)
     : null;
@@ -85,7 +87,7 @@ export default function PriceRangeHistogram({
     <div className="flex flex-col gap-2" data-testid="price-range-histogram">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label htmlFor="marketplace-min-price" className="text-sm font-medium text-text-muted">
-          Price / night
+          {t('sweep.priceNight')}
         </label>
         {matchingCount != null && (
           <span
@@ -93,7 +95,7 @@ export default function PriceRangeHistogram({
             className="text-xs font-medium text-text-secondary"
             aria-live="polite"
           >
-            {matchingCount} {matchingCount === 1 ? 'stay' : 'stays'} in this range
+            {matchingCount} {matchingCount === 1 ? 'stay' : 'stays'} {t('sweep.inThisRange')}
           </span>
         )}
       </div>
@@ -102,7 +104,7 @@ export default function PriceRangeHistogram({
         <div className="w-full max-w-md">
           <div
             role="img"
-            aria-label={`Price distribution from ₹${domainMin} to ₹${domainMax}`}
+            aria-label={t('sweep.priceDistributionFromTo', { domainMin, domainMax })}
             data-testid="price-histogram-chart"
             className="flex h-12 items-end gap-0.5 px-1"
           >
@@ -127,7 +129,7 @@ export default function PriceRangeHistogram({
           <div className="mt-1 grid grid-cols-2 gap-2">
             <input
               type="range"
-              aria-label="Minimum nightly price slider"
+              aria-label={t('sweep.minimumNightlyPriceSlider')}
               data-testid="price-histogram-min-slider"
               min={domainMin}
               max={domainMax}
@@ -144,7 +146,7 @@ export default function PriceRangeHistogram({
             />
             <input
               type="range"
-              aria-label="Maximum nightly price slider"
+              aria-label={t('sweep.maximumNightlyPriceSlider')}
               data-testid="price-histogram-max-slider"
               min={domainMin}
               max={domainMax}
@@ -169,7 +171,7 @@ export default function PriceRangeHistogram({
           type="number"
           min={0}
           inputMode="numeric"
-          placeholder="Min"
+          placeholder={t('sweep.minShort')}
           value={minPriceInput}
           onChange={(e) => onMinPriceChange(e.target.value)}
           className="min-h-[44px] w-24 rounded-lg border border-border px-3 py-1.5 text-sm"
@@ -180,8 +182,8 @@ export default function PriceRangeHistogram({
           type="number"
           min={0}
           inputMode="numeric"
-          placeholder="Max"
-          aria-label="Max price"
+          placeholder={t('sweep.maxShort')}
+          aria-label={t('sweep.maxPrice')}
           value={maxPriceInput}
           onChange={(e) => onMaxPriceChange(e.target.value)}
           className="min-h-[44px] w-24 rounded-lg border border-border px-3 py-1.5 text-sm"
@@ -192,7 +194,7 @@ export default function PriceRangeHistogram({
             onClick={onClear}
             className="min-h-[44px] rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-text-primary hover:bg-bg-muted"
           >
-            Clear price
+            {t('sweep.clearPrice')}
           </button>
         )}
       </div>

@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { buildApiUrl, getApiHeaders } from "@/api/client";
+import { useTranslation } from '@/hooks/useTranslation';
+import { translate } from '@/i18n/i18n';
 
 export type CleaningPreference = "daily" | "fresh_towels_only" | "skip_cleaning";
 
@@ -10,9 +12,9 @@ export interface DailyCleaningOptOutCardProps {
 }
 
 const OPTIONS: { value: CleaningPreference; title: string; subtitle: string }[] = [
-  { value: "daily", title: "Standard daily cleaning", subtitle: "Full housekeeping refresh each morning" },
-  { value: "fresh_towels_only", title: "Fresh towels only", subtitle: "Quick towel swap & bin empty, no room entry" },
-  { value: "skip_cleaning", title: "Skip cleaning", subtitle: "Do not disturb — no housekeeping service today" },
+  { value: "daily", get title() { return translate('sweep.standardDailyCleaning'); }, get subtitle() { return translate('sweep.fullHousekeepingRefreshEachMorning'); } },
+  { value: "fresh_towels_only", get title() { return translate('sweep.freshTowelsOnly'); }, get subtitle() { return translate('sweep.quickTowelSwapBinEmptyNo'); } },
+  { value: "skip_cleaning", get title() { return translate('sweep.skipCleaning'); }, get subtitle() { return translate('sweep.doNotDisturbNoHousekeepingService'); } },
 ];
 
 export default function DailyCleaningOptOutCard({
@@ -20,6 +22,7 @@ export default function DailyCleaningOptOutCard({
   initialPreference = "daily",
   onSaved,
 }: DailyCleaningOptOutCardProps) {
+  const { t } = useTranslation();
   const [selected, setSelected] = useState<CleaningPreference>(initialPreference);
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
@@ -40,13 +43,13 @@ export default function DailyCleaningOptOutCard({
         },
       );
       if (!res.ok) {
-        setError("Could not update your cleaning preference right now. Please let the host know on WhatsApp.");
+        setError(t('sweep.couldNotUpdateYourCleaningPreference'));
         return;
       }
-      setSavedNotice("Housekeeping preference saved.");
+      setSavedNotice(t('sweep.housekeepingPreferenceSaved'));
       onSaved?.(next);
     } catch {
-      setError("Could not reach the server. Please try again shortly.");
+      setError(t('sweep.couldNotReachTheServerPlease'));
     } finally {
       setSaving(false);
     }
@@ -55,7 +58,7 @@ export default function DailyCleaningOptOutCard({
   return (
     <section
       data-testid="bnb035-daily-cleaning-card"
-      aria-label="Daily room cleaning preference"
+      aria-label={t('sweep.dailyRoomCleaningPreference')}
       style={{
         background: "#fff",
         border: "1px solid #e2e8f0",
@@ -65,12 +68,12 @@ export default function DailyCleaningOptOutCard({
       }}
     >
       <h3 style={{ fontSize: 16, fontWeight: 700, color: "#0f172a", margin: "0 0 6px" }}>
-        Daily room cleaning
+        {t('sweep.dailyRoomCleaning')}
       </h3>
       <p style={{ fontSize: 13, color: "#475569", margin: "0 0 12px" }}>
-        Choose how you would like housekeeping during your stay.
+        {t('sweep.chooseHowYouWouldLikeHousekeeping')}
       </p>
-      <div role="radiogroup" aria-label="Cleaning preference" style={{ display: "grid", gap: 8 }}>
+      <div role="radiogroup" aria-label={t('sweep.cleaningPreference')} style={{ display: "grid", gap: 8 }}>
         {OPTIONS.map((opt) => {
           const active = selected === opt.value;
           return (

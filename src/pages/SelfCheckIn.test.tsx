@@ -70,6 +70,7 @@ describe("SelfCheckIn token auto-verify (GUEST-030)", () => {
     expect(url).toContain("/api/public/checkin/ATL-4242?t=tok-123");
     expect(url).not.toContain("lastName=");
     expect(screen.getByRole("heading", { name: "Lake View Loft" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Estimated arrival time (optional)")).toBeInTheDocument();
     expect(screen.queryByLabelText("Last name")).not.toBeInTheDocument();
     expect(screen.queryByTestId("checkin-token-fallback-notice")).not.toBeInTheDocument();
   });

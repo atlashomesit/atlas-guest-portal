@@ -72,4 +72,26 @@ describe("GuestLoginPage a11y (TASK-7435)", () => {
     expect(otp).toHaveAttribute("placeholder", "000000");
     expect(otp).toHaveAccessibleName("One-Time Password");
   });
+
+  it("announces OTP send failures via role=alert and sets noindex SEO metadata (UI-011)", async () => {
+    const { guestAuthClient } = await import("@/api/guestAuthClient");
+    vi.mocked(guestAuthClient.sendOtp).mockRejectedValue(new Error("Service unavailable"));
+
+    render(
+      <MemoryRouter>
+        <GuestLoginPage />
+      </MemoryRouter>,
+    );
+
+    expect(document.title).toContain("Login");
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute("content")).toContain("noindex");
+
+    fireEvent.change(screen.getByLabelText("Email Address"), {
+      target: { value: "guest@example.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /send otp/i }));
+
+    await settle();
+    expect(screen.getByRole("alert")).toHaveTextContent("Service unavailable");
+  });
 });

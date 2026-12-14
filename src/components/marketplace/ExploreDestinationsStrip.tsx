@@ -2,6 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 
 import { CITY_DIRECTORY } from "@/content/cities/cityDirectory";
 import { sanitizeGuestImageUrl } from "@/utils/guestImageUrl";
+import { useTranslation } from '@/hooks/useTranslation';
 
 /** The slice of a marketplace card this strip reads, to borrow a real photo for a city's chip. */
 export type DestinationStripListing = {
@@ -29,6 +30,7 @@ function listingIsInCity(listing: DestinationStripListing, cityName: string): bo
  * would under-report. The full directory with counts is `/destinations`.
  */
 export default function ExploreDestinationsStrip({ listings = [] }: ExploreDestinationsStripProps) {
+  const { t } = useTranslation();
   const { search } = useLocation();
   const carryParams = new URLSearchParams();
   for (const [k, v] of new URLSearchParams(search).entries()) {
@@ -42,10 +44,10 @@ export default function ExploreDestinationsStrip({ listings = [] }: ExploreDesti
       <div className="flex items-baseline justify-between gap-3">
         {/* A labelled nav landmark, not an <h2>: the card grid below owns the page's level-2 headings (one per listing). */}
         <p id="marketplace-destinations-heading" className="text-base font-semibold text-text-primary">
-          Explore Top Destinations
+          {t('sweep.exploreTopDestinations')}
         </p>
         <Link to={withCarry("/destinations")} className="text-sm font-medium text-text-body underline hover:text-text-primary" data-testid="marketplace-destinations-all">
-          All destinations
+          {t('sweep.allDestinations')}
         </Link>
       </div>
       <ul className="mt-3 flex gap-2 overflow-x-auto pb-1" role="list">

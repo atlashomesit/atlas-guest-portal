@@ -8,7 +8,8 @@ import {
 import { getTenantContext } from "../tenant/tenantContext";
 import { getGuestDataProcessingEntityName } from "../tenant/displayBrand";
 import { getTenantOverrides } from "../tenant/tenantOverrides"; // TASK-1877
-import { STICKY_BAR_OFFSET_VAR } from "./property/propertyHelpEvents"; // GUEST-065
+import { COOKIE_BAR_OFFSET_VAR, STICKY_BAR_OFFSET_VAR } from "./property/propertyHelpEvents";
+import { useTranslation } from '@/hooks/useTranslation'; // GUEST-065 / GUEST-152
 
 const DISMISS_KEY = "atlas:cookie-banner-dismissed";
 const readSessionDismissed = (): boolean => {
@@ -31,6 +32,7 @@ const writeSessionDismissed = () => {
 // reader, and "Read more" shows it all); on a phone the bar shows two lines of it, then the privacy link and "Read more".
 // From 768 px up nothing is clamped. Consent logic is untouched: this only changes how much of the notice is visible.
 const TenantNoticeText = ({ text, privacyUrl, privacyLinkLabel }: { text: string; privacyUrl: string; privacyLinkLabel: string }) => {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const [overflows, setOverflows] = useState(false);
   const textRef = useRef<HTMLSpanElement>(null);
@@ -57,9 +59,7 @@ const TenantNoticeText = ({ text, privacyUrl, privacyLinkLabel }: { text: string
       <Link to={privacyUrl} className="text-primary underline font-semibold">
         {privacyLinkLabel}
       </Link>
-      <span className={expanded ? undefined : "hidden md:inline"}>
-        {" "}for details. You can change your choice any time.
-      </span>
+      <span className={expanded ? undefined : "hidden md:inline"}>{t('sweep.forDetailsYouCanChangeYour')}</span>
       {(overflows || expanded) && (
         <button
           type="button"
@@ -83,6 +83,7 @@ const TenantNoticeText = ({ text, privacyUrl, privacyLinkLabel }: { text: string
 // - Clicking the X (close without choice) is NOT treated as consent — banner re-appears next page.
 // - TASK-1877: banner copy + privacy link are tenant-aware for white-label subdomains.
 const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
+  const { t } = useTranslation();
   const [record, setRecord] = useState<CookieConsentRecord | null>(() => {
     // SSR-safe default: no record. We re-read in useEffect after mount.
     return null;
@@ -105,8 +106,29 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
     return () => window.removeEventListener("atlas:cookie-consent-changed", handler);
   }, []);
 
-  if (!ready || record !== null) return null;
-  if (dismissed && !inline) return null;
+  const barRef = useRef<HTMLDivElement | null>(null);
+  const visible = ready && record === null && (!dismissed || inline);
+
+  useEffect(() => {
+    if (inline || typeof document === "undefined") return undefined;
+    const rootStyle = document.documentElement.style;
+    if (!visible) {
+      rootStyle.setProperty(COOKIE_BAR_OFFSET_VAR, "0px");
+      return undefined;
+    }
+    const publish = () => {
+      const h = Math.round(barRef.current?.getBoundingClientRect().height || 52);
+      rootStyle.setProperty(COOKIE_BAR_OFFSET_VAR, `${h}px`);
+    };
+    publish();
+    window.addEventListener("resize", publish);
+    return () => {
+      window.removeEventListener("resize", publish);
+      rootStyle.setProperty(COOKIE_BAR_OFFSET_VAR, "0px");
+    };
+  }, [inline, visible]);
+
+  if (!visible) return null;
   const onAccept = () => setRecord(setCookieConsent("accepted"));
   const onReject = () => setRecord(setCookieConsent("rejected"));
   const onDismiss = () => {
@@ -145,30 +167,44 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
       aria-labelledby="cookie-consent-title"
       aria-describedby="cookie-consent-desc"
       data-testid="cookie-consent-banner"
-      className={inline ? "home-privacy-choice" : "fixed inset-x-0 z-[9999] px-3 pb-3 md:px-4 md:pb-6 motion-safe:transition-[bottom] motion-safe:duration-300"}
-      // GUEST-065: on a listing page the phone Reserve bar is fixed to the bottom edge. It publishes its live height here
-      // (0px when it is hidden or not shown at this width), and this bar sits on top of it instead of over it.
-      style={inline ? undefined : { bottom: `var(${STICKY_BAR_OFFSET_VAR}, 0px)` }}
+      className={
+        inline
+          ? "home-privacy-choice"
+          : "fixed left-0 right-0 md:right-auto z-[9999] pointer-events-none px-2 pb-2 md:pl-4 md:pr-0 md:pb-4 motion-safe:transition-[bottom] motion-safe:duration-300"
+      }
+      // GUEST-065 + GUEST-151: on a phone the Reserve bar is fixed to the bottom edge (publishing its live
+      // height into STICKY_BAR_OFFSET_VAR) and safe-area-inset-bottom adds notch clearance; on desktop the bar
+      // docks compactly at bottom-left (md:max-w-md) with pointer-events-none on the wrapper so it NEVER
+      // overlaps or occludes the right-hand sticky Reserve CTA or price breakdown on 393px or 1246x986 screens.
+      style={
+        inline
+          ? undefined
+          : { bottom: `calc(var(${STICKY_BAR_OFFSET_VAR}, 0px) + env(safe-area-inset-bottom, 0px))` }
+      }
     >
-      <div className="relative max-w-3xl mx-auto bg-bg-surface border border-border-subtle rounded-2xl shadow-level2 p-3 md:p-6">
+      <div
+        ref={barRef}
+        data-mobile-slim={!inline ? "true" : undefined}
+        className={inline ? "relative max-w-3xl mx-auto bg-bg-surface border border-border-subtle rounded-2xl shadow-level2 p-2.5 md:p-6" : "pointer-events-auto relative max-w-md bg-bg-surface border border-border-subtle rounded-xl md:rounded-2xl shadow-level2 px-2 py-1.5 md:p-3.5"}
+      >
         {!inline && (
           <button
             type="button"
             onClick={onDismiss}
-            aria-label="Dismiss for now (no choice saved)"
+            aria-label={t('sweep.dismissForNowNoChoiceSaved')}
             data-testid="cookie-consent-dismiss"
-            className="absolute right-1 top-1 inline-flex h-11 w-11 items-center justify-center rounded-full text-text-muted hover:text-text-primary"
+            className="absolute right-1 top-1/2 -translate-y-1/2 md:top-1 md:translate-y-0 inline-flex h-8 w-8 md:h-10 md:w-10 items-center justify-center rounded-full text-text-muted hover:text-text-primary"
           >
             <span aria-hidden="true">&times;</span>
           </button>
         )}
-        <div className="flex flex-col md:flex-row md:items-center gap-3 md:gap-4">
-          <div className={inline ? "flex-1 space-y-1" : "flex-1 space-y-1 pr-10"}>
-            <h2 id="cookie-consent-title" className={inline ? "text-base md:text-lg font-bold text-text-primary" : "sr-only md:not-sr-only text-base md:text-lg font-bold text-text-primary"}>
+        <div className={inline ? "flex flex-col md:flex-row md:items-center gap-2 md:gap-4" : "flex flex-row md:flex-col items-center md:items-stretch gap-1.5 md:gap-2 pr-7 md:pr-0"}>
+          <div className={inline ? "flex-1 space-y-1" : "flex-1 min-w-0 space-y-0 md:space-y-1 md:pr-10"}>
+            <h2 id="cookie-consent-title" className={inline ? "text-base md:text-lg font-bold text-text-primary" : "sr-only md:not-sr-only text-sm font-bold text-text-primary"}>
               {bannerTitle}
             </h2>
             {useCompactCopy || inline ? (
-              <p id="cookie-consent-desc" className="text-xs md:text-sm text-text-muted">
+              <p id="cookie-consent-desc" className={inline ? "text-xs text-text-muted" : "text-[11px] leading-tight md:text-xs text-text-muted truncate md:whitespace-normal"}>
                 {useCompactCopy && !inline && (
                   <span className="md:hidden" data-testid="cookie-consent-compact-copy">
                     {compactText}
@@ -180,28 +216,26 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
                 <Link to={privacyUrl} className="text-primary underline font-semibold">
                   {privacyLinkLabel}
                 </Link>
-                <span className={useCompactCopy && !inline ? "hidden md:inline" : undefined}>
-                  {" "}for details. You can change your choice any time.
-                </span>
+                <span className={useCompactCopy && !inline ? "hidden md:inline" : undefined}>{t('sweep.forDetailsYouCanChangeYour')}</span>
               </p>
             ) : (
               <TenantNoticeText text={bannerText} privacyUrl={privacyUrl} privacyLinkLabel={privacyLinkLabel} />
             )}
           </div>
-          <div className="flex flex-row gap-2 md:flex-col md:items-stretch shrink-0">
+          <div className={inline ? "flex flex-row gap-2 md:flex-col md:items-stretch shrink-0" : "flex flex-row gap-1.5 md:gap-2 shrink-0"}>
             <button
               type="button"
               onClick={onReject}
-              className="px-3 py-2 md:px-4 md:py-3 min-h-11 rounded-xl border border-border-subtle text-text-primary text-sm md:text-base font-semibold hover:border-primary flex-1 md:flex-none"
+              className={inline ? "px-3 py-2 min-h-11 rounded-xl border border-border-subtle text-text-primary text-xs md:text-sm font-semibold hover:border-primary flex-1" : "px-2 py-1.5 min-h-[34px] md:px-3 md:py-2 md:min-h-11 rounded-lg md:rounded-xl border border-border-subtle text-text-primary text-[11px] md:text-sm font-semibold hover:border-primary whitespace-nowrap md:flex-1"}
             >
-              Reject non-essential
+              {t('sweep.rejectNonEssential')}
             </button>
             <button
               type="button"
               onClick={onAccept}
-              className="px-3 py-2 md:px-4 md:py-3 min-h-11 rounded-xl border border-border-subtle text-text-primary text-sm md:text-base font-semibold hover:border-primary flex-1 md:flex-none"
+              className={inline ? "px-3 py-2 min-h-11 rounded-xl border border-border-subtle text-text-primary text-xs md:text-sm font-semibold hover:border-primary flex-1" : "px-2 py-1.5 min-h-[34px] md:px-3 md:py-2 md:min-h-11 rounded-lg md:rounded-xl border border-border-subtle text-text-primary text-[11px] md:text-sm font-semibold hover:border-primary whitespace-nowrap md:flex-1"}
             >
-              Accept all
+              {t('sweep.acceptAll')}
             </button>
           </div>
         </div>

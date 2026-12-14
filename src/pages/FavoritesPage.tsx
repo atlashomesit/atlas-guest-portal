@@ -19,6 +19,7 @@ import SavedHomeCover from "../components/SavedHomeCover";
 import SavedHomesReminder from "../components/SavedHomesReminder";
 import { PriceDropAlertControl } from "../components/PriceDropAlertModal";
 import { useGuestAuth } from "../contexts/GuestAuthContext";
+import { getCachedGuestAuthState } from "../storage/guestAuthStorage";
 import {
   CompareStaysDrawer,
   MAX_COMPARE_STAYS,
@@ -31,6 +32,8 @@ import {
 import SharedWishlistBoard from "../components/favorites/SharedWishlistBoard"; // GUEST-091
 import { createTripWishlist, toggleListingInTripWishlist } from "../utils/tripWishlists";
 import { resolveAmenityLabel } from "@/utils/amenityCodes";
+import { useTranslation } from "@/hooks/useTranslation";
+import { translate } from "@/i18n/i18n";
 
 type FavoriteListing = PublicListing & { tenantSlug?: string } & MarketplaceCompareFacts;
 
@@ -87,6 +90,7 @@ function compareCancellationLabel(f: FavoriteListing): string | undefined {
 }
 
 export default function FavoritesPage() {
+  const { t } = useTranslation();
   const brandName = getTenantBrandName();
   const { format: formatDisplayCurrency, formatINR, isConverted } = useCurrency();
   const processingFeePercent = useTenantProcessingFee();
@@ -125,23 +129,72 @@ export default function FavoritesPage() {
   // Reset typed addresses, progress and success immediately at an account/tenant boundary.
   const reminderScope = JSON.stringify([reminderTenant, auth.isAuthenticated, auth.guestId, knownEmail.toLowerCase()]);
 
-  // TASK-4010: Check if SavedListingsController API is available (TASK-4526: only count as synced if GET works)
-  const checkApiAvailability = React.useCallback(async () => {
-    try {
-      const res = await fetch(buildApiUrl("/api/saved-listings"), {
-        method: "GET",
-        headers: getApiHeaders(),
-      });
-      // Only mark as synced if GET succeeds (200/partial content); favorites are server-synced
-      if (res.ok) {
-        setSyncStatus("synced");
-      } else {
-        setSyncStatus("local");
+  // TASK-4010 / MKT-124: Probe authenticated GET /api/saved-listings/account (never POST-only GET /api/saved-listings).
+  const checkApiAvailability = React.useCallback(
+    async (isCancelled?: () => boolean) => {
+      if (!auth.isAuthenticated) {
+        if (!isCancelled?.()) setSyncStatus("local");
+        return;
       }
-    } catch {
-      // Network error or endpoint truly unavailable — fall back to localStorage
-      setSyncStatus("local");
-    }
+      const token = auth.token?.trim() || getCachedGuestAuthState()?.token?.trim();
+      if (!token) {
+        if (!isCancelled?.()) setSyncStatus("local");
+        return;
+      }
+      try {
+        const res = await fetch(buildApiUrl("/api/saved-listings/account"), {
+          method: "GET",
+          headers: { ...getApiHeaders(), Authorization: `Bearer ${token}` },
+        });
+        if (isCancelled?.()) return;
+        if (res.ok) {
+          setSyncStatus("synced");
+          if (typeof res.json === "function") {
+            const data = (await res.json().catch(() => null)) as { favoriteListingIds?: unknown } | null;
+            if (!isCancelled?.() && Array.isArray(data?.favoriteListingIds)) {
+              const serverIds = data.favoriteListingIds.filter(
+                (n): n is number => typeof n === "number" && Number.isFinite(n) && n > 0,
+              );
+              if (serverIds.length > 0) {
+                const localIds = getFavoriteIds();
+                const merged = Array.from(new Set([...serverIds, ...localIds])).slice(0, 200);
+                if (merged.length !== localIds.length || serverIds.some((id) => !localIds.includes(id))) {
+                  try {
+                    localStorage.setItem("atlas_favorites_v1", JSON.stringify(merged));
+                    window.dispatchEvent(new CustomEvent("atlas-favorites-changed"));
+                  } catch {
+                    /* ignore storage errors */
+                  }
+                  setFavEpoch((e) => e + 1);
+                }
+              }
+            }
+          }
+        } else {
+          setSyncStatus("local");
+        }
+      } catch {
+        // Network error or endpoint unavailable — fall back to localStorage
+        if (!isCancelled?.()) setSyncStatus("local");
+      }
+    },
+    [auth.isAuthenticated, auth.token, auth.guestId],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    void checkApiAvailability(() => cancelled);
+    return () => {
+      cancelled = true;
+    };
+  }, [checkApiAvailability]);
+
+  useEffect(() => {
+    const onFavoritesChanged = () => setFavEpoch((e) => e + 1);
+    window.addEventListener("atlas-favorites-changed", onFavoritesChanged);
+    return () => {
+      window.removeEventListener("atlas-favorites-changed", onFavoritesChanged);
+    };
   }, []);
 
   const isBrandAtlastaysParam = searchParams.get("brand")?.trim().toLowerCase() === "atlastays";
@@ -215,15 +268,13 @@ export default function FavoritesPage() {
       .then((mergedList) => {
         if (!cancelled) {
           setAll(mergedList);
-          // TASK-4010: Check if API is available by attempting a non-critical fetch
-          void checkApiAvailability();
         }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
           setAll([]);
           console.error("Favorites listings load failed:", err);
-          setError("We couldn't load saved homes right now. Please try again.");
+          setError(translate('r5.favorites.loadError'));
         }
       })
       .finally(() => {
@@ -232,7 +283,7 @@ export default function FavoritesPage() {
     return () => {
       cancelled = true;
     };
-  }, [checkApiAvailability, isMarketplaceContext, sharedWishlistIds]);
+  }, [isMarketplaceContext, sharedWishlistIds]);
 
   useEffect(() => loadListings(), [loadListings]);
 
@@ -267,8 +318,8 @@ export default function FavoritesPage() {
         body: JSON.stringify({ title: `${brandName} shortlist`, listingIds: ids }),
       });
       if (res.ok) {
-        const data = (await res.json().catch(() => null)) as { token?: string; shareToken?: string } | null;
-        resolvedBoardToken = data?.token || data?.shareToken || null;
+        const data = (await res.json().catch(() => null)) as { boardToken?: string; token?: string; shareToken?: string } | null;
+        resolvedBoardToken = data?.boardToken || data?.token || data?.shareToken || null;
       }
     } catch {
       // Fall back to local tripWishlists board
@@ -293,7 +344,7 @@ export default function FavoritesPage() {
     const waText = `Vote on our ${brandName} shortlist! ${shareUrl}`;
     const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(waText)}`;
     if (navigator.share) {
-      navigator.share({ title: `My ${brandName} Wishlist`, url: shareUrl }).catch(() => {});
+      navigator.share({ title: t('r5.favorites.shareTitle', { brand: brandName }), url: shareUrl }).catch(() => {});
     } else {
       Promise.resolve().then(() => navigator.clipboard.writeText(shareUrl)).then(() => {
         setShareState("copied");
@@ -306,23 +357,36 @@ export default function FavoritesPage() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-6">
-      <SEO title={`Saved homes | ${brandName}`} description={`Your saved ${brandName} listings.`} />
+      <SEO title={t('r5.favorites.seoTitle', { brand: brandName })} description={t('r5.favorites.seoDescription', { brand: brandName })} />
       {/* TASK-1299: Shared wishlist banner */}
       {sharedWishlistIds && (
         <div className="rounded-xl border border-brand-primary/30 bg-brand-primary/5 px-4 py-3 text-sm text-text-primary">
-          👥 Someone shared their wishlist with you — {sharedWishlistIds.length} saved home{sharedWishlistIds.length !== 1 ? "s" : ""}.
-          <Link to="/favorites" className="ml-2 text-brand-primary underline underline-offset-2">View your own wishlist</Link>
+          👥{" "}
+          {sharedWishlistIds.length === 1
+            ? t("favorites.sharedBannerSingle", { count: sharedWishlistIds.length })
+            : t("favorites.sharedBannerPlural", { count: sharedWishlistIds.length })}
+          <Link to="/favorites" className="ml-2 text-brand-primary underline underline-offset-2">{t("favorites.viewOwnWishlist")}</Link>
         </div>
       )}
       <div className="flex items-baseline justify-between gap-2 flex-wrap">
-        <h1 className="text-2xl font-bold text-text-primary">Saved homes</h1>
+        <h1 className="text-2xl font-bold text-text-primary">{t("favorites.savedHomesHeading")}</h1>
         <div className="flex items-center gap-3">
-          {/* TASK-4010: Sync status indicator */}
+          {/* TASK-4010 / MKT-124: Sync status indicator */}
           {syncStatus === "synced" && (
-            <span className="text-xs text-green-700 font-medium">✓ Synced</span>
+            <span
+              className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-xs text-emerald-700 font-semibold"
+              data-testid="favorites-sync-status"
+            >
+              ✓ {t("favorites.syncedToAccount")}
+            </span>
           )}
           {syncStatus === "local" && (
-            <span className="text-xs text-text-muted font-medium">Local only</span>
+            <span
+              className="inline-flex items-center gap-1 rounded-full bg-bg-muted border border-border-subtle px-2.5 py-1 text-xs text-text-muted font-medium"
+              data-testid="favorites-sync-status"
+            >
+              {t("favorites.localOnly")}
+            </span>
           )}
           {/* TASK-1299: Share wishlist via WhatsApp / native share / clipboard */}
           {favorites.length > 0 && (
@@ -331,7 +395,11 @@ export default function FavoritesPage() {
               onClick={handleShareWishlist}
               className="min-h-11 text-sm font-medium text-brand-primary border border-brand-primary rounded-lg px-3 py-1.5 hover:bg-brand-primary/5 transition-colors"
             >
-              {shareState === "copied" ? "✓ Link copied!" : (sharedWishlistIds ? "Share this wishlist" : "Share wishlist")}
+              {shareState === "copied"
+                ? `✓ ${t("favorites.linkCopied")}`
+                : sharedWishlistIds
+                  ? t("favorites.shareThisWishlist")
+                  : t("favorites.shareWishlist")}
             </button>
           )}
           <Link
@@ -339,10 +407,10 @@ export default function FavoritesPage() {
             className="text-sm text-text-muted underline underline-offset-2 hover:text-text-primary"
             data-testid="favorites-manage-preferences-hint"
           >
-            Manage preferences
+            {t("favorites.managePreferences")}
           </Link>
           <Link to={(() => { const p = new URLSearchParams(); for (const [k, v] of new URLSearchParams(window.location.search).entries()) { if (k === "brand" || k.startsWith("utm_")) p.set(k, v); } const q = p.toString(); return q ? `/?${q}` : "/"; })()} className="text-sm text-brand-primary underline underline-offset-2">
-            Back to home
+            {t("favorites.backToHome")}
           </Link>
         </div>
       </div>
@@ -397,7 +465,7 @@ export default function FavoritesPage() {
       />
 
       {loading ? (
-        <LoadingState kind="skeleton-grid" count={6} message="Loading saved homes…" />
+        <LoadingState kind="skeleton-grid" count={6} message={t("favorites.loadingSavedHomes")} />
       ) : error ? (
         <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 space-y-3">
           <p className="text-text-secondary">{error}</p>
@@ -406,21 +474,27 @@ export default function FavoritesPage() {
             onClick={() => loadListings()}
             className="inline-flex min-h-[48px] items-center justify-center rounded-lg bg-brand-primary text-white text-base font-medium px-5 py-3 hover:opacity-95 transition-opacity"
           >
-            Retry
+            {t("confirmation.retry")}
           </button>
         </div>
       ) : favorites.length === 0 ? (
-        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 space-y-4">
-          <p className="text-text-secondary">No saved homes yet. Tap “Save” on a listing.</p>
+        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-8 sm:p-10 text-center space-y-4 shadow-level1">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-primary/10 text-brand-primary" aria-hidden="true">
+            <FaHeart className="h-5 w-5" />
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold text-text-primary">{t("favorites.shortlistEmptyTitle")}</h2>
+            <p className="text-sm text-text-secondary">{t("favorites.shortlistEmptyBody")}</p>
+          </div>
           <Link
             to={(() => { const p = new URLSearchParams(); for (const [k, v] of new URLSearchParams(window.location.search).entries()) { if (k === "brand" || k.startsWith("utm_")) p.set(k, v); } const q = p.toString(); const isMkt = p.get("brand") === "atlastays" || window.location.hostname.toLowerCase().includes("atlastays"); return isMkt ? (q ? `/?${q}` : "/") : (q ? `/search?${q}` : "/search"); })()}
-            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-primary text-white text-base font-medium px-5 py-3 hover:opacity-95 transition-opacity"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-primary text-white text-sm font-semibold px-6 py-3 hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50 focus-visible:ring-offset-2"
           >
-            Browse {brandName}
+            {t("favorites.browseBrand", { brand: brandName })}
           </Link>
           {recent.length > 0 && (
             <p className="text-xs text-text-muted">
-              Tip: you can also revisit recent homes via the “Recently viewed” section on listing pages.
+              {t("favorites.recentlyViewedTip")}
             </p>
           )}
         </div>
@@ -449,11 +523,11 @@ export default function FavoritesPage() {
             return (
               <div
                 key={l.id}
-                className="rounded-xl border border-border-subtle bg-bg-surface overflow-hidden shadow-level1 hover:shadow-level2 transition-shadow"
+                className="flex flex-col rounded-2xl border border-border-subtle bg-bg-surface overflow-hidden shadow-level1 hover:shadow-level2 transition-shadow"
               >
                 <div className="relative">
-                  <Link to={path} className="block" aria-label={`View ${l.name || 'saved home'}`}>
-                    <SavedHomeCover src={l.coverPhotoUrl} alt={l.name ?? "Home"} />
+                  <Link to={path} className="block" aria-label={t('sweep.view', { value1: l.name || 'saved home' })}>
+                    <SavedHomeCover src={l.coverPhotoUrl} alt={l.name ?? t('nav.home')} />
                   </Link>
                   {/* MKT-062: Compare toggle on favorites cards when >= 2 favorites */}
                   {favorites.length >= 2 && (() => {
@@ -466,9 +540,9 @@ export default function FavoritesPage() {
                         aria-pressed={isCompared}
                         disabled={atCap}
                         onClick={() => toggleCompareStay(l.id)}
-                        className={`absolute top-2 left-2 z-10 inline-flex min-h-[36px] items-center rounded-full px-3 py-1 text-xs font-semibold shadow-level1 border transition ${
+                        className={`absolute top-2 left-2 z-10 inline-flex min-h-[44px] items-center rounded-full px-3.5 py-1.5 text-xs font-semibold shadow-level1 border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 ${
                           isCompared
-                            ? "bg-black text-white border-black"
+                            ? "bg-brand-primary text-white border-brand-primary"
                             : "bg-bg-surface/95 text-text-primary border-border-subtle hover:bg-bg-surface"
                         } disabled:cursor-not-allowed disabled:opacity-50`}
                       >
@@ -483,10 +557,15 @@ export default function FavoritesPage() {
                     <button
                       type="button"
                       data-testid={`favorites-remove-${l.id}`}
-                      className="absolute top-2 right-2 z-10 rounded-full bg-bg-surface/95 p-2 shadow-level1 border border-border-subtle hover:opacity-95 transition-opacity"
-                      aria-label="Remove from saved"
+                      className="absolute top-2 right-2 z-10 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-bg-surface/95 p-2 shadow-level1 border border-border-subtle hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
+                      aria-label={t('r5.favorites.removeAria')}
                       onClick={() => {
                         toggleFavorite(l.id);
+                        setCompareIds((prev) => {
+                          const next = prev.filter((id) => id !== l.id);
+                          if (next.length < 2) setCompareOpen(false);
+                          return next;
+                        });
                         setFavEpoch((e) => e + 1);
                       }}
                     >
@@ -494,7 +573,7 @@ export default function FavoritesPage() {
                     </button>
                   )}
                 </div>
-                <Link to={path} className="block p-4 pb-2">
+                <Link to={path} className="block flex-1 p-4 pb-2">
                   <p className="font-semibold text-text-primary">{l.name ?? l.propertyName ?? `Listing ${l.id}`}</p>
                   <p className="text-sm text-text-secondary">{l.propertyAddress ?? ""}</p>
                   {displayedPrice > 0 ? (
@@ -504,7 +583,7 @@ export default function FavoritesPage() {
                         <span className="text-text-secondary"> / night</span>
                       </p>
                       {isConverted && (
-                        <p className="text-xs text-text-muted">{formatINR(displayedPrice)} on payment</p>
+                        <p className="text-xs text-text-muted">{t("favorites.amountOnPayment", { amount: formatINR(displayedPrice) })}</p>
                       )}
                       <p className="text-xs text-text-muted">
                         {formatEstTotalInclGst(
@@ -518,17 +597,17 @@ export default function FavoritesPage() {
                     </div>
                   ) : null}
                 </Link>
-                <div className="px-4 pb-4 space-y-2">
+                <div className="mt-auto px-4 pb-4 space-y-2">
                   {/* TASK-2578: re-engagement nudge for saved-but-not-booked listings */}
                   <p className="text-xs text-text-secondary">
-                    You saved this — still available for your dates?
+                    {t("favorites.stillAvailableNudge")}
                   </p>
                   <div className="flex items-center gap-2 flex-wrap">
                     <Link
                       to={path}
-                      className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-primary text-white text-sm font-medium px-4 py-3 hover:opacity-95 transition-opacity"
+                      className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-primary text-white text-sm font-semibold px-4 py-2.5 hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50"
                     >
-                      Book now
+                      {t("bookingWidget.book")}
                     </Link>
                     <PriceDropAlertControl
                       listingId={l.id}
@@ -553,7 +632,7 @@ export default function FavoritesPage() {
                 const price = (daily?.actualPrice ?? 0) > 0 ? daily!.actualPrice : (f.baseNightlyRate ?? 0);
                 return {
                   id: f.id,
-                  title: f.name || "Saved home",
+                  title: f.name || t('r5.favorites.savedHome'),
                   location: f.propertyName || undefined,
                   imageUrl: f.coverPhotoUrl || "",
                   allInTotalLabel:

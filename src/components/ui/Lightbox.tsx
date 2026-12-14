@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface LightboxProps {
   images: string[];
@@ -10,6 +11,7 @@ interface LightboxProps {
 }
 
 export default function Lightbox({ images, initialIndex = 0, onClose }: LightboxProps) {
+  const { t } = useTranslation();
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
@@ -70,7 +72,7 @@ export default function Lightbox({ images, initialIndex = 0, onClose }: Lightbox
       className="fixed inset-0 z-[9999] bg-black/95 flex items-center justify-center overscroll-none"
       role="dialog"
       aria-modal="true"
-      aria-label="Image lightbox"
+      aria-label={t('sweep.imageLightbox')}
     >
       {/* Header */}
       <div className="absolute top-0 left-0 right-0 p-4 flex items-center justify-between text-white z-10 bg-gradient-to-b from-black/50 to-transparent">
@@ -80,7 +82,7 @@ export default function Lightbox({ images, initialIndex = 0, onClose }: Lightbox
         <button
           onClick={onClose}
           className="p-2 hover:bg-white/10 rounded-full transition"
-          aria-label="Close lightbox"
+          aria-label={t('sweep.closeLightbox')}
         >
           <X className="w-6 h-6" />
         </button>
@@ -91,7 +93,7 @@ export default function Lightbox({ images, initialIndex = 0, onClose }: Lightbox
         <button
           onClick={goToPrevious}
           className="absolute left-4 top-1/2 -translate-y-1/2 p-2 sm:p-3 bg-black/20 hover:bg-black/40 text-white rounded-full transition hidden sm:block z-10"
-          aria-label="Previous photo"
+          aria-label={t('sweep.previousPhoto')}
         >
           <ChevronLeft className="w-8 h-8" />
         </button>
@@ -106,7 +108,7 @@ export default function Lightbox({ images, initialIndex = 0, onClose }: Lightbox
       >
         <img
           src={images[currentIndex]}
-          alt={`Photo ${currentIndex + 1}`}
+          alt={t('sweep.photo2', { value1: currentIndex + 1 })}
           className="max-w-full max-h-full object-contain pointer-events-none"
           draggable={false}
         />
@@ -117,7 +119,7 @@ export default function Lightbox({ images, initialIndex = 0, onClose }: Lightbox
         <button
           onClick={goToNext}
           className="absolute right-4 top-1/2 -translate-y-1/2 p-2 sm:p-3 bg-black/20 hover:bg-black/40 text-white rounded-full transition hidden sm:block z-10"
-          aria-label="Next photo"
+          aria-label={t('sweep.nextPhoto')}
         >
           <ChevronRight className="w-8 h-8" />
         </button>

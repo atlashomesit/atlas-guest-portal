@@ -9,6 +9,7 @@
 import React, { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import type { UpiOrder } from '@/utils/upiCheckout';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface Props {
   order: UpiOrder;
@@ -51,6 +52,7 @@ export const UpiPaymentPanel: React.FC<Props> = ({
   pollIntervalMs = 3000,
   onAutoConfirmed,
 }) => {
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const [qrImgFailed, setQrImgFailed] = useState(false);
   const [dynamicStatus, setDynamicStatus] = useState<'pending' | 'paid' | 'expired'>('pending');
@@ -104,7 +106,7 @@ export const UpiPaymentPanel: React.FC<Props> = ({
   const qr = trimmedQrUrl && !qrImgFailed ? (
     <img
       src={trimmedQrUrl}
-      alt={`UPI QR code to pay ${amountLabel}`}
+      alt={t('sweep.upiQrCodeToPay', { amountLabel })}
       onError={() => setQrImgFailed(true)}
       className="mx-auto h-48 w-48 rounded-md border border-stone-200 bg-white p-2"
       data-testid="upi-pay-qr"
@@ -112,7 +114,7 @@ export const UpiPaymentPanel: React.FC<Props> = ({
   ) : trimmedUpiUri ? (
     <div
       role="img"
-      aria-label={`UPI QR code to pay ${amountLabel}`}
+      aria-label={t('sweep.upiQrCodeToPay', { amountLabel })}
       className="mx-auto flex h-52 w-52 items-center justify-center rounded-md border border-stone-200 bg-white p-2"
       data-testid="upi-pay-qr"
     >
@@ -131,11 +133,9 @@ export const UpiPaymentPanel: React.FC<Props> = ({
       aria-labelledby="upi-pay-title"
       data-testid="upi-pay-panel"
     >
-      <h2 id="upi-pay-title" className="text-base font-semibold" data-testid="upi-pay-title">
-        Pay {amountLabel} with UPI
-      </h2>
+      <h2 id="upi-pay-title" className="text-base font-semibold" data-testid="upi-pay-title">{t('sweep.payWithUpi', { amountLabel })}</h2>
       <p className="mt-1 text-stone-700">
-        Your payment goes straight to {payeeName ? <b>{payeeName}</b> : 'the host'}. Pay exactly {amountLabel}.
+        {t('sweep.yourPaymentGoesStraightTo')} {payeeName ? <b>{payeeName}</b> : 'the host'}. {t('sweep.payExactly')} {amountLabel}.
       </p>
       {showHold && (
         <p className="mt-1 font-medium" data-testid="upi-pay-hold-line" aria-live="polite">
@@ -152,15 +152,13 @@ export const UpiPaymentPanel: React.FC<Props> = ({
               href={trimmedUpiUri}
               className="block w-full rounded-lg bg-emerald-700 px-4 py-3 text-center text-base font-semibold text-white"
               data-testid="upi-pay-open-app"
-            >
-              Pay {amountLabel} in your UPI app
-            </a>
+            >{t('sweep.payInYourUpiApp', { amountLabel })}</a>
           ) : (
             qr && <div className="mt-2">{qr}</div>
           )}
           {trimmedUpiUri && qr && (
             <details className="mt-2">
-              <summary className="cursor-pointer text-stone-700">Paying from another phone? Show the QR code</summary>
+              <summary className="cursor-pointer text-stone-700">{t('sweep.payingFromAnotherPhoneShowThe')}</summary>
               <div className="mt-2">{qr}</div>
             </details>
           )}
@@ -168,7 +166,7 @@ export const UpiPaymentPanel: React.FC<Props> = ({
       ) : (
         <div className="mt-3">
           {qr}
-          <p className="mt-2 text-center text-stone-700">Scan with any UPI app (GPay, PhonePe, Paytm, BHIM).</p>
+          <p className="mt-2 text-center text-stone-700">{t('sweep.scanWithAnyUpiAppGpay')}</p>
         </div>
       )}
 
@@ -199,7 +197,7 @@ export const UpiPaymentPanel: React.FC<Props> = ({
             role="status"
             data-testid="upi-dynamic-qr-confirmed"
           >
-            Payment confirmed! Redirecting to your booking…
+            {t('sweep.paymentConfirmedRedirectingToYourBooking')}
           </div>
         ) : dynamicStatus === 'expired' ? (
           <div
@@ -207,7 +205,7 @@ export const UpiPaymentPanel: React.FC<Props> = ({
             role="alert"
             data-testid="upi-dynamic-qr-expired"
           >
-            This UPI QR code has expired. Please refresh to generate a new QR code.
+            {t('sweep.thisUpiQrCodeHasExpired')}
           </div>
         ) : (
           <div
@@ -217,14 +215,14 @@ export const UpiPaymentPanel: React.FC<Props> = ({
             data-testid="upi-dynamic-qr-status"
           >
             <span className="inline-block h-2.5 w-2.5 rounded-full bg-emerald-600 animate-pulse" />
-            <span>Waiting for UPI confirmation… Your booking confirms automatically once paid.</span>
+            <span>{t('sweep.waitingForUpiConfirmationYourBooking')}</span>
           </div>
         )
       ) : (
         <>
           <div className="mt-4 flex items-center justify-center gap-2 rounded-lg bg-emerald-100/70 py-2 px-3 text-xs text-emerald-900 font-medium" data-testid="upi-live-observer-badge">
             <span className="inline-block h-2 w-2 rounded-full bg-emerald-600 animate-pulse" />
-            <span>Direct Bank Settlement &bull; Auto-verifying in real time</span>
+            <span>{t('sweep.directBankSettlementAutoVerifying')}</span>
           </div>
 
           <button
@@ -237,8 +235,7 @@ export const UpiPaymentPanel: React.FC<Props> = ({
             {busy ? 'Telling the host…' : 'I have paid'}
           </button>
           <p className="mt-2 text-xs text-stone-600">
-            Your booking is confirmed once the host sees your payment. Only tap this after your UPI app shows the payment as
-            successful.
+            {t('sweep.yourBookingIsConfirmedOnceThe')}
           </p>
         </>
       )}

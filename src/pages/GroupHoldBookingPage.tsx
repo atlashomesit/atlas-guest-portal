@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { getTenantContext } from '@/tenant/tenantContext';
 import { formatCurrency } from '@/utils/formatting';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface GroupHoldRoomDto {
   memberId: number;
@@ -16,6 +17,8 @@ export interface GroupHoldRoomDto {
 export interface PublicGroupLinkDto {
   groupId: number;
   groupName: string;
+  groupCode?: string | null;
+  shareToken?: string | null;
   propertyName?: string | null;
   hostWhatsappPhone?: string | null;
   checkIn: string;
@@ -39,13 +42,19 @@ export interface ClaimGroupRoomResponse {
 }
 
 const GroupHoldBookingPage: React.FC = () => {
+  const { t } = useTranslation();
   const { token } = useParams<{ token: string }>();
   const navigate = useNavigate();
 
   const [group, setGroup] = useState<PublicGroupLinkDto | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(Boolean(token));
   const [notFound, setNotFound] = useState<boolean>(false);
   const [selectedMemberId, setSelectedMemberId] = useState<number | null>(null);
+
+  const [codeInput, setCodeInput] = useState<string>('');
+  const [activeGroupCode, setActiveGroupCode] = useState<string | null>(null);
+  const [codeLookupError, setCodeLookupError] = useState<string | null>(null);
+  const [lookingUpCode, setLookingUpCode] = useState<boolean>(false);
 
   const [guestName, setGuestName] = useState<string>('');
   const [guestPhone, setGuestPhone] = useState<string>('');
@@ -53,10 +62,70 @@ const GroupHoldBookingPage: React.FC = () => {
   const [claiming, setClaiming] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const applyLoadedGroup = useCallback((data: PublicGroupLinkDto) => {
+    setGroup(data);
+    setNotFound(false);
+    if (data.rooms && data.rooms.length > 0) {
+      setSelectedMemberId((prev) =>
+        prev && data.rooms.some((r) => r.memberId === prev)
+          ? prev
+          : data.rooms[0].memberId,
+      );
+    } else {
+      setSelectedMemberId(null);
+    }
+  }, []);
+
+  const loadGroupByCode = useCallback(
+    async (rawCode: string) => {
+      const normalized = rawCode.trim().toUpperCase();
+      if (!normalized) {
+        setCodeLookupError(t('r5.groupHold.enterCode'));
+        return;
+      }
+      setLookingUpCode(true);
+      setCodeLookupError(null);
+      setErrorMessage(null);
+      try {
+        const res = await fetch(
+          buildApiUrl(`/api/public/group-links/by-code/${encodeURIComponent(normalized)}`),
+          {
+            headers: {
+              ...getApiHeaders(getTenantContext()?.slug),
+              Accept: 'application/json',
+            },
+          },
+        );
+        if (!res.ok) {
+          const body = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
+          setGroup(null);
+          setActiveGroupCode(null);
+          setCodeLookupError(
+            body?.error || body?.message || t('r5.groupHold.noActiveBlock'),
+          );
+          return;
+        }
+        const data = (await res.json()) as PublicGroupLinkDto;
+        setActiveGroupCode(normalized);
+        applyLoadedGroup(data);
+      } catch {
+        setGroup(null);
+        setActiveGroupCode(null);
+        setCodeLookupError(t('r5.groupHold.lookupFailed'));
+      } finally {
+        setLookingUpCode(false);
+      }
+    },
+    [applyLoadedGroup],
+  );
+
   const loadGroupLink = useCallback(async () => {
     if (!token) {
-      setNotFound(true);
-      setLoading(false);
+      if (activeGroupCode) {
+        await loadGroupByCode(activeGroupCode);
+      } else {
+        setLoading(false);
+      }
       return;
     }
     setLoading(true);
@@ -76,26 +145,21 @@ const GroupHoldBookingPage: React.FC = () => {
         return;
       }
       const data = (await res.json()) as PublicGroupLinkDto;
-      setGroup(data);
-      if (data.rooms && data.rooms.length > 0) {
-        setSelectedMemberId((prev) =>
-          prev && data.rooms.some((r) => r.memberId === prev)
-            ? prev
-            : data.rooms[0].memberId,
-        );
-      } else {
-        setSelectedMemberId(null);
-      }
+      applyLoadedGroup(data);
     } catch {
       setNotFound(true);
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [token, activeGroupCode, loadGroupByCode, applyLoadedGroup]);
 
   useEffect(() => {
-    void loadGroupLink();
-  }, [loadGroupLink]);
+    if (token) {
+      void loadGroupLink();
+    } else {
+      setLoading(false);
+    }
+  }, [token, loadGroupLink]);
 
   const selectedRoom =
     group?.rooms.find((r) => r.memberId === selectedMemberId) ??
@@ -106,40 +170,38 @@ const GroupHoldBookingPage: React.FC = () => {
     e.preventDefault();
     setErrorMessage(null);
 
-    if (!token || !selectedRoom) {
-      setErrorMessage('Please pick a room to continue.');
+    if ((!token && !activeGroupCode) || !selectedRoom) {
+      setErrorMessage(t('r5.groupHold.pickRoom'));
       return;
     }
     if (!guestName.trim()) {
-      setErrorMessage('Please enter your full name.');
+      setErrorMessage(t('r5.groupHold.enterFullName'));
       return;
     }
     const phoneDigits = guestPhone.replace(/\D/g, '');
     if (phoneDigits.length < 7 || phoneDigits.length > 15) {
-      setErrorMessage('Please enter a valid phone number.');
+      setErrorMessage(t('r5.groupHold.invalidPhone'));
       return;
     }
 
     setClaiming(true);
     try {
-      const res = await fetch(
-        buildApiUrl(
-          `/api/public/group-links/${encodeURIComponent(token)}/rooms/${selectedRoom.memberId}/claim`,
-        ),
-        {
-          method: 'POST',
-          headers: {
-            ...getApiHeaders(getTenantContext()?.slug),
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-          body: JSON.stringify({
-            guestName: guestName.trim(),
-            guestPhone: guestPhone.trim(),
-            guestEmail: guestEmail.trim() || undefined,
-          }),
+      const claimPath = token
+        ? `/api/public/group-links/${encodeURIComponent(token)}/rooms/${selectedRoom.memberId}/claim`
+        : `/api/public/group-links/by-code/${encodeURIComponent(activeGroupCode!)}/rooms/${selectedRoom.memberId}/claim`;
+      const res = await fetch(buildApiUrl(claimPath), {
+        method: 'POST',
+        headers: {
+          ...getApiHeaders(getTenantContext()?.slug),
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
         },
-      );
+        body: JSON.stringify({
+          guestName: guestName.trim(),
+          guestPhone: guestPhone.trim(),
+          guestEmail: guestEmail.trim() || undefined,
+        }),
+      });
 
       if (res.status === 409) {
         let code = '';
@@ -151,9 +213,9 @@ const GroupHoldBookingPage: React.FC = () => {
         }
         if (code === 'GROUP_LINK_ENDED') {
           setGroup((prev) => (prev ? { ...prev, ended: true, rooms: [], roomsLeft: 0 } : prev));
-          setErrorMessage('This group link has ended');
+          setErrorMessage(t('r5.groupHold.linkEnded'));
         } else {
-          setErrorMessage('Someone just booked this room. Pick another');
+          setErrorMessage(t('r5.groupHold.roomTaken'));
           await loadGroupLink();
         }
         setClaiming(false);
@@ -166,7 +228,7 @@ const GroupHoldBookingPage: React.FC = () => {
         setErrorMessage(
           refusal?.code === 'GUEST_BOOKING_NOT_PERMITTED' && refusal.message
             ? refusal.message
-            : 'Could not claim this room right now. Please try again.',
+            : t('r5.groupHold.claimFailed'),
         );
         setClaiming(false);
         return;
@@ -181,7 +243,7 @@ const GroupHoldBookingPage: React.FC = () => {
         },
       });
     } catch {
-      setErrorMessage('Could not claim this room right now. Please try again.');
+      setErrorMessage(t('r5.groupHold.claimFailed'));
     } finally {
       setClaiming(false);
     }
@@ -198,7 +260,89 @@ const GroupHoldBookingPage: React.FC = () => {
           boxSizing: 'border-box',
         }}
       >
-        <p>Loading group rooms…</p>
+        <p>{t('groupHold.loadingRooms')}</p>
+      </div>
+    );
+  }
+
+  if (!token && !group) {
+    return (
+      <div
+        data-testid="group-code-lookup-page"
+        style={{
+          maxWidth: 560,
+          margin: '0 auto',
+          padding: '32px 16px',
+          boxSizing: 'border-box',
+        }}
+      >
+        <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 8 }}>
+          {t('groupHold.bookFromGroupBlock')}
+        </h1>
+        <p style={{ color: '#475569', fontSize: 15, marginBottom: 20 }}>
+          {t('groupHold.enterGroupCodeHint')}
+        </p>
+        <form
+          data-testid="group-code-lookup-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void loadGroupByCode(codeInput);
+          }}
+          style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
+        >
+          <label htmlFor="group-code-input" style={{ fontSize: 14, fontWeight: 600 }}>
+            {t('groupHold.groupCodeLabel')}
+          </label>
+          <input
+            id="group-code-input"
+            type="text"
+            value={codeInput}
+            onChange={(e) => setCodeInput(e.target.value)}
+            placeholder={t('sweep.egWeddingCode')}
+            data-testid="group-code-input"
+            style={{
+              minHeight: 44,
+              padding: '10px 12px',
+              borderRadius: 10,
+              border: '1px solid #cbd5e1',
+              fontSize: 16,
+              textTransform: 'uppercase',
+            }}
+          />
+          {codeLookupError && (
+            <div
+              role="alert"
+              data-testid="group-code-error"
+              style={{
+                padding: '10px 12px',
+                borderRadius: 10,
+                background: '#fef2f2',
+                border: '1px solid #fecaca',
+                color: '#991b1b',
+                fontSize: 14,
+              }}
+            >
+              {codeLookupError}
+            </div>
+          )}
+          <button
+            type="submit"
+            disabled={lookingUpCode}
+            data-testid="group-code-lookup-btn"
+            style={{
+              minHeight: 44,
+              borderRadius: 10,
+              border: 'none',
+              background: '#0f172a',
+              color: '#ffffff',
+              fontSize: 15,
+              fontWeight: 600,
+              cursor: lookingUpCode ? 'not-allowed' : 'pointer',
+            }}
+          >
+            {lookingUpCode ? t('groupHold.findingRooms') : t('groupHold.viewGroupRooms')}
+          </button>
+        </form>
       </div>
     );
   }
@@ -216,10 +360,10 @@ const GroupHoldBookingPage: React.FC = () => {
         }}
       >
         <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 8 }}>
-          This group link has ended
+          {t('groupHold.linkEndedTitle')}
         </h1>
         <p style={{ color: '#64748b', fontSize: 15 }}>
-          Contact the host if you still need a room for this group stay.
+          {t('groupHold.contactHostForRoom')}
         </p>
       </div>
     );
@@ -243,10 +387,10 @@ const GroupHoldBookingPage: React.FC = () => {
         }}
       >
         <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 8 }}>
-          This group link has ended
+          {t('groupHold.linkEndedTitle')}
         </h1>
         <p style={{ color: '#64748b', fontSize: 15, marginBottom: 16 }}>
-          The hold for {group.groupName} is no longer active.
+          {t('groupHold.holdNoLongerActive', { groupName: group.groupName })}
         </p>
         {hostWaHref && (
           <a
@@ -264,7 +408,7 @@ const GroupHoldBookingPage: React.FC = () => {
               textDecoration: 'none',
             }}
           >
-            Message host on WhatsApp
+            {t('groupHold.messageHostWhatsapp')}
           </a>
         )}
       </div>
@@ -284,10 +428,10 @@ const GroupHoldBookingPage: React.FC = () => {
         }}
       >
         <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 8 }}>
-          All rooms in this group are booked
+          {t('groupHold.allRoomsBookedTitle')}
         </h1>
         <p style={{ color: '#64748b', fontSize: 15, marginBottom: 16 }}>
-          Every held room in {group.groupName} has already been claimed.
+          {t('groupHold.everyRoomClaimed', { groupName: group.groupName })}
         </p>
         {hostWaHref && (
           <a
@@ -305,7 +449,7 @@ const GroupHoldBookingPage: React.FC = () => {
               textDecoration: 'none',
             }}
           >
-            Message host on WhatsApp
+            {t('groupHold.messageHostWhatsapp')}
           </a>
         )}
       </div>
@@ -376,9 +520,9 @@ const GroupHoldBookingPage: React.FC = () => {
         }}
       >
         {/* Left column: Held rooms grid */}
-        <section aria-label="Held rooms for your group">
+        <section aria-label={t('r5.groupHold.heldRooms')}>
           <h2 style={{ margin: '0 0 12px 0', fontSize: 18, fontWeight: 700, color: '#1e293b' }}>
-            Pick your room
+            {t('groupHold.pickYourRoom')}
           </h2>
           <div
             data-testid="group-hold-rooms-grid"
@@ -425,11 +569,13 @@ const GroupHoldBookingPage: React.FC = () => {
                         color: isSelected ? '#b8472f' : '#64748b',
                       }}
                     >
-                      {isSelected ? 'Selected' : 'Select'}
+                      {isSelected ? t('groupHold.selected') : t('groupHold.select')}
                     </span>
                   </div>
                   <p style={{ margin: '0 0 8px 0', fontSize: 13, color: '#64748b' }}>
-                    Up to {room.maxGuests} {room.maxGuests === 1 ? 'guest' : 'guests'}
+                    {room.maxGuests === 1
+                      ? t('groupHold.upToGuest', { count: room.maxGuests })
+                      : t('groupHold.upToGuests', { count: room.maxGuests })}
                   </p>
                   <p
                     data-testid={`group-room-price-${room.memberId}`}
@@ -438,7 +584,9 @@ const GroupHoldBookingPage: React.FC = () => {
                     {formatCurrency(room.amountInr)}
                     <span style={{ fontSize: 12, fontWeight: 400, color: '#64748b' }}>
                       {' '}
-                      total for {group.nights} {group.nights === 1 ? 'night' : 'nights'}
+                      {group.nights === 1
+                        ? t('groupHold.totalForNight', { count: group.nights })
+                        : t('groupHold.totalForNights', { count: group.nights })}
                     </span>
                   </p>
                 </button>
@@ -460,7 +608,7 @@ const GroupHoldBookingPage: React.FC = () => {
           }}
         >
           <h2 style={{ margin: '0 0 12px 0', fontSize: 18, fontWeight: 700, color: '#1e293b' }}>
-            Claim &amp; pay for your room
+            {t('groupHold.claimAndPayHeading')}
           </h2>
           {selectedRoom && (
             <div
@@ -475,13 +623,13 @@ const GroupHoldBookingPage: React.FC = () => {
               <div style={{ fontWeight: 700, color: '#0f172a' }}>{selectedRoom.listingName}</div>
               <div style={{ color: '#475569', marginTop: 2 }}>
                 {group.checkIn} → {group.checkOut} ({group.nights}{' '}
-                {group.nights === 1 ? 'night' : 'nights'})
+                {group.nights === 1 ? t('bookingWidget.night') : t('bookingWidget.nights')})
               </div>
               <div
                 data-testid="group-selected-room-total"
                 style={{ fontWeight: 700, color: '#b8472f', marginTop: 6, fontSize: 16 }}
               >
-                Group price: {formatCurrency(selectedRoom.amountInr)}
+                {t('groupHold.groupPrice', { price: formatCurrency(selectedRoom.amountInr) })}
               </div>
             </div>
           )}
@@ -489,13 +637,13 @@ const GroupHoldBookingPage: React.FC = () => {
           <form onSubmit={handleClaimAndPay} noValidate data-testid="group-claim-form">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, fontWeight: 600 }}>
-                <span>Your full name</span>
+                <span>{t('groupHold.yourFullName')}</span>
                 <input
                   type="text"
                   data-testid="group-claim-name"
                   value={guestName}
                   onChange={(e) => setGuestName(e.target.value)}
-                  placeholder="Enter guest name"
+                  placeholder={t('groupHold.enterGuestNamePlaceholder')}
                   style={{
                     width: '100%',
                     padding: '10px 12px',
@@ -508,13 +656,13 @@ const GroupHoldBookingPage: React.FC = () => {
               </label>
 
               <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, fontWeight: 600 }}>
-                <span>WhatsApp / mobile number</span>
+                <span>{t('groupHold.whatsappOrMobile')}</span>
                 <input
                   type="tel"
                   data-testid="group-claim-phone"
                   value={guestPhone}
                   onChange={(e) => setGuestPhone(e.target.value)}
-                  placeholder="10-digit mobile number"
+                  placeholder={t('quickPay.mobilePlaceholder')}
                   style={{
                     width: '100%',
                     padding: '10px 12px',
@@ -527,13 +675,13 @@ const GroupHoldBookingPage: React.FC = () => {
               </label>
 
               <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, fontWeight: 600 }}>
-                <span>Email (optional)</span>
+                <span>{t('groupHold.emailOptional')}</span>
                 <input
                   type="email"
                   data-testid="group-claim-email"
                   value={guestEmail}
                   onChange={(e) => setGuestEmail(e.target.value)}
-                  placeholder="you@example.com"
+                  placeholder={t('yourBooking.directPassEmailPlaceholder')}
                   style={{
                     width: '100%',
                     padding: '10px 12px',
@@ -563,10 +711,10 @@ const GroupHoldBookingPage: React.FC = () => {
                 }}
               >
                 {claiming
-                  ? 'Holding your room…'
+                  ? t('groupHold.holdingYourRoom')
                   : selectedRoom
-                    ? `Pay ${formatCurrency(selectedRoom.amountInr)} via UPI / Razorpay`
-                    : 'Pay via UPI / Razorpay'}
+                    ? t('groupHold.payAmountViaUpiRazorpay', { amount: formatCurrency(selectedRoom.amountInr) })
+                    : t('groupHold.payViaUpiRazorpay')}
               </button>
             </div>
           </form>

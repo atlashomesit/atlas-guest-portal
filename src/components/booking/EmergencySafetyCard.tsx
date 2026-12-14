@@ -1,3 +1,4 @@
+import { useTranslation } from '@/hooks/useTranslation';
 export interface SafetyEmergencyData {
   visible?: boolean;
   caretakerPhone?: string | null;
@@ -15,6 +16,7 @@ function telHref(digits: string) {
 }
 
 export default function EmergencySafetyCard({ data }: { data: SafetyEmergencyData }) {
+  const { t } = useTranslation();
   if (!data?.visible) return null;
   const hasCall =
     data.caretakerPhone || data.hospitalPhone || data.policePhone;
@@ -29,7 +31,7 @@ export default function EmergencySafetyCard({ data }: { data: SafetyEmergencyDat
       aria-labelledby="emergency-safety-title"
     >
       <h2 id="emergency-safety-title" className="text-sm font-semibold text-red-900 mb-3">
-        Safety &amp; emergency
+        {t('sweep.safetyEmergency')}
       </h2>
       <div className="flex flex-col gap-3">
         {data.caretakerPhone && (
@@ -38,7 +40,7 @@ export default function EmergencySafetyCard({ data }: { data: SafetyEmergencyDat
             className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-red-700 px-4 text-sm font-medium text-white"
             data-testid="emergency-call-caretaker"
           >
-            Call caretaker
+            {t('sweep.callCaretaker')}
           </a>
         )}
         {data.hospitalPhone && (
@@ -47,7 +49,7 @@ export default function EmergencySafetyCard({ data }: { data: SafetyEmergencyDat
             className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-red-300 bg-white px-4 text-sm font-medium text-red-900"
             data-testid="emergency-call-hospital"
           >
-            Call hospital{data.hospitalName ? ` (${data.hospitalName})` : ""}
+            {t('sweep.callHospital')}{data.hospitalName ? ` (${data.hospitalName})` : ""}
           </a>
         )}
         {data.hospitalMapsUrl && (
@@ -58,7 +60,7 @@ export default function EmergencySafetyCard({ data }: { data: SafetyEmergencyDat
             className="text-sm text-red-800 underline"
             data-testid="emergency-hospital-maps"
           >
-            Open hospital in Maps
+            {t('sweep.openHospitalInMaps')}
           </a>
         )}
         {data.policePhone && (
@@ -67,17 +69,17 @@ export default function EmergencySafetyCard({ data }: { data: SafetyEmergencyDat
             className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-red-300 bg-white px-4 text-sm font-medium text-red-900"
             data-testid="emergency-call-police"
           >
-            Call local police
+            {t('sweep.callLocalPolice')}
           </a>
         )}
         {data.fireExitInstructions?.trim() && (
           <p className="text-sm text-red-950 whitespace-pre-wrap" data-testid="emergency-fire-exit">
-            <strong>Fire exit:</strong> {data.fireExitInstructions}
+            <strong>{t('sweep.fireExit')}</strong> {data.fireExitInstructions}
           </p>
         )}
         {data.powerBackupInstructions?.trim() && (
           <p className="text-sm text-red-950 whitespace-pre-wrap" data-testid="emergency-power-backup">
-            <strong>Power backup:</strong> {data.powerBackupInstructions}
+            <strong>{t('sweep.powerBackup')}</strong> {data.powerBackupInstructions}
           </p>
         )}
       </div>

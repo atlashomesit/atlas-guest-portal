@@ -9,6 +9,7 @@ import {
   type ModifierGroup,
   type ModifierSelection,
 } from "./modifiers";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface ModifierPickerProps {
   itemId: number;
@@ -24,6 +25,7 @@ export interface ModifierPickerProps {
  * rendered as React text.
  */
 export default function ModifierPicker({ itemId, itemName, groups, onAdd, onCancel }: ModifierPickerProps) {
+  const { t } = useTranslation();
   const [selection, setSelection] = useState<ModifierSelection>({});
   const [blocked, setBlocked] = useState<Record<string, string>>({});
   const [showErrors, setShowErrors] = useState(false);
@@ -51,7 +53,7 @@ export default function ModifierPicker({ itemId, itemName, groups, onAdd, onCanc
   return (
     <div
       role="group"
-      aria-label={`Choose options for ${itemName}`}
+      aria-label={t('sweep.chooseOptionsFor', { itemName })}
       data-testid={`modifier-picker-${itemId}`}
       style={{
         marginTop: "-4px",
@@ -122,7 +124,7 @@ export default function ModifierPicker({ itemId, itemName, groups, onAdd, onCanc
             cursor: "pointer",
           }}
         >
-          Add to order
+          {t('sweep.addToOrder')}
         </button>
         <button
           type="button"
@@ -139,7 +141,7 @@ export default function ModifierPicker({ itemId, itemName, groups, onAdd, onCanc
             cursor: "pointer",
           }}
         >
-          Cancel
+          {t('common.cancel')}
         </button>
       </div>
     </div>

@@ -1,4 +1,6 @@
 import React from "react";
+import { useTranslation } from '@/hooks/useTranslation';
+import { translate } from '@/i18n/i18n';
 
 export interface SafetyDisclosures {
   smokeAlarm?: boolean | null;
@@ -28,17 +30,18 @@ const LANGUAGE_LABELS: Record<string, string> = {
 };
 
 const SAFETY_ITEMS: { key: keyof Omit<SafetyDisclosures, "exteriorSecurityCameraNote">; label: string }[] = [
-  { key: "smokeAlarm", label: "Smoke alarm" },
-  { key: "coAlarm", label: "Carbon monoxide alarm" },
-  { key: "fireExtinguisher", label: "Fire extinguisher" },
-  { key: "firstAidKit", label: "First-aid kit" },
-  { key: "exteriorSecurityCamera", label: "Exterior security camera on property" },
+  { key: "smokeAlarm", get label() { return translate('marketplace.smokeAlarm'); } },
+  { key: "coAlarm", get label() { return translate('sweep.carbonMonoxideAlarm'); } },
+  { key: "fireExtinguisher", get label() { return translate('marketplace.fireExtinguisher'); } },
+  { key: "firstAidKit", get label() { return translate('marketplace.firstAidKit'); } },
+  { key: "exteriorSecurityCamera", get label() { return translate('sweep.exteriorSecurityCameraOnProperty'); } },
 ];
 
 export const PropertySafetyAndLanguages: React.FC<PropertySafetyAndLanguagesProps> = ({
   spokenLanguages,
   safetyDisclosures,
 }) => {
+  const { t } = useTranslation();
   const langs = Array.isArray(spokenLanguages)
     ? spokenLanguages.map((l) => l.trim()).filter(Boolean)
     : [];
@@ -56,11 +59,11 @@ export const PropertySafetyAndLanguages: React.FC<PropertySafetyAndLanguagesProp
       {langs.length > 0 && (
         <section
           className="pp-section"
-          aria-label="Languages spoken"
+          aria-label={t('sweep.languagesSpoken')}
           data-testid="property-spoken-languages"
         >
           <div className="pp-section-head">
-            <h2>Languages spoken by host &amp; staff</h2>
+            <h2>{t('sweep.languagesSpokenByHostStaff')}</h2>
           </div>
           <div className="flex flex-wrap gap-2">
             {langs.map((code) => (
@@ -78,11 +81,11 @@ export const PropertySafetyAndLanguages: React.FC<PropertySafetyAndLanguagesProp
       {hasSafety && safetyDisclosures && (
         <section
           className="pp-section"
-          aria-label="Safety and property"
+          aria-label={t('sweep.safetyAndProperty')}
           data-testid="property-safety-disclosures"
         >
           <div className="pp-section-head">
-            <h2>Safety &amp; property</h2>
+            <h2>{t('sweep.safetyProperty')}</h2>
           </div>
           <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {SAFETY_ITEMS.map(({ key, label }) => {
@@ -108,9 +111,7 @@ export const PropertySafetyAndLanguages: React.FC<PropertySafetyAndLanguagesProp
             })}
           </ul>
           {safetyDisclosures.exteriorSecurityCamera && safetyDisclosures.exteriorSecurityCameraNote && (
-            <p className="mt-2 text-xs text-neutral-600">
-              Camera note: {safetyDisclosures.exteriorSecurityCameraNote}
-            </p>
+            <p className="mt-2 text-xs text-neutral-600">{t('sweep.cameraNote', { exteriorSecurityCameraNote: safetyDisclosures.exteriorSecurityCameraNote })}</p>
           )}
         </section>
       )}

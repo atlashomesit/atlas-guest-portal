@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { buildApiUrl, getApiHeaders } from "../../api/client";
+import { useTranslation } from '@/hooks/useTranslation';
 
 type Pass = { passToken: string; expiresAtUtc: string };
 
@@ -21,6 +22,7 @@ function readStored(bookingId: string | number): Pass | null {
  * The last pass is kept on the phone so it still shows with no signal at the door.
  */
 export default function ArrivalPassCard({ bookingId, linkToken }: { bookingId: string | number; linkToken: string }) {
+  const { t } = useTranslation();
   const [pass, setPass] = useState<Pass | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -32,7 +34,18 @@ export default function ArrivalPassCard({ bookingId, linkToken }: { bookingId: s
           buildApiUrl(`/api/guest/bookings/${bookingId}/arrival-pass?t=${encodeURIComponent(linkToken)}`),
           { method: "POST", headers: { Accept: "application/json", ...getApiHeaders() } },
         );
-        if (!res.ok) throw new Error(String(res.status));
+        if (!res.ok) {
+          if (res.status === 401 || res.status === 403 || res.status === 404 || res.status === 410) {
+            try {
+              window.localStorage.removeItem(storageKey(bookingId));
+            } catch {
+              /* storage blocked */
+            }
+            if (!cancelled) setPass(null);
+            return;
+          }
+          throw new Error(String(res.status));
+        }
         const data = (await res.json()) as { available?: boolean; passToken?: string; expiresAtUtc?: string };
         const next =
           data.available && data.passToken && data.expiresAtUtc
@@ -61,7 +74,7 @@ export default function ArrivalPassCard({ bookingId, linkToken }: { bookingId: s
       className="rounded-2xl border border-border-subtle bg-bg-surface shadow-level1 p-5 flex flex-col items-center gap-3"
       data-testid="arrival-pass-card"
     >
-      <p className="text-sm font-semibold text-text-primary">Express check-in pass</p>
+      <p className="text-sm font-semibold text-text-primary">{t('sweep.expressCheckInPass')}</p>
       <QRCodeSVG
         value={pass.passToken}
         size={220}
@@ -69,10 +82,10 @@ export default function ArrivalPassCard({ bookingId, linkToken }: { bookingId: s
         fgColor="#0F172A"
         level="M"
         marginSize={2}
-        aria-label="Express check-in pass QR code"
+        aria-label={t('sweep.expressCheckInPassQrCode')}
       />
       <p className="text-sm text-center text-text-secondary max-w-xs">
-        Show this at the desk. The staff scan it, match your ID and check you in.
+        {t('sweep.showThisAtTheDeskThe')}
       </p>
       <button
         type="button"

@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Receipt, RotateCcw } from "lucide-react";
 import { buildApiUrl, getApiHeaders } from "../../api/client";
+import QrPayNow from "./QrPayNow";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface TableBillLine {
   lineId: number;
@@ -8,6 +10,11 @@ export interface TableBillLine {
   qty: number;
   unitPriceInr: number;
   lineTotalInr: number;
+}
+
+export interface TableBillPayableOrder {
+  orderNumber: string;
+  amountDueInr: number;
 }
 
 export interface TableBillSummary {
@@ -18,6 +25,7 @@ export interface TableBillSummary {
   paidInr: number;
   balanceDueInr: number;
   lines: TableBillLine[];
+  payableOrders?: TableBillPayableOrder[] | null;
 }
 
 export interface RepeatRoundItem {
@@ -30,61 +38,78 @@ export interface RepeatRoundItem {
 
 interface Props {
   tenantSlug: string;
+  tenantName?: string;
   tableCode?: string;
+  listingId?: number;
+  roomKey?: string;
+  verificationCode?: string;
   isKitchenOpen?: boolean;
   onOrderAgain: (item: RepeatRoundItem) => void;
 }
 
 /**
  * POS-192 (POS-174) + POS-196:
- * Live running table bill (read only: no online payment is wired) + 1-tap "Order again" repeat-round panel.
+ * Live running table bill (online payment wired via verified Razorpay QrPayNow when payable orders exist)
+ * + 1-tap "Order again" repeat-round panel for both dining tables and verified room QR stays.
  */
 export const QrTableBillAndRepeatPanel: React.FC<Props> = ({
   tenantSlug,
+  tenantName,
   tableCode,
+  listingId,
+  roomKey,
+  verificationCode,
   isKitchenOpen = true,
   onOrderAgain,
 }) => {
+  const { t } = useTranslation();
   const [bill, setBill] = useState<TableBillSummary | null>(null);
   const [repeatItems, setRepeatItems] = useState<RepeatRoundItem[]>([]);
-  useEffect(() => {
+
+  const load = useCallback(async () => {
     if (!tenantSlug) return;
-    let cancelled = false;
-
-    const load = async () => {
-      try {
-        if (tableCode) {
-          const res = await fetch(
-            buildApiUrl(`/api/pos/public/table-bill/${encodeURIComponent(tenantSlug)}/${encodeURIComponent(tableCode)}`),
-            { headers: getApiHeaders(tenantSlug) }
-          );
-          if (!cancelled && res.ok) {
-            const data = (await res.json()) as TableBillSummary;
-            // A body that is not a bill must not take the whole menu down.
-            if (Array.isArray(data?.lines)) setBill(data);
-          }
-        }
-        const repeatUrl = buildApiUrl(
-          `/api/pos/public/qr-menu/${encodeURIComponent(tenantSlug)}/repeat-round${tableCode ? `?tableCode=${encodeURIComponent(tableCode)}` : ""}`
+    try {
+      if (tableCode) {
+        const res = await fetch(
+          buildApiUrl(`/api/pos/public/table-bill/${encodeURIComponent(tenantSlug)}/${encodeURIComponent(tableCode)}`),
+          { headers: getApiHeaders(tenantSlug) }
         );
-        const rRes = await fetch(repeatUrl, { headers: getApiHeaders(tenantSlug) });
-        if (!cancelled && rRes.ok) {
-          const data = (await rRes.json()) as { items?: RepeatRoundItem[] };
-          setRepeatItems(Array.isArray(data.items) ? data.items : []);
+        if (res.ok) {
+          const data = (await res.json()) as TableBillSummary;
+          // A body that is not a bill must not take the whole menu down.
+          if (Array.isArray(data?.lines)) setBill(data);
         }
-      } catch {
-        // Non-blocking enrichment on guest QR menu
       }
-    };
+      const repeatQuery = new URLSearchParams();
+      if (tableCode) repeatQuery.set("tableCode", tableCode);
+      else {
+        if (roomKey) repeatQuery.set("rk", roomKey);
+        if (listingId) repeatQuery.set("listingId", String(listingId));
+        const trimmedCode = (verificationCode ?? "").trim();
+        if (trimmedCode.length >= 4) repeatQuery.set("verificationCode", trimmedCode);
+      }
+      const qs = repeatQuery.toString();
+      const repeatUrl = buildApiUrl(
+        `/api/pos/public/qr-menu/${encodeURIComponent(tenantSlug)}/repeat-round${qs ? `?${qs}` : ""}`
+      );
+      const rRes = await fetch(repeatUrl, { headers: getApiHeaders(tenantSlug) });
+      if (rRes.ok) {
+        const data = (await rRes.json()) as { items?: RepeatRoundItem[] };
+        setRepeatItems(Array.isArray(data.items) ? data.items : []);
+      }
+    } catch {
+      // Non-blocking enrichment on guest QR menu
+    }
+  }, [tenantSlug, tableCode, listingId, roomKey, verificationCode]);
 
+  useEffect(() => {
     void load();
     // The tab changes as the kitchen and the counter add to it.
     const timer = window.setInterval(() => void load(), 30_000);
     return () => {
-      cancelled = true;
       window.clearInterval(timer);
     };
-  }, [tenantSlug, tableCode]);
+  }, [load]);
 
   const hasBill = Boolean(bill && (bill.balanceDueInr > 0 || bill.lines.length > 0));
   const hasRepeat = repeatItems.length > 0;
@@ -100,10 +125,10 @@ export const QrTableBillAndRepeatPanel: React.FC<Props> = ({
           <div className="flex items-center justify-between gap-2 mb-2">
             <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-900">
               <RotateCcw className="w-4 h-4" />
-              Order again
+              {t('sweep.orderAgain')}
             </span>
             {!isKitchenOpen && (
-              <span className="text-xs text-rose-700 font-medium">Kitchen closed</span>
+              <span className="text-xs text-rose-700 font-medium">{t('sweep.kitchenClosed')}</span>
             )}
           </div>
           <div className="flex flex-wrap gap-2">
@@ -128,10 +153,10 @@ export const QrTableBillAndRepeatPanel: React.FC<Props> = ({
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900">
               <Receipt className="w-4 h-4 text-emerald-600" />
-              Live Table Bill ({bill.tableCode})
+              {t('sweep.liveTableBillTable', { table: bill.tableCode })}
             </span>
             <span className="text-sm font-bold text-slate-900">
-              Due ₹{bill.balanceDueInr.toFixed(2)}
+              {t('sweep.dueAmount', { amount: `₹${bill.balanceDueInr.toFixed(2)}` })}
             </span>
           </div>
 
@@ -145,7 +170,24 @@ export const QrTableBillAndRepeatPanel: React.FC<Props> = ({
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-slate-600">To pay, ask your server or visit the counter.</p>
+          {Array.isArray(bill.payableOrders) && bill.payableOrders.some((p) => p.amountDueInr > 0) ? (
+            <div className="mt-3 space-y-2" data-testid="qr-table-bill-pay-now-list">
+              {bill.payableOrders
+                .filter((p) => p.amountDueInr > 0)
+                .map((po) => (
+                  <QrPayNow
+                    key={po.orderNumber}
+                    tenantSlug={tenantSlug}
+                    tenantName={tenantName || tenantSlug}
+                    orderNumber={po.orderNumber}
+                    amountDue={po.amountDueInr}
+                    onPaid={() => void load()}
+                  />
+                ))}
+            </div>
+          ) : (
+            <p className="mt-2 text-xs text-slate-600">{t('sweep.toPayAskYourServerOr')}</p>
+          )}
         </div>
       )}
     </section>

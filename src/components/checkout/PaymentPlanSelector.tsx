@@ -1,5 +1,6 @@
 import React from 'react';
 import type { PaymentPlanOptions } from '@/api/pricingClient';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export type PaymentPlanChoice = 'Full' | 'DepositNow' | 'ZeroDeposit' | 'Monthly';
 
@@ -29,6 +30,7 @@ export const PaymentPlanSelector: React.FC<PaymentPlanSelectorProps> = React.mem
   displayTotal,
   formatPrice,
 }) => {
+  const { t } = useTranslation();
   if (!paymentPlans || (!paymentPlans.rnplEligible && !paymentPlans.monthlyEligible)) {
     return null;
   }
@@ -40,9 +42,9 @@ export const PaymentPlanSelector: React.FC<PaymentPlanSelectorProps> = React.mem
       className="rounded-2xl border border-border-subtle bg-bg-surface p-4 space-y-2.5 mb-5"
       data-testid="payment-plan-selector"
       role="radiogroup"
-      aria-label="Choose how to pay"
+      aria-label={t('sweep.chooseHowToPay')}
     >
-      <div className="text-sm font-semibold text-text-primary">Choose how to pay</div>
+      <div className="text-sm font-semibold text-text-primary">{t('sweep.chooseHowToPay')}</div>
 
       <label
         className={`flex items-start gap-3 rounded-xl border p-3 cursor-pointer min-h-[44px] ${
@@ -60,12 +62,10 @@ export const PaymentPlanSelector: React.FC<PaymentPlanSelectorProps> = React.mem
         />
         <div className="flex-1 text-sm">
           <div className="flex items-center justify-between gap-2 font-semibold text-text-primary">
-            <span>Pay in full now</span>
+            <span>{t('sweep.payInFullNow')}</span>
             <span>{formatPrice(displayTotal)}</span>
           </div>
-          <p className="text-xs text-text-secondary mt-0.5">
-            One-time payment of {formatPrice(displayTotal)} today.
-          </p>
+          <p className="text-xs text-text-secondary mt-0.5">{t('sweep.oneTimePaymentOfToday', { formatPrice: formatPrice(displayTotal) })}</p>
         </div>
       </label>
 
@@ -86,12 +86,10 @@ export const PaymentPlanSelector: React.FC<PaymentPlanSelectorProps> = React.mem
           />
           <div className="flex-1 text-sm">
             <div className="flex items-center justify-between gap-2 font-semibold text-text-primary">
-              <span>Reserve now, pay later ({paymentPlans.reserveDepositPercent}% deposit)</span>
+              <span>{t('sweep.reserveNowPayLaterDeposit', { reserveDepositPercent: paymentPlans.reserveDepositPercent })}</span>
               <span>{formatPrice(paymentPlans.depositAmountNow)} now</span>
             </div>
-            <p className="text-xs text-text-secondary mt-0.5">
-              Pay {formatPrice(paymentPlans.depositAmountNow)} today, then {formatPrice(paymentPlans.remainingBalanceAmount)} by {formatDueIst(paymentPlans.balanceDueAtUtc)}.
-            </p>
+            <p className="text-xs text-text-secondary mt-0.5">{t('sweep.payTodayThenBy', { formatPrice: formatPrice(paymentPlans.depositAmountNow), formatPrice2: formatPrice(paymentPlans.remainingBalanceAmount), formatDueIst: formatDueIst(paymentPlans.balanceDueAtUtc) })}</p>
           </div>
         </label>
       )}
@@ -113,12 +111,10 @@ export const PaymentPlanSelector: React.FC<PaymentPlanSelectorProps> = React.mem
           />
           <div className="flex-1 text-sm">
             <div className="flex items-center justify-between gap-2 font-semibold text-text-primary">
-              <span>Reserve for ₹0 today</span>
+              <span>{t('sweep.reserveForToday')}</span>
               <span>₹0 now</span>
             </div>
-            <p className="text-xs text-text-secondary mt-0.5">
-              Instant confirmation with ₹0 charged today. Pay {formatPrice(displayTotal)} by {formatDueIst(paymentPlans.balanceDueAtUtc)}.
-            </p>
+            <p className="text-xs text-text-secondary mt-0.5">{t('sweep.instantConfirmationWithChargedTodayPay', { formatPrice: formatPrice(displayTotal), formatDueIst: formatDueIst(paymentPlans.balanceDueAtUtc) })}</p>
           </div>
         </label>
       )}
@@ -140,19 +136,17 @@ export const PaymentPlanSelector: React.FC<PaymentPlanSelectorProps> = React.mem
           />
           <div className="flex-1 text-sm">
             <div className="flex items-center justify-between gap-2 font-semibold text-text-primary">
-              <span>Pay monthly ({paymentPlans.monthlyInstalments.length} instalments)</span>
-              <span>{formatPrice(firstMonth.amount)} today</span>
+              <span>{t('sweep.payMonthlyInstalments', { length: paymentPlans.monthlyInstalments.length })}</span>
+              <span>{t('sweep.today', { formatPrice: formatPrice(firstMonth.amount) })}</span>
             </div>
             <p className="text-xs text-text-secondary mt-0.5">
-              Pay Month 1 today; remaining 30-night instalments open 10 days before each month starts.
+              {t('sweep.payMonthTodayRemainingNightInstalments')}
             </p>
             {selectedPlan === 'Monthly' && (
               <ul className="mt-2 space-y-1 text-xs text-text-secondary border-t border-border-subtle pt-2" data-testid="monthly-instalments-preview">
                 {paymentPlans.monthlyInstalments.map((inst) => (
                   <li key={inst.monthNumber} className="flex items-center justify-between gap-2">
-                    <span>
-                      Month {inst.monthNumber} ({inst.periodStart} to {inst.periodEnd}) · due {inst.dueDate}
-                    </span>
+                    <span>{t('sweep.monthToDue', { monthNumber: inst.monthNumber, periodStart: inst.periodStart, periodEnd: inst.periodEnd, dueDate: inst.dueDate })}</span>
                     <span className="font-medium text-text-primary">{formatPrice(inst.amount)}</span>
                   </li>
                 ))}

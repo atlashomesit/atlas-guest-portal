@@ -237,14 +237,17 @@ export function importSharedWishlistPayload(shareToken: string, encodedData: str
     const imported: TripWishlist = {
       id: generateToken(),
       shareToken,
-      title: (parsed.t || 'Shared Trip').slice(0, 80),
-      checkIn: parsed.ci,
-      checkOut: parsed.co,
-      guests: parsed.g && parsed.g > 0 ? parsed.g : 2,
+      title: typeof parsed.t === 'string' && parsed.t.trim() ? parsed.t.trim().slice(0, 80) : 'Shared Trip',
+      checkIn: typeof parsed.ci === 'string' && parsed.ci.trim() ? parsed.ci.trim() : undefined,
+      checkOut: typeof parsed.co === 'string' && parsed.co.trim() ? parsed.co.trim() : undefined,
+      guests:
+        typeof parsed.g === 'number' && Number.isFinite(parsed.g) && parsed.g > 0
+          ? Math.min(20, Math.floor(parsed.g))
+          : 2,
       items: Array.isArray(parsed.ids)
-        ? parsed.ids
-            .filter((n) => typeof n === 'number' && n > 0)
-            .map((listingId) => ({ listingId, votes: {}, notes: [] }))
+        ? Array.from(
+            new Set(parsed.ids.filter((n): n is number => typeof n === 'number' && Number.isInteger(n) && n > 0)),
+          ).map((listingId) => ({ listingId, votes: {}, notes: [] }))
         : [],
       updatedAt: new Date().toISOString(),
     };

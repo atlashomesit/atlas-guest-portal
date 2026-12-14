@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface PrivateCheckInGuestLink {
   guestId: string | number;
@@ -16,6 +17,7 @@ export const PrivateGuestCheckInLinksCard: React.FC<PrivateGuestCheckInLinksCard
   bookingRef,
   guests,
 }) => {
+  const { t } = useTranslation();
   const [copiedId, setCopiedId] = useState<string | number | null>(null);
 
   if (!Array.isArray(guests) || guests.length === 0) {
@@ -43,12 +45,12 @@ export const PrivateGuestCheckInLinksCard: React.FC<PrivateGuestCheckInLinksCard
   return (
     <section
       className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm"
-      aria-label="Private guest check-in links"
+      aria-label={t('sweep.privateGuestCheckInLinks')}
       data-testid="private-checkin-links-card"
     >
-      <h3 className="text-base font-semibold text-neutral-900">Individual guest ID check-in</h3>
+      <h3 className="text-base font-semibold text-neutral-900">{t('sweep.individualGuestIdCheckIn')}</h3>
       <p className="mt-1 text-xs text-neutral-600">
-        Share each adult&apos;s private link so they can upload their own ID and Form C securely.
+        {t('sweep.shareEachAdultSPrivateLink')}
       </p>
       <ul className="mt-3 space-y-2">
         {guests.map((g) => (

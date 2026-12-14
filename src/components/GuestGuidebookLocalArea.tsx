@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export type GuidebookLocalPin = {
   id: string;
@@ -86,6 +87,7 @@ export default function GuestGuidebookLocalArea({
   propertyLatitude?: number;
   propertyLongitude?: number;
 }) {
+  const { t } = useTranslation();
   const [filter, setFilter] = useState<(typeof CATEGORIES)[number]>("All");
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
   const [selectedPinId, setSelectedPinId] = useState<string | null>(null);
@@ -111,40 +113,41 @@ export default function GuestGuidebookLocalArea({
   return (
     <section className="mt-4 border-t border-border-subtle pt-4" data-testid="guidebook-local-area">
       <div className="flex items-center justify-between gap-2 mb-2">
-        <h3 className="text-sm font-semibold text-text-primary">Local area</h3>
-        <div className="inline-flex rounded-lg border border-border-subtle p-0.5" role="group" aria-label="Local area view mode">
+        <h3 className="text-sm font-semibold text-text-primary">{t('sweep.localArea')}</h3>
+        <div className="inline-flex rounded-lg border border-border-subtle p-0.5" role="group" aria-label={t('sweep.localAreaViewMode')}>
           <button
             type="button"
             onClick={() => setViewMode("list")}
             aria-pressed={viewMode === "list"}
             data-testid="guidebook-view-list"
-            className={`px-2.5 py-1 rounded-md text-xs font-medium ${
+            className={`px-2.5 py-1 rounded-md text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-1 ${
               viewMode === "list" ? "bg-bg-inverse text-text-inverse" : "text-text-secondary"
             }`}
           >
-            List
+            {t('searchPage.list')}
           </button>
           <button
             type="button"
             onClick={() => setViewMode("map")}
             aria-pressed={viewMode === "map"}
             data-testid="guidebook-view-map"
-            className={`px-2.5 py-1 rounded-md text-xs font-medium ${
+            className={`px-2.5 py-1 rounded-md text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-1 ${
               viewMode === "map" ? "bg-bg-inverse text-text-inverse" : "text-text-secondary"
             }`}
           >
-            Map
+            {t('sweep.mapView')}
           </button>
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 mb-3" role="group" aria-label="Filter local places">
+      <div className="flex flex-wrap gap-2 mb-3" role="group" aria-label={t('sweep.filterLocalPlaces')}>
         {CATEGORIES.map((c) => (
           <button
             key={c}
             type="button"
             onClick={() => setFilter(c)}
-            className={`px-3 py-1.5 rounded-full text-xs font-medium border ${
+            aria-pressed={filter === c}
+            className={`px-3 py-1.5 rounded-full text-xs font-medium border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-1 ${
               filter === c ? "bg-bg-inverse text-text-inverse border-transparent" : "border-border-subtle text-text-secondary"
             }`}
           >
@@ -154,13 +157,13 @@ export default function GuestGuidebookLocalArea({
       </div>
 
       {visible.length === 0 ? (
-        <p className="text-xs text-text-muted">No {filter} places added yet.</p>
+        <p className="text-xs text-text-muted">{t('sweep.noPlacesAddedYet', { filter })}</p>
       ) : viewMode === "map" ? (
         <div className="space-y-3" data-testid="guidebook-map-view">
           <div
             className="relative w-full h-56 rounded-xl border border-border-subtle bg-bg-hover overflow-hidden"
             role="region"
-            aria-label="Interactive neighborhood map"
+            aria-label={t('sweep.interactiveNeighborhoodMap')}
           >
             <svg className="absolute inset-0 w-full h-full opacity-25 pointer-events-none" aria-hidden="true">
               <defs>
@@ -173,9 +176,9 @@ export default function GuestGuidebookLocalArea({
             <div
               className="absolute -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full bg-bg-surface border border-border-subtle text-[10px] font-semibold text-text-primary shadow-sm"
               style={{ left: "50%", top: "50%" }}
-              title="Property location"
+              title={t('sweep.propertyLocation')}
             >
-              Stay
+              {t('sweep.stay')}
             </div>
             {projected.map(({ pin, xPct, yPct }) => {
               const isSelected = selectedPin?.id === pin.id;
@@ -186,8 +189,9 @@ export default function GuestGuidebookLocalArea({
                   onClick={() => setSelectedPinId(pin.id)}
                   data-testid={`guidebook-map-pin-${pin.id}`}
                   aria-label={`${pin.name} (${pin.category})`}
+                  aria-pressed={isSelected}
                   style={{ left: `${xPct}%`, top: `${yPct}%` }}
-                  className={`absolute -translate-x-1/2 -translate-y-1/2 px-2 py-1 rounded-full text-[11px] font-semibold border shadow-sm transition-transform ${
+                  className={`absolute -translate-x-1/2 -translate-y-1/2 px-2 py-1 rounded-full text-[11px] font-semibold border shadow-sm transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-1 ${
                     isSelected
                       ? "bg-bg-inverse text-text-inverse border-transparent scale-105 z-10"
                       : "bg-bg-surface text-text-primary border-border-subtle hover:scale-105"
@@ -214,9 +218,9 @@ export default function GuestGuidebookLocalArea({
                 href={mapsDirectionsUrl(selectedPin, propertyLatitude, propertyLongitude)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="shrink-0 px-3 py-1.5 rounded-lg bg-bg-inverse text-text-inverse text-xs font-medium"
+                className="shrink-0 px-3 py-1.5 rounded-lg bg-bg-inverse text-text-inverse text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-1"
               >
-                Directions
+                {t('guidebook.directions')}
               </a>
             </div>
           )}
@@ -238,7 +242,7 @@ export default function GuestGuidebookLocalArea({
                 rel="noopener noreferrer"
                 className="shrink-0 text-xs font-medium text-brand-primary"
               >
-                Directions
+                {t('guidebook.directions')}
               </a>
             </li>
           ))}

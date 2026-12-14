@@ -19,7 +19,7 @@ type Props = {
 
 export default function ErrorDisplay({ error, onActionClick }: Props) {
   return (
-    <div className="rounded-xl border border-red-200 bg-red-50 p-4 space-y-3" data-testid="error-display">
+    <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 space-y-3" data-testid="error-display">
       <div className="space-y-1">
         <p className="text-xs font-semibold uppercase tracking-wide text-red-700">{error.code}</p>
         <p className="text-sm font-medium text-red-800">{error.message}</p>

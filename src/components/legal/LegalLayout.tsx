@@ -1,11 +1,13 @@
 import { NavLink } from "react-router-dom";
 import { ReactNode } from "react";
+import { useTranslation } from '@/hooks/useTranslation';
+import { translate } from '@/i18n/i18n';
 
 const tabs = [
-  { label: "Policies", to: "/policies" },
+  { get label() { return translate('footer.policies'); }, to: "/policies" },
   { label: "FAQs", to: "/faq" },
-  { label: "Terms", to: "/terms" },
-  { label: "Privacy", to: "/privacy" },
+  { get label() { return translate('footer.terms'); }, to: "/terms" },
+  { get label() { return translate('footer.privacy'); }, to: "/privacy" },
 ];
 
 interface LegalLayoutProps {
@@ -18,6 +20,7 @@ interface LegalLayoutProps {
 }
 
 const LegalLayout = ({ current, title, description, lastUpdated, children, className = "" }: LegalLayoutProps) => {
+  const { t } = useTranslation();
   return (
     <div className={`bg-bg-muted min-h-screen py-24 px-4 md:px-8 lg:px-12 ${className}`}>
       <div className="legal-layout-content max-w-6xl mx-auto space-y-10">
@@ -29,7 +32,7 @@ const LegalLayout = ({ current, title, description, lastUpdated, children, class
               {lastUpdated && <p className="text-sm text-text-muted">{lastUpdated}</p>}
             </div>
             <div className="self-start">
-              <nav className="inline-flex rounded-full bg-bg-muted p-1" aria-label="Legal tabs">
+              <nav className="inline-flex rounded-full bg-bg-muted p-1" aria-label={t('sweep.legalTabs')}>
                 {tabs.map((tab) => (
                   <NavLink
                     key={tab.to}

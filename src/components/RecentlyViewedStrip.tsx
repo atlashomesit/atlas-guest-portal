@@ -8,6 +8,7 @@ import { getRecentlyViewed, removeRecentlyViewed, type GuestListingHistoryItem }
 import { sanitizeGuestImageUrl } from "../utils/guestImageUrl";
 import { getPropertyDesignImage } from "../config/branding";
 import OptimizedImage from "./ui/OptimizedImage";
+import { useTranslation } from '@/hooks/useTranslation';
 
 const DISPLAY_CAP = 8;
 
@@ -16,6 +17,7 @@ function readItems(): GuestListingHistoryItem[] {
 }
 
 export default function RecentlyViewedStrip() {
+  const { t } = useTranslation();
   const [items, setItems] = useState(readItems);
 
   useEffect(() => {
@@ -34,12 +36,12 @@ export default function RecentlyViewedStrip() {
     <section
       className="rounded-2xl border border-border-subtle bg-bg-surface px-4 py-4 shadow-sm"
       data-testid="recently-viewed-strip"
-      aria-label="Recently viewed"
+      aria-label={t('sweep.recentlyViewed2')}
     >
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-text-muted">Recently viewed</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-text-muted">{t('sweep.recentlyViewed2')}</h2>
         <Link to="/recent" className="text-xs font-medium text-cta-primary hover:underline">
-          See all
+          {t('sweep.seeAll')}
         </Link>
       </div>
       <div
@@ -65,7 +67,7 @@ export default function RecentlyViewedStrip() {
                 {cover ? (
                   <OptimizedImage
                     src={cover}
-                    alt={it.name ?? `Listing ${it.listingId}`}
+                    alt={it.name ?? t('sweep.listing', { listingId: it.listingId })}
                     className="h-full w-full object-cover"
                     wrapperClassName="h-full"
                     sizes="160px"
@@ -86,14 +88,14 @@ export default function RecentlyViewedStrip() {
                 {it.name ?? `Listing ${it.listingId}`}
               </div>
               <div className="mt-auto px-2 pb-2 pt-1">
-                <span className="block text-[10px] text-text-muted leading-tight">Still available? Book now →</span>
+                <span className="block text-[10px] text-text-muted leading-tight">{t('sweep.stillAvailableBookNow')}</span>
               </div>
             </Link>
             <button
               type="button"
               onClick={() => removeRecentlyViewed(it.listingId)}
               className="absolute right-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-black/45 text-white text-xs leading-none hover:bg-black/60"
-              aria-label={`Remove ${it.name ?? "this listing"} from recently viewed`}
+              aria-label={t('sweep.removeFromRecentlyViewed', { value1: it.name ?? "this listing" })}
             >
               ×
             </button>

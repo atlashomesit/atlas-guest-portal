@@ -12,6 +12,7 @@ import MultiPinMap, { type MapPin } from "../components/map/MultiPinMap";
 import { usePropertyListings } from "../hooks/usePropertyListings";
 import { useTenantListings } from "../hooks/useTenantListings";
 import { collectListingCities, formatCityList } from "../utils/listingCities";
+import { useTranslation } from '@/hooks/useTranslation';
 
 const MAP_SCRIPT_ID = "atlas-homestays-google-maps-script";
 const FALLBACK_STATIC_MAP_URL = "/images/atlas-homestays-static-map.svg";
@@ -19,6 +20,7 @@ const FALLBACK_STATIC_MAP_URL = "/images/atlas-homestays-static-map.svg";
 type MapStatus = "loading" | "ready" | "failed";
 
 const LocationPage = () => {
+  const { t } = useTranslation();
   const tenant = getTenantContext();
   const overrides = getTenantOverrides(tenant?.slug);
   // TL-GUEST: API-sourced location (set by host via admin picker) wins over the static override.
@@ -54,7 +56,7 @@ const LocationPage = () => {
         id: `property-${l.propertyId}`,
         lat,
         lng,
-        title: l.propertyName?.trim() || `Property ${l.propertyId}`,
+        title: l.propertyName?.trim() || t('sweep.property', { propertyId: l.propertyId }),
         subtitle: l.propertyAddress ?? undefined,
       });
     }
@@ -185,14 +187,14 @@ const LocationPage = () => {
   return (
     <div className="px-4 md:px-10 lg:px-20 py-16 bg-bg-muted">
       <SEO
-        title={`Location & Neighborhood | ${tenantName}`}
+        title={t('sweep.locationNeighborhood', { tenantName })}
         description={`Discover the neighborhood, access routes, and nearby essentials for ${tenantName}.`}
       />
 
       <div className="max-w-6xl mx-auto space-y-12">
         <header className="space-y-3 text-center">
           <Typography as="h1" variant="h1" className="text-text-primary">
-            Location & Neighborhood
+            {t('sweep.locationNeighborhood2')}
           </Typography>
           {locationContent?.subtitle && (
             <Typography className="text-text-muted text-lg">
@@ -204,11 +206,9 @@ const LocationPage = () => {
         {useMultiPin ? (
           <Card className="p-0 overflow-hidden shadow-level2">
             <div className="p-4 border-b border-border-subtle">
-              <Typography as="p" className="text-text-primary font-semibold">
-                Our properties ({propertyPins.length})
-              </Typography>
+              <Typography as="p" className="text-text-primary font-semibold">{t('sweep.ourProperties', { length: propertyPins.length })}</Typography>
               <Typography className="text-text-muted text-sm">
-                Click a pin for details. Each marker is a separate property.
+                {t('sweep.clickAPinForDetailsEach')}
               </Typography>
             </div>
             <MultiPinMap pins={propertyPins} height={420} />
@@ -229,11 +229,9 @@ const LocationPage = () => {
                     <div className="h-24 w-24 rounded-full bg-[color:color-mix(in_srgb,var(--border-subtle)_70%,transparent)]" aria-hidden />
                     <div className="space-y-2 text-center px-6">
                       <Typography as="p" className="text-text-primary font-semibold">
-                        Loading map
+                        {t('sweep.loadingMap')}
                       </Typography>
-                      <Typography className="text-text-muted">
-                        Fetching directions and landmarks around {tenantName}.
-                      </Typography>
+                      <Typography className="text-text-muted">{t('sweep.fetchingDirectionsAndLandmarksAround', { tenantName })}</Typography>
                     </div>
                   </div>
                 )}
@@ -242,7 +240,7 @@ const LocationPage = () => {
                   <div className="absolute inset-0 flex flex-col gap-4 items-center justify-center bg-bg-surface text-center p-6">
                     {staticMapUrl !== FALLBACK_STATIC_MAP_URL && (
                       <OptimizedImage
-                        alt={`Static map preview of ${tenantName}`}
+                        alt={t('sweep.staticMapPreviewOf', { tenantName })}
                         className="h-[180px] w-full object-cover md:h-[240px]"
                         src={staticMapUrl}
                         wrapperClassName="w-full max-w-2xl rounded-xl overflow-hidden border border-border-subtle"
@@ -255,22 +253,22 @@ const LocationPage = () => {
 
                     <div className="space-y-2 max-w-xl">
                       <Typography as="p" className="text-text-primary font-semibold">
-                        View on Google Maps
+                        {t('sweep.viewOnGoogleMaps')}
                       </Typography>
                       <Typography className="text-text-muted">
-                        Click below to open our location in Google Maps for directions and nearby landmarks.
+                        {t('sweep.clickBelowToOpenOurLocation')}
                       </Typography>
                     </div>
 
                     <div className="flex flex-col sm:flex-row gap-3 items-center">
-                      <Button onClick={() => setRetryCount((c) => c + 1)}>Retry loading map</Button>
+                      <Button onClick={() => setRetryCount((c) => c + 1)}>{t('sweep.retryLoadingMap')}</Button>
                       <a
                         className="rb-button rb-button--secondary"
                         href={`https://maps.google.com/?q=${mapLocation.lat},${mapLocation.lng}`}
                         rel="noopener noreferrer"
                         target="_blank"
                       >
-                        Open in Google Maps
+                        {t('confirmation.openInGoogleMaps')}
                       </a>
                     </div>
                   </div>
@@ -283,7 +281,7 @@ const LocationPage = () => {
           // legalContactPack address/contact (and optional Maps search) when pins are missing.
           <Card className="space-y-4 py-10 px-6 text-center" data-testid="location-contact-fallback">
             <Typography as="h2" variant="h2" className="text-text-primary">
-              Where to find us
+              {t('sweep.whereToFindUs')}
             </Typography>
             {(() => {
               const pack = tenant?.legalContactPack;
@@ -304,14 +302,10 @@ const LocationPage = () => {
                   {addressLine ? (
                     <Typography className="text-text-primary font-semibold">{addressLine}</Typography>
                   ) : (
-                    <Typography className="text-text-muted">
-                      Exact map pins aren&apos;t published yet — reach {tenantName} for directions.
-                    </Typography>
+                    <Typography className="text-text-muted">{t('sweep.exactMapPinsArenTPublished', { tenantName })}</Typography>
                   )}
                   {homeCitiesLine && (
-                    <Typography className="text-text-muted" data-testid="location-home-cities">
-                      Our homes are in {homeCitiesLine}. Open a home to see its exact address.
-                    </Typography>
+                    <Typography className="text-text-muted" data-testid="location-home-cities">{t('sweep.ourHomesAreInOpenA', { homeCitiesLine })}</Typography>
                   )}
                   {(phone || email) && (
                     <Typography className="text-text-muted">
@@ -337,7 +331,7 @@ const LocationPage = () => {
                       rel="noopener noreferrer"
                       target="_blank"
                     >
-                      Search on Google Maps
+                      {t('sweep.searchOnGoogleMaps')}
                     </a>
                   </div>
                 </div>
@@ -353,7 +347,7 @@ const LocationPage = () => {
                 {locationContent.transport?.length ? (
                   <Card className="space-y-3 h-full">
                     <Typography as="h2" variant="h2" className="text-text-primary">
-                      Transport options
+                      {t('sweep.transportOptions')}
                     </Typography>
                     <div className="space-y-3">
                       {locationContent.transport.map((item) => (
@@ -371,7 +365,7 @@ const LocationPage = () => {
                 {locationContent.nearbyAmenities?.length ? (
                   <Card className="space-y-3 h-full">
                     <Typography as="h2" variant="h2" className="text-text-primary">
-                      Nearby amenities
+                      {t('sweep.nearbyAmenities')}
                     </Typography>
                     <div className="space-y-3">
                       {locationContent.nearbyAmenities.map((item) => (
@@ -391,7 +385,7 @@ const LocationPage = () => {
             {locationContent.landmarks?.length ? (
               <Card className="space-y-3">
                 <Typography as="h2" variant="h2" className="text-text-primary">
-                  Landmarks & proximity
+                  {t('sweep.landmarksProximity')}
                 </Typography>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   {locationContent.landmarks.map((item) => (

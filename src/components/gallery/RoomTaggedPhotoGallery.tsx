@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface RoomTaggedPhoto {
   id: string;
@@ -13,6 +14,7 @@ export interface RoomTaggedPhotoGalleryProps {
 }
 
 export default function RoomTaggedPhotoGallery({ photos }: RoomTaggedPhotoGalleryProps) {
+  const { t } = useTranslation();
   const rooms = useMemo(() => {
     const set = new Set<string>();
     for (const p of photos) {
@@ -31,8 +33,16 @@ export default function RoomTaggedPhotoGallery({ photos }: RoomTaggedPhotoGaller
   if (photos.length === 0) return null;
 
   return (
-    <section data-testid="clu041-room-tagged-gallery" aria-label="Room-by-room villa photo gallery">
-      <div role="tablist" aria-label="Filter photos by room" style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
+    <section
+      data-testid="clu041-room-tagged-gallery"
+      aria-label={t('sweep.roomByRoomVillaPhotoGallery')}
+      className="space-y-4"
+    >
+      <div
+        role="tablist"
+        aria-label={t('sweep.filterPhotosByRoom')}
+        className="flex flex-nowrap sm:flex-wrap gap-2 overflow-x-auto pb-1 -mx-1 px-1"
+      >
         {rooms.map((room) => {
           const active = selectedRoom === room;
           return (
@@ -42,17 +52,11 @@ export default function RoomTaggedPhotoGallery({ photos }: RoomTaggedPhotoGaller
               role="tab"
               aria-selected={active}
               onClick={() => setSelectedRoom(room)}
-              style={{
-                minHeight: 38,
-                padding: "6px 14px",
-                borderRadius: 999,
-                border: active ? "1px solid #0f172a" : "1px solid #cbd5e1",
-                background: active ? "#0f172a" : "#fff",
-                color: active ? "#fff" : "#334155",
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
+              className={`min-h-[44px] rounded-full px-4 py-2 text-[13px] font-semibold transition-colors border whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand,#c2410c)] focus-visible:ring-offset-2 ${
+                active
+                  ? "bg-text-primary text-bg-surface border-text-primary shadow-sm"
+                  : "bg-bg-surface text-text-secondary border-border-default hover:border-text-primary hover:text-text-primary"
+              }`}
             >
               {room}
             </button>
@@ -60,32 +64,30 @@ export default function RoomTaggedPhotoGallery({ photos }: RoomTaggedPhotoGaller
         })}
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 14 }}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {visiblePhotos.map((photo) => (
           <figure
             key={photo.id}
-            style={{
-              margin: 0,
-              background: "#fff",
-              border: "1px solid #e2e8f0",
-              borderRadius: 10,
-              overflow: "hidden",
-            }}
+            className="group m-0 bg-bg-surface border border-border-subtle rounded-xl overflow-hidden shadow-level1 transition-shadow hover:shadow-md flex flex-col"
           >
-            <img
-              src={photo.url}
-              alt={photo.caption || `${photo.roomLabel}${photo.bedSetupLabel ? ` — ${photo.bedSetupLabel}` : ""}`}
-              loading="lazy"
-              style={{ width: "100%", height: 180, objectFit: "cover", display: "block" }}
-            />
-            <figcaption style={{ padding: "10px 12px" }}>
-              <div style={{ fontWeight: 700, fontSize: 14, color: "#0f172a" }}>{photo.roomLabel}</div>
+            <div className="aspect-[4/3] overflow-hidden bg-bg-muted">
+              <img
+                src={photo.url}
+                alt={photo.caption || `${photo.roomLabel}${photo.bedSetupLabel ? ` — ${photo.bedSetupLabel}` : ""}`}
+                loading="lazy"
+                className="w-full h-full object-cover block transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+              />
+            </div>
+            <figcaption className="px-3.5 py-3 flex-1 flex flex-col gap-1">
+              <div className="font-semibold text-sm text-text-primary">{photo.roomLabel}</div>
               {photo.bedSetupLabel && (
-                <div style={{ fontSize: 12, color: "#1d4ed8", fontWeight: 600, marginTop: 2 }}>
+                <div className="text-xs font-medium text-[var(--brand,#c2410c)]">
                   {photo.bedSetupLabel}
                 </div>
               )}
-              {photo.caption && <div style={{ fontSize: 12, color: "#64748b", marginTop: 4 }}>{photo.caption}</div>}
+              {photo.caption && (
+                <div className="text-xs text-text-muted mt-0.5 leading-relaxed">{photo.caption}</div>
+              )}
             </figcaption>
           </figure>
         ))}

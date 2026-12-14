@@ -3,6 +3,7 @@ import { Mic, Send } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { SUPPORT_DRAWER_COPY } from '@/config/supportDrawerCopy';
+import { useTranslation } from '@/hooks/useTranslation';
 
 type ChatReply = { reply?: unknown; source?: unknown; hostPhone?: unknown; whatsappUrl?: unknown };
 type ChatMessage = { question: string; reply: string; source: 'faq' | 'ai' | 'live_quote' | 'fallback'; whatsappUrl?: string };
@@ -20,6 +21,7 @@ const sourceLabel = (source: ChatMessage['source']) => {
 };
 
 const AtlasChat = ({ listingId, onBack }: { listingId?: string | null; onBack: () => void }) => {
+  const { t } = useTranslation();
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -146,7 +148,7 @@ const AtlasChat = ({ listingId, onBack }: { listingId?: string | null; onBack: (
           {SUPPORT_DRAWER_COPY.assistant.backLabel}
         </button>
       </div>
-      <div ref={transcriptRef} role="log" aria-label="Stay assistant answers" className="max-h-[min(40vh,320px)] space-y-3 overflow-y-auto" aria-live="polite">
+      <div ref={transcriptRef} role="log" aria-label={t('sweep.stayAssistantAnswers')} className="max-h-[min(40vh,320px)] space-y-3 overflow-y-auto" aria-live="polite">
         {messages.map((message, index) => (
           <div key={index} className="rounded-xl border border-border-subtle bg-bg-muted p-3 text-sm">
             <p className="mb-2 font-medium text-text-primary">{message.question}</p>
@@ -171,7 +173,7 @@ const AtlasChat = ({ listingId, onBack }: { listingId?: string | null; onBack: (
       <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void send(); }}>
         <input
           ref={inputRef}
-          aria-label="Ask the Stay assistant"
+          aria-label={t('sweep.askTheStayAssistant')}
           value={input}
           disabled={sending}
           maxLength={2000}
@@ -179,15 +181,15 @@ const AtlasChat = ({ listingId, onBack }: { listingId?: string | null; onBack: (
           placeholder={SUPPORT_DRAWER_COPY.assistant.inputPlaceholder}
           className="min-h-11 min-w-0 flex-1 rounded-lg border border-border-subtle bg-bg-surface px-3 py-2 text-sm text-text-primary focus:border-accent-primary"
         />
-        <button type="button" onClick={startSpeechToText} disabled={sending} aria-label="Start voice input" aria-pressed={listening} className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-text-muted disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cta-primary">
+        <button type="button" onClick={startSpeechToText} disabled={sending} aria-label={t('sweep.startVoiceInput')} aria-pressed={listening} className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-text-muted disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cta-primary">
           <Mic size={18} aria-hidden="true" />
         </button>
-        <button type="submit" aria-label="Send message" disabled={!input.trim() || sending} className="flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-cta-primary text-[var(--text-on-cta)] disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cta-primary">
+        <button type="submit" aria-label={t('contactUs.sendMessage')} disabled={!input.trim() || sending} className="flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-cta-primary text-[var(--text-on-cta)] disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cta-primary">
           <Send size={18} aria-hidden="true" />
         </button>
       </form>
-      {listening && <p role="status" className="text-xs text-text-muted">Listening… select the microphone to stop.</p>}
-      {sending && <p role="status" className="text-xs text-text-muted">Getting an answer…</p>}
+      {listening && <p role="status" className="text-xs text-text-muted">{t('sweep.listeningSelectTheMicrophoneToStop')}</p>}
+      {sending && <p role="status" className="text-xs text-text-muted">{t('sweep.gettingAnAnswer')}</p>}
       <p className="text-[11px] text-text-muted">{SUPPORT_DRAWER_COPY.assistant.humanHelp}</p>
     </section>
   );

@@ -6,10 +6,13 @@ import ErrorBoundary from './components/ErrorBoundary'
 import ApiConfigGuard from './components/ApiConfigGuard'
 import { initMonitoring } from './lib/monitoring'
 import { initGuestRumReporter } from './lib/rumReporter'
+import { reportGuestPortalCrash, reportGuestSessionStartOnce } from './perf/sessionHealthTracker'
 import { installChunkLoadRecovery } from './lib/chunkLoadRecovery'
 import { rememberAgentCodeFromLink } from './lib/agentCode'
 import { rememberPromoFromLink } from './utils/linkPromo'
 import { initAnalytics, initTenantAnalytics } from './utils/analytics'
+import { bindMetaPixelConsentListener, initMetaPixel } from './utils/metaPixel'
+import { getCurrentLanguage, loadLocale } from './i18n'
 import { ThemeProvider } from './theme/ThemeProvider'
 import { loadRuntimeConfig, setRuntimeConfig, getApiBaseUrl } from './runtime-config'
 import { getApiHeaders } from './api/client'
@@ -40,6 +43,20 @@ const isExtensionModuleError = (message?: string | null, filename?: string | nul
 window.addEventListener("error", (event) => {
   if (isExtensionModuleError(event.message, event.filename)) {
     event.preventDefault();
+    return;
+  }
+  try {
+    const apiBase = getApiBaseUrl();
+    if (apiBase && !(typeof navigator !== 'undefined' && navigator.webdriver)) {
+      reportGuestPortalCrash(
+        apiBase,
+        event.error ?? event.message,
+        import.meta.env.VITE_BUILD_SHA as string | undefined,
+        window.location.pathname,
+      );
+    }
+  } catch {
+    // ignore before runtime config loads
   }
 }, true);
 
@@ -47,6 +64,20 @@ window.addEventListener("unhandledrejection", (event) => {
   const message = event.reason?.message || String(event.reason);
   if (isExtensionModuleError(message)) {
     event.preventDefault();
+    return;
+  }
+  try {
+    const apiBase = getApiBaseUrl();
+    if (apiBase && !(typeof navigator !== 'undefined' && navigator.webdriver)) {
+      reportGuestPortalCrash(
+        apiBase,
+        event.reason,
+        import.meta.env.VITE_BUILD_SHA as string | undefined,
+        window.location.pathname,
+      );
+    }
+  } catch {
+    // ignore before runtime config loads
   }
 }, true);
 
@@ -101,6 +132,7 @@ const bootstrapApp = async () => {
     () => getTenantContext()?.slug || getTenantSlug(),
   )
   initAnalytics()
+  bindMetaPixelConsentListener(() => getTenantContext()?.metaPixelId)
   window.addEventListener('atlas:cookie-consent-changed', () => {
     initAnalytics()
   })
@@ -109,6 +141,13 @@ const bootstrapApp = async () => {
     const config = await loadRuntimeConfig()
     setRuntimeConfig(config)
     const apiBaseUrl = getApiBaseUrl()
+    if (apiBaseUrl && !(typeof navigator !== 'undefined' && navigator.webdriver)) {
+      reportGuestSessionStartOnce(
+        apiBaseUrl,
+        import.meta.env.VITE_BUILD_SHA as string | undefined,
+        typeof window !== 'undefined' ? window.location.pathname : '/',
+      )
+    }
     const hostname = typeof window !== 'undefined' ? window.location.hostname : 'server'
     const envLabel = config.environment || 'unknown'
 
@@ -190,6 +229,9 @@ const bootstrapApp = async () => {
     if (resolved?.gaMeasurementId) {
       initTenantAnalytics(resolved.gaMeasurementId);
     }
+    if (resolved?.metaPixelId) {
+      initMetaPixel(resolved.metaPixelId);
+    }
 
     // TASK-4903 (ADR-0081 D2/D3/D5/D6a): resolve the layout-theme + color-preset axes once
     // tenant resolution completes. `resolved.effectiveThemeId`/`effectiveColorPresetId` are the
@@ -234,6 +276,12 @@ const bootstrapApp = async () => {
     // ThemeProvider is seeded with the boot-resolved preset rather than a bare DEFAULT_THEME:
     // its mount effect re-runs applyTheme(initialTheme), which would otherwise stand the
     // layout's baked palette back up on top of an active color preset.
+    // PERF-002: Preload the persisted non-English locale before first render (instant no-op for 'en').
+    const activeLang = getCurrentLanguage();
+    if (activeLang !== 'en') {
+      await loadLocale(activeLang).catch(() => {});
+    }
+
     root.render(
       <ThemeProvider initialTheme={effectiveColorPreset} enableDevSwitcher>
         <ErrorBoundary name="app-shell">
