@@ -88,6 +88,7 @@ import {
 } from '@/utils/dormListing';
 import { guestCapacityHint, guestCapacityMismatchMessage } from '@/utils/guestCapacityHint';
 import { track } from '@/lib/events'; // TASK-1480
+import { getCurrentOriginHost } from '@/lib/originHost'; // GUEST-166
 import { trackEvent } from '@/utils/analytics';
 import { hasOnlinePaymentRail } from '@/tenant/paymentRail';
 import { getTenantContext, type TenantInfo } from '@/tenant/tenantContext';
@@ -2587,12 +2588,14 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           };
         }),
       ];
+      const originHost = getCurrentOriginHost();
       const orderResp = await createMultiRoomOrder(
         {
           rooms: roomsPayload,
           checkinDate: checkinIst,
           checkoutDate: checkoutIst,
           currency: 'INR',
+          ...(originHost ? { originHost } : {}),
           guestConsentAccepted: false,
         },
         holdTenantSlug,

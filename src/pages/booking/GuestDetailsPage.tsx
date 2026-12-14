@@ -123,6 +123,7 @@ import { ADS_MEASUREMENT_CONSENT_SEGMENTS, resolveAdsMeasurementWho } from '@/co
 import { readVoiceCallId } from '@/utils/voiceCallAttribution';
 import { captureDirectLeadAttribution, resolveDirectLeadSrc } from '@/utils/directLeadAttribution';
 import { recordMarketplaceFunnelEvent } from '@/api/marketplaceFunnel';
+import { getCurrentOriginHost } from '@/lib/originHost';
 import {
   captureAbandonedCheckoutContact,
   captureBookingIntent,
@@ -2180,6 +2181,7 @@ const GuestDetailsPage: React.FC = () => {
       key = crypto.randomUUID();
       holdIdempotencyKeyRef.current = key;
     }
+    const originHost = getCurrentOriginHost();
     const response = await axios.post(
       buildApiUrl('/api/Razorpay/order'),
       {
@@ -2212,10 +2214,12 @@ const GuestDetailsPage: React.FC = () => {
           ...(isMarketplaceCheckout ? { channel: 'marketplace', bookingSource: 'marketplace' } : {}),
           ...(isAiReceptionistCheckout ? { channel: 'ai_receptionist', bookingSource: 'ai_receptionist' } : {}),
           ...(isInstagramLinkCheckout ? { channel: 'instagram_link', bookingSource: 'instagram_link' } : {}),
+          ...(originHost ? { originHost } : {}),
         },
         ...(isMarketplaceCheckout ? { channel: 'marketplace', bookingSource: 'marketplace' } : {}),
         ...(isAiReceptionistCheckout ? { channel: 'ai_receptionist', bookingSource: 'ai_receptionist' } : {}),
         ...(isInstagramLinkCheckout ? { channel: 'instagram_link', bookingSource: 'instagram_link' } : {}),
+        ...(originHost ? { originHost } : {}),
         currency: currency || 'INR',
         // GuestInfo absent => init-hold mode on the API (it creates the hold; no Razorpay order yet).
         guestConsentAccepted: false,
@@ -2420,6 +2424,7 @@ const GuestDetailsPage: React.FC = () => {
         .filter((ao) => (selectedAddOns[ao.addOnServiceId] ?? 0) > 0)
         .map((ao) => ({ addOnServiceId: ao.addOnServiceId, quantity: selectedAddOns[ao.addOnServiceId] }));
 
+      const originHost = getCurrentOriginHost();
       // The final-charge body. holdId / holdToken are filled in below, once the hold exists (it may be started by this very tap).
       const buildPayload = (activeHoldId: number, activeHoldToken: string | null) => ({
         holdId: activeHoldId,
@@ -2429,6 +2434,7 @@ const GuestDetailsPage: React.FC = () => {
         ...(isMarketplaceCheckout ? { channel: 'marketplace', bookingSource: 'marketplace' } : {}),
         ...(isAiReceptionistCheckout ? { channel: 'ai_receptionist', bookingSource: 'ai_receptionist' } : {}),
         ...(isInstagramLinkCheckout ? { channel: 'instagram_link', bookingSource: 'instagram_link' } : {}),
+        ...(originHost ? { originHost } : {}),
         guestConsentAccepted: consentAccepted,
         // FOUNDER RULED 2026-10-19: the server re-checks this when the listing has house rules.
         houseRulesAccepted,
@@ -2483,6 +2489,7 @@ const GuestDetailsPage: React.FC = () => {
           ...(isMarketplaceCheckout ? { channel: 'marketplace', bookingSource: 'marketplace' } : {}),
           ...(isAiReceptionistCheckout ? { channel: 'ai_receptionist', bookingSource: 'ai_receptionist' } : {}),
           ...(isInstagramLinkCheckout ? { channel: 'instagram_link', bookingSource: 'instagram_link' } : {}),
+          ...(originHost ? { originHost } : {}),
           ...(sanitizedCustomFields && Object.keys(sanitizedCustomFields).length > 0
             ? { customFields: sanitizedCustomFields }
             : {}),
@@ -2547,6 +2554,7 @@ const GuestDetailsPage: React.FC = () => {
               guestEmail: formData.email.trim(),
               guestPhone: e164Phone,
               ...(effectiveTenantSlug ? { tenantSlug: effectiveTenantSlug } : {}),
+              ...(originHost ? { originHost } : {}),
             }),
           });
           const gcData = (await gcRes.json().catch(() => null)) as {
@@ -2651,6 +2659,7 @@ const GuestDetailsPage: React.FC = () => {
                 ...(isMarketplaceCheckout ? { channel: 'marketplace', bookingSource: 'marketplace' } : {}),
                 ...(isAiReceptionistCheckout ? { channel: 'ai_receptionist', bookingSource: 'ai_receptionist' } : {}),
                 ...(isInstagramLinkCheckout ? { channel: 'instagram_link', bookingSource: 'instagram_link' } : {}),
+                ...(originHost ? { originHost } : {}),
                 holdGroupReference: holdIsLive ? booking.holdGroupReference! : undefined,
                 holdToken: holdIsLive ? (activeHoldToken ?? undefined) : undefined,
                 guestInfo: {

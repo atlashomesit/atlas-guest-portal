@@ -24,6 +24,7 @@ import { buildHostFailureContact } from '@/utils/hostPaymentFailure';
 import { isPricingNotConfiguredError } from '@/utils/pricingNotConfigured';
 import PoweredByAtlasLink from '@/components/PoweredByAtlasLink';
 import { useTranslation } from '@/hooks/useTranslation';
+import { getCurrentOriginHost } from '@/lib/originHost';
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -646,6 +647,7 @@ function GuestDetailsForm({
     setSubmitting(true);
     try {
       const idempotencyKey = crypto.randomUUID();
+      const originHost = getCurrentOriginHost();
 
       // TASK-101873: reuse live unexpired hold across Razorpay dismiss -> retry.
       // The hold is local const in the original code, so a dismiss+retry always re-POSTed
@@ -667,7 +669,9 @@ function GuestDetailsForm({
               checkinDate: checkInStr,
               checkoutDate: checkOutStr,
               guests,
+              ...(originHost ? { originHost } : {}),
             },
+            ...(originHost ? { originHost } : {}),
           }),
         });
         if (!holdRes.ok) {
@@ -704,6 +708,7 @@ function GuestDetailsForm({
           guestConsentAccepted: consentAccepted,
           securityDepositAccepted: depositRequired ? depositAccepted : false,
           houseRulesAccepted,
+          ...(originHost ? { originHost } : {}),
         }),
       });
       if (!orderRes.ok) {

@@ -1,4 +1,5 @@
 import { buildApiUrl, getApiHeaders } from './client';
+import { getCurrentOriginHost, normalizeOriginHost } from '@/lib/originHost';
 
 export interface MultiRoomOption {
   listingId: number;
@@ -37,6 +38,8 @@ export interface MultiRoomOrderRequestPayload {
   currency?: string;
   channel?: string;
   bookingSource?: string;
+  /** GUEST-166: normalized booking website domain (e.g. `atlastays.com`, `myvilla.in`). */
+  originHost?: string;
   holdGroupReference?: string;
   holdToken?: string;
   guestInfo?: {
@@ -108,13 +111,17 @@ export async function createMultiRoomOrder(
   payload: MultiRoomOrderRequestPayload,
   tenantSlug?: string | null,
 ): Promise<MultiRoomOrderResponse> {
+  const originHost = normalizeOriginHost(payload.originHost) ?? getCurrentOriginHost();
+  const bodyPayload: MultiRoomOrderRequestPayload = originHost
+    ? { ...payload, originHost }
+    : payload;
   const res = await fetch(buildApiUrl('/api/Razorpay/multi-room-order'), {
     method: 'POST',
     headers: {
       ...getApiHeaders(tenantSlug),
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(bodyPayload),
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
