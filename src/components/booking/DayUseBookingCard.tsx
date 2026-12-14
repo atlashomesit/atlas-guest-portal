@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { buildApiUrl, getApiHeaders } from "@/api/client";
+import { getCurrentOriginHost } from "@/lib/originHost";
 import { toISODate } from "@/utils/dateRange";
 import { toSafeRedirectUrl } from "@/utils/safeUrl";
 import { useTranslation } from '@/hooks/useTranslation';
@@ -119,6 +120,7 @@ export default function DayUseBookingCard({
     setSubmitting(true);
     setError(null);
     try {
+      const originHost = getCurrentOriginHost();
       const res = await fetch(buildApiUrl("/api/public/bookings/day-use"), {
         method: "POST",
         headers: { "Content-Type": "application/json", ...getApiHeaders() },
@@ -130,6 +132,7 @@ export default function DayUseBookingCard({
           guestName: guestName.trim(),
           guestPhone: guestPhone.trim(),
           guestEmail: guestEmail.trim() || undefined,
+          ...(originHost ? { originHost } : {}),
         }),
       });
       const body = (await res.json().catch(() => ({}))) as {

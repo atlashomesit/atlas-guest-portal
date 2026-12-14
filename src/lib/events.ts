@@ -1,13 +1,17 @@
 /**
- * TASK-1480 / DYN-039 / TANA-099: Conversion funnel event tracking.
+ * TASK-1480 / DYN-039 / TANA-099 / GUEST-166: Conversion funnel event tracking.
  * Posts events to /api/funnel-events (anonymous, fire-and-forget).
  *
  * TASK-10087: fixed anonymous vocabulary for terminal checkout outcomes. Payloads
- * carry session/listing identifiers and deviceType ("mobile" | "desktop") only —
- * never guest PII, payment/order IDs, amounts, provider data, or free-text failure reasons.
+ * carry session/listing identifiers, deviceType ("mobile" | "desktop"), and
+ * website domain (`originHost`) only — never guest PII, payment/order IDs,
+ * amounts, provider data, or free-text failure reasons.
  */
 
 import { buildApiUrl, getApiHeaders } from '../api/client';
+import { getCurrentOriginHost } from './originHost';
+
+export { getCurrentOriginHost };
 
 const SESSION_KEY = 'atlas_session_id';
 const SITE_VISIT_SENT_KEY = 'atlas_funnel_site_visit_sent';
@@ -86,11 +90,13 @@ export function track(eventName: string, listingId?: number, options?: TrackFunn
         ? listingId
         : null;
 
+    const originHost = getCurrentOriginHost();
     const payload: Record<string, unknown> = {
       eventName,
       sessionId,
       listingId: normalizedListingId,
       deviceType: detectDeviceType(),
+      ...(originHost ? { originHost } : {}),
     };
     if (options?.checkIn && options?.checkOut) {
       payload.checkIn = options.checkIn;
