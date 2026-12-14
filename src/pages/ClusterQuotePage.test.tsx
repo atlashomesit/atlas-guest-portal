@@ -79,14 +79,14 @@ describe("CLU-118: ClusterQuotePage", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const getUrl = String(fetchMock.mock.calls[0][0]);
-    expect(getUrl).toContain("https://api.test/api/public/quotes/tok-123");
+    expect(getUrl).toContain("https://api.test/api/public/cluster-quotes/tok-123");
 
     fireEvent.click(screen.getByTestId("accept-quote-btn"));
     await settle();
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
     const postUrl = String(fetchMock.mock.calls[1][0]);
-    expect(postUrl).toContain("https://api.test/api/public/quotes/tok-123/accept");
+    expect(postUrl).toContain("https://api.test/api/public/cluster-quotes/tok-123/accept");
     expect(screen.getByTestId("quote-converted-banner")).toBeInTheDocument();
   });
 
