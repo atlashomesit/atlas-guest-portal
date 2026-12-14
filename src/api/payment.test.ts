@@ -27,7 +27,10 @@ describe('Payment API Client (TASK-10298941 & TASK-10298942)', () => {
     expect(init.method).toBe('POST');
     expect(init.headers['X-Tenant-Slug']).toBe('testtenant');
     expect(init.headers['Idempotency-Key']).toBe('idemp-1234');
-    expect(JSON.parse(init.body as string)).toEqual(payload);
+    expect(JSON.parse(init.body as string)).toEqual({
+      ...payload,
+      originHost: 'localhost',
+    });
   });
 
   it('initiateUpiDeeplink posts to /api/upi-deeplink/initiate and returns response', async () => {
