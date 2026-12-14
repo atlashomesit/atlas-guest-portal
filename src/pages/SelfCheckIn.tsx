@@ -1853,7 +1853,7 @@ function SelfCheckInBooking() {
             <div className="mb-5 pt-4 border-t border-border-subtle">
               <h3 className="text-sm font-semibold text-text-primary mb-3">{t("selfCheckIn.arrivalDetails")}</h3>
               <label htmlFor="checkin-arrival-time" className="block text-sm font-medium text-text-primary mb-1">
-                {t("selfCheckIn.estimatedArrivalTime")}
+                {t("sweep.estimatedArrivalTimeOptional")}
               </label>
               <input
                 id="checkin-arrival-time"
