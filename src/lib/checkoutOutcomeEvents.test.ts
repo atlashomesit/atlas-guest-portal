@@ -7,7 +7,7 @@ vi.mock('../api/client', () => ({
 
 import { TerminalCheckoutOutcomeEvents, track } from './events';
 
-const ALLOWED_BODY_KEYS = ['deviceType', 'eventName', 'listingId', 'sessionId'];
+const ALLOWED_BODY_KEYS = ['deviceType', 'eventName', 'listingId', 'originHost', 'sessionId'];
 
 describe('TASK-10087 terminal checkout outcomes', () => {
   beforeEach(() => {
@@ -42,6 +42,7 @@ describe('TASK-10087 terminal checkout outcomes', () => {
       sessionId: 'test-session-id',
       listingId: 42,
       deviceType: expect.stringMatching(/^(mobile|desktop)$/),
+      originHost: 'localhost',
     });
   });
 

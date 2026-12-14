@@ -1,4 +1,5 @@
 import { buildApiUrl } from './client';
+import { getCurrentOriginHost } from '@/lib/originHost';
 
 export type MarketplaceFunnelEventType =
   | 'SearchImpression'
@@ -70,6 +71,8 @@ export async function recordMarketplaceFunnelEvent(
     sentImpressionKeys.add(dedupeKey);
   }
 
+  const originHost = getCurrentOriginHost();
+
   try {
     await fetch(buildApiUrl('/marketplace/events'), {
       method: 'POST',
@@ -81,6 +84,7 @@ export async function recordMarketplaceFunnelEvent(
         listingIds: validListingIds,
         city,
         sessionId,
+        ...(originHost ? { originHost } : {}),
       }),
     });
   } catch {

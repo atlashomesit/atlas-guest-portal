@@ -1,9 +1,12 @@
 import { buildApiUrl, getApiHeaders, getOrderRequestHeaders } from './client';
 import { getAgentCode } from '@/lib/agentCode';
+import { getCurrentOriginHost, normalizeOriginHost } from '@/lib/originHost';
 
 export interface CreateOrderPayload {
   holdId?: number;
   holdToken?: string;
+  /** GUEST-166: normalized booking website domain (e.g. `atlastays.com`, `myvilla.in`). */
+  originHost?: string;
   bookingDraft?: {
     listingId: number;
     checkinDate: string;
@@ -14,6 +17,8 @@ export interface CreateOrderPayload {
     listingRatePlanId?: number | null;
     /** PRICE-016: the travel agent's access code, sent only with a chosen rate plan. */
     agentAccessCode?: string;
+    /** GUEST-166: normalized booking website domain forwarded on hold/booking draft. */
+    originHost?: string;
   };
   currency?: string;
   amount?: number;
@@ -60,9 +65,20 @@ export async function createOrder(
   // PRICE-016: an order that names a rate plan carries the agent's code (if the guest came through an agent's
   // link) so the server can honour an agent-only plan; a wrong or missing code books the public rate.
   const agentCode = payload.bookingDraft?.listingRatePlanId != null ? getAgentCode() : null;
-  const body = agentCode && payload.bookingDraft
-    ? { ...payload, bookingDraft: { ...payload.bookingDraft, agentAccessCode: agentCode } }
-    : payload;
+  const originHost =
+    normalizeOriginHost(payload.originHost ?? payload.bookingDraft?.originHost) ?? getCurrentOriginHost();
+  const nextDraft = payload.bookingDraft
+    ? {
+        ...payload.bookingDraft,
+        ...(agentCode ? { agentAccessCode: agentCode } : {}),
+        ...(originHost ? { originHost } : {}),
+      }
+    : undefined;
+  const body: CreateOrderPayload = {
+    ...payload,
+    ...(originHost ? { originHost } : {}),
+    ...(nextDraft ? { bookingDraft: nextDraft } : {}),
+  };
   return fetch(url, {
     method: 'POST',
     headers,
