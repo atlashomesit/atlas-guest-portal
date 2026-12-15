@@ -11,7 +11,11 @@ import {
 } from './unitBookingPaymentOrderErrors';
 import { toISODate } from '@/utils/dateRange';
 import { getIstStartOfDay } from '@/utils/date';
-import { settle } from '../../test/settle';
+import { settlePastQuoteRetry as settle } from '../../test/settle';
+
+// No price quote answers in this file, so the widget asks once more after 1.5 s before it falls back: pass that on a fake clock.
+beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); });
+afterEach(() => { vi.useRealTimers(); });
 
 // ---- TASK-4303 render-test mocks (hoisted; only the render suite below imports the widget) ----
 const task4303 = vi.hoisted(() => ({
