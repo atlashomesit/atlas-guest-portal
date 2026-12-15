@@ -3390,18 +3390,20 @@ const GuestDetailsPage: React.FC = () => {
           );
           setOrderErrorHeading(t('r5.guestDetails.dormTypeClosedHeading'));
           setOrderErrorIs409(true);
-        } else if (status === 409 && apiCode === 'UNIT_UNAVAILABLE') {
+        } else if (status === 409 && apiCode === 'UNIT_UNAVAILABLE' && !isMultiRoomCheckout) {
           // BNB-105: another guest claimed the picked room first. The dates are still free, so drop the pick: the next Pay tap books any room.
           updateBooking({ assignedUnitLabel: null });
           currentAttemptIdempotencyKeyRef.current = null;
           setOrderError(t('r5.guestDetails.unitRetry'));
           setOrderErrorHeading(t('r5.guestDetails.roomTakenHeading'));
           setOrderErrorIs409(true);
-        } else if (status === 409 && apiCode === 'PAYMENT_ALREADY_INITIATED' && reason) {
-          // The guest's own payment is running: nobody took the dates, and "No payment was taken" may be untrue.
+        } else if (isMultiRoomCheckout && status === 409 && apiCode === 'PAYMENT_ALREADY_INITIATED' && reason) {
+          // Several rooms only (one room keeps the ruled sentence below, as before). The guest's own payment is running: nobody took the
+          // dates, and "No payment was taken" may be untrue.
           setOrderError(reason);
-        } else if (status === 409 && apiCode && apiCode !== 'AVAILABILITY_CONFLICT' && reason) {
-          // The API names what went (this room, this bunk, this rate), so say that instead of "someone else got there first".
+        } else if (isMultiRoomCheckout && status === 409 && apiCode && apiCode !== 'AVAILABILITY_CONFLICT' && reason) {
+          // Several rooms only (CPO decision 2026-12-16; this refusal used to read as a lost connection). The API names which room, bunk or
+          // rate went, so say that. One room keeps the founder-ruled "someone else got there first" sentence for every coded 409 below.
           setOrderError(`${reason} ${t('r5.guestDetails.noPaymentTaken')}`);
           setOrderErrorHeading(t('r5.guestDetails.datesCantBookedHeading'));
           setOrderErrorIs409(true);

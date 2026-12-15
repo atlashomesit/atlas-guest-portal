@@ -193,16 +193,24 @@ describe('GuestDetailsPage: the server refuses at Pay', () => {
     expect(pageText()).not.toContain('FLEXIBLE_DORM_GENDER_LOCKED');
   });
 
-  it('the guest\'s own payment is already running: never says someone else took the dates, nor that no payment was taken', async () => {
-    const running = 'Payment is already in progress for this booking. Please check your confirmation or refresh.';
-    await oneRoomRefused(409, { code: 'PAYMENT_ALREADY_INITIATED', message: running, details: 'Duplicate Razorpay order detected.' });
-    expect(pageText()).toContain(running);
-    expect(pageText()).not.toMatch(/just booked|got there first|No payment was taken|Duplicate Razorpay/i);
-  });
-
   it('the dates went to another guest: the ruled sentence stays', async () => {
     await oneRoomRefused(409, { code: 'AVAILABILITY_CONFLICT', message: 'Those dates were just taken. Please choose different dates.' });
     expect(pageText()).toMatch(/someone else got there first.*No payment was taken\./);
+  });
+
+  // Founder ruling 2026-10-19: for ONE room every coded 409 that dev answered with the "someone else got there first" sentence still does.
+  it.each([
+    ['AVAILABILITY_CONFLICT', 'Those dates were just taken. Please choose different dates.'],
+    ['RATE_PLAN_SELLING_LIMIT_REACHED', 'This rate has sold out for those dates.'],
+    ['BUNK_PREFERENCE_UNAVAILABLE', 'No lower bunk is free in the dorm for these dates.'],
+    ['ROOM_UNAVAILABLE', 'Penthouse is no longer available for 20 Dec – 21 Dec.'],
+    ['PAYMENT_ALREADY_INITIATED', 'Payment is already in progress for this booking. Please check your confirmation or refresh.'],
+  ])('one room, %s: the founder-ruled sentence, word for word', async (code, message) => {
+    await oneRoomRefused(409, { code, message });
+    expect(pageText()).toContain(
+      'Sorry, these dates were just booked. We couldn\'t hold Sun, 20 Dec, 2026 – Mon, 21 Dec, 2026 — someone else got there first. Pick different dates to continue. No payment was taken.',
+    );
+    expect(pageText()).not.toContain(message);
   });
 
   it('two rooms, one of them gone: names the room', async () => {
@@ -221,6 +229,65 @@ describe('GuestDetailsPage: the server refuses at Pay', () => {
     await twoRoomsRefused(400, { code: 'MAX_ROOMS_EXCEEDED', message: 'MAX_ROOMS_EXCEEDED: At most 4 rooms can be booked together.' });
     expect(pageText()).toContain('At most 4 rooms can be booked together.');
     expect(pageText()).not.toContain('MAX_ROOMS_EXCEEDED');
+  });
+
+  // Multi-room checkout now reaches the same status branches as one room. Each was read and judged:
+  const LIVE_HOLD = { holdId: 7001, holdToken: 'tok-1', holdExpiresAt: new Date(Date.now() + 600_000).toISOString() };
+  const orderBodies: Array<Record<string, unknown>> = [];
+  async function twoRoomsRefusedWithHold(status: number, data: unknown) {
+    orderBodies.length = 0;
+    vi.spyOn(axios, 'post').mockImplementation((async (url: string) => {
+      if (url.includes('phone-otp/send')) return { data: { sent: true, maskedPhone: '+91******3210' } };
+      return hold();
+    }) as never);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (!String(input).includes('/api/Razorpay/multi-room-order')) throw new TypeError('Failed to fetch');
+        orderBodies.push(JSON.parse(String(init?.body ?? '{}')));
+        return new Response(JSON.stringify(data), { status });
+      }),
+    );
+    const saved = JSON.parse(window.sessionStorage.getItem('atlas_guest_checkout_hold') ?? '{}');
+    window.sessionStorage.setItem('atlas_guest_checkout_hold', JSON.stringify({ ...saved, ...LIVE_HOLD, holdGroupReference: 'MR-1' }));
+    await openCheckout({ ...TWO_ROOMS, ...LIVE_HOLD });
+    await pay();
+  }
+
+  it('two rooms, the host has no payments set up: online payment is switched off and the fallback shows', async () => {
+    await twoRoomsRefusedWithHold(503, { code: 'PAYMENT_PROVIDER_NOT_CONFIGURED_TENANT', message: 'Online payment is not set up for this property.' });
+    expect(screen.getByTestId('guest-booking-offline-notice')).toBeInTheDocument();
+    expect(opened).not.toHaveBeenCalled();
+  });
+
+  it('two rooms, the 10 minutes ended: the lapsed hold is dropped, so Pay again asks afresh and no payment was taken', async () => {
+    await twoRoomsRefusedWithHold(409, { code: 'CHECKOUT_HOLD_EXPIRED', message: 'Your hold has expired.' });
+    expect(pageText()).toContain('Your 10 minutes ended');
+    expect(orderBodies[0]).toMatchObject({ holdToken: 'tok-1', holdGroupReference: 'MR-1' });
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('guest-booking-submit'));
+    });
+    await settle();
+    expect(orderBodies).toHaveLength(2);
+    expect(orderBodies[1].holdToken).toBeUndefined();
+    expect(orderBodies[1].holdGroupReference).toBeUndefined();
+  });
+
+  it('two rooms, a room or bed taken: says which, and does not tell the guest to "pick any room" (that is a one-room step)', async () => {
+    await twoRoomsRefusedWithHold(409, { code: 'UNIT_UNAVAILABLE', message: 'Room 4 in Penthouse is no longer available for 20 Dec – 21 Dec.' });
+    expect(pageText()).toContain('Room 4 in Penthouse is no longer available for 20 Dec – 21 Dec.');
+    expect(pageText()).toContain('No payment was taken.');
+    expect(pageText()).not.toContain('we will pick a room for you');
+  });
+
+  it('two rooms, a payment step needing a phone code: the code panel opens instead of a dead end', async () => {
+    await twoRoomsRefusedWithHold(428, { code: 'PHONE_VERIFICATION_REQUIRED', phone: '+919876543210' });
+    expect(screen.getByTestId('checkout-phone-otp-panel')).toBeInTheDocument();
+  });
+
+  it('two rooms, house rules not accepted: asks for them', async () => {
+    await twoRoomsRefusedWithHold(422, { code: 'HOUSE_RULES_NOT_ACCEPTED', message: 'Please accept the house rules to continue.' });
+    expect(pageText()).toContain('Please accept the house rules to continue. No payment was taken.');
   });
 
   it('a gift certificate: the reason, and never the code', async () => {
