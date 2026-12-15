@@ -467,7 +467,7 @@ describe('a refused page tells the guest why', () => {
       () => Promise.reject(new TypeError('Failed to fetch')),
     ] as Reply[]) {
       const text = await refused(ALL[name], reply);
-      expect(text).not.toMatch(/CLOSED_BY_HOST|booking token|BookingToken|Object reference|SERVER_ERROR|Bad Gateway|<html|Failed to fetch|\bHTTP\b|\(?\b50[02]\b/i);
+      expect(text).not.toMatch(/CLOSED_BY_HOST|booking token|BookingToken|Object reference|SERVER_ERROR|Bad Gateway|<html|Failed to fetch|\bHTTP\b|(?<![\d,./])50[02](?![\d,])/i);
       cleanup();
     }
   });
