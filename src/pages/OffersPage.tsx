@@ -10,6 +10,7 @@ import { useTenantProcessingFee } from "@/hooks/useTenantProcessingFee";
 import { getTenantBrandName } from "@/tenant/displayBrand";
 import { getTenantContext } from "@/tenant/tenantContext";
 import { useTranslation } from '@/hooks/useTranslation';
+import { serverReason } from "@/utils/serverReason";
 
 const DIRECT5_CODE = "DIRECT5";
 
@@ -179,7 +180,8 @@ export default function OffersPage() {
         body: JSON.stringify({ code, listingId: 0, subtotal: 10000 }),
       });
       const data = (await res.json()) as PromoResult;
-      setPromoResult(data);
+      // A refused reply carries its reason under message or error; show it only when it is a plain sentence.
+      setPromoResult(res.ok ? data : { valid: false, message: serverReason(data) ?? t('sweep.couldNotCheckCodePleaseTry') });
     } catch {
       setPromoResult({ valid: false, message: t('sweep.couldNotCheckCodePleaseTry') });
     } finally {
