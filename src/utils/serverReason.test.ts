@@ -37,6 +37,10 @@ const SENTENCES = [
   'BlueSky Cottage 404 is not available for these dates.',
   'deluxe room 2 is not available for these dates.',
   'Online payment is not available at Atlas Homes right now.',
+  // plain sentences that start like the ASP.NET ones, or name a person's own id proof
+  'The room is no longer available for these dates.',
+  'The Penthouse is closed on 25 Dec.',
+  'The host needs your ID proof before check-in.',
 ];
 
 const TECHNICAL = [
@@ -63,6 +67,24 @@ const TECHNICAL = [
   'Property context could not be resolved.',
   'Could not confirm payment capture with Razorpay.',
   'Rate limit exceeded. Please retry after 30 seconds.',
+  // ASP.NET's own validation sentences
+  'The GuestInfo field is required.',
+  'The field GuestInfo.Email must be a valid email address.',
+  // an id label or number
+  'Booking ID 48213 not found.',
+  'Order ID does not match the payment record.',
+  // a field name, with the figures
+  'DepositAmount (4,500) cannot exceed remaining balance due (3).',
+  // the vendors behind the host's own site
+  'Could not create Razorpay customer for guest mandate.',
+  'Channex rejected the update for this room.',
+  'Interakt could not deliver the message.',
+  'Stripe declined the card.',
+  'Cloudflare blocked this request.',
+  // more of what .NET says by itself
+  'Nullable object must have a value.',
+  'Timeout expired. The timeout period elapsed prior to completion of the operation.',
+  'Index was out of range. Must be non-negative and less than the size of the collection.',
   // raw exceptions
   "Value cannot be null. (Parameter 'source')",
   'Specified argument was out of the range of valid values.',

@@ -13,7 +13,7 @@ const MAX_LENGTH = 300;
 const LEADING_CODE = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\s*[:\-–—]\s*/;
 const TRAILING_PARAMETER = /\s*\(Parameter '[^']*'\)\s*$/;
 
-const FIELD_SUFFIX = 'Ids?|Date|Time|Utc|Inr|Paise|Name|Count|Type|Number|Token|Url|Key|Code|Status|Email|Phone|Text|Value';
+const FIELD_SUFFIX = 'Ids?|Date|Time|Utc|Inr|Paise|Name|Count|Type|Number|Token|Url|Key|Code|Status|Email|Phone|Text|Value|Amount';
 const IS_FIELD_CHECK = '(?:(?:is|are)\\s+(?:required|missing|invalid|empty|not valid)|must\\b|cannot\\b|exceeds\\b|array\\b|parameter\\b|query\\b)';
 
 const NOT_FOR_GUESTS: RegExp[] = [
@@ -23,7 +23,13 @@ const NOT_FOR_GUESTS: RegExp[] = [
   // Markup, data, stack traces.
   /^[<{[]|<\/|[{}\r\n]|=>|::|\bat \S+\(|\w+Exception\b/,
   // What .NET says by itself.
-  /value cannot be|same key has|sequence contains|object reference|correct format|out of the range of valid values/i,
+  /value cannot be|same key has|sequence contains|object reference|correct format|out of the range of valid values|nullable object|^timeout expired|timeout period elapsed|index was (?:out of range|outside)/i,
+  // ASP.NET's own validation sentences: `The GuestInfo field is required.`, `The field GuestInfo.Email must be ...`. A plain `The room is ...` passes.
+  /^[Tt]he field\b|\bfield\s+(?:is|are)\s+(?:required|invalid|not valid)|^[Tt]he [A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)+(?:\.\w+)*\s+(?:field\s+)?(?:is|must)\b/,
+  // An id label or number: `Booking ID 48213 not found.` (a guest's own "ID proof" is not one).
+  /\b(?:[Bb]ooking|[Oo]rder|[Pp]ayment|[Tt]hread|[Ll]isting)\s+IDs?\b|\bID \d+/,
+  // The vendors behind the host's own site.
+  /\b(?:razorpay|channex|interakt|stripe|cloudflare)\b/i,
   // What the browser says by itself.
   /^(?:failed to fetch|load failed|network ?error\b.*|request aborted|script error\.?)$|\btimeout of \d+ ?ms\b|^unexpected token\b|is not valid json|cannot read propert|is not a function|\baborted\b/i,
   // Words only a developer uses.
