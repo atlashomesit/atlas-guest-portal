@@ -41,3 +41,15 @@ export async function settle(): Promise<void> {
     }
   });
 }
+
+/**
+ * `settle()`, then past the booking widget's one automatic price retry (1.5 s after a failed quote), for suites in which the quote
+ * request is refused and the fallback is what they check. Needs a fake `setTimeout`, so it costs no real time.
+ */
+export async function settlePastQuoteRetry(): Promise<void> {
+  await settle();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1_800);
+  });
+  await settle();
+}

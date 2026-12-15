@@ -212,6 +212,7 @@ export type BookingStickySummary = {
 /** One quiet automatic re-fetch after a real pricing failure (a dropped connection, a busy API), then the guest's own "Try again". */
 const PRICING_AUTO_RETRIES = 1;
 const PRICING_AUTO_RETRY_DELAY_MS = 1500;
+const PRICE_TRY_AGAIN_STYLE = { background: 'transparent', color: '#c2410c', border: '1px solid #c2410c', borderRadius: 8, padding: '2px 10px', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' } as const;
 
 /** Detect network/connection failures (timeout, offline, ECONNREFUSED, etc.). */
 /**
@@ -493,6 +494,14 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   // TASK-1040051: the server REFUSED to quote this stay (409 PRICING_NOT_CONFIGURED: the host has not set this room's pricing).
   // Keyed like the quote, so it only ever speaks for the stay it was fetched for. While set, no total and no Reserve.
   const [quoteRefused, setQuoteRefused] = useState<{ key: string | null; message: string } | null>(null);
+  // A quote that failed for a transient reason (a dropped connection, a busy API) is asked for once more by itself, per stay, while the
+  // price skeleton stays up; after that the guest has "Try again". It used to be asked for once only, so one dropped request was a dead end.
+  const [quoteRetryNonce, setQuoteRetryNonce] = useState(0);
+  const quoteAutoRetriedKeyRef = useRef<string | null>(null);
+  const retryQuote = useCallback(() => {
+    setQuoteSettledKey(null); // back to "Fetching latest prices…" while it is asked for again
+    setQuoteRetryNonce((n) => n + 1);
+  }, []);
   // MRP-002: Public rate plans for this listing & selected rate plan ID.
   const [publicRatePlans, setPublicRatePlans] = useState<PublicListingRatePlanDto[]>([]);
   const [selectedRatePlanId, setSelectedRatePlanId] = useState<number | null>(null);
@@ -1676,6 +1685,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
       return;
     }
     const controller = new AbortController();
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
     fetchGuestPriceBreakdown(
       listingId,
       gstRangeStartIso,
@@ -1690,6 +1700,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
     )
       .then((b) => {
         if (controller.signal.aborted) return;
+        quoteAutoRetriedKeyRef.current = null;
         setServerPriceBreakdown(b);
         setServerPriceBreakdownKey(quoteKey);
         setQuoteRefused(null);
@@ -1697,13 +1708,22 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
       })
       .catch((err: unknown) => {
         if (controller.signal.aborted) return; // superseded by a newer stay: its own answer decides
+        // "This room has no price yet" (409) is an answer. Anything else is a failed request: ask once more before telling the guest.
+        if (!isPricingNotConfiguredError(err) && quoteAutoRetriedKeyRef.current !== quoteKey) {
+          quoteAutoRetriedKeyRef.current = quoteKey;
+          retryTimer = setTimeout(() => setQuoteRetryNonce((n) => n + 1), PRICING_AUTO_RETRY_DELAY_MS);
+          return; // not settled: no total is shown and Reserve waits until the second answer
+        }
         setServerPriceBreakdown(null);
         setServerPriceBreakdownKey(null);
         setQuoteRefused(isPricingNotConfiguredError(err) ? { key: quoteKey, message: err.message } : null);
         setQuoteSettledKey(quoteKey);
       });
-    return () => controller.abort();
-  }, [listingId, gstRangeStartIso, gstRangeEndIso, selectedRatePlanId, guests, verifiedTenantSlug, quoteKey, activeChildAgesKey]);
+    return () => {
+      controller.abort();
+      if (retryTimer) clearTimeout(retryTimer);
+    };
+  }, [listingId, gstRangeStartIso, gstRangeEndIso, selectedRatePlanId, guests, verifiedTenantSlug, quoteKey, activeChildAgesKey, quoteRetryNonce]);
 
   // CLU-038: Multi-room direct website checkout options & selection state.
   const multiRoomTenantAllow = (tenantContext !== undefined ? tenantContext : getTenantContext())?.allowMultiRoomBooking === true;
@@ -3044,7 +3064,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                 type="button"
                 onClick={retryPricing}
                 data-testid="bw-pricing-retry"
-                style={{ background: 'transparent', color: '#c2410c', border: '1px solid #c2410c', borderRadius: 8, padding: '2px 10px', fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}
+                style={PRICE_TRY_AGAIN_STYLE}
               >
                 {t('yourBooking.tryAgain')}
               </button>
@@ -3880,6 +3900,14 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             style={{ marginTop: 8, lineHeight: 1.45 }}
           >
             {pricingRefusedMessage}
+            {pricingRefusedByApi == null && (
+              <>
+                {' '}
+                <button type="button" onClick={retryQuote} data-testid="bw-quote-retry" style={PRICE_TRY_AGAIN_STYLE}>
+                  {t('yourBooking.tryAgain')}
+                </button>
+              </>
+            )}
           </p>
         )}
         {hasSelectedRange && !invalidIstStayRange && !datesUnavailable && !rangePricingPending && pricingRefusedMessage == null && (
