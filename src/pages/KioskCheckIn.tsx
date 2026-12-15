@@ -6,6 +6,7 @@ import IdScannerDialog, { type IdScanConfirmed } from "../components/idscan/IdSc
 import { scanGuestIdImage } from "../components/idscan/idScanApi";
 import { checkStaticImageQuality } from "../components/idscan/imageQualityCheck";
 import { useTranslation } from '@/hooks/useTranslation';
+import { guestErrorText } from "@/utils/serverReason";
 
 const KIOSK_KEY_STORAGE = "atlas_kiosk_key";
 
@@ -430,7 +431,7 @@ export default function KioskCheckIn() {
       setCompletion(completeData);
       setStep("pass");
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('sweep.checkInCouldNotBeCompleted'));
+      setError(guestErrorText(err, t('sweep.checkInCouldNotBeCompleted')));
     } finally {
       setLoading(false);
     }

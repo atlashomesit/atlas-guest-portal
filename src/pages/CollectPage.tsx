@@ -4,6 +4,7 @@ import SEO from '../components/SEO';
 import { getCollect, type CollectPageSummary } from '../api/collect';
 import { CollectCheckout, CollectHostHeader, formatInr } from '../components/collect/CollectCheckout';
 import { useTranslation } from '@/hooks/useTranslation';
+import { guestErrorText } from '@/utils/serverReason';
 
 const input = 'mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-base';
 
@@ -23,7 +24,7 @@ export default function CollectPage() {
     let live = true;
     getCollect<CollectPageSummary>('collect', slug)
       .then((p) => live && setPage(p))
-      .catch((e: Error) => live && setLoadError(e.message));
+      .catch((e: unknown) => live && setLoadError(guestErrorText(e, t('payLink.loadErrorFallback'))));
     return () => { live = false; };
   }, [slug]);
 

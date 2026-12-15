@@ -3,6 +3,7 @@ import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { getTenantContext } from '@/tenant/tenantContext';
 import { getTenantSlug } from '@/tenant/tenantResolver';
 import { useTranslation } from '@/hooks/useTranslation';
+import { serverReason } from '@/utils/serverReason';
 
 export interface GiftCertificateRedeemCardProps {
   bookingId: number;
@@ -65,7 +66,7 @@ export const GiftCertificateRedeemCard: React.FC<GiftCertificateRedeemCardProps>
         else if (errCode === 'gift_certificate_expired') setError(t('sweep.thisGiftCertificateHasExpired'));
         else if (errCode === 'gift_certificate_exhausted') setError(t('sweep.thisGiftCertificateHasNoBalance'));
         else if (errCode === 'booking_already_paid') setError(t('sweep.thisBookingHasNoBalanceLeft'));
-        else setError(data?.message || t('sweep.giftCertificateCodeCouldNotBe'));
+        else setError(serverReason(data) ?? t('sweep.giftCertificateCodeCouldNotBe'));
         return;
       }
 

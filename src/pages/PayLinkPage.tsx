@@ -29,6 +29,7 @@ import { isUpiProvider, type UpiOrder } from '../utils/upiCheckout';
 import { brandButtonStyle } from '../utils/brandButtonStyle';
 import { toSafeHttpsUrl, toSafeRedirectUrl } from '../utils/safeUrl';
 import { useTranslation } from '@/hooks/useTranslation';
+import { guestErrorText } from '@/utils/serverReason';
 
 export { brandButtonStyle };
 
@@ -146,7 +147,7 @@ export default function PayLinkPage() {
       })
       .catch((e: unknown) => {
         if (cancelled) return;
-        setLoadError(e instanceof Error ? e.message : t('payLink.loadErrorFallback'));
+        setLoadError(guestErrorText(e, t('payLink.loadErrorFallback')));
         setLoadErrorTransient(e instanceof PayLinkError && e.status >= 500);
       });
     return () => { cancelled = true; };
@@ -216,7 +217,7 @@ export default function PayLinkPage() {
         navigate(bookingTok ? `/booking/${id}?t=${encodeURIComponent(bookingTok)}` : `/booking/${id}`, { replace: true });
       } catch (e) {
         setUnconfirmed(result);
-        setActionError(e instanceof Error ? e.message : t('payLink.confirmPaymentError'));
+        setActionError(guestErrorText(e, t('payLink.confirmPaymentError')));
       }
     },
     [token, instalmentId, navigate, saveUpi, summary, t],
@@ -300,7 +301,7 @@ export default function PayLinkPage() {
             window.location.assign(safePaymentUrl); // the checkout window cannot open here: Razorpay's hosted link still works
             return;
           }
-          setActionError(e instanceof Error ? e.message : t('payLink.paymentFailedFallback'));
+          setActionError(guestErrorText(e, t('payLink.paymentFailedFallback')));
           return;
         }
         await confirmPayment(result, order.bookingId);
@@ -315,7 +316,7 @@ export default function PayLinkPage() {
         setActionError(t('payLink.startPaymentHostError'));
       }
     } catch (e) {
-      setActionError(e instanceof PayLinkError || e instanceof Error ? e.message : t('payLink.startPaymentRetryError'));
+      setActionError(guestErrorText(e, t('payLink.startPaymentRetryError')));
     } finally {
       setBusy(false);
     }
@@ -327,7 +328,7 @@ export default function PayLinkPage() {
       await removeSavedUpi(token);
       setSummary((s) => (s ? { ...s, savedUpiVpa: null } : s));
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : t('payLink.removeUpiError'));
+      setActionError(guestErrorText(e, t('payLink.removeUpiError')));
     }
   }, [token, t]);
 
@@ -364,7 +365,7 @@ export default function PayLinkPage() {
       const bookingTok = upi.raw.bookingToken;
       navigate(bookingTok ? `/booking/${upi.raw.bookingId}?t=${encodeURIComponent(bookingTok)}` : `/booking/${upi.raw.bookingId}`, { replace: true });
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : t('payLink.reportPaidError'));
+      setActionError(guestErrorText(e, t('payLink.reportPaidError')));
     } finally {
       setReporting(false);
     }

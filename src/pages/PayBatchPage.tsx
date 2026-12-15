@@ -5,6 +5,7 @@ import SEO from '../components/SEO';
 import { getCollect, type PayBatchSummary } from '../api/collect';
 import { CollectCheckout, CollectHostHeader, formatInr } from '../components/collect/CollectCheckout';
 import { useTranslation } from '@/hooks/useTranslation';
+import { guestErrorText } from '@/utils/serverReason';
 
 /** PAY-101: one payment for several stays. The list and the total are the API's current balances. */
 export default function PayBatchPage() {
@@ -25,7 +26,7 @@ export default function PayBatchPage() {
     setLoadError(null);
     getCollect<PayBatchSummary>('pay-batch', trimmedToken)
       .then((b) => live && setBatch(b))
-      .catch((e: Error) => live && setLoadError(e.message || t('sweep.weCouldNotLoadThisCombined')));
+      .catch((e: unknown) => live && setLoadError(guestErrorText(e, t('sweep.weCouldNotLoadThisCombined'))));
     return () => { live = false; };
   }, [token]);
 

@@ -6,6 +6,7 @@
 import { loadRazorpayCheckout } from '../components/qrmenu/payNow';
 import type { RazorpayCheckoutResult } from '../api/payLink';
 import { buildRazorpayMethodFilter, type AllowedCheckoutMethods } from './razorpayCheckoutOptions';
+import { guestErrorText } from '@/utils/serverReason';
 
 export type PayLinkCheckoutErrorCode = 'UNAVAILABLE' | 'DISMISSED' | 'PAYMENT_FAILED';
 
@@ -33,10 +34,7 @@ export async function openPayLinkCheckout(order: PayLinkCheckoutOrder, hostName:
   try {
     await loadRazorpayCheckout();
   } catch (e) {
-    throw new PayLinkCheckoutError(
-      e instanceof Error && e.message ? e.message : 'The secure payment window could not open. Please try again.',
-      'UNAVAILABLE',
-    );
+    throw new PayLinkCheckoutError(guestErrorText(e, 'The secure payment window could not open. Please try again.'), 'UNAVAILABLE');
   }
 
   const methodFilter = buildRazorpayMethodFilter(order.allowedCheckoutMethods);

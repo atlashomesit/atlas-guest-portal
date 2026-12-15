@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { buildApiUrl, getApiHeaders } from "../api/client";
 import GuestGuidebookLocalArea, { type GuidebookLocalPin } from "./GuestGuidebookLocalArea";
 import { useTranslation } from "@/hooks/useTranslation";
+import { serverReason } from "@/utils/serverReason";
 
 export interface GuidebookVideoClipItem {
   id: number;
@@ -116,8 +117,7 @@ export default function GuestGuidebook({
         }),
       });
       if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as { message?: string; error?: string } | null;
-        setContactError(body?.message || t("guidebook.saveWhatsAppError"));
+        setContactError(serverReason(await res.json().catch(() => null)) ?? t("guidebook.saveWhatsAppError"));
         return;
       }
       setContactSaved(true);

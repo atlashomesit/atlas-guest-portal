@@ -5,6 +5,7 @@
  * Never returns or stores raw unmasked government ID numbers.
  */
 import { buildApiUrl, getApiHeaders } from '@/api/client';
+import { serverReason } from '@/utils/serverReason';
 
 export interface VerifiedIdSummary {
   govtIdType: string;
@@ -138,8 +139,7 @@ export async function updateSignedInGuestProfile(
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(text || `Profile update failed (${res.status})`);
+    throw new Error(serverReason(await res.json().catch(() => null)) ?? 'We could not save your profile. Please try again.');
   }
   const data = (await res.json()) as Record<string, unknown>;
   return normalizeServerGuestProfile(data);

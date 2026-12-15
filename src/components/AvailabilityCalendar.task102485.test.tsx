@@ -57,6 +57,17 @@ describe('AvailabilityCalendar - TASK-102485: fetch failure fail-closes with err
     expect(screen.getByTestId('availability-calendar-retry')).toBeInTheDocument();
   });
 
+  it("says it in our own words, not the browser's, when the connection is lost", async () => {
+    availabilityMock.fetch.mockReset();
+    availabilityMock.fetch.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    render(<AvailabilityCalendar listingId={7} />);
+
+    await settle();
+    expect(screen.getByTestId('availability-calendar-error')).toHaveTextContent('Availability is currently unavailable.');
+    expect(document.body).not.toHaveTextContent('Failed to fetch');
+  });
+
   it('retry re-issues the calendar GET and recovers the grid on success', async () => {
     availabilityMock.fetch.mockReset();
     availabilityMock.fetch
