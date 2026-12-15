@@ -87,8 +87,8 @@ describe('AskHostThreadDrawer (MKT-090)', () => {
 
   it('shows an error and keeps the typed question instead of creating a fake local thread when the server fails', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(JSON.stringify({ error: 'Contact details are too long.' }), {
-        status: 400,
+      new Response(JSON.stringify({ error: 'Rate limit exceeded' }), {
+        status: 429,
         headers: { 'Content-Type': 'application/json' },
       }),
     );
@@ -110,8 +110,27 @@ describe('AskHostThreadDrawer (MKT-090)', () => {
     fireEvent.click(screen.getByTestId('ask-host-submit'));
 
     await settle();
-    expect(screen.getByTestId('ask-host-error')).toHaveTextContent('Contact details are too long.');
+    expect(screen.getByTestId('ask-host-error')).toHaveTextContent('Rate limit exceeded');
     expect(screen.queryByTestId('ask-host-thread-messages')).toBeNull();
     expect((screen.getByTestId('ask-host-question') as HTMLTextAreaElement).value).toBe('Do you allow pets?');
+  });
+
+  it.each([
+    [400, { error: 'Contact details are too long.' }, 'Contact details are too long.'],
+    [400, { error: 'CONTACT_TOO_LONG' }, 'We could not send your question'],
+    [500, { error: 'Object reference not set to an instance of an object.' }, 'We could not send your question'],
+  ])('a refused question (%s %j) tells the guest why, or says it in our own words', async (status, body, shown) => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }),
+    );
+    render(
+      <AskHostThreadDrawer open={true} onClose={vi.fn()} listingId={42} listingTitle="Sunset Villa Goa" hostName="Ravi" tenantSlug="goastays" />,
+    );
+    fireEvent.change(screen.getByTestId('ask-host-name'), { target: { value: 'Ananya' } });
+    fireEvent.change(screen.getByTestId('ask-host-contact'), { target: { value: 'ananya@example.com' } });
+    fireEvent.change(screen.getByTestId('ask-host-question'), { target: { value: 'Do you allow pets?' } });
+    fireEvent.click(screen.getByTestId('ask-host-submit'));
+    await settle();
+    expect(screen.getByTestId('ask-host-error')).toHaveTextContent(shown);
   });
 });

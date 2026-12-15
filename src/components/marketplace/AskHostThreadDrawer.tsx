@@ -4,6 +4,16 @@ import { buildApiUrl } from '@/api/client';
 import { useTranslation } from '@/hooks/useTranslation';
 import { serverReason } from '@/utils/serverReason';
 
+/**
+ * What a refused question shows. The shared reader passes any plain sentence. A rate limit is the one extra case: "Rate limit exceeded" is
+ * short, plain English and tells the guest to wait, so it is shown as the server sent it (a code, a status number or a page never is).
+ */
+async function refusalText(res: Response, fallback: string): Promise<string> {
+  const body = await res.json().catch(() => null);
+  const plainLimit = res.status === 429 && typeof body?.error === 'string' && /^[A-Za-z][A-Za-z ,.'-]{2,60}$/.test(body.error.trim());
+  return (plainLimit ? body.error.trim() : serverReason(body)) ?? fallback;
+}
+
 export type InquiryMessage = {
   id: string;
   sender: 'guest' | 'host';
@@ -177,7 +187,7 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
         }),
       });
       if (!res.ok) {
-        setError(serverReason(await res.json().catch(() => null)) ?? t('sweep.weCouldNotSendYourQuestion'));
+        setError(await refusalText(res, t('sweep.weCouldNotSendYourQuestion')));
         return;
       }
       const data = await res.json();
@@ -228,7 +238,7 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
         body: JSON.stringify({ body: trimmed }),
       });
       if (!res.ok) {
-        setError(serverReason(await res.json().catch(() => null)) ?? t('sweep.weCouldNotSendYourFollow'));
+        setError(await refusalText(res, t('sweep.weCouldNotSendYourFollow')));
         return;
       }
       const data = await res.json().catch(() => ({}));
