@@ -2,6 +2,7 @@ import React, { useEffect, useId, useState } from 'react';
 import { MessageSquare, Send, X } from 'lucide-react';
 import { buildApiUrl } from '@/api/client';
 import { useTranslation } from '@/hooks/useTranslation';
+import { serverReason } from '@/utils/serverReason';
 
 export type InquiryMessage = {
   id: string;
@@ -176,12 +177,7 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
         }),
       });
       if (!res.ok) {
-        const errBody = await res.json().catch(() => ({}));
-        setError(
-          typeof errBody?.error === 'string' && errBody.error.trim()
-            ? errBody.error
-            : t('sweep.weCouldNotSendYourQuestion'),
-        );
+        setError(serverReason(await res.json().catch(() => null)) ?? t('sweep.weCouldNotSendYourQuestion'));
         return;
       }
       const data = await res.json();
@@ -232,12 +228,7 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
         body: JSON.stringify({ body: trimmed }),
       });
       if (!res.ok) {
-        const errBody = await res.json().catch(() => ({}));
-        setError(
-          typeof errBody?.error === 'string' && errBody.error.trim()
-            ? errBody.error
-            : t('sweep.weCouldNotSendYourFollow'),
-        );
+        setError(serverReason(await res.json().catch(() => null)) ?? t('sweep.weCouldNotSendYourFollow'));
         return;
       }
       const data = await res.json().catch(() => ({}));

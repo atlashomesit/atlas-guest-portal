@@ -87,8 +87,8 @@ describe('AskHostThreadDrawer (MKT-090)', () => {
 
   it('shows an error and keeps the typed question instead of creating a fake local thread when the server fails', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(JSON.stringify({ error: 'Rate limit exceeded' }), {
-        status: 429,
+      new Response(JSON.stringify({ error: 'Contact details are too long.' }), {
+        status: 400,
         headers: { 'Content-Type': 'application/json' },
       }),
     );
@@ -110,7 +110,7 @@ describe('AskHostThreadDrawer (MKT-090)', () => {
     fireEvent.click(screen.getByTestId('ask-host-submit'));
 
     await settle();
-    expect(screen.getByTestId('ask-host-error')).toHaveTextContent('Rate limit exceeded');
+    expect(screen.getByTestId('ask-host-error')).toHaveTextContent('Contact details are too long.');
     expect(screen.queryByTestId('ask-host-thread-messages')).toBeNull();
     expect((screen.getByTestId('ask-host-question') as HTMLTextAreaElement).value).toBe('Do you allow pets?');
   });

@@ -4,6 +4,7 @@ import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { toISODate } from '@/utils/dateRange';
 import { toSafeRedirectUrl } from '@/utils/safeUrl';
 import { translate, useTranslation } from '@/i18n';
+import { guestErrorText, serverReason } from '@/utils/serverReason';
 
 const DEFAULT_CHECKOUT_ITEM_KEYS = [
   'selfCheckout.defaultItemKeys',
@@ -162,8 +163,7 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
         }),
       });
       if (!res.ok) {
-        const errBody = await res.json().catch(() => null);
-        throw new Error(errBody?.message || errBody?.error || t('selfCheckout.recordCheckoutError'));
+        throw new Error(serverReason(await res.json().catch(() => null)) ?? t('selfCheckout.recordCheckoutError'));
       }
       const data = await res.json().catch(() => null);
       const serverBalance = typeof data?.balanceDue === 'number' ? Math.max(0, data.balanceDue) : currentBalance;
@@ -174,7 +174,7 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
       }
       setCheckedOutAt(data?.guestReportedCheckoutAtUtc || new Date().toISOString());
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('selfCheckout.recordCheckoutError'));
+      setError(guestErrorText(err, t('selfCheckout.recordCheckoutError')));
     } finally {
       setSubmitting(false);
     }

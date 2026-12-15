@@ -7,6 +7,7 @@ import { getTenantOverrides, getTenantListingAddress } from '@/tenant/tenantOver
 import { resolveEffectiveListingAddress } from '@/utils/listingAddress';
 import { readDormListingFields } from '@/utils/dormListing';
 import { sanitizeGuestImageUrl } from '@/utils/guestImageUrl';
+import { serverReason } from '@/utils/serverReason';
 
 /** Parse maxGuests from listing JSON (camelCase or PascalCase). Returns undefined if missing/invalid. */
 export function parseMaxGuestsFromPayload(payload: Record<string, unknown>): number | undefined {
@@ -741,11 +742,7 @@ export const fetchListingById = async (
   });
 
   if (!result.ok) {
-    throw new Error(
-      typeof result.body === 'object' && result.body && 'message' in (result.body as object)
-        ? String((result.body as { message?: unknown }).message)
-        : `Request failed (${result.status})`,
-    );
+    throw new Error(serverReason(result.body) ?? 'We could not load this home. Please try again.');
   }
 
   const payload = (result.body ?? {}) as Record<string, unknown>;

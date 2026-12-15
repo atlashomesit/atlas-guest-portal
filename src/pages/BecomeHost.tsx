@@ -13,6 +13,7 @@ import { messageFromApiResponse } from "../utils/serverErrorFromResponse";
 import { logUserAction, reportError } from "../lib/monitoring";
 import { useTranslation } from '@/hooks/useTranslation';
 import { translate } from '@/i18n/i18n';
+import { guestErrorText } from "@/utils/serverReason";
 
 const PROPERTY_TYPES = [
   "Apartment",
@@ -416,10 +417,7 @@ const BecomeHost = () => {
       logUserAction("onboarding_airbnb_prefill", { status: "success", feature: "become-host" });
     } catch (err) {
       reportError(err, { feature: "become-host-airbnb-prefill" });
-      const message =
-        err instanceof Error && err.message
-          ? err.message
-          : "Could not import listing. You can still fill in details manually.";
+      const message = guestErrorText(err, "Could not import listing. You can still fill in details manually.");
       toast.error(message);
       setAirbnb((prev) => ({ ...prev, loading: false }));
     }
@@ -491,9 +489,7 @@ const BecomeHost = () => {
       reportError(err, { feature: "become-host-submit" });
       // Surface the real reason so the user can act on it (vs. "Something went wrong").
       const support = getTenantContactEmail("support");
-      const message = err instanceof Error && err.message
-        ? err.message
-        : `We could not complete registration. Try again or contact ${support}.`;
+      const message = guestErrorText(err, `We could not complete registration. Try again or contact ${support}.`);
       toast.error(message);
       setSubmitStatus("error");
     }

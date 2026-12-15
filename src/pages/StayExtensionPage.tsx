@@ -4,6 +4,7 @@ import SEO from '../components/SEO';
 import { buildApiUrl, getApiHeaders } from '../api/client';
 import { toSafeRedirectUrl } from '../utils/safeUrl';
 import { useTranslation } from '@/hooks/useTranslation';
+import { guestErrorText, serverReason } from '@/utils/serverReason';
 
 interface StayExtensionOfferDto {
   bookingId: number;
@@ -81,12 +82,7 @@ export default function StayExtensionPage() {
     })
       .then(async (res) => {
         if (!res.ok) {
-          const body = await res.json().catch(() => ({}));
-          throw new Error(
-            typeof body?.message === 'string'
-              ? body.message
-              : 'This stay extension offer is invalid or has expired.',
-          );
+          throw new Error(serverReason(await res.json().catch(() => null)) ?? 'This stay extension offer is invalid or has expired.');
         }
         return res.json() as Promise<StayExtensionOfferDto>;
       })
@@ -99,7 +95,7 @@ export default function StayExtensionPage() {
       })
       .catch((err: unknown) => {
         if (!active) return;
-        setError(err instanceof Error ? err.message : t('r5.stayExtension.loadFailed'));
+        setError(guestErrorText(err, t('r5.stayExtension.loadFailed')));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -119,17 +115,14 @@ export default function StayExtensionPage() {
         headers: { ...getApiHeaders(), 'Content-Type': 'application/json' },
       });
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
         throw new Error(
-          typeof body?.message === 'string'
-            ? body.message
-            : 'Sorry, we could not extend your stay. This night may no longer be available.',
+          serverReason(await res.json().catch(() => null)) ?? 'Sorry, we could not extend your stay. This night may no longer be available.',
         );
       }
       const data = (await res.json()) as StayExtensionAcceptDto;
       setConfirmed(data);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t('r5.stayExtension.confirmFailed'));
+      setError(guestErrorText(err, t('r5.stayExtension.confirmFailed')));
     } finally {
       setAccepting(false);
     }

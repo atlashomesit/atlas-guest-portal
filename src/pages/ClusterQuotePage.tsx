@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { buildApiUrl, getApiHeaders } from "../api/client";
 import { useTranslation } from '@/hooks/useTranslation';
+import { guestErrorText, serverReason } from "@/utils/serverReason";
 
 export interface PublicClusterQuote {
   token: string;
@@ -56,7 +57,7 @@ export default function ClusterQuotePage({ initialQuote }: { initialQuote?: Publ
       })
       .catch((e) => {
         if (!cancelled) {
-          setError(e.message || t('sweep.failedToLoadQuote'));
+          setError(guestErrorText(e, t('sweep.failedToLoadQuote')));
           setLoading(false);
         }
       });
@@ -75,12 +76,12 @@ export default function ClusterQuotePage({ initialQuote }: { initialQuote?: Publ
         headers: getApiHeaders(),
       });
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error || "Could not accept quote");
+        setError(serverReason(await res.json().catch(() => null)) ?? t('sweep.failedToAcceptQuote'));
+        return;
       }
       setQuote({ ...quote, status: "Converted" });
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : t('sweep.failedToAcceptQuote'));
+      setError(guestErrorText(e, t('sweep.failedToAcceptQuote')));
     } finally {
       setAccepting(false);
     }

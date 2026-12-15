@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { buildApiUrl } from "../../api/client";
 import { formatCurrency } from "../../utils/formatting";
 import { useTranslation } from "@/i18n";
+import { guestErrorText, serverReason } from "@/utils/serverReason";
 
 interface StayModifyOptions {
   allowed: boolean;
@@ -82,8 +83,8 @@ const StayModifyCard: React.FC<Props> = ({ bookingId, token, currency, onChanged
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ checkinDate: checkin, checkoutDate: checkout, guests, ...body }),
     });
-    const data = (await res.json().catch(() => null)) as (StayModifyQuote & { message?: string }) | null;
-    if (!res.ok || !data) throw new Error(data?.message || t("stayModify.serverError"));
+    const data = (await res.json().catch(() => null)) as StayModifyQuote | null;
+    if (!res.ok || !data) throw new Error(serverReason(data) ?? t("stayModify.serverError"));
     return data;
   }
 
@@ -94,7 +95,7 @@ const StayModifyCard: React.FC<Props> = ({ bookingId, token, currency, onChanged
       await action();
     } catch (e) {
       setQuote(null);
-      setMessage({ error: true, text: e instanceof Error && e.name === "Error" ? e.message : t("stayModify.serverError") });
+      setMessage({ error: true, text: guestErrorText(e, t("stayModify.serverError")) });
     } finally {
       setBusy(false);
     }

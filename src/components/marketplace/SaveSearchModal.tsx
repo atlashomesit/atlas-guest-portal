@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { buildApiUrl, getApiHeaders } from "../../api/client";
 import { useTranslation } from '@/hooks/useTranslation';
+import { guestErrorText, serverReason } from "@/utils/serverReason";
 
 export interface SavedSearchPayload {
   destination?: string;
@@ -75,12 +76,11 @@ export const SaveSearchModal: React.FC<SaveSearchModalProps> = ({
         } satisfies SavedSearchPayload),
       });
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body?.message || "Could not save search right now. Please try again.");
+        throw new Error(serverReason(await res.json().catch(() => null)) ?? t('sweep.couldNotSaveSearchRightNow'));
       }
       setSaved(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('sweep.couldNotSaveSearchRightNow'));
+      setError(guestErrorText(err, t('sweep.couldNotSaveSearchRightNow')));
     } finally {
       setSubmitting(false);
     }

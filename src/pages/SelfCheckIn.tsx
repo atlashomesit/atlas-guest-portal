@@ -22,6 +22,7 @@ import BnbCustomQuestionsSection from "../components/checkin/BnbCustomQuestionsS
 import { useTranslation } from "../i18n";
 import CompanionIdCheckIn from "../components/booking/CompanionIdCheckIn"; // GUEST-137
 import { toSafeHttpsUrl } from "../utils/safeUrl";
+import { serverReason } from "@/utils/serverReason";
 
 interface CheckinDetails {
   /** BNB-009: lets the page reach the booking-link-token guest endpoints (meal preferences). */
@@ -644,7 +645,7 @@ function SelfCheckInBooking() {
       }
       updateGuest(idx, {
         otpSent: false,
-        otpError: data?.message || data?.error || t("r5.selfCheckIn.otpUnavailable"),
+        otpError: serverReason(data) ?? t("r5.selfCheckIn.otpUnavailable"),
       });
     } catch {
       updateGuest(idx, {
@@ -731,7 +732,7 @@ function SelfCheckInBooking() {
 
       updateGuest(idx, {
         identityVerificationStatus: "VerificationFailed",
-        otpError: data?.message || data?.error || t("r5.selfCheckIn.otpInvalidOrExpired"),
+        otpError: serverReason(data) ?? t("r5.selfCheckIn.otpInvalidOrExpired"),
       });
     } catch {
       updateGuest(idx, {
@@ -765,7 +766,7 @@ function SelfCheckInBooking() {
           }
           updateGuest(idx, {
             digilockerBusy: false,
-            digilockerError: data?.message || "DigiLocker is not configured for this property. Please scan or upload your ID photo below.",
+            digilockerError: serverReason(data) ?? "DigiLocker is not configured for this property. Please scan or upload your ID photo below.",
           });
           return;
         }
@@ -788,7 +789,7 @@ function SelfCheckInBooking() {
         }
         updateGuest(idx, {
           digilockerBusy: false,
-          digilockerError: data?.error || data?.message || "DigiLocker is currently unavailable. Please scan or upload your ID photo below.",
+          digilockerError: serverReason(data) ?? "DigiLocker is currently unavailable. Please scan or upload your ID photo below.",
         });
         return;
       }
@@ -836,11 +837,11 @@ function SelfCheckInBooking() {
       });
 
       if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
+        const reason = serverReason(await res.json().catch(() => null));
         updateGuest(idx, {
           uploading: false,
           uploadProgress: null,
-          uploadError: body?.error || body?.message || "Could not upload ID document. Please retry.",
+          uploadError: reason ?? "Could not upload ID document. Please retry.",
         });
         return;
       }
@@ -1161,8 +1162,7 @@ function SelfCheckInBooking() {
             }
           );
           if (!ansRes.ok) {
-            const ansErr = (await ansRes.json().catch(() => null)) as { error?: string; message?: string } | null;
-            setError(ansErr?.error || ansErr?.message || t("r5.selfCheckIn.answersSaveFailed"));
+            setError(serverReason(await ansRes.json().catch(() => null)) ?? t("r5.selfCheckIn.answersSaveFailed"));
             setBusy(false);
             return;
           }
@@ -1213,8 +1213,7 @@ function SelfCheckInBooking() {
         { method: "POST", headers: getApiHeaders(), body: form }
       );
       if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as { error?: string } | null;
-        setError(body?.error || t("r5.selfCheckIn.signatureSaveFailed"));
+        setError(serverReason(await res.json().catch(() => null)) ?? t("r5.selfCheckIn.signatureSaveFailed"));
         setBusy(false);
         return;
       }
@@ -1541,8 +1540,8 @@ function SelfCheckInBooking() {
         }),
       });
       if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
         if (res.status === 400) {
-          const body = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
           if (
             body?.error === "INVALID_GUEST_PHONE" ||
             body?.error === "INVALID_GUEST_EMAIL" ||
@@ -1553,7 +1552,7 @@ function SelfCheckInBooking() {
               body.error === "INVALID_GUEST_PHONE"
                 ? t("r5.selfCheckIn.whatsappInvalid")
                 : body.error === "INVALID_GUEST_CONTACT"
-                  ? (body.message || t("r5.selfCheckIn.contactInvalid"))
+                  ? (serverReason(body) ?? t("r5.selfCheckIn.contactInvalid"))
                   : "",
             );
             setContactEmailError(
@@ -1566,7 +1565,8 @@ function SelfCheckInBooking() {
             return;
           }
         }
-        throw new Error(`HTTP ${res.status}`);
+        setError(serverReason(body) ?? t("r5.selfCheckIn.checkinSaveFailed"));
+        return;
       }
       setStep("done");
     } catch {
@@ -1985,9 +1985,7 @@ function SelfCheckInBooking() {
                       );
                       const body = await resp.json().catch(() => ({}));
                       if (!resp.ok) {
-                        setOtaVerifyError(
-                          body?.message || t("r5.selfCheckIn.otaRealContact"),
-                        );
+                        setOtaVerifyError(serverReason(body) ?? t("r5.selfCheckIn.otaRealContact"));
                         return;
                       }
                       if (phoneVal) setContactPhone(phoneVal);

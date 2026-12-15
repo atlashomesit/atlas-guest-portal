@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { buildApiUrl } from '@/api/client';
 import { useTranslation } from '@/hooks/useTranslation';
+import { serverReason } from '@/utils/serverReason';
 
 type ThreadMessage = { id: string; sender: 'guest' | 'host'; body: string; createdAt: string };
 
@@ -82,8 +83,7 @@ export default function MarketplaceInquiryThreadPage() {
         body: JSON.stringify({ body }),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        setError(typeof err?.error === 'string' && err.error.trim() ? err.error : t('sweep.weCouldNotSendYourMessage'));
+        setError(serverReason(await res.json().catch(() => null)) ?? t('sweep.weCouldNotSendYourMessage'));
         return;
       }
       setReply('');

@@ -12,6 +12,7 @@ import { useGuestAuth } from "../contexts/GuestAuthContext";
 import { formatCurrency, parseDate } from "../utils/formatting";
 import { buildHomeUnitPath, getPropertySlug } from "../utils/navigation";
 import { useTranslation } from "../i18n";
+import { guestErrorText } from "@/utils/serverReason";
 
 /**
  * TASK-6056: a signed-in guest whose JWT had merely expired was shown "Bookings not found" —
@@ -208,7 +209,7 @@ export default function MyBookingsPage() {
             setError(err.message);
           } else {
             setErrorKind("load-failed");
-            setError(err instanceof Error ? err.message : t("r5.myBookings.loadFailed"));
+            setError(guestErrorText(err, t("r5.myBookings.loadFailed")));
           }
         }
       } finally {
