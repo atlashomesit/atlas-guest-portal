@@ -64,7 +64,7 @@ describe('AvailabilityCalendar - TASK-102485: fetch failure fail-closes with err
     render(<AvailabilityCalendar listingId={7} />);
 
     await settle();
-    expect(screen.getByTestId('availability-calendar-error')).toHaveTextContent('Availability temporarily unavailable.');
+    expect(screen.getByTestId('availability-calendar-error')).toHaveTextContent('Availability is currently unavailable.');
     expect(document.body).not.toHaveTextContent('Failed to fetch');
   });
 

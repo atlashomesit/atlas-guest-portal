@@ -159,7 +159,9 @@ describe('GiftCertificatesPage', () => {
     await settle();
 
     const alert = screen.getByRole('alert');
-    expect(alert.textContent).toContain('signature verification failed');
+    // The server's technical wording stays out of sight; the guest is told, in plain words, that nothing was issued.
+    expect(alert.textContent).toContain('no gift certificate was issued');
+    expect(alert.textContent).not.toMatch(/signature|invalid_signature/i);
     expect(screen.queryByTestId('gift-certificate-confirmation')).toBeNull();
     expect(screen.queryByText(/GIFT-/i)).toBeNull();
   });
