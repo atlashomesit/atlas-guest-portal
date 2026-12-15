@@ -457,6 +457,23 @@ describe('a refused page tells the guest why', () => {
     expect(text).not.toContain('CLOSED_BY_HOST');
   });
 
+  // CPO decision 2026-12-16: the server's English reason may replace a generic line, never a translated line that is true. "Please try
+  // again" is false for a refusal (the reason replaces it) but true for a server fault or a rate limit (the translated line stays).
+  it.each([
+    ['check-in, finishing', 'Could not save your check-in. Please try again.'],
+    ['group rooms, taking a room', 'Could not claim this room right now. Please try again.'],
+  ])('%s: a server fault keeps the translated line, a refusal shows the reason', async (name, translated) => {
+    for (const status of [429, 500, 503]) {
+      const text = await refused(SAYS_WHY[name], answer({ error: 'The host is busy right now.' }, status));
+      expect(text).toContain(translated);
+      expect(text).not.toContain('The host is busy right now.');
+      cleanup();
+    }
+    expect(await refused(SAYS_WHY[name], answer({ error: 'The host has closed this for your stay.' }, 400))).toContain(
+      'The host has closed this for your stay.',
+    );
+  });
+
   const ALL: Record<string, Page> = { ...SAYS_WHY, ...OWN_WORDS };
   it.each(Object.keys(ALL))('%s: a code, a developer sentence, a raw page or a lost connection stays out of sight', async (name) => {
     for (const reply of [

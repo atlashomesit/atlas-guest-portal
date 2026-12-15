@@ -223,7 +223,9 @@ const GroupHoldBookingPage: React.FC = () => {
 
       if (!res.ok) {
         // BNB-048: a refusal carries its own sentence (a 403 says "contact the property"); asking the guest to try again would be wrong.
-        setErrorMessage(serverReason(await res.json().catch(() => null)) ?? t('r5.groupHold.claimFailed'));
+        // "Please try again" is true for a server fault or a rate limit (the translated line stays), false for a refusal (its reason replaces it).
+        const refusal = res.status < 500 && res.status !== 429 ? serverReason(await res.json().catch(() => null)) : null;
+        setErrorMessage(refusal ?? t('r5.groupHold.claimFailed'));
         setClaiming(false);
         return;
       }

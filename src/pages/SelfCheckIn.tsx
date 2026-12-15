@@ -1565,7 +1565,8 @@ function SelfCheckInBooking() {
             return;
           }
         }
-        setError(serverReason(body) ?? t("r5.selfCheckIn.checkinSaveFailed"));
+        // "Please try again" is true for a server fault or a rate limit (the translated line stays) and false for a refusal (its reason replaces it).
+        setError((res.status < 500 && res.status !== 429 ? serverReason(body) : null) ?? t("r5.selfCheckIn.checkinSaveFailed"));
         return;
       }
       setStep("done");
