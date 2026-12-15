@@ -5,6 +5,7 @@ import { getTenantSlug } from '@/tenant/tenantResolver';
 import { getCurrentLanguage } from '@/i18n/i18n';
 import { clampMin, toEditableInt } from '@/utils/numericInput';
 import { useTranslation } from '@/hooks/useTranslation';
+import { serverReason } from '@/utils/serverReason';
 
 export interface WaitlistSignupFormProps {
   listingId?: number | null;
@@ -78,12 +79,12 @@ export const WaitlistSignupForm: React.FC<WaitlistSignupFormProps> = ({
       });
       const data = await res.json().catch(() => null);
       if (res.status === 409) {
-        setDatesFreeMessage(data?.message || t('sweep.goodNewsRoomsAreFreeFor'));
+        setDatesFreeMessage(serverReason(data) ?? t('sweep.goodNewsRoomsAreFreeFor'));
         onDatesActuallyFree?.();
         return;
       }
       if (!res.ok) {
-        setError(data?.message || t('sweep.couldNotAddYouToThe'));
+        setError(serverReason(data) ?? t('sweep.couldNotAddYouToThe'));
         return;
       }
       setJoined(true);

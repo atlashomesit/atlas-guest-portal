@@ -52,6 +52,7 @@ import {
   type ModifierSelection,
   type SelectedModifier,
 } from "../components/qrmenu/modifiers";
+import { guestErrorText, serverReason } from "@/utils/serverReason";
 
 export interface MenuItem {
   id: number;
@@ -1058,7 +1059,7 @@ export default function QrMenuPage() {
           const bedOptions = errorData.bedOptions.filter((bed: unknown): bed is string => typeof bed === "string" && bed.trim().length > 0);
           setVerifiedRoom({ chargedStayLabel: errorData.chargedStayLabel || targetHeading, bedOptions });
           setSelectedBed("");
-          setVerificationError(errorData.error || t("r5.qrMenu.chooseBedThenOrder"));
+          setVerificationError(serverReason(errorData) ?? t("r5.qrMenu.chooseBedThenOrder"));
           return;
         }
         if (errorData?.code === "ROOM_CHARGE_LOCKED") {
@@ -1070,7 +1071,7 @@ export default function QrMenuPage() {
             const seconds = typeof errorData.retryAfterSeconds === "number" ? errorData.retryAfterSeconds : headerSeconds;
             if (Number.isFinite(seconds) && seconds > 0) until = new Date(Date.now() + seconds * 1000).toISOString();
           }
-          setRoomLock({ until, message: errorData.error || t("r5.qrMenu.roomLockMessage") });
+          setRoomLock({ until, message: serverReason(errorData) ?? t("r5.qrMenu.roomLockMessage") });
           setVerificationCode("");
           return;
         }
@@ -1082,27 +1083,24 @@ export default function QrMenuPage() {
               : "This order exceeds your room credit limit. Please settle this order via Pay Now (UPI) or contact the front desk.";
           setRoomFolioBlocked({
             code: errorData.code,
-            message: errorData.error || fallbackMsg,
+            message: serverReason(errorData) ?? fallbackMsg,
           });
           setSettlementMethod(offerPayNow ? "PAY_NOW_UPI" : "PAY_ON_DELIVERY");
           setVerificationError(null);
           return;
         }
         if (errorData?.code === "ROOM_LINK_EXPIRED" || errorData?.code === "ROOM_LINK_INVALID") {
-          setRoomLinkProblem(errorData.error || t("r5.qrMenu.askFrontDeskMessage"));
+          setRoomLinkProblem(serverReason(errorData) ?? t("r5.qrMenu.askFrontDeskMessage"));
           return;
         }
         if (res.status === 403 || errorData?.code === "ROOM_VERIFICATION_FAILED") {
           setVerifiedRoom(null);
           setSelectedBed("");
           if (typeof errorData?.attemptsRemaining === "number") setAttemptsRemaining(errorData.attemptsRemaining);
-          setVerificationError(
-            errorData?.error ||
-              t("r5.qrMenu.roomVerificationFailed")
-          );
+          setVerificationError(serverReason(errorData) ?? t("r5.qrMenu.roomVerificationFailed"));
           return;
         }
-        throw new Error(errorData?.error || `Order failed (${res.status})`);
+        throw new Error(serverReason(errorData) ?? t("r5.qrMenu.submitOrderFailed"));
       }
 
       const orderData: OrderStatus = await res.json();
@@ -1116,7 +1114,7 @@ export default function QrMenuPage() {
       setFulfillAt("NOW");
       setCustomFulfillTime("");
     } catch (err: any) {
-      setVerificationError(err?.message || t("r5.qrMenu.submitOrderFailed"));
+      setVerificationError(guestErrorText(err, t("r5.qrMenu.submitOrderFailed")));
     } finally {
       submittingRef.current = false;
       setSubmitting(false);

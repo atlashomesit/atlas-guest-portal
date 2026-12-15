@@ -2,6 +2,7 @@ import { buildApiUrl, getApiHeaders } from './client';
 import type { VirtualBankAccount } from '../components/checkout/VirtualBankAccountCard';
 import type { AllowedCheckoutMethods } from '../utils/razorpayCheckoutOptions';
 import type { CustomCheckoutFieldDef } from './customCheckoutFields';
+import { serverReason } from '@/utils/serverReason';
 
 /**
  * PAY-016: the first-party pay link (`/pay/:token`). The signed token in the path is the only credential; the API
@@ -94,9 +95,7 @@ export class PayLinkError extends Error {
 }
 
 async function readError(res: Response, fallback: string): Promise<PayLinkError> {
-  const body = await res.json().catch(() => ({}));
-  const message = typeof body?.message === 'string' ? body.message : fallback;
-  return new PayLinkError(message, res.status);
+  return new PayLinkError(serverReason(await res.json().catch(() => null)) ?? fallback, res.status);
 }
 
 const base = (token: string) => `/api/guest/payments/link/${encodeURIComponent(token)}`;

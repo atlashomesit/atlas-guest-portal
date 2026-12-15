@@ -1,6 +1,7 @@
 import { buildApiUrl, getApiHeaders } from "../../api/client";
 import { translate } from "@/i18n/i18n";
 import type { IdScanDocumentType, IdScanResult } from "./idScanTypes";
+import { serverReason } from "@/utils/serverReason";
 
 export const MAX_ID_IMAGE_BYTES = 10 * 1024 * 1024;
 const SKIP_DOWNSCALE_BYTES = 800 * 1024;
@@ -176,16 +177,16 @@ export async function scanGuestIdImage(file: File, opts: ScanGuestIdOptions): Pr
     return normalizeResult(body);
   }
   if (res.status === 503) {
-    throw new IdScanUnavailableError("unavailable", body.message || "Automatic ID reading isn't available right now.");
+    throw new IdScanUnavailableError("unavailable", serverReason(body) ?? "Automatic ID reading isn't available right now.");
   }
   if (res.status === 429) {
     throw new IdScanUnavailableError("rate_limited", "Too many scans in a short time. Wait a moment, or enter the details by hand.");
   }
   if (res.status === 400 || res.status === 413 || res.status === 415) {
     const code = body.code || (res.status === 413 ? "file_too_large" : res.status === 415 ? "unsupported_media_type" : "invalid_image");
-    throw new IdScanRejectedError(code, body.message || body.error || (code === "file_too_large" ? tooLargeMessage() : translate('sweep.photoCannotBeUsed')));
+    throw new IdScanRejectedError(code, serverReason(body) ?? (code === "file_too_large" ? tooLargeMessage() : translate('sweep.photoCannotBeUsed')));
   }
-  throw new IdScanUnavailableError("unavailable", body.message || "Automatic ID reading isn't available right now.");
+  throw new IdScanUnavailableError("unavailable", serverReason(body) ?? "Automatic ID reading isn't available right now.");
 }
 
 function normalizeResult(data: Partial<IdScanResult> | null | undefined): IdScanResult {

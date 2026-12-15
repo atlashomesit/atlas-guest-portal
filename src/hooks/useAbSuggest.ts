@@ -8,6 +8,7 @@
 import { useEffect, useState } from 'react';
 import { fetchAbSuggest, type AbSuggestResult } from '@/api/promoAbClient';
 import { useTranslation } from '@/hooks/useTranslation';
+import { guestErrorText } from '@/utils/serverReason';
 
 export type AbSuggestState =
   | { status: 'idle' }
@@ -45,7 +46,7 @@ export function useAbSuggest(
         if (cancelled || controller.signal.aborted) return;
         setState({
           status: 'error',
-          message: err instanceof Error ? err.message : t('sweep.couldNotLoadSuggestedOffer'),
+          message: guestErrorText(err, t('sweep.couldNotLoadSuggestedOffer')),
         });
       }
     })();

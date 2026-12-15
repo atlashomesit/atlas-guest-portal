@@ -16,6 +16,7 @@ import {
 import { resolveEffectiveListingAddress } from "@/utils/listingAddress";
 import type { DormGenderPolicy } from "@/utils/dormListing";
 import { useTranslation } from '@/hooks/useTranslation';
+import { guestErrorText } from "@/utils/serverReason";
 
 type LocalProperty = (typeof propertyData)[number];
 
@@ -341,11 +342,7 @@ export function useTenantListings(): UseTenantListings {
     } catch (error) {
       if (controller.signal.aborted) return;
       console.warn("[useTenantListings] failed; falling back to bundled data", error);
-      setFetchErrorMessage(
-        error instanceof Error && error.message
-          ? error.message
-          : t('sweep.weReHavingTroubleLoadingApartments'),
-      );
+      setFetchErrorMessage(guestErrorText(error, t('sweep.weReHavingTroubleLoadingApartments')));
       setState("error");
     }
   }, [tenantKey]);

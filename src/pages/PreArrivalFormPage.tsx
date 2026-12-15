@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import SEO from '../components/SEO';
 import { buildApiUrl, getApiHeaders } from '../api/client';
 import { useTranslation } from '@/hooks/useTranslation';
+import { guestErrorText, serverReason } from '@/utils/serverReason';
 
 interface PreArrivalContext {
   bookingId: number;
@@ -68,12 +69,7 @@ export default function PreArrivalFormPage() {
     fetch(url, { headers: getApiHeaders() })
       .then(async (res) => {
         if (!res.ok) {
-          const body = await res.json().catch(() => ({}));
-          throw new Error(
-            typeof body?.message === 'string'
-              ? body.message
-              : 'This pre-arrival link is invalid or has expired.',
-          );
+          throw new Error(serverReason(await res.json().catch(() => null)) ?? 'This pre-arrival link is invalid or has expired.');
         }
         return res.json() as Promise<PreArrivalContext>;
       })
@@ -87,7 +83,7 @@ export default function PreArrivalFormPage() {
       })
       .catch((err: unknown) => {
         if (!active) return;
-        setError(err instanceof Error ? err.message : t('r5.preArrival.loadFailed'));
+        setError(guestErrorText(err, t('r5.preArrival.loadFailed')));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -117,16 +113,11 @@ export default function PreArrivalFormPage() {
         }),
       });
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(
-          typeof body?.message === 'string'
-            ? body.message
-            : 'We could not save your arrival details. Please try again.',
-        );
+        throw new Error(serverReason(await res.json().catch(() => null)) ?? 'We could not save your arrival details. Please try again.');
       }
       setSaved(true);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t('r5.preArrival.saveFailed'));
+      setError(guestErrorText(err, t('r5.preArrival.saveFailed')));
     } finally {
       setSaving(false);
     }

@@ -1,5 +1,6 @@
 import { buildApiUrl, getApiHeaders } from './client';
 import { isMarketplaceMode } from '@/tenant/tenantResolver';
+import { serverReason } from '@/utils/serverReason';
 
 /**
  * TASK-4017 / MKT-129: Guest OTP auth API client
@@ -57,14 +58,7 @@ export const guestAuthClient = {
 
     if (!response.ok) {
       // TASK-7440: missing tenant (and similar misconfig) must surface — not look like success.
-      let detail = response.statusText || `HTTP ${response.status}`;
-      try {
-        const body = (await response.json()) as { error?: string; message?: string };
-        detail = body.error || body.message || detail;
-      } catch {
-        /* keep statusText */
-      }
-      throw new Error(`Failed to send OTP: ${detail}`);
+      throw new Error(serverReason(await response.json().catch(() => null)) ?? 'Failed to send OTP. Please try again.');
     }
 
     return response.json() as Promise<GuestSendOtpResponse>;
@@ -83,8 +77,7 @@ export const guestAuthClient = {
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`Failed to verify OTP: ${errorText}`);
+      throw new Error(serverReason(await response.json().catch(() => null)) ?? 'Failed to verify OTP. Please try again.');
     }
 
     return response.json() as Promise<GuestVerifyOtpResponse>;

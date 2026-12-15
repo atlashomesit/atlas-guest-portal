@@ -9,6 +9,7 @@ import { openPayLinkCheckout } from '../../utils/payLinkCheckout';
 import { brandButtonStyle } from '../../utils/brandButtonStyle';
 import { UpiPaymentPanel } from '../checkout/UpiPaymentPanel';
 import { useTranslation } from '@/hooks/useTranslation';
+import { guestErrorText } from '@/utils/serverReason';
 
 export const formatInr = (amount: number) => `₹${amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
@@ -41,7 +42,7 @@ export function CollectCheckout({
       setDone({ receiptNumber: verified.receiptNumber, reported: false });
     } catch (e) {
       setUnconfirmed(result);
-      setError(e instanceof Error ? e.message : t('sweep.weCouldNotConfirmYourPayment'));
+      setError(guestErrorText(e, t('sweep.weCouldNotConfirmYourPayment')));
     } finally {
       setBusy(false);
     }
@@ -68,7 +69,7 @@ export function CollectCheckout({
         setError(t('payLink.startPaymentHostError'));
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('sweep.weCouldNotStartThePayment'));
+      setError(guestErrorText(e, t('sweep.weCouldNotStartThePayment')));
     } finally {
       setBusy(false);
     }
@@ -82,7 +83,7 @@ export function CollectCheckout({
       const res = await reportCollectUpi(kind, id, upi.reference);
       setDone({ receiptNumber: res.receiptNumber, reported: true });
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('sweep.couldNotTellTheHost'));
+      setError(guestErrorText(e, t('sweep.couldNotTellTheHost')));
     } finally {
       setBusy(false);
     }

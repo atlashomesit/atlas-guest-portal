@@ -93,12 +93,12 @@ describe('fetchAbSuggest — TASK-101733 guest A/B suggestion caller', () => {
       vi.fn().mockResolvedValue({
         ok: false,
         status: 400,
-        clone: () => ({ text: async () => JSON.stringify({ error: 'groupTag is required.' }) }),
-        text: async () => JSON.stringify({ error: 'groupTag is required.' }),
+        clone: () => ({ text: async () => JSON.stringify({ error: 'All codes in this A/B group have zero traffic weight.' }) }),
+        text: async () => JSON.stringify({ error: 'All codes in this A/B group have zero traffic weight.' }),
       }),
     );
 
-    await expect(fetchAbSuggest(42, 'x')).rejects.toThrow('groupTag is required.');
+    await expect(fetchAbSuggest(42, 'x')).rejects.toThrow('All codes in this A/B group have zero traffic weight.');
   });
 
   it('throws before fetch when listingId/groupTag are missing', async () => {

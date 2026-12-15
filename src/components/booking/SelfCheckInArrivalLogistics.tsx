@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { useTranslation } from '@/hooks/useTranslation';
+import { serverReason } from '@/utils/serverReason';
 
 export type ParkingNeedOption = 'none' | 'car' | 'two_wheeler' | 'ev_charging';
 
@@ -63,8 +64,7 @@ export const SelfCheckInArrivalLogistics: React.FC<SelfCheckInArrivalLogisticsPr
         },
       );
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        setErrorMsg(body?.error || 'Could not save arrival details right now.');
+        setErrorMsg(serverReason(await res.json().catch(() => null)) ?? 'Could not save arrival details right now.');
         return;
       }
       setSavedMsg('Arrival vehicle & transit details saved for your host.');

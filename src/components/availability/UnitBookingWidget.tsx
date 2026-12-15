@@ -95,6 +95,7 @@ import { getTenantContext, type TenantInfo } from '@/tenant/tenantContext';
 import { isMarketplaceHostname, isMarketplaceMode } from '@/tenant/tenantResolver';
 import DirectBookingTrustCallout from '@/components/booking/DirectBookingTrustCallout';
 import DirectVsOtaComparisonCard from '@/components/booking/DirectVsOtaComparisonCard';
+import { guestErrorText } from '@/utils/serverReason';
 
 declare global {
   interface Window {
@@ -2638,7 +2639,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       setMultiRoomOpen(false);
       navigate(`/book/${propertySlug || 'atlas-homes'}/${unitSlug || String(idNum)}/details${currentSearch}`);
     } catch (err: unknown) {
-      setFormError(err instanceof Error ? err.message : t('r5.unit.couldNotReserveRooms'));
+      setFormError(guestErrorText(err, t('r5.unit.couldNotReserveRooms')));
     } finally {
       setMultiRoomSubmitting(false);
     }

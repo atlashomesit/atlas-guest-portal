@@ -4,6 +4,7 @@ import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { getTenantContext } from '@/tenant/tenantContext';
 import { formatCurrency } from '@/utils/formatting';
 import { useTranslation } from '@/hooks/useTranslation';
+import { serverReason } from '@/utils/serverReason';
 
 export interface GroupHoldRoomDto {
   memberId: number;
@@ -97,12 +98,10 @@ const GroupHoldBookingPage: React.FC = () => {
           },
         );
         if (!res.ok) {
-          const body = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
+          const reason = serverReason(await res.json().catch(() => null));
           setGroup(null);
           setActiveGroupCode(null);
-          setCodeLookupError(
-            body?.error || body?.message || t('r5.groupHold.noActiveBlock'),
-          );
+          setCodeLookupError(reason ?? t('r5.groupHold.noActiveBlock'));
           return;
         }
         const data = (await res.json()) as PublicGroupLinkDto;
@@ -223,13 +222,8 @@ const GroupHoldBookingPage: React.FC = () => {
       }
 
       if (!res.ok) {
-        // BNB-048: a 403 refusal carries its own sentence ("contact the property"); asking the guest to try again would be wrong.
-        const refusal = res.status === 403 ? ((await res.json().catch(() => null)) as { code?: string; message?: string } | null) : null;
-        setErrorMessage(
-          refusal?.code === 'GUEST_BOOKING_NOT_PERMITTED' && refusal.message
-            ? refusal.message
-            : t('r5.groupHold.claimFailed'),
-        );
+        // BNB-048: a refusal carries its own sentence (a 403 says "contact the property"); asking the guest to try again would be wrong.
+        setErrorMessage(serverReason(await res.json().catch(() => null)) ?? t('r5.groupHold.claimFailed'));
         setClaiming(false);
         return;
       }

@@ -130,6 +130,7 @@ import {
   fetchBookingIntentPrefill,
   readCheckoutRecoveryPrefill,
 } from '@/utils/abandonedCheckout';
+import { guestErrorText, serverReason } from '@/utils/serverReason';
 
 /** TASK-5183: fire-and-forget hard-delete of PaymentPending draft when checkout is abandoned. */
 function abandonPaymentPendingCheckout(
@@ -2107,7 +2108,7 @@ const GuestDetailsPage: React.FC = () => {
       if (!res.ok || !data?.valid) {
         setAppliedGiftCert(null);
         setGiftCertMessageIsError(true);
-        setGiftCertMessage(data?.message || t('r5.guestDetails.giftCertNotApplied'));
+        setGiftCertMessage(serverReason(data) ?? t('r5.guestDetails.giftCertNotApplied'));
         return;
       }
       const applicable = Math.max(0, Number(data.applicableAmountInr) || 0);
@@ -2286,7 +2287,7 @@ const GuestDetailsPage: React.FC = () => {
         { replace: true },
       );
     } catch (err) {
-      setUpiReportError(err instanceof Error ? err.message : t('r5.guestDetails.upiReportFailed'));
+      setUpiReportError(guestErrorText(err, t('r5.guestDetails.upiReportFailed')));
     } finally {
       setUpiReportBusy(false);
     }
@@ -2565,7 +2566,7 @@ const GuestDetailsPage: React.FC = () => {
             error?: string;
           } | null;
           if (!gcRes.ok || !gcData?.bookingId) {
-            setOrderError(gcData?.message || t('r5.guestDetails.giftCertBookingFailed'));
+            setOrderError(serverReason(gcData) ?? t('r5.guestDetails.giftCertBookingFailed'));
             setIsSubmitting(false);
             return;
           }
@@ -3258,6 +3259,8 @@ const GuestDetailsPage: React.FC = () => {
         const status = axiosErr?.response?.status;
         const data = axiosErr?.response?.data;
         const serverMessage = typeof data?.message === 'string' ? data.message : '';
+        // What the guest reads: the API's own sentence wherever it put it, never a code or raw text. `serverMessage` only picks the branch.
+        const reason = serverReason(data);
 
         // Detect timeout errors
         const isTimeout = axiosErr?.code === 'ECONNABORTED' || axiosErr?.message?.includes('timeout');
@@ -3331,7 +3334,7 @@ const GuestDetailsPage: React.FC = () => {
               );
             });
         } else if (apiCode === 'GUEST_BOOKING_NOT_PERMITTED' || axiosErr?.code === 'GUEST_BOOKING_NOT_PERMITTED') {
-          setOrderError(serverMessage || axiosErr.message || t('r5.guestDetails.contactPropertyNoPayment'));
+          setOrderError(guestErrorText(err, t('r5.guestDetails.contactPropertyNoPayment')));
           setOrderErrorHeading(t('r5.guestDetails.bookingNotOnlineHeading'));
         } else if (isTimeout) {
           setOrderError(t('r5.guestDetails.paymentInitTimeout'));
@@ -3377,13 +3380,13 @@ const GuestDetailsPage: React.FC = () => {
         } else if (status === 409 && apiCode === 'STAY_RULE_REFUSED') {
           // The host's own stay rule (minimum stay, closed to arrival, stop-sell, ...): the API's sentence is accurate and readable, and
           // nobody "got there first", so never say that. Nothing was held and no money moved.
-          const ruleSentence = (serverMessage || t('r5.guestDetails.datesCannotBookedDefault')).trim().replace(/[.!?]+$/, '');
+          const ruleSentence = (reason ?? t('r5.guestDetails.datesCannotBookedDefault')).replace(/[.!?]+$/, '');
           setOrderError(t('r5.guestDetails.stayRuleFollowUp', { sentence: ruleSentence }));
           setOrderErrorHeading(t('r5.guestDetails.datesCantBookedHeading'));
           setOrderErrorIs409(true);
         } else if (status === 409 && apiCode === 'FLEXIBLE_DORM_GENDER_LOCKED') {
           setOrderError(
-            t('r5.guestDetails.dormLockedFollowUp', { sentence: (serverMessage || t('r5.guestDetails.dormLockedDefault')).trim().replace(/[.!?]+$/, '') }),
+            t('r5.guestDetails.dormLockedFollowUp', { sentence: (reason ?? t('r5.guestDetails.dormLockedDefault')).replace(/[.!?]+$/, '') }),
           );
           setOrderErrorHeading(t('r5.guestDetails.dormTypeClosedHeading'));
           setOrderErrorIs409(true);
@@ -3393,6 +3396,14 @@ const GuestDetailsPage: React.FC = () => {
           currentAttemptIdempotencyKeyRef.current = null;
           setOrderError(t('r5.guestDetails.unitRetry'));
           setOrderErrorHeading(t('r5.guestDetails.roomTakenHeading'));
+          setOrderErrorIs409(true);
+        } else if (status === 409 && apiCode === 'PAYMENT_ALREADY_INITIATED' && reason) {
+          // The guest's own payment is running: nobody took the dates, and "No payment was taken" may be untrue.
+          setOrderError(reason);
+        } else if (status === 409 && apiCode && apiCode !== 'AVAILABILITY_CONFLICT' && reason) {
+          // The API names what went (this room, this bunk, this rate), so say that instead of "someone else got there first".
+          setOrderError(`${reason} ${t('r5.guestDetails.noPaymentTaken')}`);
+          setOrderErrorHeading(t('r5.guestDetails.datesCantBookedHeading'));
           setOrderErrorIs409(true);
         } else if (status === 409) {
           // TASK-4537: Distinguish the guest's OWN confirmed booking from an availability race.
@@ -3421,12 +3432,9 @@ const GuestDetailsPage: React.FC = () => {
             );
             setOrderErrorIs409(true);
           }
-        } else if (status === 400 || status === 422) {
-          setOrderError(t('r5.guestDetails.validationError', { message: serverMessage || t('r5.guestDetails.validationDefault') }));
-        } else if (status && status >= 500) {
-          setOrderError(t('r5.guestDetails.serverError', { message: serverMessage || t('r5.guestDetails.serverDefault') }));
-        } else if (serverMessage) {
-          setOrderError(t('r5.guestDetails.couldntStartPayment', { message: serverMessage }));
+        } else if (status) {
+          const nextStep = t(status >= 500 || status === 429 ? 'r5.guestDetails.serverDefault' : 'r5.guestDetails.validationDefault');
+          setOrderError(t('r5.guestDetails.couldntStartPayment', { message: reason ?? nextStep }));
         } else {
           setOrderError(t('r5.guestDetails.connectionLostNoPayment'));
         }
@@ -3581,10 +3589,9 @@ const GuestDetailsPage: React.FC = () => {
         );
       }
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
       setPhoneOtpStepUp((prev) =>
         prev
-          ? { ...prev, verifying: false, error: msg || t('r5.guestDetails.otpInvalid') }
+          ? { ...prev, verifying: false, error: guestErrorText(err, t('r5.guestDetails.otpInvalid')) }
           : prev,
       );
     }

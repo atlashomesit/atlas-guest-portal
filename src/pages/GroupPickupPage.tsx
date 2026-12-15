@@ -4,6 +4,7 @@ import { buildApiUrl, getApiHeaders } from "@/api/client";
 import { toSafeRedirectUrl } from "@/utils/safeUrl";
 import { useTranslation } from '@/hooks/useTranslation';
 import { clampMin, toEditableInt } from "@/utils/numericInput";
+import { serverReason } from "@/utils/serverReason";
 
 interface GroupPickupInfo {
   groupName: string;
@@ -75,16 +76,7 @@ export const GroupPickupPage: React.FC = () => {
         body: JSON.stringify({ guestName, guestEmail, guestPhone, beds: safeBeds }),
       });
       if (!res.ok) {
-        let errMsg = "Could not claim beds from this allotment.";
-        try {
-          const errJson = (await res.json()) as { error?: string; message?: string };
-          if (errJson?.error || errJson?.message) {
-            errMsg = errJson.error ?? errJson.message ?? errMsg;
-          }
-        } catch {
-          // ignore non-json error body
-        }
-        setError(errMsg);
+        setError(serverReason(await res.json().catch(() => null)) ?? t('sweep.couldNotClaimBedsFromThis'));
         return;
       }
       const data = (await res.json()) as GroupPickupConfirmation;

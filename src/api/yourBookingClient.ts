@@ -1,5 +1,6 @@
 import { buildApiUrl, getApiHeaders } from './client';
 import { isMarketplaceMode } from '@/tenant/tenantResolver';
+import { serverReason } from '@/utils/serverReason';
 
 /**
  * TASK-10299444 / TASK-10299437: the guest's "Your booking" page data. The signed token in the link is the only credential and it names the tenant, so on the
@@ -94,7 +95,7 @@ export async function submitYourBookingMismatchClaim(
     if (!res.ok) {
       return {
         ok: false,
-        error: body?.error ?? body?.message,
+        error: serverReason(body) ?? undefined,
       };
     }
     return {
@@ -138,7 +139,7 @@ export async function submitYourBookingDirectPassOptIn(
       return {
         ok: false,
         error: body?.error ?? 'REQUEST_FAILED',
-        message: body?.message ?? 'Please enter a valid personal mobile number and email address.',
+        message: serverReason(body) ?? 'Please enter a valid personal mobile number and email address.',
       };
     }
     return { ok: true };

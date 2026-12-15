@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { formatCurrency } from '@/utils/formatting';
 import { useTranslation } from '@/hooks/useTranslation';
+import { serverReason } from '@/utils/serverReason';
 
 export interface InstantRescheduleQuote {
   eligible: boolean;
@@ -63,8 +64,7 @@ export const InstantRescheduleCard: React.FC<InstantRescheduleCardProps> = ({
         },
       );
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        setError(body?.error || body?.message || t('sweep.couldNotQuoteTheseDatesYou'));
+        setError(serverReason(await res.json().catch(() => null)) ?? t('sweep.couldNotQuoteTheseDatesYou'));
         return;
       }
       const data: InstantRescheduleQuote = await res.json();
@@ -90,8 +90,7 @@ export const InstantRescheduleCard: React.FC<InstantRescheduleCardProps> = ({
         },
       );
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        setError(body?.error || body?.message || t('sweep.couldNotConfirmReschedule'));
+        setError(serverReason(await res.json().catch(() => null)) ?? t('sweep.couldNotConfirmReschedule'));
         return;
       }
       setConfirmedMsg(`Your stay has been rescheduled to ${quote.newCheckIn} – ${quote.newCheckOut}.`);

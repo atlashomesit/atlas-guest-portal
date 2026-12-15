@@ -3,9 +3,10 @@ import { useParams } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, Clock, Loader2, Lock, ShieldCheck } from 'lucide-react';
 import SEO from '../components/SEO';
 import { buildApiUrl, getApiHeaders } from '../api/client';
-import { openPayLinkCheckout, PayLinkCheckoutError } from '../utils/payLinkCheckout';
+import { openPayLinkCheckout } from '../utils/payLinkCheckout';
 import { brandButtonStyle } from '../utils/brandButtonStyle';
 import { useTranslation } from '@/hooks/useTranslation';
+import { guestErrorText, serverReason } from '@/utils/serverReason';
 
 export interface QuickPayPackageInfo {
   packageCode: string;
@@ -92,11 +93,7 @@ export default function QuickPayPage() {
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          throw new Error(
-            typeof data?.message === 'string' && data.message.trim()
-              ? data.message
-              : 'This Quick-Pay link is unavailable or has expired.',
-          );
+          throw new Error(serverReason(data) ?? 'This Quick-Pay link is unavailable or has expired.');
         }
         return data as QuickPayPackageInfo;
       })
@@ -108,7 +105,7 @@ export default function QuickPayPage() {
       })
       .catch((e: unknown) => {
         if (!cancelled) {
-          setLoadError(e instanceof Error ? e.message : t('r5.quickPay.loadLinkFailed'));
+          setLoadError(guestErrorText(e, t('r5.quickPay.loadLinkFailed')));
           setLoading(false);
         }
       });
@@ -154,9 +151,9 @@ export default function QuickPayPage() {
             ...(pkg.datesRequired ? { checkIn, checkOut } : {}),
           }),
         });
-        const data = (await res.json().catch(() => ({}))) as QuickPayOrderResponse & { message?: string };
+        const data = (await res.json().catch(() => ({}))) as QuickPayOrderResponse;
         if (!res.ok) {
-          throw new Error(data?.message || 'Unable to start payment. Please try again.');
+          throw new Error(serverReason(data) ?? 'Unable to start payment. Please try again.');
         }
 
         const mode = (data.mode || '').toUpperCase();
@@ -194,11 +191,10 @@ export default function QuickPayPage() {
             amountInr?: number;
             title?: string;
             razorpayPaymentId?: string;
-            message?: string;
           };
           if (!verifyRes.ok || !verifyData.verified) {
             throw new Error(
-              verifyData.message ||
+              serverReason(verifyData) ??
                 'Payment verification failed. If money was debited, contact the host with your payment reference.',
             );
           }
@@ -214,11 +210,7 @@ export default function QuickPayPage() {
 
         throw new Error('Online payment is currently unavailable for this link. Please contact the host.');
       } catch (err: unknown) {
-        if (err instanceof PayLinkCheckoutError) {
-          setActionError(err.message);
-        } else {
-          setActionError(err instanceof Error ? err.message : t('r5.quickPay.paymentFailed'));
-        }
+        setActionError(guestErrorText(err, t('r5.quickPay.paymentFailed')));
       } finally {
         setSubmitting(false);
       }
@@ -241,14 +233,14 @@ export default function QuickPayPage() {
       );
       const data = (await res.json().catch(() => ({}))) as { message?: string };
       if (!res.ok) {
-        throw new Error(data?.message || 'Could not report UPI payment. Please try again.');
+        throw new Error(serverReason(data) ?? 'Could not report UPI payment. Please try again.');
       }
       setUpiConfirmedMessage(
         data?.message ||
           t('r5.quickPay.reportThanks'),
       );
     } catch (err: unknown) {
-      setActionError(err instanceof Error ? err.message : t('r5.quickPay.reportFailed'));
+      setActionError(guestErrorText(err, t('r5.quickPay.reportFailed')));
     } finally {
       setUpiConfirming(false);
     }

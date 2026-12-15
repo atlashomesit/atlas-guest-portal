@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { buildApiUrl, getApiHeaders } from '../../api/client';
 import { useTranslation } from '@/hooks/useTranslation';
+import { serverReason } from '@/utils/serverReason';
 
 /**
  * BNB-009: the guest's meal choices, saved to the host through the booking-link token
@@ -240,20 +241,10 @@ const MealForm: React.FC<MealFormProps> = ({ bookingId, token, prefs, checkinDat
         },
       );
       if (!res.ok) {
-        let serverMessage: string | null = null;
-        try {
-          const errBody = (await res.json()) as { error?: string; message?: string };
-          if (errBody?.error === 'CUTOFF_EXCEEDED') {
-            serverMessage =
-              errBody.message ||
-              'Home-cooked dinner requests for tonight must be placed before 4:00 PM property local time.';
-          } else if (errBody?.message || errBody?.error) {
-            serverMessage = errBody.message ?? errBody.error ?? null;
-          }
-        } catch {
-          /* ignore json parse error */
-        }
-        setErrorMessage(serverMessage);
+        const errBody = (await res.json().catch(() => null)) as { error?: string } | null;
+        setErrorMessage(
+          serverReason(errBody) ?? (errBody?.error === 'CUTOFF_EXCEEDED' ? t('sweep.sameDayHomeCookedDinnerRequests') : null),
+        );
         throw new Error(`HTTP ${res.status}`);
       }
       try {

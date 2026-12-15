@@ -1,3 +1,6 @@
+import { useTranslation } from "@/hooks/useTranslation";
+import { guestSentence } from "@/utils/serverReason";
+
 export type RecoveryAction = {
   actionType: "RETRY_PAYMENT" | "SEARCH_AGAIN" | "CONTACT_SUPPORT" | "CHECK_EMAIL";
   actionLabel: string;
@@ -17,14 +20,12 @@ type Props = {
   onActionClick?: (action: RecoveryAction) => void;
 };
 
+/** Shows the reason and what to do next. The code and the server's `details` are for us, never for the guest. */
 export default function ErrorDisplay({ error, onActionClick }: Props) {
+  const { t } = useTranslation();
   return (
     <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 space-y-3" data-testid="error-display">
-      <div className="space-y-1">
-        <p className="text-xs font-semibold uppercase tracking-wide text-red-700">{error.code}</p>
-        <p className="text-sm font-medium text-red-800">{error.message}</p>
-        {error.details ? <p className="text-xs text-red-700/80">{error.details}</p> : null}
-      </div>
+      <p className="text-sm font-medium text-red-800">{guestSentence(error.message) ?? t('sweep.somethingWentWrongPleaseTryAgain')}</p>
       {Array.isArray(error.recoveryActions) && error.recoveryActions.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {error.recoveryActions.map((action, idx) => {

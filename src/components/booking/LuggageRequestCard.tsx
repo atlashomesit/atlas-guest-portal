@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { buildApiUrl, getApiHeaders } from "../../api/client";
 import { clampMin, toEditableInt } from "../../utils/numericInput";
 import { useTranslation } from '@/hooks/useTranslation';
+import { guestErrorText, serverReason } from "@/utils/serverReason";
 
 export interface LuggageRequestCardProps {
   bookingId: string | number;
@@ -44,12 +45,11 @@ export const LuggageRequestCard: React.FC<LuggageRequestCardProps> = ({
         }),
       });
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body?.message || "Could not submit luggage request.");
+        throw new Error(serverReason(await res.json().catch(() => null)) ?? t('sweep.couldNotSubmitLuggageRequest'));
       }
       setSubmitted(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('sweep.couldNotSubmitLuggageRequest'));
+      setError(guestErrorText(err, t('sweep.couldNotSubmitLuggageRequest')));
     } finally {
       setSubmitting(false);
     }
