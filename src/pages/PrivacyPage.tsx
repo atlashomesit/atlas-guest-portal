@@ -12,6 +12,7 @@ import { MARKETPLACE_BRAND_BASELINE, getTenantBrandName } from "../tenant/displa
 import { getTenantContext } from "../tenant/tenantContext";
 import { buildApiUrl, getApiHeaders } from "../api/client";
 import { useTranslation } from '@/hooks/useTranslation';
+import { guestErrorText, serverReason } from "@/utils/serverReason";
 
 /**
  * RA-006 §3.5: substitute the baseline notice's marketplace brand / "atlashomestays.com" /
@@ -115,14 +116,15 @@ const PrivacyPage = () => {
           description: grievanceDescription.trim(),
         }),
       });
-      const data = (await res.json()) as { ticketReference?: string; error?: string };
+      const data = (await res.json().catch(() => null)) as { ticketReference?: string } | null;
       if (!res.ok) {
-        throw new Error(data.error ?? "Could not submit grievance.");
+        setGrievanceError(serverReason(data) ?? t('sweep.couldNotSubmitGrievance'));
+        return;
       }
-      setGrievanceTicket(data.ticketReference ?? "Submitted");
+      setGrievanceTicket(data?.ticketReference ?? "Submitted");
       setGrievanceDescription("");
     } catch (err) {
-      setGrievanceError(err instanceof Error ? err.message : t('sweep.couldNotSubmitGrievance'));
+      setGrievanceError(guestErrorText(err, t('sweep.couldNotSubmitGrievance')));
     } finally {
       setGrievanceSubmitting(false);
     }

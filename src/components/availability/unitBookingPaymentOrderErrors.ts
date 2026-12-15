@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { translate } from '@/i18n/i18n';
+import { serverReason } from '@/utils/serverReason';
 
 /** Guest-facing copy when the browser never reached the API (TASK-2460). Resolved lazily so it follows the guest's language. */
 export function getNetworkErrorMessage(): string {
@@ -72,7 +73,7 @@ export function isProviderNotConfiguredError(error: unknown): boolean {
 }
 
 /**
- * TASK-2460: Prefer `message` from a non-2xx JSON body; append WhatsApp hint for tenant provider gap.
+ * TASK-2460: Prefer the reason (`message`, `error`, ...) from a non-2xx JSON body, read through the shared guest filter; append WhatsApp hint for tenant provider gap.
  * Falls back to `fallbackMessage` when the body has no usable message.
  */
 export function getOrderCreationGuestErrorMessage(error: unknown, fallbackMessage: string): string {
@@ -82,9 +83,7 @@ export function getOrderCreationGuestErrorMessage(error: unknown, fallbackMessag
     const status = error.response.status;
     if (status >= 400) {
       const r = error.response.data as Record<string, unknown>;
-      const message = (
-        typeof r.message === 'string' ? r.message : typeof r.Message === 'string' ? r.Message : ''
-      ).trim();
+      const message = serverReason(r) ?? '';
       const code = (
         typeof r.code === 'string' ? r.code : typeof r.Code === 'string' ? r.Code : ''
       ).trim();

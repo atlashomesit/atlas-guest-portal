@@ -1,6 +1,7 @@
 import { buildApiUrl, getApiHeaders, getOrderRequestHeaders } from './client';
 import { getAgentCode } from '@/lib/agentCode';
 import { getCurrentOriginHost, normalizeOriginHost } from '@/lib/originHost';
+import { serverReason } from '@/utils/serverReason';
 
 export interface CreateOrderPayload {
   holdId?: number;
@@ -104,8 +105,7 @@ export async function initiateUpiDeeplink(
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
-    const errorBody = await res.json().catch(() => ({}));
-    throw new Error(errorBody.message || errorBody.error || `UPI checkout initiation failed with status ${res.status}`);
+    throw new Error(serverReason(await res.json().catch(() => null)) ?? 'Could not start the UPI payment. Please try again.');
   }
   return res.json() as Promise<UpiDeeplinkInitiateResponse>;
 }
@@ -131,8 +131,7 @@ export async function reportUpiPaid(
     body: JSON.stringify({ bookingId, bookingToken }),
   });
   if (!res.ok) {
-    const errorBody = await res.json().catch(() => ({}));
-    throw new Error(errorBody.message || errorBody.error || `Could not tell the host (status ${res.status}). Please try again.`);
+    throw new Error(serverReason(await res.json().catch(() => null)) ?? 'Could not tell the host. Please try again.');
   }
   return res.json() as Promise<UpiGuestReportedPaidResponse>;
 }

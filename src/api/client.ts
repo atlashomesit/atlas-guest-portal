@@ -134,8 +134,8 @@ async function apiRequest<T = unknown>(
     body: body === undefined ? undefined : isFormData ? (body as FormData) : JSON.stringify(body),
   });
   if (!res.ok) {
-    const err = new Error(`API ${method} ${path} failed with ${res.status}`) as Error & { response?: { status: number } };
-    err.response = { status: res.status };
+    const err = new Error(`API ${method} ${path} failed with ${res.status}`) as Error & { response?: { status: number; data: unknown } };
+    err.response = { status: res.status, data: await res.json().catch(() => null) };
     throw err;
   }
   const text = await res.text();

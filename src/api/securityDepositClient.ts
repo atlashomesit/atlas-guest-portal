@@ -1,4 +1,5 @@
 import { buildApiUrl, getApiHeaders } from './client';
+import { serverReason } from '@/utils/serverReason';
 
 /**
  * TASK-10299239: the guest-facing security-deposit hold, on the two PUBLIC endpoints TASK-1040109 added to atlas-api.
@@ -74,7 +75,7 @@ async function readJson(res: Response): Promise<Record<string, unknown>> {
 /** `action` matters for 400: on public-order it means no online deposit is offered; on public-verify it means the payment could not be verified. */
 async function failureFor(res: Response, action: 'public-order' | 'public-verify'): Promise<DepositRequestError> {
   const body = await readJson(res);
-  const message = typeof body.message === 'string' && body.message.trim() ? body.message : `Request failed (${res.status})`;
+  const message = serverReason(body) ?? 'We could not set up the deposit. Please try again.';
   const holdStatus = typeof body.status === 'string' ? body.status : undefined;
   if (res.status === 404) return new DepositRequestError('invalid-link', 404, message);
   if (res.status === 409) {

@@ -5,6 +5,7 @@ import { formatCurrency } from '@/utils/formatting';
 import { buildHomeUnitPath, getPropertySlug } from '@/utils/navigation';
 import { useTranslation } from '@/hooks/useTranslation';
 import SEO from '@/components/SEO';
+import { serverReason } from '@/utils/serverReason';
 
 interface AlternativeStay {
   id: number;
@@ -181,7 +182,7 @@ const RebookingAssistPage: React.FC = () => {
         if (res.status === 401 || res.status === 404) {
           setTokenInvalid(true);
         }
-        setClaimError(body?.error || t('rebookingAssist.claimErrorFallback'));
+        setClaimError(serverReason(body) ?? t('rebookingAssist.claimErrorFallback'));
         return;
       }
 

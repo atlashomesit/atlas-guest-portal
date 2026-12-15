@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Users, Copy, Check, Trash2, Share2, UserPlus } from 'lucide-react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { useTranslation } from '@/hooks/useTranslation';
+import { guestErrorText, serverReason } from '@/utils/serverReason';
 
 export interface BookingCoTraveller {
   id: number | string;
@@ -80,8 +81,7 @@ export const CoTravellersCard: React.FC<CoTravellersCardProps> = ({
         }),
       });
       if (!res.ok) {
-        const errBody = await res.json().catch(() => null);
-        throw new Error(errBody?.message || errBody?.error || 'Could not add co-traveller.');
+        throw new Error(serverReason(await res.json().catch(() => null)) ?? t('sweep.couldNotAddCoTraveller'));
       }
       const created = await res.json().catch(() => null);
       const added: BookingCoTraveller = {
@@ -96,7 +96,7 @@ export const CoTravellersCard: React.FC<CoTravellersCardProps> = ({
       setName('');
       setContact('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('sweep.couldNotAddCoTraveller'));
+      setError(guestErrorText(err, t('sweep.couldNotAddCoTraveller')));
     } finally {
       setSubmitting(false);
     }
@@ -115,12 +115,11 @@ export const CoTravellersCard: React.FC<CoTravellersCardProps> = ({
         },
       );
       if (!res.ok) {
-        const errBody = await res.json().catch(() => null);
-        throw new Error(errBody?.message || errBody?.error || 'Could not remove co-traveller.');
+        throw new Error(serverReason(await res.json().catch(() => null)) ?? t('sweep.couldNotRemoveCoTraveller'));
       }
       setCoTravellers((prev) => prev.filter((item) => item.id !== ct.id));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('sweep.couldNotRemoveCoTraveller'));
+      setError(guestErrorText(err, t('sweep.couldNotRemoveCoTraveller')));
     } finally {
       setRemovingId(null);
     }

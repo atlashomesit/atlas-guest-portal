@@ -5,6 +5,7 @@
  */
 import { buildApiUrl, getApiHeaders } from "../../api/client";
 import { translate } from '@/i18n/i18n';
+import { serverReason } from '@/utils/serverReason';
 
 export interface PayNowOrder {
   /** The Razorpay order id the API created. */
@@ -50,8 +51,7 @@ const FALLBACK = "We could not start the online payment just now. Nothing was ch
 
 async function readRefusal(res: Response): Promise<PayNowError> {
   const data = await res.json().catch(() => null);
-  const message = typeof data?.error === "string" && data.error.trim() ? data.error : FALLBACK;
-  return new PayNowError(message, typeof data?.code === "string" ? data.code : null);
+  return new PayNowError(serverReason(data) ?? FALLBACK, typeof data?.code === "string" ? data.code : null);
 }
 
 async function post(tenantSlug: string, path: string, body: unknown): Promise<Response> {

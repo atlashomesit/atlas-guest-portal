@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { buildApiUrl, getApiHeaders } from "@/api/client";
 import { useTranslation } from '@/hooks/useTranslation';
+import { guestErrorText } from "@/utils/serverReason";
 
 interface CleanerRoomItem {
   listingId: number;
@@ -43,7 +44,7 @@ export default function CleanerRoomListPage() {
     })
       .then(async (res) => {
         if (!res.ok) {
-          throw new Error(res.status === 404 ? "This cleaning link has expired or is invalid." : `HTTP ${res.status}`);
+          throw new Error(res.status === 404 ? "This cleaning link has expired or is invalid." : t('sweep.couldNotLoadTodaySCleaning'));
         }
         return res.json() as Promise<{ date?: string; rooms?: CleanerRoomItem[] }>;
       })
@@ -55,7 +56,7 @@ export default function CleanerRoomListPage() {
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : t('sweep.couldNotLoadTodaySCleaning'));
+        setError(guestErrorText(err, t('sweep.couldNotLoadTodaySCleaning')));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
