@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { buildApiUrl, getApiHeaders } from "../../api/client";
 import { useTranslation } from '@/hooks/useTranslation';
 import { translate } from '@/i18n/i18n';
+import { guestErrorText } from '@/utils/serverReason';
 
 /**
  * GUEST-137: a companion's own check-in on their private link. Shows only this guest's slot: no booking lookup,
@@ -86,7 +87,7 @@ export const CompanionIdCheckIn: React.FC<CompanionIdCheckInProps> = ({ bookingI
       setIdNumber("");
       setDone(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('sweep.couldNotSaveYourDetails'));
+      setError(guestErrorText(err, t('sweep.couldNotSaveYourDetails')));
     } finally {
       setBusy(false);
     }

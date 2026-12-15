@@ -59,6 +59,7 @@ import { GuestPortalWave20Section } from "../components/booking/GuestPortalWave2
 import { LostItemReportCard, type LostItemReport } from "../components/booking/LostItemReportCard"; // GUEST-093
 import { TripSummaryShareCard } from "../components/booking/TripSummaryShareCard"; // GUEST-098
 import BookingPaymentPlanCard, { type GuestBookingInstalment } from "../components/booking/BookingPaymentPlanCard";
+import { guestErrorText, serverReason } from "@/utils/serverReason";
 import {
   buildReceiptHtml,
   buildStayGuideHtml,
@@ -1023,7 +1024,6 @@ export default function BookingConfirmationPage() {
     const computedErrorPayload: ApiErrorEnvelope = errorPayload ?? {
       code: "SERVER_ERROR",
       message: error ?? t('r5.bookingConfirm.loadDetailsFailed'),
-      details: "Try again in a moment or contact support if this continues.",
       recoveryActions: mapErrorCodeToRecoveryActions(undefined, paymentRetryUrl),
     };
     return (
@@ -1280,11 +1280,7 @@ export default function BookingConfirmationPage() {
       setPushMessage(t('r5.bookingConfirm.pushEnabled'));
     } catch (e) {
       setPushState("error");
-      setPushMessage(
-        e instanceof Error && e.message
-          ? e.message
-          : t('r5.bookingConfirm.pushFailed'),
-      );
+      setPushMessage(guestErrorText(e, t('r5.bookingConfirm.pushFailed')));
     }
   }
 
@@ -1325,7 +1321,7 @@ export default function BookingConfirmationPage() {
       setModGuests("");
       setModNote("");
     } catch (e) {
-      setModMessage(e instanceof Error ? e.message : t('r5.bookingConfirm.requestFailed'));
+      setModMessage(guestErrorText(e, t('r5.bookingConfirm.requestFailed')));
     } finally {
       setModSubmitting(false);
     }
@@ -1356,7 +1352,7 @@ export default function BookingConfirmationPage() {
       setCancelMessage("");
       setShowCancelConfirm(false);
     } catch (e) {
-      setCancelMessage(e instanceof Error ? e.message : t('r5.bookingConfirm.requestFailedContact'));
+      setCancelMessage(guestErrorText(e, t('r5.bookingConfirm.requestFailedContact')));
     } finally {
       setCancelSubmitting(false);
     }
@@ -1488,11 +1484,9 @@ export default function BookingConfirmationPage() {
               const body = (await res.json().catch(() => null)) as {
                 rebookingAssistUrl?: string | null;
                 marketplaceRebookingAssistUrl?: string | null;
-                error?: string;
-                message?: string;
               } | null;
               if (!res.ok) {
-                return { ok: false, error: body?.error ?? body?.message };
+                return { ok: false, error: serverReason(body) ?? undefined };
               }
               return {
                 ok: true,

@@ -4,6 +4,7 @@ import { getCurrentOriginHost } from "@/lib/originHost";
 import { toISODate } from "@/utils/dateRange";
 import { toSafeRedirectUrl } from "@/utils/safeUrl";
 import { useTranslation } from '@/hooks/useTranslation';
+import { serverReason } from "@/utils/serverReason";
 
 export interface PublicDayUseSlot {
   startHour: number;
@@ -144,7 +145,7 @@ export default function DayUseBookingCard({
         message?: string;
       };
       if (!res.ok) {
-        setError(body.message || body.error || t('sweep.selectedDayUseSlotIsNo'));
+        setError(serverReason(body) ?? t('sweep.selectedDayUseSlotIsNo'));
         return;
       }
 

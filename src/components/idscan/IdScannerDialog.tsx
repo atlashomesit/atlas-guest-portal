@@ -23,6 +23,7 @@ import { checkStaticImageQuality } from "./imageQualityCheck";
 import IdCameraStage from "./IdCameraStage";
 import IdScanReview, { type IdScanNotice } from "./IdScanReview";
 import { useTranslation } from '@/hooks/useTranslation';
+import { guestErrorText } from "@/utils/serverReason";
 
 export type { IdScanConfirmed, IdScanDocumentChoice, IdScanDocumentType, IdScanFields, IdScanResult } from "./idScanTypes";
 
@@ -51,11 +52,6 @@ const FRONT_INSTRUCTION: Record<IdScanDocumentChoice, string> = {
   passport: "Open your passport at the photo page, with the two lines of code at the bottom, and place it inside the frame.",
   other_id: "Place the front of your driving licence or voter ID inside the frame.",
 };
-
-function errorMessage(err: unknown, fallback: string): string {
-  const e = err as { message?: string } | null;
-  return e?.message || fallback;
-}
 
 function fillBlanks(prev: IdScanFields, next: IdScanFields): IdScanFields {
   const out = { ...prev };
@@ -196,7 +192,7 @@ function IdScannerFlow({
     try {
       stored = await prepareImageForStorage(file);
     } catch (err) {
-      if (mountedRef.current) setFileError(errorMessage(err, "That photo can't be used. Please try another one."));
+      if (mountedRef.current) setFileError(guestErrorText(err, "That photo can't be used. Please try another one."));
       return;
     }
     const quality = await checkStaticImageQuality(stored);
@@ -249,7 +245,7 @@ function IdScannerFlow({
         warnings: scan.warnings,
       });
     } catch (err) {
-      if (mountedRef.current) setSubmitError(errorMessage(err, "Could not save the ID. Please try again."));
+      if (mountedRef.current) setSubmitError(guestErrorText(err, "Could not save the ID. Please try again."));
     } finally {
       if (mountedRef.current) setSubmitting(false);
     }

@@ -1,5 +1,6 @@
 import { buildApiUrl, getApiHeaders } from './client';
 import { getCurrentOriginHost, normalizeOriginHost } from '@/lib/originHost';
+import { serverReason } from '@/utils/serverReason';
 
 export interface MultiRoomOption {
   listingId: number;
@@ -126,11 +127,11 @@ export async function createMultiRoomOrder(
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err = new Error(
-      typeof body?.message === 'string'
-        ? body.message
-        : 'Could not complete multi-room reservation. Please review your selected rooms.',
-    ) as Error & { status?: number; code?: string; listingId?: number; roomName?: string };
+      serverReason(body) ?? 'Could not complete multi-room reservation. Please review your selected rooms.',
+    ) as Error & { status?: number; code?: string; listingId?: number; roomName?: string; response?: { status: number; data: unknown } };
     err.status = res.status;
+    // Same shape as a refused axios call, so the checkout page treats both checkouts alike.
+    err.response = { status: res.status, data: body };
     err.code = typeof body?.code === 'string' ? body.code : undefined;
     err.listingId = typeof body?.listingId === 'number' ? body.listingId : undefined;
     err.roomName = typeof body?.roomName === 'string' ? body.roomName : undefined;

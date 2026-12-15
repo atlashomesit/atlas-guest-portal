@@ -3,6 +3,7 @@ import { Receipt, Download, CheckCircle2 } from 'lucide-react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { normalizeGstin, validateCompanyGstInput } from '@/utils/gstin';
 import { useTranslation } from '@/hooks/useTranslation';
+import { guestErrorText, serverReason } from '@/utils/serverReason';
 
 export interface BookingGstDetailsCardProps {
   bookingId: number | string;
@@ -69,8 +70,7 @@ export const BookingGstDetailsCard: React.FC<BookingGstDetailsCardProps> = ({
         }),
       });
       if (!res.ok) {
-        const errBody = await res.json().catch(() => null);
-        throw new Error(errBody?.message || errBody?.error || 'Could not update GST invoice details.');
+        throw new Error(serverReason(await res.json().catch(() => null)) ?? t('sweep.couldNotUpdateGstInvoiceDetails'));
       }
       setCompanyName(trimmedName);
       setGuestGstin(normalized);
@@ -78,7 +78,7 @@ export const BookingGstDetailsCard: React.FC<BookingGstDetailsCardProps> = ({
       setSavedMessage(t('sweep.gstDetailsSavedYourBB'));
       onUpdated?.({ companyName: trimmedName, guestGstin: normalized });
     } catch (err) {
-      setServerError(err instanceof Error ? err.message : t('sweep.couldNotUpdateGstInvoiceDetails'));
+      setServerError(guestErrorText(err, t('sweep.couldNotUpdateGstInvoiceDetails')));
     } finally {
       setSubmitting(false);
     }

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { buildApiUrl, getApiHeaders } from "../../api/client";
 import { useTranslation } from '@/hooks/useTranslation';
+import { guestErrorText, serverReason } from "@/utils/serverReason";
 
 export interface RegisterExtraGuestCardProps {
   bookingId: string | number;
@@ -45,7 +46,7 @@ export const RegisterExtraGuestCard: React.FC<RegisterExtraGuestCardProps> = ({
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(body?.message || "Could not register guest.");
+        throw new Error(serverReason(body) ?? t('sweep.couldNotRegisterGuest'));
       }
       const fee = typeof body?.extraGuestFeeInr === "number" ? body.extraGuestFeeInr : 0;
       setResultMessage(
@@ -58,7 +59,7 @@ export const RegisterExtraGuestCard: React.FC<RegisterExtraGuestCardProps> = ({
       setVisitWindow("");
       setIdDocumentRef("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('sweep.couldNotRegisterGuest'));
+      setError(guestErrorText(err, t('sweep.couldNotRegisterGuest')));
     } finally {
       setSubmitting(false);
     }

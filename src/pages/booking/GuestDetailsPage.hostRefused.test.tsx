@@ -139,12 +139,12 @@ describe('GuestDetailsPage - BNB-048: the host will not take this booking online
   it('multi-room: shows the API sentence, never "couldn\'t reach our servers"', async () => {
     seedDraft();
     vi.spyOn(axios, 'post').mockImplementation((async () => hold()) as never);
-    const realFetch = globalThis.fetch;
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((async (input: RequestInfo | URL, init?: RequestInit) => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((async (input: RequestInfo | URL) => {
       if (String(input).includes('/api/Razorpay/multi-room-order')) {
         return new Response(JSON.stringify({ code: 'GUEST_BOOKING_NOT_PERMITTED', message: SENTENCE }), { status: 403 });
       }
-      return realFetch(input, init);
+      // Anything else fails like the suite's default fetch. (Calling the "real" fetch here is this very spy and recursed without end.)
+      throw new TypeError('Failed to fetch');
     }) as typeof fetch);
 
     await payAsGuest({

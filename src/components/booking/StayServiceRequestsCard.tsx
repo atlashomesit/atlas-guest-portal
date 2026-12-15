@@ -3,6 +3,7 @@ import { Wrench, CheckCircle2, Clock, Sparkles, Send } from 'lucide-react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { useTranslation } from '@/i18n';
 import { STAY_ISSUE_CATEGORIES, type StayIssueCategory } from '@/components/messaging/stayIssueCategories';
+import { serverReason } from '@/utils/serverReason';
 
 export type StayRequestStatus = 'requested' | 'assigned' | 'in_progress' | 'completed';
 
@@ -168,8 +169,7 @@ export const StayServiceRequestsCard: React.FC<StayServiceRequestsCardProps> = (
           setError(callHostMessage());
           return;
         }
-        const errBody = await res.json().catch(() => null);
-        setError(errBody?.message || errBody?.error || callHostMessage());
+        setError(serverReason(await res.json().catch(() => null)) ?? callHostMessage());
         return;
       }
 

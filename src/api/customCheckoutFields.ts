@@ -1,4 +1,5 @@
 import { buildApiUrl, getApiHeaders } from './client';
+import { serverReason } from '@/utils/serverReason';
 
 /**
  * PAY-1130: Host-configured custom checkout fields (max 3: text, number, dropdown)
@@ -201,11 +202,7 @@ export async function validateAndStoreCustomCheckoutFields(
     });
     const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (!res.ok) {
-      const msg =
-        (typeof body.error === 'string' && body.error) ||
-        (typeof body.message === 'string' && body.message) ||
-        'Custom checkout field validation failed.';
-      return { ok: false, status: res.status, error: msg };
+      return { ok: false, status: res.status, error: serverReason(body) ?? 'Please check your answers and try again.' };
     }
     const returnedValues =
       body.values && typeof body.values === 'object'

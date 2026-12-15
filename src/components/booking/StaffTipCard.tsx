@@ -3,6 +3,7 @@ import { Heart, Smartphone, ExternalLink } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { useTranslation } from '@/i18n';
+import { serverReason } from '@/utils/serverReason';
 
 export type StaffTipRole = 'caretaker' | 'cook' | 'housekeeping' | 'team';
 
@@ -154,8 +155,7 @@ export const StaffTipCard: React.FC<StaffTipCardProps> = ({
       }
 
       if (!res.ok) {
-        const errBody = await res.json().catch(() => null);
-        setError(errBody?.message || t('staffTip.startTipError'));
+        setError(serverReason(await res.json().catch(() => null)) ?? t('staffTip.startTipError'));
         return;
       }
 

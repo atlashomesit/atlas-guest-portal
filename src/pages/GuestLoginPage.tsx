@@ -6,6 +6,7 @@ import { useGuestAuth } from '@/contexts/GuestAuthContext';
 import { getTelLink, getWhatsAppLink } from '@/config/contact';
 import { toast } from 'react-toastify';
 import { useTranslation } from '@/hooks/useTranslation';
+import { guestErrorText } from '@/utils/serverReason';
 
 /**
  * TASK-4017: Guest email/OTP login flow
@@ -75,7 +76,7 @@ export default function GuestLoginPage() {
       setStep('otp');
       applySendResponse(response);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to send OTP. Please try again.';
+      const message = guestErrorText(err, 'Failed to send OTP. Please try again.');
       setError(message);
       toast.error(message);
     } finally {
@@ -91,7 +92,7 @@ export default function GuestLoginPage() {
       const response = await guestAuthClient.sendOtp(email);
       applySendResponse(response);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to resend OTP. Please try again.';
+      const message = guestErrorText(err, 'Failed to resend OTP. Please try again.');
       setError(message);
       toast.error(message);
     } finally {
@@ -119,7 +120,7 @@ export default function GuestLoginPage() {
         navigate('/my-bookings', { replace: true });
       }, 500);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to verify OTP. Please try again.';
+      const message = guestErrorText(err, 'Failed to verify OTP. Please try again.');
       setError(message);
       toast.error(message);
     } finally {

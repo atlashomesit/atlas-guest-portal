@@ -18,6 +18,7 @@ import SEO from "../../components/SEO";
 import { useTranslation } from "@/hooks/useTranslation";
 
 import "./ContactUs.css";
+import { guestErrorText } from "@/utils/serverReason";
 
 type StatusMessage = {
     type: "info" | "success" | "error";
@@ -107,10 +108,7 @@ const ContactUs = () => {
             setFormData({ name: "", email: "", contactnumber: "", destination: "", description: "" });
         } catch (error) {
             reportError(error, { feature: "contact-form" });
-            const message =
-                error instanceof Error && error.message
-                    ? error.message
-                    : "We couldn't send your message right now. Please try again or call us.";
+            const message = guestErrorText(error, "We couldn't send your message right now. Please try again or call us.");
             toast.error(message);
             setStatusMessage({
                 type: "error",

@@ -75,7 +75,7 @@ describe("GuestLoginPage a11y (TASK-7435)", () => {
 
   it("announces OTP send failures via role=alert and sets noindex SEO metadata (UI-011)", async () => {
     const { guestAuthClient } = await import("@/api/guestAuthClient");
-    vi.mocked(guestAuthClient.sendOtp).mockRejectedValue(new Error("Service unavailable"));
+    vi.mocked(guestAuthClient.sendOtp).mockRejectedValue(new Error("We could not send a code to that address right now."));
 
     render(
       <MemoryRouter>
@@ -92,6 +92,6 @@ describe("GuestLoginPage a11y (TASK-7435)", () => {
     fireEvent.click(screen.getByRole("button", { name: /send otp/i }));
 
     await settle();
-    expect(screen.getByRole("alert")).toHaveTextContent("Service unavailable");
+    expect(screen.getByRole("alert")).toHaveTextContent("We could not send a code to that address right now.");
   });
 });

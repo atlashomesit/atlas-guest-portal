@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { buildApiUrl, getApiHeaders } from '../../api/client';
 import { useTranslation } from '@/hooks/useTranslation';
+import { guestErrorText } from '@/utils/serverReason';
 
 export interface BlendedNightLine {
   date: string;
@@ -86,7 +87,7 @@ export const PrivatePromoAndBlendedStayCard: React.FC<PrivatePromoAndBlendedStay
         setStatus('No private offer matched that code.');
       }
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : 'Unable to apply code.');
+      setStatus(guestErrorText(err, 'Unable to apply code.'));
     } finally {
       setLoading(false);
     }
