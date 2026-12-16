@@ -6,6 +6,7 @@ import { getTenantContext } from '@/tenant/tenantContext';
 import { getTenantSlug } from '@/tenant/tenantResolver';
 import { useTranslation } from '@/hooks/useTranslation';
 import { translate } from '@/i18n/i18n';
+import { guestErrorText, serverReason } from '@/utils/serverReason';
 
 interface GiftCertificateConfig {
   tenantSlug: string;
@@ -182,7 +183,7 @@ export default function GiftCertificatesPage() {
         }),
       });
       const orderData = (await orderRes.json().catch(() => null)) as
-        | (Partial<GiftCertificateOrderResponse> & { message?: string; error?: string })
+        | Partial<GiftCertificateOrderResponse>
         | null;
 
       if (
@@ -194,10 +195,7 @@ export default function GiftCertificatesPage() {
         !Number.isFinite(orderData.amountPaise) ||
         orderData.amountPaise <= 0
       ) {
-        setError(
-          orderData?.message ||
-            t('r5.gift.startFailed'),
-        );
+        setError(serverReason(orderData) ?? t('r5.gift.startFailed'));
         setSubmitting(false);
         return;
       }
@@ -249,14 +247,11 @@ export default function GiftCertificatesPage() {
               }),
             });
             const verified = (await verifyRes.json().catch(() => null)) as
-              | (Partial<VerifiedGiftCertificate> & { message?: string; error?: string })
+              | Partial<VerifiedGiftCertificate>
               | null;
 
             if (!verifyRes.ok || !verified || typeof verified.code !== 'string' || !verified.code.trim()) {
-              setError(
-                verified?.message ||
-                  t('r5.gift.verifyPending'),
-              );
+              setError(serverReason(verified) ?? t('r5.gift.verifyPending'));
               return;
             }
 
@@ -301,11 +296,7 @@ export default function GiftCertificatesPage() {
 
       checkout.open();
     } catch (err) {
-      setError(
-        err instanceof Error && err.message
-          ? err.message
-          : t('r5.gift.checkoutFailed'),
-      );
+      setError(guestErrorText(err, t('r5.gift.checkoutFailed')));
       setSubmitting(false);
     }
   };

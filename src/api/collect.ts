@@ -1,5 +1,6 @@
 import { buildApiUrl, getApiHeaders } from './client';
 import type { RazorpayCheckoutResult } from './payLink';
+import { serverReason } from '@/utils/serverReason';
 
 /**
  * PAY-100 / PAY-101: hosted payment pages (`/collect/:slug`) and combined payment pages (`/pay-batch/:token`).
@@ -62,11 +63,11 @@ async function request<T>(target: string, body: unknown, fallback: string): Prom
     throw new CollectError(fallback, 0);
   }
   if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    const message = typeof data?.message === 'string'
-      ? data.message
-      : res.status === 404 ? 'This payment page is not available. Please ask your host for a new link.' : fallback;
-    throw new CollectError(message, res.status);
+    const reason = serverReason(await res.json().catch(() => null));
+    throw new CollectError(
+      reason ?? (res.status === 404 ? 'This payment page is not available. Please ask your host for a new link.' : fallback),
+      res.status,
+    );
   }
   return res.json() as Promise<T>;
 }

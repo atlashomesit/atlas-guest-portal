@@ -4,6 +4,7 @@ import { dedupedAvailabilityCalendarFetch } from '../api/availabilityCalendarCli
 import { messageFromApiResponse } from '../utils/serverErrorFromResponse';
 import { useBooking } from '../contexts/BookingContext';
 import { useTranslation } from '@/hooks/useTranslation';
+import { guestErrorText } from '@/utils/serverReason';
 
 interface DayEntry {
   date: string; // yyyy-MM-dd
@@ -209,7 +210,7 @@ export default function AvailabilityCalendar({ listingId, onDateSelect, onRetry 
         }
         // TASK-102485: fail CLOSED — record the error so the grid below renders the retry
         // UI instead of the empty map as all-available.
-        setLoadError(error instanceof Error ? error.message : t('propertyDetails.availabilityTempUnavailable'));
+        setLoadError(guestErrorText(error, t('propertyDetails.availabilityTempUnavailable')));
       })
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps

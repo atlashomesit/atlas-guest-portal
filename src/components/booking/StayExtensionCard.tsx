@@ -3,6 +3,7 @@ import { buildApiUrl } from "../../api/client";
 import { formatCurrency } from "../../utils/formatting";
 import { toSafeHttpsUrl } from "../../utils/safeUrl";
 import { useTranslation } from '@/hooks/useTranslation';
+import { serverReason } from "@/utils/serverReason";
 
 export interface ExtendQuoteResponse {
   available: boolean;
@@ -129,13 +130,13 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
           available: false,
           unavailableReason:
             data?.unavailableReason ||
-            data?.message ||
+            serverReason(data) ||
             "Those extra nights are not available on this unit. Try an earlier checkout date or message your host.",
         });
         return;
       }
       if (!res.ok || !data) {
-        setQuoteError(data?.message || t('sweep.couldNotCheckAvailabilityRightNow'));
+        setQuoteError(serverReason(data) ?? t('sweep.couldNotCheckAvailabilityRightNow'));
         return;
       }
       setQuote(data);
@@ -170,7 +171,7 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
       );
       const data = (await res.json().catch(() => null)) as ExtendOrderResponse | null;
       if (!res.ok || !data) {
-        setPayError(data?.message || t('sweep.couldNotStartExtensionPaymentPlease'));
+        setPayError(serverReason(data) ?? t('sweep.couldNotStartExtensionPaymentPlease'));
         return;
       }
 

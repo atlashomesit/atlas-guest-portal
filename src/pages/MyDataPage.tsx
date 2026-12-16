@@ -6,6 +6,7 @@ import { LoadingState } from "@/components/LoadingState";
 import { getTenantBrandName, getTenantContactEmail } from "@/tenant/displayBrand";
 import { messageFromApiResponse } from "@/utils/serverErrorFromResponse";
 import { useTranslation } from '@/hooks/useTranslation';
+import { guestErrorText } from "@/utils/serverReason";
 
 type ExportPayload = {
   guest: { name?: string; email?: string; phone?: string };
@@ -50,7 +51,7 @@ export default function MyDataPage() {
         const data = await res.json();
         if (!cancelled) setExportData(data);
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : t('sweep.couldNotLoadYourData'));
+        if (!cancelled) setError(guestErrorText(e, t('sweep.couldNotLoadYourData')));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -91,7 +92,7 @@ export default function MyDataPage() {
       const body = await res.json();
       setTicket(body.ticketReference ?? null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('sweep.couldNotSubmitCorrectionRequest'));
+      setError(guestErrorText(e, t('sweep.couldNotSubmitCorrectionRequest')));
     } finally {
       setSubmitting(false);
     }

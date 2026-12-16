@@ -25,6 +25,7 @@ import { isPricingNotConfiguredError } from '@/utils/pricingNotConfigured';
 import PoweredByAtlasLink from '@/components/PoweredByAtlasLink';
 import { useTranslation } from '@/hooks/useTranslation';
 import { getCurrentOriginHost } from '@/lib/originHost';
+import { guestErrorText, serverReason } from '@/utils/serverReason';
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -525,7 +526,7 @@ function GuestDetailsForm({
       await reportUpiPaid(upiCheckout.bookingId, upiCheckout.bookingToken, tenantSlug);
       setUpiReported(true);
     } catch (err) {
-      setUpiReportError(err instanceof Error ? err.message : t('payLink.reportPaidError'));
+      setUpiReportError(guestErrorText(err, t('payLink.reportPaidError')));
     } finally {
       setUpiReportBusy(false);
     }
@@ -690,7 +691,7 @@ function GuestDetailsForm({
           if (holdRes.status === 409 && String(body.code ?? '') === 'AVAILABILITY_CONFLICT') {
             throw new Error('Sorry, these dates were just booked. No payment was taken. Please pick different dates.');
           }
-          throw new Error(String(body.message ?? body.error ?? 'Failed to create hold'));
+          throw new Error(serverReason(body) ?? t('sweep.weCouldNotStartThePayment'));
         }
         hold = (await holdRes.json()) as { holdId: number; holdExpiresAt: string; prepToken: string };
         setHeldHold({ holdId: hold.holdId, holdToken: hold.prepToken, holdExpiresAt: hold.holdExpiresAt });
@@ -718,7 +719,7 @@ function GuestDetailsForm({
           setHeldHold(null);
           throw new Error('Your 10 minutes ended, so the dates were released. Tap Pay and we will check them again. No payment was taken.');
         }
-        throw new Error(String(body.message ?? body.error ?? 'Failed to create payment order'));
+        throw new Error(serverReason(body) ?? t('sweep.weCouldNotStartThePayment'));
       }
       // `amount` off this response is RUPEES, while the Razorpay order it created is
       // PAISE — see src/utils/razorpayOrderAmount.ts. Named with its unit so the
@@ -814,7 +815,7 @@ function GuestDetailsForm({
         setSubmitting(false);
       }, 1000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('sweep.somethingWentWrongPleaseTryAgain'));
+      setError(guestErrorText(err, t('sweep.somethingWentWrongPleaseTryAgain')));
       setSubmitting(false);
     }
   };
@@ -1157,9 +1158,9 @@ export default function EmbedPage() {
     fetch(`${base}/api/public/embed/${encodeURIComponent(embedKey)}/config`, {
       headers: { Accept: 'application/json' },
     })
-      .then(async (r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+      .then(async (r) => { if (!r.ok) throw new Error(serverReason(await r.json().catch(() => null)) ?? ''); return r.json(); })
       .then((raw) => { if (!cancelled) setConfig(normalizeConfig(raw as Record<string, unknown>)); })
-      .catch((e: Error) => { if (!cancelled) setError(e.message); })
+      .catch((e: unknown) => { if (!cancelled) setError(guestErrorText(e, '')); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [embedKey]);

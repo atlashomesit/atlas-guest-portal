@@ -5,7 +5,11 @@ import { MemoryRouter } from 'react-router-dom';
 import { addDays, format, nextFriday } from 'date-fns';
 import { toISODate } from '@/utils/dateRange';
 import { getIstStartOfDay } from '@/utils/date';
-import { settle } from '../../test/settle';
+import { settlePastQuoteRetry as settle } from '../../test/settle';
+
+// No price quote answers in this file, so the widget asks once more after 1.5 s before it falls back: pass that on a fake clock.
+beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); });
+afterEach(() => { vi.useRealTimers(); });
 
 // FOUNDER RULED 2026-10-19 (website booking overhaul). Reserve no longer calls POST /api/Razorpay/order at all: the 10-minute
 // hold starts at Pay on the details page. A host the API reports as bookingMode "WHATSAPP" (no usable payment provider) is

@@ -3,6 +3,7 @@ import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { getTenantContext } from '@/tenant/tenantContext';
 import { useTranslation } from '@/hooks/useTranslation';
 import { translate } from '@/i18n/i18n';
+import { serverReason } from '@/utils/serverReason';
 
 export interface GroupInquirySubmission {
   city: string;
@@ -89,19 +90,8 @@ async function parseErrorMessage(response: Response): Promise<string> {
   if (response.status === 429) {
     return 'Too many requests. Please wait a moment and try again.';
   }
-  try {
-    const body = await response.json();
-    if (body && typeof body === 'object') {
-      const msg = (body as { message?: unknown; detail?: unknown; title?: unknown }).message
-        ?? (body as { detail?: unknown }).detail
-        ?? (body as { title?: unknown }).title;
-      if (typeof msg === 'string' && msg.trim()) {
-        return msg.trim();
-      }
-    }
-  } catch {
-    // Fall through to default plain-sentence error
-  }
+  const reason = serverReason(await response.json().catch(() => null));
+  if (reason) return reason;
   if (response.status >= 400 && response.status < 500) {
     return 'Please check your details and try again.';
   }

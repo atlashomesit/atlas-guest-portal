@@ -3,6 +3,7 @@ import { Wifi, MapPin, Calendar, Copy, Check, MessageSquare, ShieldAlert } from 
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { useTranslation } from '@/i18n';
 import GuestMessageThread from '@/components/messaging/GuestMessageThread';
+import { guestErrorText, serverReason } from '@/utils/serverReason';
 
 export interface CompanionSummaryData {
   bookingId: number;
@@ -56,15 +57,14 @@ export const CompanionArrivalHub: React.FC<CompanionArrivalHubProps> = ({
           return;
         }
         if (!res.ok) {
-          const body = await res.json().catch(() => null);
-          throw new Error(body?.message || body?.error || t('companion.loadError'));
+          throw new Error(serverReason(await res.json().catch(() => null)) ?? t('companion.loadError'));
         }
         const data = (await res.json()) as CompanionSummaryData;
         if (!cancelled) setSummary(data);
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : t('companion.loadError'));
+          setError(guestErrorText(err, t('companion.loadError')));
         }
       })
       .finally(() => {

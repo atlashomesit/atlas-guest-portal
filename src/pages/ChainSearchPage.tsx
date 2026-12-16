@@ -6,6 +6,7 @@ import { toISODate } from '@/utils/dateRange';
 import { formatCurrency } from '@/utils/formatting';
 import { clampMin, toEditableInt } from '@/utils/numericInput';
 import { useTranslation } from '@/hooks/useTranslation';
+import { guestErrorText, serverReason } from '@/utils/serverReason';
 
 export interface ChainSearchPropertyDto {
   propertyId: number;
@@ -118,14 +119,14 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
           signal: controller.signal,
         });
         if (!res.ok) {
-          throw new Error(`Unable to load properties (${res.status})`);
+          throw new Error(serverReason(await res.json().catch(() => null)) ?? t('sweep.unableToLoadChainAvailability'));
         }
         const data = (await res.json()) as ChainSearchResponseDto;
         if (requestId !== requestSeqRef.current || controller.signal.aborted) return;
         setResult(data);
       } catch (err) {
         if (requestId !== requestSeqRef.current || controller.signal.aborted) return;
-        setError(err instanceof Error ? err.message : t('sweep.unableToLoadChainAvailability'));
+        setError(guestErrorText(err, t('sweep.unableToLoadChainAvailability')));
         setResult(null);
       } finally {
         if (requestId === requestSeqRef.current && !controller.signal.aborted) {

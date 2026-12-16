@@ -3,6 +3,7 @@ import { ShoppingBag, Check, Plus } from 'lucide-react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { useTranslation } from '@/i18n';
 import { toSafeRedirectUrl } from '@/utils/safeUrl';
+import { guestErrorText, serverReason } from '@/utils/serverReason';
 
 export interface PreArrivalAddOn {
   addOnServiceId: number;
@@ -98,8 +99,7 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
       });
 
       if (!res.ok) {
-        const errBody = await res.json().catch(() => null);
-        throw new Error(errBody?.message || errBody?.error || t('extras.couldNotAddNow'));
+        throw new Error(serverReason(await res.json().catch(() => null)) ?? t('extras.couldNotAddNow'));
       }
 
       const body = await res.json().catch(() => null);
@@ -109,7 +109,7 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
         setPaymentLinks((prev) => ({ ...prev, [addOn.addOnServiceId]: body.paymentUrl }));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('extras.couldNotAdd'));
+      setError(guestErrorText(err, t('extras.couldNotAdd')));
     } finally {
       setBusyId(null);
     }

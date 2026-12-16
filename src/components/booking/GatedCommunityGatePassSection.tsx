@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { buildApiUrl } from "../../api/client";
 import { useTranslation } from '@/hooks/useTranslation';
+import { guestErrorText, serverReason } from "@/utils/serverReason";
 
 export interface GatePassVehicleInput {
   plateNumber: string;
@@ -87,12 +88,11 @@ export const GatedCommunityGatePassSection: React.FC<GatedCommunityGatePassSecti
         }),
       });
       if (!res.ok) {
-        const errBody = await res.json().catch(() => ({}));
-        throw new Error(errBody?.error || "Could not save gate-pass details.");
+        throw new Error(serverReason(await res.json().catch(() => null)) ?? "Could not save gate-pass details.");
       }
       setStatus({ kind: "success", text: "Gate-pass vehicle & passenger list saved for society security." });
     } catch (e: unknown) {
-      setStatus({ kind: "error", text: e instanceof Error ? e.message : "Could not save gate-pass details." });
+      setStatus({ kind: "error", text: guestErrorText(e, "Could not save gate-pass details.") });
     } finally {
       setSaving(false);
     }
