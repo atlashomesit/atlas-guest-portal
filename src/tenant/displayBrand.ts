@@ -1,5 +1,6 @@
 /* CPO-001: MARKETPLACE_BRAND_BASELINE is the single canonical marketplace name; use getTenantBrandName() in UI. */
 import { getTenantContext } from "./tenantContext";
+import { isMarketplaceHostname, isMarketplaceMode } from "./tenantResolver";
 
 /** Canonical marketplace name when no tenant is resolved (apex / atlas tenant). */
 export const MARKETPLACE_BRAND_BASELINE = "Atlastays";
@@ -106,15 +107,30 @@ export function getTenantBrandNameLong(): string {
 }
 
 /**
- * Entity name in the short booking-consent line ("I agree to … processing my data").
- * Marketplace apex uses the full baseline so copy reads "Atlastays"; whitelabel
- * tenants use legal/long brand from context (RA-006/AC-5).
+ * Entity name in the short booking-consent line ("I agree to … processing my data")
+ * and the DPDP cookie consent banner.
+ * Marketplace apex (`atlastays.com` / marketplace mode) uses the full baseline so copy
+ * reads "Atlastays"; direct tenant websites (including `atlashomestays.com` where the
+ * active tenant brand is "Atlas homes") and white-label subdomains use the tenant's own
+ * brand name from context (RA-006/AC-5).
  */
 export function getGuestDataProcessingEntityName(): string {
   const c = getTenantContext();
-  const slug = (c?.slug ?? "").trim().toLowerCase();
-  if (slug === "atlas" || Boolean(c?.isMarketplaceRoot)) {
+  if (isMarketplaceMode() || isMarketplaceHostname()) {
     return MARKETPLACE_BRAND_BASELINE;
+  }
+  const configuredBrand = (
+    c?.legalContactPack?.displayName ??
+    c?.brandNameLong ??
+    c?.legalContactPack?.legalName ??
+    (c?.guestCommsBrandingMode === "Neutral" ? "" : (c?.brandName ?? c?.name)) ??
+    ""
+  ).trim();
+  if (configuredBrand) {
+    return configuredBrand;
+  }
+  if (c?.guestCommsBrandingMode === "Neutral") {
+    return NEUTRAL_NO_BRAND_FALLBACK;
   }
   return getTenantBrandNameLong();
 }

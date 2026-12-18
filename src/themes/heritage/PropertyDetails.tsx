@@ -70,13 +70,14 @@ import { track } from '@/lib/events';
 import { Button } from '@/components/ui/Button';
 import Lightbox from '@/components/ui/Lightbox';
 import { calculateNightlyPrice, inferUnitType } from '@/utils/pricing';
-import { buildHomeUnitPath, getPropertySlug } from '@/utils/navigation';
+import { buildHomeUnitPath } from '@/utils/navigation';
 import {
   buildPropertyDetailBackHref,
   buildSimilarStayHref,
   extractSimilarStayMeta,
   SIMILAR_STAY_PRICE_HINT,
   hasPropertyDetailSearchFilters,
+  resolveSimilarStaySlug,
   selectSimilarStaysForParty,
   keepSimilarStaysInSameCity,
 } from '@/utils/marketplaceBackHref';
@@ -3028,12 +3029,12 @@ useEffect(() => {
                   if (!s || !Array.isArray(s.items) || s.items.length === 0) return null;
                   const urlGuestCount = Number(searchParams.get('guests')) || ((Number(searchParams.get('adults')) || 0) + (Number(searchParams.get('children')) || 0));
                   const targetPartyGuests = urlGuestCount > 0 ? urlGuestCount : booking?.guests;
-                  const similarItems = selectSimilarStaysForParty(keepSimilarStaysInSameCity(s.items, data.city), targetPartyGuests, 4);
+                  const similarItems = selectSimilarStaysForParty(keepSimilarStaysInSameCity(s.items, data.city), targetPartyGuests, 3);
                   if (similarItems.length === 0) return null;
                   return (
                     <section className="pp-section" aria-label="Similar stays">
                       <div className="pp-section-head"><h2>Similar stays</h2></div>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16 }}>
+                      <div className="pp-similar-grid">
                         {similarItems.map((it: any) => {
                           const id = Number(it.id);
                           const rawName = String(it.name ?? it.propertyName ?? `Listing ${it.id}`);
@@ -3047,7 +3048,7 @@ useEffect(() => {
                           );
                           const img = rawImg ? toTransformedGuestImageUrl(rawImg, 480) : undefined;
                           const imgSrcSet = rawImg ? buildGuestImageSrcSet(rawImg, GUEST_IMAGE_SRCSET_WIDTHS) : undefined;
-                          const basePath = buildHomeUnitPath(getPropertySlug({ name: it.propertyName, property_name: it.propertyName }), id);
+                          const basePath = buildHomeUnitPath(resolveSimilarStaySlug(it), id);
                           const path = buildSimilarStayHref(basePath, tenantSlugFromUrl, searchParams);
                           const meta = extractSimilarStayMeta(it);
                           return (

@@ -532,10 +532,11 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
           onClick={() => setIsOpen(true)}
           data-testid="guest-faq-trigger"
           aria-label={t('sweep.faqsViewFrequentlyAskedQuestions')}
+          style={{
+            bottom: 'calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0px)) + var(--pp-sticky-bar-offset, 0px) + var(--atlas-cookie-bar-h, 0px) + 20px)',
+          }}
           className={[
             'fixed left-4 z-[var(--z-floating)]',
-            // On mobile clear the reserve bar (~56 px); on md+ use standard 20 px gap
-            'bottom-[4.5rem] md:bottom-5',
             'inline-flex items-center gap-2 rounded-full',
             'border border-border-subtle bg-bg-surface px-3.5 py-2.5',
             'text-sm font-semibold text-text-primary',

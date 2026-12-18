@@ -167,7 +167,9 @@ const HeritageHome = () => {
 
                 {/* Why-direct 2-pillar strip — heritage's original bordered icon-chip presentation */}
                 <section
-                    className="border-t border-b border-border-subtle mt-0"
+                    id="why-direct"
+                    tabIndex={-1}
+                    className="border-t border-b border-border-subtle mt-0 scroll-mt-24"
                     style={{ background: 'var(--bg-secondary, #f9f6f2)' }}
                     aria-labelledby="why-direct-heading"
                 >

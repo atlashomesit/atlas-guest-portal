@@ -56,31 +56,102 @@ const SENTIMENT_STYLES: Record<string, { bg: string; text: string; emoji: string
   negative: { bg: "bg-red-50",     text: "text-red-700",     emoji: "😕" },
 };
 
-const reviewSummaryCache = new Map<number, { promise: Promise<ReviewSummaryData | null>; expiresAt: number }>();
+type ReviewSummaryCacheEntry = {
+  promise: Promise<ReviewSummaryData | null>;
+  expiresAt: number;
+  controller: AbortController | null;
+  settled: boolean;
+  subscribers: number;
+  cleanupTimer: ReturnType<typeof setTimeout> | null;
+};
+
+const reviewSummaryCache = new Map<string, ReviewSummaryCacheEntry>();
 
 // eslint-disable-next-line react-refresh/only-export-components -- test cache reset helper co-located with component
 export function _clearReviewSummaryCacheForTests(): void {
+  for (const entry of reviewSummaryCache.values()) {
+    if (entry.cleanupTimer !== null) clearTimeout(entry.cleanupTimer);
+  }
   reviewSummaryCache.clear();
 }
 
-function fetchReviewSummary(listingId: number): Promise<ReviewSummaryData | null> {
+function cacheKeyForListing(listingId: number, headers: Record<string, string>): string {
+  const tenant = (headers["X-Tenant-Slug"] ?? headers["x-tenant-slug"] ?? "").trim().toLowerCase();
+  return `${tenant}:${listingId}`;
+}
+
+function subscribeReviewSummary(listingId: number): {
+  promise: Promise<ReviewSummaryData | null>;
+  unsubscribe: () => void;
+} {
   const now = Date.now();
-  const cached = reviewSummaryCache.get(listingId);
-  if (cached && cached.expiresAt > now) {
-    return cached.promise;
+  const headers = getApiHeaders();
+  const key = cacheKeyForListing(listingId, headers);
+  let entry = reviewSummaryCache.get(key);
+
+  if (entry && entry.expiresAt > now) {
+    if (entry.cleanupTimer !== null) {
+      clearTimeout(entry.cleanupTimer);
+      entry.cleanupTimer = null;
+    }
+    entry.subscribers += 1;
+  } else {
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const nextEntry: ReviewSummaryCacheEntry = {
+      promise: Promise.resolve(null),
+      expiresAt: now + 5 * 60 * 1000,
+      controller,
+      settled: false,
+      subscribers: 1,
+      cleanupTimer: null,
+    };
+
+    nextEntry.promise = fetch(buildApiUrl(`/api/listings/${listingId}/reviews/summary`), {
+      headers,
+      signal: controller?.signal,
+    })
+      .then((res) => {
+        nextEntry.settled = true;
+        if (res.status === 204 || res.status === 404) return null;
+        if (!res.ok) {
+          // Transient server/gateway errors must not poison the 5-minute cache.
+          if (reviewSummaryCache.get(key) === nextEntry) reviewSummaryCache.delete(key);
+          return null;
+        }
+        return res.json() as Promise<ReviewSummaryData>;
+      })
+      .catch(() => {
+        nextEntry.settled = true;
+        // Evict aborted/failed fetches immediately so subsequent mounts retry cleanly.
+        if (reviewSummaryCache.get(key) === nextEntry) reviewSummaryCache.delete(key);
+        return null;
+      });
+
+    reviewSummaryCache.set(key, nextEntry);
+    entry = nextEntry;
   }
 
-  const promise = fetch(buildApiUrl(`/api/listings/${listingId}/reviews/summary`), {
-    headers: getApiHeaders(),
-  })
-    .then((res) => {
-      if (res.status === 204 || !res.ok) return null;
-      return res.json() as Promise<ReviewSummaryData>;
-    })
-    .catch(() => null);
-
-  reviewSummaryCache.set(listingId, { promise, expiresAt: now + 5 * 60 * 1000 });
-  return promise;
+  let released = false;
+  const activeEntry = entry;
+  return {
+    promise: activeEntry.promise,
+    unsubscribe: () => {
+      if (released) return;
+      released = true;
+      activeEntry.subscribers = Math.max(0, activeEntry.subscribers - 1);
+      if (activeEntry.subscribers === 0 && !activeEntry.settled && activeEntry.controller) {
+        // Defer abort slightly so React StrictMode double-mounts reuse the single in-flight fetch
+        // instead of aborting and firing duplicate requests.
+        activeEntry.cleanupTimer = setTimeout(() => {
+          activeEntry.cleanupTimer = null;
+          if (activeEntry.subscribers === 0 && !activeEntry.settled) {
+            activeEntry.controller?.abort();
+            if (reviewSummaryCache.get(key) === activeEntry) reviewSummaryCache.delete(key);
+          }
+        }, 50);
+      }
+    },
+  };
 }
 
 /** How close to the viewport (px) a lazy card must be before it asks, so the chip is usually there as it scrolls in. */
@@ -114,15 +185,17 @@ export default function ReviewSummary({ listingId, verifiedStayCount, lazy = fal
   }, [shouldFetch]);
 
   useEffect(() => {
-    if (!listingId || !shouldFetch) return;
+    if (!Number.isFinite(listingId) || listingId <= 0 || !shouldFetch) return;
     let active = true;
+    const { promise, unsubscribe } = subscribeReviewSummary(listingId);
 
-    void fetchReviewSummary(listingId).then((json) => {
+    void promise.then((json) => {
       if (active) setData(json);
     });
 
     return () => {
       active = false;
+      unsubscribe();
     };
   }, [listingId, shouldFetch]);
 

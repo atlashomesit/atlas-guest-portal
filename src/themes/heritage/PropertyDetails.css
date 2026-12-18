@@ -24,6 +24,7 @@
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   min-height: 100vh;
+  padding-bottom: calc(64px + var(--atlas-cookie-bar-h, 0px));
 }
 .pp-display {
   font-family: "Cormorant Garamond", "Georgia", serif;
@@ -480,14 +481,16 @@
 .pp-refund-head p { margin: 4px 0 0; font-size: 13.5px; color: #475569; }
 
 .pp-timeline {
-  display: grid; grid-template-columns: repeat(4, 1fr);
-  gap: 0; position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 24px;
+  position: relative;
 }
-.pp-timeline-step { position: relative; padding-right: 16px; }
-.pp-timeline-step:not(:last-child)::after {
-  content: "";
-  position: absolute; left: 14px; top: 9px; right: 8px;
-  height: 2px; background: #f0e6dc; z-index: 0;
+.pp-timeline-step {
+  position: relative;
+  min-width: 0;
+  padding-right: 0;
+  overflow-wrap: break-word;
 }
 .pp-timeline-step .pp-tl-dot {
   position: relative; z-index: 1;
@@ -499,8 +502,26 @@
   font-family: "DM Sans", sans-serif;
   font-weight: 700; font-size: 13.5px;
   margin: 0 0 4px; color: #1a1a2e;
+  overflow-wrap: break-word;
 }
-.pp-timeline-step p { font-size: 12.5px; line-height: 1.5; color: #64748b; margin: 0; }
+.pp-timeline-step p { font-size: 12.5px; line-height: 1.5; color: #64748b; margin: 0; overflow-wrap: break-word; }
+
+/* ---------- Similar stays balanced 3-col grid --------------------------- */
+.pp-similar-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 900px) {
+  .pp-similar-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .pp-similar-grid {
+    grid-template-columns: 1fr;
+  }
+}
 
 /* ---------- Location extras --------------------------------------------- */
 .pp-nearby {
@@ -637,6 +658,7 @@
   .pp-nearby { grid-template-columns: 1fr; }
 
   .pp-booking-col { padding-bottom: 76px; }
+  .pp-root { padding-bottom: calc(96px + var(--pp-sticky-bar-offset, 0px) + var(--atlas-cookie-bar-h, 0px)); }
 
   /* Mobile sticky CTA */
   .pp-m-sticky {

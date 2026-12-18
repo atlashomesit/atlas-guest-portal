@@ -89,8 +89,16 @@ export default function PropertyQaSection({
     }
   }
 
+  const cookieBarClearance =
+    "calc(var(--atlas-cookie-bar-h, 0px) + var(--pp-sticky-bar-offset, 0px) + 32px)";
+
   return (
-    <section className="mt-8" data-testid="property-qa-section" aria-labelledby="property-qa-heading">
+    <section
+      className="mt-8"
+      data-testid="property-qa-section"
+      aria-labelledby="property-qa-heading"
+      style={{ paddingBottom: cookieBarClearance, scrollMarginBottom: cookieBarClearance }}
+    >
       <h2 id="property-qa-heading" className="text-lg font-semibold text-text-primary mb-3">
         {t('sweep.propertyQA')}
       </h2>
@@ -128,12 +136,15 @@ export default function PropertyQaSection({
           onChange={(e) => setQ(e.target.value)}
           rows={3}
           maxLength={500}
-          className="w-full rounded-lg border border-border-subtle px-3 py-2 text-sm"
+          className="w-full rounded-lg border border-border-subtle px-3 py-2 text-base md:text-sm"
+          style={{ scrollMarginBottom: cookieBarClearance }}
           data-testid="property-qa-ask"
         />
         <button
           type="submit"
           disabled={submitting}
+          data-testid="property-qa-submit"
+          style={{ scrollMarginBottom: cookieBarClearance }}
           className="inline-flex min-h-[44px] items-center rounded-xl bg-[var(--text-primary)] px-4 text-sm font-medium text-[var(--bg-primary)] disabled:opacity-60"
         >
           {submitting ? "Sending…" : "Submit question"}

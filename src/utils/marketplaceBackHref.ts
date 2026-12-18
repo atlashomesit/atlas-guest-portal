@@ -2,6 +2,7 @@
  * TASK-1040085 & GUEST-051: Shared helpers for Property Details navigation and Similar Stays cards
  * across default (`Homepage_PropertyDetails.tsx`) and heritage (`themes/heritage/PropertyDetails.tsx`) surfaces.
  */
+import { getPropertySlug } from './navigation';
 
 const SEARCH_FILTER_KEYS = [
   'city',
@@ -82,6 +83,32 @@ export function buildPropertyDetailBackHref(
   });
   const utmQs = preservedUtm.toString();
   return utmQs ? `/search?${utmQs}` : '/search';
+}
+
+/**
+ * Resolves the canonical URL slug segment for a Similar stays card.
+ * Prefers the listing's explicit slug (`slug` / `propertySlug` / `property_slug` / `unitSlug`),
+ * then the listing's own `name` / `title` (matching HomePage_Locations & SearchPage canonical URLs
+ * like `/homes/atlas201/2`), falling back to `propertyName` only when listing name is absent.
+ */
+export function resolveSimilarStaySlug(it: Record<string, unknown>): string {
+  const explicitSlug =
+    (typeof it.slug === 'string' && it.slug.trim()) ||
+    (typeof it.propertySlug === 'string' && it.propertySlug.trim()) ||
+    (typeof it.property_slug === 'string' && it.property_slug.trim()) ||
+    (typeof it.unitSlug === 'string' && it.unitSlug.trim()) ||
+    (typeof it.unit_slug === 'string' && it.unit_slug.trim()) ||
+    '';
+  if (explicitSlug) {
+    return getPropertySlug({ property_slug: explicitSlug });
+  }
+  const listingName = typeof it.name === 'string' && it.name.trim() ? it.name.trim() : undefined;
+  const title = typeof it.title === 'string' && it.title.trim() ? it.title.trim() : undefined;
+  const propertyName = typeof it.propertyName === 'string' && it.propertyName.trim() ? it.propertyName.trim() : undefined;
+  return getPropertySlug({
+    name: listingName ?? title ?? propertyName,
+    property_name: listingName ?? title ?? propertyName,
+  });
 }
 
 /**
