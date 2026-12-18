@@ -1062,7 +1062,12 @@
     "priceModeTotal": "മൊത്തം വില കാണിക്കുക",
     "totalStayInclTaxes": "നികുതിയും ഫീസും ഉൾപ്പെടെ ആകെ",
     "perNightAllInAvgOne": "{{amount}} ഒരു രാത്രിക്ക്, എല്ലാ ഫീസും ഉൾപ്പെടെ",
-    "perNightAllInAvgMany": "{{amount}} ശരാശരി ഒരു രാത്രിക്ക്, {{nights}} രാത്രികൾ, എല്ലാ ഫീസും ഉൾപ്പെടെ"
+    "perNightAllInAvgMany": "{{amount}} ശരാശരി ഒരു രാത്രിക്ക്, {{nights}} രാത്രികൾ, എല്ലാ ഫീസും ഉൾപ്പെടെ",
+    "tripIntentPillsAria": "വേഗത്തിലുള്ള താമസ ഓപ്ഷനുകൾ",
+    "availableTonight": "ഇന്ന് രാത്രി ലഭ്യമാണ്",
+    "monthlyStaysPill": "പ്രതിമാസ താമസം, ഇരുപത്തിയെട്ട് രാത്രികളിൽ കൂടുതൽ",
+    "monthlyLongStaySaving": "ദീർഘകാല താമസ ഇളവ് {{percent}} ശതമാനം",
+    "monthlyWorkationReady": "പ്രതിമാസ വർക്കേഷന് തയ്യാർ"
   },
   "qrMenu": {
     "liveMenu": "ലൈവ് ഡിജിറ്റൽ മെനു",

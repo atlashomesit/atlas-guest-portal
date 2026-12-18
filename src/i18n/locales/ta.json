@@ -1062,7 +1062,12 @@
     "priceModeTotal": "மொத்த விலையைக் காட்டு",
     "totalStayInclTaxes": "வரி & கட்டணங்களுடன் மொத்தம்",
     "perNightAllInAvgOne": "{{amount}} ஒரு இரவுக்கு, அனைத்து கட்டணங்களும் அடங்கும்",
-    "perNightAllInAvgMany": "{{amount}} சராசரி ஒரு இரவுக்கு, {{nights}} இரவுகள், அனைத்து கட்டணங்களும் அடங்கும்"
+    "perNightAllInAvgMany": "{{amount}} சராசரி ஒரு இரவுக்கு, {{nights}} இரவுகள், அனைத்து கட்டணங்களும் அடங்கும்",
+    "tripIntentPillsAria": "விரைவு தங்குமிட விருப்பங்கள்",
+    "availableTonight": "இன்றிரவு கிடைக்கும்",
+    "monthlyStaysPill": "மாதாந்திர தங்கல், இருபத்தெட்டு இரவுகளுக்கு மேல்",
+    "monthlyLongStaySaving": "நீண்ட கால தங்குமிட தள்ளுபடி {{percent}} சதவீதம்",
+    "monthlyWorkationReady": "மாதாந்திர பணி தங்குமிடத்திற்கு தயார்"
   },
   "qrMenu": {
     "liveMenu": "நேரலை டிஜிட்டல் மெனு",

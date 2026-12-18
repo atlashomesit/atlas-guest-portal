@@ -1062,7 +1062,12 @@
     "priceModeTotal": "Display total price",
     "totalStayInclTaxes": "total incl. taxes & fees",
     "perNightAllInAvgOne": "{{amount}} / night · all fees included",
-    "perNightAllInAvgMany": "{{amount}} / night avg · {{nights}} nights · all fees included"
+    "perNightAllInAvgMany": "{{amount}} / night avg · {{nights}} nights · all fees included",
+    "tripIntentPillsAria": "Quick stay shortcuts",
+    "availableTonight": "Available tonight",
+    "monthlyStaysPill": "Monthly stays (28+ nights)",
+    "monthlyLongStaySaving": "Long-stay discount {{percent}}% off",
+    "monthlyWorkationReady": "Monthly workation ready"
   },
   "qrMenu": {
     "liveMenu": "Live Digital Menu",

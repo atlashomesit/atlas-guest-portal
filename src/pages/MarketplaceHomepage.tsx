@@ -55,6 +55,12 @@ import {
   parseFlexMonths,
 } from '@/utils/flexibleSearch';
 import {
+  getMonthlyStayDateRange,
+  getTonightDateRange,
+  isMonthlyStayWindow,
+  isTonightDateRange,
+} from '@/utils/marketplaceDiscoveryPills'; // MKT-140
+import {
   hasListingWifi,
   hasListingWorkation,
   hasListingWorkspace,
@@ -1311,6 +1317,50 @@ export default function MarketplaceHomepage() {
     [cardStay.checkIn, cardStay.checkOut],
   );
   const hasSelectedStayDates = selectedStayNights != null && selectedStayNights > 0;
+  // MKT-140: One-tap trip-intent discovery pills ("Available tonight" & "Monthly stays (28+ nights)")
+  const isAvailableTonightActive = useMemo(
+    () => isTonightDateRange(cardStay.checkIn, cardStay.checkOut),
+    [cardStay.checkIn, cardStay.checkOut],
+  );
+  const isMonthlyStayActive = useMemo(
+    () => isMonthlyStayWindow(cardStay.checkIn, cardStay.checkOut, searchParams.get('flexLength')),
+    [cardStay.checkIn, cardStay.checkOut, searchParams],
+  );
+  const handleToggleAvailableTonight = useCallback(() => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (isTonightDateRange(prev.get('checkIn'), prev.get('checkOut'))) {
+        next.delete('checkIn');
+        next.delete('checkOut');
+      } else {
+        const range = getTonightDateRange();
+        next.set('checkIn', range.checkIn);
+        next.set('checkOut', range.checkOut);
+        next.delete('flexDays');
+        next.delete('flexLength');
+        next.delete('flexMonths');
+      }
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
+  const handleToggleMonthlyStays = useCallback(() => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (isMonthlyStayWindow(prev.get('checkIn'), prev.get('checkOut'), prev.get('flexLength'))) {
+        next.delete('checkIn');
+        next.delete('checkOut');
+        if (prev.get('flexLength') === 'month') next.delete('flexLength');
+      } else {
+        const range = getMonthlyStayDateRange();
+        next.set('checkIn', range.checkIn);
+        next.set('checkOut', range.checkOut);
+        next.delete('flexDays');
+        next.delete('flexLength');
+        next.delete('flexMonths');
+      }
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
 
   // MKT-135: Hydrate Wave 20 marketplace badges & verified review photos strictly from real candidate fields
   useEffect(() => {
@@ -2226,6 +2276,42 @@ export default function MarketplaceHomepage() {
             </button>
           ))}
         </div>
+        {/* MKT-140: One-tap trip-intent discovery pills ("Available tonight" & "Monthly stays (28+ nights)") */}
+        <div
+          role="group"
+          aria-label={t('marketplace.tripIntentPillsAria')}
+          data-testid="marketplace-trip-intent-pills"
+          className="flex flex-wrap items-center gap-2 max-w-full"
+        >
+          <button
+            type="button"
+            data-testid="marketplace-pill-available-tonight"
+            aria-pressed={isAvailableTonightActive}
+            onClick={handleToggleAvailableTonight}
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              isAvailableTonightActive
+                ? 'border-black bg-black text-white shadow-sm'
+                : 'border-border-subtle bg-bg-surface text-text-primary hover:border-border hover:bg-bg-muted/60'
+            }`}
+          >
+            <span aria-hidden="true">🌙</span>
+            <span>{t('marketplace.availableTonight')}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="marketplace-pill-monthly-stays"
+            aria-pressed={isMonthlyStayActive}
+            onClick={handleToggleMonthlyStays}
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              isMonthlyStayActive
+                ? 'border-emerald-800 bg-emerald-800 text-white shadow-sm'
+                : 'border-border-subtle bg-bg-surface text-text-primary hover:border-border hover:bg-bg-muted/60'
+            }`}
+          >
+            <span aria-hidden="true">🗓️</span>
+            <span>{t('marketplace.monthlyStaysPill')}</span>
+          </button>
+        </div>
         {/* MKT-138: Search header toggle between per-night price and all-in stay total when dates are chosen */}
         {hasSelectedStayDates && (
           <div
@@ -2580,13 +2666,31 @@ export default function MarketplaceHomepage() {
                     </span>
                   )}
 
-                  {/* MKT-067: Workation essentials badges (Dedicated workspace + Wi-Fi) */}
+                  {/* MKT-067 / MKT-140: Workation essentials badges (Dedicated workspace + Wi-Fi), highlighted on 28+ night monthly stays */}
                   {(hasListingWorkspace(item) || hasListingWifi(item)) && (
-                    <div className="flex flex-wrap gap-1.5" data-testid="marketplace-workation-badges">
+                    <div
+                      className={`flex flex-wrap gap-1.5 ${
+                        isMonthlyStayActive ? 'rounded-lg bg-emerald-50/70 p-1.5 ring-1 ring-emerald-200' : ''
+                      }`}
+                      data-testid="marketplace-workation-badges"
+                      data-monthly-highlighted={isMonthlyStayActive ? 'true' : undefined}
+                    >
+                      {isMonthlyStayActive && hasListingWorkspace(item) && hasListingWifi(item) && (
+                        <span
+                          data-testid="marketplace-monthly-workation-highlight"
+                          className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900"
+                        >
+                          {t('marketplace.monthlyWorkationReady')}
+                        </span>
+                      )}
                       {hasListingWorkspace(item) && (
                         <span
                           data-testid="marketplace-workspace-badge"
-                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700"
+                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium ${
+                            isMonthlyStayActive
+                              ? 'border-emerald-300 bg-white text-emerald-900 font-semibold'
+                              : 'border-slate-200 bg-slate-50 text-slate-700'
+                          }`}
                         >
                           💻 {t('marketplace.dedicatedWorkspace')}
                         </span>
@@ -2594,7 +2698,11 @@ export default function MarketplaceHomepage() {
                       {hasListingWifi(item) && (
                         <span
                           data-testid="marketplace-wifi-badge"
-                          className="inline-flex items-center gap-1 rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800"
+                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium ${
+                            isMonthlyStayActive
+                              ? 'border-sky-300 bg-white text-sky-900 font-semibold'
+                              : 'border-sky-200 bg-sky-50 text-sky-800'
+                          }`}
                         >
                           {typeof item.wifiSpeedMbps === 'number' && item.wifiSpeedMbps >= 100
                             ? `${item.wifiSpeedMbps} Mbps Wi-Fi`
@@ -2603,6 +2711,25 @@ export default function MarketplaceHomepage() {
                       )}
                     </div>
                   )}
+                  {/* MKT-140: Real long-stay discount highlight for 28+ night monthly stays (strictly server/listing backed, never fabricated) */}
+                  {isMonthlyStayActive && (() => {
+                    const quotedCard = cardPrices.get(item.id);
+                    const realDiscountPct =
+                      typeof item.monthlyDiscountPercent === 'number' && item.monthlyDiscountPercent > 0
+                        ? Math.round(item.monthlyDiscountPercent)
+                        : quotedCard?.status === 'ready' && quotedCard.display.savingsPercent > 0
+                          ? quotedCard.display.savingsPercent
+                          : null;
+                    if (realDiscountPct == null || realDiscountPct <= 0) return null;
+                    return (
+                      <span
+                        data-testid="marketplace-monthly-stay-discount-highlight"
+                        className="inline-flex items-center self-start rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-900"
+                      >
+                        {t('marketplace.monthlyLongStaySaving', { percent: formatNumber(realDiscountPct) })}
+                      </span>
+                    );
+                  })()}
 
                   {/* MKT-061: India trust badges — only when explicitly opted in by host (never when null/undefined) */}
                   {(item.couplesWelcome === true || item.localIdAccepted === true) && (

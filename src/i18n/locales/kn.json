@@ -1062,7 +1062,12 @@
     "priceModeTotal": "ಒಟ್ಟು ಬೆಲೆ ತೋರಿಸಿ",
     "totalStayInclTaxes": "ತೆರಿಗೆ & ಶುಲ್ಕಗಳು ಸೇರಿದಂತೆ ಒಟ್ಟು",
     "perNightAllInAvgOne": "{{amount}} ಪ್ರತಿ ರಾತ್ರಿಗೆ, ಎಲ್ಲಾ ಶುಲ್ಕಗಳು ಸೇರಿವೆ",
-    "perNightAllInAvgMany": "{{amount}} ಸರಾಸರಿ ಪ್ರತಿ ರಾತ್ರಿಗೆ, {{nights}} ರಾತ್ರಿಗಳು, ಎಲ್ಲಾ ಶುಲ್ಕಗಳು ಸೇರಿವೆ"
+    "perNightAllInAvgMany": "{{amount}} ಸರಾಸರಿ ಪ್ರತಿ ರಾತ್ರಿಗೆ, {{nights}} ರಾತ್ರಿಗಳು, ಎಲ್ಲಾ ಶುಲ್ಕಗಳು ಸೇರಿವೆ",
+    "tripIntentPillsAria": "ತ್ವರಿತ ವಾಸ್ತವ್ಯ ಆಯ್ಕೆಗಳು",
+    "availableTonight": "ಇಂದು ರಾತ್ರಿ ಲಭ್ಯವಿದೆ",
+    "monthlyStaysPill": "ಮಾಸಿಕ ವಾಸ್ತವ್ಯ, ಇಪ್ಪತ್ತೆಂಟು ಅಥವಾ ಹೆಚ್ಚು ರಾತ್ರಿಗಳು",
+    "monthlyLongStaySaving": "ದೀರ್ಘಾವಧಿ ವಾಸ್ತವ್ಯ ರಿಯಾಯಿತಿ {{percent}} ಶೇಕಡಾ",
+    "monthlyWorkationReady": "ಮಾಸಿಕ ವರ್ಕೇಶನ್‌ಗೆ ಸಿದ್ಧವಾಗಿದೆ"
   },
   "qrMenu": {
     "liveMenu": "ಲೈವ್ ಡಿಜಿಟಲ್ ಮೆನು",

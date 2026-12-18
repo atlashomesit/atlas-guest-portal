@@ -1062,7 +1062,12 @@
     "priceModeTotal": "মোট মূল্য দেখান",
     "totalStayInclTaxes": "কর ও ফি সহ মোট",
     "perNightAllInAvgOne": "{{amount}} প্রতি রাত, সব ফি অন্তর্ভুক্ত",
-    "perNightAllInAvgMany": "{{amount}} গড় প্রতি রাত, {{nights}} রাত, সব ফি অন্তর্ভুক্ত"
+    "perNightAllInAvgMany": "{{amount}} গড় প্রতি রাত, {{nights}} রাত, সব ফি অন্তর্ভুক্ত",
+    "tripIntentPillsAria": "দ্রুত থাকার বিকল্প",
+    "availableTonight": "আজ রাতে উপলব্ধ",
+    "monthlyStaysPill": "মাসিক থাকা, আটাশ বা তার বেশি রাত",
+    "monthlyLongStaySaving": "দীর্ঘ থাকার ছাড় {{percent}} শতাংশ",
+    "monthlyWorkationReady": "মাসিক ওয়ার্কেশনের জন্য প্রস্তুত"
   },
   "qrMenu": {
     "liveMenu": "লাইভ ডিজিটাল মেনু",

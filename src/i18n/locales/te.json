@@ -1062,7 +1062,12 @@
     "priceModeTotal": "మొత్తం ధర చూపించు",
     "totalStayInclTaxes": "పన్నులు & రుసుములతో మొత్తం",
     "perNightAllInAvgOne": "{{amount}} ఒక రాత్రికి, అన్ని రుసుములు కలిపి",
-    "perNightAllInAvgMany": "{{amount}} సగటు ఒక రాత్రికి, {{nights}} రాత్రులు, అన్ని రుసుములు కలిపి"
+    "perNightAllInAvgMany": "{{amount}} సగటు ఒక రాత్రికి, {{nights}} రాత్రులు, అన్ని రుసుములు కలిపి",
+    "tripIntentPillsAria": "త్వరిత బస ఎంపికలు",
+    "availableTonight": "ఈ రాత్రి అందుబాటులో ఉంది",
+    "monthlyStaysPill": "నెలవారీ బసలు, ఇరవై ఎనిమిది లేదా ఎక్కువ రాత్రులు",
+    "monthlyLongStaySaving": "దీర్ఘకాల బస తగ్గింపు {{percent}} శాతం",
+    "monthlyWorkationReady": "నెలవారీ వర్కేషన్ కోసం సిద్ధం"
   },
   "qrMenu": {
     "liveMenu": "లైవ్ డిజిటల్ మెనూ",
