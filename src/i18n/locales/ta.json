@@ -1056,7 +1056,13 @@
     "mealPlanPureVeg": "சுத்த சைவம்",
     "mealPlanInVillaChef": "வில்லாவில் சமையல்காரர்",
     "freeCancellationUntil": "{{date}} வரை இலவச ரத்து",
-    "tryFlexibleDates": "நெகிழ்வான தேதிகளை முயற்சிக்கவும்"
+    "tryFlexibleDates": "நெகிழ்வான தேதிகளை முயற்சிக்கவும்",
+    "priceDisplayToggleAria": "விலை காட்சி முறை",
+    "priceModePerNight": "ஒரு இரவுக்கு",
+    "priceModeTotal": "மொத்த விலையைக் காட்டு",
+    "totalStayInclTaxes": "வரி & கட்டணங்களுடன் மொத்தம்",
+    "perNightAllInAvgOne": "{{amount}} ஒரு இரவுக்கு, அனைத்து கட்டணங்களும் அடங்கும்",
+    "perNightAllInAvgMany": "{{amount}} சராசரி ஒரு இரவுக்கு, {{nights}} இரவுகள், அனைத்து கட்டணங்களும் அடங்கும்"
   },
   "qrMenu": {
     "liveMenu": "நேரலை டிஜிட்டல் மெனு",

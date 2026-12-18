@@ -18,7 +18,7 @@ import SkeletonCard from '@/components/apartments/SkeletonCard'; // TASK-1875
 import SEO from '@/components/SEO'; // TASK-1876
 import MultiPinMap, { type MapBounds, type MapPin, type MapPolygonPoint } from '@/components/map/MultiPinMap'; // TL-PROP
 import { SaveSearchModal } from '@/components/marketplace/SaveSearchModal'; // MKT-097
-import { useMarketplaceCardPrices, type MarketplaceCardPrice } from '@/hooks/useMarketplaceCardPrices'; // TASK-10298999
+import { marketplaceStayNights, useMarketplaceCardPrices, type MarketplaceCardPrice } from '@/hooks/useMarketplaceCardPrices'; // TASK-10298999 / MKT-138
 import { sizedForPartyFirst } from '@/utils/smallParty'; // GUEST-033
 import { allInTotalLabel, directSavingsLabel } from '@/utils/directBookingPrice';
 import AirbnbSearchBar from '@/components/marketplace/airbnbSearch/AirbnbSearchBar';
@@ -661,6 +661,11 @@ export default function MarketplaceHomepage() {
   );
   const [pendingMapBounds, setPendingMapBounds] = useState<MapBounds | null>(null);
 
+  // MKT-138: Search header toggle between per-night price and all-in stay total when dates are selected
+  const [priceDisplayMode, setPriceDisplayMode] = useState<'per_night' | 'total'>(() =>
+    searchParams.get('priceDisplay') === 'total' ? 'total' : 'per_night',
+  );
+
   // TASK-1039952: sort dropdown options ("Recommended" | "Price: Low to High" | "Price: High to Low" | "Rating: High to Low")
   const sortParam = searchParams.get('sort') || searchParams.get('sortBy');
   const [sortBy, setSortBy] = useState<MarketplaceSortOption>(
@@ -696,6 +701,7 @@ export default function MarketplaceHomepage() {
     setLocalIdAccepted(searchParams.get('localIdAccepted') === 'true');
     setPaymentTiming(parsePaymentTimingParam(searchParams.get('paymentTiming')));
     setMapBounds(parseBoundsFromSearchParams(searchParams));
+    setPriceDisplayMode(searchParams.get('priceDisplay') === 'total' ? 'total' : 'per_night');
 
     const s = searchParams.get('sort') || searchParams.get('sortBy');
     if (s === 'price_asc' || s === 'price_desc' || s === 'rating_desc') {
@@ -882,6 +888,19 @@ export default function MarketplaceHomepage() {
     }, { replace: true });
   }, [setSearchParams]);
 
+  const handlePriceDisplayModeChange = useCallback(
+    (mode: 'per_night' | 'total') => {
+      setPriceDisplayMode(mode);
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        if (mode === 'total') next.set('priceDisplay', 'total');
+        else next.delete('priceDisplay');
+        return next;
+      }, { replace: true });
+    },
+    [setSearchParams],
+  );
+
   const handleSortChange = useCallback((newSort: string) => {
     const valid: MarketplaceSortOption =
       newSort === 'price_asc' || newSort === 'price_desc' || newSort === 'rating_desc' || newSort === 'distance_asc'
@@ -940,6 +959,7 @@ export default function MarketplaceHomepage() {
       'swLng',
       'neLat',
       'neLng',
+      'priceDisplay',
       // MKT-031: marketplace brand switch (QA/preview) + campaign attribution survive the click-through
       'brand',
       'utm_source',
@@ -1286,6 +1306,11 @@ export default function MarketplaceHomepage() {
     };
   }, [searchParams]);
   const cardPrices = useMarketplaceCardPrices(items, cardStay);
+  const selectedStayNights = useMemo(
+    () => marketplaceStayNights(cardStay.checkIn, cardStay.checkOut),
+    [cardStay.checkIn, cardStay.checkOut],
+  );
+  const hasSelectedStayDates = selectedStayNights != null && selectedStayNights > 0;
 
   // MKT-135: Hydrate Wave 20 marketplace badges & verified review photos strictly from real candidate fields
   useEffect(() => {
@@ -2201,6 +2226,42 @@ export default function MarketplaceHomepage() {
             </button>
           ))}
         </div>
+        {/* MKT-138: Search header toggle between per-night price and all-in stay total when dates are chosen */}
+        {hasSelectedStayDates && (
+          <div
+            role="group"
+            aria-label={t('marketplace.priceDisplayToggleAria')}
+            data-testid="marketplace-price-display-toggle"
+            className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-xl border border-border-subtle bg-bg-surface p-1 shadow-sm"
+          >
+            <button
+              type="button"
+              data-testid="marketplace-price-mode-per-night"
+              aria-pressed={priceDisplayMode === 'per_night'}
+              onClick={() => handlePriceDisplayModeChange('per_night')}
+              className={`min-h-[44px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                priceDisplayMode === 'per_night'
+                  ? 'bg-black text-white shadow-sm'
+                  : 'text-text-primary hover:bg-bg-muted'
+              }`}
+            >
+              {t('marketplace.priceModePerNight')}
+            </button>
+            <button
+              type="button"
+              data-testid="marketplace-price-mode-total"
+              aria-pressed={priceDisplayMode === 'total'}
+              onClick={() => handlePriceDisplayModeChange('total')}
+              className={`min-h-[44px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                priceDisplayMode === 'total'
+                  ? 'bg-black text-white shadow-sm'
+                  : 'text-text-primary hover:bg-bg-muted'
+              }`}
+            >
+              {t('marketplace.priceModeTotal')}
+            </button>
+          </div>
+        )}
         {/* MKT-082: Horizontal scrollable thematic stay categories synced to ?theme= */}
         <div
           className="flex items-center gap-2 overflow-x-auto pb-1"
@@ -2855,7 +2916,10 @@ export default function MarketplaceHomepage() {
                   {/* TASK-10298999 (founder ruling 2026-10-21: price shown = price charged): the card reads the
                       same checkout quote as the listing page and the booking box — never the listing's
                       standard rate plus a client-side fee estimate. */}
-                  <MarketplaceCardPriceBlock price={cardPrices.get(item.id)} />
+                  <MarketplaceCardPriceBlock
+                    price={cardPrices.get(item.id)}
+                    priceDisplayMode={hasSelectedStayDates ? priceDisplayMode : 'per_night'}
+                  />
 
                   {/* TASK-4511: Owner-share trust badge — no nightlyPrice prop (matches SearchPage.tsx's
                       BUG-7 fix; avoids leaking a fabricated host payout figure). */}
@@ -3146,7 +3210,13 @@ export default function MarketplaceHomepage() {
  * struck standard rate, real nightly price, the direct-booking saving and the all-in total.
  * Without a quote it shows no number: a guessed price is exactly what this task removed.
  */
-function MarketplaceCardPriceBlock({ price }: { price: MarketplaceCardPrice | undefined }) {
+function MarketplaceCardPriceBlock({
+  price,
+  priceDisplayMode = 'per_night',
+}: {
+  price: MarketplaceCardPrice | undefined;
+  priceDisplayMode?: 'per_night' | 'total';
+}) {
   const { t, intlLocale } = useTranslation();
   if (!price || price.status === 'loading') {
     return (
@@ -3163,6 +3233,7 @@ function MarketplaceCardPriceBlock({ price }: { price: MarketplaceCardPrice | un
     );
   }
   const { display } = price;
+  const allInPerNight = Math.round(display.total / Math.max(1, display.nights));
   return (
     <div data-testid="marketplace-card-price">
       {display.appliedPromotionLabel && display.savingsPercent > 0 && (
@@ -3173,29 +3244,59 @@ function MarketplaceCardPriceBlock({ price }: { price: MarketplaceCardPrice | un
           {display.appliedPromotionLabel}
         </span>
       )}
-      <p className="text-xl font-bold text-text-primary">
-        {display.standardNightly != null && (
-          <span
-            className="mr-2 text-base font-normal text-text-muted line-through"
-            data-testid="marketplace-card-standard-price"
-          >
-            <span className="sr-only">{t('marketplace.standardPrice')} </span>
-            {formatCurrency(display.standardNightly, { locale: intlLocale, maximumFractionDigits: 0 })}
-          </span>
-        )}
-        <span data-testid="marketplace-card-real-price">
-          {formatCurrency(display.realNightly, { locale: intlLocale, maximumFractionDigits: 0 })}
-        </span>
-        <span className="ml-1 text-sm font-normal text-text-muted">{t('marketplace.perNightSlash')}</span>
-      </p>
-      {display.savingsPercent > 0 && (
-        <p className="text-xs font-semibold text-green-700" data-testid="marketplace-card-saving">
-          {directSavingsLabel(display.savingsPercent)}
-        </p>
+      {priceDisplayMode === 'total' ? (
+        <>
+          <p className="text-xl font-bold text-text-primary">
+            <span data-testid="marketplace-card-total-primary">
+              {formatCurrency(display.total, { locale: intlLocale, maximumFractionDigits: 0 })}
+            </span>
+            <span className="ml-1 text-sm font-normal text-text-muted">
+              {t('marketplace.totalStayInclTaxes')}
+            </span>
+          </p>
+          {display.savingsPercent > 0 && (
+            <p className="text-xs font-semibold text-green-700" data-testid="marketplace-card-saving">
+              {directSavingsLabel(display.savingsPercent)}
+            </p>
+          )}
+          <p className="text-xs text-text-muted" data-testid="marketplace-card-total">
+            {display.nights === 1
+              ? t('marketplace.perNightAllInAvgOne', {
+                  amount: formatCurrency(allInPerNight, { locale: intlLocale, maximumFractionDigits: 0 }),
+                })
+              : t('marketplace.perNightAllInAvgMany', {
+                  amount: formatCurrency(allInPerNight, { locale: intlLocale, maximumFractionDigits: 0 }),
+                  nights: display.nights,
+                })}
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="text-xl font-bold text-text-primary">
+            {display.standardNightly != null && (
+              <span
+                className="mr-2 text-base font-normal text-text-muted line-through"
+                data-testid="marketplace-card-standard-price"
+              >
+                <span className="sr-only">{t('marketplace.standardPrice')} </span>
+                {formatCurrency(display.standardNightly, { locale: intlLocale, maximumFractionDigits: 0 })}
+              </span>
+            )}
+            <span data-testid="marketplace-card-real-price">
+              {formatCurrency(display.realNightly, { locale: intlLocale, maximumFractionDigits: 0 })}
+            </span>
+            <span className="ml-1 text-sm font-normal text-text-muted">{t('marketplace.perNightSlash')}</span>
+          </p>
+          {display.savingsPercent > 0 && (
+            <p className="text-xs font-semibold text-green-700" data-testid="marketplace-card-saving">
+              {directSavingsLabel(display.savingsPercent)}
+            </p>
+          )}
+          <p className="text-xs text-text-muted" data-testid="marketplace-card-total">
+            {allInTotalLabel(formatCurrency(display.total, { locale: intlLocale, maximumFractionDigits: 0 }), display.nights)}
+          </p>
+        </>
       )}
-      <p className="text-xs text-text-muted" data-testid="marketplace-card-total">
-        {allInTotalLabel(formatCurrency(display.total, { locale: intlLocale, maximumFractionDigits: 0 }), display.nights)}
-      </p>
     </div>
   );
 }

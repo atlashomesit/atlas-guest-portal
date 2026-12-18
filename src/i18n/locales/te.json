@@ -1056,7 +1056,13 @@
     "mealPlanPureVeg": "స్వచ్ఛమైన శాఖాహారం",
     "mealPlanInVillaChef": "విల్లాలో చెఫ్ సౌకర్యం",
     "freeCancellationUntil": "{{date}} వరకు ఉచిత రద్దు",
-    "tryFlexibleDates": "సరళమైన తేదీలను ప్రయత్నించండి"
+    "tryFlexibleDates": "సరళమైన తేదీలను ప్రయత్నించండి",
+    "priceDisplayToggleAria": "ధర ప్రదర్శన విధానం",
+    "priceModePerNight": "ఒక రాత్రికి",
+    "priceModeTotal": "మొత్తం ధర చూపించు",
+    "totalStayInclTaxes": "పన్నులు & రుసుములతో మొత్తం",
+    "perNightAllInAvgOne": "{{amount}} ఒక రాత్రికి, అన్ని రుసుములు కలిపి",
+    "perNightAllInAvgMany": "{{amount}} సగటు ఒక రాత్రికి, {{nights}} రాత్రులు, అన్ని రుసుములు కలిపి"
   },
   "qrMenu": {
     "liveMenu": "లైవ్ డిజిటల్ మెనూ",

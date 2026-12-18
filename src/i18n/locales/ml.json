@@ -1056,7 +1056,13 @@
     "mealPlanPureVeg": "ശുദ്ധ സസ്യാഹാരം",
     "mealPlanInVillaChef": "വില്ലയിൽ സ്വകാര്യ പാചകക്കാരൻ",
     "freeCancellationUntil": "{{date}} വരെ സൗജന്യ റദ്ദാക്കൽ",
-    "tryFlexibleDates": "വഴക്കമുള്ള തീയതികൾ പരീക്ഷിക്കുക"
+    "tryFlexibleDates": "വഴക്കമുള്ള തീയതികൾ പരീക്ഷിക്കുക",
+    "priceDisplayToggleAria": "വില പ്രദർശന രീതി",
+    "priceModePerNight": "ഒരു രാത്രിക്ക്",
+    "priceModeTotal": "മൊത്തം വില കാണിക്കുക",
+    "totalStayInclTaxes": "നികുതിയും ഫീസും ഉൾപ്പെടെ ആകെ",
+    "perNightAllInAvgOne": "{{amount}} ഒരു രാത്രിക്ക്, എല്ലാ ഫീസും ഉൾപ്പെടെ",
+    "perNightAllInAvgMany": "{{amount}} ശരാശരി ഒരു രാത്രിക്ക്, {{nights}} രാത്രികൾ, എല്ലാ ഫീസും ഉൾപ്പെടെ"
   },
   "qrMenu": {
     "liveMenu": "ലൈവ് ഡിജിറ്റൽ മെനു",

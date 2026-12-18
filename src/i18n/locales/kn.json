@@ -1056,7 +1056,13 @@
     "mealPlanPureVeg": "ಶುದ್ಧ ಸಸ್ಯಾಹಾರಿ",
     "mealPlanInVillaChef": "ವಿಲ್ಲಾದಲ್ಲಿ ಅಡುಗೆಯವರು",
     "freeCancellationUntil": "{{date}} ರವರೆಗೆ ಉಚಿತ ರದ್ದತಿ",
-    "tryFlexibleDates": "ಹೊಂದಿಕೊಳ್ಳುವ ದಿನಾಂಕಗಳನ್ನು ಪ್ರಯತ್ನಿಸಿ"
+    "tryFlexibleDates": "ಹೊಂದಿಕೊಳ್ಳುವ ದಿನಾಂಕಗಳನ್ನು ಪ್ರಯತ್ನಿಸಿ",
+    "priceDisplayToggleAria": "ಬೆಲೆ ಪ್ರದರ್ಶನ ವಿಧಾನ",
+    "priceModePerNight": "ಪ್ರತಿ ರಾತ್ರಿಗೆ",
+    "priceModeTotal": "ಒಟ್ಟು ಬೆಲೆ ತೋರಿಸಿ",
+    "totalStayInclTaxes": "ತೆರಿಗೆ & ಶುಲ್ಕಗಳು ಸೇರಿದಂತೆ ಒಟ್ಟು",
+    "perNightAllInAvgOne": "{{amount}} ಪ್ರತಿ ರಾತ್ರಿಗೆ, ಎಲ್ಲಾ ಶುಲ್ಕಗಳು ಸೇರಿವೆ",
+    "perNightAllInAvgMany": "{{amount}} ಸರಾಸರಿ ಪ್ರತಿ ರಾತ್ರಿಗೆ, {{nights}} ರಾತ್ರಿಗಳು, ಎಲ್ಲಾ ಶುಲ್ಕಗಳು ಸೇರಿವೆ"
   },
   "qrMenu": {
     "liveMenu": "ಲೈವ್ ಡಿಜಿಟಲ್ ಮೆನು",

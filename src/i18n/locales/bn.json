@@ -1056,7 +1056,13 @@
     "mealPlanPureVeg": "সম্পূর্ণ নিরামিষ",
     "mealPlanInVillaChef": "ভিলায় নিজস্ব রাঁধুনি",
     "freeCancellationUntil": "{{date}} পর্যন্ত বিনামূল্যে বাতিলকরণ",
-    "tryFlexibleDates": "নমনীয় তারিখ চেষ্টা করুন"
+    "tryFlexibleDates": "নমনীয় তারিখ চেষ্টা করুন",
+    "priceDisplayToggleAria": "মূল্য প্রদর্শনের ধরন",
+    "priceModePerNight": "প্রতি রাত",
+    "priceModeTotal": "মোট মূল্য দেখান",
+    "totalStayInclTaxes": "কর ও ফি সহ মোট",
+    "perNightAllInAvgOne": "{{amount}} প্রতি রাত, সব ফি অন্তর্ভুক্ত",
+    "perNightAllInAvgMany": "{{amount}} গড় প্রতি রাত, {{nights}} রাত, সব ফি অন্তর্ভুক্ত"
   },
   "qrMenu": {
     "liveMenu": "লাইভ ডিজিটাল মেনু",

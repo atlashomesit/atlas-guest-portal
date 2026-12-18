@@ -1056,7 +1056,13 @@
     "mealPlanPureVeg": "Pure Veg",
     "mealPlanInVillaChef": "In-Villa Chef",
     "freeCancellationUntil": "Free cancellation until {{date}}",
-    "tryFlexibleDates": "Try flexible dates (±3 days)"
+    "tryFlexibleDates": "Try flexible dates (±3 days)",
+    "priceDisplayToggleAria": "Price display mode",
+    "priceModePerNight": "Per night",
+    "priceModeTotal": "Display total price",
+    "totalStayInclTaxes": "total incl. taxes & fees",
+    "perNightAllInAvgOne": "{{amount}} / night · all fees included",
+    "perNightAllInAvgMany": "{{amount}} / night avg · {{nights}} nights · all fees included"
   },
   "qrMenu": {
     "liveMenu": "Live Digital Menu",
