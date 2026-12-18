@@ -24,6 +24,8 @@ interface ReviewEligibility {
   sourceChannel?: string | null;
   otaPlatformLabel?: string | null;
   otaReviewUrl?: string | null;
+  bookingMealPlan?: string | null;
+  mealPlan?: string | null;
   questions?: CustomQuestion[];
 }
 
@@ -147,6 +149,7 @@ export default function ReviewSubmitPage() {
   /** TASK-1890: URLs from POST /api/reviews/upload-photo (max 3). */
   const [photoUrls, setPhotoUrls] = useState<string[]>([]);
   const [customAnswers, setCustomAnswers] = useState<Record<string, CustomAnswer>>({});
+  const [conditionalQuestions, setConditionalQuestions] = useState<CustomQuestion[]>([]);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
 
@@ -225,6 +228,47 @@ export default function ReviewSubmitPage() {
         console.error("Review funnel config fetch failed:", err);
       });
   }, [eligibility?.listingId]);
+
+  // REV-160 / REV-163: Evaluate conditional post-stay survey skip logic when star rating or booking eligibility changes.
+  useEffect(() => {
+    if (!eligibility || eligibility.alreadyReviewed || !eligibility.checkedOut) return;
+    let cancelled = false;
+    const mealPlan = eligibility.bookingMealPlan ?? eligibility.mealPlan ?? null;
+    fetch(buildApiUrl("/api/public/reviews/survey-questions/evaluate"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json", ...getApiHeaders() },
+      body: JSON.stringify({
+        selectedStars: rating > 0 ? rating : null,
+        bookingMealPlan: mealPlan,
+      }),
+    })
+      .then(async (res) => {
+        if (!res.ok) return [];
+        const data = (await res.json()) as Array<{
+          id?: string;
+          label?: string;
+          questionType?: string;
+        }>;
+        return Array.isArray(data)
+          ? data
+              .filter((q) => Boolean(q?.id && q?.label))
+              .map<CustomQuestion>((q) => ({
+                id: String(q.id),
+                type: q.questionType === "rating" ? "rating" : "text",
+                text: String(q.label),
+              }))
+          : [];
+      })
+      .then((evaluated) => {
+        if (!cancelled) setConditionalQuestions(evaluated);
+      })
+      .catch(() => {
+        if (!cancelled) setConditionalQuestions([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [eligibility, rating]);
 
   const handlePhotoPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -648,7 +692,16 @@ export default function ReviewSubmitPage() {
             ) : null}
           </div>
 
-          <CustomReviewQuestions questions={eligibility?.questions ?? []} answers={customAnswers} onChange={setCustomAnswers} />
+          <CustomReviewQuestions
+            questions={[
+              ...(eligibility?.questions ?? []),
+              ...conditionalQuestions.filter(
+                (cq) => !(eligibility?.questions ?? []).some((eq) => eq.id === cq.id),
+              ),
+            ]}
+            answers={customAnswers}
+            onChange={setCustomAnswers}
+          />
 
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-3">
             <p className="text-sm font-medium text-text-primary">{t("reviewSubmit.photosLabel")} <span className="text-text-muted font-normal">{t("reviewSubmit.photosOptionalMax", { max: 3 })}</span></p>
