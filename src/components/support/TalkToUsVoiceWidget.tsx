@@ -540,7 +540,7 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
     Boolean((window as unknown as SpeechWindow).SpeechRecognition ?? (window as unknown as SpeechWindow).webkitSpeechRecognition);
 
   return (
-    <div data-testid="guest-voice-widget" style={{ position: "fixed", left: 16, bottom: "calc(var(--pp-sticky-bar-offset, 0px) + 16px)", zIndex: 1000 }}>
+    <div data-testid="guest-voice-widget" style={{ position: "fixed", left: 16, bottom: "calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0px)) + var(--pp-sticky-bar-offset, 0px) + var(--atlas-cookie-bar-h, 0px) + 16px)", zIndex: 1000 }}>
       {!open && (
         <button
           type="button"

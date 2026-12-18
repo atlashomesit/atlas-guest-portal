@@ -114,12 +114,13 @@ function formatINR(n: number): string {
 
 /**
  * Stacking order of the portaled popover. It must sit above every piece of fixed page chrome
- * that can overlap the booking column, or that chrome swallows guests' clicks on day cells:
- * the fixed navbar (--z-sticky 20), the "Chat with us" / assistant buttons (--z-floating 30)
- * and the mobile sticky Reserve bar (.pp-m-sticky, 50). Sliding UNDER the navbar while the
- * page scrolls is done by clipping (see `reposition`), never by dropping the z-index.
+ * that can overlap the booking column or mobile bottom sheet, or that chrome swallows guests'
+ * clicks on day cells and footer CTAs: the fixed navbar (--z-sticky 20), "Chat with us"
+ * (--z-floating 30), mobile sticky Reserve bar (.pp-m-sticky, 50), DPDP CookieConsentBanner
+ * (z-[60]), and TalkToUsVoiceWidget (z-1000). Sliding UNDER the navbar while the page scrolls
+ * is done by clipping (see `reposition`), never by dropping the z-index.
  */
-const BOOKING_CALENDAR_Z_INDEX = 110;
+const BOOKING_CALENDAR_Z_INDEX = 10050;
 
 /** Mirrors the bottom-sheet `@media` block in AtlasBookingCalendar.css (CSS owns placement there). */
 const BOTTOM_SHEET_MEDIA_QUERY = '(max-width: 760px)';

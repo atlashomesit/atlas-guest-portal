@@ -79,10 +79,10 @@
    the stack steps aside (it cannot fit above a footer this tall), so it never covers footer
    links; the attribute is set from the page's scroll position by PropertyMobileStickyBar. */
 @media (min-width: 1024px) {
-  body[data-pp-sticky-chat] [data-testid="support-widget-trigger"] { bottom: 84px !important; }
+  body[data-pp-sticky-chat] [data-testid="support-widget-trigger"] { bottom: calc(84px + var(--atlas-cookie-bar-h, 0px)) !important; }
   body[data-pp-sticky-chat] [data-testid="guest-faq-trigger"],
-  body[data-pp-sticky-chat] button[aria-label*="frequently asked questions"] { bottom: 156px !important; }
-  body[data-pp-sticky-chat] [data-testid="listing-whatsapp-float"] { bottom: 212px !important; }
+  body[data-pp-sticky-chat] button[aria-label*="frequently asked questions"] { bottom: calc(156px + var(--atlas-cookie-bar-h, 0px)) !important; }
+  body[data-pp-sticky-chat] [data-testid="listing-whatsapp-float"] { bottom: calc(212px + var(--atlas-cookie-bar-h, 0px)) !important; }
   body[data-pp-sticky-chat][data-pp-near-footer] [data-testid="support-widget-trigger"],
   body[data-pp-sticky-chat][data-pp-near-footer] [data-testid="guest-faq-trigger"],
   body[data-pp-sticky-chat][data-pp-near-footer] button[aria-label*="frequently asked questions"],
