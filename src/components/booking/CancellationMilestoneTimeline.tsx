@@ -77,9 +77,15 @@ const CancellationMilestoneTimeline: React.FC<CancellationMilestoneTimelineProps
     parseServerDeadline(refundFreeUntilUtc) ??
     computeEffectiveCancellationDeadline(checkIn, cancellationTier, windowHoursOverride, bookingCreatedAt, graceHours);
 
-  const isActive = isFreeCancellationDeadlineActive(deadline);
+  const isActive = isFreeCancellationDeadlineActive(deadline, bookingCreatedAt);
   const deadlineFormatted = formatCancellationDeadline(deadline);
   const checkInFormatted = format(checkIn, 'd MMM, h:mm a');
+  const cutoffPassedSummary =
+    effectiveTier === 'Strict'
+      ? 'Full refund window passed — this stay is non-refundable.'
+      : effectiveTier === 'Moderate'
+        ? 'Full refund window passed — cancellations before check-in receive a 50% partial refund.'
+        : 'Full refund window passed — standard cancellation policy applies for this stay.';
 
   return (
     <div
@@ -104,33 +110,41 @@ const CancellationMilestoneTimeline: React.FC<CancellationMilestoneTimelineProps
           </div>
         </div>
 
-        {/* Step 2: Full Refund Cutoff */}
-        <div className="relative" data-testid="cancellation-full-refund-cutoff">
-          <div
-            className={`absolute -left-6 top-0.5 flex h-5 w-5 items-center justify-center rounded-full ring-4 ring-bg-surface ${
-              isActive ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500'
-            }`}
-          >
-            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-          </div>
-          <div>
-            <div className="text-xs font-semibold text-text-primary flex items-center gap-1.5 flex-wrap">
-              <span>{t('sweep.fullRefundCutoff')}</span>
-              <span className="font-bold text-[color:var(--status-positive-text)]">{deadlineFormatted}</span>
+        {/* Step 2: Full Refund Cutoff — never display a past cutoff date as an active 100% refund promise */}
+        {isActive ? (
+          <div className="relative" data-testid="cancellation-full-refund-cutoff">
+            <div className="absolute -left-6 top-0.5 flex h-5 w-5 items-center justify-center rounded-full ring-4 ring-bg-surface bg-blue-100 text-blue-700">
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
             </div>
-            <div className="text-[11px] text-text-secondary mt-0.5">
-              {effectiveTier === 'Strict' && (
-                <span>{t('sweep.cancelBeforeThisCutoffForA')}</span>
-              )}
-              {effectiveTier === 'Moderate' && (
-                <span>{t('sweep.cancelBeforeThisCutoffForA2')}</span>
-              )}
-              {effectiveTier === 'Flexible' && (
-                <span>{t('sweep.cancelBeforeThisCutoffForA3')}</span>
-              )}
+            <div>
+              <div className="text-xs font-semibold text-text-primary flex items-center gap-1.5 flex-wrap">
+                <span>{t('sweep.fullRefundCutoff')}</span>
+                <span className="font-bold text-[color:var(--status-positive-text)]">{deadlineFormatted}</span>
+              </div>
+              <div className="text-[11px] text-text-secondary mt-0.5">
+                {effectiveTier === 'Strict' && (
+                  <span>{t('sweep.cancelBeforeThisCutoffForA')}</span>
+                )}
+                {effectiveTier === 'Moderate' && (
+                  <span>{t('sweep.cancelBeforeThisCutoffForA2')}</span>
+                )}
+                {effectiveTier === 'Flexible' && (
+                  <span>{t('sweep.cancelBeforeThisCutoffForA3')}</span>
+                )}
+              </div>
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="relative" data-testid="cancellation-cutoff-passed">
+            <div className="absolute -left-6 top-0.5 flex h-5 w-5 items-center justify-center rounded-full ring-4 ring-bg-surface bg-amber-100 text-amber-700">
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+            </div>
+            <div>
+              <div className="text-xs font-semibold text-text-primary">Full refund window passed</div>
+              <div className="text-[11px] text-text-secondary mt-0.5">{cutoffPassedSummary}</div>
+            </div>
+          </div>
+        )}
 
         {/* Step 3: Non-Refundable Cutoff */}
         <div className="relative" data-testid="cancellation-non-refundable-cutoff">
@@ -141,12 +155,14 @@ const CancellationMilestoneTimeline: React.FC<CancellationMilestoneTimelineProps
             <div className="text-xs font-semibold text-text-primary flex items-center gap-1.5 flex-wrap">
               <span>{t('sweep.nonRefundableCutoff')}</span>
               <span className="font-bold text-[color:var(--status-negative-text)]">
-                {effectiveTier === 'Strict' ? deadlineFormatted : checkInFormatted}
+                {effectiveTier === 'Strict' ? (isActive ? deadlineFormatted : 'Effective immediately') : checkInFormatted}
               </span>
             </div>
             <div className="text-[11px] text-text-secondary mt-0.5">
               {effectiveTier === 'Strict'
-                ? 'After the cutoff, 0% refund (100% retention).'
+                ? isActive
+                  ? 'After the cutoff, 0% refund (100% retention).'
+                  : 'This stay is non-refundable upon booking (100% retention).'
                 : effectiveTier === 'Moderate'
                   ? 'No refund for cancellations after check-in.'
                   : 'No refund after check-in.'}

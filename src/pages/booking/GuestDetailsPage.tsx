@@ -84,6 +84,7 @@ import DirectBookingTrustCallout from '@/components/booking/DirectBookingTrustCa
 import CancellationMilestoneTimeline from '@/components/booking/CancellationMilestoneTimeline';
 import PricingTierDisplay from '@/components/pricing/PricingTierDisplay';
 import { fetchListingById } from '@/api/listingClient';
+import { useListingPhotosFromApi } from '@/contexts/ListingPhotosContext';
 import { fetchGuestPriceBreakdown } from '@/api/pricingClient';
 import { fetchListingCheckoutInfo, type ListingCheckoutInfo } from '@/api/checkoutInfoClient';
 import {
@@ -261,6 +262,7 @@ type CheckoutHoldCache = {
   holdUnitSlug?: string | null;
   holdTenantSlug?: string | null;
   holdListingName?: string | null;
+  holdListingCoverPhotoUrl?: string | null;
   holdPriceBreakdown?: BookingPriceBreakdown | null;
   holdCancellationTier?: 'Flexible' | 'Moderate' | 'Strict' | null;
   holdCancellationWindowHours?: number | null;
@@ -496,6 +498,7 @@ const GuestDetailsPage: React.FC = () => {
         listingRatePlanId: urlParams.ratePlanId ?? cached?.listingRatePlanId ?? booking.listingRatePlanId ?? null,
         ratePlanName: cached?.ratePlanName ?? booking.ratePlanName ?? null,
         holdListingName: cached?.holdListingName ?? booking.holdListingName ?? null,
+        holdListingCoverPhotoUrl: cached?.holdListingCoverPhotoUrl ?? booking.holdListingCoverPhotoUrl ?? null,
         holdPriceBreakdown: cached?.holdPriceBreakdown ?? booking.holdPriceBreakdown ?? null,
         holdCancellationTier: cached?.holdCancellationTier ?? booking.holdCancellationTier ?? null,
         holdCancellationWindowHours: cached?.holdCancellationWindowHours ?? booking.holdCancellationWindowHours ?? null,
@@ -536,6 +539,7 @@ const GuestDetailsPage: React.FC = () => {
           holdUnitSlug: cached.holdUnitSlug ?? booking.holdUnitSlug ?? null,
           holdTenantSlug: cached.holdTenantSlug ?? booking.holdTenantSlug ?? null,
           holdListingName: cached.holdListingName ?? booking.holdListingName ?? null,
+          holdListingCoverPhotoUrl: cached.holdListingCoverPhotoUrl ?? booking.holdListingCoverPhotoUrl ?? null,
           holdPriceBreakdown: cached.holdPriceBreakdown ?? booking.holdPriceBreakdown ?? null,
           holdCancellationTier: cached.holdCancellationTier ?? booking.holdCancellationTier ?? null,
           holdCancellationWindowHours: cached.holdCancellationWindowHours ?? booking.holdCancellationWindowHours ?? null,
@@ -982,16 +986,40 @@ const GuestDetailsPage: React.FC = () => {
   }, [checkoutInfo?.customFields, checkoutInfo?.customFieldsScopeKey, effectiveTenantSlug]);
 
   // TASK-1039977 / PAY-006: Refundable security deposit resolution & consent + HSL-011 dorm gender policy fallback
+  // + Checkout cover photo hydration from GET /listings/{id} / ListingPhotosContext when not passed via BookingContext
+  const { getUrlsForListingId } = useListingPhotosFromApi();
   const [listingSecurityDeposit, setListingSecurityDeposit] = useState<number | null>(null);
+  const [listingCoverPhotoUrl, setListingCoverPhotoUrl] = useState<string | null>(null);
+  const [coverPhotoFailed, setCoverPhotoFailed] = useState(false);
+
+  const cachedContextCoverUrl = getUrlsForListingId(holdListingId)?.[0]?.trim() || null;
+  const rawCheckoutCoverPhotoUrl =
+    booking.holdListingCoverPhotoUrl?.trim() ||
+    cachedContextCoverUrl ||
+    listingCoverPhotoUrl?.trim() ||
+    null;
+
+  useEffect(() => {
+    setCoverPhotoFailed(false);
+  }, [rawCheckoutCoverPhotoUrl]);
 
   useEffect(() => {
     const id = holdListingId != null ? Number(holdListingId) : NaN;
     if (!Number.isFinite(id) || id <= 0) return;
-    if (booking.holdSecurityDepositAmount != null && booking.holdDormGenderPolicy != null && booking.holdDormMinAge != null) return;
+    const hasCoverPhoto = Boolean(booking.holdListingCoverPhotoUrl?.trim() || cachedContextCoverUrl || listingCoverPhotoUrl?.trim());
+    if (hasCoverPhoto && booking.holdSecurityDepositAmount != null && booking.holdDormGenderPolicy != null && booking.holdDormMinAge != null) return;
     const ac = new AbortController();
     void fetchListingById(id, ac.signal)
       .then((l) => {
         if (!ac.signal.aborted && l) {
+          const coverCandidate =
+            (typeof l.coverPhotoUrl === 'string' && l.coverPhotoUrl.trim()) ||
+            (Array.isArray(l.photoUrls) ? l.photoUrls.find((u) => typeof u === 'string' && u.trim())?.trim() : undefined) ||
+            (Array.isArray(l.photos) ? l.photos.find((p) => typeof p?.url === 'string' && p.url.trim())?.url.trim() : undefined) ||
+            null;
+          if (coverCandidate) {
+            setListingCoverPhotoUrl(coverCandidate);
+          }
           const raw = l?.securityDepositAmount ?? (l as Record<string, unknown>)?.SecurityDepositAmount;
           const val = Number(raw);
           if (Number.isFinite(val) && val > 0) {
@@ -1008,7 +1036,7 @@ const GuestDetailsPage: React.FC = () => {
       })
       .catch(() => { /* non-critical */ });
     return () => ac.abort();
-  }, [holdListingId, booking.holdSecurityDepositAmount, booking.holdDormGenderPolicy, booking.holdDormMinAge]);
+  }, [holdListingId, booking.holdListingCoverPhotoUrl, cachedContextCoverUrl, listingCoverPhotoUrl, booking.holdSecurityDepositAmount, booking.holdDormGenderPolicy, booking.holdDormMinAge]);
 
   const effectiveSecurityDepositAmount =
     booking.holdSecurityDepositAmount ??
@@ -1090,6 +1118,7 @@ const GuestDetailsPage: React.FC = () => {
       holdUnitSlug: booking.holdUnitSlug ?? unitSlug ?? null,
       holdTenantSlug: booking.holdTenantSlug ?? effectiveTenantSlug ?? null,
       holdListingName: booking.holdListingName ?? null,
+      holdListingCoverPhotoUrl: rawCheckoutCoverPhotoUrl ?? null,
       holdPriceBreakdown: priceBreakdown ?? null,
       holdCancellationTier: booking.holdCancellationTier ?? null,
       holdCancellationWindowHours: booking.holdCancellationWindowHours ?? null,
@@ -1115,7 +1144,7 @@ const GuestDetailsPage: React.FC = () => {
   }, [
     holdId, holdToken, holdExpiresAt, holdListingId, priceBreakdown, booking.checkIn, booking.checkOut,
     booking.guests, booking.holdPropertySlug, booking.holdUnitSlug, booking.holdTenantSlug,
-    booking.holdListingName, booking.holdCancellationTier, booking.holdCancellationWindowHours, booking.holdRefundFreeUntilUtc,
+    booking.holdListingName, rawCheckoutCoverPhotoUrl, booking.holdCancellationTier, booking.holdCancellationWindowHours, booking.holdRefundFreeUntilUtc,
     booking.holdGraceHours, booking.holdDormGenderPolicy, booking.dormGenderKind, booking.holdDormMinAge, booking.holdAllowGuestBunkSelection, booking.holdLowerBunkSurchargePerNight, booking.bunkPreference, booking.holdSecurityDepositAmount,
     booking.holdBookingChannel, isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout,
     booking.listingRatePlanId, booking.ratePlanName, propertySlug, unitSlug, effectiveTenantSlug,
@@ -3738,6 +3767,11 @@ const GuestDetailsPage: React.FC = () => {
 
   const tenantCtx = getTenantContext();
   const brandInitial = brandName.charAt(0).toUpperCase();
+  const checkoutCoverPhotoUrl = !coverPhotoFailed ? rawCheckoutCoverPhotoUrl : null;
+  const handleConsentRowClick = (e: React.MouseEvent<HTMLDivElement>, toggle: () => void) => {
+    if ((e.target as HTMLElement).closest('a, button, input, label')) return;
+    toggle();
+  };
   // The HOST's own WhatsApp: the listing owner's checkout-info first; the site's own tenant number only when the site IS
   // the host's (never on the marketplace, where the site tenant is the platform). Never Atlas's default number.
   const siteHostWhatsapp = isMarketplaceMode() ? '' : (tenantCtx?.whatsappBookingPhone ?? '');
@@ -3913,7 +3947,17 @@ const GuestDetailsPage: React.FC = () => {
           {/* Stay recap card */}
           <div className="gd-recap" data-testid="booking-recap">
             <div className="gd-recap-thumb">
-              <div className="gd-recap-thumb-id">{brandInitial}</div>
+              {checkoutCoverPhotoUrl ? (
+                <img
+                  src={checkoutCoverPhotoUrl}
+                  alt={propertyName || brandName}
+                  className="gd-recap-thumb-img"
+                  data-testid="checkout-recap-cover-photo"
+                  onError={() => setCoverPhotoFailed(true)}
+                />
+              ) : (
+                <div className="gd-recap-thumb-id">{brandInitial}</div>
+              )}
             </div>
             <div className="gd-recap-body">
               <h4 className="gd-recap-name">
@@ -4622,12 +4666,13 @@ const GuestDetailsPage: React.FC = () => {
                   </label>
                 )}
                 {(checkoutInfo as unknown as { requirePartySizeConfirmation?: boolean })?.requirePartySizeConfirmation && (
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, fontSize: 13, cursor: 'pointer' }}>
                     <input
                       type="checkbox"
                       checked={partySizeConfirmed}
                       onChange={(e) => setPartySizeConfirmed(e.target.checked)}
                       data-testid="party-size-confirm-checkbox"
+                      style={{ width: 22, height: 22, flexShrink: 0 }}
                     />
                     <span>{t('checkout.partySizeSuitabilityConfirm')}</span>
                   </label>
@@ -4666,6 +4711,7 @@ const GuestDetailsPage: React.FC = () => {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     gap: '0.75rem',
+                    minHeight: 44,
                     cursor: 'pointer',
                   }}
                 >
@@ -4679,6 +4725,7 @@ const GuestDetailsPage: React.FC = () => {
                         updateBooking({ pets: next ? 1 : 0 });
                       }}
                       data-testid="checkout-bringing-pet-checkbox"
+                      style={{ width: 22, height: 22, flexShrink: 0 }}
                     />
                     {t('checkout.bringingAPet')}
                   </span>
@@ -4783,7 +4830,16 @@ const GuestDetailsPage: React.FC = () => {
 
             {/* Native consent controls keep one focus stop per choice and independent policy links. */}
             <div className="gd-consent">
-              <div ref={consentRowRef} className={`gd-consent-row required${consentAccepted ? ' checked' : ''}${consentFlash ? ' gd-consent-flash' : ''}`} data-testid="guest-booking-consent-row">
+              <div
+                ref={consentRowRef}
+                className={`gd-consent-row required${consentAccepted ? ' checked' : ''}${consentFlash ? ' gd-consent-flash' : ''}`}
+                data-testid="guest-booking-consent-row"
+                onClick={(e) => handleConsentRowClick(e, () => {
+                  const next = !consentAccepted;
+                  setConsentAccepted(next);
+                  if (next) setConsentError('');
+                })}
+              >
                 <input id="gd-consent" type="checkbox" checked={consentAccepted}
                   onChange={(e) => { setConsentAccepted(e.target.checked); if (e.target.checked) setConsentError(''); }}
                   aria-invalid={Boolean(consentError)} aria-describedby={consentError ? 'gd-consent-error' : undefined}
@@ -4796,26 +4852,42 @@ const GuestDetailsPage: React.FC = () => {
                 </div>
               </div>
               {consentError && <div id="gd-consent-error" className="gd-input-help error" role="alert">{consentError}</div>}
-              <div className={`gd-consent-row${whatsappOptIn ? ' checked' : ''}`} data-testid="guest-booking-whatsapp-consent-row">
+              <div
+                className={`gd-consent-row${whatsappOptIn ? ' checked' : ''}`}
+                data-testid="guest-booking-whatsapp-consent-row"
+                onClick={(e) => handleConsentRowClick(e, () => setWhatsappOptIn((prev) => !prev))}
+              >
                 <input id="gd-whatsapp-consent" type="checkbox" checked={whatsappOptIn} onChange={(e) => setWhatsappOptIn(e.target.checked)} data-testid="guest-booking-whatsapp-consent" />
                 <label htmlFor="gd-whatsapp-consent" className="gd-consent-body">{t('checkout.whatsappConsentPrefix')} <b>WhatsApp</b> {t('checkout.whatsappConsentSuffix')}{' '}
                   <span style={{ color: 'var(--gd-faint)' }}>{t('checkout.optionalExplicitConsent')}</span>
                 </label>
               </div>
-              <div className={`gd-consent-row${saveUpiConsent ? ' checked' : ''}`} data-testid="guest-booking-save-upi-row">
+              <div
+                className={`gd-consent-row${saveUpiConsent ? ' checked' : ''}`}
+                data-testid="guest-booking-save-upi-row"
+                onClick={(e) => handleConsentRowClick(e, () => setSaveUpiConsent((prev) => !prev))}
+              >
                 <input id="gd-save-upi" type="checkbox" checked={saveUpiConsent} onChange={(e) => setSaveUpiConsent(e.target.checked)} data-testid="guest-booking-save-upi" />
                 <label htmlFor="gd-save-upi" className="gd-consent-body">{t('checkout.saveUpiConsentLabel')}{' '}
                   <span style={{ color: 'var(--gd-faint)' }}>{t('checkout.optionalOnlyIfUpi')}</span>
                 </label>
               </div>
-              <div className={`gd-consent-row${marketingOptIn ? ' checked' : ''}`} data-testid="guest-booking-marketing-consent-row">
+              <div
+                className={`gd-consent-row${marketingOptIn ? ' checked' : ''}`}
+                data-testid="guest-booking-marketing-consent-row"
+                onClick={(e) => handleConsentRowClick(e, () => setMarketingOptIn((prev) => !prev))}
+              >
                 <input id="gd-marketing-consent" type="checkbox" checked={marketingOptIn} onChange={(e) => setMarketingOptIn(e.target.checked)} data-testid="guest-booking-marketing-consent" />
                 <label htmlFor="gd-marketing-consent" className="gd-consent-body">{t('checkout.marketingConsentPrefix')} <b>{consentEntityName}</b>.{' '}
                   <span style={{ color: 'var(--gd-faint)' }}>{t('checkout.optionalWithdrawAnytime')}</span>
                 </label>
               </div>
               {/* TASK-1039907: optional ads measurement (Meta). Unticked by default; the label is the API's versioned consent text, word for word. */}
-              <div className={`gd-consent-row${adsMeasurementOptIn ? ' checked' : ''}`} data-testid="guest-booking-ads-measurement-consent-row">
+              <div
+                className={`gd-consent-row${adsMeasurementOptIn ? ' checked' : ''}`}
+                data-testid="guest-booking-ads-measurement-consent-row"
+                onClick={(e) => handleConsentRowClick(e, () => setAdsMeasurementOptIn((prev) => !prev))}
+              >
                 <input id="gd-ads-measurement-consent" type="checkbox" checked={adsMeasurementOptIn} onChange={(e) => setAdsMeasurementOptIn(e.target.checked)} data-testid="guest-booking-ads-measurement-consent" />
                 <div className="gd-consent-body">
                   <label htmlFor="gd-ads-measurement-consent" data-testid="guest-booking-ads-measurement-consent-text">
@@ -5099,7 +5171,17 @@ const GuestDetailsPage: React.FC = () => {
           {/* Aside recap */}
           <div className="gd-aside-recap">
             <div className="gd-aside-thumb">
-              <div className="gd-aside-thumb-id">{brandInitial}</div>
+              {checkoutCoverPhotoUrl ? (
+                <img
+                  src={checkoutCoverPhotoUrl}
+                  alt={propertyName || brandName}
+                  className="gd-aside-thumb-img"
+                  data-testid="checkout-aside-cover-photo"
+                  onError={() => setCoverPhotoFailed(true)}
+                />
+              ) : (
+                <div className="gd-aside-thumb-id">{brandInitial}</div>
+              )}
             </div>
             <div>
               <h4 className="gd-aside-stay-name">{propertyName}{distinctUnitName ? ` · ${distinctUnitName}` : ''}</h4>
@@ -6034,6 +6116,13 @@ const gdStyles = `
   overflow: hidden;
   flex-shrink: 0;
 }
+.gd-recap-thumb-img,
+.gd-aside-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
 .gd-recap-thumb-id {
   position: absolute;
   inset: 0;
@@ -6074,13 +6163,17 @@ const gdStyles = `
 .gd-recap-edit-link {
   color: var(--gd-accent-text);
   font-weight: 600;
-  text-decoration: none;
-  font-size: 12px;
-  border-bottom: 1px solid currentColor;
-  padding-bottom: 1px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 13px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 10px;
+  margin: -8px 0;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
 }
 
 /* Form sections */
@@ -6122,8 +6215,9 @@ const gdStyles = `
   border: 1.5px solid var(--gd-line-strong);
   border-radius: 12px;
   padding: 13px 14px;
+  min-height: 48px;
   font-family: inherit;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--gd-ink);
   outline: none;
   transition: border-color .18s ease, box-shadow .18s ease;
@@ -6157,8 +6251,9 @@ const gdStyles = `
   border: 1.5px solid var(--gd-line-strong);
   border-radius: 12px;
   padding: 13px 28px 13px 14px;
+  min-height: 48px;
   font-family: inherit;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--gd-ink);
   font-weight: 600;
   appearance: none;
@@ -6287,8 +6382,9 @@ const gdStyles = `
   flex: 1;
   border: 0;
   padding: 12px 14px;
+  min-height: 44px;
   font-family: inherit;
-  font-size: 14.5px;
+  font-size: 16px;
   color: var(--gd-ink);
   outline: none;
   background: transparent;
@@ -6580,6 +6676,9 @@ const gdStyles = `
 .gd-trust-row svg { color: var(--gd-success); flex-shrink: 0; margin-top: 2px; }
 .gd-trust-row b { color: var(--gd-ink); font-weight: 600; }
 .gd-trust-row a { color: var(--gd-accent-text); font-weight: 600; text-decoration: none; }
+@media (max-width: 1023px) {
+  .gd-trust-row a { display: inline-flex; align-items: center; min-height: 44px; }
+}
 .gd-trust--mobile { display: none; }
 @media (max-width: 1023px) { .gd-trust--mobile { display: grid; } }
 
@@ -6756,9 +6855,8 @@ const gdStyles = `
   background: rgba(255, 248, 231,0.97);
   backdrop-filter: blur(10px);
   border-top: 1px solid var(--gd-line);
-  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-  display: grid;
-  grid-template-columns: auto 1fr;
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  display: flex;
   gap: 12px;
   align-items: center;
   box-shadow: 0 -8px 24px rgba(26,26,46,0.08);
@@ -6766,6 +6864,7 @@ const gdStyles = `
 @media (min-width: 1024px) { .gd-mobile-bar { display: none; } }
 .gd-mobile-bar-clock {
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
   align-items: flex-start;
   gap: 0;
@@ -6788,13 +6887,16 @@ const gdStyles = `
   margin-top: 3px;
 }
 .gd-mobile-bar-cta {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 48px;
   background: var(--gd-coral);
   color: var(--text-on-cta, #fff);
   border: 0;
   border-radius: 12px;
   padding: 14px 16px;
   font-family: inherit;
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
   display: flex;

@@ -2862,6 +2862,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         holdTenantSlug,
         holdListingId: numericListingId,
         holdListingName: listingName ?? null,
+        holdListingCoverPhotoUrl: displayCoverUrl ?? null,
         // AGT-005, REV-059, AGT-1116 & AGT-1122: preserve exact attribution src values (ai_receptionist, instagram_link) over marketplace origin.
         holdBookingChannel: resolvedHoldBookingChannel,
         holdPriceBreakdown: {
@@ -2979,7 +2980,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
   }, [
     pickedRoom, bunkPreference, isSubmitting, isBookingDisabled, availabilityFailed, dateRange, dateStatusMap, blockedSet,
     dateBookabilityMap, today, tenantContext, verifiedTenantSlug,
-    listingId, guests, activeChildAges, propertySlug, unitSlug, listingName, breakdownPrice, breakdownConvenienceFee,
+    listingId, guests, activeChildAges, propertySlug, unitSlug, listingName, displayCoverUrl, breakdownPrice, breakdownConvenienceFee,
     breakdownFinalTotal, finalTotal, updateBooking, navigate, showOnlinePaymentProcessing,
     convenienceFeePercent, touristTaxLineAmount, serverGstMatchesSelection, serverPriceBreakdown,
     resolvedCancellationWindowHours, resolvedGraceHours,
