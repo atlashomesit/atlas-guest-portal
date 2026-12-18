@@ -3977,6 +3977,13 @@
     "otpChallengeFailed": "ഇപ്പോൾ OTP അയയ്ക്കാൻ കഴിഞ്ഞില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.",
     "otpVerifyFailed": "അസാധുവായതോ കാലാവധി കഴിഞ്ഞതോ ആയ OTP. കോഡ് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.",
     "accessCodesHiddenNotice": "OTP ഉപയോഗിച്ച് പരിശോധിക്കുന്നതുവരെ ഈ ഉപകരണത്തിൽ ഡോർ കോഡ്, Wi-Fi പാസ്‌വേഡ്, ID വിവരങ്ങൾ എന്നിവ മറച്ചിരിക്കും.",
-    "maskedUntilVerified": "പരിശോധിക്കുന്നതുവരെ മറച്ചിരിക്കുന്നു"
+    "maskedUntilVerified": "പരിശോധിക്കുന്നതുവരെ മറച്ചിരിക്കുന്നു",
+    "chooseArrivalPhoto": "ഫോട്ടോ തിരഞ്ഞെടുക്കുക",
+    "selectedPhotoPreview": "തിരഞ്ഞെടുത്ത ഫോട്ടോ പ്രിവ്യൂ",
+    "uploadingPhoto": "അപ്‌ലോഡ് ചെയ്യുന്നു...",
+    "photoTooLarge": "ഫോട്ടോ 5 MB അല്ലെങ്കിൽ അതിൽ കുറവായിരിക്കണം.",
+    "photoUnsupportedType": "ദയവായി JPG, PNG അല്ലെങ്കിൽ WebP ഫോട്ടോ തിരഞ്ഞെടുക്കുക.",
+    "loadingArrivalPhotos": "സേവ് ചെയ്ത ഫോട്ടോകൾ ലോഡ് ചെയ്യുന്നു...",
+    "savedArrivalPhotoAlt": "എത്തിച്ചേരൽ അവസ്ഥ ഫോട്ടോ: {{name}}"
   }
 }

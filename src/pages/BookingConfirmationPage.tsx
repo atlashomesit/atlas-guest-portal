@@ -2969,13 +2969,13 @@ export default function BookingConfirmationPage() {
           <RegisterExtraGuestCard bookingId={Number(booking.bookingId ?? bookingId)} bookingToken={token} />
         )}
 
-        {/* GUEST-161..165: Remote smart-lock unlock, arrival condition photos, email opt-in/receipt forwarding & signed registration PDF */}
-        {!isCancelled && effectiveBookingRef && token && !searchParams.get("ct") && (
+        {/* GUEST-161..165 / GUEST-173: Remote smart-lock unlock, arrival condition photos, email opt-in/receipt forwarding & signed registration PDF */}
+        {!isCancelled && (deviceTrustBookingRef || effectiveBookingRef) && token && !searchParams.get("ct") && (
           <GuestPortalWave20Section
-            bookingRef={effectiveBookingRef}
+            bookingRef={deviceTrustBookingRef || effectiveBookingRef}
             bookingToken={token}
             hasSmartLock={Boolean(booking.hasSmartLock)}
-            isActiveStay={booking.status === "CheckedIn" || Boolean(booking.doorCode)}
+            isActiveStay={booking.status === "CheckedIn" || Boolean(effectiveDoorCode)}
             doorLabel={booking.doorCodeLabel ?? undefined}
             isRegistrationSigned={booking.houseRulesPending === false}
           />

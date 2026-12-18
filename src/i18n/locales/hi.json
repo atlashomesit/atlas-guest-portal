@@ -3977,6 +3977,13 @@
     "otpChallengeFailed": "अभी OTP नहीं भेजा जा सका। कृपया फिर प्रयास करें।",
     "otpVerifyFailed": "अमान्य या समाप्त OTP। कृपया कोड जांचें और फिर प्रयास करें।",
     "accessCodesHiddenNotice": "OTP से सत्यापन होने तक इस डिवाइस पर डोर कोड, Wi-Fi पासवर्ड और ID विवरण छिपे रहेंगे।",
-    "maskedUntilVerified": "सत्यापन तक छिपा हुआ"
+    "maskedUntilVerified": "सत्यापन तक छिपा हुआ",
+    "chooseArrivalPhoto": "फ़ोटो चुनें",
+    "selectedPhotoPreview": "चुनी गई फ़ोटो का पूर्वावलोकन",
+    "uploadingPhoto": "अपलोड हो रहा है...",
+    "photoTooLarge": "फ़ोटो 5 MB या उससे छोटी होनी चाहिए।",
+    "photoUnsupportedType": "कृपया JPG, PNG या WebP फ़ोटो चुनें।",
+    "loadingArrivalPhotos": "सहेजी गई फ़ोटो लोड हो रही हैं...",
+    "savedArrivalPhotoAlt": "आगमन स्थिति फ़ोटो: {{name}}"
   }
 }

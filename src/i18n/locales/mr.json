@@ -3977,6 +3977,13 @@
     "otpChallengeFailed": "आत्ता OTP पाठवता आला नाही. कृपया पुन्हा प्रयत्न करा.",
     "otpVerifyFailed": "अवैध किंवा कालबाह्य OTP. कृपया कोड तपासा आणि पुन्हा प्रयत्न करा.",
     "accessCodesHiddenNotice": "OTP द्वारे पडताळणी होईपर्यंत या डिव्हाइसवर डोअर कोड, Wi-Fi पासवर्ड आणि ID तपशील लपवलेले आहेत.",
-    "maskedUntilVerified": "पडताळणीपर्यंत लपवलेले"
+    "maskedUntilVerified": "पडताळणीपर्यंत लपवलेले",
+    "chooseArrivalPhoto": "फोटो निवडा",
+    "selectedPhotoPreview": "निवडलेल्या फोटोचे पूर्वावलोकन",
+    "uploadingPhoto": "अपलोड होत आहे...",
+    "photoTooLarge": "फोटो 5 MB किंवा त्यापेक्षा लहान असावा.",
+    "photoUnsupportedType": "कृपया JPG, PNG किंवा WebP फोटो निवडा.",
+    "loadingArrivalPhotos": "जतन केलेले फोटो लोड होत आहेत...",
+    "savedArrivalPhotoAlt": "आगमन स्थिती फोटो: {{name}}"
   }
 }

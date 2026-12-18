@@ -3977,6 +3977,13 @@
     "otpChallengeFailed": "Could not send OTP right now. Please try again.",
     "otpVerifyFailed": "Invalid or expired OTP. Please check the code and try again.",
     "accessCodesHiddenNotice": "Door code, Wi-Fi password, and ID details are hidden on this device until you verify with OTP.",
-    "maskedUntilVerified": "Hidden until verified"
+    "maskedUntilVerified": "Hidden until verified",
+    "chooseArrivalPhoto": "Choose photo",
+    "selectedPhotoPreview": "Selected photo preview",
+    "uploadingPhoto": "Uploading...",
+    "photoTooLarge": "Photo must be 5 MB or smaller.",
+    "photoUnsupportedType": "Please choose a JPG, PNG, or WebP photo.",
+    "loadingArrivalPhotos": "Loading saved photos...",
+    "savedArrivalPhotoAlt": "Arrival condition photo: {{name}}"
   }
 }

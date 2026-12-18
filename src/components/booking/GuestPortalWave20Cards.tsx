@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { useTranslation } from '@/hooks/useTranslation';
 
@@ -131,41 +131,320 @@ export const DeviceTrustOtpPrompt: React.FC<{
   );
 };
 
-/** GUEST-163: Timestamped arrival condition photo upload card (max 5 photos) */
+export interface ArrivalConditionPhotoItem {
+  id: string;
+  bookingRef?: string;
+  fileName: string;
+  mimeType?: string;
+  sizeBytes?: number;
+  caption?: string | null;
+  storageUri?: string;
+  uploadedAtUtc?: string;
+  previewUrl?: string | null;
+}
+
+const MAX_ARRIVAL_PHOTO_BYTES = 5 * 1024 * 1024;
+const ALLOWED_IMAGE_MIME_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
+
+function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+/**
+ * GUEST-173: Reads a selected image file into pure base64 bytes (for API Convert.FromBase64String)
+ * plus a data URL preview, compressing oversized (>1.5 MB) photos via canvas when available.
+ */
+export async function encodeArrivalPhotoFile(
+  file: File,
+): Promise<{ fileName: string; base64Content: string; previewDataUrl: string }> {
+  const mime = file.type && ALLOWED_IMAGE_MIME_TYPES.has(file.type.toLowerCase()) ? file.type : 'image/jpeg';
+  let base64Content = '';
+  let previewDataUrl = '';
+
+  if (typeof file.arrayBuffer === 'function') {
+    const buf = await file.arrayBuffer();
+    base64Content = arrayBufferToBase64(buf);
+    previewDataUrl = `data:${mime};base64,${base64Content}`;
+  } else {
+    previewDataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result ?? ''));
+      reader.onerror = () => reject(new Error('File read failed'));
+      reader.readAsDataURL(file);
+    });
+    const commaIdx = previewDataUrl.indexOf(',');
+    base64Content = commaIdx >= 0 ? previewDataUrl.slice(commaIdx + 1) : previewDataUrl;
+  }
+
+  // Best-effort client-side JPEG compression for large mobile camera captures (>1.5 MB)
+  if (
+    file.size > 1_500_000 &&
+    typeof document !== 'undefined' &&
+    typeof Image !== 'undefined' &&
+    previewDataUrl.startsWith('data:image/')
+  ) {
+    try {
+      const compressedDataUrl = await new Promise<string | null>((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const maxDim = 1600;
+            const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round((img.width || 1) * scale));
+            canvas.height = Math.max(1, Math.round((img.height || 1) * scale));
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              resolve(null);
+              return;
+            }
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const out = canvas.toDataURL('image/jpeg', 0.82);
+            resolve(out.startsWith('data:image/jpeg;base64,') ? out : null);
+          } catch {
+            resolve(null);
+          }
+        };
+        img.onerror = () => resolve(null);
+        img.src = previewDataUrl;
+      });
+      if (compressedDataUrl) {
+        const commaIdx = compressedDataUrl.indexOf(',');
+        const compressedB64 = commaIdx >= 0 ? compressedDataUrl.slice(commaIdx + 1) : '';
+        if (compressedB64.length > 0 && compressedB64.length < base64Content.length) {
+          base64Content = compressedB64;
+          previewDataUrl = compressedDataUrl;
+        }
+      }
+    } catch {
+      /* keep original encoded bytes */
+    }
+  }
+
+  return {
+    fileName: file.name || 'arrival-photo.jpg',
+    base64Content,
+    previewDataUrl,
+  };
+}
+
+function isRenderablePhotoSrc(uri?: string | null): boolean {
+  if (!uri) return false;
+  return /^(https?:\/\/|data:image\/|\/)/i.test(uri.trim());
+}
+
+/** GUEST-163 / GUEST-173: Timestamped arrival condition photo upload card (max 5 photos) */
 export const ArrivalConditionPhotosCard: React.FC<{
   existingCount?: number;
-  onUpload?: (fileName: string, caption: string) => void;
-}> = ({ existingCount = 0, onUpload }) => {
-  const { t } = useTranslation();
-  const [count, setCount] = useState(existingCount);
+  photos?: ArrivalConditionPhotoItem[];
+  loadingPhotos?: boolean;
+  onUpload?: (
+    fileName: string,
+    caption: string,
+    base64Content: string,
+    previewDataUrl?: string,
+  ) => void | Promise<void>;
+}> = ({ existingCount = 0, photos, loadingPhotos = false, onUpload }) => {
+  const { t, formatDate } = useTranslation();
+  const [localPhotos, setLocalPhotos] = useState<ArrivalConditionPhotoItem[]>([]);
   const [caption, setCaption] = useState('');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedPreview, setSelectedPreview] = useState<string | null>(null);
+  const [selectedBase64, setSelectedBase64] = useState<string>('');
+  const [uploading, setUploading] = useState(false);
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const displayedPhotos = photos ?? localPhotos;
+  const count = Math.max(existingCount, displayedPhotos.length);
+
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    setValidationError(null);
+    const file = event.target.files?.[0] ?? null;
+    if (!file) {
+      setSelectedFile(null);
+      setSelectedPreview(null);
+      setSelectedBase64('');
+      return;
+    }
+    if (file.type && !ALLOWED_IMAGE_MIME_TYPES.has(file.type.toLowerCase())) {
+      setValidationError(t('guestWaveFeatures.photoUnsupportedType'));
+      setSelectedFile(null);
+      setSelectedPreview(null);
+      setSelectedBase64('');
+      return;
+    }
+    if (file.size > MAX_ARRIVAL_PHOTO_BYTES) {
+      setValidationError(t('guestWaveFeatures.photoTooLarge'));
+      setSelectedFile(null);
+      setSelectedPreview(null);
+      setSelectedBase64('');
+      return;
+    }
+    try {
+      const encoded = await encodeArrivalPhotoFile(file);
+      if (!encoded.base64Content) {
+        setValidationError(t('guestWaveFeatures.photoUnsupportedType'));
+        return;
+      }
+      setSelectedFile(file);
+      setSelectedPreview(encoded.previewDataUrl);
+      setSelectedBase64(encoded.base64Content);
+    } catch {
+      setValidationError(t('guestWaveFeatures.requestCouldNotComplete'));
+    }
+  };
+
+  const handleSubmitUpload = async () => {
+    if (count >= 5 || !selectedFile || !selectedBase64) return;
+    setUploading(true);
+    setValidationError(null);
+    try {
+      const trimmedCaption = caption.trim();
+      await onUpload?.(selectedFile.name, trimmedCaption, selectedBase64, selectedPreview ?? undefined);
+      if (!photos) {
+        setLocalPhotos((prev) => [
+          ...prev,
+          {
+            id: `local-${Date.now()}-${prev.length + 1}`,
+            fileName: selectedFile.name,
+            caption: trimmedCaption || null,
+            previewUrl: selectedPreview,
+            uploadedAtUtc: new Date().toISOString(),
+          },
+        ]);
+      }
+      setCaption('');
+      setSelectedFile(null);
+      setSelectedPreview(null);
+      setSelectedBase64('');
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    } finally {
+      setUploading(false);
+    }
+  };
 
   return (
-    <section aria-label={t('guestWaveFeatures.arrivalConditionPhotos')} className="rounded-lg border p-3 space-y-2">
+    <section
+      data-testid="arrival-condition-photos-card"
+      aria-label={t('guestWaveFeatures.arrivalConditionPhotos')}
+      className="rounded-lg border p-3 space-y-2.5"
+    >
       <h4 className="text-sm font-semibold">
         {`${t('guestWaveFeatures.arrivalConditionPhotos')} (${count}/5)`}
       </h4>
-      <div className="flex flex-wrap gap-2">
-        <input
-          aria-label={t('guestWaveFeatures.photoCaption')}
-          value={caption}
-          onChange={(e) => setCaption(e.target.value)}
-          placeholder={t('guestWaveFeatures.photoCaptionPlaceholder')}
-          className="flex-1 rounded border px-2 py-1 text-xs"
-        />
-        <button
-          type="button"
-          disabled={count >= 5}
-          onClick={() => {
-            onUpload?.(`arrival-${count + 1}.jpg`, caption);
-            setCount((c) => c + 1);
-            setCaption('');
-          }}
-          className="rounded bg-slate-900 px-3 py-1 text-xs text-white disabled:opacity-40"
-        >
-          {t('guestWaveFeatures.addArrivalPhoto')}
-        </button>
+
+      <div className="space-y-2">
+        <label className="inline-flex min-h-[44px] w-full sm:w-auto cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-100">
+          <span aria-hidden="true">📷</span>
+          <span>{selectedFile ? selectedFile.name : t('guestWaveFeatures.chooseArrivalPhoto')}</span>
+          <input
+            ref={fileInputRef}
+            data-testid="arrival-photo-file-input"
+            aria-label={t('guestWaveFeatures.chooseArrivalPhoto')}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            disabled={count >= 5 || uploading}
+            onChange={(e) => void handleFileChange(e)}
+            className="sr-only"
+          />
+        </label>
+
+        {selectedPreview && (
+          <div className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-white p-2">
+            <img
+              src={selectedPreview}
+              alt={t('guestWaveFeatures.selectedPhotoPreview')}
+              data-testid="arrival-photo-selected-preview"
+              className="h-14 w-14 shrink-0 rounded object-cover"
+            />
+            <span className="truncate text-xs text-slate-700">{selectedFile?.name}</span>
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-2">
+          <input
+            aria-label={t('guestWaveFeatures.photoCaption')}
+            value={caption}
+            onChange={(e) => setCaption(e.target.value)}
+            placeholder={t('guestWaveFeatures.photoCaptionPlaceholder')}
+            className="min-h-[44px] min-w-0 flex-1 rounded-lg border px-2.5 py-1.5 text-xs"
+          />
+          <button
+            type="button"
+            data-testid="arrival-photo-upload-btn"
+            disabled={count >= 5 || uploading || !selectedFile || !selectedBase64}
+            onClick={() => void handleSubmitUpload()}
+            className="min-h-[44px] shrink-0 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-medium text-white disabled:opacity-40"
+          >
+            {uploading ? t('guestWaveFeatures.uploadingPhoto') : t('guestWaveFeatures.addArrivalPhoto')}
+          </button>
+        </div>
+
+        {validationError && (
+          <p role="alert" data-testid="arrival-photo-validation-error" className="text-xs text-red-700">
+            {validationError}
+          </p>
+        )}
       </div>
+
+      {loadingPhotos && (
+        <p role="status" className="text-xs text-slate-500">
+          {t('guestWaveFeatures.loadingArrivalPhotos')}
+        </p>
+      )}
+
+      {displayedPhotos.length > 0 && (
+        <div
+          data-testid="arrival-photos-grid"
+          className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1"
+        >
+          {displayedPhotos.map((photo) => {
+            const imgSrc = isRenderablePhotoSrc(photo.previewUrl)
+              ? photo.previewUrl!
+              : isRenderablePhotoSrc(photo.storageUri)
+                ? photo.storageUri!
+                : null;
+            return (
+              <figure
+                key={photo.id}
+                data-testid="arrival-photo-thumbnail"
+                className="overflow-hidden rounded-lg border border-slate-200 bg-white"
+              >
+                {imgSrc ? (
+                  <img
+                    src={imgSrc}
+                    alt={t('guestWaveFeatures.savedArrivalPhotoAlt', { name: photo.fileName })}
+                    className="h-24 w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-24 w-full items-center justify-center bg-slate-100 text-xs font-medium text-slate-600 px-2 text-center break-all">
+                    {photo.fileName}
+                  </div>
+                )}
+                <figcaption className="p-1.5 space-y-0.5">
+                  <div className="truncate text-[11px] font-medium text-slate-800">{photo.fileName}</div>
+                  {photo.caption && (
+                    <div className="line-clamp-2 text-[11px] text-slate-600">{photo.caption}</div>
+                  )}
+                  {photo.uploadedAtUtc && (
+                    <div className="text-[10px] text-slate-400">
+                      {formatDate(photo.uploadedAtUtc, { day: 'numeric', month: 'short' })}
+                    </div>
+                  )}
+                </figcaption>
+              </figure>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 };
@@ -265,11 +544,53 @@ export const GuestPortalWave20Section: React.FC<{
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [arrivalPhotos, setArrivalPhotos] = useState<ArrivalConditionPhotoItem[]>([]);
+  const [loadingArrivalPhotos, setLoadingArrivalPhotos] = useState(false);
+  const loadedPhotosRef = useRef<string | null>(null);
+
+  const encodedRef = bookingRef ? encodeURIComponent(bookingRef) : '';
+  const encodedToken = bookingToken ? encodeURIComponent(bookingToken) : '';
+
+  useEffect(() => {
+    if (!expanded || !encodedRef || !encodedToken) return;
+    const loadKey = `${encodedRef}:${encodedToken}`;
+    if (loadedPhotosRef.current === loadKey) return;
+    loadedPhotosRef.current = loadKey;
+
+    let cancelled = false;
+    setLoadingArrivalPhotos(true);
+    fetch(
+      buildApiUrl(`/api/public/bookings/${encodedRef}/arrival-condition-photos?t=${encodedToken}`),
+      {
+        headers: {
+          ...getApiHeaders(),
+          Accept: 'application/json',
+          'X-Booking-Token': bookingToken,
+        },
+      },
+    )
+      .then(async (res) => {
+        if (!res.ok) return [];
+        const body = (await res.json().catch(() => [])) as unknown;
+        return Array.isArray(body) ? (body as ArrivalConditionPhotoItem[]) : [];
+      })
+      .then((rows) => {
+        if (!cancelled) setArrivalPhotos(rows);
+      })
+      .catch(() => {
+        /* keep existing photos */
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingArrivalPhotos(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [bookingToken, encodedRef, encodedToken, expanded]);
 
   if (!bookingRef || !bookingToken) return null;
 
-  const encodedRef = encodeURIComponent(bookingRef);
-  const encodedToken = encodeURIComponent(bookingToken);
   const authHeaders = {
     ...getApiHeaders(),
     'Content-Type': 'application/json',
@@ -299,21 +620,45 @@ export const GuestPortalWave20Section: React.FC<{
     }
   };
 
-  const handleArrivalPhotoUpload = (fileName: string, caption: string) => {
-    void fetch(
-      buildApiUrl(`/api/public/bookings/${encodedRef}/arrival-condition-photos?t=${encodedToken}`),
-      {
-        method: 'POST',
-        headers: authHeaders,
-        body: JSON.stringify({ fileName, base64Content: '', caption }),
-      },
-    )
-      .then((res) => {
-        setFeedback(res.ok ? t('guestWaveFeatures.arrivalPhotoSaved') : t('guestWaveFeatures.requestCouldNotComplete'));
-      })
-      .catch(() => {
-        setFeedback(t('guestWaveFeatures.requestCouldNotComplete'));
-      });
+  const handleArrivalPhotoUpload = async (
+    fileName: string,
+    caption: string,
+    base64Content: string,
+    previewDataUrl?: string,
+  ) => {
+    if (!base64Content.trim()) {
+      setFeedback(t('guestWaveFeatures.photoUnsupportedType'));
+      return;
+    }
+    try {
+      const res = await fetch(
+        buildApiUrl(`/api/public/bookings/${encodedRef}/arrival-condition-photos?t=${encodedToken}`),
+        {
+          method: 'POST',
+          headers: authHeaders,
+          body: JSON.stringify({ fileName, base64Content, caption }),
+        },
+      );
+      if (!res.ok) {
+        const errBody = (await res.json().catch(() => null)) as { error?: string } | null;
+        setFeedback(errBody?.error || t('guestWaveFeatures.requestCouldNotComplete'));
+        return;
+      }
+      const created = (await res.json().catch(() => null)) as ArrivalConditionPhotoItem | null;
+      const item: ArrivalConditionPhotoItem = created
+        ? { ...created, previewUrl: previewDataUrl ?? created.previewUrl ?? null }
+        : {
+            id: `uploaded-${Date.now()}`,
+            fileName,
+            caption: caption || null,
+            previewUrl: previewDataUrl ?? null,
+            uploadedAtUtc: new Date().toISOString(),
+          };
+      setArrivalPhotos((prev) => [...prev, item]);
+      setFeedback(t('guestWaveFeatures.arrivalPhotoSaved'));
+    } catch {
+      setFeedback(t('guestWaveFeatures.requestCouldNotComplete'));
+    }
   };
 
   const handleSaveEmail = (email: string) => {
@@ -383,7 +728,11 @@ export const GuestPortalWave20Section: React.FC<{
         </button>
         {expanded && (
           <div className="px-5 pb-5 space-y-3 border-t border-border-subtle pt-3">
-            <ArrivalConditionPhotosCard onUpload={handleArrivalPhotoUpload} />
+            <ArrivalConditionPhotosCard
+              photos={arrivalPhotos}
+              loadingPhotos={loadingArrivalPhotos}
+              onUpload={handleArrivalPhotoUpload}
+            />
             <EmailOptInAndReceiptForwardCard
               onSaveEmail={handleSaveEmail}
               onForwardReceipt={handleForwardReceipt}

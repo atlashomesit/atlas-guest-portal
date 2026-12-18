@@ -3977,6 +3977,13 @@
     "otpChallengeFailed": "ప్రస్తుతం OTP పంపలేకపోయాము. దయచేసి మళ్ళీ ప్రయత్నించండి.",
     "otpVerifyFailed": "చెల్లని లేదా గడువు ముగిసిన OTP. దయచేసి కోడ్ తనిఖీ చేసి మళ్ళీ ప్రయత్నించండి.",
     "accessCodesHiddenNotice": "OTP తో ధృవీకరించే వరకు ఈ పరికరంలో డోర్ కోడ్, Wi-Fi పాస్‌వర్డ్ మరియు ID వివరాలు దాచబడతాయి.",
-    "maskedUntilVerified": "ధృవీకరించే వరకు దాచబడింది"
+    "maskedUntilVerified": "ధృవీకరించే వరకు దాచబడింది",
+    "chooseArrivalPhoto": "ఫోటోను ఎంచుకోండి",
+    "selectedPhotoPreview": "ఎంచుకున్న ఫోటో ప్రివ్యూ",
+    "uploadingPhoto": "అప్‌లోడ్ చేస్తోంది...",
+    "photoTooLarge": "ఫోటో 5 MB లేదా అంతకంటే తక్కువగా ఉండాలి.",
+    "photoUnsupportedType": "దయచేసి JPG, PNG లేదా WebP ఫోటోను ఎంచుకోండి.",
+    "loadingArrivalPhotos": "సేవ్ చేసిన ఫోటోలు లోడ్ అవుతున్నాయి...",
+    "savedArrivalPhotoAlt": "ఆగమన స్థితి ఫోటో: {{name}}"
   }
 }
