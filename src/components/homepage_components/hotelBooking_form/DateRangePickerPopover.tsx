@@ -83,7 +83,7 @@ export const DateRangePickerPopover: React.FC<DateRangePickerPopoverProps> = ({
     return createPortal(
       <>
         <div
-          className="fixed inset-0 bg-black/50 backdrop-blur-[8px] z-[90]"
+          className="fixed inset-0 bg-black/50 backdrop-blur-[8px] z-[105]"
           onClick={onClose}
           aria-hidden
         />
@@ -94,7 +94,7 @@ export const DateRangePickerPopover: React.FC<DateRangePickerPopoverProps> = ({
           aria-labelledby={labelId}
           id={contentId}
           tabIndex={-1}
-          className={`booking-calendar-popover${popoverClassName ? ` ${popoverClassName}` : ''} flex flex-col fixed inset-x-0 bottom-0 z-[95] h-[90vh] rounded-t-[24px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[0_16px_48px_rgba(15,23,42,0.12)]`}
+          className={`booking-calendar-popover${popoverClassName ? ` ${popoverClassName}` : ''} flex flex-col fixed inset-x-0 bottom-0 z-[110] h-[90vh] rounded-t-[24px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[0_16px_48px_rgba(15,23,42,0.12)]`}
           onClick={(event) => event.stopPropagation()}
         >
           <div className="flex justify-center pt-3 pb-2 flex-none">
@@ -144,8 +144,8 @@ export const DateRangePickerPopover: React.FC<DateRangePickerPopoverProps> = ({
   }
 
   // Desktop: In-place absolute positioning relative to anchor container, same as GuestTypeSelector
-  // Anchored with pure CSS absolute positioning: top-full left-0 mt-2 z-[80]
-  // Never jumps or drifts on scroll or date selection
+  // Anchored with pure CSS absolute positioning: top-full left-0 mt-2 z-[110]
+  // Never jumps or drifts on scroll or date selection; sits above sticky navbar (20) and DPDP cookie banner (60)
   return (
     <div
       ref={setPopoverRef}
@@ -154,7 +154,7 @@ export const DateRangePickerPopover: React.FC<DateRangePickerPopoverProps> = ({
       aria-labelledby={labelId}
       id={contentId}
       tabIndex={-1}
-      className={`booking-calendar-popover${popoverClassName ? ` ${popoverClassName}` : ''} absolute top-full left-0 mt-2 z-[80] w-[500px] max-w-[calc(100vw-24px)] rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-level-3)] pointer-events-auto`}
+      className={`booking-calendar-popover${popoverClassName ? ` ${popoverClassName}` : ''} absolute top-full left-0 mt-2 z-[110] w-[500px] max-w-[calc(100vw-24px)] rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-level-3)] pointer-events-auto`}
       onClick={(event) => event.stopPropagation()}
     >
       <div

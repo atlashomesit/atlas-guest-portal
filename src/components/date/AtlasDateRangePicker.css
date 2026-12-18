@@ -5,6 +5,7 @@
   max-width: calc(100vw - 32px) !important;
   right: 0;
   left: auto;
+  overflow-x: hidden;
 }
 .atlas-date-range-picker > div[class*="border-b"] { gap: 12px; }
 .atlas-date-range-picker > div[class*="border-b"] p:first-child { font-size: 18px; }
@@ -14,8 +15,25 @@
 .atlas-date-range-picker .adr-selection > div + div { border-left: 1px solid var(--border-subtle); }
 .atlas-date-range-picker .adr-selection span { display: block; font-size: 11px; font-weight: 600; line-height: 1.5; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
 .atlas-date-range-picker .adr-selection strong { display: block; font-size: 14px; font-weight: 600; line-height: 1.6; color: var(--text-primary); }
-.atlas-date-range-picker [aria-label="Quick date presets"] { flex-wrap: nowrap; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.atlas-date-range-picker .adr-presets,
+.atlas-date-range-picker [aria-label="Quick date presets"] { flex-wrap: nowrap; gap: 8px; max-width: calc(100% - 24px); min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; padding-bottom: 4px; scrollbar-width: thin; }
+.atlas-date-range-picker .adr-presets button,
 .atlas-date-range-picker [aria-label="Quick date presets"] button { flex-shrink: 0; min-height: 36px; padding: 7px 12px; font-size: 12px; border-radius: 8px; }
+.atlas-date-range-picker .rdrMonthAndYearPickers select,
+.booking-calendar-popover .rdrMonthAndYearPickers select {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  background-color: transparent !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 8px center !important;
+  background-size: 12px 12px !important;
+  padding: 8px 26px 8px 10px !important;
+  min-height: 44px;
+  font-size: 16px;
+  line-height: 1.25;
+}
 .atlas-date-range-picker .rdrDateRangeWrapper,
 .atlas-date-range-picker .rdrMonths { width: 100% !important; }
 .atlas-date-range-picker .rdrMonths { gap: 24px !important; }
@@ -43,9 +61,11 @@
   .atlas-date-range-picker .rdrMonth { width: 100% !important; }
   .atlas-date-range-picker .rdrDays { grid-auto-rows: 48px !important; }
   .atlas-date-range-picker .rdrDay { height: 48px !important; min-height: 48px !important; }
+  .atlas-date-range-picker .adr-presets button,
   .atlas-date-range-picker [aria-label="Quick date presets"] button { min-height: 44px; }
   .atlas-date-range-picker .adr-footer { padding: 12px 16px max(12px, env(safe-area-inset-bottom)); }
 }
 @media (pointer: coarse) {
+  .atlas-date-range-picker .adr-presets button,
   .atlas-date-range-picker [aria-label="Quick date presets"] button { min-height: 44px; }
 }

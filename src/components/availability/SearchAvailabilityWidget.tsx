@@ -618,7 +618,7 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
         <div
           ref={calendarWrapperRef}
           className={`relative col-span-1 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-2 min-w-0 ${
-            isCalendarOpen ? 'z-[70]' : 'z-[1]'
+            isCalendarOpen ? 'z-[110]' : 'z-[1]'
           }`}
         >
         <div className="relative min-w-0">
