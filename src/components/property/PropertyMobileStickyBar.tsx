@@ -372,9 +372,9 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
               </button>
             )}
           </>
-        ) : showLiveTotal && pricingPending ? (
+        ) : !datesUnavailable && summary?.hasCompleteDates && pricingPending ? (
           <>
-            <b style={{ fontWeight: 600 }}>{t('sweep.calculating')}</b>
+            <b data-testid="mobile-sticky-calculating" style={{ fontWeight: 600 }}>{t('sweep.calculating')}</b>
             <span className="pp-m-sticky-taxes">{t('sweep.updatingYourTotal')}</span>
           </>
         ) : nightlyPending ? (

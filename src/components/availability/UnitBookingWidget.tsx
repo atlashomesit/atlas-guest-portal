@@ -2498,13 +2498,15 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       : null;
 
   useEffect(() => {
+    const stickyPricingPending = !datesUnavailable && (rangePricingPending || calendarOpenPricingPending);
     onStickySummaryChange?.({
       hasCompleteDates: hasSelectedRange,
       canReviewBooking,
-      // DESIGN-030: never feed the sticky a bookable total for unavailable dates.
+      // DESIGN-030 / GUEST-168: never feed the sticky or mobile price summary a provisional total
+      // while dates are unavailable or while the real server quote is still loading (`pricingPending=true`).
       totalAmount:
-        hasSelectedRange && !datesUnavailable && shownFinalTotal > 0 ? shownFinalTotal : null,
-      pricingPending: !datesUnavailable && (rangePricingPending || calendarOpenPricingPending),
+        hasSelectedRange && !datesUnavailable && !stickyPricingPending && shownFinalTotal > 0 ? shownFinalTotal : null,
+      pricingPending: stickyPricingPending,
       freeCancelUntil: datesUnavailable
         ? null
         : freeCancellationCopy?.deadlineFormatted ?? null,
