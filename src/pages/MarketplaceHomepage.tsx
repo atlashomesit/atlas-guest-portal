@@ -18,7 +18,7 @@ import SkeletonCard from '@/components/apartments/SkeletonCard'; // TASK-1875
 import SEO from '@/components/SEO'; // TASK-1876
 import MultiPinMap, { type MapBounds, type MapPin, type MapPolygonPoint } from '@/components/map/MultiPinMap'; // TL-PROP
 import { SaveSearchModal } from '@/components/marketplace/SaveSearchModal'; // MKT-097
-import { marketplaceStayNights, useMarketplaceCardPrices, type MarketplaceCardPrice } from '@/hooks/useMarketplaceCardPrices'; // TASK-10298999 / MKT-138
+import { useMarketplaceCardPrices, type MarketplaceCardPrice } from '@/hooks/useMarketplaceCardPrices'; // TASK-10298999
 import { sizedForPartyFirst } from '@/utils/smallParty'; // GUEST-033
 import { allInTotalLabel, directSavingsLabel } from '@/utils/directBookingPrice';
 import AirbnbSearchBar from '@/components/marketplace/airbnbSearch/AirbnbSearchBar';
@@ -55,6 +55,7 @@ import {
   parseFlexMonths,
 } from '@/utils/flexibleSearch';
 import {
+  countMarketplaceStayNights,
   getMonthlyStayDateRange,
   getTonightDateRange,
   isMonthlyStayWindow,
@@ -1553,7 +1554,7 @@ export default function MarketplaceHomepage() {
   }, [searchParams]);
   const cardPrices = useMarketplaceCardPrices(items, cardStay);
   const selectedStayNights = useMemo(
-    () => marketplaceStayNights(cardStay.checkIn, cardStay.checkOut),
+    () => countMarketplaceStayNights(cardStay.checkIn, cardStay.checkOut),
     [cardStay.checkIn, cardStay.checkOut],
   );
   const hasSelectedStayDates = selectedStayNights != null && selectedStayNights > 0;
