@@ -3964,7 +3964,12 @@
     "whatsappRequiredForArrivalDetails": "Required to receive your Wi-Fi details, arrival directions and door passkey on WhatsApp.",
     "whatsappAlreadyOnFileHint": "We already have a WhatsApp number for you. Add one here only if you want us to use a different number.",
     "egTenDigitPhone": "e.g. 9876543210",
-    "fullRefundWindowPassed": "Full refund window passed"
+    "fullRefundWindowPassed": "Full refund window passed",
+    "whyDirectBookingTitle": "Why direct booking matters",
+    "closeDirectBookingDetails": "Close direct booking details",
+    "whyDirectBulletPricing": "Transparent direct pricing from {{brandName}} with no third-party OTA commission markups.",
+    "whyDirectBulletHost": "Direct host communication for check-in timing, special requests, and local tips.",
+    "whyDirectBulletPolicy": "Clear cancellation policy and instant confirmation directly on this website."
   },
   "customCheckoutFields": {
     "heading": "Detalles adicionales",

@@ -3964,7 +3964,12 @@
     "egPhoneUkIn": "যেমন ৯৮৭৬৫ ৪৩২১০ অথবা আন্তর্জাতিক নম্বর",
     "whatsappRequiredForArrivalDetails": "হোয়াটসঅ্যাপে আপনার ওয়াই-ফাই বিবরণ, আগমনের দিকনির্দেশনা এবং দরজার পাসকী পেতে আবশ্যক.",
     "whatsappAlreadyOnFileHint": "আপনার একটি হোয়াটসঅ্যাপ নম্বর ইতিমধ্যেই আমাদের কাছে আছে. ভিন্ন নম্বর ব্যবহার করতে চাইলেই কেবল এখানে যোগ করুন.",
-    "egTenDigitPhone": "যেমন ৯৮৭৬৫৪৩২১০"
+    "egTenDigitPhone": "যেমন ৯৮৭৬৫৪৩২১০",
+    "whyDirectBookingTitle": "সরাসরি বুকিং কেন গুরুত্বপূর্ণ",
+    "closeDirectBookingDetails": "সরাসরি বুকিং বিবরণ বন্ধ করুন",
+    "whyDirectBulletPricing": "{{brandName}} থেকে স্বচ্ছ সরাসরি মূল্য, কোনো অতিরিক্ত কমিশন ছাড়াই.",
+    "whyDirectBulletHost": "চেক-ইন সময়, বিশেষ অনুরোধ এবং স্থানীয় পরামর্শের জন্য হোস্টের সাথে সরাসরি যোগাযোগ.",
+    "whyDirectBulletPolicy": "স্পষ্ট বাতিলকরণ নীতি এবং এই ওয়েবসাইটেই তাৎক্ষণিক নিশ্চিতকরণ."
   },
   "customCheckoutFields": {
     "heading": "অতিরিক্ত বিবরণ",

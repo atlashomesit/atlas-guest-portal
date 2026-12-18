@@ -3964,7 +3964,12 @@
     "egPhoneUkIn": "उदाहरण ९८७६५ ४३२१० या अंतर्राष्ट्रीय नंबर",
     "whatsappRequiredForArrivalDetails": "व्हाट्सएप पर आपका वाई-फाई विवरण, आगमन दिशा-निर्देश और डोर पासकी प्राप्त करने के लिए आवश्यक।",
     "whatsappAlreadyOnFileHint": "हमारे पास पहले से आपका व्हाट्सएप नंबर है। यहाँ तभी जोड़ें जब आप चाहते हों कि हम कोई अन्य नंबर उपयोग करें।",
-    "egTenDigitPhone": "उदाहरण ९८७६५४३२१०"
+    "egTenDigitPhone": "उदाहरण ९८७६५४३२१०",
+    "whyDirectBookingTitle": "सीधी बुकिंग क्यों महत्वपूर्ण है",
+    "closeDirectBookingDetails": "सीधी बुकिंग विवरण बंद करें",
+    "whyDirectBulletPricing": "{{brandName}} से पारदर्शी सीधी कीमतें, बिना किसी तीसरे पक्ष के कमीशन के।",
+    "whyDirectBulletHost": "चेक-इन समय, विशेष अनुरोधों और स्थानीय सुझावों के लिए मेजबान से सीधा संवाद।",
+    "whyDirectBulletPolicy": "स्पष्ट रद्दीकरण नीति और इसी वेबसाइट पर तुरंत पुष्टि।"
   },
   "customCheckoutFields": {
     "heading": "अतिरिक्त विवरण",

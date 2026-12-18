@@ -3964,7 +3964,12 @@
     "egPhoneUkIn": "उदा. ९८७६५ ४३२१० किंवा ४४ ७९११ १२३४५६",
     "whatsappRequiredForArrivalDetails": "व्हॉट्सअ‍ॅपवर तुमचे वाय-फाय तपशील, आगमन दिशानिर्देश आणि दरवाजा पासकी मिळवण्यासाठी आवश्यक.",
     "whatsappAlreadyOnFileHint": "आमच्याकडे तुमचा व्हॉट्सअ‍ॅप नंबर आधीच आहे. आम्हाला वेगळा नंबर वापरायचा असल्यासच येथे जोडा.",
-    "egTenDigitPhone": "उदा. ९८७६५४३२१०"
+    "egTenDigitPhone": "उदा. ९८७६५४३२१०",
+    "whyDirectBookingTitle": "थेट बुकिंग का महत्त्वाची आहे",
+    "closeDirectBookingDetails": "थेट बुकिंग तपशील बंद करा",
+    "whyDirectBulletPricing": "{{brandName}} कडून पारदर्शक थेट दर, कोणत्याही अतिरिक्त कमिशनशिवाय.",
+    "whyDirectBulletHost": "चेक-इन वेळ, विशेष विनंत्या आणि स्थानिक माहितीसाठी यजमानांशी थेट संवाद.",
+    "whyDirectBulletPolicy": "स्पष्ट रद्द करण्याचे धोरण आणि या वेबसाइटवर त्वरित पुष्टी."
   },
   "customCheckoutFields": {
     "heading": "अतिरिक्त तपशील",
