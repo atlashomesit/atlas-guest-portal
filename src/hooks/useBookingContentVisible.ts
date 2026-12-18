@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 
 /** Always-guarded content: host checkout instructions + message composer (all widths). */
 export const ALWAYS_SELECTOR = '[data-testid="guest-message-composer"], [data-testid="checkout-briefing"]';
-/** GUEST-035: the booking box (Total row, savings/cancellation lines) — guarded on phones only. */
-export const PHONE_ONLY_SELECTOR = '[data-testid="guest-booking-form"], [data-booking-widget="true"], .lv-booking';
+/** GUEST-035: the booking box + hero search/guarantee strip — guarded on phones only so floating Chat never obscures primary CTAs or guarantee pills. */
+export const PHONE_ONLY_SELECTOR =
+  '[data-testid="guest-booking-form"], [data-booking-widget="true"], .lv-booking, [data-testid="search-input"], .ahv2-chip-row';
 export const PHONE_MEDIA_QUERY = '(max-width: 767px)';
 
 function isPhone(): boolean {
