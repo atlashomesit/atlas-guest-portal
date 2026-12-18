@@ -56,6 +56,7 @@ import { LuggageRequestCard } from "../components/booking/LuggageRequestCard";
 import { PrivateGuestCheckInLinksCard, type PrivateCheckInGuestLink } from "../components/booking/PrivateGuestCheckInLinksCard";
 import { RegisterExtraGuestCard } from "../components/booking/RegisterExtraGuestCard";
 import { DeviceTrustOtpPrompt, GuestPortalWave20Section } from "../components/booking/GuestPortalWave20Cards";
+import { ArrivalEtaLiveCard, SpecialRequestsEditorCard } from "../components/booking/GuestPortalWave21Cards";
 import { LostItemReportCard, type LostItemReport } from "../components/booking/LostItemReportCard"; // GUEST-093
 import { TripSummaryShareCard } from "../components/booking/TripSummaryShareCard"; // GUEST-098
 import BookingPaymentPlanCard, { type GuestBookingInstalment } from "../components/booking/BookingPaymentPlanCard";
@@ -2979,6 +2980,21 @@ export default function BookingConfirmationPage() {
             doorLabel={booking.doorCodeLabel ?? undefined}
             isRegistrationSigned={booking.houseRulesPending === false}
           />
+        )}
+
+        {/* GUEST-176 & GUEST-178: Arrival-day live ETA chips & editable special stay requests */}
+        {!isCancelled && (deviceTrustBookingRef || effectiveBookingRef) && !searchParams.get("ct") && (
+          <>
+            <ArrivalEtaLiveCard
+              bookingRef={deviceTrustBookingRef || effectiveBookingRef}
+              bookingToken={token}
+              checkinDate={booking.checkinDate}
+            />
+            <SpecialRequestsEditorCard
+              bookingRef={deviceTrustBookingRef || effectiveBookingRef}
+              bookingToken={token}
+            />
+          </>
         )}
 
         {/* Need help — only render contact rows when at least one channel is available */}
