@@ -113,6 +113,10 @@ export default function PayLinkPage() {
   const [customFields, setCustomFields] = useState<CustomCheckoutFieldDef[]>([]);
   const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({});
   const [customFieldErrors, setCustomFieldErrors] = useState<Record<string, CustomCheckoutFieldValidationCode | string>>({});
+  /** PAY-1139: open-redirect-validated host redirect URL shown ONLY after verified capture or alreadyPaid. */
+  const [postPayRedirectUrl, setPostPayRedirectUrl] = useState<string | null>(null);
+  const [redirectSecondsLeft, setRedirectSecondsLeft] = useState<number | null>(null);
+  const [redirectCancelled, setRedirectCancelled] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -127,10 +131,20 @@ export default function PayLinkPage() {
     setCustomFields([]);
     setCustomFieldValues({});
     setCustomFieldErrors({});
+    setPostPayRedirectUrl(null);
+    setRedirectSecondsLeft(null);
+    setRedirectCancelled(false);
     getPayLink(token, instalmentId)
       .then((s) => {
         if (!cancelled) {
           setSummary(s);
+          if (s.alreadyPaid) {
+            const safeUrl = toSafeRedirectUrl(s.postPaymentRedirectUrl);
+            if (safeUrl) {
+              setPostPayRedirectUrl(safeUrl);
+              setRedirectSecondsLeft(3);
+            }
+          }
           const rem = typeof s.remainingInr === 'number' ? s.remainingInr : s.amountDueInr;
           setPartialAmountInput(String(rem));
           const inlineFields = normalizeCustomCheckoutFields(s.customFields);
@@ -196,6 +210,23 @@ export default function PayLinkPage() {
       (partialValidationError || Math.abs(effectivePayAmount - effectiveRemaining) > 0.005),
   );
 
+  /** PAY-1139: 3-second countdown auto-redirect after verified payment capture. */
+  useEffect(() => {
+    if (!postPayRedirectUrl || redirectCancelled || redirectSecondsLeft === null) return;
+    if (redirectSecondsLeft <= 0) {
+      if (postPayRedirectUrl.startsWith('/')) {
+        navigate(postPayRedirectUrl, { replace: true });
+      } else {
+        window.location.assign(postPayRedirectUrl);
+      }
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setRedirectSecondsLeft((prev) => (prev !== null ? prev - 1 : null));
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [postPayRedirectUrl, redirectCancelled, redirectSecondsLeft, navigate]);
+
   /** Asks the API to verify what Checkout returned; on success opens the booking confirmation. Never throws. */
   const confirmPayment = useCallback(
     async (result: RazorpayCheckoutResult, bookingId: number): Promise<void> => {
@@ -204,6 +235,14 @@ export default function PayLinkPage() {
         setUnconfirmed(null);
         const id = verified.bookingId || bookingId;
         const bookingTok = verified.bookingToken;
+        const safePostRedirect = toSafeRedirectUrl(verified.postPaymentRedirectUrl);
+        if (safePostRedirect) {
+          setPostPayRedirectUrl(safePostRedirect);
+          setRedirectCancelled(false);
+          setRedirectSecondsLeft(3);
+          setSummary((prev) => (prev ? { ...prev, alreadyPaid: true, amountDueInr: 0, postPaymentRedirectUrl: safePostRedirect } : prev));
+          return;
+        }
         if (summary?.isAddOnUpsell) {
           setUpsellPaidReceipt({
             title: summary.upgradeTitle || t('payLink.stayAddonFallback'),
@@ -617,6 +656,34 @@ export default function PayLinkPage() {
                 <div>
                   <p className="font-semibold">{t('payLink.stayPaidUp')}</p>
                   <p className="mt-1 text-xs text-emerald-900/90">{t('payLink.bookingNoFurtherPayment', { bookingId: summary.bookingId })}</p>
+                  {postPayRedirectUrl && (
+                    <div className="mt-3 space-y-2" data-testid="pay-link-post-redirect-panel">
+                      {!redirectCancelled && redirectSecondsLeft !== null && (
+                        <p className="text-xs font-medium text-emerald-900" data-testid="pay-link-redirect-countdown">
+                          {t('w4d3.payRedirectCountdown', { seconds: Math.max(0, redirectSecondsLeft) })}
+                        </p>
+                      )}
+                      <div className="flex flex-wrap gap-2">
+                        <a
+                          href={postPayRedirectUrl}
+                          data-testid="pay-link-redirect-now"
+                          className="inline-flex min-h-[40px] items-center rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+                        >
+                          {t('w4d3.payRedirectNow')}
+                        </a>
+                        {!redirectCancelled && (
+                          <button
+                            type="button"
+                            onClick={() => setRedirectCancelled(true)}
+                            data-testid="pay-link-redirect-stay"
+                            className="inline-flex min-h-[40px] items-center rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs font-semibold text-emerald-900"
+                          >
+                            {t('w4d3.payRedirectStay')}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )

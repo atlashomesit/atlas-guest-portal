@@ -59,6 +59,8 @@ export interface PayLinkSummary {
   /** PAY-1130: host-configured custom checkout fields (max 3: text, number, dropdown). */
   customFields?: CustomCheckoutFieldDef[] | null;
   customFieldsScopeKey?: string | null;
+  /** PAY-1139: verified-only post-payment redirect URL (returned only when alreadyPaid). */
+  postPaymentRedirectUrl?: string | null;
 }
 
 export interface PayLinkOrder {
@@ -154,6 +156,8 @@ export interface PayLinkVerifyResult {
   bookingId: number;
   /** Opens the booking confirmation page (`/booking/{id}?t=...`). */
   bookingToken?: string | null;
+  /** PAY-1139: open-redirect-validated host redirect URL returned only after verified capture. */
+  postPaymentRedirectUrl?: string | null;
 }
 
 /**
