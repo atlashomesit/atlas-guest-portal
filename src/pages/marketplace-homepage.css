@@ -36,6 +36,9 @@
   .marketplace-secondary-content { padding: 4px 12px 12px; }
   .marketplace-refinements { align-items: stretch; }
   .marketplace-primary-controls { margin-top: 6px; gap: 6px; }
+  /* MKT-136: wrap category chips cleanly at 393px so Hotels and sibling pills never clip at the right edge. */
+  .marketplace-category-pills { flex-wrap: wrap; overflow-x: visible; gap: 6px; width: 100%; }
+  .marketplace-category-pills > button { min-height: 40px; padding: 6px 12px; font-size: 13px; }
   .marketplace-primary-controls [data-testid="marketplace-theme-strip"],
   .marketplace-primary-controls [data-testid="marketplace-map-toggle"],
   .marketplace-primary-controls [data-testid="marketplace-sort-wrapper"] { display: none; }

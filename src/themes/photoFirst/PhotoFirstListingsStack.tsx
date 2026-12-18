@@ -22,10 +22,10 @@
  * photo content — same scrim treatment as the hero (`Home.css`), verified against a worst-case
  * pure-white tenant photo in `defaultColorTokens.ts`'s header comment.
  */
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useTenantListings, type TenantPropertyRecord } from "../../hooks/useTenantListings";
 import { useHomeCardPriceLines } from "../../hooks/useHomeCardPriceLines";
-import { getPropertySlug, buildHomeUnitPath } from "../../utils/navigation";
+import { appendActiveTenantQuery, getPropertySlug, buildHomeUnitPath } from "../../utils/navigation";
 import { getListingDisplayName } from "../../lib/listingDisplayName";
 import { getPropertyDesignImage } from "../../config/branding";
 import { sanitizeGuestImageUrl, filterGuestImageUrls } from "../../utils/guestImageUrl";
@@ -40,6 +40,7 @@ const resolveCoverImage = (property: TenantPropertyRecord): string => {
 };
 
 const PhotoFirstListingsStack = () => {
+  const location = useLocation();
   const { properties } = useTenantListings();
   const priceLineFor = useHomeCardPriceLines(properties);
   const tenant = getTenantContext();
@@ -64,7 +65,9 @@ const PhotoFirstListingsStack = () => {
             id: property.id,
             property_name: property.property_name,
           });
-          const path = Number.isFinite(listingId) ? buildHomeUnitPath(slug, listingId) : "#";
+          const path = Number.isFinite(listingId)
+            ? appendActiveTenantQuery(buildHomeUnitPath(slug, listingId), location.search)
+            : "#";
           const title = getListingDisplayName(property.id, property.property_name);
           const priceLine = priceLineFor(property);
 

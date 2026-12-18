@@ -98,6 +98,7 @@ import {
 import { CustomCheckoutFieldsSection } from '@/components/checkout/CustomCheckoutFieldsSection';
 import { HouseRulesAcceptance } from '@/components/checkout/HouseRulesAcceptance';
 import { CompanyGstFields } from '@/components/checkout/CompanyGstFields';
+import { IndianPinAddressFields } from '@/components/forms/IndianPinAddressFields';
 import { StayingGuestFields, validateStayingGuestInput } from '@/components/checkout/StayingGuestFields';
 import { normalizeGstin, validateCompanyGstInput } from '@/utils/gstin';
 import { alignPromotionLabelPercent } from '@/utils/directBookingPrice';
@@ -889,6 +890,10 @@ const GuestDetailsPage: React.FC = () => {
   const [gstInvoiceEnabled, setGstInvoiceEnabled] = useState(false);
   const [companyName, setCompanyName] = useState('');
   const [guestGstin, setGuestGstin] = useState('');
+  // GUEST-179: Optional Indian PIN code -> auto-filled city & canonical state (never blocks manual override).
+  const [billingPinCode, setBillingPinCode] = useState('');
+  const [billingCity, setBillingCity] = useState('');
+  const [billingState, setBillingState] = useState('');
   const [companyNameError, setCompanyNameError] = useState<string | undefined>();
   const [gstinError, setGstinError] = useState<string | undefined>();
   // GUEST-085: "I'm booking for someone else" staying-guest fields.
@@ -4567,6 +4572,20 @@ const GuestDetailsPage: React.FC = () => {
               companyNameError={companyNameError}
               gstinError={gstinError}
             />
+
+            {/* GUEST-179: Optional Indian 6-digit PIN auto-fill for billing city & canonical state */}
+            <div className="mb-4">
+              <IndianPinAddressFields
+                pinCode={billingPinCode}
+                city={billingCity}
+                state={billingState}
+                onPinCodeChange={setBillingPinCode}
+                onCityChange={setBillingCity}
+                onStateChange={setBillingState}
+                idPrefix="gd-billing"
+                testIdPrefix="checkout-address"
+              />
+            </div>
 
             {/* GUEST-024: Visual cancellation policy milestone timeline */}
             <div className="mb-6">

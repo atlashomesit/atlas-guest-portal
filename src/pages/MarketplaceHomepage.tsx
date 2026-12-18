@@ -84,6 +84,20 @@ import './marketplace-homepage.css';
 import { useScrollToHash } from '@/hooks/useScrollToHash'; // TASK-10299142
 import { useTranslation } from '@/i18n';
 import { translate } from '@/i18n/i18n';
+import {
+  MarketplaceWave20Badges,
+  VerifiedTravelerPhotoStrip,
+  type PublicReviewPhoto,
+} from '@/components/booking/GuestPortalWave20Cards';
+import {
+  computeHostResponsivenessApi,
+  deriveIncludedPerksApi,
+  fetchCombinedGroupSearchApi,
+  filterVerifiedReviewPhotosApi,
+  type GroupSearchMatchResult,
+  type IncludedPerkItem,
+  type VerifiedReviewPhotoCandidate,
+} from '@/api/marketplaceWave20Client';
 
 // TL-PROP: shape from GET /marketplace/properties (powers the map view).
 type MarketplacePropertyApi = {
@@ -198,6 +212,18 @@ type MarketplaceItem = {
   // MKT-061: India trust filters (opt-in only — null/undefined never implies true)
   couplesWelcome?: boolean | null;
   localIdAccepted?: boolean | null;
+  // MKT-130..135: Wave 20 marketplace enrichment inputs
+  propertyId?: number | null;
+  propertyName?: string | null;
+  tenantId?: number | null;
+  mealPlanCode?: string | null;
+  packageInclusions?: string[] | null;
+  replyMinutesSamples?: number[] | null;
+  confirmedBookingsCount?: number | null;
+  totalBookingRequestsCount?: number | null;
+  reviewPhotos?: VerifiedReviewPhotoCandidate[] | null;
+  clusterRole?: string | null;
+  parentListingId?: number | null;
 };
 
 /**
@@ -339,6 +365,39 @@ type ApiResponse = {
 // "Show more homes" control below. Do not "fix" a truncated grid by raising this: that just
 // moves the cliff and pulls every listing + cover image on first paint.
 const PAGE_SIZE = 20;
+// MKT-136: Bounded timeout + fast fallback threshold so marketplace cards never stay skeletonized past 26s.
+// eslint-disable-next-line react-refresh/only-export-components -- co-located timeout constants
+export const MARKETPLACE_LISTINGS_TIMEOUT_MS = 12_000;
+// eslint-disable-next-line react-refresh/only-export-components -- co-located timeout constants
+export const MARKETPLACE_FAST_PROPERTIES_FALLBACK_MS = 2_500;
+
+function mapMarketplacePropertiesToItems(rows: MarketplacePropertyApi[]): MarketplaceItem[] {
+  const seen = new Set<number>();
+  const out: MarketplaceItem[] = [];
+  for (const row of rows) {
+    if (!Number.isFinite(row.listingId) || row.listingId <= 0 || seen.has(row.listingId)) continue;
+    seen.add(row.listingId);
+    const title =
+      row.listingName?.trim() ||
+      row.propertyName?.trim() ||
+      translate('sweep.listing', { listingId: row.listingId });
+    out.push({
+      id: row.listingId,
+      propertyId: row.propertyId,
+      propertyName: row.propertyName,
+      tenantSlug: row.tenantSlug?.trim() || 'atlas',
+      tenantName: row.propertyName?.trim() || row.tenantSlug?.trim() || 'Atlas',
+      title,
+      city: row.propertyAddress?.trim() || undefined,
+      pricePerNight: 0,
+      maxGuests: 2,
+      slug: getPropertySlug({ property_name: title }),
+      latitude: row.latitude ?? null,
+      longitude: row.longitude ?? null,
+    });
+  }
+  return out;
+}
 
 export type MarketplaceCategoryOption =
   | 'all'
@@ -468,6 +527,14 @@ export default function MarketplaceHomepage() {
   }, []);
   const [query, setQuery] = useState('');
   const [items, setItems] = useState<MarketplaceItem[]>([]);
+  const [propertiesFallbackReady, setPropertiesFallbackReady] = useState(false);
+  const marketplacePropertiesRef = useRef<MarketplacePropertyApi[]>([]);
+  // MKT-135: Wave 20 marketplace badges, group search, perks & verified traveler photos
+  const [wave20PerksById, setWave20PerksById] = useState<Record<number, IncludedPerkItem[]>>({});
+  const [wave20ReplyBadgeByTenant, setWave20ReplyBadgeByTenant] = useState<Record<string, string>>({});
+  const [wave20GroupMatches, setWave20GroupMatches] = useState<GroupSearchMatchResult[]>([]);
+  const [wave20VerifiedPhotos, setWave20VerifiedPhotos] = useState<PublicReviewPhoto[]>([]);
+  const [onlyWithGuestPhotos, setOnlyWithGuestPhotos] = useState(false);
   const [loading, setLoading] = useState(true);
   // TASK-102711: a failed fetch used to fall into the "No stays match these filters" empty state,
   // telling a guest the marketplace was empty during an API blip. Track it separately + retry.
@@ -1067,26 +1134,40 @@ export default function MarketplaceHomepage() {
 
   useEffect(() => {
     let cancelled = false;
+    const ac = new AbortController();
     setLoading(true);
     setLoadError(false);
+    setPropertiesFallbackReady(false);
     setPage(1);
-    fetch(buildApiUrl(buildPagePath(1)))
+
+    const fastFallbackTimer = setTimeout(() => {
+      if (!cancelled) setPropertiesFallbackReady(true);
+    }, MARKETPLACE_FAST_PROPERTIES_FALLBACK_MS);
+
+    const timeoutTimer = setTimeout(() => {
+      if (!cancelled) ac.abort();
+    }, MARKETPLACE_LISTINGS_TIMEOUT_MS);
+
+    fetch(buildApiUrl(buildPagePath(1)), { signal: ac.signal })
       .then(async (r) => {
         if (!r.ok) throw new Error(`marketplace listings ${r.status}`);
         return (await r.json()) as ApiResponse;
       })
-      .then(async (data) => {
-        const enriched = await enrichMarketplaceCoverItems(data.items ?? []);
-        const scopedEnriched = scopedTenantSlug
-          ? enriched.filter((x) => x.tenantSlug?.trim().toLowerCase() === scopedTenantSlug.toLowerCase())
-          : enriched;
+      .then((data) => {
+        clearTimeout(fastFallbackTimer);
+        clearTimeout(timeoutTimer);
         if (cancelled) return;
-        setTopHostFeatureEnabled(Boolean(data.topHostEnabled || scopedEnriched.some((x) => x.topHost)));
+        const rawItems = Array.isArray(data.items) ? data.items : [];
+        const scopedRaw = scopedTenantSlug
+          ? rawItems.filter((x) => x.tenantSlug?.trim().toLowerCase() === scopedTenantSlug.toLowerCase())
+          : rawItems;
+        setTopHostFeatureEnabled(Boolean(data.topHostEnabled || scopedRaw.some((x) => x.topHost)));
         setServerPriceHistogram(data.priceHistogram ?? null);
         setServerSplitStays(Array.isArray(data.splitStays) ? data.splitStays : []);
-        setItems(scopedEnriched);
-        // MKT-079: record marketplace SearchImpression funnel events for shown homes
-        const impressionIds = scopedEnriched.map((x) => Number(x.id)).filter((id) => Number.isFinite(id) && id > 0);
+        // MKT-136: paint stay cards immediately; never block initial render on per-card cover enrichment.
+        setItems(scopedRaw);
+        setLoading(false);
+        const impressionIds = scopedRaw.map((x) => Number(x.id)).filter((id) => Number.isFinite(id) && id > 0);
         if (impressionIds.length > 0) {
           void recordMarketplaceFunnelEvent({
             eventType: 'SearchImpression',
@@ -1094,30 +1175,70 @@ export default function MarketplaceHomepage() {
             city: searchParams.get('city') || searchParams.get('destination') || undefined,
           });
         }
-        // TASK-101491: trust the server's count. Note the API returns the CURRENT PAGE's match
-        // count (not a global one) when a `city` filter is applied - city filtering happens after
-        // the page slice server-side - so this correctly yields no "show more" for city searches
-        // rather than a button that fetches nothing.
         setTotal(
           scopedTenantSlug
-            ? (scopedEnriched.length !== enriched.length ? scopedEnriched.length : (typeof data.total === 'number' ? data.total : scopedEnriched.length))
-            : (typeof data.total === 'number' ? data.total : scopedEnriched.length),
+            ? (scopedRaw.length !== rawItems.length ? scopedRaw.length : (typeof data.total === 'number' ? data.total : scopedRaw.length))
+            : (typeof data.total === 'number' ? data.total : scopedRaw.length),
         );
+        // Enrich missing covers in the background without blocking first paint.
+        void enrichMarketplaceCoverItems(scopedRaw).then((enriched) => {
+          if (cancelled) return;
+          const coverById = new Map(enriched.map((it) => [it.id, it.coverImageUrl]));
+          setItems((prev) =>
+            prev.map((it) => {
+              const nextCover = coverById.get(it.id);
+              return nextCover && nextCover !== it.coverImageUrl ? { ...it, coverImageUrl: nextCover } : it;
+            }),
+          );
+        });
       })
       .catch(() => {
+        clearTimeout(fastFallbackTimer);
+        clearTimeout(timeoutTimer);
         if (!cancelled) {
+          const fallbackProps = marketplacePropertiesRef.current;
+          if (ac.signal.aborted && fallbackProps.length > 0) {
+            const mapped = mapMarketplacePropertiesToItems(fallbackProps);
+            const scopedMapped = scopedTenantSlug
+              ? mapped.filter((x) => x.tenantSlug?.trim().toLowerCase() === scopedTenantSlug.toLowerCase())
+              : mapped;
+            if (scopedMapped.length > 0) {
+              setItems(scopedMapped);
+              setTotal(scopedMapped.length);
+              setLoadError(false);
+              setLoading(false);
+              return;
+            }
+          }
           setItems([]);
           setTotal(0);
           setLoadError(true);
+          setLoading(false);
         }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
+      clearTimeout(fastFallbackTimer);
+      clearTimeout(timeoutTimer);
+      ac.abort();
     };
   }, [buildPagePath, reloadKey]);
+
+  // MKT-136: If /marketplace/properties already returned 200 while /marketplace/listings is slow (>2.5s),
+  // surface real stay cards immediately instead of keeping skeletons past 26s.
+  useEffect(() => {
+    marketplacePropertiesRef.current = marketplaceProperties;
+    if (!loading || !propertiesFallbackReady || items.length > 0 || marketplaceProperties.length === 0) return;
+    const mapped = mapMarketplacePropertiesToItems(marketplaceProperties);
+    const scopedMapped = scopedTenantSlug
+      ? mapped.filter((x) => x.tenantSlug?.trim().toLowerCase() === scopedTenantSlug.toLowerCase())
+      : mapped;
+    if (scopedMapped.length > 0) {
+      setItems(scopedMapped);
+      setTotal(scopedMapped.length);
+      setLoading(false);
+    }
+  }, [loading, propertiesFallbackReady, items.length, marketplaceProperties, scopedTenantSlug]);
 
   // TASK-101491: everything the server said exists but we have not fetched yet.
   const hasMore = !loading && items.length < total;
@@ -1166,6 +1287,135 @@ export default function MarketplaceHomepage() {
   }, [searchParams]);
   const cardPrices = useMarketplaceCardPrices(items, cardStay);
 
+  // MKT-135: Hydrate Wave 20 marketplace badges & verified review photos strictly from real candidate fields
+  useEffect(() => {
+    if (!items.length) {
+      setWave20PerksById((prev) => (Object.keys(prev).length === 0 ? prev : {}));
+      setWave20ReplyBadgeByTenant((prev) => (Object.keys(prev).length === 0 ? prev : {}));
+      setWave20VerifiedPhotos((prev) => (prev.length === 0 ? prev : []));
+      return;
+    }
+    const ac = new AbortController();
+    let cancelled = false;
+
+    const perkCandidates = items.filter(
+      (it) =>
+        Boolean(it.mealPlanCode?.trim()) ||
+        (Array.isArray(it.mealPlanCodes) && it.mealPlanCodes.length > 0) ||
+        (Array.isArray(it.packageInclusions) && it.packageInclusions.length > 0),
+    );
+    if (perkCandidates.length > 0) {
+      void Promise.all(
+        perkCandidates.slice(0, 20).map(async (it) => {
+          const mp = it.mealPlanCode?.trim() || it.mealPlanCodes?.[0] || null;
+          const perks = await deriveIncludedPerksApi(mp, it.packageInclusions ?? null, ac.signal);
+          return [it.id, perks] as const;
+        }),
+      ).then((entries) => {
+        if (cancelled) return;
+        const map: Record<number, IncludedPerkItem[]> = {};
+        for (const [id, perks] of entries) {
+          if (perks.length > 0) map[id] = perks;
+        }
+        setWave20PerksById(map);
+      });
+    } else {
+      setWave20PerksById((prev) => (Object.keys(prev).length === 0 ? prev : {}));
+    }
+
+    const hostRespCandidates = new Map<string, MarketplaceItem>();
+    for (const it of items) {
+      const slug = it.tenantSlug?.trim().toLowerCase();
+      if (slug && Array.isArray(it.replyMinutesSamples) && it.replyMinutesSamples.length >= 5 && !hostRespCandidates.has(slug)) {
+        hostRespCandidates.set(slug, it);
+      }
+    }
+    if (hostRespCandidates.size > 0) {
+      void Promise.all(
+        Array.from(hostRespCandidates.entries()).map(async ([slug, it]) => {
+          const resp = await computeHostResponsivenessApi(
+            {
+              hostTenantId: it.tenantId ?? it.id,
+              replyMinutesSamples: it.replyMinutesSamples ?? [],
+              confirmedBookings: it.confirmedBookingsCount ?? 0,
+              totalBookingRequests: it.totalBookingRequestsCount ?? 0,
+            },
+            ac.signal,
+          );
+          return [slug, resp?.hasSufficientSample && resp.replySpeedBadge ? resp.replySpeedBadge : null] as const;
+        }),
+      ).then((entries) => {
+        if (cancelled) return;
+        const map: Record<string, string> = {};
+        for (const [slug, badge] of entries) {
+          if (badge) map[slug] = badge;
+        }
+        setWave20ReplyBadgeByTenant(map);
+      });
+    } else {
+      setWave20ReplyBadgeByTenant((prev) => (Object.keys(prev).length === 0 ? prev : {}));
+    }
+
+    const photoCandidates = items.flatMap((it) => (Array.isArray(it.reviewPhotos) ? it.reviewPhotos : []));
+    if (photoCandidates.length > 0) {
+      void filterVerifiedReviewPhotosApi(photoCandidates, ac.signal).then((photos) => {
+        if (!cancelled) setWave20VerifiedPhotos(photos);
+      });
+    } else {
+      setWave20VerifiedPhotos((prev) => (prev.length === 0 ? prev : []));
+    }
+
+    return () => {
+      cancelled = true;
+      ac.abort();
+    };
+  }, [items]);
+
+  // MKT-132 / MKT-135: Combined multi-room group search when guests exceed single-room capacity (uses server quotes only)
+  useEffect(() => {
+    const requestedGuests = cardStay.guests ?? 0;
+    if (requestedGuests < 2 || items.length < 2) {
+      setWave20GroupMatches((prev) => (prev.length === 0 ? prev : []));
+      return;
+    }
+    const candidates = items
+      .filter((it) => typeof it.propertyId === 'number' && it.propertyId > 0)
+      .map((it) => {
+        const quoted = cardPrices.get(it.id);
+        const quoteInr =
+          quoted?.status === 'ready'
+            ? quoted.display.total
+            : typeof it.matchedTotalPrice === 'number' && it.matchedTotalPrice > 0
+              ? it.matchedTotalPrice
+              : it.pricePerNight;
+        return {
+          propertyId: it.propertyId!,
+          propertyName: it.propertyName || it.tenantName || it.title,
+          listingId: it.id,
+          listingName: it.title,
+          maxGuests: it.maxGuests,
+          allInQuoteInr: quoteInr,
+          clusterRole: it.clusterRole ?? null,
+          parentListingId: it.parentListingId ?? null,
+        };
+      })
+      .filter((c) => c.allInQuoteInr > 0);
+
+    if (candidates.length < 2) {
+      setWave20GroupMatches((prev) => (prev.length === 0 ? prev : []));
+      return;
+    }
+    const ac = new AbortController();
+    let cancelled = false;
+    void fetchCombinedGroupSearchApi(requestedGuests, candidates, ac.signal).then((matches) => {
+      if (!cancelled) setWave20GroupMatches(matches);
+    });
+    return () => {
+      cancelled = true;
+      ac.abort();
+    };
+  }, [items, cardStay.guests, cardPrices]);
+
   const visibleItems = useMemo(() => {
     let result = items;
 
@@ -1187,6 +1437,15 @@ export default function MarketplaceHomepage() {
     // TASK-1040277: Server-side GET /marketplace/listings?category=... already filters on authoritative
     // Listing.Type / Property.Type (RankingScoreService). Do not re-filter with client-side badge heuristics
     // that drop valid server-matched rooms/suites/hotels.
+
+    if (onlyWithGuestPhotos && wave20VerifiedPhotos.length > 0) {
+      const verifiedReviewIds = new Set(wave20VerifiedPhotos.map((p) => p.reviewId));
+      result = result.filter(
+        (item) =>
+          Array.isArray(item.reviewPhotos) &&
+          item.reviewPhotos.some((rp) => verifiedReviewIds.has(rp.reviewId)),
+      );
+    }
 
     if (topHostFeatureEnabled && topHostFilter) {
       result = result.filter((item) => item.topHost === true);
@@ -1325,7 +1584,7 @@ export default function MarketplaceHomepage() {
 
     // GUEST-033: a 1-2 guest search lists homes sized for them first (stable; no change for 3+ guests).
     return sizedForPartyFirst(result, cardStay.guests);
-  }, [items, category, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, gstInvoiceAssured, ecoCertified, freeCancellation, selectedMealPlan, minPrice, maxPrice, selectedAmenity, selectedAmenities, serverPetFriendly, serverFamilyFriendly, serverAccessibility, cardStay.guests, sortBy, cardPrices, nearSearch]);
+  }, [items, category, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, gstInvoiceAssured, ecoCertified, freeCancellation, selectedMealPlan, minPrice, maxPrice, selectedAmenity, selectedAmenities, serverPetFriendly, serverFamilyFriendly, serverAccessibility, cardStay.guests, sortBy, cardPrices, nearSearch, onlyWithGuestPhotos, wave20VerifiedPhotos]);
 
   // MKT-072: Paired split stays for >= 4 night searches when exact full-stretch results < 3
   const splitStayPairs = useMemo(() => {
@@ -2096,6 +2355,28 @@ export default function MarketplaceHomepage() {
           polygon: searchParams.get('polygon') || undefined,
         }}
       />
+      {/* MKT-130 / MKT-135: Verified traveler photo strip (>= 4★, non-hidden) */}
+      {wave20VerifiedPhotos.length > 0 && (
+        <div className="mb-3" data-testid="marketplace-verified-photos-section">
+          <VerifiedTravelerPhotoStrip
+            photos={wave20VerifiedPhotos}
+            onToggleFilter={setOnlyWithGuestPhotos}
+          />
+        </div>
+      )}
+
+      {/* MKT-132 / MKT-135: Combined multi-room group search summary */}
+      {wave20GroupMatches.length > 0 && (
+        <div className="mb-3 flex flex-wrap gap-2" data-testid="marketplace-group-search-matches">
+          {wave20GroupMatches.map((m) => (
+            <div key={m.propertyId} className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2">
+              <div className="text-xs font-semibold text-indigo-950">{m.propertyName}</div>
+              <MarketplaceWave20Badges groupMatchLabel={m.summaryLabel} />
+            </div>
+          ))}
+        </div>
+      )}
+
       <div id={OUR_HOMES_ANCHOR_ID} className="marketplace-results-grid scroll-mt-28" data-testid="marketplace-grid">
         {/* TASK-1875: skeleton cards while loading */}
         {loading && Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}
@@ -2306,6 +2587,15 @@ export default function MarketplaceHomepage() {
                       {item.dealLabel}
                     </span>
                   )}
+
+                  {/* MKT-131 / MKT-133 / MKT-135: Host reply-speed, included perks & group match badges */}
+                  <MarketplaceWave20Badges
+                    replySpeedBadge={wave20ReplyBadgeByTenant[item.tenantSlug?.trim().toLowerCase() ?? ''] ?? null}
+                    includedPerks={wave20PerksById[item.id] ?? []}
+                    groupMatchLabel={
+                      wave20GroupMatches.find((m) => m.listingIds.includes(item.id))?.summaryLabel ?? null
+                    }
+                  />
 
                   {/* TASK-4511 / MKT-086: Trust signal & eco-certified badges */}
                   {(item.hasVerifiedPhotos || item.isGstRegistered || item.isEcoCertified) && (

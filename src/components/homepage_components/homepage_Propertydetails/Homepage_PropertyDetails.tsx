@@ -116,6 +116,19 @@ import ReviewFilterSortControls, { applyReviewFilterSort, type ReviewSortKey } f
 import AccessibilitySection from '@/components/accessibility/AccessibilitySection'; // TASK-10086
 import LocalGuideAccordion from './LocalGuideAccordion'; // TASK-102117
 import PropertyQaSection from '@/components/property/PropertyQaSection'; // GUEST-146
+import {
+  MarketplaceWave20Badges,
+  VerifiedTravelerPhotoStrip,
+  type PublicReviewPhoto,
+} from '@/components/booking/GuestPortalWave20Cards';
+import {
+  computeHostResponsivenessApi,
+  deriveIncludedPerksApi,
+  fetchListingNeighborhoodSummaryApi,
+  filterVerifiedReviewPhotosApi,
+  type IncludedPerkItem,
+  type NeighborhoodSummaryResult,
+} from '@/api/marketplaceWave20Client';
 import PublicReviewsSection from '@/components/reviews/PublicReviewsSection'; // MKT-117
 import { filterReviewsBySearch } from '@/components/reviews/filterReviewsBySearch';
 import type { BookingStickySummary } from '@/components/availability/UnitBookingWidget';
@@ -684,6 +697,12 @@ const PropertyDetails = () => {
     /** TASK-102112: guest review star filter (null = All) + sort. Pure client-side —
         filtering/sorting re-renders the already-fetched cards instantly, no reload. */
     const [reviewStarFilter, setReviewStarFilter] = useState<number | null>(null);
+    const [onlyReviewsWithPhotos, setOnlyReviewsWithPhotos] = useState(false);
+    // MKT-135: Wave 20 neighborhood summary, included perks, host reply speed & verified traveler photos
+    const [wave20Neighborhood, setWave20Neighborhood] = useState<NeighborhoodSummaryResult | null>(null);
+    const [wave20IncludedPerks, setWave20IncludedPerks] = useState<IncludedPerkItem[]>([]);
+    const [wave20ReplySpeedBadge, setWave20ReplySpeedBadge] = useState<string | null>(null);
+    const [wave20VerifiedReviewPhotos, setWave20VerifiedReviewPhotos] = useState<PublicReviewPhoto[]>([]);
     const [reviewSort, setReviewSort] = useState<ReviewSortKey>('recent');
     const [reviewKeyword, setReviewKeyword] = useState('');
     const [reviewTopic, setReviewTopic] = useState<string | null>(null);
@@ -900,7 +919,7 @@ const PropertyDetails = () => {
 
         const loadListing = async () => {
             try {
-                const listing = await resolveListing(String(lookupId), controller.signal, undefined, activeLocale);
+                const listing = await resolveListing(String(lookupId), controller.signal, tenantSlugFromUrl, activeLocale);
                 if (!listing) {
                     setListingLookupError(t('propertyDetails.propertyNotAvailable'));
                     return;
@@ -950,7 +969,7 @@ const PropertyDetails = () => {
         return () => {
             controller.abort();
         };
-    }, [listingIdParam, data?.listingId, activeLocale]);
+    }, [listingIdParam, data?.listingId, tenantSlugFromUrl, activeLocale]);
 
     // Public /listings only Includes cover + SortOrder==1, so catalog property_img is incomplete.
     // Hydrate full photoUrls from GET /listings/{id} once per listing for "View gallery".
@@ -1000,11 +1019,14 @@ const PropertyDetails = () => {
         if (!hasPropertyRow) return;
         const lid = Number(resolvedListingId ?? dataListingId ?? listingId ?? NaN);
         if (!Number.isFinite(lid) || lid <= 0) return;
-        const hydrationKey = `${lid}:${activeLocale ?? 'en'}`;
+        const hydrationKey = `${lid}:${tenantSlugFromUrl ?? ''}:${activeLocale ?? 'en'}`;
         if (detailPhotosHydratedRef.current === hydrationKey) return;
 
         const ac = new AbortController();
-        void fetchListingById(lid, ac.signal, activeLocale ? { locale: activeLocale } : undefined)
+        void fetchListingById(lid, ac.signal, {
+            ...(activeLocale ? { locale: activeLocale } : {}),
+            tenantSlug: tenantSlugFromUrl,
+        })
             .then((detail) => {
                 if (ac.signal.aborted) return;
                 const d = detail as Record<string, unknown>;
@@ -1103,7 +1125,7 @@ const PropertyDetails = () => {
                 if (!ac.signal.aborted) setPhotoDetailSettledFor(lid);
             });
         return () => ac.abort();
-    }, [hasPropertyRow, resolvedListingId, dataListingId, listingId, activeLocale]);
+    }, [hasPropertyRow, resolvedListingId, dataListingId, listingId, activeLocale, tenantSlugFromUrl]);
 
     // "About this home": the description the host entered under Rooms & prices → Listing details.
     const hostDescription = useListingHostDescription(Number(resolvedListingId ?? dataListingId ?? listingId ?? NaN));
@@ -1162,7 +1184,7 @@ const PropertyDetails = () => {
             try {
                 const [nativeRes, publicRes] = await Promise.all([
                     fetch(buildApiUrl(`/api/listings/${num}/reviews`), {
-                        headers: getApiHeaders(),
+                        headers: getApiHeaders(tenantSlugFromUrl),
                         signal: ac.signal,
                     }),
                     fetch(
@@ -1170,7 +1192,7 @@ const PropertyDetails = () => {
                             `/api/public/listings/${num}${activeLocale ? `?locale=${encodeURIComponent(activeLocale)}` : ''}`,
                         ),
                         {
-                            headers: getApiHeaders(),
+                            headers: getApiHeaders(tenantSlugFromUrl),
                             signal: ac.signal,
                         },
                     ),
@@ -1265,14 +1287,107 @@ const PropertyDetails = () => {
             }
         })();
         return () => ac.abort();
-    }, [resolvedListingId, activeLocale]);
+    }, [resolvedListingId, activeLocale, tenantSlugFromUrl]);
 
     // TASK-102112: reset the guest review filter/sort when the listing changes so a stale
     // pill cannot blank a newly-loaded review set.
     useEffect(() => {
         setReviewStarFilter(null);
         setReviewSort('recent');
+        setOnlyReviewsWithPhotos(false);
     }, [resolvedListingId]);
+
+    // MKT-134 / MKT-135: Hydrate Wave 20 neighborhood summary, included perks, and host reply speed on marketplace detail pages
+    useEffect(() => {
+        const lid = Number(resolvedListingId ?? data?.listingId ?? NaN);
+        if (!Number.isFinite(lid) || lid <= 0) {
+            setWave20Neighborhood(null);
+            setWave20IncludedPerks((prev) => (prev.length === 0 ? prev : []));
+            setWave20ReplySpeedBadge(null);
+            return;
+        }
+        const ac = new AbortController();
+        let cancelled = false;
+        const extra = (data ?? {}) as Record<string, unknown>;
+
+        if (isMarketplaceSurface) {
+            void fetchListingNeighborhoodSummaryApi(lid, tenantSlugFromUrl, ac.signal).then((summary) => {
+                if (!cancelled) setWave20Neighborhood(summary);
+            });
+        } else {
+            setWave20Neighborhood(null);
+        }
+
+        const mealPlanCode =
+            typeof extra.mealPlanCode === 'string' && extra.mealPlanCode.trim()
+                ? extra.mealPlanCode.trim()
+                : null;
+        const packageInclusions = Array.isArray(extra.packageInclusions)
+            ? (extra.packageInclusions as string[])
+            : null;
+        if (mealPlanCode || (packageInclusions && packageInclusions.length > 0)) {
+            void deriveIncludedPerksApi(mealPlanCode, packageInclusions, ac.signal).then((perks) => {
+                if (!cancelled) setWave20IncludedPerks(perks);
+            });
+        } else {
+            setWave20IncludedPerks((prev) => (prev.length === 0 ? prev : []));
+        }
+
+        const replySamples = Array.isArray(extra.replyMinutesSamples)
+            ? (extra.replyMinutesSamples as number[])
+            : null;
+        if (replySamples && replySamples.length >= 5) {
+            void computeHostResponsivenessApi(
+                {
+                    hostTenantId: Number(extra.tenantId ?? lid) || lid,
+                    replyMinutesSamples: replySamples,
+                    confirmedBookings: Number(extra.confirmedBookingsCount ?? 0) || 0,
+                    totalBookingRequests: Number(extra.totalBookingRequestsCount ?? 0) || 0,
+                },
+                ac.signal,
+            ).then((resp) => {
+                if (!cancelled) {
+                    setWave20ReplySpeedBadge(resp?.hasSufficientSample ? (resp.replySpeedBadge ?? null) : null);
+                }
+            });
+        } else {
+            setWave20ReplySpeedBadge(null);
+        }
+
+        return () => {
+            cancelled = true;
+            ac.abort();
+        };
+    }, [resolvedListingId, data, isMarketplaceSurface, tenantSlugFromUrl]);
+
+    // MKT-130 / MKT-135: Filter verified traveler review photos (>= 4★ & non-hidden) via Wave 20 endpoint
+    useEffect(() => {
+        const nativeReviews = listingReviewsFromApi?.reviews ?? [];
+        const candidates = nativeReviews.flatMap((r, idx) =>
+            (Array.isArray(r.photoUrls) ? r.photoUrls : []).map((photoUrl) => ({
+                reviewId: Number(r.id ?? idx + 1) || idx + 1,
+                rating: Number(r.rating ?? 0),
+                isHidden: false,
+                guestName: r.guestName ?? '',
+                photoUrl,
+                isPhotoHidden: false,
+                reviewExcerpt: r.comment ?? null,
+            })),
+        );
+        if (candidates.length === 0) {
+            setWave20VerifiedReviewPhotos((prev) => (prev.length === 0 ? prev : []));
+            return;
+        }
+        const ac = new AbortController();
+        let cancelled = false;
+        void filterVerifiedReviewPhotosApi(candidates, ac.signal).then((photos) => {
+            if (!cancelled) setWave20VerifiedReviewPhotos(photos);
+        });
+        return () => {
+            cancelled = true;
+            ac.abort();
+        };
+    }, [listingReviewsFromApi]);
 
     useEffect(() => {
         setNotFound(false);
@@ -1421,8 +1536,16 @@ const PropertyDetails = () => {
             }
             const controller = new AbortController();
             let cancelled = false;
+            const resolveTimeout = setTimeout(() => {
+                if (!cancelled) {
+                    cancelled = true;
+                    controller.abort();
+                    setLoadFailed(true);
+                }
+            }, 15_000);
             resolveListing(String(listingIdParam), controller.signal, tenantSlugFromUrl)
                 .then(async (apiListing: ListingDetail | null) => {
+                    clearTimeout(resolveTimeout);
                     if (cancelled || !apiListing) {
                         if (import.meta.env.DEV && !cancelled) {
                              
@@ -1608,11 +1731,13 @@ const PropertyDetails = () => {
                     setDataPreservingGallery({ ...mapped, property_img: images });
                 })
                 .catch(() => {
+                    clearTimeout(resolveTimeout);
                     // TASK-7195: the fetch failed — we do NOT know the listing is absent.
                     if (!cancelled) setLoadFailed(true);
                 });
             return () => {
                 cancelled = true;
+                clearTimeout(resolveTimeout);
                 controller.abort();
             };
         }
@@ -2108,7 +2233,7 @@ useEffect(() => {
         applyReviewFilterSort(ppMergedReviews, { starFilter: reviewStarFilter, sort: reviewSort }),
         reviewKeyword,
         reviewTopic,
-    );
+    ).filter((r) => !onlyReviewsWithPhotos || (Array.isArray(r.photoUrls) && r.photoUrls.length > 0 && Number(r.rating) >= 4));
     const ppDisplayedReviews = ppHasApiReviews
         ? (showAllReviews ? ppFilteredSortedReviews : ppFilteredSortedReviews.slice(0, 6))
         : [];
@@ -3023,6 +3148,18 @@ useEffect(() => {
                             />
                             <ReviewSummary listingId={Number(resolvedListingId ?? NaN)} showGuestsLove />
                           </Suspense>
+                          {/* MKT-130 / MKT-135: Verified traveler photo strip (>= 4★ & non-hidden) */}
+                          {wave20VerifiedReviewPhotos.length > 0 && (
+                            <div className="mb-4" data-testid="property-verified-review-photos">
+                              <VerifiedTravelerPhotoStrip
+                                photos={wave20VerifiedReviewPhotos}
+                                onToggleFilter={(onlyPhotos) => {
+                                  setOnlyReviewsWithPhotos(onlyPhotos);
+                                  setShowAllReviews(false);
+                                }}
+                              />
+                            </div>
+                          )}
                           {/* TASK-102112: star filter pills + Most Recent / Highest Rated sort (instant, client-side) */}
                           <ReviewFilterSortControls
                             starFilter={reviewStarFilter}
@@ -3403,6 +3540,16 @@ useEffect(() => {
                     </section>
                   );
                 })()}
+
+                {/* MKT-131 / MKT-133 / MKT-134 / MKT-135: Host reply-speed, included perks & neighborhood walkability */}
+                <div className="mt-4">
+                  <MarketplaceWave20Badges
+                    replySpeedBadge={wave20ReplySpeedBadge}
+                    includedPerks={wave20IncludedPerks}
+                    vibeTags={wave20Neighborhood?.vibeTags ?? []}
+                    walkabilitySummary={wave20Neighborhood?.walkabilitySummary ?? null}
+                  />
+                </div>
 
                 {/* TASK-102117: Explore the Neighborhood — categorized accordion over
                     the listing's own `property_nearplaces` strings (distances render

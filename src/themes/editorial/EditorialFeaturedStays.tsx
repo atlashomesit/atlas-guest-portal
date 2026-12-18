@@ -31,9 +31,9 @@
  * button fill with a fixed-color label — that combination is not guaranteed >=4.5:1 across
  * every declared preset (`Home.css`'s own comment has the full reasoning).
  */
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useTenantListings, type TenantPropertyRecord } from "../../hooks/useTenantListings";
-import { getPropertySlug, buildHomeUnitPath } from "../../utils/navigation";
+import { appendActiveTenantQuery, getPropertySlug, buildHomeUnitPath } from "../../utils/navigation";
 import { getListingDisplayName } from "../../lib/listingDisplayName";
 import { getPropertyDesignImage } from "../../config/branding";
 import { sanitizeGuestImageUrl, filterGuestImageUrls } from "../../utils/guestImageUrl";
@@ -55,6 +55,7 @@ const CHAPTER_DEK =
   "A short read before you book: what the space feels like, who it suits, and what to expect on arrival.";
 
 const EditorialFeaturedStays = () => {
+  const location = useLocation();
   const { properties } = useTenantListings();
   const priceLineFor = useHomeCardPriceLines(properties);
   const tenant = getTenantContext();
@@ -85,7 +86,9 @@ const EditorialFeaturedStays = () => {
               id: property.id,
               property_name: property.property_name,
             });
-            const path = Number.isFinite(listingId) ? buildHomeUnitPath(slug, listingId) : "#";
+            const path = Number.isFinite(listingId)
+              ? appendActiveTenantQuery(buildHomeUnitPath(slug, listingId), location.search)
+              : "#";
             const title = getListingDisplayName(property.id, property.property_name);
             const priceLine = priceLineFor(property);
             const isReversed = index % 2 === 1;

@@ -201,14 +201,24 @@ const bootstrapApp = async () => {
       }
     }
 
-    // TASK-1040055 (tenant isolation): when a honoured ?tenant= names a tenant other than the host's (non-production shared hosts only, see urlTenantGuard), the API reads THAT tenant's
-    // data, so the page chrome (brand name, logo, colours) must come from that tenant too, never from the host tenant. A failed lookup keeps the host chrome; contact details are
-    // already withheld for this case (isWhiteLabelTenant), so nothing of the host tenant is shown as the data tenant's.
+    // TASK-1040055 / GUEST-174 (tenant isolation + cold-reload hang guard): when an honoured ?tenant=
+    // names a tenant other than the host's (non-production shared hosts only), load its chrome with a
+    // bounded timeout so a slow /tenants/{slug}/public call can never leave a cold reload blank.
     try {
       const urlTenantInput = currentUrlTenantInput();
       if (isUrlTenantOverridingHost(urlTenantInput)) {
         const honored = resolveHonoredUrlTenant(urlTenantInput);
-        if (honored) await validateTenant(honored);
+        if (honored) {
+          let timer: ReturnType<typeof setTimeout> | null = null;
+          await Promise.race([
+            validateTenant(honored),
+            new Promise<null>((resolve) => {
+              timer = setTimeout(() => resolve(null), 8_000);
+            }),
+          ]).finally(() => {
+            if (timer) clearTimeout(timer);
+          });
+        }
       }
     } catch (e) {
       console.warn('[Atlas] ?tenant= chrome lookup failed — keeping the host chrome:', e);
