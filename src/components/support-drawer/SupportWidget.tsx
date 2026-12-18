@@ -84,8 +84,6 @@ const SupportWidgetContent = ({ placement = "floating" }: SupportWidgetProps) =>
     }
     wasOpenRef.current = isOpen;
   }, [isOpen]);
-  /** Lift floating trigger on `/` so it clears the hero date widget on phones (E2E mobile-viewport). */
-  const [narrowViewport, setNarrowViewport] = useState(false);
   const routePath = location?.pathname ?? "";
 
   const analyticsMetadata: SupportAnalyticsMetadata = {
@@ -95,11 +93,11 @@ const SupportWidgetContent = ({ placement = "floating" }: SupportWidgetProps) =>
 
   const bottomSpacing = useMemo(() => {
     const base = 20;
-    const homeHeroLift = routePath === "/" && narrowViewport ? 112 : 0;
-    // --pp-sticky-bar-offset: the property page's phone sticky bar publishes its live height here
-    // (0px when hidden / not shown / on any other page), so the drawer opens ABOVE the bar.
-    return `calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0px)) + var(--pp-sticky-bar-offset, 0px) + ${base + footerOffset + homeHeroLift}px)`;
-  }, [footerOffset, routePath, narrowViewport]);
+    // --pp-sticky-bar-offset: the property/checkout phone sticky bar publishes its live height here.
+    // --atlas-cookie-bar-h: the floating DPDP CookieConsentBanner publishes its live height here
+    // so the Chat with us launcher and drawer NEVER overlap the cookie banner or sticky bars.
+    return `calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0px)) + var(--pp-sticky-bar-offset, 0px) + var(--atlas-cookie-bar-h, 0px) + ${base + footerOffset}px)`;
+  }, [footerOffset]);
 
   const whatsappLink = useMemo(
     () =>
@@ -123,15 +121,6 @@ const SupportWidgetContent = ({ placement = "floating" }: SupportWidgetProps) =>
     if (!enableSessionDismissRemember || typeof window === "undefined") return;
     setIsDismissed(sessionStorage.getItem(DISMISS_KEY) === "true");
   }, [enableSessionDismissRemember]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return undefined;
-    const mq = window.matchMedia("(max-width: 767px)");
-    const sync = () => setNarrowViewport(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -291,7 +280,11 @@ const SupportWidgetContent = ({ placement = "floating" }: SupportWidgetProps) =>
     );
   };
 
-  if (routePath.includes("payment") || routePath.includes("checkout")) {
+  if (
+    routePath.includes("payment") ||
+    routePath.includes("checkout") ||
+    Boolean(matchPath("/book/:propertySlug/:unitSlug/details", routePath))
+  ) {
     return null;
   }
 

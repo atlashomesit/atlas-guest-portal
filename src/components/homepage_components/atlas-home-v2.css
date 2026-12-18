@@ -83,6 +83,14 @@
       linear-gradient(145deg, #fde0c8 0%, #f5c8b0 18%, #f0c0c0 35%, #e8c8e0 52%, #d8c0e8 72%, #ccc0ee 100%));
   color: var(--ahv2-ink);
 }
+/* Lift the hero stacking context above the fixed navbar (z-sticky: 20) and DPDP cookie banner (60)
+   whenever the desktop date-picker modal is open inside it. */
+.ahv2-hero:has(.booking-calendar-popover) {
+  z-index: 110;
+}
+.ahv2-hero-widget:has(.booking-calendar-popover) {
+  z-index: 110;
+}
 /* Signature interlocking sine-wave band, drawn just below the fixed header.
    NOTE: <main> already offsets by --nav-height for the fixed navbar, so the
    hero's own coordinates start below the header — no extra nav offset here. */

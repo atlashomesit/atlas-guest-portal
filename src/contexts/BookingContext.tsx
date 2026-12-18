@@ -90,6 +90,8 @@ type BookingState = {
   holdListingId: number | null;
   /** Human-readable listing/unit name forwarded from the widget (session-only; not persisted). */
   holdListingName: string | null;
+  /** Listing cover/gallery photo URL forwarded from the widget to Checkout summary cards (session-only). */
+  holdListingCoverPhotoUrl?: string | null;
   /** TASK-5179: resolved cancellation policy forwarded from UnitBookingWidget (session-only). */
   holdCancellationTier: CancellationTier | null;
   holdCancellationWindowHours: number | null;
@@ -178,6 +180,7 @@ const defaultState: BookingState = {
   holdPriceBreakdown: null,
   holdListingId: null,
   holdListingName: null,
+  holdListingCoverPhotoUrl: null,
   holdCancellationTier: null,
   holdCancellationWindowHours: null,
   holdRefundFreeUntilUtc: null,
@@ -251,6 +254,7 @@ const loadState = (): BookingState => {
       holdPriceBreakdown: null,
       holdListingId: null,
       holdListingName: null,
+      holdListingCoverPhotoUrl: null,
       holdCancellationTier: null,
       holdCancellationWindowHours: null,
       holdRefundFreeUntilUtc: null,

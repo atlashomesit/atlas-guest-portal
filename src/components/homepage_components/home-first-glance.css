@@ -39,7 +39,13 @@
  .home-first-glance .field-card {min-height:90px;gap:6px;}
  .home-first-glance .hf-field-label {font-size:10px;}
  .home-first-glance .field-card .hf-value-text {font-size:13px;}
- .home-first-glance .hf-cta-card {padding:8px;}
- .home-first-glance .hf-cta-card [type=submit] {padding:6px;font-size:12px;}
+ .home-first-glance .hf-cta-card {padding:10px;}
+ .home-first-glance .hf-cta-card [type=submit] {min-height:44px;padding:8px 12px;font-size:13px;white-space:normal;}
  .home-first-glance .home-privacy-choice {margin-top:14px;}
+}
+@media(max-width:520px){
+ .home-first-glance .hero-form-grid > div:not(:first-child),
+ .home-first-glance .hero-form-grid > .hf-cta-card {grid-column:1 / -1;}
+ .home-first-glance .hf-cta-card {min-height:0;padding:10px 12px;}
+ .home-first-glance .hf-cta-card [type=submit] {width:100%;min-height:44px;padding:10px 16px;font-size:14px;white-space:normal;}
 }

@@ -119,7 +119,7 @@ function formatINR(n: number): string {
  * and the mobile sticky Reserve bar (.pp-m-sticky, 50). Sliding UNDER the navbar while the
  * page scrolls is done by clipping (see `reposition`), never by dropping the z-index.
  */
-const BOOKING_CALENDAR_Z_INDEX = 100;
+const BOOKING_CALENDAR_Z_INDEX = 110;
 
 /** Mirrors the bottom-sheet `@media` block in AtlasBookingCalendar.css (CSS owns placement there). */
 const BOTTOM_SHEET_MEDIA_QUERY = '(max-width: 760px)';

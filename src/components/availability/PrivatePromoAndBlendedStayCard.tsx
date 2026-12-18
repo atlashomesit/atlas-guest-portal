@@ -107,13 +107,13 @@ export const PrivatePromoAndBlendedStayCard: React.FC<PrivatePromoAndBlendedStay
           }}
           placeholder={t('sweep.haveAPrivateOfferCode')}
           aria-label={t('sweep.privateOfferVoucherCode')}
-          className="min-h-[44px] w-full min-w-0 flex-1 rounded-lg border border-slate-300 px-3 text-sm"
+          className="min-h-[44px] w-full min-w-0 flex-1 rounded-lg border border-slate-300 px-3 text-base sm:text-sm"
         />
         <button
           type="button"
           onClick={(e) => void handleUnlock(e)}
           disabled={loading}
-          className="min-h-[44px] shrink-0 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+          className="min-h-[44px] shrink-0 rounded-lg bg-slate-900 px-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
         >
           {loading ? 'Checking...' : 'Unlock Offer'}
         </button>
