@@ -773,25 +773,31 @@ export const VerifiedTravelerPhotoStrip: React.FC<{
   const visible = filterVerifiedReviewPhotos(photos);
 
   return (
-    <section aria-label={t('guestWaveFeatures.verifiedTravelerPhotos')} className="space-y-2">
+    <section
+      data-testid="verified-traveler-photo-strip"
+      aria-label={t('guestWaveFeatures.verifiedTravelerPhotos')}
+      className="space-y-2"
+    >
       <button
         type="button"
+        data-testid="verified-traveler-photo-filter-btn"
+        aria-pressed={onlyPhotos}
         onClick={() => {
           const next = !onlyPhotos;
           setOnlyPhotos(next);
           onToggleFilter?.(next);
         }}
-        className={`rounded-full border px-3 py-1 text-xs ${onlyPhotos ? 'bg-slate-900 text-white' : ''}`}
+        className={`min-h-[36px] rounded-full border px-3 py-1 text-xs font-medium ${onlyPhotos ? 'bg-slate-900 text-white' : 'bg-white text-slate-800'}`}
       >
         {`${t('guestWaveFeatures.withGuestPhotos')} (${visible.length})`}
       </button>
-      <div className="flex gap-2 overflow-x-auto">
+      <div className="flex gap-2 overflow-x-auto pb-1">
         {visible.map((p) => (
           <img
             key={`${p.reviewId}-${p.photoUrl}`}
             src={p.photoUrl}
             alt={t('guestWaveFeatures.verifiedStayPhotoBy', { guestName: p.guestName })}
-            className="h-16 w-16 rounded object-cover"
+            className="h-16 w-16 shrink-0 rounded object-cover"
           />
         ))}
       </div>
@@ -807,16 +813,26 @@ export const MarketplaceWave20Badges: React.FC<{
   walkabilitySummary?: string | null;
 }> = ({ replySpeedBadge, includedPerks = [], groupMatchLabel, vibeTags = [], walkabilitySummary }) => {
   const { t } = useTranslation();
+  const hasAny =
+    Boolean(replySpeedBadge) ||
+    includedPerks.length > 0 ||
+    Boolean(groupMatchLabel) ||
+    vibeTags.length > 0 ||
+    Boolean(walkabilitySummary);
+  if (!hasAny) return null;
+
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap gap-1.5 text-xs">
-        {replySpeedBadge && (
-          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-800">{replySpeedBadge}</span>
-        )}
-        {includedPerks.slice(0, 3).map((p) => (
-          <span key={p.code} className="rounded-full bg-slate-100 px-2 py-0.5">{p.label}</span>
-        ))}
-      </div>
+    <div data-testid="marketplace-wave20-badges" className="space-y-2">
+      {(replySpeedBadge || includedPerks.length > 0) && (
+        <div className="flex flex-wrap gap-1.5 text-xs">
+          {replySpeedBadge && (
+            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-800">{replySpeedBadge}</span>
+          )}
+          {includedPerks.slice(0, 3).map((p) => (
+            <span key={p.code} className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-800">{p.label}</span>
+          ))}
+        </div>
+      )}
       {groupMatchLabel && <div className="text-xs font-medium text-indigo-700">{groupMatchLabel}</div>}
       {(vibeTags.length > 0 || walkabilitySummary) && (
         <section aria-label={t('guestWaveFeatures.neighborhoodAndGettingAround')} className="rounded border p-2 text-xs space-y-1">

@@ -116,6 +116,19 @@ import ReviewFilterSortControls, { applyReviewFilterSort, type ReviewSortKey } f
 import AccessibilitySection from '@/components/accessibility/AccessibilitySection'; // TASK-10086
 import LocalGuideAccordion from './LocalGuideAccordion'; // TASK-102117
 import PropertyQaSection from '@/components/property/PropertyQaSection'; // GUEST-146
+import {
+  MarketplaceWave20Badges,
+  VerifiedTravelerPhotoStrip,
+  type PublicReviewPhoto,
+} from '@/components/booking/GuestPortalWave20Cards';
+import {
+  computeHostResponsivenessApi,
+  deriveIncludedPerksApi,
+  fetchListingNeighborhoodSummaryApi,
+  filterVerifiedReviewPhotosApi,
+  type IncludedPerkItem,
+  type NeighborhoodSummaryResult,
+} from '@/api/marketplaceWave20Client';
 import PublicReviewsSection from '@/components/reviews/PublicReviewsSection'; // MKT-117
 import { filterReviewsBySearch } from '@/components/reviews/filterReviewsBySearch';
 import type { BookingStickySummary } from '@/components/availability/UnitBookingWidget';
@@ -684,6 +697,12 @@ const PropertyDetails = () => {
     /** TASK-102112: guest review star filter (null = All) + sort. Pure client-side —
         filtering/sorting re-renders the already-fetched cards instantly, no reload. */
     const [reviewStarFilter, setReviewStarFilter] = useState<number | null>(null);
+    const [onlyReviewsWithPhotos, setOnlyReviewsWithPhotos] = useState(false);
+    // MKT-135: Wave 20 neighborhood summary, included perks, host reply speed & verified traveler photos
+    const [wave20Neighborhood, setWave20Neighborhood] = useState<NeighborhoodSummaryResult | null>(null);
+    const [wave20IncludedPerks, setWave20IncludedPerks] = useState<IncludedPerkItem[]>([]);
+    const [wave20ReplySpeedBadge, setWave20ReplySpeedBadge] = useState<string | null>(null);
+    const [wave20VerifiedReviewPhotos, setWave20VerifiedReviewPhotos] = useState<PublicReviewPhoto[]>([]);
     const [reviewSort, setReviewSort] = useState<ReviewSortKey>('recent');
     const [reviewKeyword, setReviewKeyword] = useState('');
     const [reviewTopic, setReviewTopic] = useState<string | null>(null);
@@ -1275,7 +1294,100 @@ const PropertyDetails = () => {
     useEffect(() => {
         setReviewStarFilter(null);
         setReviewSort('recent');
+        setOnlyReviewsWithPhotos(false);
     }, [resolvedListingId]);
+
+    // MKT-134 / MKT-135: Hydrate Wave 20 neighborhood summary, included perks, and host reply speed on marketplace detail pages
+    useEffect(() => {
+        const lid = Number(resolvedListingId ?? data?.listingId ?? NaN);
+        if (!Number.isFinite(lid) || lid <= 0) {
+            setWave20Neighborhood(null);
+            setWave20IncludedPerks((prev) => (prev.length === 0 ? prev : []));
+            setWave20ReplySpeedBadge(null);
+            return;
+        }
+        const ac = new AbortController();
+        let cancelled = false;
+        const extra = (data ?? {}) as Record<string, unknown>;
+
+        if (isMarketplaceSurface) {
+            void fetchListingNeighborhoodSummaryApi(lid, tenantSlugFromUrl, ac.signal).then((summary) => {
+                if (!cancelled) setWave20Neighborhood(summary);
+            });
+        } else {
+            setWave20Neighborhood(null);
+        }
+
+        const mealPlanCode =
+            typeof extra.mealPlanCode === 'string' && extra.mealPlanCode.trim()
+                ? extra.mealPlanCode.trim()
+                : null;
+        const packageInclusions = Array.isArray(extra.packageInclusions)
+            ? (extra.packageInclusions as string[])
+            : null;
+        if (mealPlanCode || (packageInclusions && packageInclusions.length > 0)) {
+            void deriveIncludedPerksApi(mealPlanCode, packageInclusions, ac.signal).then((perks) => {
+                if (!cancelled) setWave20IncludedPerks(perks);
+            });
+        } else {
+            setWave20IncludedPerks((prev) => (prev.length === 0 ? prev : []));
+        }
+
+        const replySamples = Array.isArray(extra.replyMinutesSamples)
+            ? (extra.replyMinutesSamples as number[])
+            : null;
+        if (replySamples && replySamples.length >= 5) {
+            void computeHostResponsivenessApi(
+                {
+                    hostTenantId: Number(extra.tenantId ?? lid) || lid,
+                    replyMinutesSamples: replySamples,
+                    confirmedBookings: Number(extra.confirmedBookingsCount ?? 0) || 0,
+                    totalBookingRequests: Number(extra.totalBookingRequestsCount ?? 0) || 0,
+                },
+                ac.signal,
+            ).then((resp) => {
+                if (!cancelled) {
+                    setWave20ReplySpeedBadge(resp?.hasSufficientSample ? (resp.replySpeedBadge ?? null) : null);
+                }
+            });
+        } else {
+            setWave20ReplySpeedBadge(null);
+        }
+
+        return () => {
+            cancelled = true;
+            ac.abort();
+        };
+    }, [resolvedListingId, data, isMarketplaceSurface, tenantSlugFromUrl]);
+
+    // MKT-130 / MKT-135: Filter verified traveler review photos (>= 4★ & non-hidden) via Wave 20 endpoint
+    useEffect(() => {
+        const nativeReviews = listingReviewsFromApi?.reviews ?? [];
+        const candidates = nativeReviews.flatMap((r, idx) =>
+            (Array.isArray(r.photoUrls) ? r.photoUrls : []).map((photoUrl) => ({
+                reviewId: Number(r.id ?? idx + 1) || idx + 1,
+                rating: Number(r.rating ?? 0),
+                isHidden: false,
+                guestName: r.guestName ?? '',
+                photoUrl,
+                isPhotoHidden: false,
+                reviewExcerpt: r.comment ?? null,
+            })),
+        );
+        if (candidates.length === 0) {
+            setWave20VerifiedReviewPhotos((prev) => (prev.length === 0 ? prev : []));
+            return;
+        }
+        const ac = new AbortController();
+        let cancelled = false;
+        void filterVerifiedReviewPhotosApi(candidates, ac.signal).then((photos) => {
+            if (!cancelled) setWave20VerifiedReviewPhotos(photos);
+        });
+        return () => {
+            cancelled = true;
+            ac.abort();
+        };
+    }, [listingReviewsFromApi]);
 
     useEffect(() => {
         setNotFound(false);
@@ -2121,7 +2233,7 @@ useEffect(() => {
         applyReviewFilterSort(ppMergedReviews, { starFilter: reviewStarFilter, sort: reviewSort }),
         reviewKeyword,
         reviewTopic,
-    );
+    ).filter((r) => !onlyReviewsWithPhotos || (Array.isArray(r.photoUrls) && r.photoUrls.length > 0 && Number(r.rating) >= 4));
     const ppDisplayedReviews = ppHasApiReviews
         ? (showAllReviews ? ppFilteredSortedReviews : ppFilteredSortedReviews.slice(0, 6))
         : [];
@@ -3036,6 +3148,18 @@ useEffect(() => {
                             />
                             <ReviewSummary listingId={Number(resolvedListingId ?? NaN)} showGuestsLove />
                           </Suspense>
+                          {/* MKT-130 / MKT-135: Verified traveler photo strip (>= 4★ & non-hidden) */}
+                          {wave20VerifiedReviewPhotos.length > 0 && (
+                            <div className="mb-4" data-testid="property-verified-review-photos">
+                              <VerifiedTravelerPhotoStrip
+                                photos={wave20VerifiedReviewPhotos}
+                                onToggleFilter={(onlyPhotos) => {
+                                  setOnlyReviewsWithPhotos(onlyPhotos);
+                                  setShowAllReviews(false);
+                                }}
+                              />
+                            </div>
+                          )}
                           {/* TASK-102112: star filter pills + Most Recent / Highest Rated sort (instant, client-side) */}
                           <ReviewFilterSortControls
                             starFilter={reviewStarFilter}
@@ -3416,6 +3540,16 @@ useEffect(() => {
                     </section>
                   );
                 })()}
+
+                {/* MKT-131 / MKT-133 / MKT-134 / MKT-135: Host reply-speed, included perks & neighborhood walkability */}
+                <div className="mt-4">
+                  <MarketplaceWave20Badges
+                    replySpeedBadge={wave20ReplySpeedBadge}
+                    includedPerks={wave20IncludedPerks}
+                    vibeTags={wave20Neighborhood?.vibeTags ?? []}
+                    walkabilitySummary={wave20Neighborhood?.walkabilitySummary ?? null}
+                  />
+                </div>
 
                 {/* TASK-102117: Explore the Neighborhood — categorized accordion over
                     the listing's own `property_nearplaces` strings (distances render
