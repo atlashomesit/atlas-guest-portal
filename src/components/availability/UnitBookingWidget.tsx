@@ -3468,13 +3468,13 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                                 syncChildAges(nextAges);
                               }}
                               style={{
-                                minHeight: 36,
+                                minHeight: 44,
                                 padding: '4px 8px',
                                 borderRadius: 8,
                                 border: '1px solid var(--border-subtle, #d6ccc2)',
                                 background: '#fff',
                                 color: 'var(--text-primary, #3b1f1e)',
-                                fontSize: 13,
+                                fontSize: 16,
                               }}
                             >
                               {Array.from({ length: 18 }, (_, a) => (

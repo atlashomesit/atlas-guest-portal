@@ -524,7 +524,7 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                         padding: '8px 10px',
                         borderRadius: 8,
                         border: '1px solid #cbd5e1',
-                        fontSize: 14,
+                        fontSize: 16,
                         boxSizing: 'border-box',
                       }}
                     />
@@ -553,7 +553,7 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                           padding: '8px 10px',
                           borderRadius: 8,
                           border: '1px solid #cbd5e1',
-                          fontSize: 14,
+                          fontSize: 16,
                           boxSizing: 'border-box',
                         }}
                       />
@@ -580,7 +580,7 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                           padding: '8px 10px',
                           borderRadius: 8,
                           border: '1px solid #cbd5e1',
-                          fontSize: 14,
+                          fontSize: 16,
                           boxSizing: 'border-box',
                         }}
                       />
@@ -602,7 +602,7 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                         padding: '8px 10px',
                         borderRadius: 8,
                         border: '1px solid #cbd5e1',
-                        fontSize: 14,
+                        fontSize: 16,
                         boxSizing: 'border-box',
                       }}
                     />
@@ -622,7 +622,7 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                         padding: '8px 10px',
                         borderRadius: 8,
                         border: '1px solid #cbd5e1',
-                        fontSize: 14,
+                        fontSize: 16,
                         boxSizing: 'border-box',
                       }}
                     />
@@ -642,7 +642,7 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                         padding: '8px 10px',
                         borderRadius: 8,
                         border: '1px solid #cbd5e1',
-                        fontSize: 14,
+                        fontSize: 16,
                         boxSizing: 'border-box',
                       }}
                     />
@@ -662,7 +662,7 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                         padding: '8px 10px',
                         borderRadius: 8,
                         border: '1px solid #cbd5e1',
-                        fontSize: 14,
+                        fontSize: 16,
                         boxSizing: 'border-box',
                       }}
                     />
@@ -682,7 +682,7 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                         padding: '8px 10px',
                         borderRadius: 8,
                         border: '1px solid #cbd5e1',
-                        fontSize: 14,
+                        fontSize: 16,
                         boxSizing: 'border-box',
                       }}
                     />
@@ -744,7 +744,7 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                         padding: '8px 10px',
                         borderRadius: 8,
                         border: '1px solid #cbd5e1',
-                        fontSize: 14,
+                        fontSize: 16,
                         boxSizing: 'border-box',
                       }}
                     />
@@ -764,7 +764,7 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                         padding: '8px 10px',
                         borderRadius: 8,
                         border: '1px solid #cbd5e1',
-                        fontSize: 14,
+                        fontSize: 16,
                         boxSizing: 'border-box',
                       }}
                     />
@@ -784,7 +784,7 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                         padding: '8px 10px',
                         borderRadius: 8,
                         border: '1px solid #cbd5e1',
-                        fontSize: 14,
+                        fontSize: 16,
                         boxSizing: 'border-box',
                       }}
                     />
@@ -813,7 +813,7 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                           padding: '8px 10px',
                           borderRadius: 8,
                           border: '1px solid #cbd5e1',
-                          fontSize: 14,
+                          fontSize: 16,
                           boxSizing: 'border-box',
                         }}
                       />
@@ -840,7 +840,7 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                           padding: '8px 10px',
                           borderRadius: 8,
                           border: '1px solid #cbd5e1',
-                          fontSize: 14,
+                          fontSize: 16,
                           boxSizing: 'border-box',
                         }}
                       />
@@ -861,7 +861,7 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                         padding: '8px 10px',
                         borderRadius: 8,
                         border: '1px solid #cbd5e1',
-                        fontSize: 14,
+                        fontSize: 16,
                         boxSizing: 'border-box',
                       }}
                     />
