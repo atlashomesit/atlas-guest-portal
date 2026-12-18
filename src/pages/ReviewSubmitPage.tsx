@@ -47,7 +47,7 @@ function StarButton({ value, selected, hovered, category, pressed, onHover, onCl
       onClick={() => onClick(value)}
       onMouseEnter={() => onHover(value)}
       onMouseLeave={() => onHover(0)}
-      className="text-4xl transition-transform hover:scale-110 focus:outline-none focus:scale-110"
+      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-4xl leading-none transition-transform hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus:scale-110"
     >
       <span className={selected || hovered ? "text-amber-400" : "text-gray-300"}>★</span>
     </button>
@@ -76,6 +76,7 @@ function SubcategoryStars({
   label,
   value,
   hover,
+  required = true,
   onHover,
   onPick,
 }: {
@@ -83,6 +84,7 @@ function SubcategoryStars({
   label: string;
   value: number;
   hover: number;
+  required?: boolean;
   onHover: (v: number) => void;
   onPick: (v: number) => void;
 }) {
@@ -90,8 +92,13 @@ function SubcategoryStars({
   const active = hover || value;
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium text-text-primary">{label} *</p>
-      <div className="flex gap-1" role="group" aria-label={t("reviewSubmit.requiredCategoryAria", { label })} data-testid={rowKey ? `subrating-${rowKey}` : undefined}>
+      <p className="text-sm font-medium text-text-primary">{label}{required ? " *" : ""}</p>
+      <div
+        className="flex flex-wrap items-center gap-1"
+        role="group"
+        aria-label={required ? t("reviewSubmit.requiredCategoryAria", { label }) : t("reviewSubmit.optionalCategoryAria", { label })}
+        data-testid={rowKey ? `subrating-${rowKey}` : undefined}
+      >
         {[1, 2, 3, 4, 5].map((v) => (
           <StarButton
             key={v}
@@ -131,12 +138,14 @@ export default function ReviewSubmitPage() {
 
   const [eligibility, setEligibility] = useState<ReviewEligibility | null>(null);
   const [funnelConfig, setFunnelConfig] = useState<ReviewFunnelConfig | null>(null);
+  const [funnelLoaded, setFunnelLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   // Form state
   const [rating, setRating] = useState(0);
   const [hoveredRating, setHoveredRating] = useState(0);
+  const [showDetailedForm, setShowDetailedForm] = useState(false);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -210,6 +219,8 @@ export default function ReviewSubmitPage() {
 
   useEffect(() => {
     if (!eligibility?.listingId) return;
+    let cancelled = false;
+    setFunnelLoaded(false);
     const funnelUrl = buildApiUrl("/api/public/review-funnel/" + eligibility.listingId);
     fetch(funnelUrl, { headers: { Accept: "application/json", ...getApiHeaders() } })
       .then(async (res) => {
@@ -217,7 +228,7 @@ export default function ReviewSubmitPage() {
         return (await res.json()) as ReviewFunnelConfig;
       })
       .then((cfg) => {
-        if (cfg) {
+        if (!cancelled && cfg) {
           setFunnelConfig({
             hasGoogleReviewLink: Boolean(cfg.hasGoogleReviewLink ?? (cfg as any).HasGoogleReviewLink),
             googleReviewUrl: cfg.googleReviewUrl ?? (cfg as any).GoogleReviewUrl ?? null,
@@ -226,7 +237,13 @@ export default function ReviewSubmitPage() {
       })
       .catch((err: unknown) => {
         console.error("Review funnel config fetch failed:", err);
+      })
+      .finally(() => {
+        if (!cancelled) setFunnelLoaded(true);
       });
+    return () => {
+      cancelled = true;
+    };
   }, [eligibility?.listingId]);
 
   // REV-160 / REV-163: Evaluate conditional post-stay survey skip logic when star rating or booking eligibility changes.
@@ -311,17 +328,20 @@ export default function ReviewSubmitPage() {
   };
 
   const bodyLen = body.trim().length;
-  const bodyTooShort = useMemo(() => bodyLen > 0 && bodyLen < 20, [bodyLen]);
 
   // REV-046 (founder ruling 2026-10-28): catch first, Google open to every guest. The host's Google review link
   // is offered to a 1-3 star guest too, before and after they submit. Only the order differs from 4-5 stars,
-  // whose Google call to action stays the big card on the thank-you screen. Never gate a low rating away from Google.
+  // whose Google/OTA call to action opens immediately on 1 tap and stays on the thank-you screen. Never gate a low rating away from Google.
   const googleReviewUrl =
     funnelConfig?.hasGoogleReviewLink && funnelConfig.googleReviewUrl
       ? toSafeHttpsUrl(funnelConfig.googleReviewUrl)
       : null;
   const otaReviewUrl = toSafeHttpsUrl(eligibility?.otaReviewUrl);
+  const otaPlatformLabel = eligibility?.otaPlatformLabel?.trim() || null;
   const isLowRating = rating >= 1 && rating <= 3;
+  const isHighRating = rating >= 4;
+  const hasInstantPublicShare = Boolean(otaReviewUrl || googleReviewUrl || otaPlatformLabel);
+  const bodyTooShort = useMemo(() => !isHighRating && bodyLen > 0 && bodyLen < 20, [isHighRating, bodyLen]);
 
   const copyReviewTextToClipboard = async (text: string) => {
     const clean = text.trim();
@@ -341,9 +361,11 @@ export default function ReviewSubmitPage() {
     if (submitting || submittingRef.current) return;
     if (rating === 0) { setSubmitError(t("reviewSubmit.selectStarError")); return; }
     if (!body.trim()) { setSubmitError(t("reviewSubmit.shareStayError")); return; }
-    if (bodyLen < 20) { setSubmitError(t("reviewSubmit.minCharsError", { min: 20 })); return; }
+    if (!isHighRating && bodyLen < 20) { setSubmitError(t("reviewSubmit.minCharsError", { min: 20 })); return; }
     if (bodyLen > 500) { setSubmitError(t("reviewSubmit.maxCharsError", { max: 500 })); return; }
-    if (SUB_CATEGORY_ROWS.some(({ key }) => subRatings[key] < 1)) {
+    const anySubRated = SUB_CATEGORY_ROWS.some(({ key }) => subRatings[key] > 0);
+    const allSubRated = SUB_CATEGORY_ROWS.every(({ key }) => subRatings[key] >= 1);
+    if ((!isHighRating && !allSubRated) || (isHighRating && anySubRated && !allSubRated)) {
       setSubmitError(t("reviewSubmit.rateAllSubError"));
       return;
     }
@@ -363,12 +385,16 @@ export default function ReviewSubmitPage() {
           title: title.trim() || undefined,
           body: body.trim(),
           bookingToken: token,
-          ratings: {
-            cleanliness: subRatings.cleanliness,
-            value: subRatings.value,
-            checkin: subRatings.checkin,
-            communication: subRatings.communication,
-          },
+          ...(allSubRated
+            ? {
+                ratings: {
+                  cleanliness: subRatings.cleanliness,
+                  value: subRatings.value,
+                  checkin: subRatings.checkin,
+                  communication: subRatings.communication,
+                },
+              }
+            : {}),
           ...(photoUrls.length > 0 ? { photoUrls } : {}),
           ...(Object.keys(customAnswers).length > 0 ? { answers: Object.values(customAnswers) } : {}),
         }),
@@ -495,7 +521,7 @@ export default function ReviewSubmitPage() {
                     type="button"
                     data-testid="review-copy-text-btn"
                     onClick={() => void copyReviewTextToClipboard(body)}
-                    className="shrink-0 rounded-lg border border-amber-300 bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-200 transition-colors"
+                    className="shrink-0 min-h-[44px] rounded-lg border border-amber-300 bg-amber-100 px-3 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-200 transition-colors"
                   >
                     {copiedReviewText ? t("reviewSubmit.copiedBtn") : t("reviewSubmit.copyReviewBtn")}
                   </button>
@@ -574,6 +600,11 @@ export default function ReviewSubmitPage() {
   }
 
   const activeRating = hoveredRating || rating;
+  const showInstantShareCard = isHighRating && hasInstantPublicShare;
+  const showDetailedFields =
+    isLowRating ||
+    (isHighRating && (!hasInstantPublicShare || showDetailedForm)) ||
+    (rating === 0 && funnelLoaded && !hasInstantPublicShare);
 
   return (
     <>
@@ -581,7 +612,7 @@ export default function ReviewSubmitPage() {
         title={t("reviewSubmit.seoTitle", { property: eligibility.propertyName })}
         description={t("reviewSubmit.seoDesc", { property: eligibility.propertyName })}
       />
-      <div className="max-w-lg mx-auto px-4 sm:px-6 py-10 space-y-6">
+      <div className="max-w-lg mx-auto px-4 sm:px-6 py-10 space-y-6 overflow-x-hidden">
 
         <div className="space-y-1">
           <h1 className="text-2xl font-bold text-text-primary">{t("reviewSubmit.howWasStay")}</h1>
@@ -595,10 +626,10 @@ export default function ReviewSubmitPage() {
 
         <form onSubmit={handleSubmit} className="space-y-5">
 
-          {/* Star rating */}
+          {/* Step 1: 1-tap Overall Star Rating */}
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-3">
             <p className="text-sm font-medium text-text-primary">{t("reviewSubmit.overallRating")} *</p>
-            <div className="flex gap-1" role="group" aria-label={t("reviewSubmit.overallRatingRequired")} data-testid="overall-rating-stars">
+            <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t("reviewSubmit.overallRatingRequired")} data-testid="overall-rating-stars">
               {[1, 2, 3, 4, 5].map((v) => (
                 <StarButton
                   key={v} value={v}
@@ -617,6 +648,11 @@ export default function ReviewSubmitPage() {
             {activeRating > 0 && RATING_LABEL_KEYS[activeRating] && (
               <p className="text-sm font-semibold text-amber-600">{t(RATING_LABEL_KEYS[activeRating])}</p>
             )}
+            {rating === 0 && hasInstantPublicShare && (
+              <p className="text-xs text-text-secondary" data-testid="review-tap-star-hint">
+                {t("reviewSubmit.tapStarHint", { seconds: 10 })}
+              </p>
+            )}
             {isLowRating && googleReviewUrl && (
               // REV-046: visible the moment a 1-3 star rating is chosen, before anything is submitted.
               // Readable text, in the open: not greyed out, not behind a toggle, not behind sending.
@@ -625,162 +661,264 @@ export default function ReviewSubmitPage() {
                 target="_blank"
                 rel="noopener noreferrer"
                 data-testid="review-low-google-link"
-                className="inline-flex min-h-11 items-center text-base font-medium text-text-primary underline underline-offset-4"
+                className="inline-flex min-h-[44px] items-center text-base font-medium text-text-primary underline underline-offset-4 whitespace-normal break-words"
               >
                 {t("reviewSubmit.reviewOnGoogleLink")}
               </a>
             )}
           </div>
 
-          <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-5">
-            <p className="text-sm font-medium text-text-primary">{t("reviewSubmit.rateSpecificAspects")}</p>
-            <div className="space-y-5 divide-y divide-border-subtle">
-              {SUB_CATEGORY_ROWS.map(({ key, labelKey }) => (
-                <div key={key} className="pt-5 first:pt-0">
-                  <SubcategoryStars
-                    rowKey={key}
-                    label={t(labelKey)}
-                    value={subRatings[key]}
-                    hover={subHover[key]}
-                    onHover={(v) => setSubHover((h) => ({ ...h, [key]: v }))}
-                    onPick={(v) => setSubRatings((s) => ({ ...s, [key]: v }))}
-                  />
+          {/* Happy Path (4★-5★): Immediate 1-tap public share card — ZERO mandatory wall */}
+          {showInstantShareCard && (
+            <div
+              className="w-full rounded-2xl border border-amber-200 bg-amber-50/70 p-5 shadow-sm space-y-3"
+              data-testid="review-instant-share-card"
+            >
+              <div className="flex items-start gap-2">
+                <span className="text-xl leading-none mt-0.5 shrink-0" aria-hidden="true">⭐</span>
+                <div className="space-y-1 min-w-0">
+                  <h2 className="text-base font-bold text-text-primary break-words">
+                    {t("reviewSubmit.instantShareHeading", { property: eligibility.propertyName })}
+                  </h2>
+                  <p className="text-sm text-text-secondary leading-relaxed">
+                    {t("reviewSubmit.instantShareSubtitle")}
+                  </p>
                 </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Title */}
-          <div className="space-y-1.5">
-            <label htmlFor="review-title" className="text-sm font-medium text-text-primary">
-              {t("reviewSubmit.headlineLabel")} <span className="text-text-muted font-normal">{t("reviewSubmit.optionalParen")}</span>
-            </label>
-            <input
-              id="review-title"
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={t("reviewSubmit.headlinePlaceholder")}
-              maxLength={100}
-              className="w-full rounded-xl border border-border-subtle bg-bg-surface px-4 py-2.5 text-base text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary"
-            />
-          </div>
-
-          {/* Body */}
-          <div className="space-y-1.5">
-            <label htmlFor="review-body" className="text-sm font-medium text-text-primary">
-              {t("reviewSubmit.yourExperienceLabel")} <span className="text-support-error">*</span>
-            </label>
-            <textarea
-              id="review-body"
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              placeholder={t("reviewSubmit.experiencePlaceholder")}
-              rows={5}
-              maxLength={500}
-              required
-              aria-invalid={bodyTooShort || bodyLen > 500}
-              className={`w-full rounded-xl border bg-bg-surface px-4 py-2.5 text-base text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary resize-none ${bodyTooShort ? "border-support-error" : "border-border-subtle"}`}
-            />
-            <p className="text-xs text-text-muted">
-              {t("reviewSubmit.charCounter", { len: bodyLen, min: 20, total: body.length, max: 500 })}
-            </p>
-            {bodyTooShort ? (
-              <p className="text-xs text-support-error" role="alert">
-                {t("reviewSubmit.minCharsError", { min: 20 })}
-              </p>
-            ) : null}
-          </div>
-
-          <CustomReviewQuestions
-            questions={[
-              ...(eligibility?.questions ?? []),
-              ...conditionalQuestions.filter(
-                (cq) => !(eligibility?.questions ?? []).some((eq) => eq.id === cq.id),
-              ),
-            ]}
-            answers={customAnswers}
-            onChange={setCustomAnswers}
-          />
-
-          <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-3">
-            <p className="text-sm font-medium text-text-primary">{t("reviewSubmit.photosLabel")} <span className="text-text-muted font-normal">{t("reviewSubmit.photosOptionalMax", { max: 3 })}</span></p>
-            {/* TASK-2072: 16 MB photo upload limit */}
-            <p className="text-xs text-text-secondary">{t("reviewSubmit.photosHelp", { formats: "JPEG, PNG, WebP, or GIF", maxMb: 16 })}</p>
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              multiple
-              disabled={photoBusy || photoUrls.length >= 3}
-              data-testid="review-photo-input"
-              onChange={handlePhotoPick}
-              className="block w-full text-sm text-text-secondary file:mr-3 file:rounded-lg file:border-0 file:bg-brand-primary file:px-3 file:py-2 file:text-sm file:font-medium file:text-white disabled:opacity-50"
-            />
-            {photoBusy && <p className="text-xs text-text-muted">{t("reviewSubmit.uploading")}</p>}
-            {photoError && <p role="alert" className="text-xs text-support-error">{photoError}</p>}
-            {photoUrls.length > 0 && (
-              <div className="flex gap-2 flex-wrap">
-                {photoUrls.map((u, idx) => {
-                  const safe = sanitizeGuestImageUrl(u);
-                  return (
-                    <div key={`${u}-${idx}`} className="relative w-20 h-20 rounded-lg overflow-hidden border border-border-subtle bg-bg-muted shrink-0">
-                      {safe ? (
-                        <img src={safe} alt={t("reviewSubmit.photoAlt")} className="w-full h-full object-cover" loading="lazy" decoding="async" />
-                      ) : null}
-                      <button
-                        type="button"
-                        aria-label={t("reviewSubmit.removePhotoAria")}
-                        className="absolute top-1 right-1 rounded-full bg-black/60 text-white text-xs px-1.5 py-0.5 hover:bg-black/80"
-                        onClick={() => setPhotoUrls((prev) => prev.filter((_, i) => i !== idx))}
-                      >
-                        ×
-                      </button>
-                    </div>
-                  );
-                })}
               </div>
-            )}
-          </div>
 
-          {submitError && (
-            <div role="alert" className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
-              {submitError}
+              {!otaReviewUrl && otaPlatformLabel && (
+                <p
+                  className="rounded-xl border border-amber-200/80 bg-white/80 px-3.5 py-2.5 text-xs text-text-primary leading-relaxed"
+                  data-testid="review-instant-ota-tip"
+                >
+                  {t("reviewSubmit.instantOtaTip", { platform: otaPlatformLabel, stars: 5 })}
+                </p>
+              )}
+
+              <div className="pt-1 space-y-2.5">
+                {otaReviewUrl && (
+                  <a
+                    href={otaReviewUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="review-instant-ota-cta"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-center text-sm font-semibold text-white hover:bg-blue-700 transition-colors shadow-sm whitespace-normal break-words"
+                  >
+                    <span className="text-amber-300 shrink-0" aria-hidden="true">★</span>
+                    <span>{t("reviewSubmit.instantOtaCta", { platform: otaPlatformLabel || t("reviewSubmit.yourBookingSite"), seconds: 10 })}</span>
+                  </a>
+                )}
+                {googleReviewUrl && (
+                  <a
+                    href={googleReviewUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="review-instant-google-cta"
+                    className={
+                      otaReviewUrl
+                        ? "inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-blue-600 bg-white px-5 py-3 text-center text-sm font-semibold text-blue-700 hover:bg-blue-50 transition-colors whitespace-normal break-words"
+                        : "inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-center text-sm font-semibold text-white hover:bg-blue-700 transition-colors shadow-sm whitespace-normal break-words"
+                    }
+                  >
+                    <span className={otaReviewUrl ? "text-amber-500 shrink-0" : "text-amber-300 shrink-0"} aria-hidden="true">★</span>
+                    <span>
+                      {otaReviewUrl
+                        ? t("reviewSubmit.instantAlsoGoogleCta", { seconds: 10 })
+                        : t("reviewSubmit.instantGoogleCta", { seconds: 10 })}
+                    </span>
+                  </a>
+                )}
+              </div>
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={submitting}
-            aria-busy={submitting}
-            className="w-full rounded-xl bg-brand-primary hover:bg-brand-primary/90 text-white font-semibold py-3 text-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-          >
-            {submitting && (
-              // TASK-837: inline spinner reassures guests on slow connections
-              // that the submission is in-flight (prevents double-taps).
-              <svg
-                className="animate-spin h-4 w-4 text-white"
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
+          {/* Optional detailed notes toggle for happy 4★-5★ guests */}
+          {showInstantShareCard && (
+            <button
+              type="button"
+              data-testid="review-detailed-notes-toggle"
+              aria-expanded={showDetailedForm}
+              onClick={() => setShowDetailedForm((prev) => !prev)}
+              className="flex w-full min-h-[44px] items-center justify-between gap-3 rounded-xl border border-border-subtle bg-bg-surface px-4 py-3 text-left text-sm font-medium text-text-secondary hover:bg-bg-muted transition-colors whitespace-normal break-words"
+            >
+              <span>{t("reviewSubmit.detailedNotesToggle")}</span>
+              <span aria-hidden="true" className="shrink-0 text-base leading-none">{showDetailedForm ? "▴" : "▾"}</span>
+            </button>
+          )}
+
+          {/* Low-rating (1★-3★) private host recovery header */}
+          {isLowRating && (
+            <div
+              className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 space-y-1"
+              data-testid="review-private-recovery-banner"
+            >
+              <h2 className="text-sm font-bold text-text-primary">
+                {t("reviewSubmit.privateRecoveryTitle")}
+              </h2>
+              <p className="text-xs text-text-secondary leading-relaxed">
+                {t("reviewSubmit.privateRecoveryBody")}
+              </p>
+            </div>
+          )}
+
+          {showDetailedFields && (
+            <>
+              <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-5">
+                <p className="text-sm font-medium text-text-primary">
+                  {isHighRating ? t("reviewSubmit.rateSpecificAspectsOptional") : t("reviewSubmit.rateSpecificAspects")}
+                </p>
+                <div className="space-y-5 divide-y divide-border-subtle">
+                  {SUB_CATEGORY_ROWS.map(({ key, labelKey }) => (
+                    <div key={key} className="pt-5 first:pt-0">
+                      <SubcategoryStars
+                        rowKey={key}
+                        label={t(labelKey)}
+                        value={subRatings[key]}
+                        hover={subHover[key]}
+                        required={!isHighRating}
+                        onHover={(v) => setSubHover((h) => ({ ...h, [key]: v }))}
+                        onPick={(v) => setSubRatings((s) => ({ ...s, [key]: v }))}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Title */}
+              <div className="space-y-1.5">
+                <label htmlFor="review-title" className="text-sm font-medium text-text-primary">
+                  {t("reviewSubmit.headlineLabel")} <span className="text-text-muted font-normal">{t("reviewSubmit.optionalParen")}</span>
+                </label>
+                <input
+                  id="review-title"
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder={t("reviewSubmit.headlinePlaceholder")}
+                  maxLength={100}
+                  className="w-full rounded-xl border border-border-subtle bg-bg-surface px-4 py-2.5 text-base text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary"
+                />
+              </div>
+
+              {/* Body */}
+              <div className="space-y-1.5">
+                <label htmlFor="review-body" className="text-sm font-medium text-text-primary">
+                  {t("reviewSubmit.yourExperienceLabel")} <span className="text-support-error">*</span>
+                </label>
+                <textarea
+                  id="review-body"
+                  value={body}
+                  onChange={(e) => setBody(e.target.value)}
+                  placeholder={t("reviewSubmit.experiencePlaceholder")}
+                  rows={5}
+                  maxLength={500}
+                  required
+                  aria-invalid={bodyTooShort || bodyLen > 500}
+                  className={`w-full rounded-xl border bg-bg-surface px-4 py-2.5 text-base text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary resize-none ${bodyTooShort ? "border-support-error" : "border-border-subtle"}`}
+                />
+                <p className="text-xs text-text-muted">
+                  {isHighRating
+                    ? t("reviewSubmit.charCounterOptional", { total: body.length, max: 500 })
+                    : t("reviewSubmit.charCounter", { len: bodyLen, min: 20, total: body.length, max: 500 })}
+                </p>
+                {bodyTooShort ? (
+                  <p className="text-xs text-support-error" role="alert">
+                    {t("reviewSubmit.minCharsError", { min: 20 })}
+                  </p>
+                ) : null}
+              </div>
+
+              <CustomReviewQuestions
+                questions={[
+                  ...(eligibility?.questions ?? []),
+                  ...conditionalQuestions.filter(
+                    (cq) => !(eligibility?.questions ?? []).some((eq) => eq.id === cq.id),
+                  ),
+                ]}
+                answers={customAnswers}
+                onChange={setCustomAnswers}
+              />
+
+              <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-3">
+                <p className="text-sm font-medium text-text-primary">{t("reviewSubmit.photosLabel")} <span className="text-text-muted font-normal">{t("reviewSubmit.photosOptionalMax", { max: 3 })}</span></p>
+                {/* TASK-2072: 16 MB photo upload limit */}
+                <p className="text-xs text-text-secondary">{t("reviewSubmit.photosHelp", { formats: "JPEG, PNG, WebP, or GIF", maxMb: 16 })}</p>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  multiple
+                  disabled={photoBusy || photoUrls.length >= 3}
+                  data-testid="review-photo-input"
+                  onChange={handlePhotoPick}
+                  className="block w-full text-sm text-text-secondary file:mr-3 file:rounded-lg file:border-0 file:bg-brand-primary file:px-3 file:py-2 file:text-sm file:font-medium file:text-white disabled:opacity-50"
+                />
+                {photoBusy && <p className="text-xs text-text-muted">{t("reviewSubmit.uploading")}</p>}
+                {photoError && <p role="alert" className="text-xs text-support-error">{photoError}</p>}
+                {photoUrls.length > 0 && (
+                  <div className="flex gap-2 flex-wrap">
+                    {photoUrls.map((u, idx) => {
+                      const safe = sanitizeGuestImageUrl(u);
+                      return (
+                        <div key={`${u}-${idx}`} className="relative w-20 h-20 rounded-lg overflow-hidden border border-border-subtle bg-bg-muted shrink-0">
+                          {safe ? (
+                            <img src={safe} alt={t("reviewSubmit.photoAlt")} className="w-full h-full object-cover" loading="lazy" decoding="async" />
+                          ) : null}
+                          <button
+                            type="button"
+                            aria-label={t("reviewSubmit.removePhotoAria")}
+                            className="absolute top-1 right-1 rounded-full bg-black/60 text-white text-xs px-1.5 py-0.5 hover:bg-black/80"
+                            onClick={() => setPhotoUrls((prev) => prev.filter((_, i) => i !== idx))}
+                          >
+                            ×
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {submitError && (
+                <div role="alert" className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+                  {submitError}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={submitting}
+                aria-busy={submitting}
+                className="w-full min-h-[44px] rounded-xl bg-brand-primary hover:bg-brand-primary/90 text-white font-semibold py-3 text-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                />
-                <path
-                  className="opacity-75"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-                />
-              </svg>
-            )}
-            <span>{submitting ? t("reviewSubmit.submitting") : t("reviewSubmit.submitBtn")}</span>
-          </button>
+                {submitting && (
+                  // TASK-837: inline spinner reassures guests on slow connections
+                  // that the submission is in-flight (prevents double-taps).
+                  <svg
+                    className="animate-spin h-4 w-4 text-white"
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    />
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+                    />
+                  </svg>
+                )}
+                <span>{submitting ? t("reviewSubmit.submitting") : t("reviewSubmit.submitBtn")}</span>
+              </button>
+            </>
+          )}
         </form>
 
         <div className="text-center pt-2">

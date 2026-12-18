@@ -1298,7 +1298,20 @@
     "removePhotoAria": "ಫೋಟೋ ತೆಗೆದುಹಾಕಿ",
     "submitting": "ಸಲ್ಲಿಸಲಾಗುತ್ತಿದೆ…",
     "submitBtn": "ವಿಮರ್ಶೆ ಸಲ್ಲಿಸಿ",
-    "backToBrand": "{{brand}} ಗೆ ಹಿಂತಿರುಗಿ"
+    "backToBrand": "{{brand}} ಗೆ ಹಿಂತಿರುಗಿ",
+    "tapStarHint": "ಮೇಲೆ ಒಂದು ನಕ್ಷತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ - ಇದಕ್ಕೆ {{seconds}} ಸೆಕೆಂಡುಗಳಿಗಿಂತ ಕಡಿಮೆ ಸಮಯ ಬೇಕು.",
+    "instantShareHeading": "ನಿಮಗೆ {{property}} ಇಷ್ಟವಾದದ್ದು ನಮಗೆ ತುಂಬಾ ಸಂತೋಷ ತಂದಿದೆ!",
+    "instantShareSubtitle": "ಒಂದು ಸಣ್ಣ ಸಾರ್ವಜನಿಕ ವಿಮರ್ಶೆಯು ನಮ್ಮ ಸಣ್ಣ ಕುಟುಂಬ ಹೋಮ್‌ಸ್ಟೇಗೆ ತುಂಬಾ ಸಹಾಯ ಮಾಡುತ್ತದೆ.",
+    "instantOtaCta": "{{platform}} ನಲ್ಲಿ ವಿಮರ್ಶೆ ಬರೆಯಿರಿ, {{seconds}} ಸೆಕೆಂಡು",
+    "instantAlsoGoogleCta": "ಗೂಗಲ್‌ನಲ್ಲಿಯೂ ಪೋಸ್ಟ್ ಮಾಡಿ, {{seconds}} ಸೆಕೆಂಡು",
+    "instantGoogleCta": "ಗೂಗಲ್ ಮ್ಯಾಪ್ಸ್‌ನಲ್ಲಿ ಪೋಸ್ಟ್ ಮಾಡಿ, {{seconds}} ಸೆಕೆಂಡು",
+    "instantOtaTip": "ಸಲಹೆ, ನಿಮ್ಮ {{platform}} ಆ್ಯಪ್ ಅಥವಾ ಇಮೇಲ್‌ನಲ್ಲಿ {{stars}} ನಕ್ಷತ್ರ ರೇಟಿಂಗ್ ನೀಡುವುದು ಕೂಡ ನಮ್ಮ ಕುಟುಂಬ ಹೋಮ್‌ಸ್ಟೇಗೆ ತುಂಬಾ ಸಹಾಯ ಮಾಡುತ್ತದೆ!",
+    "detailedNotesToggle": "ನಮ್ಮ ತಂಡಕ್ಕಾಗಿ ವಿವರವಾದ ಟಿಪ್ಪಣಿಗಳನ್ನು ಸಹ ಬರೆಯಲು ಬಯಸುವಿರಾ?",
+    "privateRecoveryTitle": "ನಾವು ಇದನ್ನು ಸರಿಪಡಿಸಲು ಹೋಸ್ಟ್‌ಗೆ ಖಾಸಗಿಯಾಗಿ ತಿಳಿಸಿ",
+    "privateRecoveryBody": "ನಿಮ್ಮ ವಾಸ್ತವ್ಯ ನಿರೀಕ್ಷೆಯಂತೆ ಇರಲಿಲ್ಲ ಎಂಬುದಕ್ಕೆ ನಾವು ವಿಷಾದಿಸುತ್ತೇವೆ. ಏನು ತಪ್ಪಾಗಿದೆ ಎಂಬುದನ್ನು ಕೆಳಗೆ ಹಂಚಿಕೊಳ್ಳಿ, ನಮ್ಮ ಹೋಸ್ಟ್ ತಂಡ ತಕ್ಷಣವೇ ಸ್ಪಂದಿಸುತ್ತದೆ.",
+    "optionalCategoryAria": "{{label}} ಐಚ್ಛಿಕ",
+    "rateSpecificAspectsOptional": "ನಿರ್ದಿಷ್ಟ ಅಂಶಗಳನ್ನು ರೇಟ್ ಮಾಡಿ, ಐಚ್ಛಿಕ",
+    "charCounterOptional": "{{total}} - {{max}} ಅಕ್ಷರಗಳು"
   },
   "propertyDetails": {
     "refundStepCancel": "ನಿಮ್ಮ ಬುಕಿಂಗ್‌ನಿಂದ ರದ್ದುಗೊಳಿಸಿ",

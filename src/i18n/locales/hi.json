@@ -1298,7 +1298,20 @@
     "removePhotoAria": "फ़ोटो हटाएँ",
     "submitting": "सबमिट हो रहा है…",
     "submitBtn": "समीक्षा सबमिट करें",
-    "backToBrand": "{{brand}} पर वापस जाएँ"
+    "backToBrand": "{{brand}} पर वापस जाएँ",
+    "tapStarHint": "ऊपर एक तारा चुनें - इसमें {{seconds}} सेकंड से भी कम लगते हैं।",
+    "instantShareHeading": "खुशी है कि आपको {{property}} पसंद आया!",
+    "instantShareSubtitle": "आपकी एक छोटी सार्वजनिक समीक्षा हमारे छोटे पारिवारिक होमस्टे की बहुत मदद करती है।",
+    "instantOtaCta": "{{platform}} पर समीक्षा लिखें, {{seconds}} सेकंड",
+    "instantAlsoGoogleCta": "गूगल पर भी पोस्ट करें, {{seconds}} सेकंड",
+    "instantGoogleCta": "गूगल मैप्स पर पोस्ट करें, {{seconds}} सेकंड",
+    "instantOtaTip": "सुझाव, आपके {{platform}} ऐप या ईमेल में {{stars}} तारा रेटिंग भी हमारे पारिवारिक होमस्टे की बहुत मदद करती है!",
+    "detailedNotesToggle": "क्या आप हमारी टीम के लिए विस्तृत नोट्स भी छोड़ना चाहते हैं?",
+    "privateRecoveryTitle": "मेज़बान को निजी रूप से बताएँ ताकि हम इसे ठीक कर सकें",
+    "privateRecoveryBody": "हमें खेद है कि आपका प्रवास आपकी अपेक्षा के अनुसार नहीं रहा। नीचे बताएँ कि क्या गलत हुआ ताकि हमारी मेज़बान टीम तुरंत संपर्क कर सके।",
+    "optionalCategoryAria": "{{label}} वैकल्पिक",
+    "rateSpecificAspectsOptional": "विशेष पहलुओं को रेट करें, वैकल्पिक",
+    "charCounterOptional": "{{total}} - {{max}} अक्षर"
   },
   "propertyDetails": {
     "refundStepCancel": "अपनी बुकिंग से रद्द करें",

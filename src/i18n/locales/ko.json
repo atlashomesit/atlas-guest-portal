@@ -1298,7 +1298,20 @@
     "removePhotoAria": "사진 삭제",
     "submitting": "제출 중…",
     "submitBtn": "리뷰 제출",
-    "backToBrand": "{{brand}}로 돌아가기"
+    "backToBrand": "{{brand}}로 돌아가기",
+    "tapStarHint": "Tap a star above — takes less than {{seconds}} seconds.",
+    "instantShareHeading": "So glad you enjoyed {{property}}!",
+    "instantShareSubtitle": "A quick public review helps our small family home hugely.",
+    "instantOtaCta": "Review on {{platform}} ({{seconds}} sec)",
+    "instantAlsoGoogleCta": "Also post on Google ({{seconds}} sec)",
+    "instantGoogleCta": "Post on Google Maps ({{seconds}} sec)",
+    "instantOtaTip": "Tip: A quick {{stars}}★ rating in your {{platform}} app/email also helps our family home hugely!",
+    "detailedNotesToggle": "Want to leave detailed notes for our team too?",
+    "privateRecoveryTitle": "Tell the host privately so we can make this right",
+    "privateRecoveryBody": "We are sorry your stay was not everything you hoped for. Share what went wrong below so our host team can follow up right away.",
+    "optionalCategoryAria": "{{label}} (optional)",
+    "rateSpecificAspectsOptional": "Rate specific aspects (optional)",
+    "charCounterOptional": "{{total}}/{{max}} characters"
   },
   "propertyDetails": {
     "refundStepCancel": "예약 페이지에서 취소",

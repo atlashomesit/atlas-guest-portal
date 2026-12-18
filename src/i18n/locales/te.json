@@ -1298,7 +1298,20 @@
     "removePhotoAria": "ఫోటో తొలగించండి",
     "submitting": "సమర్పిస్తోంది…",
     "submitBtn": "సమీక్ష సమర్పించండి",
-    "backToBrand": "{{brand}} కు తిరిగి వెళ్ళండి"
+    "backToBrand": "{{brand}} కు తిరిగి వెళ్ళండి",
+    "tapStarHint": "పైన ఒక నక్షత్రాన్ని ఎంచుకోండి - దీనికి {{seconds}} సెకన్ల కంటే తక్కువ సమయం పడుతుంది.",
+    "instantShareHeading": "మీకు {{property}} నచ్చినందుకు మాకు చాలా ఆనందంగా ఉంది!",
+    "instantShareSubtitle": "ఒక చిన్న బహిరంగ సమీక్ష మా చిన్న కుటుంబ హోమ్‌స్టేకు ఎంతో సహాయం చేస్తుంది.",
+    "instantOtaCta": "{{platform}} లో సమీక్ష రాయండి, {{seconds}} సెకన్లు",
+    "instantAlsoGoogleCta": "గూగుల్‌లో కూడా పోస్ట్ చేయండి, {{seconds}} సెకన్లు",
+    "instantGoogleCta": "గూగుల్ మ్యాప్స్‌లో పోస్ట్ చేయండి, {{seconds}} సెకన్లు",
+    "instantOtaTip": "సూచన, మీ {{platform}} యాప్ లేదా ఇమెయిల్‌లో {{stars}} నక్షత్రాల రేటింగ్ ఇవ్వడం కూడా మా కుటుంబ హోమ్‌స్టేకు ఎంతో సహాయం చేస్తుంది!",
+    "detailedNotesToggle": "మా బృందం కోసం వివరమైన గమనికలు కూడా రాయాలనుకుంటున్నారా?",
+    "privateRecoveryTitle": "మేము దీనిని సరిచేయడానికి హోస్ట్‌కు వ్యక్తిగతంగా తెలియజేయండి",
+    "privateRecoveryBody": "మీ బస మీరు ఆశించిన విధంగా లేనందుకు మేము చింతిస్తున్నాము. ఏమి జరిగిందో క్రింద పంచుకోండి, మా హోస్ట్ బృందం వెంటనే స్పందిస్తుంది.",
+    "optionalCategoryAria": "{{label}} ఐచ్ఛికం",
+    "rateSpecificAspectsOptional": "ప్రత్యేక అంశాలకు రేటింగ్ ఇవ్వండి, ఐచ్ఛికం",
+    "charCounterOptional": "{{total}} - {{max}} అక్షరాలు"
   },
   "propertyDetails": {
     "refundStepCancel": "మీ బుకింగ్ నుండి రద్దు చేయండి",

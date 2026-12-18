@@ -1298,7 +1298,20 @@
     "removePhotoAria": "छायाचित्र काढा",
     "submitting": "सादर करत आहे…",
     "submitBtn": "पुनरावलोकन सादर करा",
-    "backToBrand": "{{brand}} वर परत जा"
+    "backToBrand": "{{brand}} वर परत जा",
+    "tapStarHint": "वरील एक तारा निवडा - यासाठी {{seconds}} सेकंदांपेक्षा कमी वेळ लागतो.",
+    "instantShareHeading": "तुम्हाला {{property}} आवडले याचा आम्हाला खूप आनंद झाला!",
+    "instantShareSubtitle": "तुमचे छोटे सार्वजनिक पुनरावलोकन आमच्या छोट्या कौटुंबिक होमस्टेला खूप मदत करते.",
+    "instantOtaCta": "{{platform}} वर पुनरावलोकन लिहा, {{seconds}} सेकंद",
+    "instantAlsoGoogleCta": "गूगलवर देखील पोस्ट करा, {{seconds}} सेकंद",
+    "instantGoogleCta": "गूगल मॅप्सवर पोस्ट करा, {{seconds}} सेकंद",
+    "instantOtaTip": "सूचना, तुमच्या {{platform}} अ‍ॅप किंवा ईमेलमध्ये {{stars}} तारा रेटिंग दिल्यास आमच्या कौटुंबिक होमस्टेला खूप मदत होते!",
+    "detailedNotesToggle": "तुम्हाला आमच्या टीमसाठी सविस्तर टिप्पण्याही द्यायच्या आहेत का?",
+    "privateRecoveryTitle": "यजमानांना खाजगीरीत्या कळवा जेणेकरून आम्ही हे दुरुस्त करू शकू",
+    "privateRecoveryBody": "तुमचा मुक्काम अपेक्षेप्रमाणे नव्हता याबद्दल आम्हाला खेद आहे. काय चुकले ते खाली लिहा म्हणजे आमची यजमान टीम त्वरित संपर्क साधू शकेल.",
+    "optionalCategoryAria": "{{label}} ऐच्छिक",
+    "rateSpecificAspectsOptional": "विशिष्ट बाबींना रेटिंग द्या, ऐच्छिक",
+    "charCounterOptional": "{{total}} - {{max}} अक्षरे"
   },
   "propertyDetails": {
     "refundStepCancel": "तुमच्या बुकिंगमधून रद्द करा",
