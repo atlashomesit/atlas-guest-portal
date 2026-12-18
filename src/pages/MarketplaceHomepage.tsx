@@ -365,6 +365,39 @@ type ApiResponse = {
 // "Show more homes" control below. Do not "fix" a truncated grid by raising this: that just
 // moves the cliff and pulls every listing + cover image on first paint.
 const PAGE_SIZE = 20;
+// MKT-136: Bounded timeout + fast fallback threshold so marketplace cards never stay skeletonized past 26s.
+// eslint-disable-next-line react-refresh/only-export-components -- co-located timeout constants
+export const MARKETPLACE_LISTINGS_TIMEOUT_MS = 12_000;
+// eslint-disable-next-line react-refresh/only-export-components -- co-located timeout constants
+export const MARKETPLACE_FAST_PROPERTIES_FALLBACK_MS = 2_500;
+
+function mapMarketplacePropertiesToItems(rows: MarketplacePropertyApi[]): MarketplaceItem[] {
+  const seen = new Set<number>();
+  const out: MarketplaceItem[] = [];
+  for (const row of rows) {
+    if (!Number.isFinite(row.listingId) || row.listingId <= 0 || seen.has(row.listingId)) continue;
+    seen.add(row.listingId);
+    const title =
+      row.listingName?.trim() ||
+      row.propertyName?.trim() ||
+      translate('sweep.listing', { listingId: row.listingId });
+    out.push({
+      id: row.listingId,
+      propertyId: row.propertyId,
+      propertyName: row.propertyName,
+      tenantSlug: row.tenantSlug?.trim() || 'atlas',
+      tenantName: row.propertyName?.trim() || row.tenantSlug?.trim() || 'Atlas',
+      title,
+      city: row.propertyAddress?.trim() || undefined,
+      pricePerNight: 0,
+      maxGuests: 2,
+      slug: getPropertySlug({ property_name: title }),
+      latitude: row.latitude ?? null,
+      longitude: row.longitude ?? null,
+    });
+  }
+  return out;
+}
 
 export type MarketplaceCategoryOption =
   | 'all'
@@ -494,6 +527,8 @@ export default function MarketplaceHomepage() {
   }, []);
   const [query, setQuery] = useState('');
   const [items, setItems] = useState<MarketplaceItem[]>([]);
+  const [propertiesFallbackReady, setPropertiesFallbackReady] = useState(false);
+  const marketplacePropertiesRef = useRef<MarketplacePropertyApi[]>([]);
   // MKT-135: Wave 20 marketplace badges, group search, perks & verified traveler photos
   const [wave20PerksById, setWave20PerksById] = useState<Record<number, IncludedPerkItem[]>>({});
   const [wave20ReplyBadgeByTenant, setWave20ReplyBadgeByTenant] = useState<Record<string, string>>({});
@@ -1099,26 +1134,40 @@ export default function MarketplaceHomepage() {
 
   useEffect(() => {
     let cancelled = false;
+    const ac = new AbortController();
     setLoading(true);
     setLoadError(false);
+    setPropertiesFallbackReady(false);
     setPage(1);
-    fetch(buildApiUrl(buildPagePath(1)))
+
+    const fastFallbackTimer = setTimeout(() => {
+      if (!cancelled) setPropertiesFallbackReady(true);
+    }, MARKETPLACE_FAST_PROPERTIES_FALLBACK_MS);
+
+    const timeoutTimer = setTimeout(() => {
+      if (!cancelled) ac.abort();
+    }, MARKETPLACE_LISTINGS_TIMEOUT_MS);
+
+    fetch(buildApiUrl(buildPagePath(1)), { signal: ac.signal })
       .then(async (r) => {
         if (!r.ok) throw new Error(`marketplace listings ${r.status}`);
         return (await r.json()) as ApiResponse;
       })
-      .then(async (data) => {
-        const enriched = await enrichMarketplaceCoverItems(data.items ?? []);
-        const scopedEnriched = scopedTenantSlug
-          ? enriched.filter((x) => x.tenantSlug?.trim().toLowerCase() === scopedTenantSlug.toLowerCase())
-          : enriched;
+      .then((data) => {
+        clearTimeout(fastFallbackTimer);
+        clearTimeout(timeoutTimer);
         if (cancelled) return;
-        setTopHostFeatureEnabled(Boolean(data.topHostEnabled || scopedEnriched.some((x) => x.topHost)));
+        const rawItems = Array.isArray(data.items) ? data.items : [];
+        const scopedRaw = scopedTenantSlug
+          ? rawItems.filter((x) => x.tenantSlug?.trim().toLowerCase() === scopedTenantSlug.toLowerCase())
+          : rawItems;
+        setTopHostFeatureEnabled(Boolean(data.topHostEnabled || scopedRaw.some((x) => x.topHost)));
         setServerPriceHistogram(data.priceHistogram ?? null);
         setServerSplitStays(Array.isArray(data.splitStays) ? data.splitStays : []);
-        setItems(scopedEnriched);
-        // MKT-079: record marketplace SearchImpression funnel events for shown homes
-        const impressionIds = scopedEnriched.map((x) => Number(x.id)).filter((id) => Number.isFinite(id) && id > 0);
+        // MKT-136: paint stay cards immediately; never block initial render on per-card cover enrichment.
+        setItems(scopedRaw);
+        setLoading(false);
+        const impressionIds = scopedRaw.map((x) => Number(x.id)).filter((id) => Number.isFinite(id) && id > 0);
         if (impressionIds.length > 0) {
           void recordMarketplaceFunnelEvent({
             eventType: 'SearchImpression',
@@ -1126,30 +1175,70 @@ export default function MarketplaceHomepage() {
             city: searchParams.get('city') || searchParams.get('destination') || undefined,
           });
         }
-        // TASK-101491: trust the server's count. Note the API returns the CURRENT PAGE's match
-        // count (not a global one) when a `city` filter is applied - city filtering happens after
-        // the page slice server-side - so this correctly yields no "show more" for city searches
-        // rather than a button that fetches nothing.
         setTotal(
           scopedTenantSlug
-            ? (scopedEnriched.length !== enriched.length ? scopedEnriched.length : (typeof data.total === 'number' ? data.total : scopedEnriched.length))
-            : (typeof data.total === 'number' ? data.total : scopedEnriched.length),
+            ? (scopedRaw.length !== rawItems.length ? scopedRaw.length : (typeof data.total === 'number' ? data.total : scopedRaw.length))
+            : (typeof data.total === 'number' ? data.total : scopedRaw.length),
         );
+        // Enrich missing covers in the background without blocking first paint.
+        void enrichMarketplaceCoverItems(scopedRaw).then((enriched) => {
+          if (cancelled) return;
+          const coverById = new Map(enriched.map((it) => [it.id, it.coverImageUrl]));
+          setItems((prev) =>
+            prev.map((it) => {
+              const nextCover = coverById.get(it.id);
+              return nextCover && nextCover !== it.coverImageUrl ? { ...it, coverImageUrl: nextCover } : it;
+            }),
+          );
+        });
       })
       .catch(() => {
+        clearTimeout(fastFallbackTimer);
+        clearTimeout(timeoutTimer);
         if (!cancelled) {
+          const fallbackProps = marketplacePropertiesRef.current;
+          if (ac.signal.aborted && fallbackProps.length > 0) {
+            const mapped = mapMarketplacePropertiesToItems(fallbackProps);
+            const scopedMapped = scopedTenantSlug
+              ? mapped.filter((x) => x.tenantSlug?.trim().toLowerCase() === scopedTenantSlug.toLowerCase())
+              : mapped;
+            if (scopedMapped.length > 0) {
+              setItems(scopedMapped);
+              setTotal(scopedMapped.length);
+              setLoadError(false);
+              setLoading(false);
+              return;
+            }
+          }
           setItems([]);
           setTotal(0);
           setLoadError(true);
+          setLoading(false);
         }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
+      clearTimeout(fastFallbackTimer);
+      clearTimeout(timeoutTimer);
+      ac.abort();
     };
   }, [buildPagePath, reloadKey]);
+
+  // MKT-136: If /marketplace/properties already returned 200 while /marketplace/listings is slow (>2.5s),
+  // surface real stay cards immediately instead of keeping skeletons past 26s.
+  useEffect(() => {
+    marketplacePropertiesRef.current = marketplaceProperties;
+    if (!loading || !propertiesFallbackReady || items.length > 0 || marketplaceProperties.length === 0) return;
+    const mapped = mapMarketplacePropertiesToItems(marketplaceProperties);
+    const scopedMapped = scopedTenantSlug
+      ? mapped.filter((x) => x.tenantSlug?.trim().toLowerCase() === scopedTenantSlug.toLowerCase())
+      : mapped;
+    if (scopedMapped.length > 0) {
+      setItems(scopedMapped);
+      setTotal(scopedMapped.length);
+      setLoading(false);
+    }
+  }, [loading, propertiesFallbackReady, items.length, marketplaceProperties, scopedTenantSlug]);
 
   // TASK-101491: everything the server said exists but we have not fetched yet.
   const hasMore = !loading && items.length < total;
