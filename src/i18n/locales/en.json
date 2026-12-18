@@ -2891,6 +2891,7 @@
     "cancellationPolicyTimeline": "Cancellation policy timeline ({{effectiveTier}})",
     "todayBookingConfirmed": "Today / Booking confirmed",
     "fullRefundCutoff": "Full refund cutoff:",
+    "fullRefundWindowPassed": "Full refund window passed",
     "cancelBeforeThisCutoffForA": "Cancel before this cutoff for a 100% refund. Cancellations after this are non-refundable.",
     "cancelBeforeThisCutoffForA2": "Cancel before this cutoff for a 100% refund. Cancellations after receive a 50% partial refund.",
     "cancelBeforeThisCutoffForA3": "Cancel before this cutoff for a full 100% refund.",
