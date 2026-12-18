@@ -4,6 +4,7 @@ import SEO from "../components/SEO";
 import PoweredByAtlasLink from "../components/PoweredByAtlasLink";
 import InStayPulsePrompt from "../components/InStayPulsePrompt";
 import GuestGuidebook from "../components/GuestGuidebook";
+import HostelSocialEventsCard from "../components/booking/HostelSocialEventsCard";
 import ListingMismatchClaimDialog from "../components/booking/ListingMismatchClaimDialog";
 import {
   fetchYourBooking,
@@ -279,6 +280,10 @@ export default function YourBookingPage() {
                 guestHasDeliverablePhone={data.guestHasDeliverablePhone}
                 marketingWhatsAppOptIn={data.marketingWhatsAppOptIn}
               />
+            )}
+
+            {!data.isCancelled && token && (
+              <HostelSocialEventsCard token={token} />
             )}
 
             {!data.isCancelled && token && !data.directRebookConsentGranted && (
