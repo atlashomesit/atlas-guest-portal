@@ -20,6 +20,8 @@ import { fetchSignedInGuestProfile, type VerifiedIdSummary } from "@/api/guestAu
 import { CustomCheckInQuestions, type CustomCheckInQuestion } from "../components/booking/CustomCheckInQuestions"; // GUEST-137
 import BnbCustomQuestionsSection from "../components/checkin/BnbCustomQuestionsSection"; // BNB-101
 import { useTranslation } from "../i18n";
+import { IndianPinAddressFields } from "@/components/forms/IndianPinAddressFields";
+import { lookupIndianPinCode, normalizeIndianPinInput } from "@/utils/indianPinCodeLookup";
 import CompanionIdCheckIn from "../components/booking/CompanionIdCheckIn"; // GUEST-137
 import { toSafeHttpsUrl } from "../utils/safeUrl";
 import { serverReason } from "@/utils/serverReason";
@@ -398,6 +400,10 @@ function SelfCheckInBooking() {
   // NOTIF-048 / CRM-150: contact details + optional UNCHECKED DPDP repeat-stay consent. Held in memory only (never logged or stored).
   const [contactPhone, setContactPhone] = useState("");
   const [contactEmail, setContactEmail] = useState("");
+  // GUEST-179: Optional guest residential PIN code with offline city + canonical state auto-fill.
+  const [guestPinCode, setGuestPinCode] = useState("");
+  const [guestCity, setGuestCity] = useState("");
+  const [guestState, setGuestState] = useState("");
   const [marketingWhatsAppOptIn, setMarketingWhatsAppOptIn] = useState(false);
   // BNB-122: DPDP-compliant explicitly UNCHECKED optional repeat-guest Book-Direct pass consent. Held in memory only.
   const [directRebookConsent, setDirectRebookConsent] = useState(false);
@@ -1007,6 +1013,17 @@ function SelfCheckInBooking() {
       }
       if (result.fields.expiryDate.trim() && mappedType === "Passport" && !passportExpiryDate) {
         setPassportExpiryDate(result.fields.expiryDate.trim());
+      }
+      if (result.fields.pincode?.trim()) {
+        const normPin = normalizeIndianPinInput(result.fields.pincode);
+        if (normPin) {
+          setGuestPinCode(normPin);
+          const pinMatch = lookupIndianPinCode(normPin);
+          if (pinMatch) {
+            setGuestCity((prev) => prev || pinMatch.city);
+            setGuestState((prev) => prev || pinMatch.state);
+          }
+        }
       }
     }
 
@@ -2115,6 +2132,20 @@ function SelfCheckInBooking() {
               {contactEmailError && (
                 <p id="checkin-contact-email-error" role="alert" className="text-xs text-red-700 mb-2">{contactEmailError}</p>
               )}
+
+              {/* GUEST-179: 6-digit Indian PIN auto-fill for city & canonical state without blocking manual override */}
+              <div className="mt-4">
+                <IndianPinAddressFields
+                  pinCode={guestPinCode}
+                  city={guestCity}
+                  state={guestState}
+                  onPinCodeChange={setGuestPinCode}
+                  onCityChange={setGuestCity}
+                  onStateChange={setGuestState}
+                  idPrefix="checkin-address"
+                  testIdPrefix="checkin-address"
+                />
+              </div>
             </div>
 
             {error && (

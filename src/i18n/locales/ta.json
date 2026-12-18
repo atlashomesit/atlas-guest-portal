@@ -3984,6 +3984,14 @@
     "photoTooLarge": "புகைப்படம் 5 MB அல்லது அதற்கும் குறைவாக இருக்க வேண்டும்.",
     "photoUnsupportedType": "தயவுசெய்து JPG, PNG அல்லது WebP புகைப்படத்தைத் தேர்ந்தெடுக்கவும்.",
     "loadingArrivalPhotos": "சேமிக்கப்பட்ட புகைப்படங்கள் ஏற்றப்படுகின்றன...",
-    "savedArrivalPhotoAlt": "வருகை நிலை புகைப்படம்: {{name}}"
+    "savedArrivalPhotoAlt": "வருகை நிலை புகைப்படம்: {{name}}",
+    "billingAddressOptional": "பில்லிங் / குடியிருப்பு முகவரி (விருப்பம்)",
+    "pinCodeLabel": "பின் குறியீடு",
+    "pinCodePlaceholder": "6 இலக்க பின் (எ.கா. 500034)",
+    "cityLabel": "நகரம்",
+    "cityPlaceholder": "நகரத்தை உள்ளிடவும்",
+    "stateLabel": "மாநிலம் / யூனியன் பிரதேசம்",
+    "selectStatePlaceholder": "மாநிலத்தைத் தேர்ந்தெடுக்கவும்",
+    "pinAutoFilledHint": "பின் குறியீட்டிலிருந்து {{city}}, {{state}} தானாக நிரப்பப்பட்டது. தேவைப்பட்டால் மாற்றலாம்."
   }
 }

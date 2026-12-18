@@ -3984,6 +3984,14 @@
     "photoTooLarge": "ఫోటో 5 MB లేదా అంతకంటే తక్కువగా ఉండాలి.",
     "photoUnsupportedType": "దయచేసి JPG, PNG లేదా WebP ఫోటోను ఎంచుకోండి.",
     "loadingArrivalPhotos": "సేవ్ చేసిన ఫోటోలు లోడ్ అవుతున్నాయి...",
-    "savedArrivalPhotoAlt": "ఆగమన స్థితి ఫోటో: {{name}}"
+    "savedArrivalPhotoAlt": "ఆగమన స్థితి ఫోటో: {{name}}",
+    "billingAddressOptional": "బిల్లింగ్ / నివాస చిరునామా (ఐచ్ఛికం)",
+    "pinCodeLabel": "పిన్ కోడ్",
+    "pinCodePlaceholder": "6 అంకెల పిన్ (ఉదా. 500034)",
+    "cityLabel": "నగరం",
+    "cityPlaceholder": "నగరాన్ని నమోదు చేయండి",
+    "stateLabel": "రాష్ట్రం / కేంద్రపాలిత ప్రాంతం",
+    "selectStatePlaceholder": "రాష్ట్రాన్ని ఎంచుకోండి",
+    "pinAutoFilledHint": "పిన్ నుండి {{city}}, {{state}} స్వయంచాలకంగా పూరించబడింది. అవసరమైతే మార్చుకోవచ్చు."
   }
 }

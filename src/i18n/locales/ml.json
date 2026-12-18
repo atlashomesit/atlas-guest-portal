@@ -3984,6 +3984,14 @@
     "photoTooLarge": "ഫോട്ടോ 5 MB അല്ലെങ്കിൽ അതിൽ കുറവായിരിക്കണം.",
     "photoUnsupportedType": "ദയവായി JPG, PNG അല്ലെങ്കിൽ WebP ഫോട്ടോ തിരഞ്ഞെടുക്കുക.",
     "loadingArrivalPhotos": "സേവ് ചെയ്ത ഫോട്ടോകൾ ലോഡ് ചെയ്യുന്നു...",
-    "savedArrivalPhotoAlt": "എത്തിച്ചേരൽ അവസ്ഥ ഫോട്ടോ: {{name}}"
+    "savedArrivalPhotoAlt": "എത്തിച്ചേരൽ അവസ്ഥ ഫോട്ടോ: {{name}}",
+    "billingAddressOptional": "ബില്ലിംഗ് / താമസ വിലാസം (ഐച്ഛികം)",
+    "pinCodeLabel": "പിൻ കോഡ്",
+    "pinCodePlaceholder": "6 അക്ക പിൻ (ഉദാ. 500034)",
+    "cityLabel": "നഗരം",
+    "cityPlaceholder": "നഗരം നൽകുക",
+    "stateLabel": "സംസ്ഥാനം / കേന്ദ്രഭരണ പ്രദേശം",
+    "selectStatePlaceholder": "സംസ്ഥാനം തിരഞ്ഞെടുക്കുക",
+    "pinAutoFilledHint": "പിൻ കോഡിൽ നിന്ന് {{city}}, {{state}} സ്വയമേവ പൂരിപ്പിച്ചു. ആവശ്യമെങ്കിൽ മാറ്റാവുന്നതാണ്."
   }
 }

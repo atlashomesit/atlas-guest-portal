@@ -3984,6 +3984,14 @@
     "photoTooLarge": "ಫೋಟೋ 5 MB ಅಥವಾ ಅದಕ್ಕಿಂತ ಕಡಿಮೆ ಇರಬೇಕು.",
     "photoUnsupportedType": "ದಯವಿಟ್ಟು JPG, PNG ಅಥವಾ WebP ಫೋಟೋ ಆಯ್ಕೆಮಾಡಿ.",
     "loadingArrivalPhotos": "ಉಳಿಸಿದ ಫೋಟೋಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ...",
-    "savedArrivalPhotoAlt": "ಆಗಮನ ಸ್ಥಿತಿ ಫೋಟೋ: {{name}}"
+    "savedArrivalPhotoAlt": "ಆಗಮನ ಸ್ಥಿತಿ ಫೋಟೋ: {{name}}",
+    "billingAddressOptional": "ಬಿಲ್ಲಿಂಗ್ / ವಾಸಸ್ಥಳ ವಿಳಾಸ (ಐಚ್ಛಿಕ)",
+    "pinCodeLabel": "ಪಿನ್ ಕೋಡ್",
+    "pinCodePlaceholder": "6 ಅಂಕಿಯ ಪಿನ್ (ಉದಾ. 500034)",
+    "cityLabel": "ನಗರ",
+    "cityPlaceholder": "ನಗರವನ್ನು ನಮೂದಿಸಿ",
+    "stateLabel": "ರಾಜ್ಯ / ಕೇಂದ್ರಾಡಳಿತ ಪ್ರದೇಶ",
+    "selectStatePlaceholder": "ರಾಜ್ಯವನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+    "pinAutoFilledHint": "ಪಿನ್‌ನಿಂದ {{city}}, {{state}} ಸ್ವಯಂ ತುಂಬಿಸಲಾಗಿದೆ. ಅಗತ್ಯವಿದ್ದರೆ ಬದಲಾಯಿಸಬಹುದು."
   }
 }

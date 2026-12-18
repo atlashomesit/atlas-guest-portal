@@ -3984,6 +3984,14 @@
     "photoTooLarge": "फोटो 5 MB किंवा त्यापेक्षा लहान असावा.",
     "photoUnsupportedType": "कृपया JPG, PNG किंवा WebP फोटो निवडा.",
     "loadingArrivalPhotos": "जतन केलेले फोटो लोड होत आहेत...",
-    "savedArrivalPhotoAlt": "आगमन स्थिती फोटो: {{name}}"
+    "savedArrivalPhotoAlt": "आगमन स्थिती फोटो: {{name}}",
+    "billingAddressOptional": "बिलिंग / निवासी पत्ता (ऐच्छिक)",
+    "pinCodeLabel": "पिन कोड",
+    "pinCodePlaceholder": "6 अंकी पिन (उदा. 500034)",
+    "cityLabel": "शहर",
+    "cityPlaceholder": "शहर प्रविष्ट करा",
+    "stateLabel": "राज्य / केंद्रशासित प्रदेश",
+    "selectStatePlaceholder": "राज्य निवडा",
+    "pinAutoFilledHint": "पिनवरून {{city}}, {{state}} आपोआप भरले गेले. आवश्यक असल्यास बदलू शकता."
   }
 }

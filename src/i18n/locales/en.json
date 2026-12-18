@@ -3984,6 +3984,14 @@
     "photoTooLarge": "Photo must be 5 MB or smaller.",
     "photoUnsupportedType": "Please choose a JPG, PNG, or WebP photo.",
     "loadingArrivalPhotos": "Loading saved photos...",
-    "savedArrivalPhotoAlt": "Arrival condition photo: {{name}}"
+    "savedArrivalPhotoAlt": "Arrival condition photo: {{name}}",
+    "billingAddressOptional": "Billing / residential address (optional)",
+    "pinCodeLabel": "PIN code",
+    "pinCodePlaceholder": "6-digit PIN (e.g. 500034)",
+    "cityLabel": "City",
+    "cityPlaceholder": "Enter city",
+    "stateLabel": "State / UT",
+    "selectStatePlaceholder": "Select state",
+    "pinAutoFilledHint": "Auto-filled {{city}}, {{state}} from PIN. You can edit if needed."
   }
 }

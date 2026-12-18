@@ -3984,6 +3984,14 @@
     "photoTooLarge": "ছবিটি ৫ MB বা তার কম হতে হবে।",
     "photoUnsupportedType": "অনুগ্রহ করে JPG, PNG বা WebP ছবি বেছে নিন।",
     "loadingArrivalPhotos": "সংরক্ষিত ছবি লোড হচ্ছে...",
-    "savedArrivalPhotoAlt": "আগমন অবস্থার ছবি: {{name}}"
+    "savedArrivalPhotoAlt": "আগমন অবস্থার ছবি: {{name}}",
+    "billingAddressOptional": "বিলিং / আবাসিক ঠিকানা (ঐচ্ছিক)",
+    "pinCodeLabel": "পিন কোড",
+    "pinCodePlaceholder": "৬ সংখ্যার পিন (যেমন 500034)",
+    "cityLabel": "শহর",
+    "cityPlaceholder": "শহর লিখুন",
+    "stateLabel": "রাজ্য / কেন্দ্রশাসিত অঞ্চল",
+    "selectStatePlaceholder": "রাজ্য নির্বাচন করুন",
+    "pinAutoFilledHint": "পিন থেকে {{city}}, {{state}} স্বয়ংক্রিয়ভাবে পূরণ হয়েছে। প্রয়োজনে সম্পাদনা করতে পারেন।"
   }
 }
