@@ -1,11 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { Mic, Send } from 'lucide-react';
+import { Calendar, Mic, Send } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { SUPPORT_DRAWER_COPY } from '@/config/supportDrawerCopy';
 import { useTranslation } from '@/hooks/useTranslation';
 
-type ChatReply = { reply?: unknown; source?: unknown; hostPhone?: unknown; whatsappUrl?: unknown };
+type ChatReply = {
+  reply?: unknown;
+  source?: unknown;
+  hostPhone?: unknown;
+  whatsappUrl?: unknown;
+  needsDatePicker?: unknown;
+  sessionId?: unknown;
+};
 type ChatMessage = { question: string; reply: string; source: 'faq' | 'ai' | 'live_quote' | 'fallback'; whatsappUrl?: string };
 
 // ASK-017: the API only ever sends a digits-only https://wa.me/ link; anything else is ignored (no button).
@@ -15,10 +22,17 @@ const safeWhatsappUrl = (value: unknown): string | undefined =>
 
 const sourceLabel = (source: ChatMessage['source']) => {
   if (source === 'faq') return SUPPORT_DRAWER_COPY.assistant.faqSource;
-  if (source === 'live_quote') return 'Live availability & price';
+  if (source === 'live_quote') return SUPPORT_DRAWER_COPY.assistant.aiSource;
   if (source === 'ai') return SUPPORT_DRAWER_COPY.assistant.aiSource;
   return SUPPORT_DRAWER_COPY.assistant.fallbackSource;
 };
+
+function createSessionId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+  }
+  return `web${Date.now().toString(36)}`;
+}
 
 const AtlasChat = ({ listingId, onBack }: { listingId?: string | null; onBack: () => void }) => {
   const { t } = useTranslation();
@@ -27,6 +41,17 @@ const AtlasChat = ({ listingId, onBack }: { listingId?: string | null; onBack: (
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [listening, setListening] = useState(false);
+  // AGT-1144: Interactive inline date-picker & guest-count selector card inside SupportWidget
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [pickerCheckIn, setPickerCheckIn] = useState('');
+  const [pickerCheckOut, setPickerCheckOut] = useState('');
+  const [pickerGuests, setPickerGuests] = useState(2);
+  // AGT-1148: Cross-channel webchat-to-WhatsApp handoff via short-lived tenant-scoped web_ref token
+  const [sessionId] = useState<string>(createSessionId);
+  const [handoffBusy, setHandoffBusy] = useState(false);
+  const [handoffUrl, setHandoffUrl] = useState<string | null>(null);
+  const [handoffError, setHandoffError] = useState<string | null>(null);
+
   const inFlight = useRef(false);
   const requestRef = useRef<AbortController | null>(null);
   const speechRef = useRef<SpeechRecognition | null>(null);
@@ -46,7 +71,15 @@ const AtlasChat = ({ listingId, onBack }: { listingId?: string | null; onBack: (
     if (transcriptRef.current) transcriptRef.current.scrollTop = transcriptRef.current.scrollHeight;
   }, [messages]);
 
-  const send = async (spoken?: string) => {
+  const parsedListingId = () => {
+    const parsedId = listingId && /^\d+$/.test(listingId) ? Number(listingId) : null;
+    return parsedId !== null && Number.isSafeInteger(parsedId) && parsedId > 0 ? parsedId : null;
+  };
+
+  const send = async (
+    spoken?: string,
+    structuredDates?: { checkInDate: string; checkOutDate: string; guestCount: number },
+  ) => {
     const question = (spoken ?? input).trim();
     if (!question || inFlight.current) return;
     if (question.length > 2000) {
@@ -63,13 +96,23 @@ const AtlasChat = ({ listingId, onBack }: { listingId?: string | null; onBack: (
     setSending(true);
     setError(null);
     try {
-      const parsedId = listingId && /^\d+$/.test(listingId) ? Number(listingId) : null;
-      const numericId = parsedId !== null && Number.isSafeInteger(parsedId) && parsedId > 0 ? parsedId : null;
+      const numericId = parsedListingId();
       const response = await fetch(buildApiUrl('/api/public/chat'), {
         method: 'POST',
         signal: controller.signal,
         headers: { 'Content-Type': 'application/json', ...getApiHeaders() },
-        body: JSON.stringify({ listingId: numericId, message: question }),
+        body: JSON.stringify({
+          listingId: numericId,
+          message: question,
+          ...(structuredDates
+            ? {
+                sessionId,
+                checkInDate: structuredDates.checkInDate,
+                checkOutDate: structuredDates.checkOutDate,
+                guestCount: structuredDates.guestCount,
+              }
+            : {}),
+        }),
       });
       if (!response.ok) throw new Error('request failed');
       const data = await response.json() as ChatReply;
@@ -79,6 +122,11 @@ const AtlasChat = ({ listingId, onBack }: { listingId?: string | null; onBack: (
         data.source === 'faq' || data.source === 'ai' || data.source === 'live_quote' ? data.source : 'fallback';
       const whatsappUrl = source === 'fallback' || source === 'live_quote' ? safeWhatsappUrl(data.whatsappUrl) : undefined;
       setMessages((previous) => [...previous, { question, reply: data.reply as string, source, whatsappUrl }]);
+      if (data.needsDatePicker === true) {
+        setShowDatePicker(true);
+      } else if (structuredDates) {
+        setShowDatePicker(false);
+      }
       setInput((current) => current.trim() === question ? '' : current);
     } catch {
       if (controller.signal.aborted) return;
@@ -88,6 +136,57 @@ const AtlasChat = ({ listingId, onBack }: { listingId?: string | null; onBack: (
       inFlight.current = false;
       if (requestRef.current === controller) requestRef.current = null;
       if (!controller.signal.aborted) setSending(false);
+    }
+  };
+
+  const handleDatePickerSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!pickerCheckIn || !pickerCheckOut || pickerCheckOut <= pickerCheckIn) return;
+    const summaryText = `${pickerCheckIn} - ${pickerCheckOut} (${pickerGuests})`;
+    void send(summaryText, {
+      checkInDate: pickerCheckIn,
+      checkOutDate: pickerCheckOut,
+      guestCount: pickerGuests,
+    });
+  };
+
+  const handleWhatsappHandoff = async () => {
+    if (handoffBusy) return;
+    setHandoffBusy(true);
+    setHandoffError(null);
+    try {
+      const lastSummary = messages
+        .slice(-3)
+        .map((m) => m.question)
+        .join(' | ')
+        .slice(0, 300);
+      const res = await fetch(buildApiUrl('/api/public/chat/whatsapp-handoff'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...getApiHeaders() },
+        body: JSON.stringify({
+          sessionId,
+          listingId: parsedListingId(),
+          checkInDate: pickerCheckIn || undefined,
+          checkOutDate: pickerCheckOut || undefined,
+          guestCount: pickerCheckIn && pickerCheckOut ? pickerGuests : undefined,
+          summary: lastSummary || undefined,
+        }),
+      });
+      if (!res.ok) {
+        setHandoffError(t('w4d3.chatWhatsappError'));
+        return;
+      }
+      const data = (await res.json().catch(() => null)) as { whatsappUrl?: unknown } | null;
+      const safe = safeWhatsappUrl(data?.whatsappUrl);
+      if (!safe) {
+        setHandoffError(t('w4d3.chatWhatsappError'));
+        return;
+      }
+      setHandoffUrl(safe);
+    } catch {
+      setHandoffError(t('w4d3.chatWhatsappError'));
+    } finally {
+      setHandoffBusy(false);
     }
   };
 
@@ -169,6 +268,107 @@ const AtlasChat = ({ listingId, onBack }: { listingId?: string | null; onBack: (
           </div>
         ))}
       </div>
+
+      {/* AGT-1144 & AGT-1148 quick actions: inline date picker + WhatsApp handoff */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setShowDatePicker((prev) => !prev)}
+          data-testid="chat-pick-dates-toggle"
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-surface px-3 py-1.5 text-xs font-semibold text-text-primary hover:border-brand-primary"
+        >
+          <Calendar size={14} aria-hidden="true" />
+          <span>{t('w4d3.chatPickDates')}</span>
+        </button>
+        <button
+          type="button"
+          disabled={handoffBusy}
+          onClick={() => void handleWhatsappHandoff()}
+          data-testid="chat-continue-whatsapp-btn"
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-emerald-600/40 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-60"
+        >
+          {handoffBusy ? t('w4d3.chatWhatsappLoading') : t('w4d3.chatContinueWhatsapp')}
+        </button>
+      </div>
+
+      {handoffUrl && (
+        <a
+          href={handoffUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="chat-whatsapp-handoff-link"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+        >
+          {t('w4d3.chatContinueWhatsapp')}
+        </a>
+      )}
+      {handoffError && (
+        <p role="alert" data-testid="chat-whatsapp-handoff-error" className="text-xs text-[var(--support-error)]">
+          {handoffError}
+        </p>
+      )}
+
+      {showDatePicker && (
+        <form
+          onSubmit={handleDatePickerSubmit}
+          data-testid="chat-inline-date-picker"
+          className="space-y-2.5 rounded-xl border border-border-subtle bg-bg-muted p-3 text-xs"
+        >
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div>
+              <label htmlFor="chat-picker-checkin" className="mb-1 block font-medium text-text-primary">
+                {t('w4d3.chatCheckIn')}
+              </label>
+              <input
+                id="chat-picker-checkin"
+                data-testid="chat-picker-checkin"
+                type="date"
+                value={pickerCheckIn}
+                onChange={(e) => setPickerCheckIn(e.target.value)}
+                className="min-h-[40px] w-full rounded-lg border border-border-subtle bg-bg-surface px-2.5 py-1.5 text-xs text-text-primary"
+              />
+            </div>
+            <div>
+              <label htmlFor="chat-picker-checkout" className="mb-1 block font-medium text-text-primary">
+                {t('w4d3.chatCheckOut')}
+              </label>
+              <input
+                id="chat-picker-checkout"
+                data-testid="chat-picker-checkout"
+                type="date"
+                value={pickerCheckOut}
+                min={pickerCheckIn || undefined}
+                onChange={(e) => setPickerCheckOut(e.target.value)}
+                className="min-h-[40px] w-full rounded-lg border border-border-subtle bg-bg-surface px-2.5 py-1.5 text-xs text-text-primary"
+              />
+            </div>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="chat-picker-guests" className="font-medium text-text-primary">
+              {t('w4d3.chatGuests')}
+            </label>
+            <input
+              id="chat-picker-guests"
+              data-testid="chat-picker-guests"
+              type="number"
+              min={1}
+              max={20}
+              value={pickerGuests}
+              onChange={(e) => setPickerGuests(Math.max(1, Math.min(20, Number(e.target.value) || 1)))}
+              className="min-h-[40px] w-20 rounded-lg border border-border-subtle bg-bg-surface px-2.5 py-1 text-right text-xs text-text-primary"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={sending || !pickerCheckIn || !pickerCheckOut || pickerCheckOut <= pickerCheckIn}
+            data-testid="chat-picker-submit"
+            className="min-h-[44px] w-full rounded-lg bg-cta-primary px-3 py-2 text-xs font-semibold text-[var(--text-on-cta)] disabled:opacity-50"
+          >
+            {t('w4d3.chatCheckAvailability')}
+          </button>
+        </form>
+      )}
+
       {error && <p role="alert" className="text-sm text-[var(--support-error)]">{error}</p>}
       <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void send(); }}>
         <input
