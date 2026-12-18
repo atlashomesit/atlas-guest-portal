@@ -51,12 +51,13 @@ import { Button } from '../../ui/Button';
 import { PriceDropAlertControl } from '../../PriceDropAlertModal';
 import Lightbox from '../../ui/Lightbox';
 import { calculateNightlyPrice, inferUnitType } from '../../../utils/pricing';
-import { appendQuerySuffix, buildHomeUnitPath, getPropertySlug } from '../../../utils/navigation';
+import { appendQuerySuffix, buildHomeUnitPath } from '../../../utils/navigation';
 import {
   buildPropertyDetailBackHref,
   buildSimilarStayHref,
   extractSimilarStayMeta,
   hasPropertyDetailSearchFilters,
+  resolveSimilarStaySlug,
   selectSimilarStaysForParty,
   keepSimilarStaysInSameCity,
 } from '@/utils/marketplaceBackHref';
@@ -3463,12 +3464,12 @@ useEffect(() => {
                   if (!s || !Array.isArray(s.items) || s.items.length === 0) return null;
                   const urlGuestCount = Number(searchParams.get('guests')) || ((Number(searchParams.get('adults')) || 0) + (Number(searchParams.get('children')) || 0));
                   const targetPartyGuests = urlGuestCount > 0 ? urlGuestCount : booking?.guests;
-                  const similarItems = selectSimilarStaysForParty(keepSimilarStaysInSameCity(s.items, data.city), targetPartyGuests, 4);
+                  const similarItems = selectSimilarStaysForParty(keepSimilarStaysInSameCity(s.items, data.city), targetPartyGuests, 3);
                   if (similarItems.length === 0) return null;
                   return (
                     <section className="pp-section" aria-label={t('propertyDetails.similarStays')}>
                       <div className="pp-section-head"><h2>{t('propertyDetails.similarStays')}</h2></div>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16 }}>
+                      <div className="pp-similar-grid">
                         {similarItems.map((it: any) => {
                           const id = Number(it.id);
                           const rawName = String(it.name ?? it.propertyName ?? `Listing ${it.id}`);
@@ -3482,7 +3483,7 @@ useEffect(() => {
                           );
                           const img = rawImg ? toTransformedGuestImageUrl(rawImg, 480) : undefined;
                           const imgSrcSet = rawImg ? buildGuestImageSrcSet(rawImg, GUEST_IMAGE_SRCSET_WIDTHS) : undefined;
-                          const basePath = buildHomeUnitPath(getPropertySlug({ name: it.propertyName, property_name: it.propertyName }), id);
+                          const basePath = buildHomeUnitPath(resolveSimilarStaySlug(it), id);
                           // MKT-113: a marketplace card for another host's home links to that host's tenant.
                           const cardTenantSlug = isMarketplaceSurface && typeof it.tenantSlug === 'string' && it.tenantSlug.trim() ? it.tenantSlug.trim() : tenantSlugFromUrl;
                           const path = buildSimilarStayHref(basePath, cardTenantSlug, searchParams);

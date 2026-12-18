@@ -17,7 +17,7 @@ export default function PoweredByAtlasLink({ slug, medium, className }: Props) {
       href={buildPoweredByAtlasUrl(slug, medium)}
       target="_blank"
       rel="noopener"
-      className={className ?? 'underline-offset-2 hover:underline hover:text-[var(--footer-link-hover)] transition-colors'}
+      className={className ?? 'inline-flex min-h-11 items-center px-1 underline-offset-2 hover:underline hover:text-[var(--footer-link-hover)] transition-colors'}
     >
       {POWERED_BY_ATLAS_LABEL}
     </a>

@@ -417,7 +417,7 @@ const Navbar = () => {
                       key={item.to}
                       to={resolveNavTo(item, navCtx)}
                       role="menuitem"
-                      className="block px-4 py-2 text-sm text-text-primary hover:bg-brand-primary/10"
+                      className="flex min-h-11 items-center px-4 py-2 text-sm text-text-primary hover:bg-brand-primary/10"
                       onClick={() => setTripsMenuOpen(false)}
                     >
                       {item.label}
@@ -430,7 +430,7 @@ const Navbar = () => {
         </div>
 
         {/* RIGHT - Desktop: Saved badge + account menu + Book Now (DESIGN-009) */}
-        <div className="hidden lg:flex items-center gap-4">
+        <div className="navbar-right hidden lg:flex items-center gap-4">
           <NavLink
             to={navTo('/favorites')}
             className={navLinkClass}
@@ -474,7 +474,7 @@ const Navbar = () => {
                     key={item.to}
                     to={resolveNavTo(item, navCtx)}
                     role="menuitem"
-                    className="block px-4 py-2 text-sm text-text-primary hover:bg-brand-primary/10"
+                    className="flex min-h-11 items-center px-4 py-2 text-sm text-text-primary hover:bg-brand-primary/10"
                     onClick={() => setAccountMenuOpen(false)}
                   >
                     {item.label}
@@ -483,7 +483,7 @@ const Navbar = () => {
                 <Link
                   to={navTo('/favorites')}
                   role="menuitem"
-                  className="block px-4 py-2 text-sm text-text-primary hover:bg-brand-primary/10"
+                  className="flex min-h-11 items-center px-4 py-2 text-sm text-text-primary hover:bg-brand-primary/10"
                   onClick={() => setAccountMenuOpen(false)}
                 >
                   {t('nav.wishlists')}
@@ -491,7 +491,7 @@ const Navbar = () => {
                 <Link
                   to={navTo('/contact')}
                   role="menuitem"
-                  className="block px-4 py-2 text-sm text-text-primary hover:bg-brand-primary/10"
+                  className="flex min-h-11 items-center px-4 py-2 text-sm text-text-primary hover:bg-brand-primary/10"
                   onClick={() => setAccountMenuOpen(false)}
                 >
                   {t('nav.help')}
