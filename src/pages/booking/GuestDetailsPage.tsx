@@ -99,6 +99,7 @@ import { CustomCheckoutFieldsSection } from '@/components/checkout/CustomCheckou
 import { HouseRulesAcceptance } from '@/components/checkout/HouseRulesAcceptance';
 import { CompanyGstFields } from '@/components/checkout/CompanyGstFields';
 import { IndianPinAddressFields } from '@/components/forms/IndianPinAddressFields';
+import { FamilyHomestayPolicyNotice } from '@/components/checkout/FamilyHomestayPolicyNotice';
 import { StayingGuestFields, validateStayingGuestInput } from '@/components/checkout/StayingGuestFields';
 import { normalizeGstin, validateCompanyGstInput } from '@/utils/gstin';
 import { alignPromotionLabelPercent } from '@/utils/directBookingPrice';
@@ -4846,6 +4847,9 @@ const GuestDetailsPage: React.FC = () => {
               displayTotal={displayTotal}
               formatPrice={displayPrice}
             />
+
+            {/* Warm, non-blocking expectation notice for small independent homestays */}
+            <FamilyHomestayPolicyNotice />
 
             {/* Native consent controls keep one focus stop per choice and independent policy links. */}
             <div className="gd-consent">

@@ -19,6 +19,10 @@ vi.mock("../api/client", () => ({
 async function fillAndSubmit(rating: number, reviewText: string) {
   const overall = screen.getByTestId("overall-rating-stars");
   fireEvent.click(within(overall).getByRole("button", { name: `Overall rating: ${rating} of 5 stars` }));
+  const detailedToggle = screen.queryByTestId("review-detailed-notes-toggle");
+  if (detailedToggle) {
+    fireEvent.click(detailedToggle);
+  }
   for (const key of ["cleanliness", "value", "checkin", "communication"]) {
     const sub = screen.getByTestId(`subrating-${key}`);
     fireEvent.click(within(sub).getByRole("button", { name: /: 5 of 5 stars$/ }));

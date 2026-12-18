@@ -317,7 +317,11 @@
     "whatsappConsentSuffix": "— confirmations, directions, host messages.",
     "whatsappHostToConfirmSr": "(WhatsApp host to confirm)",
     "whatsappUs": "WhatsApp us",
-    "yourEstimateWasPrefix": "(your estimate was"
+    "yourEstimateWasPrefix": "(your estimate was",
+    "familyHomestayPolicyHeading": "A quick note from our small family-run homestay before you pay",
+    "familyHomestayPolicyBody": "Unlike large hotel chains with hundreds of rooms, small independent homestays have only a few suites and rely on full occupancy. Once confirmed, strict no-refund bookings cannot be refunded — including for flight cancellations, weather or natural calamities, or personal and family emergencies.",
+    "familyHomestayPolicyPromiseLabel": "Our fair promise:",
+    "familyHomestayPolicyPromiseBody": "If your plans change, let us know as early as possible — we will immediately reopen your dates and refund whatever amount we recover if another guest books those nights (minus payment gateway fees). We warmly recommend travel insurance for unexpected changes."
   },
   "stayPage": {
     "arrivalHub": "مركز إقامتك ووصولك",
@@ -1298,7 +1302,20 @@
     "removePhotoAria": "إزالة الصورة",
     "submitting": "جارٍ الإرسال…",
     "submitBtn": "إرسال التقييم",
-    "backToBrand": "العودة إلى {{brand}}"
+    "backToBrand": "العودة إلى {{brand}}",
+    "tapStarHint": "Tap a star above — takes less than {{seconds}} seconds.",
+    "instantShareHeading": "So glad you enjoyed {{property}}!",
+    "instantShareSubtitle": "A quick public review helps our small family home hugely.",
+    "instantOtaCta": "Review on {{platform}} ({{seconds}} sec)",
+    "instantAlsoGoogleCta": "Also post on Google ({{seconds}} sec)",
+    "instantGoogleCta": "Post on Google Maps ({{seconds}} sec)",
+    "instantOtaTip": "Tip: A quick {{stars}}★ rating in your {{platform}} app/email also helps our family home hugely!",
+    "detailedNotesToggle": "Want to leave detailed notes for our team too?",
+    "privateRecoveryTitle": "Tell the host privately so we can make this right",
+    "privateRecoveryBody": "We are sorry your stay was not everything you hoped for. Share what went wrong below so our host team can follow up right away.",
+    "optionalCategoryAria": "{{label}} (optional)",
+    "rateSpecificAspectsOptional": "Rate specific aspects (optional)",
+    "charCounterOptional": "{{total}}/{{max}} characters"
   },
   "propertyDetails": {
     "refundStepCancel": "الإلغاء من صفحة حجزك",
