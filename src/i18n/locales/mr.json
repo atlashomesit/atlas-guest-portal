@@ -1067,7 +1067,13 @@
     "availableTonight": "आज रात्री उपलब्ध",
     "monthlyStaysPill": "मासिक मुक्काम, अठ्ठावीस किंवा अधिक रात्री",
     "monthlyLongStaySaving": "दीर्घ मुक्काम सूट {{percent}} टक्के",
-    "monthlyWorkationReady": "मासिक वर्केशनसाठी सज्ज"
+    "monthlyWorkationReady": "मासिक वर्केशनसाठी सज्ज",
+    "shareShortlist": "शॉर्टलिस्ट शेअर करा",
+    "shareShortlistCopyAria": "तारखा, पाहुणे आणि सक्रिय फिल्टरसह शॉर्टलिस्ट लिंक कॉपी करा",
+    "shareShortlistWhatsApp": "व्हॉट्सॲप",
+    "shareShortlistWhatsAppAria": "व्हॉट्सॲपवर शॉर्टलिस्ट शेअर करा",
+    "shortlistLinkCopied": "शॉर्टलिस्ट लिंक कॉपी झाली!",
+    "shortlistShareSummary": "अॅटलसस्टेजवर हे मुक्काम पहा"
   },
   "qrMenu": {
     "liveMenu": "लाइव्ह डिजिटल मेनू",

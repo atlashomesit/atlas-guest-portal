@@ -1067,7 +1067,13 @@
     "availableTonight": "ഇന്ന് രാത്രി ലഭ്യമാണ്",
     "monthlyStaysPill": "പ്രതിമാസ താമസം, ഇരുപത്തിയെട്ട് രാത്രികളിൽ കൂടുതൽ",
     "monthlyLongStaySaving": "ദീർഘകാല താമസ ഇളവ് {{percent}} ശതമാനം",
-    "monthlyWorkationReady": "പ്രതിമാസ വർക്കേഷന് തയ്യാർ"
+    "monthlyWorkationReady": "പ്രതിമാസ വർക്കേഷന് തയ്യാർ",
+    "shareShortlist": "ഷോർട്ട്‌ലിസ്റ്റ് പങ്കിടുക",
+    "shareShortlistCopyAria": "തീയതികൾ, അതിഥികൾ, ഫിൽട്ടറുകൾ എന്നിവയോടൊപ്പം ഷോർട്ട്‌ലിസ്റ്റ് ലിങ്ക് പകർത്തുക",
+    "shareShortlistWhatsApp": "വാട്‌സ്ആപ്പ്",
+    "shareShortlistWhatsAppAria": "വാട്‌സ്ആപ്പിൽ ഷോർട്ട്‌ലിസ്റ്റ് പങ്കിടുക",
+    "shortlistLinkCopied": "ഷോർട്ട്‌ലിസ്റ്റ് ലിങ്ക് പകർത്തി!",
+    "shortlistShareSummary": "അറ്റ്‌ലസ്‌സ്റ്റേസിൽ ഈ താമസസ്ഥലങ്ങൾ കാണുക"
   },
   "qrMenu": {
     "liveMenu": "ലൈവ് ഡിജിറ്റൽ മെനു",

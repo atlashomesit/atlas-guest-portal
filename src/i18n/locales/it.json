@@ -1067,7 +1067,13 @@
     "availableTonight": "Available tonight",
     "monthlyStaysPill": "Monthly stays (28+ nights)",
     "monthlyLongStaySaving": "Long-stay discount {{percent}}% off",
-    "monthlyWorkationReady": "Monthly workation ready"
+    "monthlyWorkationReady": "Monthly workation ready",
+    "shareShortlist": "Share shortlist",
+    "shareShortlistCopyAria": "Copy shortlist link with dates, guests, and active filters",
+    "shareShortlistWhatsApp": "WhatsApp",
+    "shareShortlistWhatsAppAria": "Share shortlist on WhatsApp",
+    "shortlistLinkCopied": "Shortlist link copied!",
+    "shortlistShareSummary": "Check out these stays on atlastays"
   },
   "qrMenu": {
     "liveMenu": "Live Digital Menu",

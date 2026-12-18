@@ -1067,7 +1067,13 @@
     "availableTonight": "আজ রাতে উপলব্ধ",
     "monthlyStaysPill": "মাসিক থাকা, আটাশ বা তার বেশি রাত",
     "monthlyLongStaySaving": "দীর্ঘ থাকার ছাড় {{percent}} শতাংশ",
-    "monthlyWorkationReady": "মাসিক ওয়ার্কেশনের জন্য প্রস্তুত"
+    "monthlyWorkationReady": "মাসিক ওয়ার্কেশনের জন্য প্রস্তুত",
+    "shareShortlist": "শর্টলিস্ট শেয়ার করুন",
+    "shareShortlistCopyAria": "তারিখ, অতিথি এবং সক্রিয় ফিল্টারসহ শর্টলিস্ট লিঙ্ক কপি করুন",
+    "shareShortlistWhatsApp": "হোয়াটসঅ্যাপ",
+    "shareShortlistWhatsAppAria": "হোয়াটসঅ্যাপে শর্টলিস্ট শেয়ার করুন",
+    "shortlistLinkCopied": "শর্টলিস্ট লিঙ্ক কপি হয়েছে!",
+    "shortlistShareSummary": "অ্যাটলাসস্টেজ-এ এই থাকার জায়গাগুলো দেখুন"
   },
   "qrMenu": {
     "liveMenu": "লাইভ ডিজিটাল মেনু",

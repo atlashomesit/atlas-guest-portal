@@ -61,6 +61,10 @@ import {
   isTonightDateRange,
 } from '@/utils/marketplaceDiscoveryPills'; // MKT-140
 import {
+  buildShortlistShareUrl,
+  buildShortlistWhatsAppUrl,
+} from '@/utils/marketplaceShortlistShare'; // MKT-141
+import {
   hasListingWifi,
   hasListingWorkation,
   hasListingWorkspace,
@@ -524,6 +528,8 @@ export type MarketplaceSortOption = 'recommended' | 'price_asc' | 'price_desc' |
 export default function MarketplaceHomepage() {
   const { t, intlLocale, formatNumber } = useTranslation();
   const navigate = useNavigate();
+  // TASK-4413 / MKT-141: read dates, guests, and all active filters from URL params so shared shortlist links hydrate cleanly on load
+  const [searchParams, setSearchParams] = useSearchParams();
   const [wideFilters, setWideFilters] = useState(() => window.innerWidth >= 768);
   const [filtersOpen, setFiltersOpen] = useState(false);
   useEffect(() => {
@@ -531,7 +537,9 @@ export default function MarketplaceHomepage() {
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
   }, []);
-  const [query, setQuery] = useState('');
+  const initialUrlCity = searchParams.get('city')?.trim() || searchParams.get('destination')?.trim() || '';
+  const [query, setQuery] = useState(initialUrlCity);
+  const lastUrlCityRef = useRef(initialUrlCity);
   const [items, setItems] = useState<MarketplaceItem[]>([]);
   const [propertiesFallbackReady, setPropertiesFallbackReady] = useState(false);
   const marketplacePropertiesRef = useRef<MarketplacePropertyApi[]>([]);
@@ -575,8 +583,6 @@ export default function MarketplaceHomepage() {
   // TL-PROP: map view of all marketplace properties. Toggle to show/hide.
   const [showMap, setShowMap] = useState(false);
   const [marketplaceProperties, setMarketplaceProperties] = useState<MarketplacePropertyApi[]>([]);
-  // TASK-4413: read dates and guest count from URL params (from AirbnbSearchBar)
-  const [searchParams, setSearchParams] = useSearchParams();
   // TASK-10299142: an in-app click on "Stays" (/?...#our-homes) does not make the browser scroll; do it once the grid is in the DOM.
   useScrollToHash();
 
@@ -708,6 +714,15 @@ export default function MarketplaceHomepage() {
     setPaymentTiming(parsePaymentTimingParam(searchParams.get('paymentTiming')));
     setMapBounds(parseBoundsFromSearchParams(searchParams));
     setPriceDisplayMode(searchParams.get('priceDisplay') === 'total' ? 'total' : 'per_night');
+    const urlCityNext = searchParams.get('city')?.trim() || searchParams.get('destination')?.trim() || '';
+    if (urlCityNext !== lastUrlCityRef.current) {
+      lastUrlCityRef.current = urlCityNext;
+      setQuery(urlCityNext);
+    }
+    const urlMinPrice = searchParams.get('minPrice') ?? '';
+    const urlMaxPrice = searchParams.get('maxPrice') ?? '';
+    setMinPriceInput((prev) => (prev === urlMinPrice ? prev : urlMinPrice));
+    setMaxPriceInput((prev) => (prev === urlMaxPrice ? prev : urlMaxPrice));
 
     const s = searchParams.get('sort') || searchParams.get('sortBy');
     if (s === 'price_asc' || s === 'price_desc' || s === 'rating_desc') {
@@ -1153,6 +1168,104 @@ export default function MarketplaceHomepage() {
   // already guards with `cancelled`, but `loadMore` had none — a filter change while page N+1
   // was in flight let the stale response append old-filter listings and rewind `page`.
   const [saveSearchOpen, setSaveSearchOpen] = useState(false);
+  // MKT-141: Shortlist share state & serialized URL preserving dates, guests, and every active filter
+  const [shortlistCopied, setShortlistCopied] = useState(false);
+  const shortlistCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (shortlistCopyTimerRef.current) clearTimeout(shortlistCopyTimerRef.current);
+  }, []);
+  const shortlistShareUrl = useMemo(() => {
+    const origin = typeof window !== 'undefined' && window.location?.origin ? window.location.origin : getPublicSiteOrigin();
+    const pathname = typeof window !== 'undefined' && window.location?.pathname ? window.location.pathname : '/';
+    return buildShortlistShareUrl(origin, pathname, searchParams, {
+      city: query,
+      category,
+      selectedAmenity,
+      minPrice: minPriceInput,
+      maxPrice: maxPriceInput,
+      sort: sortBy,
+      freeCancellation,
+      mealPlan: selectedMealPlan,
+      topHost: topHostFilter,
+      selfCheckIn,
+      minBedrooms,
+      minBeds,
+      minBathrooms,
+      minRating,
+      instantBook,
+      eventsAllowed,
+      smokingAllowed,
+      workation,
+      couplesWelcome,
+      localIdAccepted,
+      paymentTiming,
+      theme: selectedTheme,
+      gstInvoiceAssured,
+      ecoCertified,
+      dealsOnly,
+      priceDisplay: priceDisplayMode,
+      mapBounds,
+    });
+  }, [
+    searchParams,
+    query,
+    category,
+    selectedAmenity,
+    minPriceInput,
+    maxPriceInput,
+    sortBy,
+    freeCancellation,
+    selectedMealPlan,
+    topHostFilter,
+    selfCheckIn,
+    minBedrooms,
+    minBeds,
+    minBathrooms,
+    minRating,
+    instantBook,
+    eventsAllowed,
+    smokingAllowed,
+    workation,
+    couplesWelcome,
+    localIdAccepted,
+    paymentTiming,
+    selectedTheme,
+    gstInvoiceAssured,
+    ecoCertified,
+    dealsOnly,
+    priceDisplayMode,
+    mapBounds,
+  ]);
+  const shortlistWhatsAppUrl = useMemo(() => {
+    const gNum = Number(searchParams.get('guests'));
+    return buildShortlistWhatsAppUrl(shortlistShareUrl, t('marketplace.shortlistShareSummary'), {
+      city: query.trim() || searchParams.get('city')?.trim() || searchParams.get('destination')?.trim() || null,
+      checkIn: searchParams.get('checkIn'),
+      checkOut: searchParams.get('checkOut'),
+      guests: Number.isFinite(gNum) && gNum > 0 ? Math.floor(gNum) : null,
+    });
+  }, [shortlistShareUrl, searchParams, query, t]);
+  const handleCopyShortlistLink = useCallback(async () => {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shortlistShareUrl);
+      } else if (typeof document !== 'undefined') {
+        const ta = document.createElement('textarea');
+        ta.value = shortlistShareUrl;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      setShortlistCopied(true);
+      if (shortlistCopyTimerRef.current) clearTimeout(shortlistCopyTimerRef.current);
+      shortlistCopyTimerRef.current = setTimeout(() => setShortlistCopied(false), 2500);
+    } catch {
+      /* clipboard blocked in restricted context */
+    }
+  }, [shortlistShareUrl]);
   const activeFilterRef = useRef(filterQuery);
   useEffect(() => {
     activeFilterRef.current = filterQuery;
@@ -2479,11 +2592,42 @@ export default function MarketplaceHomepage() {
             <span aria-hidden="true">✕</span>
           </button>
         )}
+        {/* MKT-141: One-tap copy link & WhatsApp shortlist share preserving dates, guests, and all active filters */}
+        <button
+          type="button"
+          data-testid="share-shortlist-copy-btn"
+          aria-label={t('marketplace.shareShortlistCopyAria')}
+          onClick={() => { void handleCopyShortlistLink(); }}
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-900 hover:bg-neutral-50"
+        >
+          <span aria-hidden="true">🔗</span>
+          <span>{t('marketplace.shareShortlist')}</span>
+        </button>
+        <a
+          href={shortlistWhatsAppUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="share-shortlist-whatsapp-btn"
+          aria-label={t('marketplace.shareShortlistWhatsAppAria')}
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-emerald-700 bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
+        >
+          <span aria-hidden="true">💬</span>
+          <span>{t('marketplace.shareShortlistWhatsApp')}</span>
+        </a>
+        {shortlistCopied && (
+          <span
+            role="status"
+            data-testid="share-shortlist-copied-feedback"
+            className="text-xs font-semibold text-emerald-700"
+          >
+            {t('marketplace.shortlistLinkCopied')}
+          </span>
+        )}
         <button
           type="button"
           data-testid="save-this-search-btn"
           onClick={() => setSaveSearchOpen(true)}
-          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-900 hover:bg-neutral-50"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-900 hover:bg-neutral-50"
         >
           {t('marketplace.saveThisSearch')}
         </button>

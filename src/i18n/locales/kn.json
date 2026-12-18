@@ -1067,7 +1067,13 @@
     "availableTonight": "ಇಂದು ರಾತ್ರಿ ಲಭ್ಯವಿದೆ",
     "monthlyStaysPill": "ಮಾಸಿಕ ವಾಸ್ತವ್ಯ, ಇಪ್ಪತ್ತೆಂಟು ಅಥವಾ ಹೆಚ್ಚು ರಾತ್ರಿಗಳು",
     "monthlyLongStaySaving": "ದೀರ್ಘಾವಧಿ ವಾಸ್ತವ್ಯ ರಿಯಾಯಿತಿ {{percent}} ಶೇಕಡಾ",
-    "monthlyWorkationReady": "ಮಾಸಿಕ ವರ್ಕೇಶನ್‌ಗೆ ಸಿದ್ಧವಾಗಿದೆ"
+    "monthlyWorkationReady": "ಮಾಸಿಕ ವರ್ಕೇಶನ್‌ಗೆ ಸಿದ್ಧವಾಗಿದೆ",
+    "shareShortlist": "ಶಾರ್ಟ್‌ಲಿಸ್ಟ್ ಹಂಚಿಕೊಳ್ಳಿ",
+    "shareShortlistCopyAria": "ದಿನಾಂಕಗಳು, ಅತಿಥಿಗಳು ಮತ್ತು ಫಿಲ್ಟರ್‌ಗಳೊಂದಿಗೆ ಶಾರ್ಟ್‌ಲಿಸ್ಟ್ ಲಿಂಕ್ ನಕಲಿಸಿ",
+    "shareShortlistWhatsApp": "ವಾಟ್ಸಾಪ್",
+    "shareShortlistWhatsAppAria": "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಶಾರ್ಟ್‌ಲಿಸ್ಟ್ ಹಂಚಿಕೊಳ್ಳಿ",
+    "shortlistLinkCopied": "ಶಾರ್ಟ್‌ಲಿಸ್ಟ್ ಲಿಂಕ್ ನಕಲಿಸಲಾಗಿದೆ!",
+    "shortlistShareSummary": "ಅಟ್ಲಾಸ್‌ಸ್ಟೇಸ್‌ನಲ್ಲಿ ಈ ವಾಸ್ತವ್ಯಗಳನ್ನು ನೋಡಿ"
   },
   "qrMenu": {
     "liveMenu": "ಲೈವ್ ಡಿಜಿಟಲ್ ಮೆನು",

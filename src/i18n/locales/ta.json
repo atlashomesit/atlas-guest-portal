@@ -1067,7 +1067,13 @@
     "availableTonight": "இன்றிரவு கிடைக்கும்",
     "monthlyStaysPill": "மாதாந்திர தங்கல், இருபத்தெட்டு இரவுகளுக்கு மேல்",
     "monthlyLongStaySaving": "நீண்ட கால தங்குமிட தள்ளுபடி {{percent}} சதவீதம்",
-    "monthlyWorkationReady": "மாதாந்திர பணி தங்குமிடத்திற்கு தயார்"
+    "monthlyWorkationReady": "மாதாந்திர பணி தங்குமிடத்திற்கு தயார்",
+    "shareShortlist": "பட்டியலைப் பகிரவும்",
+    "shareShortlistCopyAria": "தேதிகள், விருந்தினர்கள் மற்றும் வடிகட்டிகளுடன் பட்டியல் இணைப்பை நகலெடுக்கவும்",
+    "shareShortlistWhatsApp": "வாட்ஸ்அப்",
+    "shareShortlistWhatsAppAria": "வாட்ஸ்அப்பில் பட்டியலைப் பகிரவும்",
+    "shortlistLinkCopied": "பட்டியல் இணைப்பு நகலெடுக்கப்பட்டது!",
+    "shortlistShareSummary": "அட்லஸ்ஸ்டேஸில் இந்த தங்குமிடங்களைப் பாருங்கள்"
   },
   "qrMenu": {
     "liveMenu": "நேரலை டிஜிட்டல் மெனு",

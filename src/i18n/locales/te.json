@@ -1067,7 +1067,13 @@
     "availableTonight": "ఈ రాత్రి అందుబాటులో ఉంది",
     "monthlyStaysPill": "నెలవారీ బసలు, ఇరవై ఎనిమిది లేదా ఎక్కువ రాత్రులు",
     "monthlyLongStaySaving": "దీర్ఘకాల బస తగ్గింపు {{percent}} శాతం",
-    "monthlyWorkationReady": "నెలవారీ వర్కేషన్ కోసం సిద్ధం"
+    "monthlyWorkationReady": "నెలవారీ వర్కేషన్ కోసం సిద్ధం",
+    "shareShortlist": "షార్ట్‌లిస్ట్ షేర్ చేయండి",
+    "shareShortlistCopyAria": "తేదీలు, అతిథులు మరియు ఫిల్టర్లతో షార్ట్‌లిస్ట్ లింక్ కాపీ చేయండి",
+    "shareShortlistWhatsApp": "వాట్సాప్",
+    "shareShortlistWhatsAppAria": "వాట్సాప్‌లో షార్ట్‌లిస్ట్ షేర్ చేయండి",
+    "shortlistLinkCopied": "షార్ట్‌లిస్ట్ లింక్ కాపీ అయింది!",
+    "shortlistShareSummary": "అట్లాస్‌స్టేస్‌లో ఈ బసలను చూడండి"
   },
   "qrMenu": {
     "liveMenu": "లైవ్ డిజిటల్ మెనూ",

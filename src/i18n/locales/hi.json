@@ -1067,7 +1067,13 @@
     "availableTonight": "आज रात उपलब्ध",
     "monthlyStaysPill": "मासिक प्रवास, अट्ठाईस या अधिक रातें",
     "monthlyLongStaySaving": "लंबी अवधि की छूट {{percent}} प्रतिशत",
-    "monthlyWorkationReady": "मासिक वर्केशन के लिए तैयार"
+    "monthlyWorkationReady": "मासिक वर्केशन के लिए तैयार",
+    "shareShortlist": "शॉर्टलिस्ट साझा करें",
+    "shareShortlistCopyAria": "तारीखों, मेहमानों और सक्रिय फिल्टर के साथ शॉर्टलिस्ट लिंक कॉपी करें",
+    "shareShortlistWhatsApp": "व्हाट्सएप",
+    "shareShortlistWhatsAppAria": "व्हाट्सएप पर शॉर्टलिस्ट साझा करें",
+    "shortlistLinkCopied": "शॉर्टलिस्ट लिंक कॉपी हो गया!",
+    "shortlistShareSummary": "एटलसस्टेज पर ये प्रवास देखें"
   },
   "qrMenu": {
     "liveMenu": "लाइव डिजिटल मेनू",
