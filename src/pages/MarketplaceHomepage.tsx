@@ -65,6 +65,14 @@ import {
   buildShortlistWhatsAppUrl,
 } from '@/utils/marketplaceShortlistShare'; // MKT-141
 import {
+  loadRecentFilterPrefs,
+  MARKETPLACE_FILTER_PREF_DEFS,
+  recordFilterPref,
+  resolvePrefIdForAmenityLabel,
+  type FilterPrefEntry,
+  type MarketplaceFilterPrefId,
+} from '@/utils/marketplaceFilterPrefs'; // MKT-142
+import {
   hasListingWifi,
   hasListingWorkation,
   hasListingWorkspace,
@@ -745,8 +753,12 @@ export default function MarketplaceHomepage() {
     }, { replace: true });
   }, [setSearchParams]);
 
+  // MKT-142: "Recommended for you" recent filter shortcuts stored safely in localStorage (zero PII)
+  const [recentFilterPrefs, setRecentFilterPrefs] = useState<FilterPrefEntry[]>(() => loadRecentFilterPrefs());
+
   const handleToggleFreeCancellation = useCallback(() => {
     const nextVal = !freeCancellation;
+    if (nextVal) setRecentFilterPrefs(recordFilterPref('free_cancellation'));
     setFreeCancellation(nextVal);
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -758,6 +770,7 @@ export default function MarketplaceHomepage() {
 
   const handleSelectMealPlan = useCallback((code: MealPlanFilterCode | 'breakfast' | null) => {
     const nextVal = selectedMealPlan === code ? null : code;
+    if (nextVal === 'breakfast' || nextVal === 'cp') setRecentFilterPrefs(recordFilterPref('breakfast'));
     setSelectedMealPlan(nextVal);
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -784,6 +797,7 @@ export default function MarketplaceHomepage() {
 
   const handleToggleSelfCheckIn = useCallback(() => {
     const nextVal = !selfCheckIn;
+    if (nextVal) setRecentFilterPrefs(recordFilterPref('self_checkin'));
     setSelfCheckIn(nextVal);
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -834,6 +848,17 @@ export default function MarketplaceHomepage() {
       currentVal: boolean,
     ) => {
       const nextVal = !currentVal;
+      if (nextVal) {
+        const prefMap: Partial<Record<typeof key, MarketplaceFilterPrefId>> = {
+          instantBook: 'instant_book',
+          workation: 'workation',
+          couplesWelcome: 'couples_welcome',
+          gstInvoiceAssured: 'gst_invoice',
+          ecoCertified: 'eco_certified',
+        };
+        const prefId = prefMap[key];
+        if (prefId) setRecentFilterPrefs(recordFilterPref(prefId));
+      }
       if (key === 'instantBook') setInstantBook(nextVal);
       if (key === 'eventsAllowed') setEventsAllowed(nextVal);
       if (key === 'smokingAllowed') setSmokingAllowed(nextVal);
@@ -895,6 +920,14 @@ export default function MarketplaceHomepage() {
   }, [setSearchParams]);
 
   const handleAmenityChange = useCallback((amenity: string | null) => {
+    const prevList = parseSelectedAmenities(selectedAmenity).map((x) => x.toLowerCase());
+    const nextList = parseSelectedAmenities(amenity);
+    for (const label of nextList) {
+      if (!prevList.includes(label.toLowerCase())) {
+        const prefId = resolvePrefIdForAmenityLabel(label);
+        if (prefId) setRecentFilterPrefs(recordFilterPref(prefId));
+      }
+    }
     setSelectedAmenity(amenity);
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -907,7 +940,101 @@ export default function MarketplaceHomepage() {
       }
       return next;
     }, { replace: true });
-  }, [setSearchParams]);
+  }, [selectedAmenity, setSearchParams]);
+
+  // MKT-142: Toggle a "Recommended for you" shortcut chip in 1 tap
+  const isRecommendedPrefActive = useCallback(
+    (prefId: MarketplaceFilterPrefId): boolean => {
+      const def = MARKETPLACE_FILTER_PREF_DEFS[prefId];
+      if (!def) return false;
+      if (def.kind === 'amenity') {
+        const activeAmenities = parseSelectedAmenities(selectedAmenity);
+        return activeAmenities.some((a) => a.toLowerCase() === def.amenityLabel.toLowerCase());
+      }
+      if (def.kind === 'mealPlan') {
+        return breakfastIncluded;
+      }
+      switch (def.key) {
+        case 'freeCancellation':
+          return freeCancellation;
+        case 'workation':
+          return workation;
+        case 'instantBook':
+          return instantBook;
+        case 'selfCheckIn':
+          return selfCheckIn;
+        case 'ecoCertified':
+          return ecoCertified;
+        case 'gstInvoiceAssured':
+          return gstInvoiceAssured;
+        case 'couplesWelcome':
+          return couplesWelcome;
+      }
+    },
+    [
+      selectedAmenity,
+      breakfastIncluded,
+      freeCancellation,
+      workation,
+      instantBook,
+      selfCheckIn,
+      ecoCertified,
+      gstInvoiceAssured,
+      couplesWelcome,
+    ],
+  );
+
+  const handleToggleRecommendedPref = useCallback(
+    (prefId: MarketplaceFilterPrefId) => {
+      const def = MARKETPLACE_FILTER_PREF_DEFS[prefId];
+      if (!def) return;
+      if (def.kind === 'amenity') {
+        const activeAmenities = parseSelectedAmenities(selectedAmenity);
+        const exists = activeAmenities.some((a) => a.toLowerCase() === def.amenityLabel.toLowerCase());
+        const nextList = exists
+          ? activeAmenities.filter((a) => a.toLowerCase() !== def.amenityLabel.toLowerCase())
+          : [...activeAmenities, def.amenityLabel];
+        handleAmenityChange(nextList.length > 0 ? nextList.join(',') : null);
+        return;
+      }
+      if (def.kind === 'mealPlan') {
+        handleToggleBreakfastIncluded();
+        return;
+      }
+      if (def.key === 'freeCancellation') {
+        handleToggleFreeCancellation();
+        return;
+      }
+      if (def.key === 'selfCheckIn') {
+        handleToggleSelfCheckIn();
+        return;
+      }
+      const currentVal =
+        def.key === 'workation'
+          ? workation
+          : def.key === 'instantBook'
+            ? instantBook
+            : def.key === 'ecoCertified'
+              ? ecoCertified
+              : def.key === 'gstInvoiceAssured'
+                ? gstInvoiceAssured
+                : couplesWelcome;
+      handleToggleBooleanParam(def.key, currentVal);
+    },
+    [
+      selectedAmenity,
+      handleAmenityChange,
+      handleToggleBreakfastIncluded,
+      handleToggleFreeCancellation,
+      handleToggleSelfCheckIn,
+      handleToggleBooleanParam,
+      workation,
+      instantBook,
+      ecoCertified,
+      gstInvoiceAssured,
+      couplesWelcome,
+    ],
+  );
 
   const handlePriceDisplayModeChange = useCallback(
     (mode: 'per_night' | 'total') => {
@@ -2051,6 +2178,41 @@ export default function MarketplaceHomepage() {
             })()}
           </summary>
           <div className="marketplace-secondary-content">
+            {/* MKT-142: "Recommended for you" filter shortcuts inside the filter drawer from recent searches (zero PII) */}
+            {recentFilterPrefs.length > 0 && (
+              <div
+                className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200/80 bg-amber-50/60 p-2.5"
+                role="group"
+                aria-label={t('marketplace.recommendedForYouAria')}
+                data-testid="marketplace-recommended-filters"
+              >
+                <span className="text-xs font-semibold text-amber-950">
+                  {t('marketplace.recommendedForYou')}:
+                </span>
+                {recentFilterPrefs.map((entry) => {
+                  const def = MARKETPLACE_FILTER_PREF_DEFS[entry.id];
+                  if (!def) return null;
+                  const active = isRecommendedPrefActive(entry.id);
+                  return (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      data-testid={`marketplace-recommended-chip-${entry.id}`}
+                      aria-pressed={active}
+                      onClick={() => handleToggleRecommendedPref(entry.id)}
+                      className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        active
+                          ? 'border-black bg-black text-white shadow-sm'
+                          : 'border-amber-200 bg-white text-text-primary hover:border-amber-400'
+                      }`}
+                    >
+                      <span aria-hidden="true">{def.icon}</span>
+                      <span>{t(def.i18nKey)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <ExploreDestinationsStrip listings={items} />
             <div className="marketplace-refinements">
         <input
