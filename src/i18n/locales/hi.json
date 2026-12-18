@@ -3968,6 +3968,15 @@
     "emailSaved": "ईमेल प्राथमिकता सहेजी गई।",
     "receiptForwarded": "रसीद {{email}} पर भेजी गई।",
     "arrivalPhotoSaved": "आगमन तस्वीर सहेजी गई।",
-    "requestCouldNotComplete": "अभी सहेजा नहीं जा सका। कृपया पुनः प्रयास करें।"
+    "requestCouldNotComplete": "अभी सहेजा नहीं जा सका। कृपया पुनः प्रयास करें।",
+    "sendOtp": "OTP भेजें",
+    "resendOtp": "OTP फिर भेजें",
+    "sendingOtp": "OTP भेजा जा रहा है...",
+    "verifyingOtp": "सत्यापित किया जा रहा है...",
+    "otpSentTo": "{{target}} पर 6 अंकों का OTP भेजा गया है।",
+    "otpChallengeFailed": "अभी OTP नहीं भेजा जा सका। कृपया फिर प्रयास करें।",
+    "otpVerifyFailed": "अमान्य या समाप्त OTP। कृपया कोड जांचें और फिर प्रयास करें।",
+    "accessCodesHiddenNotice": "OTP से सत्यापन होने तक इस डिवाइस पर डोर कोड, Wi-Fi पासवर्ड और ID विवरण छिपे रहेंगे।",
+    "maskedUntilVerified": "सत्यापन तक छिपा हुआ"
   }
 }

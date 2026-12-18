@@ -3968,6 +3968,15 @@
     "emailSaved": "ఇమెయిల్ ప్రాధాన్యత సేవ్ చేయబడింది.",
     "receiptForwarded": "రసీదు {{email}} కు పంపబడింది.",
     "arrivalPhotoSaved": "రాక ఫోటో సేవ్ చేయబడింది.",
-    "requestCouldNotComplete": "ఇప్పుడు సేవ్ చేయలేకపోయాము. దయచేసి మళ్ళీ ప్రయత్నించండి."
+    "requestCouldNotComplete": "ఇప్పుడు సేవ్ చేయలేకపోయాము. దయచేసి మళ్ళీ ప్రయత్నించండి.",
+    "sendOtp": "OTP పంపండి",
+    "resendOtp": "OTP మళ్ళీ పంపండి",
+    "sendingOtp": "OTP పంపుతోంది...",
+    "verifyingOtp": "ధృవీకరిస్తోంది...",
+    "otpSentTo": "{{target}} కు 6 అంకెల OTP పంపబడింది.",
+    "otpChallengeFailed": "ప్రస్తుతం OTP పంపలేకపోయాము. దయచేసి మళ్ళీ ప్రయత్నించండి.",
+    "otpVerifyFailed": "చెల్లని లేదా గడువు ముగిసిన OTP. దయచేసి కోడ్ తనిఖీ చేసి మళ్ళీ ప్రయత్నించండి.",
+    "accessCodesHiddenNotice": "OTP తో ధృవీకరించే వరకు ఈ పరికరంలో డోర్ కోడ్, Wi-Fi పాస్‌వర్డ్ మరియు ID వివరాలు దాచబడతాయి.",
+    "maskedUntilVerified": "ధృవీకరించే వరకు దాచబడింది"
   }
 }

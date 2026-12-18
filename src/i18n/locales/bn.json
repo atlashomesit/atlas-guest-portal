@@ -3968,6 +3968,15 @@
     "emailSaved": "ইমেল পছন্দ সংরক্ষিত হয়েছে.",
     "receiptForwarded": "রসিদ {{email}}-এ পাঠানো হয়েছে.",
     "arrivalPhotoSaved": "আগমনের ছবি সংরক্ষিত হয়েছে.",
-    "requestCouldNotComplete": "এই মুহূর্তে সংরক্ষণ করা যায়নি. অনুগ্রহ করে আবার চেষ্টা করুন."
+    "requestCouldNotComplete": "এই মুহূর্তে সংরক্ষণ করা যায়নি. অনুগ্রহ করে আবার চেষ্টা করুন.",
+    "sendOtp": "OTP পাঠান",
+    "resendOtp": "আবার OTP পাঠান",
+    "sendingOtp": "OTP পাঠানো হচ্ছে...",
+    "verifyingOtp": "যাচাই করা হচ্ছে...",
+    "otpSentTo": "{{target}}-এ ৬ সংখ্যার OTP পাঠানো হয়েছে।",
+    "otpChallengeFailed": "এই মুহূর্তে OTP পাঠানো যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।",
+    "otpVerifyFailed": "অবৈধ বা মেয়াদোত্তীর্ণ OTP। অনুগ্রহ করে কোডটি পরীক্ষা করে আবার চেষ্টা করুন।",
+    "accessCodesHiddenNotice": "OTP দিয়ে যাচাই না করা পর্যন্ত এই ডিভাইসে ডোর কোড, Wi-Fi পাসওয়ার্ড এবং ID তথ্য লুকানো থাকবে।",
+    "maskedUntilVerified": "যাচাই না হওয়া পর্যন্ত লুকানো"
   }
 }

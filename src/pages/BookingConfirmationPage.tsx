@@ -55,7 +55,7 @@ import { PostBookingExtras } from "../components/booking/PostBookingExtras";
 import { LuggageRequestCard } from "../components/booking/LuggageRequestCard";
 import { PrivateGuestCheckInLinksCard, type PrivateCheckInGuestLink } from "../components/booking/PrivateGuestCheckInLinksCard";
 import { RegisterExtraGuestCard } from "../components/booking/RegisterExtraGuestCard";
-import { GuestPortalWave20Section } from "../components/booking/GuestPortalWave20Cards";
+import { DeviceTrustOtpPrompt, GuestPortalWave20Section } from "../components/booking/GuestPortalWave20Cards";
 import { LostItemReportCard, type LostItemReport } from "../components/booking/LostItemReportCard"; // GUEST-093
 import { TripSummaryShareCard } from "../components/booking/TripSummaryShareCard"; // GUEST-098
 import BookingPaymentPlanCard, { type GuestBookingInstalment } from "../components/booking/BookingPaymentPlanCard";
@@ -243,6 +243,11 @@ interface BookingSummary {
   guestName: string;
   guestPhone?: string;
   guestEmail?: string;
+  /** GUEST-172: booking creation timestamp (ISO) for 24h device-trust OTP step-up evaluation. */
+  createdAtUtc?: string | null;
+  createdAt?: string | null;
+  bookingCreatedAtUtc?: string | null;
+  requiresOtpStepUp?: boolean;
   /** GUEST-085: Actual staying guest when booked on someone else's behalf. */
   stayingGuestName?: string | null;
   stayingGuestPhone?: string | null;
@@ -516,6 +521,26 @@ export default function BookingConfirmationPage() {
   const [copyRefManual, setCopyRefManual] = useState(false);
   const [doorCodeCopied, setDoorCodeCopied] = useState(false);
   const [isOfflineCachedCopy, setIsOfflineCachedCopy] = useState(false);
+  // GUEST-172: Device-trust OTP step-up state for older stay links (>24h) on unrecognized devices.
+  const [deviceTrust, setDeviceTrust] = useState<{
+    pendingMask: boolean;
+    requiresOtpStepUp: boolean;
+    maskedTarget: string;
+    otpSent: boolean;
+    busy: boolean;
+    error: string | null;
+    statusMessage: string | null;
+    revealedDoorCode?: string | null;
+    revealedWifiPassword?: string | null;
+  }>({
+    pendingMask: false,
+    requiresOtpStepUp: false,
+    maskedTarget: "",
+    otpSent: false,
+    busy: false,
+    error: null,
+    statusMessage: null,
+  });
   const copyDoorCodeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => () => {
@@ -536,6 +561,286 @@ export default function BookingConfirmationPage() {
   // PAY-1125: Feature-flagged RBI off-session mandate opt-in for BookingPaymentPlanCard.
   const [offSessionMandateEnabled, setOffSessionMandateEnabled] = useState(false);
   const [mandateOptInAccepted, setMandateOptInAccepted] = useState(false);
+
+  const hasSensitiveAccessInfo = Boolean(
+    booking?.doorCode || booking?.wifiPassword || booking?.doorPin || booking?.hasIdDocument,
+  );
+  const bookingCreatedAtIso = booking?.createdAtUtc ?? booking?.createdAt ?? booking?.bookingCreatedAtUtc ?? null;
+  const deviceTrustBookingRef = booking?.bookingId ? String(booking.bookingId) : (booking?.bookingRef || "");
+  const isOlderStayLink = (() => {
+    if (!booking) return false;
+    if (booking.requiresOtpStepUp === true) return true;
+    if (!bookingCreatedAtIso) return false;
+    const ms = Date.parse(bookingCreatedAtIso);
+    return Number.isFinite(ms) && Date.now() - ms > 24 * 60 * 60 * 1000;
+  })();
+
+  useEffect(() => {
+    if (
+      !booking ||
+      !token ||
+      searchParams.get("ct") ||
+      isOfflineCachedCopy ||
+      (booking.status ?? "").toLowerCase() === "cancelled" ||
+      !hasSensitiveAccessInfo ||
+      !isOlderStayLink ||
+      !deviceTrustBookingRef
+    ) {
+      setDeviceTrust((prev) =>
+        prev.pendingMask || prev.requiresOtpStepUp
+          ? {
+              pendingMask: false,
+              requiresOtpStepUp: false,
+              maskedTarget: "",
+              otpSent: false,
+              busy: false,
+              error: null,
+              statusMessage: null,
+            }
+          : prev,
+      );
+      return;
+    }
+
+    const storageKey = `atlas_device_trust_v1_${deviceTrustBookingRef}`;
+    let storedDeviceToken: string | null = null;
+    try {
+      storedDeviceToken = localStorage.getItem(storageKey);
+    } catch {
+      /* ignore storage errors */
+    }
+
+    let cancelled = false;
+    // Mask sensitive access codes immediately while checking an untrusted older stay link.
+    if (!storedDeviceToken) {
+      setDeviceTrust((prev) => ({ ...prev, pendingMask: true, error: null }));
+    }
+
+    const effectiveCreatedAt =
+      bookingCreatedAtIso ?? new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+
+    fetch(
+      buildApiUrl(
+        `/api/public/bookings/${encodeURIComponent(deviceTrustBookingRef)}/device-trust/evaluate?t=${encodeURIComponent(token)}`,
+      ),
+      {
+        method: "POST",
+        headers: {
+          ...getApiHeaders(),
+          "Content-Type": "application/json",
+          "X-Booking-Token": token,
+        },
+        body: JSON.stringify({
+          bookingCreatedAtUtc: effectiveCreatedAt,
+          deviceToken: storedDeviceToken,
+          doorCode: booking.doorCode ?? null,
+          wifiPassword: booking.wifiPassword ?? null,
+          idVerificationSummary: booking.hasIdDocument ? "verified" : null,
+          guestPhoneOrEmail: booking.guestPhone || booking.guestEmail || null,
+        }),
+      },
+    )
+      .then(async (res) => {
+        if (!res.ok) {
+          throw new Error(`device-trust evaluate ${res.status}`);
+        }
+        return (await res.json()) as {
+          requiresOtpStepUp?: boolean;
+          maskedTarget?: string | null;
+          doorCode?: string | null;
+          wifiPassword?: string | null;
+        };
+      })
+      .then((evalRes) => {
+        if (cancelled) return;
+        const requiresStepUp = Boolean(evalRes?.requiresOtpStepUp);
+        setDeviceTrust((prev) => ({
+          ...prev,
+          pendingMask: false,
+          requiresOtpStepUp: requiresStepUp,
+          maskedTarget: evalRes?.maskedTarget || booking.guestPhone || booking.guestEmail || "***",
+          revealedDoorCode: requiresStepUp ? null : (evalRes?.doorCode ?? booking.doorCode ?? null),
+          revealedWifiPassword: requiresStepUp ? null : (evalRes?.wifiPassword ?? booking.wifiPassword ?? null),
+        }));
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setDeviceTrust((prev) => ({
+          ...prev,
+          pendingMask: false,
+          requiresOtpStepUp: false,
+        }));
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    booking,
+    bookingCreatedAtIso,
+    deviceTrustBookingRef,
+    hasSensitiveAccessInfo,
+    isOfflineCachedCopy,
+    isOlderStayLink,
+    searchParams,
+    token,
+  ]);
+
+  const accessCodesMasked = deviceTrust.pendingMask || deviceTrust.requiresOtpStepUp;
+  const effectiveDoorCode = accessCodesMasked
+    ? null
+    : (deviceTrust.revealedDoorCode !== undefined ? deviceTrust.revealedDoorCode : (booking?.doorCode ?? null));
+  const visibleWifiPassphrase = accessCodesMasked
+    ? undefined
+    : (deviceTrust.revealedWifiPassword !== undefined
+        ? (deviceTrust.revealedWifiPassword ?? undefined)
+        : booking?.wifiPassword);
+  const effectiveDoorPin = accessCodesMasked ? null : (booking?.doorPin ?? effectiveDoorCode ?? null);
+
+  async function handleRequestDeviceTrustOtp() {
+    if (!booking || !token || !deviceTrustBookingRef) return;
+    setDeviceTrust((prev) => ({ ...prev, busy: true, error: null, statusMessage: null }));
+    try {
+      const res = await fetch(
+        buildApiUrl(
+          `/api/public/bookings/${encodeURIComponent(deviceTrustBookingRef)}/device-trust/challenge?t=${encodeURIComponent(token)}`,
+        ),
+        {
+          method: "POST",
+          headers: {
+            ...getApiHeaders(),
+            "Content-Type": "application/json",
+            "X-Booking-Token": token,
+          },
+          body: JSON.stringify({
+            guestPhoneOrEmail: booking.guestPhone || booking.guestEmail || null,
+          }),
+        },
+      );
+      const body = (await res.json().catch(() => null)) as { maskedTarget?: string; error?: string } | null;
+      if (!res.ok) {
+        setDeviceTrust((prev) => ({
+          ...prev,
+          busy: false,
+          error: body?.error || t("guestWaveFeatures.otpChallengeFailed"),
+        }));
+        return;
+      }
+      const target = body?.maskedTarget || deviceTrust.maskedTarget || "***";
+      setDeviceTrust((prev) => ({
+        ...prev,
+        busy: false,
+        otpSent: true,
+        maskedTarget: target,
+        error: null,
+        statusMessage: t("guestWaveFeatures.otpSentTo", { target }),
+      }));
+    } catch {
+      setDeviceTrust((prev) => ({
+        ...prev,
+        busy: false,
+        error: t("guestWaveFeatures.otpChallengeFailed"),
+      }));
+    }
+  }
+
+  async function handleVerifyDeviceTrustOtp(otp: string) {
+    if (!booking || !token || !deviceTrustBookingRef) return;
+    setDeviceTrust((prev) => ({ ...prev, busy: true, error: null, statusMessage: null }));
+    try {
+      const res = await fetch(
+        buildApiUrl(
+          `/api/public/bookings/${encodeURIComponent(deviceTrustBookingRef)}/device-trust/verify?t=${encodeURIComponent(token)}`,
+        ),
+        {
+          method: "POST",
+          headers: {
+            ...getApiHeaders(),
+            "Content-Type": "application/json",
+            "X-Booking-Token": token,
+          },
+          body: JSON.stringify({ otp }),
+        },
+      );
+      const body = (await res.json().catch(() => null)) as {
+        verified?: boolean;
+        trustedDeviceToken?: string;
+        error?: string;
+      } | null;
+      if (!res.ok || !body?.verified) {
+        setDeviceTrust((prev) => ({
+          ...prev,
+          busy: false,
+          error: body?.error || t("guestWaveFeatures.otpVerifyFailed"),
+        }));
+        return;
+      }
+      if (body.trustedDeviceToken) {
+        try {
+          localStorage.setItem(`atlas_device_trust_v1_${deviceTrustBookingRef}`, body.trustedDeviceToken);
+        } catch {
+          /* ignore storage errors */
+        }
+      }
+      // Re-evaluate with the newly trusted device token so server confirms unredacted codes.
+      const effectiveCreatedAt =
+        bookingCreatedAtIso ?? new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+      let revealedDoor = booking.doorCode ?? null;
+      let revealedWifi = booking.wifiPassword ?? null;
+      try {
+        const evalRes = await fetch(
+          buildApiUrl(
+            `/api/public/bookings/${encodeURIComponent(deviceTrustBookingRef)}/device-trust/evaluate?t=${encodeURIComponent(token)}`,
+          ),
+          {
+            method: "POST",
+            headers: {
+              ...getApiHeaders(),
+              "Content-Type": "application/json",
+              "X-Booking-Token": token,
+            },
+            body: JSON.stringify({
+              bookingCreatedAtUtc: effectiveCreatedAt,
+              deviceToken: body.trustedDeviceToken ?? null,
+              doorCode: booking.doorCode ?? null,
+              wifiPassword: booking.wifiPassword ?? null,
+              idVerificationSummary: booking.hasIdDocument ? "verified" : null,
+              guestPhoneOrEmail: booking.guestPhone || booking.guestEmail || null,
+            }),
+          },
+        );
+        if (evalRes.ok) {
+          const evalJson = (await evalRes.json().catch(() => null)) as {
+            doorCode?: string | null;
+            wifiPassword?: string | null;
+          } | null;
+          if (evalJson) {
+            revealedDoor = evalJson.doorCode ?? revealedDoor;
+            revealedWifi = evalJson.wifiPassword ?? revealedWifi;
+          }
+        }
+      } catch {
+        /* fall back to already-loaded booking summary values */
+      }
+      setDeviceTrust({
+        pendingMask: false,
+        requiresOtpStepUp: false,
+        maskedTarget: deviceTrust.maskedTarget,
+        otpSent: false,
+        busy: false,
+        error: null,
+        statusMessage: null,
+        revealedDoorCode: revealedDoor,
+        revealedWifiPassword: revealedWifi,
+      });
+    } catch {
+      setDeviceTrust((prev) => ({
+        ...prev,
+        busy: false,
+        error: t("guestWaveFeatures.otpVerifyFailed"),
+      }));
+    }
+  }
 
   const hasOutstandingPlanBalance =
     (booking?.paymentPlan === "DepositNow" || booking?.paymentPlan === "ZeroDeposit") &&
@@ -1188,9 +1493,9 @@ export default function BookingConfirmationPage() {
 
   // GUEST-053: copy door code with 1-tap and clipboard fallback
   async function handleCopyDoorCode() {
-    if (!booking?.doorCode) return;
+    if (!effectiveDoorCode) return;
     try {
-      await navigator.clipboard.writeText(booking.doorCode);
+      await navigator.clipboard.writeText(effectiveDoorCode);
       setDoorCodeCopied(true);
       if (copyDoorCodeTimerRef.current) clearTimeout(copyDoorCodeTimerRef.current);
       copyDoorCodeTimerRef.current = setTimeout(() => setDoorCodeCopied(false), 2000);
@@ -1200,7 +1505,7 @@ export default function BookingConfirmationPage() {
     }
     try {
       const ta = document.createElement("textarea");
-      ta.value = booking.doorCode;
+      ta.value = effectiveDoorCode;
       ta.setAttribute("readonly", "");
       ta.style.position = "fixed";
       ta.style.left = "-9999px";
@@ -1235,7 +1540,7 @@ export default function BookingConfirmationPage() {
       checkOutTime: booking.checkOutTime,
       wifiVisible: booking.wifiVisible,
       wifiName: booking.wifiName,
-      wifiPassword: booking.wifiPassword,
+      wifiPassword: visibleWifiPassphrase,
       checkinInstructions: booking.checkinInstructions,
       brandName,
       fallbackPhone: resolvedFallbackPhone,
@@ -1804,8 +2109,21 @@ export default function BookingConfirmationPage() {
                 {t("confirmation.arrivalHubDesc")}
               </p>
             </div>
+            {/* GUEST-172: Device-trust OTP step-up before revealing door code / Wi-Fi / ID details on older unrecognized devices */}
+            {deviceTrust.requiresOtpStepUp && (
+              <DeviceTrustOtpPrompt
+                requiresOtpStepUp={deviceTrust.requiresOtpStepUp}
+                maskedTarget={deviceTrust.maskedTarget}
+                onRequestOtp={handleRequestDeviceTrustOtp}
+                onVerifyOtp={handleVerifyDeviceTrustOtp}
+                otpSent={deviceTrust.otpSent}
+                busy={deviceTrust.busy}
+                error={deviceTrust.error}
+                statusMessage={deviceTrust.statusMessage}
+              />
+            )}
             {/* GUEST-053: Display assigned smart-lock door code & key access on Stay Hub upon check-in completion */}
-            {booking.doorCode && (
+            {effectiveDoorCode && (
               <div
                 data-testid="access-door-code-card"
                 className="rounded-xl border border-border-subtle bg-bg-surface p-4 shadow-sm space-y-3"
@@ -1827,7 +2145,7 @@ export default function BookingConfirmationPage() {
                 <div className="flex items-baseline gap-3 bg-bg-page rounded-lg p-3 border border-border-subtle">
                   <span className="text-xs text-text-muted uppercase tracking-wider font-medium">{t("stayPage.doorCode")}:</span>
                   <span className="text-xl font-mono font-bold tracking-widest text-text-primary" data-testid="door-code-value">
-                    {booking.doorCode}
+                    {effectiveDoorCode}
                   </span>
                   {doorCodeCopied && (
                     <span className="text-xs text-emerald-600 font-medium ml-auto" data-testid="door-code-copied-confirmation">
@@ -1861,7 +2179,7 @@ export default function BookingConfirmationPage() {
             {bookingId && token && !searchParams.get("ct") && (
               <MidStayPulseCard bookingId={bookingId} token={token} />
             )}
-            {!booking.doorCode && booking.doorCodeLockedReason && (
+            {!effectiveDoorCode && !accessCodesMasked && booking.doorCodeLockedReason && (
               <div
                 data-testid="door-code-locked"
                 className="rounded-xl border border-border-subtle bg-bg-surface p-4 text-sm text-text-secondary"
@@ -2178,12 +2496,17 @@ export default function BookingConfirmationPage() {
               {booking.wifiName && (
                 <CopyableInfoRow label={t("companion.network")} value={booking.wifiName} copyAriaLabel="Copy Wi-Fi network name" copyTestId="copy-wifi-name-btn" />
               )}
-              {booking.wifiPassword && (
-                <CopyableInfoRow label={t("stayPage.password")} value={booking.wifiPassword} mono copyAriaLabel="Copy Wi-Fi password" copyTestId="copy-wifi-password-btn" />
+              {visibleWifiPassphrase && (
+                <CopyableInfoRow label={t("stayPage.password")} value={visibleWifiPassphrase} mono copyAriaLabel="Copy Wi-Fi password" copyTestId="copy-wifi-password-btn" />
+              )}
+              {accessCodesMasked && booking.wifiPassword && (
+                <div data-testid="wifi-password-masked" className="py-2 text-xs text-amber-800 font-medium">
+                  {t("stayPage.password")}: •••••• ({t("guestWaveFeatures.maskedUntilVerified")})
+                </div>
               )}
             </div>
             {/* GUEST-039: standard WIFI: QR so a phone camera joins with one scan */}
-            {booking.wifiName && <WifiScanToConnect ssid={booking.wifiName} passphrase={booking.wifiPassword} />}
+            {booking.wifiName && !accessCodesMasked && <WifiScanToConnect ssid={booking.wifiName} passphrase={visibleWifiPassphrase} />}
           </div>
         )}
 
@@ -2211,7 +2534,7 @@ export default function BookingConfirmationPage() {
             isCheckedIn={normalizedBookingStatus === "checkedin"}
             balanceDueInr={booking.balanceDue ?? Math.max(0, (booking.totalAmount ?? 0) - (booking.amountReceived ?? 0))}
             bunkLabel={booking.bunkLabel ?? booking.doorCodeLabel ?? null}
-            doorPin={booking.doorPin ?? booking.doorCode ?? null}
+            doorPin={effectiveDoorPin}
           />
         )}
 

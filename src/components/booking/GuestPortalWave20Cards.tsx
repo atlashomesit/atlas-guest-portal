@@ -43,37 +43,90 @@ export const RemoteUnlockCard: React.FC<{
   );
 };
 
-/** GUEST-162: Quick OTP verification prompt before revealing door codes / Wi-Fi on older unrecognized devices */
+/** GUEST-162 / GUEST-172: Quick OTP verification prompt before revealing door codes / Wi-Fi on older unrecognized devices */
 export const DeviceTrustOtpPrompt: React.FC<{
   requiresOtpStepUp: boolean;
   maskedTarget: string;
-  onVerifyOtp: (otp: string) => void;
-}> = ({ requiresOtpStepUp, maskedTarget, onVerifyOtp }) => {
+  onVerifyOtp: (otp: string) => void | Promise<void>;
+  onRequestOtp?: () => void | Promise<void>;
+  otpSent?: boolean;
+  busy?: boolean;
+  error?: string | null;
+  statusMessage?: string | null;
+}> = ({
+  requiresOtpStepUp,
+  maskedTarget,
+  onVerifyOtp,
+  onRequestOtp,
+  otpSent = false,
+  busy = false,
+  error = null,
+  statusMessage = null,
+}) => {
   const { t } = useTranslation();
   const [otp, setOtp] = useState('');
   if (!requiresOtpStepUp) return null;
 
   return (
-    <section aria-label={t('guestWaveFeatures.verifyItsYou')} className="rounded-lg border border-amber-300 bg-amber-50 p-3 space-y-2">
-      <h4 className="text-sm font-semibold">{t('guestWaveFeatures.verifyAccessCodesTitle')}</h4>
+    <section
+      data-testid="device-trust-otp-prompt"
+      aria-label={t('guestWaveFeatures.verifyItsYou')}
+      className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 space-y-2.5"
+    >
+      <h4 className="text-sm font-semibold text-slate-900">{t('guestWaveFeatures.verifyAccessCodesTitle')}</h4>
+      <p className="text-xs text-slate-700 leading-relaxed">
+        {t('guestWaveFeatures.accessCodesHiddenNotice')}
+      </p>
       <p className="text-xs text-slate-700">{t('guestWaveFeatures.enterOtpSentTo', { target: maskedTarget })}</p>
-      <div className="flex gap-2">
+      {onRequestOtp && (
+        <div>
+          <button
+            type="button"
+            data-testid="device-trust-send-otp-btn"
+            disabled={busy}
+            onClick={() => void onRequestOtp()}
+            className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-50"
+          >
+            {busy
+              ? t('guestWaveFeatures.sendingOtp')
+              : otpSent
+                ? t('guestWaveFeatures.resendOtp')
+                : t('guestWaveFeatures.sendOtp')}
+          </button>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
         <input
+          data-testid="device-trust-otp-input"
           aria-label={t('guestWaveFeatures.sixDigitOtp')}
+          inputMode="numeric"
+          autoComplete="one-time-code"
           maxLength={6}
           value={otp}
-          onChange={(e) => setOtp(e.target.value)}
+          onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
           placeholder={t('guestWaveFeatures.sixDigitOtp')}
-          className="w-32 rounded border px-2 py-1 text-sm"
+          className="min-h-[44px] w-36 max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-mono tracking-widest"
         />
         <button
           type="button"
-          onClick={() => otp.trim().length === 6 && onVerifyOtp(otp.trim())}
-          className="rounded bg-slate-900 px-3 py-1 text-xs text-white"
+          data-testid="device-trust-verify-otp-btn"
+          disabled={busy || otp.trim().length !== 6}
+          onClick={() => otp.trim().length === 6 && void onVerifyOtp(otp.trim())}
+          className="inline-flex min-h-[44px] items-center rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
         >
-          {t('guestWaveFeatures.verifyOtp')}
+          {busy ? t('guestWaveFeatures.verifyingOtp') : t('guestWaveFeatures.verifyOtp')}
         </button>
       </div>
+      {statusMessage && (
+        <p role="status" data-testid="device-trust-otp-status" className="text-xs text-emerald-800">
+          {statusMessage}
+        </p>
+      )}
+      {error && (
+        <p role="alert" data-testid="device-trust-otp-error" className="text-xs text-red-700 font-medium">
+          {error}
+        </p>
+      )}
     </section>
   );
 };
