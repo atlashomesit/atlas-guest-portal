@@ -40,6 +40,7 @@ import { enableFooterMiniCtaAboveFooter } from '../../config/homepageUxFlags';
 import { useBooking } from '../../contexts/BookingContext';
 import { useLocation } from 'react-router-dom';
 import { SearchAvailabilityWidget } from '../../components/availability/SearchAvailabilityWidget';
+import { useHostelSkipGuestCount } from '../../hooks/useHostelSkipGuestCount';
 import FaqHighlights from '../../components/faq/FaqHighlights';
 import { getPublicSiteOrigin } from '../../config/siteOrigin';
 import { buildHomepageJsonLd } from '../../pages/home/homepageJsonLd';
@@ -72,6 +73,7 @@ const NoirHome = () => {
     const { pendingScrollTarget, setPendingScrollTarget } = useBooking();
     const location = useLocation();
     const { properties: propertyData } = useTenantListings();
+    const skipGuestCountInInitialSearch = useHostelSkipGuestCount();
     const tenant = getTenantContext();
     const overrides = getTenantOverrides(tenant?.slug);
     const hideAtlasBranding = shouldHideAtlasBranding(tenant, overrides);
@@ -198,7 +200,7 @@ const NoirHome = () => {
                                 : `Direct from the owner — responsive support from ${schemaBrandName}.`}
                         </p>
                         <div id="search-form" data-testid="hero-widget" className="noir-hero-widget">
-                            <SearchAvailabilityWidget />
+                            <SearchAvailabilityWidget skipGuestCountInInitialSearch={skipGuestCountInInitialSearch} />
                         </div>
                     </div>
                 </div>

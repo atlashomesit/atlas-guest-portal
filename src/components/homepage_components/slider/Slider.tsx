@@ -15,6 +15,7 @@ import { SearchAvailabilityWidget } from '../../availability/SearchAvailabilityW
 import { useTenantListings } from '../../../hooks/useTenantListings';
 import { useTranslation } from '../../../hooks/useTranslation';
 import { getTenantSlug } from '../../../tenant/tenantResolver';
+import { useHostelSkipGuestCount } from '../../../hooks/useHostelSkipGuestCount';
 import { useLocalizedWebsiteStory } from '../../../utils/localizedWebsiteStory';
 import { resolveHomesPlace } from '../../../utils/listingCities';
 import '../atlas-home-v2.css';
@@ -44,6 +45,9 @@ const Slider = () => {
   const brandName = getTenantBrandName();
   const { properties: heroListings } = useTenantListings();
   const listingCount = heroListings.length;
+  // HSL-127 / HSL-130: Read hostel booking engine setting so date-only browse mode defaults to 1 guest.
+  const firstPropertyId = (heroListings[0] as { propertyId?: number } | undefined)?.propertyId;
+  const skipGuestCountInInitialSearch = useHostelSkipGuestCount(firstPropertyId);
   // TASK-7194: never hardcode Hyderabad on white-label — use tenant legal city when present.
   // GUEST-061: name the cities the listings are really in; the legal-address city is only the fallback
   // when no listing names one.
@@ -121,7 +125,7 @@ const Slider = () => {
 
         {/* Floating search card — the real, functional availability widget */}
         <div data-testid="hero-widget" className="ahv2-hero-widget">
-          <SearchAvailabilityWidget />
+          <SearchAvailabilityWidget skipGuestCountInInitialSearch={skipGuestCountInInitialSearch} />
         </div>
 
         {directPromo.show ? (
