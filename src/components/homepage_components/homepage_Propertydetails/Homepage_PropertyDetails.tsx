@@ -900,7 +900,7 @@ const PropertyDetails = () => {
 
         const loadListing = async () => {
             try {
-                const listing = await resolveListing(String(lookupId), controller.signal, undefined, activeLocale);
+                const listing = await resolveListing(String(lookupId), controller.signal, tenantSlugFromUrl, activeLocale);
                 if (!listing) {
                     setListingLookupError(t('propertyDetails.propertyNotAvailable'));
                     return;
@@ -950,7 +950,7 @@ const PropertyDetails = () => {
         return () => {
             controller.abort();
         };
-    }, [listingIdParam, data?.listingId, activeLocale]);
+    }, [listingIdParam, data?.listingId, tenantSlugFromUrl, activeLocale]);
 
     // Public /listings only Includes cover + SortOrder==1, so catalog property_img is incomplete.
     // Hydrate full photoUrls from GET /listings/{id} once per listing for "View gallery".
@@ -1000,11 +1000,14 @@ const PropertyDetails = () => {
         if (!hasPropertyRow) return;
         const lid = Number(resolvedListingId ?? dataListingId ?? listingId ?? NaN);
         if (!Number.isFinite(lid) || lid <= 0) return;
-        const hydrationKey = `${lid}:${activeLocale ?? 'en'}`;
+        const hydrationKey = `${lid}:${tenantSlugFromUrl ?? ''}:${activeLocale ?? 'en'}`;
         if (detailPhotosHydratedRef.current === hydrationKey) return;
 
         const ac = new AbortController();
-        void fetchListingById(lid, ac.signal, activeLocale ? { locale: activeLocale } : undefined)
+        void fetchListingById(lid, ac.signal, {
+            ...(activeLocale ? { locale: activeLocale } : {}),
+            tenantSlug: tenantSlugFromUrl,
+        })
             .then((detail) => {
                 if (ac.signal.aborted) return;
                 const d = detail as Record<string, unknown>;
@@ -1103,7 +1106,7 @@ const PropertyDetails = () => {
                 if (!ac.signal.aborted) setPhotoDetailSettledFor(lid);
             });
         return () => ac.abort();
-    }, [hasPropertyRow, resolvedListingId, dataListingId, listingId, activeLocale]);
+    }, [hasPropertyRow, resolvedListingId, dataListingId, listingId, activeLocale, tenantSlugFromUrl]);
 
     // "About this home": the description the host entered under Rooms & prices → Listing details.
     const hostDescription = useListingHostDescription(Number(resolvedListingId ?? dataListingId ?? listingId ?? NaN));
@@ -1162,7 +1165,7 @@ const PropertyDetails = () => {
             try {
                 const [nativeRes, publicRes] = await Promise.all([
                     fetch(buildApiUrl(`/api/listings/${num}/reviews`), {
-                        headers: getApiHeaders(),
+                        headers: getApiHeaders(tenantSlugFromUrl),
                         signal: ac.signal,
                     }),
                     fetch(
@@ -1170,7 +1173,7 @@ const PropertyDetails = () => {
                             `/api/public/listings/${num}${activeLocale ? `?locale=${encodeURIComponent(activeLocale)}` : ''}`,
                         ),
                         {
-                            headers: getApiHeaders(),
+                            headers: getApiHeaders(tenantSlugFromUrl),
                             signal: ac.signal,
                         },
                     ),
@@ -1265,7 +1268,7 @@ const PropertyDetails = () => {
             }
         })();
         return () => ac.abort();
-    }, [resolvedListingId, activeLocale]);
+    }, [resolvedListingId, activeLocale, tenantSlugFromUrl]);
 
     // TASK-102112: reset the guest review filter/sort when the listing changes so a stale
     // pill cannot blank a newly-loaded review set.
@@ -1421,8 +1424,16 @@ const PropertyDetails = () => {
             }
             const controller = new AbortController();
             let cancelled = false;
+            const resolveTimeout = setTimeout(() => {
+                if (!cancelled) {
+                    cancelled = true;
+                    controller.abort();
+                    setLoadFailed(true);
+                }
+            }, 15_000);
             resolveListing(String(listingIdParam), controller.signal, tenantSlugFromUrl)
                 .then(async (apiListing: ListingDetail | null) => {
+                    clearTimeout(resolveTimeout);
                     if (cancelled || !apiListing) {
                         if (import.meta.env.DEV && !cancelled) {
                              
@@ -1608,11 +1619,13 @@ const PropertyDetails = () => {
                     setDataPreservingGallery({ ...mapped, property_img: images });
                 })
                 .catch(() => {
+                    clearTimeout(resolveTimeout);
                     // TASK-7195: the fetch failed — we do NOT know the listing is absent.
                     if (!cancelled) setLoadFailed(true);
                 });
             return () => {
                 cancelled = true;
+                clearTimeout(resolveTimeout);
                 controller.abort();
             };
         }

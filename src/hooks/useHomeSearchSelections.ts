@@ -36,6 +36,11 @@ export const useHomeSearchSelections = (search: string) => {
     if (checkIn) nextSearch.set("checkIn", checkIn);
     if (normalizedCheckOut) nextSearch.set("checkOut", normalizedCheckOut);
     if (guests) nextSearch.set("guests", String(guests));
+    // GUEST-174: preserve ?tenant=<slug> (and ?brand=) on home card links so shared-domain tenant navigation never drops tenant scope.
+    const tenant = params.get("tenant")?.trim();
+    if (tenant) nextSearch.set("tenant", tenant);
+    const brand = params.get("brand")?.trim();
+    if (brand) nextSearch.set("brand", brand);
 
     return {
       checkIn,

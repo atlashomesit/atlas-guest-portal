@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import { api, getApiHeaders } from "../../api/client";
+import { api, buildApiUrl, getApiHeaders } from "../../api/client";
 import { useTranslation } from '@/hooks/useTranslation';
 
 export type PropertyQaItem = {
@@ -25,21 +25,38 @@ export default function PropertyQaSection({
   const [filter, setFilter] = useState("");
 
   useEffect(() => {
+    if (!Number.isFinite(listingId) || listingId <= 0) {
+      setItems([]);
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
+    const ac = new AbortController();
     (async () => {
       try {
-        const res = await api.get<PropertyQaItem[]>(`/api/public/listings/${listingId}/qa`, {
+        const res = await fetch(buildApiUrl(`/api/public/listings/${listingId}/qa`), {
           headers: getApiHeaders(tenantSlug),
+          signal: ac.signal,
         });
-        if (!cancelled && Array.isArray(res.data)) setItems(res.data);
+        if (cancelled) return;
+        // GUEST-174: Treat 404 (no published Q&A or endpoint disabled for tenant) as clean empty list [].
+        if (res.status === 404 || !res.ok) {
+          setItems([]);
+          return;
+        }
+        const raw = typeof res.text === "function" ? await res.text() : JSON.stringify(await res.json());
+        const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+        if (!cancelled && Array.isArray(parsed)) setItems(parsed as PropertyQaItem[]);
       } catch {
         // The Q&A list is optional; the listing page must still render without it.
+        if (!cancelled) setItems([]);
       } finally {
         if (!cancelled) setLoading(false);
       }
     })();
     return () => {
       cancelled = true;
+      ac.abort();
     };
   }, [listingId, tenantSlug]);
 

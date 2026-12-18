@@ -729,7 +729,7 @@ export async function fetchListingPhotos(
 export const fetchListingById = async (
   listingId: string | number,
   signal?: AbortSignal,
-  options?: { locale?: string },
+  options?: { locale?: string; tenantSlug?: string | null },
 ): Promise<ListingDetail> => {
   const params = new URLSearchParams();
   if (options?.locale) {
@@ -738,7 +738,7 @@ export const fetchListingById = async (
   const url = buildApiUrl(`${LISTING_ENDPOINT}/${listingId}${params.toString() ? '?' + params.toString() : ''}`);
   const result = await dedupedJsonFetch(url, {
     signal,
-    headers: getApiHeaders(),
+    headers: getApiHeaders(options?.tenantSlug),
   });
 
   if (!result.ok) {

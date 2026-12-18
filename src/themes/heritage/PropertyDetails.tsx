@@ -918,7 +918,10 @@ const PropertyDetails = () => {
         if (detailPhotosHydratedRef.current === hydrationKey) return;
 
         const ac = new AbortController();
-        void fetchListingById(lid, ac.signal, activeLocale ? { locale: activeLocale } : undefined)
+        void fetchListingById(lid, ac.signal, {
+            ...(activeLocale ? { locale: activeLocale } : {}),
+            tenantSlug: tenantSlugFromUrl,
+        })
             .then((detail) => {
                 if (ac.signal.aborted) return;
                 const d = detail as Record<string, unknown>;
