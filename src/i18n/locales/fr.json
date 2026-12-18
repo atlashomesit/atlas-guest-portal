@@ -317,7 +317,11 @@
     "whatsappConsentSuffix": "— confirmations, directions, host messages.",
     "whatsappHostToConfirmSr": "(WhatsApp host to confirm)",
     "whatsappUs": "WhatsApp us",
-    "yourEstimateWasPrefix": "(your estimate was"
+    "yourEstimateWasPrefix": "(your estimate was",
+    "familyHomestayPolicyHeading": "A quick note from our small family-run homestay before you pay",
+    "familyHomestayPolicyBody": "Unlike large hotel chains with hundreds of rooms, small independent homestays have only a few suites and rely on full occupancy. Once confirmed, strict no-refund bookings cannot be refunded — including for flight cancellations, weather or natural calamities, or personal and family emergencies.",
+    "familyHomestayPolicyPromiseLabel": "Our fair promise:",
+    "familyHomestayPolicyPromiseBody": "If your plans change, let us know as early as possible — we will immediately reopen your dates and refund whatever amount we recover if another guest books those nights (minus payment gateway fees). We warmly recommend travel insurance for unexpected changes."
   },
   "stayPage": {
     "arrivalHub": "Votre espace séjour et arrivée",
