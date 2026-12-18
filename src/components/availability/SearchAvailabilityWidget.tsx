@@ -65,6 +65,15 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
     infants: 0,
     pets: 0,
   });
+  React.useEffect(() => {
+    if (skipGuestCountInInitialSearch && !hasInteractedRef.current) {
+      setGuestCounts((prev) =>
+        prev.adults === 2 && prev.children === 0 && prev.infants === 0 && prev.pets === 0
+          ? { ...prev, adults: 1 }
+          : prev,
+      );
+    }
+  }, [skipGuestCountInInitialSearch]);
   const [dateError, setDateError] = React.useState<string | null>(null);
   const [guestError, setGuestError] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);

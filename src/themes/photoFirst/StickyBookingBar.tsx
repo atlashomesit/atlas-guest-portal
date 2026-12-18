@@ -19,9 +19,11 @@
  * its text contrast is deterministic and never depends on which photo a host uploads.
  */
 import { SearchAvailabilityWidget } from '../../components/availability/SearchAvailabilityWidget';
+import { useHostelSkipGuestCount } from '../../hooks/useHostelSkipGuestCount';
 import './StickyBookingBar.css';
 
 const StickyBookingBar = () => {
+    const skipGuestCountInInitialSearch = useHostelSkipGuestCount();
     return (
         <div
             className="photofirst-sticky-bar"
@@ -30,7 +32,7 @@ const StickyBookingBar = () => {
             aria-label="Check availability"
         >
             <div id="search-form" className="photofirst-sticky-bar-inner">
-                <SearchAvailabilityWidget />
+                <SearchAvailabilityWidget skipGuestCountInInitialSearch={skipGuestCountInInitialSearch} />
             </div>
         </div>
     );
