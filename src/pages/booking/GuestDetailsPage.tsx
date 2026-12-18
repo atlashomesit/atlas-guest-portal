@@ -5968,7 +5968,7 @@ const gdStyles = `
 .gd-layout {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 32px 20px 100px;
+  padding: 32px 20px calc(112px + var(--pp-sticky-bar-offset, 0px) + var(--atlas-cookie-bar-h, 0px) + env(safe-area-inset-bottom, 0px));
   display: grid;
   grid-template-columns: 1fr;
   gap: 32px;
@@ -5978,7 +5978,7 @@ const gdStyles = `
   .gd-layout {
     grid-template-columns: minmax(0, 560px) 380px;
     gap: 56px;
-    padding: 32px 28px 64px;
+    padding: 32px 28px calc(88px + var(--atlas-cookie-bar-h, 0px));
   }
 }
 
@@ -6437,9 +6437,10 @@ const gdStyles = `
   top: calc(var(--measured-nav-height, var(--nav-height, 116px)) + 16px);
 }
 @media (min-width: 1024px) { .gd-aside { display: block; } }
-/* Anything the page scrolls or focuses (keyboard Tab, scrollIntoView after a failed check) lands BELOW the fixed navbar, never behind it. */
+/* Anything the page scrolls or focuses (keyboard Tab, scrollIntoView after a failed check) lands BELOW the fixed navbar and ABOVE sticky Pay + DPDP cookie bars. */
 .gd-page :is(.gd-pay, .gd-consent-row, input, select, textarea, button, [tabindex="-1"]) {
   scroll-margin-top: calc(var(--measured-nav-height, var(--nav-height, 116px)) + 16px);
+  scroll-margin-bottom: calc(var(--pp-sticky-bar-offset, 0px) + var(--atlas-cookie-bar-h, 0px) + 24px);
 }
 
 .gd-aside-recap {
