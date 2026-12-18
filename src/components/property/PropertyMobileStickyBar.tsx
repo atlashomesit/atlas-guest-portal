@@ -119,8 +119,10 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
     apply();
     const observer = typeof ResizeObserver !== "undefined" && bar ? new ResizeObserver(apply) : null;
     if (observer && bar) observer.observe(bar);
+    window.addEventListener("resize", apply);
     return () => {
       observer?.disconnect();
+      window.removeEventListener("resize", apply);
       body.style.removeProperty(STICKY_BAR_OFFSET_VAR);
     };
   }, [bookable, isVisible]);
