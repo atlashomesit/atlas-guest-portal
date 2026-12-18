@@ -55,6 +55,25 @@ import {
   parseFlexMonths,
 } from '@/utils/flexibleSearch';
 import {
+  countMarketplaceStayNights,
+  getMonthlyStayDateRange,
+  getTonightDateRange,
+  isMonthlyStayWindow,
+  isTonightDateRange,
+} from '@/utils/marketplaceDiscoveryPills'; // MKT-140
+import {
+  buildShortlistShareUrl,
+  buildShortlistWhatsAppUrl,
+} from '@/utils/marketplaceShortlistShare'; // MKT-141
+import {
+  loadRecentFilterPrefs,
+  MARKETPLACE_FILTER_PREF_DEFS,
+  recordFilterPref,
+  resolvePrefIdForAmenityLabel,
+  type FilterPrefEntry,
+  type MarketplaceFilterPrefId,
+} from '@/utils/marketplaceFilterPrefs'; // MKT-142
+import {
   hasListingWifi,
   hasListingWorkation,
   hasListingWorkspace,
@@ -518,6 +537,8 @@ export type MarketplaceSortOption = 'recommended' | 'price_asc' | 'price_desc' |
 export default function MarketplaceHomepage() {
   const { t, intlLocale, formatNumber } = useTranslation();
   const navigate = useNavigate();
+  // TASK-4413 / MKT-141: read dates, guests, and all active filters from URL params so shared shortlist links hydrate cleanly on load
+  const [searchParams, setSearchParams] = useSearchParams();
   const [wideFilters, setWideFilters] = useState(() => window.innerWidth >= 768);
   const [filtersOpen, setFiltersOpen] = useState(false);
   useEffect(() => {
@@ -525,7 +546,9 @@ export default function MarketplaceHomepage() {
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
   }, []);
-  const [query, setQuery] = useState('');
+  const initialUrlCity = searchParams.get('city')?.trim() || searchParams.get('destination')?.trim() || '';
+  const [query, setQuery] = useState(initialUrlCity);
+  const lastUrlCityRef = useRef(initialUrlCity);
   const [items, setItems] = useState<MarketplaceItem[]>([]);
   const [propertiesFallbackReady, setPropertiesFallbackReady] = useState(false);
   const marketplacePropertiesRef = useRef<MarketplacePropertyApi[]>([]);
@@ -569,8 +592,6 @@ export default function MarketplaceHomepage() {
   // TL-PROP: map view of all marketplace properties. Toggle to show/hide.
   const [showMap, setShowMap] = useState(false);
   const [marketplaceProperties, setMarketplaceProperties] = useState<MarketplacePropertyApi[]>([]);
-  // TASK-4413: read dates and guest count from URL params (from AirbnbSearchBar)
-  const [searchParams, setSearchParams] = useSearchParams();
   // TASK-10299142: an in-app click on "Stays" (/?...#our-homes) does not make the browser scroll; do it once the grid is in the DOM.
   useScrollToHash();
 
@@ -661,6 +682,11 @@ export default function MarketplaceHomepage() {
   );
   const [pendingMapBounds, setPendingMapBounds] = useState<MapBounds | null>(null);
 
+  // MKT-138: Search header toggle between per-night price and all-in stay total when dates are selected
+  const [priceDisplayMode, setPriceDisplayMode] = useState<'per_night' | 'total'>(() =>
+    searchParams.get('priceDisplay') === 'total' ? 'total' : 'per_night',
+  );
+
   // TASK-1039952: sort dropdown options ("Recommended" | "Price: Low to High" | "Price: High to Low" | "Rating: High to Low")
   const sortParam = searchParams.get('sort') || searchParams.get('sortBy');
   const [sortBy, setSortBy] = useState<MarketplaceSortOption>(
@@ -696,6 +722,16 @@ export default function MarketplaceHomepage() {
     setLocalIdAccepted(searchParams.get('localIdAccepted') === 'true');
     setPaymentTiming(parsePaymentTimingParam(searchParams.get('paymentTiming')));
     setMapBounds(parseBoundsFromSearchParams(searchParams));
+    setPriceDisplayMode(searchParams.get('priceDisplay') === 'total' ? 'total' : 'per_night');
+    const urlCityNext = searchParams.get('city')?.trim() || searchParams.get('destination')?.trim() || '';
+    if (urlCityNext !== lastUrlCityRef.current) {
+      lastUrlCityRef.current = urlCityNext;
+      setQuery(urlCityNext);
+    }
+    const urlMinPrice = searchParams.get('minPrice') ?? '';
+    const urlMaxPrice = searchParams.get('maxPrice') ?? '';
+    setMinPriceInput((prev) => (prev === urlMinPrice ? prev : urlMinPrice));
+    setMaxPriceInput((prev) => (prev === urlMaxPrice ? prev : urlMaxPrice));
 
     const s = searchParams.get('sort') || searchParams.get('sortBy');
     if (s === 'price_asc' || s === 'price_desc' || s === 'rating_desc') {
@@ -718,8 +754,12 @@ export default function MarketplaceHomepage() {
     }, { replace: true });
   }, [setSearchParams]);
 
+  // MKT-142: "Recommended for you" recent filter shortcuts stored safely in localStorage (zero PII)
+  const [recentFilterPrefs, setRecentFilterPrefs] = useState<FilterPrefEntry[]>(() => loadRecentFilterPrefs());
+
   const handleToggleFreeCancellation = useCallback(() => {
     const nextVal = !freeCancellation;
+    if (nextVal) setRecentFilterPrefs(recordFilterPref('free_cancellation'));
     setFreeCancellation(nextVal);
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -731,6 +771,7 @@ export default function MarketplaceHomepage() {
 
   const handleSelectMealPlan = useCallback((code: MealPlanFilterCode | 'breakfast' | null) => {
     const nextVal = selectedMealPlan === code ? null : code;
+    if (nextVal === 'breakfast' || nextVal === 'cp') setRecentFilterPrefs(recordFilterPref('breakfast'));
     setSelectedMealPlan(nextVal);
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -757,6 +798,7 @@ export default function MarketplaceHomepage() {
 
   const handleToggleSelfCheckIn = useCallback(() => {
     const nextVal = !selfCheckIn;
+    if (nextVal) setRecentFilterPrefs(recordFilterPref('self_checkin'));
     setSelfCheckIn(nextVal);
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -807,6 +849,17 @@ export default function MarketplaceHomepage() {
       currentVal: boolean,
     ) => {
       const nextVal = !currentVal;
+      if (nextVal) {
+        const prefMap: Partial<Record<typeof key, MarketplaceFilterPrefId>> = {
+          instantBook: 'instant_book',
+          workation: 'workation',
+          couplesWelcome: 'couples_welcome',
+          gstInvoiceAssured: 'gst_invoice',
+          ecoCertified: 'eco_certified',
+        };
+        const prefId = prefMap[key];
+        if (prefId) setRecentFilterPrefs(recordFilterPref(prefId));
+      }
       if (key === 'instantBook') setInstantBook(nextVal);
       if (key === 'eventsAllowed') setEventsAllowed(nextVal);
       if (key === 'smokingAllowed') setSmokingAllowed(nextVal);
@@ -868,6 +921,14 @@ export default function MarketplaceHomepage() {
   }, [setSearchParams]);
 
   const handleAmenityChange = useCallback((amenity: string | null) => {
+    const prevList = parseSelectedAmenities(selectedAmenity).map((x) => x.toLowerCase());
+    const nextList = parseSelectedAmenities(amenity);
+    for (const label of nextList) {
+      if (!prevList.includes(label.toLowerCase())) {
+        const prefId = resolvePrefIdForAmenityLabel(label);
+        if (prefId) setRecentFilterPrefs(recordFilterPref(prefId));
+      }
+    }
     setSelectedAmenity(amenity);
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -880,7 +941,114 @@ export default function MarketplaceHomepage() {
       }
       return next;
     }, { replace: true });
-  }, [setSearchParams]);
+  }, [selectedAmenity, setSearchParams]);
+
+  // MKT-142: Toggle a "Recommended for you" shortcut chip in 1 tap
+  const isRecommendedPrefActive = useCallback(
+    (prefId: MarketplaceFilterPrefId): boolean => {
+      const def = MARKETPLACE_FILTER_PREF_DEFS[prefId];
+      if (!def) return false;
+      if (def.kind === 'amenity') {
+        const activeAmenities = parseSelectedAmenities(selectedAmenity);
+        return activeAmenities.some((a) => a.toLowerCase() === def.amenityLabel.toLowerCase());
+      }
+      if (def.kind === 'mealPlan') {
+        return breakfastIncluded;
+      }
+      switch (def.key) {
+        case 'freeCancellation':
+          return freeCancellation;
+        case 'workation':
+          return workation;
+        case 'instantBook':
+          return instantBook;
+        case 'selfCheckIn':
+          return selfCheckIn;
+        case 'ecoCertified':
+          return ecoCertified;
+        case 'gstInvoiceAssured':
+          return gstInvoiceAssured;
+        case 'couplesWelcome':
+          return couplesWelcome;
+      }
+    },
+    [
+      selectedAmenity,
+      breakfastIncluded,
+      freeCancellation,
+      workation,
+      instantBook,
+      selfCheckIn,
+      ecoCertified,
+      gstInvoiceAssured,
+      couplesWelcome,
+    ],
+  );
+
+  const handleToggleRecommendedPref = useCallback(
+    (prefId: MarketplaceFilterPrefId) => {
+      const def = MARKETPLACE_FILTER_PREF_DEFS[prefId];
+      if (!def) return;
+      if (def.kind === 'amenity') {
+        const activeAmenities = parseSelectedAmenities(selectedAmenity);
+        const exists = activeAmenities.some((a) => a.toLowerCase() === def.amenityLabel.toLowerCase());
+        const nextList = exists
+          ? activeAmenities.filter((a) => a.toLowerCase() !== def.amenityLabel.toLowerCase())
+          : [...activeAmenities, def.amenityLabel];
+        handleAmenityChange(nextList.length > 0 ? nextList.join(',') : null);
+        return;
+      }
+      if (def.kind === 'mealPlan') {
+        handleToggleBreakfastIncluded();
+        return;
+      }
+      if (def.key === 'freeCancellation') {
+        handleToggleFreeCancellation();
+        return;
+      }
+      if (def.key === 'selfCheckIn') {
+        handleToggleSelfCheckIn();
+        return;
+      }
+      const currentVal =
+        def.key === 'workation'
+          ? workation
+          : def.key === 'instantBook'
+            ? instantBook
+            : def.key === 'ecoCertified'
+              ? ecoCertified
+              : def.key === 'gstInvoiceAssured'
+                ? gstInvoiceAssured
+                : couplesWelcome;
+      handleToggleBooleanParam(def.key, currentVal);
+    },
+    [
+      selectedAmenity,
+      handleAmenityChange,
+      handleToggleBreakfastIncluded,
+      handleToggleFreeCancellation,
+      handleToggleSelfCheckIn,
+      handleToggleBooleanParam,
+      workation,
+      instantBook,
+      ecoCertified,
+      gstInvoiceAssured,
+      couplesWelcome,
+    ],
+  );
+
+  const handlePriceDisplayModeChange = useCallback(
+    (mode: 'per_night' | 'total') => {
+      setPriceDisplayMode(mode);
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        if (mode === 'total') next.set('priceDisplay', 'total');
+        else next.delete('priceDisplay');
+        return next;
+      }, { replace: true });
+    },
+    [setSearchParams],
+  );
 
   const handleSortChange = useCallback((newSort: string) => {
     const valid: MarketplaceSortOption =
@@ -940,6 +1108,7 @@ export default function MarketplaceHomepage() {
       'swLng',
       'neLat',
       'neLng',
+      'priceDisplay',
       // MKT-031: marketplace brand switch (QA/preview) + campaign attribution survive the click-through
       'brand',
       'utm_source',
@@ -1127,6 +1296,104 @@ export default function MarketplaceHomepage() {
   // already guards with `cancelled`, but `loadMore` had none — a filter change while page N+1
   // was in flight let the stale response append old-filter listings and rewind `page`.
   const [saveSearchOpen, setSaveSearchOpen] = useState(false);
+  // MKT-141: Shortlist share state & serialized URL preserving dates, guests, and every active filter
+  const [shortlistCopied, setShortlistCopied] = useState(false);
+  const shortlistCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (shortlistCopyTimerRef.current) clearTimeout(shortlistCopyTimerRef.current);
+  }, []);
+  const shortlistShareUrl = useMemo(() => {
+    const origin = typeof window !== 'undefined' && window.location?.origin ? window.location.origin : getPublicSiteOrigin();
+    const pathname = typeof window !== 'undefined' && window.location?.pathname ? window.location.pathname : '/';
+    return buildShortlistShareUrl(origin, pathname, searchParams, {
+      city: query,
+      category,
+      selectedAmenity,
+      minPrice: minPriceInput,
+      maxPrice: maxPriceInput,
+      sort: sortBy,
+      freeCancellation,
+      mealPlan: selectedMealPlan,
+      topHost: topHostFilter,
+      selfCheckIn,
+      minBedrooms,
+      minBeds,
+      minBathrooms,
+      minRating,
+      instantBook,
+      eventsAllowed,
+      smokingAllowed,
+      workation,
+      couplesWelcome,
+      localIdAccepted,
+      paymentTiming,
+      theme: selectedTheme,
+      gstInvoiceAssured,
+      ecoCertified,
+      dealsOnly,
+      priceDisplay: priceDisplayMode,
+      mapBounds,
+    });
+  }, [
+    searchParams,
+    query,
+    category,
+    selectedAmenity,
+    minPriceInput,
+    maxPriceInput,
+    sortBy,
+    freeCancellation,
+    selectedMealPlan,
+    topHostFilter,
+    selfCheckIn,
+    minBedrooms,
+    minBeds,
+    minBathrooms,
+    minRating,
+    instantBook,
+    eventsAllowed,
+    smokingAllowed,
+    workation,
+    couplesWelcome,
+    localIdAccepted,
+    paymentTiming,
+    selectedTheme,
+    gstInvoiceAssured,
+    ecoCertified,
+    dealsOnly,
+    priceDisplayMode,
+    mapBounds,
+  ]);
+  const shortlistWhatsAppUrl = useMemo(() => {
+    const gNum = Number(searchParams.get('guests'));
+    return buildShortlistWhatsAppUrl(shortlistShareUrl, t('marketplace.shortlistShareSummary'), {
+      city: query.trim() || searchParams.get('city')?.trim() || searchParams.get('destination')?.trim() || null,
+      checkIn: searchParams.get('checkIn'),
+      checkOut: searchParams.get('checkOut'),
+      guests: Number.isFinite(gNum) && gNum > 0 ? Math.floor(gNum) : null,
+    });
+  }, [shortlistShareUrl, searchParams, query, t]);
+  const handleCopyShortlistLink = useCallback(async () => {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shortlistShareUrl);
+      } else if (typeof document !== 'undefined') {
+        const ta = document.createElement('textarea');
+        ta.value = shortlistShareUrl;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      setShortlistCopied(true);
+      if (shortlistCopyTimerRef.current) clearTimeout(shortlistCopyTimerRef.current);
+      shortlistCopyTimerRef.current = setTimeout(() => setShortlistCopied(false), 2500);
+    } catch {
+      /* clipboard blocked in restricted context */
+    }
+  }, [shortlistShareUrl]);
   const activeFilterRef = useRef(filterQuery);
   useEffect(() => {
     activeFilterRef.current = filterQuery;
@@ -1286,6 +1553,55 @@ export default function MarketplaceHomepage() {
     };
   }, [searchParams]);
   const cardPrices = useMarketplaceCardPrices(items, cardStay);
+  const selectedStayNights = useMemo(
+    () => countMarketplaceStayNights(cardStay.checkIn, cardStay.checkOut),
+    [cardStay.checkIn, cardStay.checkOut],
+  );
+  const hasSelectedStayDates = selectedStayNights != null && selectedStayNights > 0;
+  // MKT-140: One-tap trip-intent discovery pills ("Available tonight" & "Monthly stays (28+ nights)")
+  const isAvailableTonightActive = useMemo(
+    () => isTonightDateRange(cardStay.checkIn, cardStay.checkOut),
+    [cardStay.checkIn, cardStay.checkOut],
+  );
+  const isMonthlyStayActive = useMemo(
+    () => isMonthlyStayWindow(cardStay.checkIn, cardStay.checkOut, searchParams.get('flexLength')),
+    [cardStay.checkIn, cardStay.checkOut, searchParams],
+  );
+  const handleToggleAvailableTonight = useCallback(() => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (isTonightDateRange(prev.get('checkIn'), prev.get('checkOut'))) {
+        next.delete('checkIn');
+        next.delete('checkOut');
+      } else {
+        const range = getTonightDateRange();
+        next.set('checkIn', range.checkIn);
+        next.set('checkOut', range.checkOut);
+        next.delete('flexDays');
+        next.delete('flexLength');
+        next.delete('flexMonths');
+      }
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
+  const handleToggleMonthlyStays = useCallback(() => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (isMonthlyStayWindow(prev.get('checkIn'), prev.get('checkOut'), prev.get('flexLength'))) {
+        next.delete('checkIn');
+        next.delete('checkOut');
+        if (prev.get('flexLength') === 'month') next.delete('flexLength');
+      } else {
+        const range = getMonthlyStayDateRange();
+        next.set('checkIn', range.checkIn);
+        next.set('checkOut', range.checkOut);
+        next.delete('flexDays');
+        next.delete('flexLength');
+        next.delete('flexMonths');
+      }
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
 
   // MKT-135: Hydrate Wave 20 marketplace badges & verified review photos strictly from real candidate fields
   useEffect(() => {
@@ -1863,6 +2179,41 @@ export default function MarketplaceHomepage() {
             })()}
           </summary>
           <div className="marketplace-secondary-content">
+            {/* MKT-142: "Recommended for you" filter shortcuts inside the filter drawer from recent searches (zero PII) */}
+            {recentFilterPrefs.length > 0 && (
+              <div
+                className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200/80 bg-amber-50/60 p-2.5"
+                role="group"
+                aria-label={t('marketplace.recommendedForYouAria')}
+                data-testid="marketplace-recommended-filters"
+              >
+                <span className="text-xs font-semibold text-amber-950">
+                  {t('marketplace.recommendedForYou')}:
+                </span>
+                {recentFilterPrefs.map((entry) => {
+                  const def = MARKETPLACE_FILTER_PREF_DEFS[entry.id];
+                  if (!def) return null;
+                  const active = isRecommendedPrefActive(entry.id);
+                  return (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      data-testid={`marketplace-recommended-chip-${entry.id}`}
+                      aria-pressed={active}
+                      onClick={() => handleToggleRecommendedPref(entry.id)}
+                      className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        active
+                          ? 'border-black bg-black text-white shadow-sm'
+                          : 'border-amber-200 bg-white text-text-primary hover:border-amber-400'
+                      }`}
+                    >
+                      <span aria-hidden="true">{def.icon}</span>
+                      <span>{t(def.i18nKey)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <ExploreDestinationsStrip listings={items} />
             <div className="marketplace-refinements">
         <input
@@ -2201,6 +2552,78 @@ export default function MarketplaceHomepage() {
             </button>
           ))}
         </div>
+        {/* MKT-140: One-tap trip-intent discovery pills ("Available tonight" & "Monthly stays (28+ nights)") */}
+        <div
+          role="group"
+          aria-label={t('marketplace.tripIntentPillsAria')}
+          data-testid="marketplace-trip-intent-pills"
+          className="flex flex-wrap items-center gap-2 max-w-full"
+        >
+          <button
+            type="button"
+            data-testid="marketplace-pill-available-tonight"
+            aria-pressed={isAvailableTonightActive}
+            onClick={handleToggleAvailableTonight}
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              isAvailableTonightActive
+                ? 'border-black bg-black text-white shadow-sm'
+                : 'border-border-subtle bg-bg-surface text-text-primary hover:border-border hover:bg-bg-muted/60'
+            }`}
+          >
+            <span aria-hidden="true">🌙</span>
+            <span>{t('marketplace.availableTonight')}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="marketplace-pill-monthly-stays"
+            aria-pressed={isMonthlyStayActive}
+            onClick={handleToggleMonthlyStays}
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              isMonthlyStayActive
+                ? 'border-emerald-800 bg-emerald-800 text-white shadow-sm'
+                : 'border-border-subtle bg-bg-surface text-text-primary hover:border-border hover:bg-bg-muted/60'
+            }`}
+          >
+            <span aria-hidden="true">🗓️</span>
+            <span>{t('marketplace.monthlyStaysPill')}</span>
+          </button>
+        </div>
+        {/* MKT-138: Search header toggle between per-night price and all-in stay total when dates are chosen */}
+        {hasSelectedStayDates && (
+          <div
+            role="group"
+            aria-label={t('marketplace.priceDisplayToggleAria')}
+            data-testid="marketplace-price-display-toggle"
+            className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-xl border border-border-subtle bg-bg-surface p-1 shadow-sm"
+          >
+            <button
+              type="button"
+              data-testid="marketplace-price-mode-per-night"
+              aria-pressed={priceDisplayMode === 'per_night'}
+              onClick={() => handlePriceDisplayModeChange('per_night')}
+              className={`min-h-[44px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                priceDisplayMode === 'per_night'
+                  ? 'bg-black text-white shadow-sm'
+                  : 'text-text-primary hover:bg-bg-muted'
+              }`}
+            >
+              {t('marketplace.priceModePerNight')}
+            </button>
+            <button
+              type="button"
+              data-testid="marketplace-price-mode-total"
+              aria-pressed={priceDisplayMode === 'total'}
+              onClick={() => handlePriceDisplayModeChange('total')}
+              className={`min-h-[44px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                priceDisplayMode === 'total'
+                  ? 'bg-black text-white shadow-sm'
+                  : 'text-text-primary hover:bg-bg-muted'
+              }`}
+            >
+              {t('marketplace.priceModeTotal')}
+            </button>
+          </div>
+        )}
         {/* MKT-082: Horizontal scrollable thematic stay categories synced to ?theme= */}
         <div
           className="flex items-center gap-2 overflow-x-auto pb-1"
@@ -2332,11 +2755,42 @@ export default function MarketplaceHomepage() {
             <span aria-hidden="true">✕</span>
           </button>
         )}
+        {/* MKT-141: One-tap copy link & WhatsApp shortlist share preserving dates, guests, and all active filters */}
+        <button
+          type="button"
+          data-testid="share-shortlist-copy-btn"
+          aria-label={t('marketplace.shareShortlistCopyAria')}
+          onClick={() => { void handleCopyShortlistLink(); }}
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-900 hover:bg-neutral-50"
+        >
+          <span aria-hidden="true">🔗</span>
+          <span>{t('marketplace.shareShortlist')}</span>
+        </button>
+        <a
+          href={shortlistWhatsAppUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="share-shortlist-whatsapp-btn"
+          aria-label={t('marketplace.shareShortlistWhatsAppAria')}
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-emerald-700 bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
+        >
+          <span aria-hidden="true">💬</span>
+          <span>{t('marketplace.shareShortlistWhatsApp')}</span>
+        </a>
+        {shortlistCopied && (
+          <span
+            role="status"
+            data-testid="share-shortlist-copied-feedback"
+            className="text-xs font-semibold text-emerald-700"
+          >
+            {t('marketplace.shortlistLinkCopied')}
+          </span>
+        )}
         <button
           type="button"
           data-testid="save-this-search-btn"
           onClick={() => setSaveSearchOpen(true)}
-          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-900 hover:bg-neutral-50"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-900 hover:bg-neutral-50"
         >
           {t('marketplace.saveThisSearch')}
         </button>
@@ -2519,13 +2973,31 @@ export default function MarketplaceHomepage() {
                     </span>
                   )}
 
-                  {/* MKT-067: Workation essentials badges (Dedicated workspace + Wi-Fi) */}
+                  {/* MKT-067 / MKT-140: Workation essentials badges (Dedicated workspace + Wi-Fi), highlighted on 28+ night monthly stays */}
                   {(hasListingWorkspace(item) || hasListingWifi(item)) && (
-                    <div className="flex flex-wrap gap-1.5" data-testid="marketplace-workation-badges">
+                    <div
+                      className={`flex flex-wrap gap-1.5 ${
+                        isMonthlyStayActive ? 'rounded-lg bg-emerald-50/70 p-1.5 ring-1 ring-emerald-200' : ''
+                      }`}
+                      data-testid="marketplace-workation-badges"
+                      data-monthly-highlighted={isMonthlyStayActive ? 'true' : undefined}
+                    >
+                      {isMonthlyStayActive && hasListingWorkspace(item) && hasListingWifi(item) && (
+                        <span
+                          data-testid="marketplace-monthly-workation-highlight"
+                          className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900"
+                        >
+                          {t('marketplace.monthlyWorkationReady')}
+                        </span>
+                      )}
                       {hasListingWorkspace(item) && (
                         <span
                           data-testid="marketplace-workspace-badge"
-                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700"
+                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium ${
+                            isMonthlyStayActive
+                              ? 'border-emerald-300 bg-white text-emerald-900 font-semibold'
+                              : 'border-slate-200 bg-slate-50 text-slate-700'
+                          }`}
                         >
                           💻 {t('marketplace.dedicatedWorkspace')}
                         </span>
@@ -2533,7 +3005,11 @@ export default function MarketplaceHomepage() {
                       {hasListingWifi(item) && (
                         <span
                           data-testid="marketplace-wifi-badge"
-                          className="inline-flex items-center gap-1 rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800"
+                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium ${
+                            isMonthlyStayActive
+                              ? 'border-sky-300 bg-white text-sky-900 font-semibold'
+                              : 'border-sky-200 bg-sky-50 text-sky-800'
+                          }`}
                         >
                           {typeof item.wifiSpeedMbps === 'number' && item.wifiSpeedMbps >= 100
                             ? `${item.wifiSpeedMbps} Mbps Wi-Fi`
@@ -2542,6 +3018,25 @@ export default function MarketplaceHomepage() {
                       )}
                     </div>
                   )}
+                  {/* MKT-140: Real long-stay discount highlight for 28+ night monthly stays (strictly server/listing backed, never fabricated) */}
+                  {isMonthlyStayActive && (() => {
+                    const quotedCard = cardPrices.get(item.id);
+                    const realDiscountPct =
+                      typeof item.monthlyDiscountPercent === 'number' && item.monthlyDiscountPercent > 0
+                        ? Math.round(item.monthlyDiscountPercent)
+                        : quotedCard?.status === 'ready' && quotedCard.display.savingsPercent > 0
+                          ? quotedCard.display.savingsPercent
+                          : null;
+                    if (realDiscountPct == null || realDiscountPct <= 0) return null;
+                    return (
+                      <span
+                        data-testid="marketplace-monthly-stay-discount-highlight"
+                        className="inline-flex items-center self-start rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-900"
+                      >
+                        {t('marketplace.monthlyLongStaySaving', { percent: formatNumber(realDiscountPct) })}
+                      </span>
+                    );
+                  })()}
 
                   {/* MKT-061: India trust badges — only when explicitly opted in by host (never when null/undefined) */}
                   {(item.couplesWelcome === true || item.localIdAccepted === true) && (
@@ -2855,7 +3350,10 @@ export default function MarketplaceHomepage() {
                   {/* TASK-10298999 (founder ruling 2026-10-21: price shown = price charged): the card reads the
                       same checkout quote as the listing page and the booking box — never the listing's
                       standard rate plus a client-side fee estimate. */}
-                  <MarketplaceCardPriceBlock price={cardPrices.get(item.id)} />
+                  <MarketplaceCardPriceBlock
+                    price={cardPrices.get(item.id)}
+                    priceDisplayMode={hasSelectedStayDates ? priceDisplayMode : 'per_night'}
+                  />
 
                   {/* TASK-4511: Owner-share trust badge — no nightlyPrice prop (matches SearchPage.tsx's
                       BUG-7 fix; avoids leaking a fabricated host payout figure). */}
@@ -3146,7 +3644,13 @@ export default function MarketplaceHomepage() {
  * struck standard rate, real nightly price, the direct-booking saving and the all-in total.
  * Without a quote it shows no number: a guessed price is exactly what this task removed.
  */
-function MarketplaceCardPriceBlock({ price }: { price: MarketplaceCardPrice | undefined }) {
+function MarketplaceCardPriceBlock({
+  price,
+  priceDisplayMode = 'per_night',
+}: {
+  price: MarketplaceCardPrice | undefined;
+  priceDisplayMode?: 'per_night' | 'total';
+}) {
   const { t, intlLocale } = useTranslation();
   if (!price || price.status === 'loading') {
     return (
@@ -3163,6 +3667,7 @@ function MarketplaceCardPriceBlock({ price }: { price: MarketplaceCardPrice | un
     );
   }
   const { display } = price;
+  const allInPerNight = Math.round(display.total / Math.max(1, display.nights));
   return (
     <div data-testid="marketplace-card-price">
       {display.appliedPromotionLabel && display.savingsPercent > 0 && (
@@ -3173,29 +3678,59 @@ function MarketplaceCardPriceBlock({ price }: { price: MarketplaceCardPrice | un
           {display.appliedPromotionLabel}
         </span>
       )}
-      <p className="text-xl font-bold text-text-primary">
-        {display.standardNightly != null && (
-          <span
-            className="mr-2 text-base font-normal text-text-muted line-through"
-            data-testid="marketplace-card-standard-price"
-          >
-            <span className="sr-only">{t('marketplace.standardPrice')} </span>
-            {formatCurrency(display.standardNightly, { locale: intlLocale, maximumFractionDigits: 0 })}
-          </span>
-        )}
-        <span data-testid="marketplace-card-real-price">
-          {formatCurrency(display.realNightly, { locale: intlLocale, maximumFractionDigits: 0 })}
-        </span>
-        <span className="ml-1 text-sm font-normal text-text-muted">{t('marketplace.perNightSlash')}</span>
-      </p>
-      {display.savingsPercent > 0 && (
-        <p className="text-xs font-semibold text-green-700" data-testid="marketplace-card-saving">
-          {directSavingsLabel(display.savingsPercent)}
-        </p>
+      {priceDisplayMode === 'total' ? (
+        <>
+          <p className="text-xl font-bold text-text-primary">
+            <span data-testid="marketplace-card-total-primary">
+              {formatCurrency(display.total, { locale: intlLocale, maximumFractionDigits: 0 })}
+            </span>
+            <span className="ml-1 text-sm font-normal text-text-muted">
+              {t('marketplace.totalStayInclTaxes')}
+            </span>
+          </p>
+          {display.savingsPercent > 0 && (
+            <p className="text-xs font-semibold text-green-700" data-testid="marketplace-card-saving">
+              {directSavingsLabel(display.savingsPercent)}
+            </p>
+          )}
+          <p className="text-xs text-text-muted" data-testid="marketplace-card-total">
+            {display.nights === 1
+              ? t('marketplace.perNightAllInAvgOne', {
+                  amount: formatCurrency(allInPerNight, { locale: intlLocale, maximumFractionDigits: 0 }),
+                })
+              : t('marketplace.perNightAllInAvgMany', {
+                  amount: formatCurrency(allInPerNight, { locale: intlLocale, maximumFractionDigits: 0 }),
+                  nights: display.nights,
+                })}
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="text-xl font-bold text-text-primary">
+            {display.standardNightly != null && (
+              <span
+                className="mr-2 text-base font-normal text-text-muted line-through"
+                data-testid="marketplace-card-standard-price"
+              >
+                <span className="sr-only">{t('marketplace.standardPrice')} </span>
+                {formatCurrency(display.standardNightly, { locale: intlLocale, maximumFractionDigits: 0 })}
+              </span>
+            )}
+            <span data-testid="marketplace-card-real-price">
+              {formatCurrency(display.realNightly, { locale: intlLocale, maximumFractionDigits: 0 })}
+            </span>
+            <span className="ml-1 text-sm font-normal text-text-muted">{t('marketplace.perNightSlash')}</span>
+          </p>
+          {display.savingsPercent > 0 && (
+            <p className="text-xs font-semibold text-green-700" data-testid="marketplace-card-saving">
+              {directSavingsLabel(display.savingsPercent)}
+            </p>
+          )}
+          <p className="text-xs text-text-muted" data-testid="marketplace-card-total">
+            {allInTotalLabel(formatCurrency(display.total, { locale: intlLocale, maximumFractionDigits: 0 }), display.nights)}
+          </p>
+        </>
       )}
-      <p className="text-xs text-text-muted" data-testid="marketplace-card-total">
-        {allInTotalLabel(formatCurrency(display.total, { locale: intlLocale, maximumFractionDigits: 0 }), display.nights)}
-      </p>
     </div>
   );
 }

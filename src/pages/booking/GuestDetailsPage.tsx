@@ -4681,7 +4681,7 @@ const GuestDetailsPage: React.FC = () => {
                       value={primaryGuestAgeInput}
                       onChange={(e) => setPrimaryGuestAgeInput(e.target.value)}
                       data-testid="primary-guest-age-input"
-                      style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid #94a3b8', maxWidth: 140 }}
+                      style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid #94a3b8', maxWidth: 140, fontSize: 16 }}
                     />
                   </label>
                 )}
@@ -5020,7 +5020,7 @@ const GuestDetailsPage: React.FC = () => {
                         borderRadius: 8,
                         border: '1px solid #93c5fd',
                         width: 140,
-                        fontSize: 15,
+                        fontSize: 16,
                         background: '#fff',
                         color: '#0f172a',
                       }}
@@ -6560,6 +6560,14 @@ const gdStyles = `
 .gd-page :is(.gd-pay, .gd-consent-row, input, select, textarea, button, [tabindex="-1"]) {
   scroll-margin-top: calc(var(--measured-nav-height, var(--nav-height, 116px)) + 16px);
   scroll-margin-bottom: calc(var(--pp-sticky-bar-offset, 0px) + var(--atlas-cookie-bar-h, 0px) + 24px);
+}
+/* GUEST-184: Enforce 16px mobile font-size on Checkout inputs/selects/textareas to prevent iOS Safari auto-zoom. */
+@media (max-width: 767px) {
+  .gd-page input:not([type="checkbox"]):not([type="radio"]),
+  .gd-page textarea,
+  .gd-page select {
+    font-size: 16px;
+  }
 }
 
 .gd-aside-recap {

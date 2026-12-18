@@ -2583,7 +2583,11 @@ useEffect(() => {
                       {t('propertyDetails.yourStayPriceBreakdown')}
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5">
-                      {stickyBookingSummary?.totalAmount != null && stickyBookingSummary.totalAmount > 0 ? (
+                      {stickyBookingSummary?.pricingPending ? (
+                        <span className="text-base font-bold text-text-primary" data-testid="mobile-top-stay-calculating">
+                          {t('sweep.calculating')}
+                        </span>
+                      ) : stickyBookingSummary?.totalAmount != null && stickyBookingSummary.totalAmount > 0 ? (
                         <span className="text-base font-bold text-text-primary" data-testid="mobile-top-stay-total">
                           {t('propertyDetails.amountTotal', { amount: `₹${Math.round(stickyBookingSummary.totalAmount).toLocaleString('en-IN')}` })}
                         </span>
@@ -2637,7 +2641,12 @@ useEffect(() => {
                       <span className="font-medium text-text-primary">₹{Math.round(directBookingNightly).toLocaleString('en-IN')}</span>
                     </div>
                   )}
-                  {stickyBookingSummary?.totalAmount != null && stickyBookingSummary.totalAmount > 0 && (
+                  {stickyBookingSummary?.pricingPending ? (
+                    <div className="flex justify-between gap-2 font-semibold text-text-primary" data-testid="mobile-top-stay-detail-calculating">
+                      <span>{t('propertyDetails.serverVerifiedTotal')}</span>
+                      <span>{t('sweep.calculating')}</span>
+                    </div>
+                  ) : stickyBookingSummary?.totalAmount != null && stickyBookingSummary.totalAmount > 0 && (
                     <div className="flex justify-between gap-2 font-semibold text-text-primary">
                       <span>{t('propertyDetails.serverVerifiedTotal')}</span>
                       <span>₹{Math.round(stickyBookingSummary.totalAmount).toLocaleString('en-IN')}</span>

@@ -205,21 +205,21 @@ const Slider = () => {
             >
               <div className="flex items-start justify-between gap-3">
                 <h2 id="why-direct-modal-title" className="text-lg font-semibold text-text-primary">
-                  Why direct booking matters
+                  {t('sweep.whyDirectBookingTitle')}
                 </h2>
                 <button
                   type="button"
                   onClick={() => setWhyDirectModalOpen(false)}
-                  aria-label="Close direct booking details"
+                  aria-label={t('sweep.closeDirectBookingDetails')}
                   className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-border-subtle text-text-secondary hover:text-text-primary"
                 >
                   ×
                 </button>
               </div>
               <ul className="mt-3 space-y-2 text-sm text-text-secondary">
-                <li>• Transparent direct pricing from {brandName} with no third-party OTA commission markups.</li>
-                <li>• Direct host communication for check-in timing, special requests, and local tips.</li>
-                <li>• Clear cancellation policy and instant confirmation directly on this website.</li>
+                <li>• {t('sweep.whyDirectBulletPricing', { brandName })}</li>
+                <li>• {t('sweep.whyDirectBulletHost')}</li>
+                <li>• {t('sweep.whyDirectBulletPolicy')}</li>
               </ul>
               <div className="mt-4 flex flex-wrap justify-end gap-2">
                 <button
@@ -227,7 +227,7 @@ const Slider = () => {
                   onClick={() => setWhyDirectModalOpen(false)}
                   className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-border-subtle px-4 text-sm font-semibold text-text-primary"
                 >
-                  Close
+                  {t('common.close')}
                 </button>
                 <button
                   type="button"

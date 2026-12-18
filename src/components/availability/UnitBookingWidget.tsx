@@ -2498,13 +2498,15 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       : null;
 
   useEffect(() => {
+    const stickyPricingPending = !datesUnavailable && (rangePricingPending || calendarOpenPricingPending);
     onStickySummaryChange?.({
       hasCompleteDates: hasSelectedRange,
       canReviewBooking,
-      // DESIGN-030: never feed the sticky a bookable total for unavailable dates.
+      // DESIGN-030 / GUEST-168: never feed the sticky or mobile price summary a provisional total
+      // while dates are unavailable or while the real server quote is still loading (`pricingPending=true`).
       totalAmount:
-        hasSelectedRange && !datesUnavailable && shownFinalTotal > 0 ? shownFinalTotal : null,
-      pricingPending: !datesUnavailable && (rangePricingPending || calendarOpenPricingPending),
+        hasSelectedRange && !datesUnavailable && !stickyPricingPending && shownFinalTotal > 0 ? shownFinalTotal : null,
+      pricingPending: stickyPricingPending,
       freeCancelUntil: datesUnavailable
         ? null
         : freeCancellationCopy?.deadlineFormatted ?? null,
@@ -3468,13 +3470,13 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                                 syncChildAges(nextAges);
                               }}
                               style={{
-                                minHeight: 36,
+                                minHeight: 44,
                                 padding: '4px 8px',
                                 borderRadius: 8,
                                 border: '1px solid var(--border-subtle, #d6ccc2)',
                                 background: '#fff',
                                 color: 'var(--text-primary, #3b1f1e)',
-                                fontSize: 13,
+                                fontSize: 16,
                               }}
                             >
                               {Array.from({ length: 18 }, (_, a) => (

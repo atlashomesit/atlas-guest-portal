@@ -1197,6 +1197,12 @@
 @media (max-width: 767px) {
   .pp-root .lv-booking[tabindex="-1"] { scroll-margin-top: 96px; }
   .pp-root .lv-booking[tabindex="-1"]:focus { outline: 2px solid var(--cta-primary, #c04528); outline-offset: 3px; }
+  /* GUEST-184: Enforce 16px mobile font-size on Listing Detail inputs/selects/textareas to prevent iOS Safari auto-zoom. */
+  .pp-root input:not([type="checkbox"]):not([type="radio"]),
+  .pp-root textarea,
+  .pp-root select {
+    font-size: 16px;
+  }
 }
 
 /* GUEST-064: placeholder while the listing's photos / rates load (never "Photos coming soon" or an interim price). */

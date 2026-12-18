@@ -3353,7 +3353,14 @@ useEffect(() => {
             nightlyFallback={ppStickyNightly}
             nightlyIsSynthetic={false}
             nightlyPending={ppStickyNightlyPending}
-            summary={stickyBookingSummary}
+            summary={
+              stickyBookingSummary
+                ? {
+                    ...stickyBookingSummary,
+                    totalAmount: stickyBookingSummary.pricingPending ? null : stickyBookingSummary.totalAmount,
+                  }
+                : null
+            }
             onReserveClick={() => {
               const widget = document.querySelector('[data-testid="guest-booking-form"]');
               widget?.scrollIntoView({ behavior: 'smooth', block: 'center' });

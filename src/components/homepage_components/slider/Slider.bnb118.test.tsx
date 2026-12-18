@@ -38,6 +38,10 @@ vi.mock('../../../hooks/useTenantListings', () => ({
   useTenantListings: () => ({ properties: [] }),
 }));
 
+vi.mock('../../../hooks/useHostelSkipGuestCount', () => ({
+  useHostelSkipGuestCount: () => false,
+}));
+
 vi.mock('../../availability/SearchAvailabilityWidget', () => ({
   SearchAvailabilityWidget: () => <div data-testid="mock-search-widget" />,
 }));

@@ -107,7 +107,7 @@ export const PrivatePromoAndBlendedStayCard: React.FC<PrivatePromoAndBlendedStay
           }}
           placeholder={t('sweep.haveAPrivateOfferCode')}
           aria-label={t('sweep.privateOfferVoucherCode')}
-          className="min-h-[44px] w-full min-w-0 flex-1 rounded-lg border border-slate-300 px-3 text-base sm:text-sm"
+          className="min-h-[44px] w-full min-w-0 flex-1 rounded-lg border border-slate-300 px-3 text-base md:text-sm"
         />
         <button
           type="button"

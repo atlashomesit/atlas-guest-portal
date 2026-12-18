@@ -82,7 +82,7 @@ export const IndianPinAddressFields: React.FC<IndianPinAddressFieldsProps> = ({
             value={pinCode}
             onChange={(e) => handlePinChange(e.target.value)}
             placeholder={t('guestWaveFeatures.pinCodePlaceholder')}
-            className="min-h-[44px] w-full rounded-lg border border-border-subtle bg-white px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-primary"
+            className="min-h-[44px] w-full rounded-lg border border-border-subtle bg-white px-3 py-2 text-base md:text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-primary"
           />
         </div>
         <div>
@@ -101,7 +101,7 @@ export const IndianPinAddressFields: React.FC<IndianPinAddressFieldsProps> = ({
             value={city}
             onChange={(e) => onCityChange(e.target.value)}
             placeholder={t('guestWaveFeatures.cityPlaceholder')}
-            className="min-h-[44px] w-full rounded-lg border border-border-subtle bg-white px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-primary"
+            className="min-h-[44px] w-full rounded-lg border border-border-subtle bg-white px-3 py-2 text-base md:text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-primary"
           />
         </div>
         <div>
@@ -117,7 +117,7 @@ export const IndianPinAddressFields: React.FC<IndianPinAddressFieldsProps> = ({
             autoComplete="address-level1"
             value={state}
             onChange={(e) => onStateChange(e.target.value)}
-            className="min-h-[44px] w-full rounded-lg border border-border-subtle bg-white px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-primary"
+            className="min-h-[44px] w-full rounded-lg border border-border-subtle bg-white px-3 py-2 text-base md:text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-primary"
           >
             <option value="">{t('guestWaveFeatures.selectStatePlaceholder')}</option>
             {hasCustomState && <option value={state}>{state}</option>}

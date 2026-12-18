@@ -140,7 +140,7 @@ const CancellationMilestoneTimeline: React.FC<CancellationMilestoneTimelineProps
               <Clock className="h-3.5 w-3.5" aria-hidden="true" />
             </div>
             <div>
-              <div className="text-xs font-semibold text-text-primary">Full refund window passed</div>
+              <div className="text-xs font-semibold text-text-primary">{t('sweep.fullRefundWindowPassed')}</div>
               <div className="text-[11px] text-text-secondary mt-0.5">{cutoffPassedSummary}</div>
             </div>
           </div>
