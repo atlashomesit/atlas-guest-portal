@@ -165,7 +165,9 @@ const CoastalHome = () => {
 
                 {/* Why-direct 2-pillar strip */}
                 <section
-                    className="mt-0"
+                    id="why-direct"
+                    tabIndex={-1}
+                    className="mt-0 scroll-mt-24"
                     style={{ background: "var(--bg-primary, #f2fbfd)" }}
                     aria-labelledby="why-direct-heading"
                 >

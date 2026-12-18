@@ -202,7 +202,9 @@ const Home = () => {
 
                 {/* Why-direct 2-pillar strip — tighter, centred columns (layout fix from screen 2) */}
                 <section
-                    className="mt-0"
+                    id="why-direct"
+                    tabIndex={-1}
+                    className="mt-0 scroll-mt-24"
                     style={{ background: 'var(--bg-secondary, #fde0c8)' }}
                     aria-labelledby="why-direct-heading"
                 >

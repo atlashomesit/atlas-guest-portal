@@ -25,6 +25,19 @@ import { CallbackStatus, SupportAnalyticsMetadata } from "./supportDrawer.types"
 
 const SCROLL_BUFFER_PX = 320;
 const DISMISS_KEY = "supportDrawer:dismissed";
+const COLLISION_GUARD_SELECTOR =
+  '[data-testid="home-direct-booking-promo"], .ahv2-chip-row, .ahv2-ribbon';
+const COLLISION_BUFFER_PX = 12;
+
+function rectsOverlap(a: DOMRect, b: DOMRect, bufferPx: number): boolean {
+  if (a.width <= 0 || a.height <= 0 || b.width <= 0 || b.height <= 0) return false;
+  return (
+    a.left < b.right + bufferPx &&
+    a.right > b.left - bufferPx &&
+    a.top < b.bottom + bufferPx &&
+    a.bottom > b.top - bufferPx
+  );
+}
 
 type SupportWidgetProps = { placement?: "floating" | "inline" | "search" };
 
@@ -41,6 +54,7 @@ const SupportWidgetContent = ({ placement = "floating" }: SupportWidgetProps) =>
   const assistantContextKey = `${assistantTenant}:${listingId ?? ''}`;
 
   const [isOpen, setIsOpen] = useState(false);
+  const [collisionHidden, setCollisionHidden] = useState(false);
   const bookingContentVisible = useBookingContentVisible();
   const [pageUrl, setPageUrl] = useState("");
   const [footerOffset, setFooterOffset] = useState(0);
@@ -140,6 +154,57 @@ const SupportWidgetContent = ({ placement = "floating" }: SupportWidgetProps) =>
       window.removeEventListener("resize", updateOffset);
     };
   }, []);
+
+  useEffect(() => {
+    if (placement !== "floating" || isOpen || bookingContentVisible || typeof window === "undefined") {
+      setCollisionHidden(false);
+      return undefined;
+    }
+
+    let frame = 0;
+    const checkCollision = () => {
+      frame = 0;
+      const triggerEl = triggerRef.current;
+      if (!triggerEl) {
+        setCollisionHidden(false);
+        return;
+      }
+      const triggerRect = triggerEl.getBoundingClientRect();
+      if (triggerRect.width <= 0 || triggerRect.height <= 0) {
+        setCollisionHidden(false);
+        return;
+      }
+      const guarded = document.querySelectorAll<HTMLElement>(COLLISION_GUARD_SELECTOR);
+      let overlaps = false;
+      for (const node of guarded) {
+        if (rectsOverlap(triggerRect, node.getBoundingClientRect(), COLLISION_BUFFER_PX)) {
+          overlaps = true;
+          break;
+        }
+      }
+      setCollisionHidden((prev) => (prev === overlaps ? prev : overlaps));
+    };
+
+    const scheduleCheck = () => {
+      if (!frame) frame = window.requestAnimationFrame(checkCollision);
+    };
+
+    checkCollision();
+    window.addEventListener("scroll", scheduleCheck, { passive: true });
+    window.addEventListener("resize", scheduleCheck);
+    const mo = typeof MutationObserver !== "undefined" ? new MutationObserver(scheduleCheck) : null;
+    mo?.observe(document.body, { childList: true, subtree: true });
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(scheduleCheck) : null;
+    ro?.observe(document.documentElement);
+
+    return () => {
+      window.removeEventListener("scroll", scheduleCheck);
+      window.removeEventListener("resize", scheduleCheck);
+      mo?.disconnect();
+      ro?.disconnect();
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [placement, isOpen, bookingContentVisible, footerOffset, location.pathname]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -293,8 +358,15 @@ const SupportWidgetContent = ({ placement = "floating" }: SupportWidgetProps) =>
   }
 
   const launcher = !isOpen && !bookingContentVisible ? (
-    <SupportWidgetTrigger bottomSpacing={bottomSpacing} onOpen={handleOpen} triggerRef={bindTrigger} placement={placement}
-      onFocus={() => { triggerOwnsFocus.current = true; }} onBlur={() => { triggerOwnsFocus.current = false; }} />
+    <SupportWidgetTrigger
+      bottomSpacing={bottomSpacing}
+      onOpen={handleOpen}
+      triggerRef={bindTrigger}
+      placement={placement}
+      collisionHidden={collisionHidden}
+      onFocus={() => { triggerOwnsFocus.current = true; }}
+      onBlur={() => { triggerOwnsFocus.current = false; }}
+    />
   ) : null;
 
   return (

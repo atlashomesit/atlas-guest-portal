@@ -603,6 +603,19 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
     setHasInteracted(true);
   };
 
+  React.useEffect(() => {
+    const handleOpenHeroDatePicker = () => {
+      hasInteractedRef.current = true;
+      setHasInteracted(true);
+      setIsGuestsOpen(false);
+      setActiveField('checkin');
+      setIsCalendarOpen(true);
+      toggleButtonRef.current?.focus({ preventScroll: true });
+    };
+    window.addEventListener('atlas:open-hero-date-picker', handleOpenHeroDatePicker);
+    return () => window.removeEventListener('atlas:open-hero-date-picker', handleOpenHeroDatePicker);
+  }, []);
+
   const formContainerClass =
     'hero-form w-full rounded-2xl bg-[var(--bg-surface)] shadow-[var(--shadow-level-2)] border border-[var(--border-subtle)] p-4 flex flex-col gap-3';
 
