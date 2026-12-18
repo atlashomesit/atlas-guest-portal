@@ -238,6 +238,11 @@ type MarketplaceItem = {
   mealPlanCode?: string | null;
   packageInclusions?: string[] | null;
   replyMinutesSamples?: number[] | null;
+  // MKT-137: Real listing launch freshness from Listing.CreatedAtUtc (<= 30 days)
+  createdAtUtc?: string | null;
+  isNewListing?: boolean;
+  // MKT-139: Honest live open unit count strictly for the selected stay dates (1 or 2 only; null otherwise)
+  openUnitsForDates?: number | null;
   confirmedBookingsCount?: number | null;
   totalBookingRequestsCount?: number | null;
   reviewPhotos?: VerifiedReviewPhotoCandidate[] | null;
@@ -532,7 +537,7 @@ export function formatRoomCapacitySummary(item: {
   return parts.join(' · ');
 }
 
-export type MarketplaceSortOption = 'recommended' | 'price_asc' | 'price_desc' | 'rating_desc' | 'distance_asc';
+export type MarketplaceSortOption = 'recommended' | 'price_asc' | 'price_desc' | 'rating_desc' | 'distance_asc' | 'newest';
 
 export default function MarketplaceHomepage() {
   const { t, intlLocale, formatNumber } = useTranslation();
@@ -671,6 +676,10 @@ export default function MarketplaceHomepage() {
   );
   // MKT-107: Special deals filter synced with ?dealsOnly=true (the server decides what is a deal).
   const [dealsOnly, setDealsOnly] = useState<boolean>(() => searchParams.get('dealsOnly') === 'true');
+  // MKT-137: "New on atlastays" 30-day discovery filter synced with ?newOnly=true.
+  const [newOnly, setNewOnly] = useState<boolean>(
+    () => searchParams.get('newOnly') === 'true' || searchParams.get('newOnAtlastays') === 'true',
+  );
   // MKT-086: Eco-certified filter synced with ?ecoCertified=true
   const [ecoCertified, setEcoCertified] = useState<boolean>(
     () => searchParams.get('ecoCertified') === 'true',
@@ -690,7 +699,7 @@ export default function MarketplaceHomepage() {
   // TASK-1039952: sort dropdown options ("Recommended" | "Price: Low to High" | "Price: High to Low" | "Rating: High to Low")
   const sortParam = searchParams.get('sort') || searchParams.get('sortBy');
   const [sortBy, setSortBy] = useState<MarketplaceSortOption>(
-    sortParam === 'price_asc' || sortParam === 'price_desc' || sortParam === 'rating_desc'
+    sortParam === 'price_asc' || sortParam === 'price_desc' || sortParam === 'rating_desc' || sortParam === 'newest'
       ? sortParam
       : 'recommended',
   );
@@ -717,6 +726,7 @@ export default function MarketplaceHomepage() {
     setGstInvoiceAssured(searchParams.get('gstInvoiceAssured') === 'true');
     setEcoCertified(searchParams.get('ecoCertified') === 'true');
     setDealsOnly(searchParams.get('dealsOnly') === 'true');
+    setNewOnly(searchParams.get('newOnly') === 'true' || searchParams.get('newOnAtlastays') === 'true');
     setWorkation(searchParams.get('workation') === 'true');
     setCouplesWelcome(searchParams.get('couplesWelcome') === 'true');
     setLocalIdAccepted(searchParams.get('localIdAccepted') === 'true');
@@ -734,7 +744,7 @@ export default function MarketplaceHomepage() {
     setMaxPriceInput((prev) => (prev === urlMaxPrice ? prev : urlMaxPrice));
 
     const s = searchParams.get('sort') || searchParams.get('sortBy');
-    if (s === 'price_asc' || s === 'price_desc' || s === 'rating_desc') {
+    if (s === 'price_asc' || s === 'price_desc' || s === 'rating_desc' || s === 'newest') {
       setSortBy(s);
     } else {
       setSortBy('recommended');
@@ -845,7 +855,8 @@ export default function MarketplaceHomepage() {
         | 'localIdAccepted'
         | 'gstInvoiceAssured'
         | 'ecoCertified'
-        | 'dealsOnly',
+        | 'dealsOnly'
+        | 'newOnly',
       currentVal: boolean,
     ) => {
       const nextVal = !currentVal;
@@ -869,6 +880,7 @@ export default function MarketplaceHomepage() {
       if (key === 'gstInvoiceAssured') setGstInvoiceAssured(nextVal);
       if (key === 'ecoCertified') setEcoCertified(nextVal);
       if (key === 'dealsOnly') setDealsOnly(nextVal);
+      if (key === 'newOnly') setNewOnly(nextVal);
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev);
         if (nextVal) next.set(key, 'true');
@@ -1052,7 +1064,7 @@ export default function MarketplaceHomepage() {
 
   const handleSortChange = useCallback((newSort: string) => {
     const valid: MarketplaceSortOption =
-      newSort === 'price_asc' || newSort === 'price_desc' || newSort === 'rating_desc' || newSort === 'distance_asc'
+      newSort === 'price_asc' || newSort === 'price_desc' || newSort === 'rating_desc' || newSort === 'distance_asc' || newSort === 'newest'
         ? newSort
         : 'recommended';
     setSortBy(valid);
@@ -1266,6 +1278,7 @@ export default function MarketplaceHomepage() {
     if (gstInvoiceAssured) p.set('gstInvoiceAssured', 'true');
     if (ecoCertified) p.set('ecoCertified', 'true');
     if (dealsOnly) p.set('dealsOnly', 'true');
+    if (newOnly) p.set('newOnly', 'true');
     if (mapBounds) {
       p.set('swLat', String(mapBounds.swLat));
       p.set('swLng', String(mapBounds.swLng));
@@ -1280,7 +1293,7 @@ export default function MarketplaceHomepage() {
     if (polygonParam) p.set('polygon', polygonParam);
     if (sortBy !== 'recommended') p.set('sort', sortBy);
     return p.toString();
-  }, [scopedTenantSlug, category, query, searchParams, minPrice, maxPrice, serverAmenityGroupsParam, serverPetFriendly, serverFamilyFriendly, serverAccessibility, freeCancellation, selectedMealPlan, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, selectedTheme, gstInvoiceAssured, ecoCertified, dealsOnly, mapBounds, sortBy]);
+  }, [scopedTenantSlug, category, query, searchParams, minPrice, maxPrice, serverAmenityGroupsParam, serverPetFriendly, serverFamilyFriendly, serverAccessibility, freeCancellation, selectedMealPlan, topHostFilter, selfCheckIn, minBedrooms, minBeds, minBathrooms, minRating, instantBook, eventsAllowed, smokingAllowed, workation, couplesWelcome, localIdAccepted, paymentTiming, selectedTheme, gstInvoiceAssured, ecoCertified, dealsOnly, newOnly, mapBounds, sortBy]);
 
   const buildPagePath = useCallback(
     (pageNumber: number) => {
@@ -2587,6 +2600,20 @@ export default function MarketplaceHomepage() {
             <span aria-hidden="true">🗓️</span>
             <span>{t('marketplace.monthlyStaysPill')}</span>
           </button>
+          <button
+            type="button"
+            data-testid="marketplace-pill-new-on-atlastays"
+            aria-pressed={newOnly}
+            onClick={() => handleToggleBooleanParam('newOnly', newOnly)}
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              newOnly
+                ? 'border-indigo-700 bg-indigo-700 text-white shadow-sm'
+                : 'border-border-subtle bg-bg-surface text-text-primary hover:border-border hover:bg-bg-muted/60'
+            }`}
+          >
+            <span aria-hidden="true">✨</span>
+            <span>{t('w4d3.newOnAtlastays')}</span>
+          </button>
         </div>
         {/* MKT-138: Search header toggle between per-night price and all-in stay total when dates are chosen */}
         {hasSelectedStayDates && (
@@ -2691,6 +2718,7 @@ export default function MarketplaceHomepage() {
             <option value="price_asc">{t('marketplace.sortPriceAsc')}</option>
             <option value="price_desc">{t('marketplace.sortPriceDesc')}</option>
             <option value="rating_desc">{t('marketplace.sortRatingDesc')}</option>
+            <option value="newest">{t('w4d3.sortNewest')}</option>
           </select>
         </div>
         </div>
@@ -3080,6 +3108,29 @@ export default function MarketplaceHomepage() {
                   {item.dealLabel && (
                     <span data-testid={`marketplace-deal-badge-${item.id}`} className="inline-block self-start rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-800">
                       {item.dealLabel}
+                    </span>
+                  )}
+
+                  {/* MKT-137: Real 30-day new listing badge backed by Listing.CreatedAtUtc / isNewListing */}
+                  {item.isNewListing === true && (
+                    <span
+                      data-testid={`marketplace-new-listing-badge-${item.id}`}
+                      className="inline-flex items-center gap-1 self-start rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-800"
+                    >
+                      <span aria-hidden="true">✨</span>
+                      {t('w4d3.newOnAtlastays')}
+                    </span>
+                  )}
+
+                  {/* MKT-139: Honest real-time scarcity badge strictly when dates are selected AND real openUnitsForDates is 1 or 2 */}
+                  {hasSelectedStayDates && (item.openUnitsForDates === 1 || item.openUnitsForDates === 2) && (
+                    <span
+                      data-testid={`marketplace-honest-scarcity-badge-${item.id}`}
+                      className="inline-flex items-center gap-1 self-start rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-900"
+                    >
+                      {item.openUnitsForDates === 1
+                        ? t('w4d3.onlyOneRoomLeft', { count: 1 })
+                        : t('w4d3.onlyFewRoomsLeft', { count: item.openUnitsForDates })}
                     </span>
                   )}
 
