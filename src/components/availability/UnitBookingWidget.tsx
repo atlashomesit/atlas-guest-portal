@@ -1063,9 +1063,16 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
         // after selecting a check-in there.
         setOpenCalendar(true);
 
-        // Optionally scroll to the date picker to make it visible
-        if (calendarButtonRef.current) {
-          calendarButtonRef.current.scrollIntoView({ block: 'nearest' });
+        // Optionally scroll to the date picker to make it visible.
+        // On mobile (<=760px), AtlasBookingCalendar opens as a fixed bottom sheet, so scrolling
+        // the background page away from AvailabilityCalendar causes a smooth-scroll jump (and
+        // return bounce via useFocusTrap on close) that swallows the guest's next touch tap.
+        const isBottomSheetViewport =
+          typeof window !== 'undefined' &&
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(max-width: 760px)').matches;
+        if (calendarButtonRef.current && !isBottomSheetViewport) {
+          calendarButtonRef.current.scrollIntoView({ block: 'nearest', behavior: 'instant' });
         }
       } catch {
         // Silently handle parse errors

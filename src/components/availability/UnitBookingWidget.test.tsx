@@ -1055,6 +1055,59 @@ describe('UnitBookingWidget - TASK-4911: Reserve CTA surfaces inline validation 
     expect(screen.getByTestId('unit-booking-checkout-cell')).toHaveTextContent('Add date');
   });
 
+  it('does not smooth-scroll background page on mobile bottom-sheet viewports when atlas:set-checkin fires, and uses instant scroll on desktop', async () => {
+    const origMatchMedia = window.matchMedia;
+    const scrollSpy = vi.fn();
+    const origScrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrollSpy;
+
+    try {
+      // Mobile bottom-sheet viewport (<=760px): calendar opens as fixed sheet without scrolling background away
+      window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+        matches: query.includes('max-width: 760px'),
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })) as unknown as typeof window.matchMedia;
+
+      await renderWidget();
+      const checkin = addDays(getIstStartOfDay(new Date()), 5);
+      await act(async () => {
+        window.dispatchEvent(new CustomEvent('atlas:set-checkin', { detail: toISODate(checkin) }));
+      });
+      expect(screen.getByTestId('atlas-booking-calendar-open')).toBeInTheDocument();
+      expect(scrollSpy).not.toHaveBeenCalled();
+
+      // Desktop popover viewport (>760px): scrolls anchor into view instantaneously without smooth-scroll tail
+      cleanup();
+      scrollSpy.mockClear();
+      window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })) as unknown as typeof window.matchMedia;
+
+      await renderWidget();
+      await act(async () => {
+        window.dispatchEvent(new CustomEvent('atlas:set-checkin', { detail: toISODate(checkin) }));
+      });
+      expect(screen.getByTestId('atlas-booking-calendar-open')).toBeInTheDocument();
+      expect(scrollSpy).toHaveBeenCalledWith({ block: 'nearest', behavior: 'instant' });
+    } finally {
+      window.matchMedia = origMatchMedia;
+      Element.prototype.scrollIntoView = origScrollIntoView;
+    }
+  });
+
   it('the check-in and check-out date cells are aria-described-by the inline error once shown', async () => {
     await renderWidget();
 
