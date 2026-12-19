@@ -248,6 +248,75 @@ const Navbar = () => {
     setCtaStatus('idle');
   }, [location.pathname]);
 
+  const checkoutMatch = matchPath('/book/:propertySlug/:unitSlug/details', location.pathname);
+  const checkoutBackHref = checkoutMatch?.params?.propertySlug && checkoutMatch?.params?.unitSlug
+    ? navTo(`/homes/${checkoutMatch.params.propertySlug}/${checkoutMatch.params.unitSlug}`)
+    : navTo('/');
+
+  const brandLinkNode = (
+    <Link
+      to={isMarketplaceBrand ? "/?brand=atlastays" : "/"}
+      className="flex items-center gap-2 navbar-brand-link"
+      // TASK-8215: the accessible name must not depend on visible text — the logo's
+      // alt is decorative ("") and .navbar-logo-text is display:none below 640px, so
+      // without this the link's accessible name computes to "" on mobile (axe
+      // link-name, WCAG 2.4.4/4.1.2). Derive from the resolved tenant brand name
+      // (falls back to the marketplace baseline, never empty) rather than hardcoding
+      // "Atlas" so white-label tenants get their own name here too.
+      aria-label={`${shellBrandName || 'Atlas'} — home`}
+    >
+      {isMarketplaceShell ? (
+        <span className="navbar-marketplace-wordmark">{MARKETPLACE_BRAND_BASELINE}</span>
+      ) : showLogo && (
+        <img
+          src={logoSrc}
+          // Wordmark logos visually spell out the brand name, so they carry the real alt
+          // text; a plain icon logo sits next to the navbar-logo-text span below, which
+          // already names the brand as real text — repeating it in alt is redundant
+          // (axe "image-redundant-alt"), so that case is marked decorative instead.
+          alt={isWordmarkLogo(logoSrc) ? brandName || t('r5.navbar.siteLogo') : ""}
+          className={`navbar-logo${isWordmarkLogo(logoSrc) ? " navbar-logo--wordmark" : ""}${logoSrc.includes("atlas-homes-logo") ? " navbar-logo--stacked" : ""}`}
+          loading="eager"
+          decoding="async"
+          width={isWordmarkLogo(logoSrc) ? 52 : 48}
+          height={isWordmarkLogo(logoSrc) ? 48 : 48}
+        />
+      )}
+      {/* Wordmark logos already include the brand name — hide duplicate text */}
+      {!isMarketplaceShell && brandName && !isWordmarkLogo(logoSrc) ? (
+        <span className="navbar-logo-text">{brandName}</span>
+      ) : null}
+    </Link>
+  );
+
+  // UX-GP-B2: Distraction-free 56px minimal checkout header on /book/.../details routes.
+  // Preserves the existing brand logo untouched while suppressing marketing nav & exit search pills.
+  if (isCheckoutRoute) {
+    return (
+      <header
+        ref={headerRef}
+        className="navbar-container navbar-container--checkout"
+        id="navbar_container"
+      >
+        <div ref={topBarRef} className="navbar-topbar navbar-topbar--checkout" data-testid="navbar-topbar">
+          <div className="navbar-checkout-bar" data-testid="checkout-minimal-header">
+            <Link
+              to={checkoutBackHref}
+              className="navbar-checkout-back"
+              data-testid="checkout-header-back"
+              aria-label={t('r5.guestDetails.backToProperty')}
+            >
+              <span aria-hidden="true">←</span>
+              <span>{t('common.back')}</span>
+            </Link>
+            <div className="navbar-checkout-brand">{brandLinkNode}</div>
+            <div className="navbar-checkout-spacer" aria-hidden="true" />
+          </div>
+        </div>
+      </header>
+    );
+  }
+
   return (
     <header
       ref={headerRef}
@@ -331,39 +400,7 @@ const Navbar = () => {
 
         {/* LEFT - Logo and Mobile Menu Button */}
         <div className="flex items-center justify-between w-full lg:w-auto">
-          <Link
-            to={isMarketplaceBrand ? "/?brand=atlastays" : "/"}
-            className="flex items-center gap-2 navbar-brand-link"
-            // TASK-8215: the accessible name must not depend on visible text — the logo's
-            // alt is decorative ("") and .navbar-logo-text is display:none below 640px, so
-            // without this the link's accessible name computes to "" on mobile (axe
-            // link-name, WCAG 2.4.4/4.1.2). Derive from the resolved tenant brand name
-            // (falls back to the marketplace baseline, never empty) rather than hardcoding
-            // "Atlas" so white-label tenants get their own name here too.
-            aria-label={`${shellBrandName || 'Atlas'} — home`}
-          >
-            {isMarketplaceShell ? (
-              <span className="navbar-marketplace-wordmark">{MARKETPLACE_BRAND_BASELINE}</span>
-            ) : showLogo && (
-              <img
-                src={logoSrc}
-                // Wordmark logos visually spell out the brand name, so they carry the real alt
-                // text; a plain icon logo sits next to the navbar-logo-text span below, which
-                // already names the brand as real text — repeating it in alt is redundant
-                // (axe "image-redundant-alt"), so that case is marked decorative instead.
-                alt={isWordmarkLogo(logoSrc) ? brandName || t('r5.navbar.siteLogo') : ""}
-                className={`navbar-logo${isWordmarkLogo(logoSrc) ? " navbar-logo--wordmark" : ""}${logoSrc.includes("atlas-homes-logo") ? " navbar-logo--stacked" : ""}`}
-                loading="eager"
-                decoding="async"
-                width={isWordmarkLogo(logoSrc) ? 52 : 48}
-                height={isWordmarkLogo(logoSrc) ? 48 : 48}
-              />
-            )}
-            {/* Wordmark logos already include the brand name — hide duplicate text */}
-            {!isMarketplaceShell && brandName && !isWordmarkLogo(logoSrc) ? (
-              <span className="navbar-logo-text">{brandName}</span>
-            ) : null}
-          </Link>
+          {brandLinkNode}
 
           {/* DESIGN-026 / GUEST-152 / GUEST-187: persistent mobile search pill on inner pages only —
               homepages render ONE search bar in the hero and checkout routes (/book/...) stay
@@ -617,7 +654,7 @@ const Navbar = () => {
                     closeMobile();
                   }}
                   aria-label={t('nav.selectLanguage')}
-                  className="min-h-11 rounded-lg border border-border-subtle bg-bg-surface px-3 py-1.5 text-sm font-medium text-text-primary"
+                  className="min-h-11 rounded-lg border border-border-subtle bg-bg-surface px-3 py-1.5 text-base font-medium text-text-primary"
                 >
                   {effectiveLanguages.map((lang) => (
                     <option key={lang} value={lang}>

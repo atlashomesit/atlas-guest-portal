@@ -235,7 +235,7 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
           aria-modal="true"
           aria-labelledby={`price-alert-title-${listingId}`}
           data-testid={`price-alert-modal-${listingId}`}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-3 sm:p-4"
+          className="fixed inset-0 z-[var(--z-modal-scrim,90)] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-[2px] p-3 sm:p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setOpen(false);
           }}

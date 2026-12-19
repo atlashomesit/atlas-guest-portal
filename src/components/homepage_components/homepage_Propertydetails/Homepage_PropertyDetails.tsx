@@ -2327,11 +2327,11 @@ useEffect(() => {
                 <span aria-current="page">{getListingDisplayName(data.id, data.property_name)}</span>
               </nav>
 
-              {/* TASK-1039953: Clear "Back to Results" button returning to /search or previous search state */}
+              {/* TASK-1039953 / UX-GP-B1: Clear >=44px "Back to Results" button returning to /search or previous search state */}
               <Link
                 to={backToResultsHref || (isMarketplaceDetail ? "/" : "/search")}
                 data-testid="back-to-results-btn"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-text-primary hover:text-black bg-bg-muted hover:bg-neutral-200/80 px-3 py-1.5 rounded-lg border border-border-subtle transition-colors"
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-text-primary hover:text-black bg-bg-muted hover:bg-neutral-200/80 px-3.5 py-2 rounded-lg border border-border-subtle transition-colors"
                 aria-label={t('propertyDetails.backToResults')}
               >
                 ← {t('propertyDetails.backToResults')}
@@ -2573,18 +2573,18 @@ useEffect(() => {
               </Suspense>
             )}
 
-            {/* GUEST-152: Compact expandable Your stay & price breakdown card directly below hero photo + title on mobile (<1024px) */}
+            {/* GUEST-152 / UX-GP-B1: Compact collapsed stay summary directly below hero photo on mobile (<1024px) without colliding as a duplicate price wall */}
             {!ppIsDraft && (
               <details
                 data-testid="mobile-top-stay-price-summary"
-                className="lg:hidden mt-3 mb-2 rounded-2xl border border-border-subtle bg-bg-surface p-3.5 shadow-sm"
+                className="lg:hidden mt-2.5 mb-2 rounded-xl border border-border-subtle bg-bg-surface px-3.5 py-2 shadow-sm"
               >
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-2 min-h-[44px]">
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                    <div className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">
                       {t('propertyDetails.yourStayPriceBreakdown')}
                     </div>
-                    <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5">
+                    <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5 tabular-nums">
                       {stickyBookingSummary?.pricingPending ? (
                         <span className="text-base font-bold text-text-primary" data-testid="mobile-top-stay-calculating">
                           {t('sweep.calculating')}
@@ -3585,13 +3585,6 @@ useEffect(() => {
 
               {/* ===== RIGHT COLUMN — sticky booking ===== */}
               <aside className="pp-booking-col" aria-label={t('propertyDetails.bookingAria')}>
-                {galleryUrls.length > 0 && !ppPhotosPending && (
-                  <p style={{ fontSize: 13, color: 'var(--text-muted, #6b5a55)', marginBottom: 8 }}>
-                    {galleryUrls.length === 1
-                      ? t('propertyDetails.photosCountOne', { count: galleryUrls.length })
-                      : t('propertyDetails.photosCountMany', { count: galleryUrls.length })}
-                  </p>
-                )}
                 {!ppIsBookable ? (
                   <div
                     className="pp-draft-notice"
@@ -3849,7 +3842,7 @@ useEffect(() => {
             role="dialog"
             aria-modal="true"
             aria-labelledby={amenitiesModalTitleId}
-            className="fixed inset-0 bg-[color:color-mix(in_srgb,var(--text-primary)_70%,transparent)] z-[var(--z-modal)] flex items-center justify-center p-4"
+            className="fixed inset-0 bg-[color:color-mix(in_srgb,var(--text-primary)_70%,transparent)] backdrop-blur-[2px] z-[var(--z-modal-scrim,90)] flex items-center justify-center p-4"
           >
             <div className="bg-bg-surface rounded-lg max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col border border-border-subtle">
               <div className="flex items-center justify-between p-6 border-b border-border-subtle">
@@ -3857,7 +3850,7 @@ useEffect(() => {
                 <button
                   onClick={() => setShowAmenitiesModal(false)}
                   aria-label={t('propertyDetails.closeLabel')}
-                  className="p-2 hover:bg-bg-muted rounded-full transition"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center p-2 hover:bg-bg-muted rounded-full transition"
                 >
                   <X className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
                 </button>

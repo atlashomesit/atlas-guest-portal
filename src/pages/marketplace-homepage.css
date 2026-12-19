@@ -1,6 +1,6 @@
-/* UX-2026-10-12-07 / GUEST-189: use the marketplace width while keeping the real cards above the 768px fold. */
-.marketplace-homepage { width: 100%; padding: 16px 32px 48px; overflow-x: clip; }
-.marketplace-controls { margin-block: 12px; }
+/* UX-2026-10-12-07 / GUEST-189 / UX-MKT-B1: calm editorial marketplace canvas keeping real cards sharply above the fold. */
+.marketplace-homepage { width: 100%; padding: 12px 32px 44px; overflow-x: clip; background: var(--bg-primary, #fefcf9); }
+.marketplace-controls { margin-block: 10px; }
 .marketplace-secondary { min-width: 0; }
 .marketplace-secondary > summary {
   min-height: 44px;
@@ -53,12 +53,32 @@
 .marketplace-refinements { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .marketplace-refinements > input { width: min(100%, 280px); }
 .marketplace-refinements > * { min-width: 0; }
-.marketplace-primary-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; max-width: 100%; }
-.marketplace-category-pills { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; overflow-x: auto; max-width: 100%; padding-bottom: 2px; scrollbar-width: none; }
+.marketplace-primary-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; max-width: 100%; }
+.marketplace-category-pills {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  max-width: 100%;
+  padding-bottom: 2px;
+  padding-right: 28px;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 36px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 36px), transparent 100%);
+}
 .marketplace-category-pills::-webkit-scrollbar { display: none; }
 .marketplace-category-pills > button { flex: 0 0 auto; white-space: nowrap; }
+.marketplace-primary-controls [data-testid="marketplace-theme-strip"] {
+  max-width: 100%;
+  padding-right: 28px;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 36px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 36px), transparent 100%);
+}
+.marketplace-primary-controls [data-testid="marketplace-theme-strip"]::-webkit-scrollbar { display: none; }
 .marketplace-primary-controls [data-testid="marketplace-sort-wrapper"] { margin-left: auto; }
-.marketplace-results-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 20px; margin-top: 18px; }
+.marketplace-results-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 20px; margin-top: 14px; }
 @media (min-width: 2100px) { .marketplace-results-grid { grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); } }
 @media (max-width: 767px) {
   .marketplace-homepage { padding: 8px 14px 28px; }
@@ -119,7 +139,7 @@
   .marketplace-refinements { align-items: stretch; }
   .marketplace-primary-controls { margin-top: 6px; gap: 6px; }
   /* MKT-136 / GUEST-190: wrap category chips cleanly at 360px/390px with >=44px tap targets and zero overflow. */
-  .marketplace-category-pills { flex-wrap: wrap; overflow-x: visible; gap: 6px; width: 100%; }
+  .marketplace-category-pills { flex-wrap: wrap; overflow-x: visible; gap: 6px; width: 100%; padding-right: 0; -webkit-mask-image: none; mask-image: none; }
   .marketplace-category-pills > button { min-height: 44px; padding: 8px 12px; font-size: 13px; }
   .marketplace-primary-controls [data-testid="marketplace-theme-strip"],
   .marketplace-primary-controls [data-testid="marketplace-sort-wrapper"] { display: none; }

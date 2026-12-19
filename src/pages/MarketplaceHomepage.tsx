@@ -3877,7 +3877,7 @@ export default function MarketplaceHomepage() {
       {/* MKT-069: 1-tap Save to named collaborative trip wishlist dialog */}
       {wishlistPickerItem && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-[var(--z-modal-scrim,90)] flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4"
           role="presentation"
           onClick={() => setWishlistPickerItem(null)}
         >
@@ -4037,9 +4037,15 @@ function MarketplaceCardPriceBlock({
   const { t, intlLocale } = useTranslation();
   if (!price || price.status === 'loading') {
     return (
-      <p className="text-sm text-text-muted" data-testid="marketplace-card-price-loading">
-        {t('marketplace.loadingPrice')}
-      </p>
+      <div
+        className="space-y-1.5 py-0.5 tabular-nums"
+        data-testid="marketplace-card-price-loading"
+        aria-busy="true"
+      >
+        <span className="sr-only">{t('marketplace.loadingPrice')}</span>
+        <div className="atlas-shimmer motion-reduce:animate-none h-5 w-28 rounded-md" aria-hidden="true" />
+        <div className="atlas-shimmer motion-reduce:animate-none h-3 w-20 rounded" aria-hidden="true" />
+      </div>
     );
   }
   if (price.status === 'unavailable') {

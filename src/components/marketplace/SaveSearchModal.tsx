@@ -92,7 +92,7 @@ export const SaveSearchModal: React.FC<SaveSearchModalProps> = ({
       aria-modal="true"
       aria-labelledby="save-search-modal-title"
       data-testid="save-search-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-[var(--z-modal-scrim,90)] flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

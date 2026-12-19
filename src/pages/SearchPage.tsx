@@ -1759,24 +1759,18 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
         {/* TASK-1708: Direct booking discount nudge — shows for direct traffic only */}
         <DirectDiscountBanner />
 
-        {/* TASK-1648: skeleton while resolving date-based availability */}
+        {/* TASK-1648: directional GPU shimmer skeleton while resolving date-based availability */}
         {explicitDateSearch && !hasInvalidDates && dateAvailLoading && !mapView && (
           <section
-            className="grid gap-6 sm:grid-cols-2"
+            className="space-y-4"
             data-testid="search-date-availability-skeleton"
             aria-busy="true"
             aria-label={t("r5.search.checkingAvailability")}
           >
-            <div className="col-span-full py-8">
-              <div className="flex flex-col items-center justify-center gap-3 text-center">
-                <div className="h-8 w-8 rounded-full border-4 border-border-subtle border-t-cta-primary animate-spin" aria-hidden />
-                <div className="space-y-1">
-                  <p className="font-semibold text-text-primary">{t("searchPage.checkingAvailability")}</p>
-                  <p className="text-sm text-text-muted">{t("searchPage.findingHomes")}</p>
-                </div>
-              </div>
-            </div>
-            <LoadingState kind="skeleton-card" count={4} />
+            <span className="sr-only">
+              {t("searchPage.checkingAvailability")} — {t("searchPage.findingHomes")}
+            </span>
+            <LoadingState kind="skeleton-card" count={4} message={t("searchPage.checkingAvailability")} />
           </section>
         )}
 
@@ -2115,21 +2109,15 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
 
         {showDateAvailabilitySkeleton && (
           <section
-            className="grid gap-6 sm:grid-cols-2"
+            className="space-y-4"
             data-testid="search-date-availability-skeleton"
             aria-busy="true"
             aria-label={t("r5.search.checkingAvailability")}
           >
-            <div className="col-span-full py-8">
-              <div className="flex flex-col items-center justify-center gap-3 text-center">
-                <div className="h-8 w-8 rounded-full border-4 border-border-subtle border-t-cta-primary animate-spin" aria-hidden />
-                <div className="space-y-1">
-                  <p className="font-semibold text-text-primary">{t("searchPage.checkingAvailability")}</p>
-                  <p className="text-sm text-text-muted">{t("searchPage.findingHomes")}</p>
-                </div>
-              </div>
-            </div>
-            <LoadingState kind="skeleton-card" count={4} />
+            <span className="sr-only">
+              {t("searchPage.checkingAvailability")} — {t("searchPage.findingHomes")}
+            </span>
+            <LoadingState kind="skeleton-card" count={4} message={t("searchPage.checkingAvailability")} />
           </section>
         )}
 
