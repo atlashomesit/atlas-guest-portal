@@ -49,7 +49,7 @@ export function applyReviewFilterSort<T extends FilterSortableReview>(
     opts.starFilter == null
       ? [...reviews]
       : reviews.filter((r) => Number(r.rating) === opts.starFilter);
-  const featuredRank = (r: T) => (Boolean(r.isFeatured || r.isPinned) ? 1 : 0);
+  const featuredRank = (r: T) => (r.isFeatured || r.isPinned ? 1 : 0);
   if (opts.sort === 'highest') {
     filtered.sort(
       (a, b) =>

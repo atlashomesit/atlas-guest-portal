@@ -40,6 +40,8 @@ interface SEOProps {
    * managed tag is removed so navigating to a live page does not leave a stale noindex behind.
    */
   robots?: string;
+  /** Shorthand boolean for `robots="noindex, nofollow"` when `robots` is not explicitly provided. */
+  noindex?: boolean;
 }
 
 const SEO = ({
@@ -54,8 +56,10 @@ const SEO = ({
   twitterCreator,
   jsonLd,
   robots,
+  noindex,
 }: SEOProps) => {
   const serializedJsonLd = jsonLd ? JSON.stringify(jsonLd) : null;
+  const effectiveRobots = robots ?? (noindex ? "noindex, nofollow" : undefined);
 
   useEffect(() => {
     if (title) {
@@ -160,11 +164,11 @@ const SEO = ({
     const managedRobots = document.head.querySelector(
       "meta[data-seo-robots]",
     ) as HTMLMetaElement | null;
-    if (robots) {
+    if (effectiveRobots) {
       const robotsMeta = managedRobots ?? document.createElement("meta");
       robotsMeta.setAttribute("name", "robots");
       robotsMeta.setAttribute("data-seo-robots", "true");
-      robotsMeta.content = robots;
+      robotsMeta.content = effectiveRobots;
       if (!managedRobots) {
         document.head.appendChild(robotsMeta);
       }
@@ -198,7 +202,7 @@ const SEO = ({
     twitterSite,
     twitterCreator,
     serializedJsonLd,
-    robots,
+    effectiveRobots,
   ]);
 
   return null;

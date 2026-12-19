@@ -233,6 +233,19 @@ export function netChargeableRoomFare(b: GuestPriceBreakdown): number {
   return Math.max(0, b.baseAmount - b.discountAmount);
 }
 
+/**
+ * MRP-123: Total long-stay savings already netted into server `baseAmount` (reporting metadata
+ * only — never subtracted again from `baseAmount`).
+ */
+export function includedLongStaySavingsAmount(
+  b: Pick<GuestPriceBreakdown, 'losDiscountAmount' | 'longStayDiscountAmount'>,
+): number {
+  return (
+    Math.max(0, Math.round(b.losDiscountAmount || 0)) +
+    Math.max(0, Math.round(b.longStayDiscountAmount || 0))
+  );
+}
+
 /** MRP-121: Multi-step tiered cancellation penalty schedule item (up to 4 ordered tiers per rate plan). */
 export type RatePlanCancellationTierDto = {
   daysBeforeCheckIn: number;

@@ -4,6 +4,7 @@ import ReactMarkdown from 'react-markdown';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { SUPPORT_DRAWER_COPY } from '@/config/supportDrawerCopy';
 import { useTranslation } from '@/hooks/useTranslation';
+import { clampMin, toEditableInt } from '@/utils/numericInput';
 
 type ChatReply = {
   reply?: unknown;
@@ -45,7 +46,7 @@ const AtlasChat = ({ listingId, onBack }: { listingId?: string | null; onBack: (
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [pickerCheckIn, setPickerCheckIn] = useState('');
   const [pickerCheckOut, setPickerCheckOut] = useState('');
-  const [pickerGuests, setPickerGuests] = useState(2);
+  const [pickerGuests, setPickerGuests] = useState<number | ''>(2);
   // AGT-1148: Cross-channel webchat-to-WhatsApp handoff via short-lived tenant-scoped web_ref token
   const [sessionId] = useState<string>(createSessionId);
   const [handoffBusy, setHandoffBusy] = useState(false);
@@ -142,11 +143,12 @@ const AtlasChat = ({ listingId, onBack }: { listingId?: string | null; onBack: (
   const handleDatePickerSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     if (!pickerCheckIn || !pickerCheckOut || pickerCheckOut <= pickerCheckIn) return;
-    const summaryText = `${pickerCheckIn} - ${pickerCheckOut} (${pickerGuests})`;
+    const guestCount = Math.min(20, clampMin(pickerGuests, 1));
+    const summaryText = `${pickerCheckIn} - ${pickerCheckOut} (${guestCount})`;
     void send(summaryText, {
       checkInDate: pickerCheckIn,
       checkOutDate: pickerCheckOut,
-      guestCount: pickerGuests,
+      guestCount,
     });
   };
 
@@ -168,7 +170,7 @@ const AtlasChat = ({ listingId, onBack }: { listingId?: string | null; onBack: (
           listingId: parsedListingId(),
           checkInDate: pickerCheckIn || undefined,
           checkOutDate: pickerCheckOut || undefined,
-          guestCount: pickerCheckIn && pickerCheckOut ? pickerGuests : undefined,
+          guestCount: pickerCheckIn && pickerCheckOut ? Math.min(20, clampMin(pickerGuests, 1)) : undefined,
           summary: lastSummary || undefined,
         }),
       });
@@ -354,7 +356,8 @@ const AtlasChat = ({ listingId, onBack }: { listingId?: string | null; onBack: (
               min={1}
               max={20}
               value={pickerGuests}
-              onChange={(e) => setPickerGuests(Math.max(1, Math.min(20, Number(e.target.value) || 1)))}
+              onChange={(e) => setPickerGuests(toEditableInt(e.target.value))}
+              onBlur={() => setPickerGuests((prev) => Math.min(20, clampMin(prev, 1)))}
               className="min-h-[40px] w-20 rounded-lg border border-border-subtle bg-bg-surface px-2.5 py-1 text-right text-xs text-text-primary"
             />
           </div>

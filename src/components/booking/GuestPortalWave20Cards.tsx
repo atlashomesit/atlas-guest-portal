@@ -164,8 +164,8 @@ export async function encodeArrivalPhotoFile(
   file: File,
 ): Promise<{ fileName: string; base64Content: string; previewDataUrl: string }> {
   const mime = file.type && ALLOWED_IMAGE_MIME_TYPES.has(file.type.toLowerCase()) ? file.type : 'image/jpeg';
-  let base64Content = '';
-  let previewDataUrl = '';
+  let base64Content: string;
+  let previewDataUrl: string;
 
   if (typeof file.arrayBuffer === 'function') {
     const buf = await file.arrayBuffer();

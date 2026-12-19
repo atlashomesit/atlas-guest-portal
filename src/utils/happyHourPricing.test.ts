@@ -14,15 +14,15 @@ describe('POS-152 resolveActiveHappyHourPrice', () => {
   ];
 
   it('applies happy hour discount during active weekday window', () => {
-    const wednesday5pm = new Date(2026, 11, 2, 17, 0); // Wed Dec 2 2026 17:00
-    const res = resolveActiveHappyHourPrice(500, windows, wednesday5pm);
+    const wednesday5pmIst = new Date('2026-12-02T17:00:00+05:30'); // Wed Dec 2 2026 17:00 IST
+    const res = resolveActiveHappyHourPrice(500, windows, wednesday5pmIst);
     expect(res.finalPriceInr).toBe(400);
     expect(res.activeWindow?.id).toBe('hh-1');
   });
 
   it('keeps base price outside window', () => {
-    const wednesday9pm = new Date(2026, 11, 2, 21, 0);
-    const res = resolveActiveHappyHourPrice(500, windows, wednesday9pm);
+    const wednesday9pmIst = new Date('2026-12-02T21:00:00+05:30'); // Wed Dec 2 2026 21:00 IST
+    const res = resolveActiveHappyHourPrice(500, windows, wednesday9pmIst);
     expect(res.finalPriceInr).toBe(500);
     expect(res.activeWindow).toBeNull();
   });

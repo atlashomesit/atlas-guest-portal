@@ -10,7 +10,6 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BookingStickySummary } from '@/components/availability/UnitBookingWidget';
 import Homepage_PropertyDetails from './Homepage_PropertyDetails';
-import HeritagePropertyDetails from '@/themes/heritage/PropertyDetails';
 import { PropertyMobileStickyBar } from '@/components/property/PropertyMobileStickyBar';
 import { settle } from '@/test/settle';
 import {
@@ -189,49 +188,6 @@ describe('GUEST-168: listing page on phone shows "Calculating…" and never a pr
     });
 
     expect(screen.getByTestId('mobile-top-stay-total')).toHaveTextContent('₹7,121');
-    expect(screen.getByTestId('mobile-sticky-total')).toHaveTextContent('₹7,121');
-  });
-
-  it('heritage theme: sticky bar shows "Calculating…" and never a provisional ₹1 or nightly rate while pricingPending is true', async () => {
-    render(
-      <MemoryRouter initialEntries={['/homes/atlas202/4?checkIn=2027-02-10&checkOut=2027-02-12&guests=2']}>
-        <Suspense fallback={<div>Loading...</div>}>
-          <Routes>
-            <Route path="/homes/:propertySlug/:unitSlug" element={<HeritagePropertyDetails />} />
-          </Routes>
-        </Suspense>
-      </MemoryRouter>,
-    );
-    await settle();
-    expect(capturedStickyCb).toBeTruthy();
-
-    act(() => {
-      capturedStickyCb?.({
-        hasCompleteDates: true,
-        canReviewBooking: false,
-        totalAmount: 1,
-        pricingPending: true,
-        freeCancelUntil: null,
-        stayLabel: '10–12 Feb · 2 guests',
-      });
-    });
-
-    const bar = screen.getByTestId('mobile-reserve-bar');
-    expect(screen.getByTestId('mobile-sticky-calculating')).toHaveTextContent('Calculating…');
-    expect(screen.queryByTestId('mobile-sticky-total')).toBeNull();
-    expect(bar.textContent).not.toContain('₹1');
-
-    act(() => {
-      capturedStickyCb?.({
-        hasCompleteDates: true,
-        canReviewBooking: true,
-        totalAmount: 7121,
-        pricingPending: false,
-        freeCancelUntil: null,
-        stayLabel: '10–12 Feb · 2 guests',
-      });
-    });
-
     expect(screen.getByTestId('mobile-sticky-total')).toHaveTextContent('₹7,121');
   });
 

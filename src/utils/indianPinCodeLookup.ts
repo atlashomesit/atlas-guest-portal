@@ -297,7 +297,7 @@ export function lookupIndianPinCode(rawPin: string): IndianPinLookupResult | nul
 
   // Exact special Union Territory sub-ranges
   const pinNum = Number(pinCode);
-  let resolved: { city: string; state: string } | null = null;
+  let resolved: { city: string; state: string } | null;
   if (pinNum >= 682551 && pinNum <= 682559) {
     resolved = { city: 'Kavaratti', state: 'Lakshadweep' };
   } else if (pinCode === '396210' || pinCode === '396220' || pinCode === '396230' || pinCode === '396240') {

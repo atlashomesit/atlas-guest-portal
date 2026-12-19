@@ -1086,8 +1086,7 @@ function SelfCheckInBooking() {
     });
     if (
       details?.skipIdForVerifiedRepeatGuest === true ||
-      details?.verificationDepth === "skip_verified_repeat" ||
-      details?.idUploadRequired === false
+      details?.verificationDepth === "skip_verified_repeat"
     ) {
       setStep("house-rules");
       return;
@@ -1720,13 +1719,16 @@ function SelfCheckInBooking() {
               skipIdForVerifiedRepeatGuest={details.skipIdForVerifiedRepeatGuest}
               currentStepIndex={1}
               totalSteps={4}
+              trackStart={Boolean(details.bookingId)}
             />
-            <ArrivalSlotPickerCard
-              bookingRef={details.bookingRef || bookingRef}
-              bookingToken={token}
-              checkinDate={details.checkinDate}
-              onSlotSaved={(slot) => setArrivalTime(slot)}
-            />
+            {details.bookingId ? (
+              <ArrivalSlotPickerCard
+                bookingRef={details.bookingRef || bookingRef}
+                bookingToken={token}
+                checkinDate={details.checkinDate}
+                onSlotSaved={(slot) => setArrivalTime(slot)}
+              />
+            ) : null}
             <h1 className="text-2xl font-bold text-text-primary mb-1">{details.listingName}</h1>
             {details.propertyAddress && (
               <p className="text-text-secondary text-sm mb-4">{details.propertyAddress}</p>
@@ -2207,6 +2209,7 @@ function SelfCheckInBooking() {
                 totalSteps={4}
                 selfieAttached={Boolean(selfieFile)}
                 onSelfieSelected={setSelfieFile}
+                trackStart={false}
               />
             )}
             <ArrivalDetailsEditor
