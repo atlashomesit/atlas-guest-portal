@@ -190,7 +190,7 @@ const SupportDrawer = ({
         aria-modal="false"
         aria-label={SUPPORT_DRAWER_COPY.header.title}
         tabIndex={-1}
-        className={`fixed right-3 z-[var(--z-floating)] ${widthClass} flex flex-col overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--border-subtle)_80%,transparent)] bg-[color-mix(in_srgb,var(--bg-surface)_97%,#f7f4ed_8%)] text-text-primary shadow-level4 ring-1 ring-border-subtle backdrop-blur md:right-5 ${
+        className={`fixed right-3 z-[var(--z-drawer,70)] ${widthClass} flex flex-col overflow-hidden rounded-3xl border border-[color-mix(in_srgb,var(--border-subtle)_80%,transparent)] bg-[color-mix(in_srgb,var(--bg-surface)_97%,#f7f4ed_8%)] text-text-primary shadow-level4 ring-1 ring-border-subtle backdrop-blur md:right-5 ${
           resolvedLayoutVariant === "compactDrawer" ? "max-h-[65vh]" : ""
         }`}
         style={{ ...containerStyle, ...spacingTokens }}

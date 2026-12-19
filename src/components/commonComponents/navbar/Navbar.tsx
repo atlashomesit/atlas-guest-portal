@@ -23,15 +23,43 @@ import { useGiftCertificatesEnabled } from '../../../utils/giftCertificateConfig
 
 const Navbar = () => {
   const headerRef = useRef<HTMLElement>(null);
+  const topBarRef = useRef<HTMLDivElement>(null);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const isMenuOpenRef = useRef(isMenuOpen);
+  isMenuOpenRef.current = isMenuOpen;
+
   useEffect(() => {
-    const header = headerRef.current;
-    if (!header || typeof ResizeObserver === 'undefined') return;
-    const measure = () => document.documentElement.style.setProperty('--measured-nav-height', `${header.getBoundingClientRect().height}px`);
+    const topBar = topBarRef.current;
+    if (!topBar || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      // GUEST-188: observe ONLY the closed top bar (.navbar-topbar = .util-bar + .navbar-main)
+      // and freeze --measured-nav-height while isMenuOpen is true so expanding .mobile-menu
+      // inside <header> never feeds back into .mobile-menu's calc(100dvh - var(--measured-nav-height)).
+      if (isMenuOpenRef.current) return;
+      document.documentElement.style.setProperty(
+        '--measured-nav-height',
+        `${topBar.getBoundingClientRect().height}px`,
+      );
+    };
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(header);
-    return () => { observer.disconnect(); document.documentElement.style.removeProperty('--measured-nav-height'); };
+    observer.observe(topBar);
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty('--measured-nav-height');
+    };
   }, []);
+
+  // Re-sync --measured-nav-height once the mobile menu closes in case the viewport rotated/resized while open.
+  useEffect(() => {
+    if (isMenuOpen) return;
+    const topBar = topBarRef.current;
+    if (!topBar || typeof ResizeObserver === 'undefined') return;
+    document.documentElement.style.setProperty(
+      '--measured-nav-height',
+      `${topBar.getBoundingClientRect().height}px`,
+    );
+  }, [isMenuOpen]);
   const tenant = getTenantContext();
   // When /tenants/from-domain fails locally, tenant context is null — still honour
   // runtime config tenantKey so the marketplace lockup (and other atlas overrides) apply.
@@ -55,7 +83,6 @@ const Navbar = () => {
   const showLogo = !overrides.hideLogo;
   const showHostAcquisition = shouldShowHostAcquisitionCtas(tenant, overrides);
 
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [tripsMenuOpen, setTripsMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [langMenuOpen, setLangMenuOpen] = useState(false);
@@ -220,7 +247,12 @@ const Navbar = () => {
   }, [location.pathname]);
 
   return (
-    <header ref={headerRef} className={`navbar-container${isTenantHome ? ' navbar-home' : ''}`} id="navbar_container">
+    <header
+      ref={headerRef}
+      className={`navbar-container${isTenantHome ? ' navbar-home' : ''}${isMenuOpen ? ' navbar-container--menu-open' : ''}`}
+      id="navbar_container"
+    >
+      <div ref={topBarRef} className="navbar-topbar" data-testid="navbar-topbar">
       {/* Slim utility bar — Home v2 design §1: dark strip above main header */}
       <div className="util-bar" aria-hidden="false">
         <div className="util-bar-inner">
@@ -521,6 +553,7 @@ const Navbar = () => {
             </span>
           )}
         </div>
+      </div>
       </div>
 
       {/* MOBILE MENU */}
