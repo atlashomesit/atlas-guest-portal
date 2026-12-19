@@ -742,7 +742,8 @@
     "writeReview": "Write a review",
     "verifiedStay": "Verified stay",
     "cleanliness": "Cleanliness",
-    "hospitality": "Hospitality"
+    "hospitality": "Hospitality",
+    "featuredBadge": "精选"
   },
   "bookingSteps": {
     "progressLabel": "Booking progress",

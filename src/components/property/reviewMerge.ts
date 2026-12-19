@@ -26,6 +26,9 @@ export type ListingReviewRow = {
   photoUrls?: string[] | null;
   isVerifiedStay?: boolean;
   isHidden?: boolean;
+  /** REV-166: Host-pinned 5-star featured review sorted to the top of the listing page. */
+  isPinned?: boolean;
+  isFeatured?: boolean;
   ratingCleanliness?: number | null;
   ratingValue?: number | null;
   ratingCheckin?: number | null;
@@ -49,6 +52,9 @@ export type ExternalReviewRow = {
   hostResponseAt?: string | null;
   respondedAt?: string | null;
   isHidden?: boolean;
+  /** REV-166: Host-pinned 5-star featured review sorted to the top of the listing page. */
+  isPinned?: boolean;
+  isFeatured?: boolean;
 };
 
 export type DisplayReviewRow = ListingReviewRow & {
@@ -210,6 +216,8 @@ export function mergeListingAndExternalReviews(
     const isGoogle = (cleanSource ?? '').toLowerCase() === 'google' || (!cleanSource && !r.sourceUrl);
     const rawBody = r.body || (r as { comment?: string | null }).comment;
     const cleanedBody = stripReviewScraperBoilerplate(rawBody).trim();
+    const numericRating = Number(r.rating) || 5;
+    const isFeatured = Boolean(r.isFeatured || r.isPinned) && numericRating === 5 && !r.isHidden;
     return {
       id: -(idx + 1),
       displayKey: `ext-${idx}-${r.reviewDate ?? ''}`,
@@ -218,7 +226,7 @@ export function mergeListingAndExternalReviews(
         (isGoogle ? 'Google user' : cleanSource ? `${cleanSource} guest` : 'Guest'),
       authorName: r.authorName && !isPhoneLikeReviewerName(r.authorName) ? r.authorName.trim() : null,
       locale: normalizeReviewLocale(r.locale),
-      rating: Number(r.rating) || 5,
+      rating: numericRating,
       body: cleanedBody,
       createdAt: r.reviewDate ? `${r.reviewDate}T00:00:00.000Z` : new Date(0).toISOString(),
       isGoogle,
@@ -226,6 +234,8 @@ export function mergeListingAndExternalReviews(
       sourceUrl: r.sourceUrl ?? null,
       hostResponse: r.hostResponse?.trim() ?? null,
       hostResponseAt: r.hostResponseAt ?? r.respondedAt ?? null,
+      isPinned: isFeatured,
+      isFeatured,
     };
   });
 
@@ -244,15 +254,20 @@ export function mergeListingAndExternalReviews(
     const safeGuestName = isPhoneLikeReviewerName(r.guestName)
       ? VERIFIED_GUEST_FALLBACK_NAME
       : r.guestName;
+    const isFeatured = Boolean(r.isFeatured || r.isPinned) && Number(r.rating) === 5 && !r.isHidden;
     return {
       ...r,
       guestName: safeGuestName,
       body: sanitizedBody,
       displayKey: `native-${r.id}`,
+      isPinned: isFeatured,
+      isFeatured,
     };
   });
 
-  return [...nativeRows, ...externalRows].sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-  );
+  return [...nativeRows, ...externalRows].sort((a, b) => {
+    const featuredDiff = Number(Boolean(b.isFeatured || b.isPinned)) - Number(Boolean(a.isFeatured || a.isPinned));
+    if (featuredDiff !== 0) return featuredDiff;
+    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+  });
 }

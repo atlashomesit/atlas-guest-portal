@@ -742,7 +742,8 @@
     "writeReview": "ವಿಮರ್ಶೆ ಬರೆಯಿರಿ",
     "verifiedStay": "ದೃಢೀಕರಿಸಿದ ಸ್ಟೇ",
     "cleanliness": "ಸ್ವಚ್ಛತೆ",
-    "hospitality": "ಆತಿಥ್ಯ"
+    "hospitality": "ಆತಿಥ್ಯ",
+    "featuredBadge": "ವಿಶೇಷ"
   },
   "bookingSteps": {
     "progressLabel": "ಬುಕಿಂಗ್ ಪ್ರಗತಿ",

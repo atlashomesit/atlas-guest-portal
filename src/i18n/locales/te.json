@@ -742,7 +742,8 @@
     "writeReview": "సమీక్ష రాయండి",
     "verifiedStay": "ధృవీకరించబడిన స్టే",
     "cleanliness": "శుభ్రత",
-    "hospitality": "ఆతిథ్యం"
+    "hospitality": "ఆతిథ్యం",
+    "featuredBadge": "ప్రత్యేకమైనది"
   },
   "bookingSteps": {
     "progressLabel": "బుకింగ్ పురోగతి",

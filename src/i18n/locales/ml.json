@@ -742,7 +742,8 @@
     "writeReview": "അവലോകനം എഴുതുക",
     "verifiedStay": "പരിശോധിച്ച സ്റ്റേ",
     "cleanliness": "വൃത്തി",
-    "hospitality": "ആതിഥ്യം"
+    "hospitality": "ആതിഥ്യം",
+    "featuredBadge": "പ്രത്യേകത"
   },
   "bookingSteps": {
     "progressLabel": "ബുക്കിംഗ് പുരോഗതി",

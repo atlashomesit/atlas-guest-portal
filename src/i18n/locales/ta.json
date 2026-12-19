@@ -742,7 +742,8 @@
     "writeReview": "மதிப்புரை எழுதுங்கள்",
     "verifiedStay": "சரிபார்க்கப்பட்ட தங்குமிடம்",
     "cleanliness": "தூய்மை",
-    "hospitality": "விருந்தோம்பல்"
+    "hospitality": "விருந்தோம்பல்",
+    "featuredBadge": "சிறப்பு"
   },
   "bookingSteps": {
     "progressLabel": "முன்பதிவு நிலை",

@@ -742,7 +742,8 @@
     "writeReview": "পর্যালোচনা লিখুন",
     "verifiedStay": "যাচাইকৃত স্টে",
     "cleanliness": "পরিচ্ছন্নতা",
-    "hospitality": "আতিথেয়তা"
+    "hospitality": "আতিথেয়তা",
+    "featuredBadge": "বিশেষ"
   },
   "bookingSteps": {
     "progressLabel": "বুকিং অগ্রগতি",
