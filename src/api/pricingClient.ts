@@ -236,6 +236,10 @@ export type PublicListingRatePlanDto = {
   id: number;
   listingId: number;
   name: string;
+  /** MRP-120: Guest-facing public title (falls back to internal Name when blank), description, and up to 3 benefit highlights. */
+  publicTitle?: string | null;
+  publicDescription?: string | null;
+  benefitHighlights?: string[];
   isDefault: boolean;
   sortOrder: number;
   baseNightlyRate: number;
@@ -402,6 +406,22 @@ export async function fetchPublicListingRatePlans(
       id: Number(r.id ?? r.Id ?? 0),
       listingId: Number(r.listingId ?? r.ListingId ?? listingId),
       name: String(r.name ?? r.Name ?? 'Standard Rate'),
+      publicTitle: (() => {
+        const v = r.publicTitle ?? r.PublicTitle;
+        return typeof v === 'string' && v.trim() ? v.trim() : null;
+      })(),
+      publicDescription: (() => {
+        const v = r.publicDescription ?? r.PublicDescription;
+        return typeof v === 'string' && v.trim() ? v.trim() : null;
+      })(),
+      benefitHighlights: (() => {
+        const rawHighlights = r.benefitHighlights ?? r.BenefitHighlights;
+        if (!Array.isArray(rawHighlights)) return [];
+        return rawHighlights
+          .filter((h): h is string => typeof h === 'string' && h.trim().length > 0)
+          .map((h) => h.trim())
+          .slice(0, 3);
+      })(),
       isDefault: Boolean(r.isDefault ?? r.IsDefault),
       sortOrder: Number(r.sortOrder ?? r.SortOrder ?? 0),
       baseNightlyRate: Number(r.baseNightlyRate ?? r.BaseNightlyRate ?? 0),

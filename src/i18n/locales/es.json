@@ -4156,5 +4156,8 @@
     "clientBillingInvalidTitle": "Billing portal link unavailable",
     "clientBillingInvalidBody": "This link is invalid, expired, or revoked. Please ask the property team for a new link.",
     "clientBillingLoading": "Loading billing portal..."
+  },
+  "ratePlans": {
+    "highlightsAriaLabel": "Beneficios del plan de tarifas"
   }
 }

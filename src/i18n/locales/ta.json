@@ -4156,5 +4156,8 @@
     "clientBillingInvalidTitle": "பில்லிங் தளம் இணைப்பு கிடைக்கவில்லை",
     "clientBillingInvalidBody": "இந்த இணைப்பு தவறானது, காலாவதியானது அல்லது ரத்து செய்யப்பட்டது. புதிய இணைப்பை கேட்கவும்.",
     "clientBillingLoading": "பில்லிங் தளம் ஏற்றப்படுகிறது..."
+  },
+  "ratePlans": {
+    "highlightsAriaLabel": "கட்டணத் திட்ட நன்மைகள்"
   }
 }

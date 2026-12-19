@@ -4156,5 +4156,8 @@
     "clientBillingInvalidTitle": "बिलिंग पोर्टल लिंक उपलब्ध नाही",
     "clientBillingInvalidBody": "ही लिंक अवैध, कालबाह्य किंवा रद्द झाली आहे. नवीन लिंकसाठी मालमत्ता टीमशी संपर्क साधा.",
     "clientBillingLoading": "बिलिंग पोर्टल लोड होत आहे..."
+  },
+  "ratePlans": {
+    "highlightsAriaLabel": "रेट प्लॅनचे फायदे"
   }
 }

@@ -42,7 +42,7 @@ import { isSmallParty, SMALL_PARTY_HINT_DEFAULT } from '@/utils/smallParty';
 import { FeeInfoTip } from '@/components/ui/FeeInfoTip';
 import { useDailyPricingSummary } from '@/hooks/useDailyPricingSummary';
 import DirectSavingRow from '@/components/pricing/DirectSavingRow';
-import PricingTierDisplay from '@/components/pricing/PricingTierDisplay';
+import PricingTierDisplay, { isInternalOrDefaultRatePlanName } from '@/components/pricing/PricingTierDisplay';
 import { directPriceDisplay, plainMealLabel } from '@/utils/directBookingPrice';
 import {
   fetchCalendarPricing,
@@ -210,6 +210,26 @@ export type BookingStickySummary = {
    */
   ratePlanCancellation?: { headline: string; nonRefundable: boolean } | null;
 };
+
+/**
+ * MRP-120: Resolve guest-facing public title for a rate plan card while never leaking
+ * internal staff/OTA SKU codes (e.g. "OTA-NR-10", "CORP-Q4", "Standard BAR", "Atlas101 . Double").
+ */
+export function resolveRatePlanPublicTitle(
+  plan: Pick<PublicListingRatePlanDto, 'name' | 'publicTitle' | 'mealPlanLabel' | 'mealPlanCode'>,
+): string | null {
+  const raw = plan.publicTitle?.trim();
+  if (!raw) return null;
+  const internalName = (plan.name ?? '').trim();
+  if (raw.toLowerCase() !== internalName.toLowerCase()) {
+    return raw;
+  }
+  if (isInternalOrDefaultRatePlanName(raw)) return null;
+  if (/^[A-Z0-9]+(?:[-_][A-Z0-9]+)+$/.test(raw)) return null;
+  const meal = plainMealLabel(plan.mealPlanLabel || plan.mealPlanCode).trim().toLowerCase();
+  if (raw.toLowerCase() === meal) return null;
+  return raw;
+}
 
 /** One quiet automatic re-fetch after a real pricing failure (a dropped connection, a busy API), then the guest's own "Try again". */
 const PRICING_AUTO_RETRIES = 1;
@@ -2946,8 +2966,8 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         checkIn: istInstantFromCalendarDate(startOfCalendarDay(dateRange.startDate)).toISOString(),
         checkOut: istInstantFromCalendarDate(startOfCalendarDay(dateRange.endDate)).toISOString(),
         listingRatePlanId: selectedRatePlanId,
-        // TASK-10299208: never forward internal/OTA rate plan names; only pass plain meal + cancellation terms when the guest chose between options.
-        ratePlanName: null,
+        // TASK-10299208 / MRP-120: never forward internal/OTA rate plan names; forward guest-facing publicTitle when explicitly authored.
+        ratePlanName: selectedRatePlan ? resolveRatePlanPublicTitle(selectedRatePlan) : null,
         ratePlanMealPlan:
           publicRatePlans.length > 1
             ? plainMealLabel(selectedRatePlan?.mealPlanLabel || selectedRatePlan?.mealPlanCode)
@@ -3719,13 +3739,63 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                     cursor: 'pointer',
                   }}
                 >
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
+                    {(() => {
+                      const guestPublicTitle = resolveRatePlanPublicTitle(plan);
+                      return guestPublicTitle ? (
+                        <div
+                          data-testid={`rate-plan-public-title-${plan.id}`}
+                          style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-primary, #0f172a)', lineHeight: 1.3 }}
+                        >
+                          {guestPublicTitle}
+                        </div>
+                      ) : null;
+                    })()}
                     <div
                       data-testid={`rate-plan-meal-badge-${plan.id}`}
-                      style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary, #0f172a)' }}
+                      style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-primary, #0f172a)' }}
                     >
                       {plainMealLabel(plan.mealPlanLabel || plan.mealPlanCode)}
                     </div>
+                    {plan.publicDescription && (
+                      <p
+                        data-testid={`rate-plan-public-description-${plan.id}`}
+                        style={{ fontSize: 11.5, color: 'var(--text-secondary, #475569)', margin: '1px 0 0', lineHeight: 1.4 }}
+                      >
+                        {plan.publicDescription}
+                      </p>
+                    )}
+                    {Array.isArray(plan.benefitHighlights) && plan.benefitHighlights.length > 0 && (
+                      <ul
+                        data-testid={`rate-plan-benefit-highlights-${plan.id}`}
+                        aria-label={t('ratePlans.highlightsAriaLabel')}
+                        style={{
+                          listStyle: 'none',
+                          margin: '3px 0 0',
+                          padding: 0,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 2,
+                        }}
+                      >
+                        {plan.benefitHighlights.slice(0, 3).map((highlight, hIdx) => (
+                          <li
+                            key={`${plan.id}-hl-${hIdx}`}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'flex-start',
+                              gap: 5,
+                              fontSize: 11.5,
+                              color: '#157046',
+                              lineHeight: 1.35,
+                            }}
+                          >
+                            <span aria-hidden="true" style={{ fontWeight: 700, flexShrink: 0 }}>✓</span>
+                            <span>{highlight}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     <RatePlanBadgesWave9
                       isRecommended={Boolean(plan.isRecommended)}
                       isTaxInclusive={Boolean(plan.isTaxInclusive ?? planQuoteTotal != null)}
@@ -3846,6 +3916,64 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             )}
           </div>
         )}
+        {/* MRP-120: When only one public rate plan exists, still surface its guest-facing public title, description, and benefit highlights */}
+        {publicRatePlans.length === 1 && selectedRatePlan && (() => {
+          const singleTitle = resolveRatePlanPublicTitle(selectedRatePlan);
+          const singleDesc = selectedRatePlan.publicDescription;
+          const singleHighlights = Array.isArray(selectedRatePlan.benefitHighlights)
+            ? selectedRatePlan.benefitHighlights.slice(0, 3)
+            : [];
+          if (!singleTitle && !singleDesc && singleHighlights.length === 0) return null;
+          return (
+            <div
+              data-testid="bw-single-rate-plan-highlights"
+              style={{
+                marginTop: 10,
+                padding: '10px 12px',
+                borderRadius: 10,
+                border: '1px solid var(--border-subtle, #e2e8f0)',
+                background: 'var(--bg-subtle, #f8fafc)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 4,
+              }}
+            >
+              {singleTitle && (
+                <div
+                  data-testid={`rate-plan-public-title-${selectedRatePlan.id}`}
+                  style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-primary, #0f172a)' }}
+                >
+                  {singleTitle}
+                </div>
+              )}
+              {singleDesc && (
+                <p
+                  data-testid={`rate-plan-public-description-${selectedRatePlan.id}`}
+                  style={{ fontSize: 11.5, color: 'var(--text-secondary, #475569)', margin: 0, lineHeight: 1.4 }}
+                >
+                  {singleDesc}
+                </p>
+              )}
+              {singleHighlights.length > 0 && (
+                <ul
+                  data-testid={`rate-plan-benefit-highlights-${selectedRatePlan.id}`}
+                  aria-label={t('ratePlans.highlightsAriaLabel')}
+                  style={{ listStyle: 'none', margin: '2px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 2 }}
+                >
+                  {singleHighlights.map((highlight, hIdx) => (
+                    <li
+                      key={`${selectedRatePlan.id}-single-hl-${hIdx}`}
+                      style={{ display: 'flex', alignItems: 'flex-start', gap: 5, fontSize: 11.5, color: '#157046', lineHeight: 1.35 }}
+                    >
+                      <span aria-hidden="true" style={{ fontWeight: 700, flexShrink: 0 }}>✓</span>
+                      <span>{highlight}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        })()}
         {/* MRP-111: Private promo voucher unlock & mixed-rate blended stay breakdown */}
         {Number(listingId) > 0 && (
           <div style={{ marginTop: 12 }}>
@@ -3929,7 +4057,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           {publicRatePlans.length > 1 && selectedRatePlan && (
             <div className="lv-price-row" style={{ display: 'block', paddingBottom: 6 }}>
               <PricingTierDisplay
-                ratePlanName={null}
+                ratePlanName={resolveRatePlanPublicTitle(selectedRatePlan)}
                 cancellationPolicy={cancellationTrustText || selectedRatePlan?.cancellationSummary || selectedRatePlan?.cancellationPolicy}
                 mealPlanLabel={selectedRatePlan?.mealPlanLabel}
                 mealPlanCode={selectedRatePlan?.mealPlanCode}

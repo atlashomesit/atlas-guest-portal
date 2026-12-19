@@ -4156,5 +4156,8 @@
     "clientBillingInvalidTitle": "बिलिंग पोर्टल लिंक उपलब्ध नहीं",
     "clientBillingInvalidBody": "यह लिंक अमान्य, समाप्त या रद्द हो चुका है. कृपया संपत्ति टीम से नया लिंक मांगें.",
     "clientBillingLoading": "बिलिंग पोर्टल लोड हो रहा है..."
+  },
+  "ratePlans": {
+    "highlightsAriaLabel": "रेट प्लान के लाभ"
   }
 }

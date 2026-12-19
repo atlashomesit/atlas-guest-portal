@@ -4156,5 +4156,8 @@
     "clientBillingInvalidTitle": "বিলিং পোর্টাল লিংক উপলব্ধ নয়",
     "clientBillingInvalidBody": "এই লিংকটি অবৈধ, মেয়াদোত্তীর্ণ বা বাতিল. নতুন লিংকের জন্য প্রপার্টি টিমকে বলুন.",
     "clientBillingLoading": "বিলিং পোর্টাল লোড হচ্ছে..."
+  },
+  "ratePlans": {
+    "highlightsAriaLabel": "রেট প্ল্যানের সুবিধা"
   }
 }

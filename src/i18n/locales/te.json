@@ -4156,5 +4156,8 @@
     "clientBillingInvalidTitle": "బిల్లింగ్ పోర్టల్ లింక్ అందుబాటులో లేదు",
     "clientBillingInvalidBody": "ఈ లింక్ చెల్లనిది, గడువు ముగిసింది లేదా రద్దు చేయబడింది. కొత్త లింక్ కోసం ప్రాపర్టీ బృందాన్ని అడగండి.",
     "clientBillingLoading": "బిల్లింగ్ పోర్టల్ లోడ్ అవుతోంది..."
+  },
+  "ratePlans": {
+    "highlightsAriaLabel": "రేట్ ప్లాన్ ప్రయోజనాలు"
   }
 }

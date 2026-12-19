@@ -4156,5 +4156,8 @@
     "clientBillingInvalidTitle": "ಬಿಲ್ಲಿಂಗ್ ಪೋರ್ಟಲ್ ಲಿಂಕ್ ಲಭ್ಯವಿಲ್ಲ",
     "clientBillingInvalidBody": "ಈ ಲಿಂಕ್ ಅಮಾನ್ಯ, ಅವಧಿ ಮೀರಿದೆ ಅಥವಾ ರದ್ದಾಗಿದೆ. ಹೊಸ ಲಿಂಕ್‌ಗಾಗಿ ಆಸ್ತಿ ತಂಡವನ್ನು ಕೇಳಿ.",
     "clientBillingLoading": "ಬಿಲ್ಲಿಂಗ್ ಪೋರ್ಟಲ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ..."
+  },
+  "ratePlans": {
+    "highlightsAriaLabel": "ದರ ಯೋಜನೆಯ ಪ್ರಯೋಜನಗಳು"
   }
 }

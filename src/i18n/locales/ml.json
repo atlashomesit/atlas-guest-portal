@@ -4156,5 +4156,8 @@
     "clientBillingInvalidTitle": "ബില്ലിംഗ് പോർട്ടൽ ലിങ്ക് ലഭ്യമല്ല",
     "clientBillingInvalidBody": "ഈ ലിങ്ക് അസാധുവാണ്, കാലാവധി കഴിഞ്ഞു അല്ലെങ്കിൽ റദ്ദാക്കി. പുതിയ ലിങ്കിനായി ബന്ധപ്പെടുക.",
     "clientBillingLoading": "ബില്ലിംഗ് പോർട്ടൽ ലോഡ് ചെയ്യുന്നു..."
+  },
+  "ratePlans": {
+    "highlightsAriaLabel": "റേറ്റ് പ്ലാൻ ആനുകൂല്യങ്ങൾ"
   }
 }
