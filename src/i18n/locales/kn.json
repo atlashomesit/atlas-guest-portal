@@ -742,7 +742,8 @@
     "writeReview": "ವಿಮರ್ಶೆ ಬರೆಯಿರಿ",
     "verifiedStay": "ದೃಢೀಕರಿಸಿದ ಸ್ಟೇ",
     "cleanliness": "ಸ್ವಚ್ಛತೆ",
-    "hospitality": "ಆತಿಥ್ಯ"
+    "hospitality": "ಆತಿಥ್ಯ",
+    "featuredBadge": "ವಿಶೇಷ"
   },
   "bookingSteps": {
     "progressLabel": "ಬುಕಿಂಗ್ ಪ್ರಗತಿ",
@@ -4155,5 +4156,20 @@
     "clientBillingInvalidTitle": "ಬಿಲ್ಲಿಂಗ್ ಪೋರ್ಟಲ್ ಲಿಂಕ್ ಲಭ್ಯವಿಲ್ಲ",
     "clientBillingInvalidBody": "ಈ ಲಿಂಕ್ ಅಮಾನ್ಯ, ಅವಧಿ ಮೀರಿದೆ ಅಥವಾ ರದ್ದಾಗಿದೆ. ಹೊಸ ಲಿಂಕ್‌ಗಾಗಿ ಆಸ್ತಿ ತಂಡವನ್ನು ಕೇಳಿ.",
     "clientBillingLoading": "ಬಿಲ್ಲಿಂಗ್ ಪೋರ್ಟಲ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ..."
+  },
+  "ratePlans": {
+    "highlightsAriaLabel": "ದರ ಯೋಜನೆಯ ಪ್ರಯೋಜನಗಳು",
+    "tieredCancellationTitle": "ರದ್ದತಿ ಮರುಪಾವತಿ ವೇಳಾಪಟ್ಟಿ",
+    "tierDaysBefore": "ಚೆಕ್-ಇನ್‌ಗೆ {{days}} ದಿನಗಳ ಮೊದಲು",
+    "tierLessThanOneDay": "ಚೆಕ್-ಇನ್‌ಗೆ ಒಂದು ದಿನಕ್ಕಿಂತ ಕಡಿಮೆ ಮೊದಲು",
+    "tierRefundPercent": "{{percent}} ಮರುಪಾವತಿ",
+    "tierNoRefund": "ಮರುಪಾವತಿ ಇಲ್ಲ",
+    "promoNotStackableBadge": "ಪ್ರೋಮೋ ಕೋಡ್‌ಗಳು ಅನ್ವಯಿಸುವುದಿಲ್ಲ",
+    "losNotStackableBadge": "ದೀರ್ಘ ವಾಸ್ತವ್ಯ ರಿಯಾಯಿತಿ ಅನ್ವಯಿಸುವುದಿಲ್ಲ",
+    "repeatGuestNotStackableBadge": "ಪುನರಾವರ್ತಿತ ಅತಿಥಿ ರಿಯಾಯಿತಿ ಅನ್ವಯಿಸುವುದಿಲ್ಲ",
+    "promoNotStackableReason": "ಈ ರಿಯಾಯಿತಿ ದರ ಯೋಜನೆಯೊಂದಿಗೆ ಪ್ರೋಮೋ ಕೋಡ್‌ಗಳನ್ನು ಸೇರಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.",
+    "longStaySavingsNote": "{{amount}} ದೀರ್ಘ ವಾಸ್ತವ್ಯ ರಿಯಾಯಿತಿ ಒಳಗೊಂಡಿದೆ",
+    "repeatGuestSavingsNote": "{{amount}} ಪುನರಾವರ್ತಿತ ಅತಿಥಿ ರಿಯಾಯಿತಿ ಒಳಗೊಂಡಿದೆ",
+    "promoIneligibleBadge": "ಅರ್ಹವಲ್ಲ"
   }
 }

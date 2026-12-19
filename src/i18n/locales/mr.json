@@ -742,7 +742,8 @@
     "writeReview": "पुनरावलोकन लिहा",
     "verifiedStay": "सत्यापित स्टे",
     "cleanliness": "स्वच्छता",
-    "hospitality": "आदरातिथ्य"
+    "hospitality": "आदरातिथ्य",
+    "featuredBadge": "विशेष"
   },
   "bookingSteps": {
     "progressLabel": "बुकिंग प्रगती",
@@ -4155,5 +4156,20 @@
     "clientBillingInvalidTitle": "बिलिंग पोर्टल लिंक उपलब्ध नाही",
     "clientBillingInvalidBody": "ही लिंक अवैध, कालबाह्य किंवा रद्द झाली आहे. नवीन लिंकसाठी मालमत्ता टीमशी संपर्क साधा.",
     "clientBillingLoading": "बिलिंग पोर्टल लोड होत आहे..."
+  },
+  "ratePlans": {
+    "highlightsAriaLabel": "रेट प्लॅनचे फायदे",
+    "tieredCancellationTitle": "रद्दीकरण परतावा वेळापत्रक",
+    "tierDaysBefore": "चेक-इनच्या {{days}} दिवस आधी",
+    "tierLessThanOneDay": "चेक-इनच्या एक दिवसापेक्षा कमी आधी",
+    "tierRefundPercent": "{{percent}} परतावा",
+    "tierNoRefund": "परतावा नाही",
+    "promoNotStackableBadge": "प्रोमो कोड लागू नाहीत",
+    "losNotStackableBadge": "दीर्घ मुक्कामाची सूट लागू नाही",
+    "repeatGuestNotStackableBadge": "पुनरावृत्त पाहुण्यांची सूट लागू नाही",
+    "promoNotStackableReason": "या सवलतीच्या रेट प्लॅनसह प्रोमो कोड एकत्र करता येत नाहीत.",
+    "longStaySavingsNote": "यात {{amount}} दीर्घ मुक्कामाची सूट समाविष्ट आहे",
+    "repeatGuestSavingsNote": "यात {{amount}} पुनरावृत्त पाहुण्यांची सूट समाविष्ट आहे",
+    "promoIneligibleBadge": "पात्र नाही"
   }
 }

@@ -742,7 +742,8 @@
     "writeReview": "അവലോകനം എഴുതുക",
     "verifiedStay": "പരിശോധിച്ച സ്റ്റേ",
     "cleanliness": "വൃത്തി",
-    "hospitality": "ആതിഥ്യം"
+    "hospitality": "ആതിഥ്യം",
+    "featuredBadge": "പ്രത്യേകത"
   },
   "bookingSteps": {
     "progressLabel": "ബുക്കിംഗ് പുരോഗതി",
@@ -4155,5 +4156,20 @@
     "clientBillingInvalidTitle": "ബില്ലിംഗ് പോർട്ടൽ ലിങ്ക് ലഭ്യമല്ല",
     "clientBillingInvalidBody": "ഈ ലിങ്ക് അസാധുവാണ്, കാലാവധി കഴിഞ്ഞു അല്ലെങ്കിൽ റദ്ദാക്കി. പുതിയ ലിങ്കിനായി ബന്ധപ്പെടുക.",
     "clientBillingLoading": "ബില്ലിംഗ് പോർട്ടൽ ലോഡ് ചെയ്യുന്നു..."
+  },
+  "ratePlans": {
+    "highlightsAriaLabel": "റേറ്റ് പ്ലാൻ ആനുകൂല്യങ്ങൾ",
+    "tieredCancellationTitle": "റദ്ദാക്കൽ റീഫണ്ട് ഷെഡ്യൂൾ",
+    "tierDaysBefore": "ചെക്ക്-ഇന്നിന് {{days}} ദിവസം മുമ്പ്",
+    "tierLessThanOneDay": "ചെക്ക്-ഇന്നിന് ഒരു ദിവസത്തിൽ താഴെ മുമ്പ്",
+    "tierRefundPercent": "{{percent}} റീഫണ്ട്",
+    "tierNoRefund": "റീഫണ്ട് ഇല്ല",
+    "promoNotStackableBadge": "പ്രൊമോ കോഡുകൾ ബാധകമല്ല",
+    "losNotStackableBadge": "ദീർഘകാല താമസ കിഴിവ് ബാധകമല്ല",
+    "repeatGuestNotStackableBadge": "ആവർത്തിച്ചുള്ള അതിഥി കിഴിവ് ബാധകമല്ല",
+    "promoNotStackableReason": "ഈ കിഴിവുള്ള റേറ്റ് പ്ലാനിനൊപ്പം പ്രൊമോ കോഡുകൾ സംയോജിപ്പിക്കാനാവില്ല.",
+    "longStaySavingsNote": "{{amount}} ദീർഘകാല താമസ കിഴിവ് ഉൾപ്പെടുന്നു",
+    "repeatGuestSavingsNote": "{{amount}} ആവർത്തിച്ചുള്ള അതിഥി കിഴിവ് ഉൾപ്പെടുന്നു",
+    "promoIneligibleBadge": "യോഗ്യമല്ല"
   }
 }

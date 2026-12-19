@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { getApiBaseUrl } from "@/runtime-config";
 import { useTranslation } from '@/hooks/useTranslation';
+import { FeaturedReviewBadge } from '@/components/reviews/PublicReviewsSection';
 
 export interface PublicEmbedReviewItem {
   id: number | string;
@@ -16,6 +17,8 @@ export interface PublicEmbedReviewItem {
   createdAt?: string | null;
   reviewDate?: string | null;
   isHidden?: boolean;
+  isPinned?: boolean;
+  isFeatured?: boolean;
 }
 
 export function normalizeEmbedReview(raw: PublicEmbedReviewItem): PublicEmbedReviewItem {
@@ -38,7 +41,14 @@ export function extractEmbedReviewsPayload(raw: unknown): PublicEmbedReviewItem[
 }
 
 export function filterQualifyingReviews(rows: PublicEmbedReviewItem[]): PublicEmbedReviewItem[] {
-  return rows.map(normalizeEmbedReview).filter((r) => typeof r.rating === "number" && r.rating >= 4 && !r.isHidden);
+  return rows
+    .map(normalizeEmbedReview)
+    .filter((r) => typeof r.rating === "number" && r.rating >= 4 && !r.isHidden)
+    .sort((a, b) => {
+      const aFeat = Boolean(a.isFeatured || a.isPinned) && a.rating === 5 ? 1 : 0;
+      const bFeat = Boolean(b.isFeatured || b.isPinned) && b.rating === 5 ? 1 : 0;
+      return bFeat - aFeat;
+    });
 }
 
 export function formatFirstName(name?: string | null): string {
@@ -153,8 +163,11 @@ export default function ReviewsWidgetEmbedPage(): React.ReactElement | null {
               background: "#ffffff",
             }}
           >
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 6 }}>
-              <strong>{formatFirstName(r.reviewerName)}</strong>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, fontSize: 13, marginBottom: 6 }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                <strong>{formatFirstName(r.reviewerName)}</strong>
+                {Boolean(r.isFeatured || r.isPinned) && r.rating === 5 && <FeaturedReviewBadge />}
+              </span>
               <span>{`${r.rating.toFixed(1)} ★`}</span>
             </div>
             {r.comment && <p style={{ margin: "0 0 6px", fontSize: 13, color: "#334155" }}>{r.comment}</p>}

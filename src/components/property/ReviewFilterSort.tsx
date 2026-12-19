@@ -21,6 +21,8 @@ export type ReviewStarFilter = number | null;
 export interface FilterSortableReview {
   rating: number;
   createdAt: string;
+  isPinned?: boolean;
+  isFeatured?: boolean;
 }
 
 export interface ReviewFilterCounts {
@@ -47,10 +49,18 @@ export function applyReviewFilterSort<T extends FilterSortableReview>(
     opts.starFilter == null
       ? [...reviews]
       : reviews.filter((r) => Number(r.rating) === opts.starFilter);
+  const featuredRank = (r: T) => (Boolean(r.isFeatured || r.isPinned) ? 1 : 0);
   if (opts.sort === 'highest') {
-    filtered.sort((a, b) => Number(b.rating) - Number(a.rating) || timeOf(b.createdAt) - timeOf(a.createdAt));
+    filtered.sort(
+      (a, b) =>
+        featuredRank(b) - featuredRank(a) ||
+        Number(b.rating) - Number(a.rating) ||
+        timeOf(b.createdAt) - timeOf(a.createdAt),
+    );
   } else {
-    filtered.sort((a, b) => timeOf(b.createdAt) - timeOf(a.createdAt));
+    filtered.sort(
+      (a, b) => featuredRank(b) - featuredRank(a) || timeOf(b.createdAt) - timeOf(a.createdAt),
+    );
   }
   return filtered;
 }

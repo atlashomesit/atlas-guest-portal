@@ -102,10 +102,22 @@ export function track(eventName: string, listingId?: number, options?: TrackFunn
       payload.checkIn = options.checkIn;
       payload.checkOut = options.checkOut;
     }
-    fetch(buildApiUrl('/api/funnel-events'), {
+    const url = buildApiUrl('/api/funnel-events');
+    const body = JSON.stringify(payload);
+    // GUEST-187: keepalive prevents browser ERR_ABORTED on route/checkout transitions
+    // (fetch keepalive enforces a 64 KiB body limit; our anonymous payload is ~180 bytes).
+    const useKeepalive = body.length < 60_000;
+    fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...getApiHeaders(options?.tenantSlug ?? undefined) },
-      body: JSON.stringify(payload),
-    }).catch(() => { /* fire and forget */ });
+      body,
+      ...(useKeepalive ? { keepalive: true } : {}),
+    }).catch(() => {
+      try {
+        if (useKeepalive && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+          navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }));
+        }
+      } catch { /* fire and forget */ }
+    });
   } catch { /* ignore */ }
 }

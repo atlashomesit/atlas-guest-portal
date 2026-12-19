@@ -742,7 +742,8 @@
     "writeReview": "Write a review",
     "verifiedStay": "Verified stay",
     "cleanliness": "Cleanliness",
-    "hospitality": "Hospitality"
+    "hospitality": "Hospitality",
+    "featuredBadge": "Рекомендуемый"
   },
   "bookingSteps": {
     "progressLabel": "Booking progress",
@@ -4155,5 +4156,20 @@
     "clientBillingInvalidTitle": "Billing portal link unavailable",
     "clientBillingInvalidBody": "This link is invalid, expired, or revoked. Please ask the property team for a new link.",
     "clientBillingLoading": "Loading billing portal..."
+  },
+  "ratePlans": {
+    "highlightsAriaLabel": "Преимущества тарифа",
+    "tieredCancellationTitle": "График возврата при отмене",
+    "tierDaysBefore": "За {{days}} дн. до заезда",
+    "tierLessThanOneDay": "Менее чем за 1 день до заезда",
+    "tierRefundPercent": "Возврат {{percent}}",
+    "tierNoRefund": "Без возврата (0%)",
+    "promoNotStackableBadge": "Промокоды не применяются",
+    "losNotStackableBadge": "Скидки за длительное проживание не суммируются",
+    "repeatGuestNotStackableBadge": "Скидка постоянным гостям не суммируется",
+    "promoNotStackableReason": "Промокоды нельзя совмещать с этим тарифом со скидкой.",
+    "longStaySavingsNote": "Включает скидку {{amount}} за длительное проживание",
+    "repeatGuestSavingsNote": "Включает скидку {{amount}} постоянному гостю",
+    "promoIneligibleBadge": "Недоступно"
   }
 }

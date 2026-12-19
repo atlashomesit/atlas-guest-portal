@@ -742,7 +742,8 @@
     "writeReview": "Write a review",
     "verifiedStay": "Verified stay",
     "cleanliness": "Cleanliness",
-    "hospitality": "Hospitality"
+    "hospitality": "Hospitality",
+    "featuredBadge": "注目"
   },
   "bookingSteps": {
     "progressLabel": "Booking progress",
@@ -4155,5 +4156,20 @@
     "clientBillingInvalidTitle": "Billing portal link unavailable",
     "clientBillingInvalidBody": "This link is invalid, expired, or revoked. Please ask the property team for a new link.",
     "clientBillingLoading": "Loading billing portal..."
+  },
+  "ratePlans": {
+    "highlightsAriaLabel": "料金プランの特典",
+    "tieredCancellationTitle": "キャンセル返金スケジュール",
+    "tierDaysBefore": "チェックインの{{days}}日前",
+    "tierLessThanOneDay": "チェックインの1日未満前",
+    "tierRefundPercent": "{{percent}}返金",
+    "tierNoRefund": "返金不可 (0%)",
+    "promoNotStackableBadge": "プロモコード対象外",
+    "losNotStackableBadge": "連泊割引対象外",
+    "repeatGuestNotStackableBadge": "リピーター割引対象外",
+    "promoNotStackableReason": "この割引料金プランにはプロモコードを併用できません。",
+    "longStaySavingsNote": "連泊割引 {{amount}} が含まれています",
+    "repeatGuestSavingsNote": "リピーター割引 {{amount}} が含まれています",
+    "promoIneligibleBadge": "対象外"
   }
 }

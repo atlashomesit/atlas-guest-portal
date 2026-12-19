@@ -55,6 +55,7 @@ import { usePropertyListings } from '@/hooks/usePropertyListings';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useListingHostDescription } from '@/hooks/useListingHostDescription';
 import { useTranslation } from '@/hooks/useTranslation';
+import { FeaturedReviewBadge } from '@/components/reviews/PublicReviewsSection'; // REV-166
 import { getStandardStayTimes } from '@/content/faqHighlights';
 import { formatCurrency } from '@/utils/formatting';
 import { dedupeLocationCity } from '@/utils/mobileLayoutPolish';
@@ -1091,6 +1092,7 @@ const PropertyDetails = () => {
                     averageRating?: number;
                     totalCount?: number;
                     reviews?: ListingReviewRow[];
+                    externalReviews?: ExternalReviewRow[];
                     /** REV-046: not part of totalCount / averageRating. */
                     guestFeedback?: unknown;
                 };
@@ -1113,9 +1115,9 @@ const PropertyDetails = () => {
                     };
                     publicGuestFeedback = publicPayload.guestFeedback;
                     if (!ac.signal.aborted) {
-                        setExternalReviewsFromApi(
-                            Array.isArray(publicPayload.externalReviews) ? publicPayload.externalReviews : [],
-                        );
+                        const nativeExternal = Array.isArray(nativePayload?.externalReviews) ? nativePayload.externalReviews : [];
+                        const publicExternal = Array.isArray(publicPayload.externalReviews) ? publicPayload.externalReviews : [];
+                        setExternalReviewsFromApi(nativeExternal.length > 0 ? nativeExternal : publicExternal);
                         const starCounts = Array.isArray(publicPayload.ratingStarCounts)
                             ? publicPayload.ratingStarCounts
                             : Array.isArray(publicPayload.RatingStarCounts)
@@ -1142,7 +1144,8 @@ const PropertyDetails = () => {
                         }
                     }
                 } else if (!ac.signal.aborted) {
-                    setExternalReviewsFromApi([]);
+                    const nativeExternal = Array.isArray(nativePayload?.externalReviews) ? nativePayload.externalReviews : [];
+                    setExternalReviewsFromApi(nativeExternal);
                     setPublicRatingStarCounts(null);
                     setPublicGuestFacts(null);
                 }
@@ -2766,6 +2769,11 @@ useEffect(() => {
                             {ppDisplayedReviews.map((r, idx) => (
                               <article key={r.displayKey ?? r.id} className="pp-v2-review-card">
                                 <span className="pp-v2-review-quote" aria-hidden="true">&ldquo;</span>
+                                {Boolean(r.isFeatured || r.isPinned) && (
+                                  <div style={{ marginBottom: 8 }}>
+                                    <FeaturedReviewBadge />
+                                  </div>
+                                )}
                                 {r.isGoogle ? (
                                   <span
                                     title="Review from Google"

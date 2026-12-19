@@ -742,7 +742,8 @@
     "writeReview": "Write a review",
     "verifiedStay": "Verified stay",
     "cleanliness": "Cleanliness",
-    "hospitality": "Hospitality"
+    "hospitality": "Hospitality",
+    "featuredBadge": "精选"
   },
   "bookingSteps": {
     "progressLabel": "Booking progress",
@@ -4155,5 +4156,20 @@
     "clientBillingInvalidTitle": "Billing portal link unavailable",
     "clientBillingInvalidBody": "This link is invalid, expired, or revoked. Please ask the property team for a new link.",
     "clientBillingLoading": "Loading billing portal..."
+  },
+  "ratePlans": {
+    "highlightsAriaLabel": "房价方案礼遇",
+    "tieredCancellationTitle": "取消退款时间表",
+    "tierDaysBefore": "入住前 {{days}} 天",
+    "tierLessThanOneDay": "入住前不足 1 天",
+    "tierRefundPercent": "退款 {{percent}}",
+    "tierNoRefund": "不可退款 (0%)",
+    "promoNotStackableBadge": "不可叠加优惠码",
+    "losNotStackableBadge": "不可叠加连住折扣",
+    "repeatGuestNotStackableBadge": "不可叠加老客折扣",
+    "promoNotStackableReason": "优惠码无法与此折扣房价方案叠加使用。",
+    "longStaySavingsNote": "已包含 {{amount}} 连住折扣",
+    "repeatGuestSavingsNote": "已包含 {{amount}} 老客折扣",
+    "promoIneligibleBadge": "不可用"
   }
 }

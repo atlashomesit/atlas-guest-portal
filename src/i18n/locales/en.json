@@ -742,7 +742,8 @@
     "writeReview": "Write a review",
     "verifiedStay": "Verified stay",
     "cleanliness": "Cleanliness",
-    "hospitality": "Hospitality"
+    "hospitality": "Hospitality",
+    "featuredBadge": "Featured"
   },
   "bookingSteps": {
     "progressLabel": "Booking progress",
@@ -4155,5 +4156,20 @@
     "clientBillingInvalidTitle": "Billing portal link unavailable",
     "clientBillingInvalidBody": "This link is invalid, expired, or revoked. Please ask the property team for a new link.",
     "clientBillingLoading": "Loading billing portal..."
+  },
+  "ratePlans": {
+    "highlightsAriaLabel": "Rate plan benefits",
+    "tieredCancellationTitle": "Cancellation refund schedule",
+    "tierDaysBefore": "{{days}} days before check-in",
+    "tierLessThanOneDay": "Less than 1 day before check-in",
+    "tierRefundPercent": "{{percent}} refund",
+    "tierNoRefund": "No refund (0%)",
+    "promoNotStackableBadge": "Promo codes excluded",
+    "losNotStackableBadge": "Long-stay discounts excluded",
+    "repeatGuestNotStackableBadge": "Repeat-guest discount excluded",
+    "promoNotStackableReason": "Promo codes cannot be combined with this discounted rate plan.",
+    "longStaySavingsNote": "Includes {{amount}} long-stay discount",
+    "repeatGuestSavingsNote": "Includes {{amount}} repeat-guest discount",
+    "promoIneligibleBadge": "Not eligible"
   }
 }

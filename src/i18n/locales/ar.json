@@ -742,7 +742,8 @@
     "writeReview": "Write a review",
     "verifiedStay": "Verified stay",
     "cleanliness": "Cleanliness",
-    "hospitality": "Hospitality"
+    "hospitality": "Hospitality",
+    "featuredBadge": "مميز"
   },
   "bookingSteps": {
     "progressLabel": "Booking progress",
@@ -4155,5 +4156,20 @@
     "clientBillingInvalidTitle": "Billing portal link unavailable",
     "clientBillingInvalidBody": "This link is invalid, expired, or revoked. Please ask the property team for a new link.",
     "clientBillingLoading": "Loading billing portal..."
+  },
+  "ratePlans": {
+    "highlightsAriaLabel": "مزايا خطة الأسعار",
+    "tieredCancellationTitle": "جدول استرداد الإلغاء",
+    "tierDaysBefore": "قبل تسجيل الوصول بـ {{days}} يومًا",
+    "tierLessThanOneDay": "أقل من يوم واحد قبل تسجيل الوصول",
+    "tierRefundPercent": "استرداد {{percent}}",
+    "tierNoRefund": "لا يوجد استرداد (0%)",
+    "promoNotStackableBadge": "رموز الخصم مستبعدة",
+    "losNotStackableBadge": "خصومات الإقامة الطويلة مستبعدة",
+    "repeatGuestNotStackableBadge": "خصم الضيف العائد مستبعد",
+    "promoNotStackableReason": "لا يمكن دمج رموز الخصم مع خطة الأسعار المخفضة هذه.",
+    "longStaySavingsNote": "يشمل خصم إقامة طويلة بقيمة {{amount}}",
+    "repeatGuestSavingsNote": "يشمل خصم ضيف عائد بقيمة {{amount}}",
+    "promoIneligibleBadge": "غير مؤهل"
   }
 }
