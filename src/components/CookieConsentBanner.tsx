@@ -226,13 +226,13 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
             onClick={onDismiss}
             aria-label={t('sweep.dismissForNowNoChoiceSaved')}
             data-testid="cookie-consent-dismiss"
-            className="absolute right-1 top-1 inline-flex h-8 w-8 md:h-9 md:w-9 items-center justify-center rounded-full text-text-muted hover:text-text-primary"
+            className="absolute right-1 top-1 inline-flex h-11 w-11 items-center justify-center rounded-full text-text-muted hover:text-text-primary"
           >
             <span aria-hidden="true">&times;</span>
           </button>
         )}
         <div className={inline ? "flex flex-col md:flex-row md:items-center gap-2 md:gap-4" : "flex flex-col items-stretch gap-1.5 md:gap-2"}>
-          <div className={inline ? "flex-1 space-y-1" : "flex-1 min-w-0 space-y-0 md:space-y-1 pr-8 md:pr-9"}>
+          <div className={inline ? "flex-1 space-y-1" : "flex-1 min-w-0 space-y-0 md:space-y-1 pr-11"}>
             <h2
               id="cookie-consent-title"
               className={
@@ -268,14 +268,14 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
             <button
               type="button"
               onClick={onReject}
-              className={inline ? "px-3 py-2 min-h-11 rounded-xl border border-border-subtle text-text-primary text-xs md:text-sm font-semibold hover:border-primary flex-1" : "px-2.5 py-1.5 min-h-[36px] md:px-3 md:py-2 md:min-h-11 rounded-lg md:rounded-xl border border-border-subtle text-text-primary text-[11px] md:text-sm font-semibold hover:border-primary flex-1 min-w-0 text-center"}
+              className={inline ? "px-3 py-2 min-h-11 rounded-xl border border-border-subtle text-text-primary text-xs md:text-sm font-semibold hover:border-primary flex-1" : "px-2.5 py-2 min-h-[44px] md:px-3 md:py-2 md:min-h-11 rounded-lg md:rounded-xl border border-border-subtle text-text-primary text-xs md:text-sm font-semibold hover:border-primary flex-1 min-w-0 text-center"}
             >
               {t('sweep.rejectNonEssential')}
             </button>
             <button
               type="button"
               onClick={onAccept}
-              className={inline ? "px-3 py-2 min-h-11 rounded-xl border border-border-subtle text-text-primary text-xs md:text-sm font-semibold hover:border-primary flex-1" : "px-2.5 py-1.5 min-h-[36px] md:px-3 md:py-2 md:min-h-11 rounded-lg md:rounded-xl border border-border-subtle text-text-primary text-[11px] md:text-sm font-semibold hover:border-primary flex-1 min-w-0 text-center"}
+              className={inline ? "px-3 py-2 min-h-11 rounded-xl border border-border-subtle text-text-primary text-xs md:text-sm font-semibold hover:border-primary flex-1" : "px-2.5 py-2 min-h-[44px] md:px-3 md:py-2 md:min-h-11 rounded-lg md:rounded-xl border border-border-subtle text-text-primary text-xs md:text-sm font-semibold hover:border-primary flex-1 min-w-0 text-center"}
             >
               {t('sweep.acceptAll')}
             </button>

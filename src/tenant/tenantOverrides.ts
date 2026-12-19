@@ -206,6 +206,8 @@ const TENANT_OVERRIDES: Record<string, TenantOverrides> = {
     contact: {
       // eslint-disable-next-line atlas-brand/no-atlas-string-leak -- canonical Atlas marketplace WhatsApp; scoped to the `atlas` marketplace slug only, never a white-label tenant
       whatsappPhone: '7032493290',
+      // eslint-disable-next-line atlas-brand/no-atlas-string-leak -- GUEST-187: align businessPhone with canonical Atlas guest support line so header/footer/checkout never show conflicting numbers
+      businessPhone: '7032493290',
     },
     /* eslint-disable atlas-brand/no-atlas-string-leak -- Atlas marketplace slug-only location copy; never applied to white-label tenants */
     mapLocation: {

@@ -12,6 +12,8 @@ export type BookingPriceBreakdown = {
   baseAmount: number;
   discountAmount: number;
   convenienceFeeAmount: number;
+  /** GUEST-187: Server-quoted payment processing fee percentage (0..100 scale, e.g. 3 for 3%). */
+  convenienceFeePercent?: number;
   finalAmount: number;
   nights: number;
   currency: string;

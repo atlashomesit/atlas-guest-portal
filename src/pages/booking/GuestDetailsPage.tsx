@@ -1,4 +1,4 @@
-import { feeAmount, paymentFeeCopy } from "../../utils/paymentFeeCopy";
+import { feeAmount, feePercent, paymentFeeCopy } from "../../utils/paymentFeeCopy";
 /**
  * TASK-2612: GuestDetailsPage — step 2 of the two-step booking flow.
  *
@@ -42,6 +42,7 @@ import {
   toRazorpayContactDigits,
 } from '@/utils/guestPhoneDial';
 import { getTenantContext } from '@/tenant/tenantContext';
+import { getTenantOverrides } from '@/tenant/tenantOverrides';
 import {
   hasOnlinePaymentRail,
   isTenantNotTakingBookings,
@@ -1267,11 +1268,17 @@ const GuestDetailsPage: React.FC = () => {
           1,
           Math.round((Date.parse(`${checkOutDate}T00:00:00Z`) - Date.parse(`${checkInDate}T00:00:00Z`)) / 86400000),
         );
+        const normalizedFeePct = feePercent(quote.convenienceFeePercent);
         updateBooking({
           holdPriceBreakdown: {
+            paymentFeeDisplay: {
+              percent: normalizedFeePct,
+              amount: feeAmount(quote.convenienceFeeAmount),
+            },
             baseAmount: quote.baseAmount,
             discountAmount: quote.discountAmount,
             convenienceFeeAmount: quote.convenienceFeeAmount,
+            ...(normalizedFeePct != null ? { convenienceFeePercent: normalizedFeePct } : {}),
             finalAmount: quote.finalAmount ?? (quote.baseAmount - quote.discountAmount + quote.convenienceFeeAmount),
             nights: nightsCount,
             currency: 'INR',
@@ -1340,6 +1347,12 @@ const GuestDetailsPage: React.FC = () => {
   // The widget's legacy estimate fallback may retain a positive fee for an absorbed hold.
   // Raw hold metadata drives only visible rows; total/payment calculation stays unchanged.
   const displayedFeeAmount = feeAmount(priceBreakdown?.paymentFeeDisplay?.amount) ?? convenienceFeeAmount;
+  const displayedFeePercent = (() => {
+    const pct =
+      feePercent(priceBreakdown?.paymentFeeDisplay?.percent) ??
+      feePercent(priceBreakdown?.convenienceFeePercent);
+    return pct != null && pct > 0 ? Number(pct.toFixed(2)) : null;
+  })();
   const nights =
     priceBreakdown?.nights && priceBreakdown.nights > 0
       ? priceBreakdown.nights
@@ -1521,11 +1534,11 @@ const GuestDetailsPage: React.FC = () => {
     () =>
       paymentFeeCopy(
         priceBreakdown?.paymentFeeDisplay ?? {
-          percent: null,
+          percent: displayedFeePercent,
           amount: priceBreakdown?.convenienceFeeAmount,
         },
       ),
-    [priceBreakdown?.paymentFeeDisplay, priceBreakdown?.convenienceFeeAmount],
+    [priceBreakdown?.paymentFeeDisplay, priceBreakdown?.convenienceFeeAmount, displayedFeePercent],
   );
   // propertyName: prefer booking.propertyName (set by BookingContext), fallback to deriving from slug,
   // and map raw Atlas SKUs ("atlas101", "atlas501 ph") to their guest-facing display name ("Studio 101").
@@ -3778,12 +3791,33 @@ const GuestDetailsPage: React.FC = () => {
     if ((e.target as HTMLElement).closest('a, button, input, label')) return;
     toggle();
   };
+  // GUEST-187: honor explicit per-tenant support-line overrides (e.g. Tenant 1 canonical +91-7032493290)
+  // strictly when the checkout listing belongs to the active direct site's own tenant — never on the
+  // marketplace or when booking another host's listing.
+  const ownerSlugForContact = (
+    effectiveTenantSlug || (!isMarketplaceMode() ? tenantCtx?.slug : null) || ''
+  ).trim().toLowerCase();
+  const isDirectSiteSameOwner =
+    !isMarketplaceMode() &&
+    Boolean(ownerSlugForContact) &&
+    (!tenantCtx?.slug || tenantCtx.slug.trim().toLowerCase() === ownerSlugForContact);
+  const ownerContactOverride = isDirectSiteSameOwner
+    ? getTenantOverrides(ownerSlugForContact).contact
+    : undefined;
+  const overrideHostWhatsAppDigits = ownerContactOverride?.whatsappPhone
+    ? hostCallDigits(ownerContactOverride.whatsappPhone)
+    : null;
+  const overrideHostPhoneDigits =
+    ownerContactOverride?.businessPhone || ownerContactOverride?.whatsappPhone
+      ? hostCallDigits(ownerContactOverride.businessPhone ?? ownerContactOverride.whatsappPhone)
+      : null;
+
   // The HOST's own WhatsApp: the listing owner's checkout-info first; the site's own tenant number only when the site IS
   // the host's (never on the marketplace, where the site tenant is the platform). Never Atlas's default number.
-  const siteHostWhatsapp = isMarketplaceMode() ? '' : (tenantCtx?.whatsappBookingPhone ?? '');
+  const siteHostWhatsapp = isMarketplaceMode() ? '' : (overrideHostWhatsAppDigits ?? tenantCtx?.whatsappBookingPhone ?? '');
   // Once checkout-info has loaded it is the ONLY source (it already falls back to the owner's phone); the site number is used only
   // when checkout-info could not be loaded at all.
-  const whatsappNumber = checkoutInfo ? (checkoutInfo.hostWhatsAppDigits ?? '') : siteHostWhatsapp;
+  const whatsappNumber = overrideHostWhatsAppDigits ?? (checkoutInfo ? (checkoutInfo.hostWhatsAppDigits ?? '') : siteHostWhatsapp);
   const consentEntityName = getGuestDataProcessingEntityName();
   // TASK-8048: single choke-point — do not offer a Razorpay pay rail when no online provider is configured.
   // hasOnlinePaymentRail() mirrors GET /tenants/from-domain's bookingMode derivation (TENANT vs WHATSAPP).
@@ -3802,14 +3836,14 @@ const GuestDetailsPage: React.FC = () => {
   })();
   // The site tenant's own number is the host's profile phone (`legalContactPack.contactPhone`); TenantInfo has no top-level `phone`.
   // Never on the marketplace (the site tenant is the platform there), never Atlas's default number.
-  const siteHostPhoneDigits = isMarketplaceMode() ? null : hostCallDigits(tenantCtx?.legalContactPack?.contactPhone);
-  const hostDirectPhoneDigits = checkoutInfo ? checkoutInfo.hostPhoneDigits : siteHostPhoneDigits;
+  const siteHostPhoneDigits = isMarketplaceMode() ? null : (overrideHostPhoneDigits ?? hostCallDigits(tenantCtx?.legalContactPack?.contactPhone));
+  const hostDirectPhoneDigits = overrideHostPhoneDigits ?? (checkoutInfo ? checkoutInfo.hostPhoneDigits : siteHostPhoneDigits);
   const hostDirectPhoneLink = hostDirectPhoneDigits ? `tel:+${hostDirectPhoneDigits.replace(/^\+/, '')}` : null;
   // FOUNDER RULED 2026-10-19: the failed-payment contact is the HOST's WhatsApp (pre-written with the room, dates, guests,
   // amount and the guest's name; the guest only taps Send), else a call link to the host's phone, else nothing.
   const failedPaymentContact = buildHostFailureContact({
     hostWhatsAppDigits: whatsappNumber,
-    hostPhoneDigits: checkoutInfo ? checkoutInfo.hostPhoneDigits : (isMarketplaceMode() ? null : getTelLink().replace(/\D/g, '')),
+    hostPhoneDigits: overrideHostPhoneDigits ?? (checkoutInfo ? checkoutInfo.hostPhoneDigits : (isMarketplaceMode() ? null : getTelLink().replace(/\D/g, ''))),
     roomName: [propertyName, unitName].filter(Boolean).join(' · ') || null,
     checkInLabel: checkInDisplay,
     checkOutLabel: checkOutDisplay,
@@ -3928,8 +3962,8 @@ const GuestDetailsPage: React.FC = () => {
         </div>
       )}
 
-      {/* ── Main layout (two-col desktop, single-col mobile) ── */}
-      <main className="gd-layout">
+      {/* ── Main layout (two-col desktop, single-col mobile) — GUEST-187: div (App.tsx already provides the single top-level <main>) ── */}
+      <div className="gd-layout">
         {/* ── Left: form column ── */}
         <div className="gd-main">
           {/* Breadcrumb (desktop only) */}
@@ -5401,9 +5435,9 @@ const GuestDetailsPage: React.FC = () => {
               </div>
             )}
             {displayedFeeAmount > 0 && (
-              <div className="gd-price-row" title={t('r5.guestDetails.gatewayFeeTitle')}>
+              <div className="gd-price-row" data-testid="checkout-payment-processing-row" title={t('r5.guestDetails.gatewayFeeTitle')}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  {t('bookingWidget.paymentProcessing')}
+                  {t('bookingWidget.paymentProcessing')}{displayedFeePercent != null && displayedFeePercent > 0 ? ` (${displayedFeePercent}%)` : ''}
                   {/* TASK-102113: (?) tooltip — hover on desktop, tap popover on mobile.
                       The row `title` is kept as a native-hover fallback. */}
                   <FeeInfoTip fee="paymentProcessing" label={t('bookingWidget.paymentProcessing')} testId="fee-info-payment-processing" />
@@ -5672,7 +5706,7 @@ const GuestDetailsPage: React.FC = () => {
             whatsappNumber={whatsappNumber}
           />
         </aside>
-      </main>
+      </div>
 
       {/* ── Mobile sticky bottom bar — TASK-8048: offline tenants show WhatsApp CTA, not a pay rail. */}
       <div className="gd-mobile-bar" ref={setMobileBarEl}>

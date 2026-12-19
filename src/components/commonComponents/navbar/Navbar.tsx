@@ -64,6 +64,7 @@ const Navbar = () => {
 
   const navigate = useNavigate();
   const location = useLocation();
+  const isCheckoutRoute = location.pathname === '/book' || location.pathname.startsWith('/book/');
   const isTenantHome = location.pathname === '/' && !(isMarketplaceMode() && isAtlastaysMarketplaceSurface());
   const isMarketplaceBrand =
     location.search.includes('brand=atlastays') ||
@@ -330,10 +331,10 @@ const Navbar = () => {
             ) : null}
           </Link>
 
-          {/* DESIGN-026 / GUEST-152: persistent mobile search pill on inner pages only —
-              homepages (both tenant & atlastays marketplace) render ONE search bar in the hero so
-              the first room card stays above the fold on 375px–393px phones. */}
-          {!isTenantHome && location.pathname !== '/' && location.pathname !== '' && <MobileSearchPill />}
+          {/* DESIGN-026 / GUEST-152 / GUEST-187: persistent mobile search pill on inner pages only —
+              homepages render ONE search bar in the hero and checkout routes (/book/...) stay
+              distraction-free without an exit search bar. */}
+          {!isTenantHome && !isCheckoutRoute && location.pathname !== '/' && location.pathname !== '' && <MobileSearchPill />}
 
           {/* Mobile Menu Button - Only visible on mobile */}
           <div className="lg:hidden shrink-0">
@@ -355,14 +356,16 @@ const Navbar = () => {
 
         {/* CENTER - Desktop Navigation: Stays | Hyderabad | Trips | Help */}
         <div className="hidden lg:flex items-center flex-1 justify-center">
-          <Link
-            to={isMarketplaceBrand ? "/search?brand=atlastays" : "/search"}
-            className="navbar-search-pill"
-            data-testid="navbar-search-pill"
-          >
-            <span className="navbar-search-pill__label">{t('nav.whereTo')}</span>
-            <span className="navbar-search-pill__hint">{t('nav.searchStays')}</span>
-          </Link>
+          {!isCheckoutRoute && (
+            <Link
+              to={isMarketplaceBrand ? "/search?brand=atlastays" : "/search"}
+              className="navbar-search-pill"
+              data-testid="navbar-search-pill"
+            >
+              <span className="navbar-search-pill__label">{t('nav.whereTo')}</span>
+              <span className="navbar-search-pill__hint">{t('nav.searchStays')}</span>
+            </Link>
+          )}
         </div>
 
         <div className="hidden lg:flex items-center">
