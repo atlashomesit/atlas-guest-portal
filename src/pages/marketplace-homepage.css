@@ -122,12 +122,11 @@
   .marketplace-category-pills { flex-wrap: wrap; overflow-x: visible; gap: 6px; width: 100%; }
   .marketplace-category-pills > button { min-height: 44px; padding: 8px 12px; font-size: 13px; }
   .marketplace-primary-controls [data-testid="marketplace-theme-strip"],
-  .marketplace-primary-controls [data-testid="marketplace-map-toggle"],
   .marketplace-primary-controls [data-testid="marketplace-sort-wrapper"] { display: none; }
   .marketplace-secondary[open] ~ .marketplace-primary-controls [data-testid="marketplace-theme-strip"],
-  .marketplace-secondary[open] ~ .marketplace-primary-controls [data-testid="marketplace-map-toggle"],
   .marketplace-secondary[open] ~ .marketplace-primary-controls [data-testid="marketplace-sort-wrapper"] { display: flex; }
-  .marketplace-primary-controls [data-testid="marketplace-map-toggle"] { margin-left: 0; min-height: 44px; padding: 8px 14px; font-size: 13px; }
+  /* GUEST-190: keep mobile Map toggle directly tappable (>=44px) instead of trapping it behind the modal Filters backdrop. */
+  .marketplace-primary-controls [data-testid="marketplace-map-toggle"] { display: inline-flex; align-items: center; margin-left: 0; min-height: 44px; padding: 8px 14px; font-size: 13px; }
   .marketplace-primary-controls [data-testid="marketplace-sort-wrapper"] { margin-left: auto; flex-basis: auto; }
   .marketplace-save-search-row { display: none; }
   .marketplace-secondary[open] ~ .marketplace-save-search-row { display: flex; }

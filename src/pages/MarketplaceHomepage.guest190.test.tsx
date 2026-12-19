@@ -237,4 +237,59 @@ describe('GUEST-190: Public Marketplace mobile ergonomics (360px & 390px)', () =
     expect(mobileBlock).toMatch(/\.marketplace-secondary-content\s*\{[^}]*position:\s*fixed/);
     expect(mobileBlock).toMatch(/\.marketplace-filters-sheet-footer\s*\{/);
   });
+
+  it('keeps mobile Map toggle directly reachable (never display:none), offers a synced >=44px 16px Sort control inside the mobile Filters sheet, and guards Escape against sibling interactive dialogs', async () => {
+    // 1. Mobile Map toggle must NOT be hidden via display:none inside the <=767px media block
+    const mobileIdx = marketplaceCss.indexOf('@media (max-width: 767px)');
+    expect(mobileIdx).toBeGreaterThan(-1);
+    const mobileBlock = marketplaceCss.slice(mobileIdx);
+    const hiddenBlockMatch = mobileBlock.match(/([^{}]*\[data-testid="marketplace-map-toggle"\][^{}]*)\{\s*display:\s*none\s*;/);
+    expect(hiddenBlockMatch).toBeNull();
+
+    // 2. Render marketplace homepage at 390px and open Filters bottom sheet
+    render(
+      <MemoryRouter initialEntries={['/?brand=atlastays']}>
+        <MarketplaceHomepage />
+      </MemoryRouter>,
+    );
+    await settle();
+
+    const disclosure = screen.getByTestId('marketplace-secondary-filters');
+    const trigger = screen.getByTestId('marketplace-mobile-filters-chip');
+    fireEvent.click(trigger);
+    expect(disclosure).toHaveAttribute('open');
+
+    // Synced mobile sheet Sort select (>=44px, text-base >=16px)
+    const sheet = screen.getByTestId('marketplace-filters-sheet');
+    const mobileSort = sheet.querySelector('[data-testid="marketplace-mobile-sheet-sort"]') as HTMLSelectElement | null;
+    expect(mobileSort).not.toBeNull();
+    expect(mobileSort!.className).toContain('min-h-[44px]');
+    expect(mobileSort!.className).toContain('text-base');
+    fireEvent.change(mobileSort!, { target: { value: 'price_asc' } });
+    expect((screen.getByTestId('marketplace-sort-select') as HTMLSelectElement).value).toBe('price_asc');
+
+    // 3. When another interactive dialog (e.g. SupportDrawer) is open, Escape must NOT close Filters
+    const externalDialog = document.createElement('div');
+    externalDialog.setAttribute('role', 'dialog');
+    externalDialog.setAttribute('aria-label', 'Need a hand?');
+    document.body.appendChild(externalDialog);
+    try {
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(disclosure).toHaveAttribute('open');
+    } finally {
+      externalDialog.remove();
+    }
+
+    // 4. Passive CookieConsentBanner (role="dialog" + data-testid="cookie-consent-banner") must NOT block Escape on Filters
+    const passiveCookie = document.createElement('div');
+    passiveCookie.setAttribute('role', 'dialog');
+    passiveCookie.setAttribute('data-testid', 'cookie-consent-banner');
+    document.body.appendChild(passiveCookie);
+    try {
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(disclosure).not.toHaveAttribute('open');
+    } finally {
+      passiveCookie.remove();
+    }
+  });
 });

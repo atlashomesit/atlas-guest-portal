@@ -553,11 +553,20 @@ export default function MarketplaceHomepage() {
   // GUEST-189: default Filters collapsed on both desktop (1366px) and mobile so stay cards render above the fold.
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filtersSummaryRef = useRef<HTMLElement>(null);
-  // GUEST-190: Escape dismisses open filter sheet/panel and restores focus to the Filters trigger.
+  const filtersSheetRef = useRef<HTMLDivElement>(null);
+  // GUEST-190: Escape dismisses open filter sheet/panel and restores focus to the Filters trigger,
+  // unless another interactive dialog (e.g. SupportDrawer, wishlist/compare modal) is open.
   useEffect(() => {
     if (!filtersOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      const otherInteractiveDialogOpen = Array.from(document.querySelectorAll('[role="dialog"]')).some(
+        (el) =>
+          el !== filtersSheetRef.current &&
+          !filtersSheetRef.current?.contains(el) &&
+          el.getAttribute('data-testid') !== 'cookie-consent-banner',
+      );
+      if (otherInteractiveDialogOpen) return;
       setFiltersOpen(false);
       filtersSummaryRef.current?.focus();
     };
@@ -2240,6 +2249,7 @@ export default function MarketplaceHomepage() {
             onClick={() => setFiltersOpen(false)}
           />
           <div
+            ref={filtersSheetRef}
             className="marketplace-secondary-content"
             data-testid="marketplace-filters-sheet"
             role={filtersOpen ? 'dialog' : undefined}
@@ -2262,6 +2272,27 @@ export default function MarketplaceHomepage() {
               </button>
             </div>
             <div className="marketplace-filters-sheet-body">
+            {/* GUEST-190: synced >=44px 16px Sort select inside the mobile Filters sheet so mobile travelers can sort without leaving the drawer */}
+            <div className="mb-3 flex flex-col gap-1.5 md:hidden">
+              <label htmlFor="marketplace-mobile-sheet-sort" className="text-xs font-semibold text-text-muted">
+                {t('marketplace.sortBy')}
+              </label>
+              <select
+                id="marketplace-mobile-sheet-sort"
+                data-testid="marketplace-mobile-sheet-sort"
+                aria-label={t('marketplace.sortListings')}
+                value={sortBy}
+                onChange={(e) => handleSortChange(e.target.value)}
+                className="min-h-[44px] w-full rounded-xl border border-border-subtle bg-bg-surface px-3 py-1.5 text-base font-medium text-text-primary shadow-sm focus:outline-none focus:ring-2 focus:ring-[var(--cta-primary)] cursor-pointer"
+              >
+                <option value="recommended">{t('marketplace.sortRecommended')}</option>
+                {nearSearch && <option value="distance_asc">{t('marketplace.sortDistance')}</option>}
+                <option value="price_asc">{t('marketplace.sortPriceAsc')}</option>
+                <option value="price_desc">{t('marketplace.sortPriceDesc')}</option>
+                <option value="rating_desc">{t('marketplace.sortRatingDesc')}</option>
+                <option value="newest">{t('w4d3.sortNewest')}</option>
+              </select>
+            </div>
             {/* MKT-142: "Recommended for you" filter shortcuts inside the filter drawer from recent searches (zero PII) */}
             {recentFilterPrefs.length > 0 && (
               <div
