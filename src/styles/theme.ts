@@ -143,6 +143,7 @@ export const designTokens = {
     overlay: "var(--z-overlay)",
     modal: "var(--z-modal)",
     toast: "var(--z-toast)",
+    drawer: "var(--z-drawer)",
   },
   safeArea: {
     top: "var(--safe-area-top)",

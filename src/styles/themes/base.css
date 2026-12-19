@@ -180,6 +180,10 @@ html {
   --z-overlay: 40;
   --z-modal: 50;
   --z-toast: 60;
+  /* GUEST-188: open mobile navigation & support drawers sit above floating launchers (30)
+     and DPDP CookieConsentBanner (z-[60]), while staying strictly below date-picker
+     popovers (110/10050) and Lightbox (9999). */
+  --z-drawer: 70;
 
   /* Motion / Transitions — Gaurav ease + spring lift */
   --transition-fast: 160ms;

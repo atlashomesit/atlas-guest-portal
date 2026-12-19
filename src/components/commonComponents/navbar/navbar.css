@@ -103,6 +103,21 @@
   flex-direction: column;
   gap: 0;
   min-height: var(--nav-height);
+}
+
+/* GUEST-188: lift the open mobile navigation overlay above floating launchers (--z-floating: 30)
+   and DPDP CookieConsentBanner (z-[60]), while staying below date pickers (110/10050)
+   and Lightbox (9999). */
+.navbar-container--menu-open {
+  z-index: var(--z-drawer, 70);
+}
+
+.navbar-topbar {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-height: var(--nav-height);
   padding-top: var(--safe-area-top);
 }
 
@@ -580,7 +595,8 @@
   flex-direction: column;
   gap: 0.25rem;
   border-top: 1px solid rgba(220, 210, 200, 0.4);
-  background-color: var(--bg-primary, rgba(255, 250, 245, 0.98));
+  background-color: var(--bg-primary, #fefcf9);
+  min-height: calc(100dvh - var(--measured-nav-height, 64px));
   max-height: calc(100dvh - var(--measured-nav-height, 64px));
   overflow-y: auto;
   overscroll-behavior: contain;
