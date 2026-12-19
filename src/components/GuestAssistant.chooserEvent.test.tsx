@@ -56,7 +56,7 @@ describe('GuestAssistant reachable from the phone sticky bar (TOP10 review fix)'
     expect(screen.getByText('Is parking free?')).toBeInTheDocument();
   });
 
-  it('stacks the FAQ sheet and its backdrop above the sticky bar (z-index 50) so the bar never covers it', async () => {
+  it('stacks the FAQ sheet and its backdrop above the sticky bar (z-index 50) and cookie banner (z-index 60) so neither covers it', async () => {
     stubFaqs([{ q: 'Is parking free?', a: 'Yes.' }]);
     render(<GuestAssistant listingId={42} />);
     await settle();
@@ -64,8 +64,9 @@ describe('GuestAssistant reachable from the phone sticky bar (TOP10 review fix)'
       window.dispatchEvent(new CustomEvent(OPEN_LISTING_FAQ_EVENT));
     });
     const dialog = screen.getByRole('dialog', { name: /listing faq/i });
-    expect(dialog.className).toContain('z-[calc(var(--z-modal)+2)]');
     const backdrop = dialog.previousElementSibling as HTMLElement;
-    expect(backdrop.className).toContain('z-[calc(var(--z-modal)+1)]');
+    // PR #974 layered modal scrims on --z-modal-scrim (90 > --z-modal 50) with the dialog +1 above the scrim
+    expect(backdrop.className).toContain('z-[var(--z-modal-scrim,90)]');
+    expect(dialog.className).toContain('z-[calc(var(--z-modal-scrim,90)+1)]');
   });
 });
