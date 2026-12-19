@@ -552,6 +552,18 @@ export default function MarketplaceHomepage() {
   const [searchParams, setSearchParams] = useSearchParams();
   // GUEST-189: default Filters collapsed on both desktop (1366px) and mobile so stay cards render above the fold.
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersSummaryRef = useRef<HTMLElement>(null);
+  // GUEST-190: Escape dismisses open filter sheet/panel and restores focus to the Filters trigger.
+  useEffect(() => {
+    if (!filtersOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setFiltersOpen(false);
+      filtersSummaryRef.current?.focus();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [filtersOpen]);
   const initialUrlCity = searchParams.get('city')?.trim() || searchParams.get('destination')?.trim() || '';
   const [query, setQuery] = useState(initialUrlCity);
   const lastUrlCityRef = useRef(initialUrlCity);
@@ -2179,6 +2191,7 @@ export default function MarketplaceHomepage() {
           }}
         >
           <summary
+            ref={filtersSummaryRef}
             data-testid="marketplace-mobile-filters-chip"
             aria-expanded={filtersOpen}
             onClick={(event) => {
@@ -2218,7 +2231,37 @@ export default function MarketplaceHomepage() {
               return count > 0 ? ` · ${t('marketplace.applied')} (${count})` : '';
             })()}
           </summary>
-          <div className="marketplace-secondary-content">
+          {/* GUEST-190: mobile bottom-sheet backdrop + accessible dialog container with sticky Apply/Close footer */}
+          <div
+            className="marketplace-filters-backdrop"
+            data-testid="marketplace-filters-backdrop"
+            aria-hidden="true"
+            hidden={!filtersOpen}
+            onClick={() => setFiltersOpen(false)}
+          />
+          <div
+            className="marketplace-secondary-content"
+            data-testid="marketplace-filters-sheet"
+            role={filtersOpen ? 'dialog' : undefined}
+            aria-modal={filtersOpen ? 'true' : undefined}
+            aria-label={filtersOpen ? t('searchPage.filters') : undefined}
+          >
+            <div className="marketplace-filters-sheet-header">
+              <span className="text-base font-semibold text-text-primary">{t('searchPage.filters')}</span>
+              <button
+                type="button"
+                data-testid="marketplace-filters-close"
+                aria-label={t('common.close')}
+                onClick={() => {
+                  setFiltersOpen(false);
+                  filtersSummaryRef.current?.focus();
+                }}
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-border-subtle bg-bg-surface text-sm font-semibold text-text-primary hover:bg-bg-muted"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="marketplace-filters-sheet-body">
             {/* MKT-142: "Recommended for you" filter shortcuts inside the filter drawer from recent searches (zero PII) */}
             {recentFilterPrefs.length > 0 && (
               <div
@@ -2259,7 +2302,7 @@ export default function MarketplaceHomepage() {
         <input
           aria-label={t('marketplace.searchByCity')}
           data-testid="marketplace-search"
-          className="min-h-[44px] rounded-xl border border-border px-4 py-2"
+          className="min-h-[44px] rounded-xl border border-border px-4 py-2 text-base sm:text-sm"
           placeholder={t('marketplace.searchByCity')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -2308,7 +2351,7 @@ export default function MarketplaceHomepage() {
                 aria-pressed={active}
                 data-testid={`marketplace-meal-filter-${opt.code}`}
                 onClick={() => handleSelectMealPlan(opt.code)}
-                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                   active
                     ? 'border-amber-700 bg-amber-700 text-white'
                     : 'border-border bg-bg-surface text-text-primary hover:bg-bg-muted'
@@ -2572,6 +2615,31 @@ export default function MarketplaceHomepage() {
         </div>
 
             </div>
+            </div>
+            <div className="marketplace-filters-sheet-footer" data-testid="marketplace-filters-sheet-footer">
+              <button
+                type="button"
+                data-testid="marketplace-filters-apply"
+                onClick={() => {
+                  setFiltersOpen(false);
+                  filtersSummaryRef.current?.focus();
+                }}
+                className="min-h-[44px] flex-1 sm:flex-none rounded-xl bg-black px-5 py-2 text-sm font-semibold text-white hover:opacity-90"
+              >
+                {t('marketplace.applyFilters')}
+              </button>
+              <button
+                type="button"
+                data-testid="marketplace-filters-done"
+                onClick={() => {
+                  setFiltersOpen(false);
+                  filtersSummaryRef.current?.focus();
+                }}
+                className="min-h-[44px] rounded-xl border border-border bg-bg-surface px-4 py-2 text-sm font-semibold text-text-primary hover:bg-bg-muted"
+              >
+                {t('common.close')}
+              </button>
+            </div>
           </div>
         </details>
         <div className="marketplace-primary-controls">
@@ -2759,7 +2827,7 @@ export default function MarketplaceHomepage() {
             aria-label={t('marketplace.sortListings')}
             value={sortBy}
             onChange={(e) => handleSortChange(e.target.value)}
-            className="min-h-[44px] rounded-xl border border-border-subtle bg-bg-surface px-3 py-1.5 text-sm font-medium text-text-primary shadow-sm focus:outline-none focus:ring-2 focus:ring-[var(--cta-primary)] cursor-pointer"
+            className="min-h-[44px] rounded-xl border border-border-subtle bg-bg-surface px-3 py-1.5 text-base sm:text-sm font-medium text-text-primary shadow-sm focus:outline-none focus:ring-2 focus:ring-[var(--cta-primary)] cursor-pointer"
           >
             <option value="recommended">{t('marketplace.sortRecommended')}</option>
             {nearSearch && <option value="distance_asc">{t('marketplace.sortDistance')}</option>}
@@ -2825,7 +2893,7 @@ export default function MarketplaceHomepage() {
               next.delete('polygon');
               setSearchParams(next, { replace: true });
             }}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-neutral-900 bg-neutral-900 px-3 py-1 text-xs font-medium text-white"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-neutral-900 bg-neutral-900 px-3 py-1 text-xs font-medium text-white"
           >
             <span>{t('marketplace.customMapArea')}</span>
             <span aria-hidden="true">✕</span>
@@ -2975,7 +3043,7 @@ export default function MarketplaceHomepage() {
                       aria-pressed={isCompared}
                       disabled={atCap}
                       title={atCap ? t('r5.mkt.compareCap', { max: MAX_COMPARE_STAYS }) : undefined}
-                      className={`absolute left-2 top-2 z-10 inline-flex min-h-[36px] items-center rounded-full px-3 py-1 text-xs font-semibold shadow border transition ${
+                      className={`absolute left-2 top-2 z-10 inline-flex min-h-[44px] items-center rounded-full px-3.5 py-1.5 text-xs font-semibold shadow border transition ${
                         isCompared
                           ? 'bg-black text-white border-black'
                           : 'bg-bg-surface/95 text-text-primary border-border-subtle hover:bg-bg-surface'
@@ -3852,7 +3920,7 @@ export default function MarketplaceHomepage() {
                 onChange={(e) => setNewWishlistName(e.target.value)}
                 placeholder={t('marketplace.newWishlistPlaceholder')}
                 maxLength={80}
-                className="min-h-[44px] flex-1 rounded-xl border border-neutral-300 px-3 py-2 text-sm"
+                className="min-h-[44px] flex-1 rounded-xl border border-neutral-300 px-3 py-2 text-base sm:text-sm"
               />
               <button
                 type="submit"
