@@ -1374,7 +1374,7 @@ const PropertyDetails = () => {
                 guestName: r.guestName ?? '',
                 photoUrl,
                 isPhotoHidden: false,
-                reviewExcerpt: r.comment ?? null,
+                reviewExcerpt: r.body ?? r.title ?? null,
             })),
         );
         if (candidates.length === 0) {

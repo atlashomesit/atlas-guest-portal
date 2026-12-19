@@ -12,6 +12,8 @@ export interface CheckinVerificationBannerProps {
   totalSteps: number;
   selfieAttached?: boolean;
   onSelfieSelected?: (file: File | null) => void;
+  /** Whether mounting this banner fires POST /api/public/checkin/{ref}/start (default true). */
+  trackStart?: boolean;
 }
 
 /**
@@ -31,16 +33,18 @@ export const CheckinVerificationBanner: React.FC<CheckinVerificationBannerProps>
   totalSteps,
   selfieAttached,
   onSelfieSelected,
+  trackStart = true,
 }) => {
   const { t } = useTranslation();
   const startedRef = useRef<string>('');
 
   useEffect(() => {
+    if (!trackStart) return;
     const cleanRef = bookingRef.trim();
     if (!cleanRef || startedRef.current === cleanRef) return;
     startedRef.current = cleanRef;
     const qs = bookingToken ? `?t=${encodeURIComponent(bookingToken)}` : '';
-    void fetch(buildApiUrl(`/api/public/checkin/${encodeURIComponent(cleanRef)}/start${qs}`), {
+    const req = fetch(buildApiUrl(`/api/public/checkin/${encodeURIComponent(cleanRef)}/start${qs}`), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -49,10 +53,13 @@ export const CheckinVerificationBanner: React.FC<CheckinVerificationBannerProps>
         ...(bookingToken ? { 'X-Booking-Token': bookingToken } : {}),
       },
       body: JSON.stringify({ token: bookingToken ?? undefined }),
-    }).catch(() => {
-      /* non-blocking telemetry */
     });
-  }, [bookingRef, bookingToken]);
+    if (req && typeof req.catch === 'function') {
+      void req.catch(() => {
+        /* non-blocking telemetry */
+      });
+    }
+  }, [bookingRef, bookingToken, trackStart]);
 
   const pct = totalSteps > 0 ? Math.min(100, Math.max(0, Math.round((currentStepIndex / totalSteps) * 100))) : 0;
   const isRepeatSkip = skipIdForVerifiedRepeatGuest === true || verificationDepth === 'skip_verified_repeat';

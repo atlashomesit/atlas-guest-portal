@@ -51,29 +51,32 @@ export const ArrivalSlotPickerCard: React.FC<ArrivalSlotPickerCardProps> = ({
     if (bookingToken) params.set('t', bookingToken);
     if (checkinDate) params.set('date', checkinDate.slice(0, 10));
 
-    fetch(buildApiUrl(`/api/bnb/arrival-slots?${params.toString()}`), {
+    const req = fetch(buildApiUrl(`/api/bnb/arrival-slots?${params.toString()}`), {
       headers: {
         Accept: 'application/json',
         ...getApiHeaders(),
         ...(bookingToken ? { 'X-Booking-Token': bookingToken } : {}),
       },
-    })
-      .then(async (res) => {
-        if (!res.ok) return null;
-        return (await res.json()) as ArrivalSlotsResponse;
-      })
-      .then((data) => {
-        if (cancelled || !data) return;
-        const list = Array.isArray(data.slots) ? data.slots : [];
-        setEnabled(Boolean(data.enabled) && list.length > 0);
-        setSlots(list);
-        if (data.selectedSlot) {
-          setSelectedSlot(data.selectedSlot);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setEnabled(false);
-      });
+    });
+    if (req && typeof req.then === 'function') {
+      void req
+        .then(async (res) => {
+          if (!res || !res.ok) return null;
+          return (await res.json()) as ArrivalSlotsResponse;
+        })
+        .then((data) => {
+          if (cancelled || !data) return;
+          const list = Array.isArray(data.slots) ? data.slots : [];
+          setEnabled(Boolean(data.enabled) && list.length > 0);
+          setSlots(list);
+          if (data.selectedSlot) {
+            setSelectedSlot(data.selectedSlot);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setEnabled(false);
+        });
+    }
 
     return () => {
       cancelled = true;

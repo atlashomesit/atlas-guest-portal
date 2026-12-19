@@ -48,6 +48,7 @@ import {
   fetchCalendarPricing,
   fetchGuestPriceBreakdown,
   fetchPublicListingRatePlans,
+  includedLongStaySavingsAmount,
   netChargeableRoomFare,
   type GuestPriceBreakdown,
   type PublicListingRatePlanDto,
@@ -4396,9 +4397,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
 
           {/* MRP-123: Transparent included savings note (already netted into server baseAmount — never double-subtracted) */}
           {serverGstMatchesSelection && serverPriceBreakdown && (() => {
-            const totalLosIncluded =
-              Math.max(0, Math.round(serverPriceBreakdown.losDiscountAmount || 0)) +
-              Math.max(0, Math.round(serverPriceBreakdown.longStayDiscountAmount || 0));
+            const totalLosIncluded = includedLongStaySavingsAmount(serverPriceBreakdown);
             const repeatIncluded = Math.max(0, Math.round(serverPriceBreakdown.repeatGuestDiscountAmount || 0));
             if (totalLosIncluded <= 0 && repeatIncluded <= 0) return null;
             return (

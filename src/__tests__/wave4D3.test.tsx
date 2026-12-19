@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { settle } from '@/test/settle';
 import HostelSocialEventsCard from '@/components/booking/HostelSocialEventsCard';
 import GuestGuidebookPage from '@/pages/GuestGuidebookPage';
 import ArrivalSlotPickerCard from '@/components/checkin/ArrivalSlotPickerCard';
@@ -56,11 +57,11 @@ describe('Wave 4 D3 Guest Portal Suite (17 tasks)', () => {
     });
 
     render(<HostelSocialEventsCard token="tok-abc" />);
-    expect(await screen.findByText('Rooftop Acoustic Jam')).toBeInTheDocument();
+    await settle();
+    expect(screen.getByText('Rooftop Acoustic Jam')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('hostel-event-rsvp-btn-evt-1'));
-    await waitFor(() => {
-      expect(screen.getByTestId('hostel-event-count-evt-1').textContent).toContain('4');
-    });
+    await settle();
+    expect(screen.getByTestId('hostel-event-count-evt-1').textContent).toContain('4');
     expect(fetchSpy).toHaveBeenCalledWith(
       expect.stringContaining('/api/public/your-booking/tok-abc/hostel-events/evt-1/rsvp'),
       expect.objectContaining({ method: 'POST' }),
@@ -93,7 +94,8 @@ describe('Wave 4 D3 Guest Portal Suite (17 tasks)', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByTestId('guidebook-room-name')).toHaveTextContent('Cedar Attic');
+    await settle();
+    expect(screen.getByTestId('guidebook-room-name')).toHaveTextContent('Cedar Attic');
     expect(screen.getByText('OakWifi')).toBeInTheDocument();
     expect(screen.getByText('Corner Bakery')).toBeInTheDocument();
     expect(screen.getByText('Early breakfast?')).toBeInTheDocument();
@@ -124,9 +126,11 @@ describe('Wave 4 D3 Guest Portal Suite (17 tasks)', () => {
     });
 
     render(<ArrivalSlotPickerCard bookingRef="ATL-55" bookingToken="tok55" checkinDate="2026-12-20" />);
-    const firstSlot = await screen.findByTestId('bnb-arrival-slot-14-00-15-00');
+    await settle();
+    const firstSlot = screen.getByTestId('bnb-arrival-slot-14-00-15-00');
     fireEvent.click(firstSlot);
-    expect(await screen.findByTestId('bnb-arrival-slot-error')).toBeInTheDocument();
+    await settle();
+    expect(screen.getByTestId('bnb-arrival-slot-error')).toBeInTheDocument();
   });
 
   it('CHN-121: resolves chain branding hierarchy and applies safe CSS variables', async () => {
@@ -171,9 +175,11 @@ describe('Wave 4 D3 Guest Portal Suite (17 tasks)', () => {
     });
 
     render(<DaytimeEventSurchargeCard listingId={88} baseStayTotalInr={20000} />);
-    const toggle = await screen.findByTestId('cluster-daytime-event-toggle');
+    await settle();
+    const toggle = screen.getByTestId('cluster-daytime-event-toggle');
     fireEvent.click(toggle);
-    expect(await screen.findByTestId('cluster-daytime-event-quote')).toBeInTheDocument();
+    await settle();
+    expect(screen.getByTestId('cluster-daytime-event-quote')).toBeInTheDocument();
   });
 
   it('GUEST-175: Find my booking page posts to /api/public/bookings/resend-link with generic anti-enumeration status', async () => {
@@ -186,7 +192,8 @@ describe('Wave 4 D3 Guest Portal Suite (17 tasks)', () => {
     fireEvent.change(screen.getByTestId('find-booking-ref-input'), { target: { value: 'ATL-900' } });
     fireEvent.change(screen.getByTestId('find-booking-contact-input'), { target: { value: '+919876543210' } });
     fireEvent.click(screen.getByTestId('find-booking-submit'));
-    expect(await screen.findByTestId('find-booking-success')).toBeInTheDocument();
+    await settle();
+    expect(screen.getByTestId('find-booking-success')).toBeInTheDocument();
     expect(fetchSpy).toHaveBeenCalledWith(
       expect.stringContaining('/api/public/bookings/resend-link'),
       expect.objectContaining({ method: 'POST' }),
@@ -214,11 +221,13 @@ describe('Wave 4 D3 Guest Portal Suite (17 tasks)', () => {
     );
 
     fireEvent.click(screen.getByTestId('arrival-eta-chip-30m'));
-    expect(await screen.findByTestId('arrival-eta-confirmed')).toBeInTheDocument();
+    await settle();
+    expect(screen.getByTestId('arrival-eta-confirmed')).toBeInTheDocument();
 
     fireEvent.change(screen.getByTestId('special-requests-input'), { target: { value: 'Extra pillows' } });
     fireEvent.click(screen.getByTestId('special-requests-save'));
-    expect(await screen.findByTestId('special-requests-saved')).toBeInTheDocument();
+    await settle();
+    expect(screen.getByTestId('special-requests-saved')).toBeInTheDocument();
     expect(fetchSpy).toHaveBeenCalledWith(
       expect.stringContaining('/special-requests'),
       expect.objectContaining({ method: 'PATCH' }),
@@ -239,12 +248,11 @@ describe('Wave 4 D3 Guest Portal Suite (17 tasks)', () => {
       />,
     );
     expect(screen.getByTestId('checkin-repeat-guest-skip-banner')).toBeInTheDocument();
-    await waitFor(() => {
-      expect(fetchSpy).toHaveBeenCalledWith(
-        expect.stringContaining('/api/public/checkin/ATL-177/start'),
-        expect.objectContaining({ method: 'POST' }),
-      );
-    });
+    await settle();
+    expect(fetchSpy).toHaveBeenCalledWith(
+      expect.stringContaining('/api/public/checkin/ATL-177/start'),
+      expect.objectContaining({ method: 'POST' }),
+    );
 
     rerender(
       <CheckinVerificationBanner
@@ -304,7 +312,9 @@ describe('Wave 4 D3 Guest Portal Suite (17 tasks)', () => {
         <MarketplaceHomepage />
       </MemoryRouter>,
     );
-    expect(await screen.findByTestId('marketplace-new-listing-badge-501')).toBeInTheDocument();
+    await settle();
+    await settle();
+    expect(screen.getByTestId('marketplace-new-listing-badge-501')).toBeInTheDocument();
     expect(screen.queryByTestId('marketplace-honest-scarcity-badge-501')).not.toBeInTheDocument();
     expect(screen.getByTestId('marketplace-pill-new-on-atlastays')).toBeInTheDocument();
     unmount();
@@ -315,7 +325,9 @@ describe('Wave 4 D3 Guest Portal Suite (17 tasks)', () => {
         <MarketplaceHomepage />
       </MemoryRouter>,
     );
-    expect(await screen.findByTestId('marketplace-honest-scarcity-badge-501')).toBeInTheDocument();
+    await settle();
+    await settle();
+    expect(screen.getByTestId('marketplace-honest-scarcity-badge-501')).toBeInTheDocument();
     expect(screen.queryByTestId('marketplace-honest-scarcity-badge-502')).not.toBeInTheDocument();
   });
 
@@ -342,7 +354,8 @@ describe('Wave 4 D3 Guest Portal Suite (17 tasks)', () => {
     fireEvent.change(screen.getByTestId('chat-picker-guests'), { target: { value: '3' } });
     fireEvent.click(screen.getByTestId('chat-picker-submit'));
 
-    expect(await screen.findByText(/Ocean Suite is available/)).toBeInTheDocument();
+    await settle();
+    expect(screen.getByText(/Ocean Suite is available/)).toBeInTheDocument();
     const chatCall = fetchSpy.mock.calls.find(([u]) => String(u).endsWith('/api/public/chat'));
     expect(chatCall).toBeTruthy();
     const body = JSON.parse(String((chatCall![1] as RequestInit).body));
@@ -351,7 +364,8 @@ describe('Wave 4 D3 Guest Portal Suite (17 tasks)', () => {
     expect(body.guestCount).toBe(3);
 
     fireEvent.click(screen.getByTestId('chat-continue-whatsapp-btn'));
-    const link = await screen.findByTestId('chat-whatsapp-handoff-link');
+    await settle();
+    const link = screen.getByTestId('chat-whatsapp-handoff-link');
     expect(link).toHaveAttribute('href', expect.stringContaining('web_ref'));
   });
 
@@ -394,7 +408,8 @@ describe('Wave 4 D3 Guest Portal Suite (17 tasks)', () => {
         </Routes>
       </MemoryRouter>,
     );
-    expect(await screen.findByTestId('pay-link-post-redirect-panel')).toBeInTheDocument();
+    await settle();
+    expect(screen.getByTestId('pay-link-post-redirect-panel')).toBeInTheDocument();
     expect(screen.getByTestId('pay-link-redirect-now')).toHaveAttribute('href', 'https://stay.example.com/welcome');
     fireEvent.click(screen.getByTestId('pay-link-redirect-stay'));
     unmount();
@@ -425,7 +440,8 @@ describe('Wave 4 D3 Guest Portal Suite (17 tasks)', () => {
         </Routes>
       </MemoryRouter>,
     );
-    expect(await screen.findByTestId('pay-link-paid')).toBeInTheDocument();
+    await settle();
+    expect(screen.getByTestId('pay-link-paid')).toBeInTheDocument();
     expect(screen.queryByTestId('pay-link-post-redirect-panel')).not.toBeInTheDocument();
   });
 
@@ -485,7 +501,8 @@ describe('Wave 4 D3 Guest Portal Suite (17 tasks)', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByTestId('client-billing-party-name')).toHaveTextContent('Acme Corp Travel');
+    await settle();
+    expect(screen.getByTestId('client-billing-party-name')).toHaveTextContent('Acme Corp Travel');
     expect(screen.getByTestId('client-billing-invoice-401')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('client-billing-tab-credit-notes'));
     expect(screen.getByText('CN-2026-001')).toBeInTheDocument();
@@ -501,6 +518,7 @@ describe('Wave 4 D3 Guest Portal Suite (17 tasks)', () => {
         </Routes>
       </MemoryRouter>,
     );
-    expect(await screen.findByTestId('client-billing-invalid')).toBeInTheDocument();
+    await settle();
+    expect(screen.getByTestId('client-billing-invalid')).toBeInTheDocument();
   });
 });

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { useTranslation } from '@/i18n';
 import { formatCurrency } from '@/utils/formatting';
+import { clampMin, toEditableInt } from '@/utils/numericInput';
 
 export interface DaytimeEventPolicy {
   enabled: boolean;
@@ -48,7 +49,7 @@ export const DaytimeEventSurchargeCard: React.FC<DaytimeEventSurchargeCardProps>
   const numericId = listingId != null ? Number(listingId) : NaN;
   const [policy, setPolicy] = useState<DaytimeEventPolicy | null>(null);
   const [hostingEvent, setHostingEvent] = useState(false);
-  const [visitorCount, setVisitorCount] = useState(10);
+  const [visitorCount, setVisitorCount] = useState<number | ''>(10);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [quote, setQuote] = useState<DaytimeEventQuote | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
@@ -68,7 +69,7 @@ export const DaytimeEventSurchargeCard: React.FC<DaytimeEventSurchargeCardProps>
         if (ctrl.signal.aborted) return;
         if (data?.enabled && data.maxDaytimeVisitors > 0) {
           setPolicy(data);
-          setVisitorCount((prev) => Math.min(Math.max(1, prev), data.maxDaytimeVisitors));
+          setVisitorCount((prev) => Math.min(clampMin(prev, 1), data.maxDaytimeVisitors));
         } else {
           setPolicy(null);
         }
@@ -86,13 +87,15 @@ export const DaytimeEventSurchargeCard: React.FC<DaytimeEventSurchargeCardProps>
       onQuoteChange?.({ enabled: false, visitorCount: 0, acceptedTerms: false, quote: null });
       return;
     }
+    if (visitorCount === '') return;
+    const clampedCount = Math.min(policy.maxDaytimeVisitors, clampMin(visitorCount, 1));
     const ctrl = new AbortController();
     setQuoteError(null);
     fetch(buildApiUrl(`/api/public/clusters/listings/${Math.trunc(numericId)}/daytime-events/quote`), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...getApiHeaders(explicitTenant) },
       signal: ctrl.signal,
-      body: JSON.stringify({ daytimeVisitorCount: visitorCount }),
+      body: JSON.stringify({ daytimeVisitorCount: clampedCount }),
     })
       .then(async (res) => {
         const body = (await res.json().catch(() => null)) as DaytimeEventQuote | null;
@@ -104,13 +107,13 @@ export const DaytimeEventSurchargeCard: React.FC<DaytimeEventSurchargeCardProps>
       .then((q) => {
         if (ctrl.signal.aborted) return;
         setQuote(q);
-        onQuoteChange?.({ enabled: true, visitorCount, acceptedTerms, quote: q });
+        onQuoteChange?.({ enabled: true, visitorCount: clampedCount, acceptedTerms, quote: q });
       })
       .catch(() => {
         if (ctrl.signal.aborted) return;
         setQuote(null);
         setQuoteError(t('w4d3.daytimeEventQuoteError'));
-        onQuoteChange?.({ enabled: true, visitorCount, acceptedTerms, quote: null });
+        onQuoteChange?.({ enabled: true, visitorCount: clampedCount, acceptedTerms, quote: null });
       });
     return () => ctrl.abort();
   }, [policy, hostingEvent, visitorCount, numericId, explicitTenant, acceptedTerms, onQuoteChange, t]);
@@ -155,12 +158,8 @@ export const DaytimeEventSurchargeCard: React.FC<DaytimeEventSurchargeCardProps>
               min={1}
               max={policy.maxDaytimeVisitors}
               value={visitorCount}
-              onChange={(e) => {
-                const parsed = Number(e.target.value);
-                if (Number.isFinite(parsed)) {
-                  setVisitorCount(Math.min(policy.maxDaytimeVisitors, Math.max(1, Math.trunc(parsed))));
-                }
-              }}
+              onChange={(e) => setVisitorCount(toEditableInt(e.target.value))}
+              onBlur={() => setVisitorCount((prev) => Math.min(policy.maxDaytimeVisitors, clampMin(prev, 1)))}
               data-testid="cluster-daytime-event-visitors"
               className="min-h-[40px] w-24 rounded-lg border border-border-subtle bg-bg-surface px-2.5 py-1 text-right text-sm tabular-nums text-text-primary"
             />

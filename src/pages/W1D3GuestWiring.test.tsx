@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { settle } from '../test/settle';
 import ReviewSubmitPage from './ReviewSubmitPage';
 import { useHostelSkipGuestCount } from '../hooks/useHostelSkipGuestCount';
 
@@ -31,9 +32,8 @@ describe('W1-D3 Guest Portal Post-Ship Wiring (HSL-130 & REV-163)', () => {
 
     render(<HostelSettingProbe propertyId={5} />);
 
-    await waitFor(() => {
-      expect(screen.getByTestId('skip-probe').textContent).toBe('skip-enabled');
-    });
+    await settle();
+    expect(screen.getByTestId('skip-probe').textContent).toBe('skip-enabled');
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining('/api/public/hostel/properties/5/booking-engine-settings'),
       expect.any(Object),
@@ -82,22 +82,21 @@ describe('W1-D3 Guest Portal Post-Ship Wiring (HSL-130 & REV-163)', () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
-      expect(screen.getByText('How was the included breakfast?')).toBeInTheDocument();
-    });
+    await settle();
+    await settle();
+    expect(screen.getByText('How was the included breakfast?')).toBeInTheDocument();
 
     const overallStars = screen.getByTestId('overall-rating-stars');
     const buttons = overallStars.querySelectorAll('button');
     fireEvent.click(buttons[2]); // 3 stars
 
-    await waitFor(() => {
-      const evalCalls = fetchMock.mock.calls.filter(([u]) =>
-        String(u).includes('/api/public/reviews/survey-questions/evaluate'),
-      );
-      expect(evalCalls.length).toBeGreaterThanOrEqual(2);
-      const lastBody = JSON.parse(String((evalCalls[evalCalls.length - 1][1] as RequestInit).body));
-      expect(lastBody.selectedStars).toBe(3);
-      expect(lastBody.bookingMealPlan).toBe('CP');
-    });
+    await settle();
+    const evalCalls = fetchMock.mock.calls.filter(([u]) =>
+      String(u).includes('/api/public/reviews/survey-questions/evaluate'),
+    );
+    expect(evalCalls.length).toBeGreaterThanOrEqual(2);
+    const lastBody = JSON.parse(String((evalCalls[evalCalls.length - 1][1] as RequestInit).body));
+    expect(lastBody.selectedStars).toBe(3);
+    expect(lastBody.bookingMealPlan).toBe('CP');
   });
 });
