@@ -4158,6 +4158,11 @@
     "clientBillingLoading": "বিলিং পোর্টাল লোড হচ্ছে..."
   },
   "ratePlans": {
-    "highlightsAriaLabel": "রেট প্ল্যানের সুবিধা"
+    "highlightsAriaLabel": "রেট প্ল্যানের সুবিধা",
+    "tieredCancellationTitle": "বাতিলকরণ রিফান্ড সময়সূচি",
+    "tierDaysBefore": "চেক-ইনের {{days}}+ দিন আগে",
+    "tierLessThanOneDay": "চেক-ইনের ১ দিনের কম আগে",
+    "tierRefundPercent": "{{percent}}% রিফান্ড",
+    "tierNoRefund": "কোনো রিফান্ড নেই (0%)"
   }
 }

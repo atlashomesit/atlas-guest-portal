@@ -4158,6 +4158,11 @@
     "clientBillingLoading": "బిల్లింగ్ పోర్టల్ లోడ్ అవుతోంది..."
   },
   "ratePlans": {
-    "highlightsAriaLabel": "రేట్ ప్లాన్ ప్రయోజనాలు"
+    "highlightsAriaLabel": "రేట్ ప్లాన్ ప్రయోజనాలు",
+    "tieredCancellationTitle": "రద్దు రిఫండ్ షెడ్యూల్",
+    "tierDaysBefore": "చెక్-ఇన్‌కు {{days}}+ రోజుల ముందు",
+    "tierLessThanOneDay": "చెక్-ఇన్‌కు 1 రోజు కంటే తక్కువ ముందు",
+    "tierRefundPercent": "{{percent}}% రిఫండ్",
+    "tierNoRefund": "రిఫండ్ లేదు (0%)"
   }
 }

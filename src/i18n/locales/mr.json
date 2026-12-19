@@ -4158,6 +4158,11 @@
     "clientBillingLoading": "बिलिंग पोर्टल लोड होत आहे..."
   },
   "ratePlans": {
-    "highlightsAriaLabel": "रेट प्लॅनचे फायदे"
+    "highlightsAriaLabel": "रेट प्लॅनचे फायदे",
+    "tieredCancellationTitle": "रद्दीकरण परतावा वेळापत्रक",
+    "tierDaysBefore": "चेक-इनच्या {{days}}+ दिवस आधी",
+    "tierLessThanOneDay": "चेक-इनच्या 1 दिवसापेक्षा कमी आधी",
+    "tierRefundPercent": "{{percent}}% परतावा",
+    "tierNoRefund": "परतावा नाही (0%)"
   }
 }

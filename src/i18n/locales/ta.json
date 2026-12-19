@@ -4158,6 +4158,11 @@
     "clientBillingLoading": "பில்லிங் தளம் ஏற்றப்படுகிறது..."
   },
   "ratePlans": {
-    "highlightsAriaLabel": "கட்டணத் திட்ட நன்மைகள்"
+    "highlightsAriaLabel": "கட்டணத் திட்ட நன்மைகள்",
+    "tieredCancellationTitle": "ரத்து பணத்தைத் திரும்பப் பெறும் அட்டவணை",
+    "tierDaysBefore": "செக்-இன்னுக்கு {{days}}+ நாட்களுக்கு முன்",
+    "tierLessThanOneDay": "செக்-இன்னுக்கு 1 நாளுக்கும் குறைவான முன்",
+    "tierRefundPercent": "{{percent}}% பணம் திரும்ப",
+    "tierNoRefund": "பணம் திரும்ப இல்லை (0%)"
   }
 }

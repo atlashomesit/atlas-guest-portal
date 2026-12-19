@@ -4158,6 +4158,11 @@
     "clientBillingLoading": "ബില്ലിംഗ് പോർട്ടൽ ലോഡ് ചെയ്യുന്നു..."
   },
   "ratePlans": {
-    "highlightsAriaLabel": "റേറ്റ് പ്ലാൻ ആനുകൂല്യങ്ങൾ"
+    "highlightsAriaLabel": "റേറ്റ് പ്ലാൻ ആനുകൂല്യങ്ങൾ",
+    "tieredCancellationTitle": "റദ്ദാക്കൽ റീഫണ്ട് ഷെഡ്യൂൾ",
+    "tierDaysBefore": "ചെക്ക്-ഇന്നിന് {{days}}+ ദിവസം മുമ്പ്",
+    "tierLessThanOneDay": "ചെക്ക്-ഇന്നിന് 1 ദിവസത്തിൽ താഴെ മുമ്പ്",
+    "tierRefundPercent": "{{percent}}% റീഫണ്ട്",
+    "tierNoRefund": "റീഫണ്ട് ഇല്ല (0%)"
   }
 }

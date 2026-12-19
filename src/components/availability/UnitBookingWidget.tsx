@@ -96,6 +96,7 @@ import { getTenantContext, type TenantInfo } from '@/tenant/tenantContext';
 import { isMarketplaceHostname, isMarketplaceMode } from '@/tenant/tenantResolver';
 import DirectBookingTrustCallout from '@/components/booking/DirectBookingTrustCallout';
 import DirectVsOtaComparisonCard from '@/components/booking/DirectVsOtaComparisonCard';
+import { RatePlanCancellationTimeline } from '@/components/booking/CancellationMilestoneTimeline';
 import { guestErrorText } from '@/utils/serverReason';
 
 declare global {
@@ -2946,6 +2947,10 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         holdCancellationTier: effectiveRatePlanCancellationTier,
         holdCancellationWindowHours: selectedRatePlan?.cancellationPolicy ? null : resolvedCancellationWindowHours,
         holdRefundFreeUntilUtc: selectedRatePlan?.refundFreeUntilUtc ?? null, // TASK-1040050: the server-quoted deadline, shown identically at checkout
+        holdCancellationTiers:
+          Array.isArray(selectedRatePlan?.cancellationTiers) && selectedRatePlan.cancellationTiers.length > 0
+            ? selectedRatePlan.cancellationTiers
+            : null,
         holdGraceHours: isSelectedRatePlanNonRefundable ? null : resolvedGraceHours,
         // TASK-1039977 / PAY-006: refundable security deposit forwarded to checkout
         holdSecurityDepositAmount:
@@ -3854,9 +3859,18 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                         </div>
                       </div>
                     )}
-                    <div style={{ fontSize: 11, color: 'var(--text-secondary, #64748b)' }}>
-                      {plan.cancellationSummary}
-                    </div>
+                    {Array.isArray(plan.cancellationTiers) && plan.cancellationTiers.length > 0 ? (
+                      <RatePlanCancellationTimeline
+                        tiers={plan.cancellationTiers}
+                        checkInDate={dateRange.startDate}
+                        compact
+                        testId={`rate-plan-cancel-tiers-${plan.id}`}
+                      />
+                    ) : (
+                      <div style={{ fontSize: 11, color: 'var(--text-secondary, #64748b)' }}>
+                        {plan.cancellationSummary}
+                      </div>
+                    )}
                   </div>
                   {/* TASK-1040051 / GUEST-083: no INR figure on a card while the server refuses to price this stay,
                       or when no dates are picked and the plan has no positive base nightly rate (prevents ₹0 / night or bare meal supplement). */}
@@ -3923,7 +3937,10 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           const singleHighlights = Array.isArray(selectedRatePlan.benefitHighlights)
             ? selectedRatePlan.benefitHighlights.slice(0, 3)
             : [];
-          if (!singleTitle && !singleDesc && singleHighlights.length === 0) return null;
+          const singleTiers = Array.isArray(selectedRatePlan.cancellationTiers)
+            ? selectedRatePlan.cancellationTiers
+            : [];
+          if (!singleTitle && !singleDesc && singleHighlights.length === 0 && singleTiers.length === 0) return null;
           return (
             <div
               data-testid="bw-single-rate-plan-highlights"
@@ -3970,6 +3987,14 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                     </li>
                   ))}
                 </ul>
+              )}
+              {singleTiers.length > 0 && (
+                <RatePlanCancellationTimeline
+                  tiers={singleTiers}
+                  checkInDate={dateRange.startDate}
+                  compact
+                  testId={`rate-plan-cancel-tiers-${selectedRatePlan.id}`}
+                />
               )}
             </div>
           );

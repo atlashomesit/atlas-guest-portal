@@ -4158,6 +4158,11 @@
     "clientBillingLoading": "Loading billing portal..."
   },
   "ratePlans": {
-    "highlightsAriaLabel": "Beneficios del plan de tarifas"
+    "highlightsAriaLabel": "Beneficios del plan de tarifas",
+    "tieredCancellationTitle": "Calendario de reembolso por cancelación",
+    "tierDaysBefore": "{{days}}+ días antes del check-in",
+    "tierLessThanOneDay": "Menos de 1 día antes del check-in",
+    "tierRefundPercent": "{{percent}}% de reembolso",
+    "tierNoRefund": "Sin reembolso (0%)"
   }
 }

@@ -4158,6 +4158,11 @@
     "clientBillingLoading": "Loading billing portal..."
   },
   "ratePlans": {
-    "highlightsAriaLabel": "料金プランの特典"
+    "highlightsAriaLabel": "料金プランの特典",
+    "tieredCancellationTitle": "キャンセル返金スケジュール",
+    "tierDaysBefore": "チェックインの{{days}}日以上前",
+    "tierLessThanOneDay": "チェックインの1日未満前",
+    "tierRefundPercent": "{{percent}}%返金",
+    "tierNoRefund": "返金不可 (0%)"
   }
 }

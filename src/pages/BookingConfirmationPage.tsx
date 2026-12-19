@@ -17,6 +17,8 @@ import { getRuntimeConfig, hasRuntimeConfig } from "../runtime-config";
 import { buildHomeUnitPath, getPropertySlug } from "../utils/navigation";
 import { messageFromApiResponse } from "../utils/serverErrorFromResponse";
 import { getContactEmail, getContactPhone, hasHostContact } from "../config/contact";
+import { RatePlanCancellationTimeline } from "@/components/booking/CancellationMilestoneTimeline";
+import type { RatePlanCancellationTierDto } from "@/api/pricingClient";
 import {
   REFUND_CANCELLATION_RECEIVED_MESSAGE,
   REFUND_CANCELLATION_REQUEST_DISCLOSURE,
@@ -309,6 +311,8 @@ interface BookingSummary {
   /** GUEST-068: the server's one wording of this booking's cancellation rule (same as the "Your booking" page). */
   cancellationHeadline?: string | null;
   cancellationDetail?: string | null;
+  /** MRP-121: snapshotted multi-step tiered cancellation schedule for this booking. */
+  cancellationTiers?: RatePlanCancellationTierDto[] | null;
   /** BNB-009: saved meal choices + whether to ask + the API's one list of options. Absent on older API builds (selector hidden). */
   mealPreferences?: GuestMealPreferences | null;
   /** PAY-009: refunds on this booking (newest first); empty/absent = no tracker. */
@@ -1057,6 +1061,7 @@ export default function BookingConfirmationPage() {
             cancellationPolicy: b.cancellationPolicy,
             cancellationHeadline: b.cancellationHeadline,
             cancellationDetail: b.cancellationDetail,
+            cancellationTiers: Array.isArray(b.cancellationTiers) ? b.cancellationTiers : null,
             includedPackage: b.includedPackage ?? null,
             savedAtUtc: new Date().toISOString(),
           };
@@ -2007,19 +2012,30 @@ export default function BookingConfirmationPage() {
             </div>
           </div>
           <DormGenderAckLine ackAtUtc={booking.dormGenderAckAtUtc} policy={booking.dormGenderAckPolicy} />
-          {planTerms && (planTerms.mealLabel || planTerms.cancellationHeadline) && (
+          {((planTerms && (planTerms.mealLabel || planTerms.cancellationHeadline)) || (Array.isArray(booking.cancellationTiers) && booking.cancellationTiers.length > 0)) && (
             <div className="py-4 space-y-2" data-testid="confirmation-plan-terms">
-              {planTerms.mealLabel && (
+              {planTerms?.mealLabel && (
                 <p className="text-sm font-medium text-text-primary" data-testid="confirmation-meal-plan">
                   <span aria-hidden="true">🍳 </span>{planTerms.mealLabel}
                 </p>
               )}
-              {planTerms.cancellationHeadline && (
+              {(planTerms?.cancellationHeadline || (Array.isArray(booking.cancellationTiers) && booking.cancellationTiers.length > 0)) && (
                 <div data-testid="confirmation-cancellation-terms">
                   <p className="text-xs text-text-muted uppercase tracking-wider font-medium">{t("confirmation.cancellation")}</p>
-                  <p className="text-sm text-text-primary mt-0.5">{planTerms.cancellationHeadline}</p>
-                  {planTerms.cancellationDetail && (
+                  {planTerms?.cancellationHeadline && (
+                    <p className="text-sm text-text-primary mt-0.5">{planTerms.cancellationHeadline}</p>
+                  )}
+                  {planTerms?.cancellationDetail && (
                     <p className="text-sm text-text-secondary">{planTerms.cancellationDetail}</p>
+                  )}
+                  {Array.isArray(booking.cancellationTiers) && booking.cancellationTiers.length > 0 && (
+                    <RatePlanCancellationTimeline
+                      tiers={booking.cancellationTiers}
+                      checkInDate={booking.checkinDate}
+                      compact
+                      testId="confirmation-cancellation-tiers"
+                      className="mt-2"
+                    />
                   )}
                 </div>
               )}

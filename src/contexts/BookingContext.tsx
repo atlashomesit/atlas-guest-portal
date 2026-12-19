@@ -3,7 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { getIstCalendarDate } from '../utils/date';
 import type { CancellationTier } from '@/utils/cancellationPolicy';
 import type { DormGenderPolicy } from '@/utils/dormListing';
-import type { PaymentPlanOptions } from '@/api/pricingClient';
+import type { PaymentPlanOptions, RatePlanCancellationTierDto } from '@/api/pricingClient';
 
 /** Price breakdown forwarded from the widget to GuestDetailsPage (session-only, not persisted). */
 export type BookingPriceBreakdown = {
@@ -99,6 +99,8 @@ type BookingState = {
   holdCancellationWindowHours: number | null;
   /** TASK-1040050: the free-cancellation deadline the server quoted for the selected rate plan (ISO instant), forwarded so checkout shows the same date as the booking box (session-only). */
   holdRefundFreeUntilUtc?: string | null;
+  /** MRP-121: multi-step tiered cancellation schedule for the selected rate plan (session-only). */
+  holdCancellationTiers?: RatePlanCancellationTierDto[] | null;
   holdGraceHours: number | null;
   /** HSL-011: the dorm's gender rule (from the listing API) forwarded from UnitBookingWidget; null for a non-dorm or a mixed-unstated listing (session-only). */
   holdDormGenderPolicy?: DormGenderPolicy | null;
@@ -186,6 +188,7 @@ const defaultState: BookingState = {
   holdCancellationTier: null,
   holdCancellationWindowHours: null,
   holdRefundFreeUntilUtc: null,
+  holdCancellationTiers: null,
   holdGraceHours: null,
   holdSecurityDepositAmount: null,
   listingRatePlanId: null,
@@ -260,6 +263,7 @@ const loadState = (): BookingState => {
       holdCancellationTier: null,
       holdCancellationWindowHours: null,
       holdRefundFreeUntilUtc: null,
+      holdCancellationTiers: null,
       holdGraceHours: null,
       holdSecurityDepositAmount: null,
       listingRatePlanId: null,

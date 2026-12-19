@@ -4630,6 +4630,7 @@ const GuestDetailsPage: React.FC = () => {
                 windowHoursOverride={booking.holdCancellationWindowHours}
                 graceHours={booking.holdGraceHours}
                 refundFreeUntilUtc={booking.holdRefundFreeUntilUtc}
+                cancellationTiers={booking.holdCancellationTiers}
               />
             </div>
 
@@ -5695,6 +5696,7 @@ const GuestDetailsPage: React.FC = () => {
             windowHoursOverride={booking.holdCancellationWindowHours}
             graceHours={booking.holdGraceHours}
             refundFreeUntilUtc={booking.holdRefundFreeUntilUtc}
+            cancellationTiers={booking.holdCancellationTiers}
             className="mb-4"
           />
 

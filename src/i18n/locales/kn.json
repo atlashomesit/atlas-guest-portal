@@ -4158,6 +4158,11 @@
     "clientBillingLoading": "ಬಿಲ್ಲಿಂಗ್ ಪೋರ್ಟಲ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ..."
   },
   "ratePlans": {
-    "highlightsAriaLabel": "ದರ ಯೋಜನೆಯ ಪ್ರಯೋಜನಗಳು"
+    "highlightsAriaLabel": "ದರ ಯೋಜನೆಯ ಪ್ರಯೋಜನಗಳು",
+    "tieredCancellationTitle": "ರದ್ದತಿ ಮರುಪಾವತಿ ವೇಳಾಪಟ್ಟಿ",
+    "tierDaysBefore": "ಚೆಕ್-ಇನ್‌ಗೆ {{days}}+ ದಿನಗಳ ಮೊದಲು",
+    "tierLessThanOneDay": "ಚೆಕ್-ಇನ್‌ಗೆ 1 ದಿನಕ್ಕಿಂತ ಕಡಿಮೆ ಮೊದಲು",
+    "tierRefundPercent": "{{percent}}% ಮರುಪಾವತಿ",
+    "tierNoRefund": "ಮರುಪಾವತಿ ಇಲ್ಲ (0%)"
   }
 }

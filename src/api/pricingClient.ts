@@ -229,6 +229,12 @@ export function netChargeableRoomFare(b: GuestPriceBreakdown): number {
   return Math.max(0, b.baseAmount - b.discountAmount);
 }
 
+/** MRP-121: Multi-step tiered cancellation penalty schedule item (up to 4 ordered tiers per rate plan). */
+export type RatePlanCancellationTierDto = {
+  daysBeforeCheckIn: number;
+  refundPercent: number;
+};
+
 /**
  * MRP-002: Public rate plan DTO returned by GET /api/listings/{listingId}/rate-plans/public.
  */
@@ -240,6 +246,9 @@ export type PublicListingRatePlanDto = {
   publicTitle?: string | null;
   publicDescription?: string | null;
   benefitHighlights?: string[];
+  /** MRP-121: Multi-step tiered cancellation penalty schedule (ordered desc by daysBeforeCheckIn, up to 4 tiers). */
+  cancellationTiers?: RatePlanCancellationTierDto[];
+  cancellationTimelineSummary?: string | null;
   isDefault: boolean;
   sortOrder: number;
   baseNightlyRate: number;
@@ -433,6 +442,28 @@ export async function fetchPublicListingRatePlans(
         typeof cancelPolicyRaw === 'string' && cancelPolicyRaw.trim() ? cancelPolicyRaw : null,
       cancellationSummary:
         typeof cancelSummaryRaw === 'string' && cancelSummaryRaw.trim() ? cancelSummaryRaw : null,
+      cancellationTiers: (() => {
+        const rawTiers = r.cancellationTiers ?? r.CancellationTiers;
+        if (!Array.isArray(rawTiers)) return [];
+        const byDays = new Map<number, number>();
+        for (const item of rawTiers) {
+          if (!item || typeof item !== 'object') continue;
+          const row = item as Record<string, unknown>;
+          const days = Number(row.daysBeforeCheckIn ?? row.DaysBeforeCheckIn);
+          const pct = Number(row.refundPercent ?? row.RefundPercent);
+          if (Number.isFinite(days) && days >= 0 && Number.isFinite(pct) && pct >= 0 && pct <= 100) {
+            byDays.set(Math.floor(days), Math.round(pct * 100) / 100);
+          }
+        }
+        return Array.from(byDays.entries())
+          .sort((a, b) => b[0] - a[0])
+          .slice(0, 4)
+          .map(([daysBeforeCheckIn, refundPercent]) => ({ daysBeforeCheckIn, refundPercent }));
+      })(),
+      cancellationTimelineSummary: (() => {
+        const v = r.cancellationTimelineSummary ?? r.CancellationTimelineSummary;
+        return typeof v === 'string' && v.trim() ? v.trim() : null;
+      })(),
       refundFreeUntilUtc:
         typeof refundFreeUntilRaw === 'string' && refundFreeUntilRaw.trim() && !Number.isNaN(Date.parse(refundFreeUntilRaw)) ? refundFreeUntilRaw : null,
       mealPlanCode: typeof mealCodeRaw === 'string' && mealCodeRaw.trim() ? mealCodeRaw : null,

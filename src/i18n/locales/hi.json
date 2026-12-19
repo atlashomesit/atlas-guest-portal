@@ -4158,6 +4158,11 @@
     "clientBillingLoading": "बिलिंग पोर्टल लोड हो रहा है..."
   },
   "ratePlans": {
-    "highlightsAriaLabel": "रेट प्लान के लाभ"
+    "highlightsAriaLabel": "रेट प्लान के लाभ",
+    "tieredCancellationTitle": "रद्दीकरण रिफंड अनुसूची",
+    "tierDaysBefore": "चेक-इन से {{days}}+ दिन पहले",
+    "tierLessThanOneDay": "चेक-इन से 1 दिन से कम पहले",
+    "tierRefundPercent": "{{percent}}% रिफंड",
+    "tierNoRefund": "कोई रिफंड नहीं (0%)"
   }
 }

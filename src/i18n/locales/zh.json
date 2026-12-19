@@ -4158,6 +4158,11 @@
     "clientBillingLoading": "Loading billing portal..."
   },
   "ratePlans": {
-    "highlightsAriaLabel": "房价方案礼遇"
+    "highlightsAriaLabel": "房价方案礼遇",
+    "tieredCancellationTitle": "取消退款时间表",
+    "tierDaysBefore": "入住前 {{days}}+ 天",
+    "tierLessThanOneDay": "入住前不足 1 天",
+    "tierRefundPercent": "退款 {{percent}}%",
+    "tierNoRefund": "不可退款 (0%)"
   }
 }

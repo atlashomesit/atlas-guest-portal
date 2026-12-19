@@ -4158,6 +4158,11 @@
     "clientBillingLoading": "Loading billing portal..."
   },
   "ratePlans": {
-    "highlightsAriaLabel": "Avantages du tarif"
+    "highlightsAriaLabel": "Avantages du tarif",
+    "tieredCancellationTitle": "Barème de remboursement d’annulation",
+    "tierDaysBefore": "{{days}}+ jours avant l’arrivée",
+    "tierLessThanOneDay": "Moins de 1 jour avant l’arrivée",
+    "tierRefundPercent": "{{percent}}% remboursé",
+    "tierNoRefund": "Aucun remboursement (0%)"
   }
 }
