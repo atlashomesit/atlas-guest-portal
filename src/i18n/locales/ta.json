@@ -4160,9 +4160,16 @@
   "ratePlans": {
     "highlightsAriaLabel": "கட்டணத் திட்ட நன்மைகள்",
     "tieredCancellationTitle": "ரத்து பணத்தைத் திரும்பப் பெறும் அட்டவணை",
-    "tierDaysBefore": "செக்-இன்னுக்கு {{days}}+ நாட்களுக்கு முன்",
-    "tierLessThanOneDay": "செக்-இன்னுக்கு 1 நாளுக்கும் குறைவான முன்",
-    "tierRefundPercent": "{{percent}}% பணம் திரும்ப",
-    "tierNoRefund": "பணம் திரும்ப இல்லை (0%)"
+    "tierDaysBefore": "செக்-இன்னுக்கு {{days}} நாட்களுக்கு முன்",
+    "tierLessThanOneDay": "செக்-இன்னுக்கு ஒரு நாளுக்கும் குறைவான முன்",
+    "tierRefundPercent": "{{percent}} பணம் திரும்ப",
+    "tierNoRefund": "பணம் திரும்ப இல்லை",
+    "promoNotStackableBadge": "புரோமோ குறியீடுகள் பொருந்தாது",
+    "losNotStackableBadge": "நீண்ட தங்கும் தள்ளுபடி பொருந்தாது",
+    "repeatGuestNotStackableBadge": "மீண்டும் வரும் விருந்தினர் தள்ளுபடி பொருந்தாது",
+    "promoNotStackableReason": "இந்த தள்ளுபடி கட்டணத் திட்டத்துடன் புரோமோ குறியீடுகளை இணைக்க முடியாது.",
+    "longStaySavingsNote": "{{amount}} நீண்ட தங்கும் தள்ளுபடி உள்ளடங்கும்",
+    "repeatGuestSavingsNote": "{{amount}} மீண்டும் வரும் விருந்தினர் தள்ளுபடி உள்ளடங்கும்",
+    "promoIneligibleBadge": "தகுதி இல்லை"
   }
 }

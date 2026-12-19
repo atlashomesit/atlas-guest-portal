@@ -4160,9 +4160,16 @@
   "ratePlans": {
     "highlightsAriaLabel": "Benefícios do plano tarifário",
     "tieredCancellationTitle": "Cronograma de reembolso de cancelamento",
-    "tierDaysBefore": "{{days}}+ dias antes do check-in",
+    "tierDaysBefore": "{{days}} dias antes do check-in",
     "tierLessThanOneDay": "Menos de 1 dia antes do check-in",
-    "tierRefundPercent": "{{percent}}% de reembolso",
-    "tierNoRefund": "Sem reembolso (0%)"
+    "tierRefundPercent": "{{percent}} de reembolso",
+    "tierNoRefund": "Sem reembolso (0%)",
+    "promoNotStackableBadge": "Códigos promocionais excluídos",
+    "losNotStackableBadge": "Descontos de longa estadia excluídos",
+    "repeatGuestNotStackableBadge": "Desconto de hóspede recorrente excluído",
+    "promoNotStackableReason": "Códigos promocionais não podem ser combinados com este plano com desconto.",
+    "longStaySavingsNote": "Inclui {{amount}} de desconto para longa estadia",
+    "repeatGuestSavingsNote": "Inclui {{amount}} de desconto de hóspede recorrente",
+    "promoIneligibleBadge": "Não elegível"
   }
 }

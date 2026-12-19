@@ -2943,6 +2943,14 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           ...(serverGstMatchesSelection && serverPriceBreakdown?.paymentPlans !== undefined
             ? { paymentPlans: serverPriceBreakdown.paymentPlans }
             : {}),
+          ...((selectedRatePlan?.allowPromoCodeStacking === false ||
+            (serverGstMatchesSelection && serverPriceBreakdown?.allowPromoCodeStacking === false))
+            ? {
+                allowPromoCodeStacking: false,
+                promoCodeIneligibleReason:
+                  (serverGstMatchesSelection ? serverPriceBreakdown?.promoCodeIneligibleReason : null) ?? null,
+              }
+            : {}),
         },
         holdCancellationTier: effectiveRatePlanCancellationTier,
         holdCancellationWindowHours: selectedRatePlan?.cancellationPolicy ? null : resolvedCancellationWindowHours,
@@ -3871,6 +3879,60 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                         {plan.cancellationSummary}
                       </div>
                     )}
+                    {(plan.allowPromoCodeStacking === false ||
+                      plan.allowLosStacking === false ||
+                      plan.allowRepeatGuestStacking === false) && (
+                      <div
+                        data-testid={`rate-plan-stacking-rules-${plan.id}`}
+                        style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 3 }}
+                      >
+                        {plan.allowPromoCodeStacking === false && (
+                          <span
+                            style={{
+                              fontSize: 10.5,
+                              fontWeight: 500,
+                              color: '#92400e',
+                              background: '#fef3c7',
+                              border: '1px solid #fde68a',
+                              borderRadius: 999,
+                              padding: '1px 7px',
+                            }}
+                          >
+                            {t('ratePlans.promoNotStackableBadge')}
+                          </span>
+                        )}
+                        {plan.allowLosStacking === false && (
+                          <span
+                            style={{
+                              fontSize: 10.5,
+                              fontWeight: 500,
+                              color: '#475569',
+                              background: '#f1f5f9',
+                              border: '1px solid #e2e8f0',
+                              borderRadius: 999,
+                              padding: '1px 7px',
+                            }}
+                          >
+                            {t('ratePlans.losNotStackableBadge')}
+                          </span>
+                        )}
+                        {plan.allowRepeatGuestStacking === false && (
+                          <span
+                            style={{
+                              fontSize: 10.5,
+                              fontWeight: 500,
+                              color: '#475569',
+                              background: '#f1f5f9',
+                              border: '1px solid #e2e8f0',
+                              borderRadius: 999,
+                              padding: '1px 7px',
+                            }}
+                          >
+                            {t('ratePlans.repeatGuestNotStackableBadge')}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
                   {/* TASK-1040051 / GUEST-083: no INR figure on a card while the server refuses to price this stay,
                       or when no dates are picked and the plan has no positive base nightly rate (prevents ₹0 / night or bare meal supplement). */}
@@ -4329,6 +4391,57 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             <div className="lv-price-row">
               <span style={{ color: '#157046' }}>{t('bookingWidget.promoDiscount')}</span>
               <span className="lv-num" style={{ color: '#157046' }}>−{displayPrice(promoDiscountApplied)}</span>
+            </div>
+          )}
+
+          {/* MRP-123: Transparent included savings note (already netted into server baseAmount — never double-subtracted) */}
+          {serverGstMatchesSelection && serverPriceBreakdown && (() => {
+            const totalLosIncluded =
+              Math.max(0, Math.round(serverPriceBreakdown.losDiscountAmount || 0)) +
+              Math.max(0, Math.round(serverPriceBreakdown.longStayDiscountAmount || 0));
+            const repeatIncluded = Math.max(0, Math.round(serverPriceBreakdown.repeatGuestDiscountAmount || 0));
+            if (totalLosIncluded <= 0 && repeatIncluded <= 0) return null;
+            return (
+              <div
+                data-testid="bw-included-discounts-summary"
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 2,
+                  fontSize: 11.5,
+                  color: '#157046',
+                  marginTop: 2,
+                }}
+              >
+                {totalLosIncluded > 0 && (
+                  <span>{t('ratePlans.longStaySavingsNote', { amount: displayPrice(totalLosIncluded) })}</span>
+                )}
+                {repeatIncluded > 0 && (
+                  <span>{t('ratePlans.repeatGuestSavingsNote', { amount: displayPrice(repeatIncluded) })}</span>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* MRP-123: Clear checkout notice when the selected discounted rate plan blocks promo code stacking */}
+          {(selectedRatePlan?.allowPromoCodeStacking === false ||
+            (serverGstMatchesSelection && serverPriceBreakdown?.allowPromoCodeStacking === false)) && (
+            <div
+              role="status"
+              data-testid="bw-promo-stacking-ineligible"
+              style={{
+                marginTop: 6,
+                padding: '6px 10px',
+                borderRadius: 8,
+                border: '1px solid #fde68a',
+                background: '#fffbeb',
+                color: '#92400e',
+                fontSize: 11.5,
+                lineHeight: 1.4,
+              }}
+            >
+              {(serverGstMatchesSelection && serverPriceBreakdown?.promoCodeIneligibleReason) ||
+                t('ratePlans.promoNotStackableReason')}
             </div>
           )}
 

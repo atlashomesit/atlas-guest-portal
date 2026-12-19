@@ -4160,9 +4160,16 @@
   "ratePlans": {
     "highlightsAriaLabel": "Vorteile der Rate",
     "tieredCancellationTitle": "Stornierungs-Erstattungsplan",
-    "tierDaysBefore": "{{days}}+ Tage vor dem Check-in",
+    "tierDaysBefore": "{{days}} Tage vor dem Check-in",
     "tierLessThanOneDay": "Weniger als 1 Tag vor dem Check-in",
-    "tierRefundPercent": "{{percent}}% Erstattung",
-    "tierNoRefund": "Keine Erstattung (0%)"
+    "tierRefundPercent": "{{percent}} Erstattung",
+    "tierNoRefund": "Keine Erstattung (0%)",
+    "promoNotStackableBadge": "Aktionscodes ausgeschlossen",
+    "losNotStackableBadge": "Langzeitrabatte ausgeschlossen",
+    "repeatGuestNotStackableBadge": "Stammgastrabatt ausgeschlossen",
+    "promoNotStackableReason": "Aktionscodes können nicht mit diesem ermäßigten Tarif kombiniert werden.",
+    "longStaySavingsNote": "Enthält {{amount}} Langzeitrabatt",
+    "repeatGuestSavingsNote": "Enthält {{amount}} Stammgastrabatt",
+    "promoIneligibleBadge": "Nicht anwendbar"
   }
 }

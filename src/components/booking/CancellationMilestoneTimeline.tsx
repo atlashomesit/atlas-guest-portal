@@ -74,13 +74,13 @@ export const RatePlanCancellationTimeline: React.FC<RatePlanCancellationTimeline
               : 'text-amber-900 bg-amber-50 border-amber-200';
           const windowLabel = tier.daysBeforeCheckIn === 0
             ? t('ratePlans.tierLessThanOneDay')
-            : t('ratePlans.tierDaysBefore', { days: tier.daysBeforeCheckIn });
+            : t('ratePlans.tierDaysBefore', { days: `${tier.daysBeforeCheckIn}+` });
           const cutoffDateLabel = validCheckIn && tier.daysBeforeCheckIn > 0
             ? format(subDays(validCheckIn, tier.daysBeforeCheckIn), 'd MMM')
             : null;
           const refundLabel = isNone
             ? t('ratePlans.tierNoRefund')
-            : t('ratePlans.tierRefundPercent', { percent: pct });
+            : t('ratePlans.tierRefundPercent', { percent: `${pct}%` });
 
           return (
             <li key={`${tier.daysBeforeCheckIn}-${idx}`} className="relative flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5" data-testid={`${testId}-step-${idx}`}>

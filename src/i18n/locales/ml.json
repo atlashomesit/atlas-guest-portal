@@ -4160,9 +4160,16 @@
   "ratePlans": {
     "highlightsAriaLabel": "റേറ്റ് പ്ലാൻ ആനുകൂല്യങ്ങൾ",
     "tieredCancellationTitle": "റദ്ദാക്കൽ റീഫണ്ട് ഷെഡ്യൂൾ",
-    "tierDaysBefore": "ചെക്ക്-ഇന്നിന് {{days}}+ ദിവസം മുമ്പ്",
-    "tierLessThanOneDay": "ചെക്ക്-ഇന്നിന് 1 ദിവസത്തിൽ താഴെ മുമ്പ്",
-    "tierRefundPercent": "{{percent}}% റീഫണ്ട്",
-    "tierNoRefund": "റീഫണ്ട് ഇല്ല (0%)"
+    "tierDaysBefore": "ചെക്ക്-ഇന്നിന് {{days}} ദിവസം മുമ്പ്",
+    "tierLessThanOneDay": "ചെക്ക്-ഇന്നിന് ഒരു ദിവസത്തിൽ താഴെ മുമ്പ്",
+    "tierRefundPercent": "{{percent}} റീഫണ്ട്",
+    "tierNoRefund": "റീഫണ്ട് ഇല്ല",
+    "promoNotStackableBadge": "പ്രൊമോ കോഡുകൾ ബാധകമല്ല",
+    "losNotStackableBadge": "ദീർഘകാല താമസ കിഴിവ് ബാധകമല്ല",
+    "repeatGuestNotStackableBadge": "ആവർത്തിച്ചുള്ള അതിഥി കിഴിവ് ബാധകമല്ല",
+    "promoNotStackableReason": "ഈ കിഴിവുള്ള റേറ്റ് പ്ലാനിനൊപ്പം പ്രൊമോ കോഡുകൾ സംയോജിപ്പിക്കാനാവില്ല.",
+    "longStaySavingsNote": "{{amount}} ദീർഘകാല താമസ കിഴിവ് ഉൾപ്പെടുന്നു",
+    "repeatGuestSavingsNote": "{{amount}} ആവർത്തിച്ചുള്ള അതിഥി കിഴിവ് ഉൾപ്പെടുന്നു",
+    "promoIneligibleBadge": "യോഗ്യമല്ല"
   }
 }

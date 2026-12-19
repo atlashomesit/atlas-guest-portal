@@ -168,6 +168,10 @@ export type GuestPriceBreakdown = {
   paymentPlans?: PaymentPlanOptions | null;
   /** MRP-108: Verified live connected-OTA comparison rows (empty/omitted when no connected OTA has a positive markup). */
   connectedOtaComparisons?: ConnectedOtaComparisonDto[];
+  /** MRP-123: Whether promo codes may be stacked on this quoted rate plan (default true). */
+  allowPromoCodeStacking?: boolean;
+  /** MRP-123: Plain-English checkout reason when promo codes are ineligible on this rate plan. */
+  promoCodeIneligibleReason?: string | null;
 };
 
 export type MonthlyInstalmentPreview = {
@@ -249,6 +253,10 @@ export type PublicListingRatePlanDto = {
   /** MRP-121: Multi-step tiered cancellation penalty schedule (ordered desc by daysBeforeCheckIn, up to 4 tiers). */
   cancellationTiers?: RatePlanCancellationTierDto[];
   cancellationTimelineSummary?: string | null;
+  /** MRP-123: Per-plan stacking guards (promo codes, LOS, repeat-guest; default true). */
+  allowPromoCodeStacking?: boolean;
+  allowLosStacking?: boolean;
+  allowRepeatGuestStacking?: boolean;
   isDefault: boolean;
   sortOrder: number;
   baseNightlyRate: number;
@@ -464,6 +472,9 @@ export async function fetchPublicListingRatePlans(
         const v = r.cancellationTimelineSummary ?? r.CancellationTimelineSummary;
         return typeof v === 'string' && v.trim() ? v.trim() : null;
       })(),
+      allowPromoCodeStacking: (r.allowPromoCodeStacking ?? r.AllowPromoCodeStacking) !== false,
+      allowLosStacking: (r.allowLosStacking ?? r.AllowLosStacking) !== false,
+      allowRepeatGuestStacking: (r.allowRepeatGuestStacking ?? r.AllowRepeatGuestStacking) !== false,
       refundFreeUntilUtc:
         typeof refundFreeUntilRaw === 'string' && refundFreeUntilRaw.trim() && !Number.isNaN(Date.parse(refundFreeUntilRaw)) ? refundFreeUntilRaw : null,
       mealPlanCode: typeof mealCodeRaw === 'string' && mealCodeRaw.trim() ? mealCodeRaw : null,
@@ -708,6 +719,16 @@ export function mapGuestPriceBreakdown(raw: Record<string, unknown>): GuestPrice
     ...(childPricingConfigured !== undefined ? { childPricingConfigured } : {}),
     ...(childAges && childAges.length > 0 ? { childAges } : {}),
     ...(connectedOtaComparisons.length > 0 ? { connectedOtaComparisons } : {}),
+    ...(() => {
+      const allowPromoRaw = raw.allowPromoCodeStacking ?? raw.AllowPromoCodeStacking;
+      const reasonRaw = raw.promoCodeIneligibleReason ?? raw.PromoCodeIneligibleReason;
+      return {
+        ...(typeof allowPromoRaw === 'boolean' ? { allowPromoCodeStacking: allowPromoRaw } : {}),
+        ...(typeof reasonRaw === 'string' && reasonRaw.trim() !== ''
+          ? { promoCodeIneligibleReason: reasonRaw.trim() }
+          : {}),
+      };
+    })(),
     paymentPlans: mapPaymentPlans(raw.paymentPlans ?? raw.PaymentPlans),
   };
 }

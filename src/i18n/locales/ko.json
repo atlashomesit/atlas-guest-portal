@@ -4160,9 +4160,16 @@
   "ratePlans": {
     "highlightsAriaLabel": "요금제 혜택",
     "tieredCancellationTitle": "취소 환불 일정",
-    "tierDaysBefore": "체크인 {{days}}일 이상 전",
+    "tierDaysBefore": "체크인 {{days}}일 전",
     "tierLessThanOneDay": "체크인 1일 미만 전",
-    "tierRefundPercent": "{{percent}}% 환불",
-    "tierNoRefund": "환불 불가 (0%)"
+    "tierRefundPercent": "{{percent}} 환불",
+    "tierNoRefund": "환불 불가 (0%)",
+    "promoNotStackableBadge": "프로모션 코드 제외",
+    "losNotStackableBadge": "장기 숙박 할인 제외",
+    "repeatGuestNotStackableBadge": "재방문 고객 할인 제외",
+    "promoNotStackableReason": "이 할인 요금제에는 프로모션 코드를 중복 적용할 수 없습니다.",
+    "longStaySavingsNote": "장기 숙박 할인 {{amount}} 포함",
+    "repeatGuestSavingsNote": "재방문 고객 할인 {{amount}} 포함",
+    "promoIneligibleBadge": "적용 불가"
   }
 }

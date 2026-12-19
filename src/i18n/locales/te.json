@@ -4160,9 +4160,16 @@
   "ratePlans": {
     "highlightsAriaLabel": "రేట్ ప్లాన్ ప్రయోజనాలు",
     "tieredCancellationTitle": "రద్దు రిఫండ్ షెడ్యూల్",
-    "tierDaysBefore": "చెక్-ఇన్‌కు {{days}}+ రోజుల ముందు",
-    "tierLessThanOneDay": "చెక్-ఇన్‌కు 1 రోజు కంటే తక్కువ ముందు",
-    "tierRefundPercent": "{{percent}}% రిఫండ్",
-    "tierNoRefund": "రిఫండ్ లేదు (0%)"
+    "tierDaysBefore": "చెక్-ఇన్‌కు {{days}} రోజుల ముందు",
+    "tierLessThanOneDay": "చెక్-ఇన్‌కు ఒక రోజు కంటే తక్కువ ముందు",
+    "tierRefundPercent": "{{percent}} రిఫండ్",
+    "tierNoRefund": "రిఫండ్ లేదు",
+    "promoNotStackableBadge": "ప్రోమో కోడ్‌లు వర్తించవు",
+    "losNotStackableBadge": "దీర్ఘకాల బస తగ్గింపులు వర్తించవు",
+    "repeatGuestNotStackableBadge": "పునరావృత అతిథి తగ్గింపు వర్తించవు",
+    "promoNotStackableReason": "ఈ తగ్గింపు రేట్ ప్లాన్‌తో ప్రోమో కోడ్‌లను కలిపి ఉపయోగించలేరు.",
+    "longStaySavingsNote": "{{amount}} దీర్ఘకాల బస తగ్గింపు ఇందులో ఉంది",
+    "repeatGuestSavingsNote": "{{amount}} పునరావృత అతిథి తగ్గింపు ఇందులో ఉంది",
+    "promoIneligibleBadge": "అర్హత లేదు"
   }
 }

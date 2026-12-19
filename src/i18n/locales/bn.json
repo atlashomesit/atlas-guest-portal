@@ -4160,9 +4160,16 @@
   "ratePlans": {
     "highlightsAriaLabel": "রেট প্ল্যানের সুবিধা",
     "tieredCancellationTitle": "বাতিলকরণ রিফান্ড সময়সূচি",
-    "tierDaysBefore": "চেক-ইনের {{days}}+ দিন আগে",
-    "tierLessThanOneDay": "চেক-ইনের ১ দিনের কম আগে",
-    "tierRefundPercent": "{{percent}}% রিফান্ড",
-    "tierNoRefund": "কোনো রিফান্ড নেই (0%)"
+    "tierDaysBefore": "চেক-ইনের {{days}} দিন আগে",
+    "tierLessThanOneDay": "চেক-ইনের এক দিনের কম আগে",
+    "tierRefundPercent": "{{percent}} রিফান্ড",
+    "tierNoRefund": "কোনো রিফান্ড নেই",
+    "promoNotStackableBadge": "প্রোমো কোড প্রযোজ্য নয়",
+    "losNotStackableBadge": "দীর্ঘ অবস্থানের ছাড় প্রযোজ্য নয়",
+    "repeatGuestNotStackableBadge": "পুনরাগত অতিথির ছাড় প্রযোজ্য নয়",
+    "promoNotStackableReason": "এই ছাড়যুক্ত রেট প্ল্যানের সাথে প্রোমো কোড একত্রিত করা যাবে না.",
+    "longStaySavingsNote": "এতে {{amount}} দীর্ঘ অবস্থানের ছাড় অন্তর্ভুক্ত রয়েছে",
+    "repeatGuestSavingsNote": "এতে {{amount}} পুনরাগত অতিথির ছাড় অন্তর্ভুক্ত রয়েছে",
+    "promoIneligibleBadge": "প্রযোজ্য নয়"
   }
 }

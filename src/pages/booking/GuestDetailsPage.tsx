@@ -1302,6 +1302,12 @@ const GuestDetailsPage: React.FC = () => {
             ...(quote.includeBreakfast ? { includeBreakfast: quote.includeBreakfast } : {}),
             ...(quote.breakfastExtraAmount ? { breakfastExtraAmount: quote.breakfastExtraAmount } : {}),
             ...(quote.paymentPlans !== undefined ? { paymentPlans: quote.paymentPlans } : {}),
+            ...(quote.allowPromoCodeStacking !== undefined
+              ? {
+                  allowPromoCodeStacking: quote.allowPromoCodeStacking,
+                  promoCodeIneligibleReason: quote.promoCodeIneligibleReason ?? null,
+                }
+              : {}),
           },
         });
       })
@@ -1998,10 +2004,28 @@ const GuestDetailsPage: React.FC = () => {
     return valid;
   }, [formData, phoneDialCode, consentAccepted, houseRulesRequired, houseRulesAccepted, dormAckRequired, dormAckAccepted, depositRequired, depositAccepted]);
 
+  // MRP-123: Per-rate-plan promo stacking guard — surface clear reason and block invalid promo stacking.
+  const promoStackingBlocked = priceBreakdown?.allowPromoCodeStacking === false;
+  const promoStackingIneligibleReason = promoStackingBlocked
+    ? (priceBreakdown?.promoCodeIneligibleReason?.trim() || t('ratePlans.promoNotStackableReason'))
+    : null;
+
   // ── Promo blur handler ────────────────────────────────────────────────────
   const validatePromo = useCallback(async (rawCode: string, fromLink: boolean) => {
     const code = rawCode.trim();
     if (!code || !holdListingId) return;
+    if (promoStackingBlocked) {
+      setPromoMessage(promoStackingIneligibleReason);
+      setAppliedPromoCode(null);
+      setPromoDiscountAmount(0);
+      setLinkQuote(null);
+      if (fromLink) {
+        setPromoOpen(true);
+        setPromoCode('');
+        clearStoredPromo();
+      }
+      return;
+    }
     setPromoValidating(true);
     setPromoMessage(null);
     const trimmedEmail = formData.email.trim();
@@ -2091,7 +2115,7 @@ const GuestDetailsPage: React.FC = () => {
     } finally {
       setPromoValidating(false);
     }
-  }, [holdListingId, baseAmount, effectiveTenantSlug, formData.email, booking.checkIn, booking.checkOut, booking.guests, booking.listingRatePlanId, resolvedBunkPreference]);
+  }, [holdListingId, baseAmount, effectiveTenantSlug, formData.email, booking.checkIn, booking.checkOut, booking.guests, booking.listingRatePlanId, resolvedBunkPreference, promoStackingBlocked, promoStackingIneligibleReason]);
 
   const handlePromoBlur = useCallback(() => validatePromo(promoCode, false), [validatePromo, promoCode]);
 
@@ -4211,22 +4235,44 @@ const GuestDetailsPage: React.FC = () => {
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
                       <span style={{ color: 'var(--gd-accent-text)' }}><IconTag size={14}/></span>
                       {t('checkout.promoCode')}
-                      {promoValidating && (
+                      {promoStackingBlocked && (
+                        <span className="gd-pill" data-testid="checkout-promo-ineligible-pill">
+                          {t('ratePlans.promoIneligibleBadge')}
+                        </span>
+                      )}
+                      {!promoStackingBlocked && promoValidating && (
                         <span className="gd-pill">{t('checkout.checkingCode')}</span>
                       )}
-                      {!promoValidating && (serverPromoLocked || linkPromoActive) && promoDiscountAmount > 0 && (
+                      {!promoStackingBlocked && !promoValidating && (serverPromoLocked || linkPromoActive) && promoDiscountAmount > 0 && (
                         <span className="gd-pill">−{displayPrice(promoDiscountAmount)}</span>
                       )}
-                      {!promoValidating && !serverPromoLocked && !linkPromoActive && appliedPromoCode && promoDiscountAmount > 0 && (
+                      {!promoStackingBlocked && !promoValidating && !serverPromoLocked && !linkPromoActive && appliedPromoCode && promoDiscountAmount > 0 && (
                         <span className="gd-pill">{t('checkout.pendingConfirmation')}</span>
                       )}
                     </span>
                     <span className="gd-disc-side">
-                      {!appliedPromoCode && <span>{t('checkout.gotACode')}</span>}
+                      {!appliedPromoCode && !promoStackingBlocked && <span>{t('checkout.gotACode')}</span>}
                       <IconChevronDown size={16}/>
                     </span>
                   </button>
                   <div id="gd-promo-panel" className="gd-disclosure-panel gd-disclosure-panel-pad-top" data-testid="gd-promo-panel">
+                    {promoStackingBlocked && promoStackingIneligibleReason && (
+                      <div
+                        data-testid="checkout-promo-ineligible-reason"
+                        role="status"
+                        className="gd-input-help"
+                        style={{
+                          marginBottom: 8,
+                          padding: '8px 10px',
+                          borderRadius: 8,
+                          background: '#fffbeb',
+                          border: '1px solid #fde68a',
+                          color: '#92400e',
+                        }}
+                      >
+                        {promoStackingIneligibleReason}
+                      </div>
+                    )}
                     <div className="gd-inline-input">
                       <input
                         id="gd-promo-input"
@@ -4236,6 +4282,7 @@ const GuestDetailsPage: React.FC = () => {
                         aria-invalid={!promoValidating && promoMessage && !appliedPromoCode ? true : undefined}
                         placeholder={t('checkout.enterCode')}
                         value={promoCode}
+                        disabled={promoStackingBlocked}
                         onChange={(e) => {
                           setPromoCode(normalizePromoCodeInput(e.target.value));
                           setPromoMessage(null);
@@ -4246,7 +4293,7 @@ const GuestDetailsPage: React.FC = () => {
                         onBlur={() => void handlePromoBlur()}
                         data-testid="guest-booking-promo"
                       />
-                      <button type="button" onClick={() => void handlePromoBlur()} disabled={promoValidating}>
+                      <button type="button" onClick={() => void handlePromoBlur()} disabled={promoValidating || promoStackingBlocked}>
                         {appliedPromoCode ? t('checkout.applied') : t('checkout.applyPromo')}
                       </button>
                     </div>

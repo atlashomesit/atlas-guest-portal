@@ -4160,9 +4160,16 @@
   "ratePlans": {
     "highlightsAriaLabel": "Avantages du tarif",
     "tieredCancellationTitle": "Barème de remboursement d’annulation",
-    "tierDaysBefore": "{{days}}+ jours avant l’arrivée",
+    "tierDaysBefore": "{{days}} jours avant l’arrivée",
     "tierLessThanOneDay": "Moins de 1 jour avant l’arrivée",
-    "tierRefundPercent": "{{percent}}% remboursé",
-    "tierNoRefund": "Aucun remboursement (0%)"
+    "tierRefundPercent": "{{percent}} remboursé",
+    "tierNoRefund": "Aucun remboursement (0%)",
+    "promoNotStackableBadge": "Codes promo exclus",
+    "losNotStackableBadge": "Remises long séjour exclues",
+    "repeatGuestNotStackableBadge": "Remise client fidèle exclue",
+    "promoNotStackableReason": "Les codes promotionnels ne sont pas cumulables avec ce tarif remisé.",
+    "longStaySavingsNote": "Inclut {{amount}} de remise long séjour",
+    "repeatGuestSavingsNote": "Inclut {{amount}} de remise client fidèle",
+    "promoIneligibleBadge": "Non éligible"
   }
 }

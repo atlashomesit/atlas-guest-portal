@@ -4160,9 +4160,16 @@
   "ratePlans": {
     "highlightsAriaLabel": "रेट प्लान के लाभ",
     "tieredCancellationTitle": "रद्दीकरण रिफंड अनुसूची",
-    "tierDaysBefore": "चेक-इन से {{days}}+ दिन पहले",
-    "tierLessThanOneDay": "चेक-इन से 1 दिन से कम पहले",
-    "tierRefundPercent": "{{percent}}% रिफंड",
-    "tierNoRefund": "कोई रिफंड नहीं (0%)"
+    "tierDaysBefore": "चेक-इन से {{days}} दिन पहले",
+    "tierLessThanOneDay": "चेक-इन से एक दिन से कम पहले",
+    "tierRefundPercent": "{{percent}} रिफंड",
+    "tierNoRefund": "कोई रिफंड नहीं",
+    "promoNotStackableBadge": "प्रोमो कोड लागू नहीं",
+    "losNotStackableBadge": "लंबे प्रवास की छूट लागू नहीं",
+    "repeatGuestNotStackableBadge": "नियमित अतिथि छूट लागू नहीं",
+    "promoNotStackableReason": "इस छूट वाले रेट प्लान के साथ प्रोमो कोड नहीं जोड़े जा सकते।",
+    "longStaySavingsNote": "इसमें {{amount}} की लंबे प्रवास की छूट शामिल है",
+    "repeatGuestSavingsNote": "इसमें {{amount}} की नियमित अतिथि छूट शामिल है",
+    "promoIneligibleBadge": "पात्र नहीं"
   }
 }

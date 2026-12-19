@@ -49,6 +49,9 @@ export type BookingPriceBreakdown = {
   childPricingConfigured?: boolean;
   /** GUEST-076 / GUEST-077: server-computed RNPL & monthly instalment options. */
   paymentPlans?: PaymentPlanOptions | null;
+  /** MRP-123: Per-plan promo code stacking eligibility and checkout reason when blocked. */
+  allowPromoCodeStacking?: boolean;
+  promoCodeIneligibleReason?: string | null;
 };
 
 type BookingState = {
