@@ -197,6 +197,7 @@ describe('TASK-1039952 — Sort dropdown on Marketplace Homepage', () => {
       'Price: Low to High',
       'Price: High to Low',
       'Rating: High to Low',
+      'Newest first',
     ]);
   });
 

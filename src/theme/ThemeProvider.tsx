@@ -1,10 +1,12 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { applyTheme, availableThemes, DEFAULT_THEME, type ThemeName } from "../styles/theme";
 import { themeOptions } from "./themes";
+import { useResolvedChainBranding, type ResolvedChainBranding } from "@/tenant/chainBranding";
 
 type ThemeContextValue = {
   theme: ThemeName;
   setTheme: (theme: ThemeName) => void;
+  resolvedChainBranding?: ResolvedChainBranding | null;
 };
 
 const ThemeContext = createContext<ThemeContextValue>({
@@ -14,6 +16,7 @@ const ThemeContext = createContext<ThemeContextValue>({
 
 type ThemeProviderProps = {
   initialTheme?: ThemeName;
+  propertyId?: number | null;
   children: React.ReactNode;
   enableDevSwitcher?: boolean;
 };
@@ -30,10 +33,12 @@ const DEV_EXPLICIT_CHOICE_KEY = "atlas-dev-theme-explicit";
 
 export const ThemeProvider: React.FC<ThemeProviderProps> = ({
   initialTheme = DEFAULT_THEME,
+  propertyId = null,
   children,
   enableDevSwitcher = false,
 }) => {
   const [theme, setThemeState] = useState<ThemeName>(initialTheme);
+  const resolvedChainBranding = useResolvedChainBranding(propertyId);
 
   // Future persistence hook (front office ready)
   useEffect(() => {
@@ -61,7 +66,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
     }
   };
 
-  const value = useMemo(() => ({ theme, setTheme }), [theme]);
+  const value = useMemo(() => ({ theme, setTheme, resolvedChainBranding }), [theme, resolvedChainBranding]);
 
   return (
     <ThemeContext.Provider value={value}>

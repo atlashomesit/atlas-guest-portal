@@ -5154,7 +5154,11 @@ const GuestDetailsPage: React.FC = () => {
           {/* Pay rail (mobile only — desktop in aside). Gated on the online rail:
               never on the TASK-8048 WhatsApp-handoff branch. */}
           {hasOnlineRail && (
-            <GuestCheckoutPaymentBadges className="gd-pay-rail--mobile" />
+            <GuestCheckoutPaymentBadges
+              className="gd-pay-rail--mobile"
+              paymentMethodOrder={checkoutInfo?.paymentMethodOrder}
+              defaultPaymentMethod={checkoutInfo?.defaultPaymentMethod}
+            />
           )}
 
           {/* Security badges (mobile only — desktop in aside). Gated on the online rail:
@@ -5552,7 +5556,10 @@ const GuestDetailsPage: React.FC = () => {
               )}
 
               {/* Pay rail (desktop) */}
-              <GuestCheckoutPaymentBadges />
+              <GuestCheckoutPaymentBadges
+                paymentMethodOrder={checkoutInfo?.paymentMethodOrder}
+                defaultPaymentMethod={checkoutInfo?.defaultPaymentMethod}
+              />
 
               {/* Security badges — gated on the online rail: never rendered on the
                   TASK-8048 WhatsApp-handoff branch where there is no gateway to claim. */}

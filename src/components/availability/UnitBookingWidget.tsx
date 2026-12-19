@@ -72,6 +72,7 @@ import {
   type PublicRatePlanOffer,
 } from './PrivatePromoAndBlendedStayCard';
 import RatePlanBadgesWave9 from './RatePlanBadgesWave9';
+import DaytimeEventSurchargeCard from './DaytimeEventSurchargeCard';
 import { fetchUpgradeWaterfallOffer, type PublicUpgradeWaterfallOffer } from '@/api/upgradeWaterfallClient';
 import { UpgradeWaterfallBanner, resolveUpgradeWaterfallDateAlert } from './UpgradeWaterfallBanner';
 import HostelDormBadge from '../hostel/HostelDormBadge';
@@ -3661,6 +3662,14 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             tenantSlug={verifiedTenantSlug}
             value={pickedRoom}
             onChange={setPickedRoom}
+          />
+        )}
+        {/* CLU-154: Live daytime-event surcharge selector & server quote for whole villas/clusters */}
+        {!isDorm && listingId != null && (
+          <DaytimeEventSurchargeCard
+            listingId={listingId}
+            explicitTenant={verifiedTenantSlug}
+            baseStayTotalInr={serverPriceBreakdown?.finalAmount ?? null}
           />
         )}
         {publicRatePlans.length > 1 && (

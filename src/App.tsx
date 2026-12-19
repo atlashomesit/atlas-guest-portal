@@ -136,6 +136,12 @@ const QuickPayPage = React.lazy(() => import("./pages/QuickPayPage"))
 const PreArrivalFormPage = React.lazy(() => import("./pages/PreArrivalFormPage"))
 // NOTIF-176: One-tap gap-night stay extension offer (`/stay-extension/:token`).
 const StayExtensionPage = React.lazy(() => import("./pages/StayExtensionPage"))
+// BNB-132: Public non-PII Digital Welcome Book for room QR posters (`/guide/:tenantSlug/:listingId`).
+const GuestGuidebookPage = React.lazy(() => import("./pages/GuestGuidebookPage"))
+// GUEST-175: Self-service "Find my booking" resend-link flow (`/find-booking`).
+const FindBookingPage = React.lazy(() => import("./pages/FindBookingPage"))
+// BILL-218: Self-service B2B client billing portal (`/client-billing/:token`).
+const ClientBillingPortalPage = React.lazy(() => import("./pages/ClientBillingPortalPage"))
 
 function LazyFallback() {
   const { t } = useTranslation();
@@ -519,6 +525,12 @@ function AppWrapper() {
           <Route path="/links" element={withBoundary(<Suspense fallback={<LazyFallback />}><LinkInBioRoutePage /></Suspense>, "link-in-bio-route")} />
           <Route path="/links/:tenantSlug" element={withBoundary(<Suspense fallback={<LazyFallback />}><LinkInBioRoutePage /></Suspense>, "link-in-bio-slug-route")} />
           <Route path="/group-pickup/:code" element={withBoundary(<Suspense fallback={<LazyFallback />}><GroupPickupPage /></Suspense>, "group-pickup-route")} />
+          {/* BNB-132: Public non-PII room QR Digital Welcome Book — MUST be before /:shortCode */}
+          <Route path="/guide/:tenantSlug/:listingId" element={withBoundary(<Suspense fallback={<LazyFallback />}><GuestGuidebookPage /></Suspense>, "guest-guidebook-route")} />
+          {/* GUEST-175: Public "Find my booking" resend-link lookup — MUST be before /:shortCode */}
+          <Route path="/find-booking" element={withBoundary(<Suspense fallback={<LazyFallback />}><FindBookingPage /></Suspense>, "find-booking-route")} />
+          {/* BILL-218: B2B Client Billing Portal — MUST be before /:shortCode */}
+          <Route path="/client-billing/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><ClientBillingPortalPage /></Suspense>, "client-billing-portal-route")} />
           {/* TASK-4308: human-readable sitemap page — MUST be before /:shortCode catch-all */}
           <Route path="/sitemap" element={withBoundary(<Suspense fallback={<LazyFallback />}><SitemapPage /></Suspense>, "sitemap-route")} />
           <Route path="/:shortCode" element={withBoundary(<Suspense fallback={<LazyFallback />}><ShortLinkRedirect /></Suspense>, "shortlink-route")} />
