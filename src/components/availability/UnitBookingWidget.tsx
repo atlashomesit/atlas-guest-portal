@@ -3175,7 +3175,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                       : dailyPricingLoading
                         ? (
                           <span
-                            className="inline-block h-5 w-16 animate-pulse rounded bg-[#f0e6dc] align-middle"
+                            className="atlas-shimmer motion-reduce:animate-none inline-block h-7 w-24 rounded-md align-middle tabular-nums"
                             data-testid="bw-from-price-skeleton"
                             aria-busy="true"
                             aria-label={t('r5.unit.loadingPrice')}
@@ -3214,9 +3214,18 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         <ErrorBanner className="mt-2" message="Service temporarily unavailable. Booking will return soon." />
       )}
 
-      {/* Price loading state — shown inline in breakdown when loading (hidden once authoritative stay quote settled, GUEST-151) */}
+      {/* Price loading state — directional GPU shimmer row when loading (hidden once authoritative stay quote settled, GUEST-151) */}
       {dailyPricingLoading && !(hasSelectedRange && hasAuthoritativeServerQuote) && (
-        <p className="text-xs text-text-muted" style={{ marginTop: 4 }}>{t('marketplace.loadingPrice')}</p>
+        <div
+          className="mt-1.5 flex items-center gap-2 tabular-nums"
+          role="status"
+          aria-live="polite"
+          aria-busy="true"
+          data-testid="bw-price-loading-skeleton"
+        >
+          <span className="sr-only">{t('marketplace.loadingPrice')}</span>
+          <span className="atlas-shimmer motion-reduce:animate-none inline-block h-3.5 w-32 rounded" aria-hidden="true" />
+        </div>
       )}
 
       {/* v2 block (2) + (3): Date range card + Guests card */}

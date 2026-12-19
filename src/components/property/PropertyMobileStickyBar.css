@@ -46,19 +46,24 @@
   body[data-pp-sticky-chat] [data-testid="support-widget-trigger"] { right: auto !important; left: 20px; }
 }
 
-/* TOP10-2026-10-27-01-C: one compact bar on phone: total, dates, Chat, Review booking.
+/* TOP10-2026-10-27-01-C / UX-GP-B1: one frosted translucent bar on phone with tabular-nums price, Chat, Reserve.
    Secondary lines (fees note, free-cancel deadline, plan label) stay in the booking card. */
 @media (max-width: 767px) {
   .pp-m-sticky {
+    background: rgba(254, 252, 249, 0.88);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid rgba(59, 31, 30, 0.1);
+    box-shadow: 0 -8px 28px rgba(59, 31, 30, 0.08);
     padding: 10px calc(12px + env(safe-area-inset-right, 0px))
       max(10px, calc(10px + var(--safe-area-bottom, env(safe-area-inset-bottom, 0px))))
       calc(12px + env(safe-area-inset-left, 0px));
     gap: 8px;
   }
-  .pp-m-sticky .pp-m-sticky-price { flex: 1 1 auto; min-width: 0; }
+  .pp-m-sticky .pp-m-sticky-price { flex: 1 1 auto; min-width: 0; font-variant-numeric: tabular-nums; }
   .pp-m-sticky .pp-m-sticky-price > b,
   .pp-m-sticky .pp-m-sticky-price > span:not([class]) { display: inline; }
-  .pp-m-sticky .pp-m-sticky-price > b { font-size: 16px; }
+  .pp-m-sticky .pp-m-sticky-price > b { font-size: 16px; font-variant-numeric: tabular-nums; }
   .pp-m-sticky .pp-m-sticky-price > span[data-testid="mobile-sticky-stay"] {
     display: block; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; font-size: 11px;
   }
@@ -79,10 +84,10 @@
    the stack steps aside (it cannot fit above a footer this tall), so it never covers footer
    links; the attribute is set from the page's scroll position by PropertyMobileStickyBar. */
 @media (min-width: 1024px) {
-  body[data-pp-sticky-chat] [data-testid="support-widget-trigger"] { bottom: calc(84px + var(--atlas-cookie-bar-h, 0px)) !important; }
+  body[data-pp-sticky-chat] [data-testid="support-widget-trigger"] { bottom: calc(84px + var(--atlas-cookie-bar-h, 0px) + env(safe-area-inset-bottom, 0px)) !important; }
   body[data-pp-sticky-chat] [data-testid="guest-faq-trigger"],
-  body[data-pp-sticky-chat] button[aria-label*="frequently asked questions"] { bottom: calc(156px + var(--atlas-cookie-bar-h, 0px)) !important; }
-  body[data-pp-sticky-chat] [data-testid="listing-whatsapp-float"] { bottom: calc(212px + var(--atlas-cookie-bar-h, 0px)) !important; }
+  body[data-pp-sticky-chat] button[aria-label*="frequently asked questions"] { bottom: calc(156px + var(--atlas-cookie-bar-h, 0px) + env(safe-area-inset-bottom, 0px)) !important; }
+  body[data-pp-sticky-chat] [data-testid="listing-whatsapp-float"] { bottom: calc(212px + var(--atlas-cookie-bar-h, 0px) + env(safe-area-inset-bottom, 0px)) !important; }
   body[data-pp-sticky-chat][data-pp-near-footer] [data-testid="support-widget-trigger"],
   body[data-pp-sticky-chat][data-pp-near-footer] [data-testid="guest-faq-trigger"],
   body[data-pp-sticky-chat][data-pp-near-footer] button[aria-label*="frequently asked questions"],
@@ -91,4 +96,24 @@
   }
 }
 
-.pp-m-sticky-skeleton { display: inline-block; width: 110px; height: 22px; border-radius: 6px; background: linear-gradient(90deg, #f0e6dc 25%, #f8f1ea 50%, #f0e6dc 75%); background-size: 200% 100%; animation: pp-skeleton-shimmer 1.4s ease-in-out infinite; }
+.pp-m-sticky-skeleton {
+  position: relative;
+  overflow: hidden;
+  display: inline-block;
+  width: 118px;
+  height: 22px;
+  border-radius: 6px;
+  background-color: color-mix(in srgb, var(--text-primary, #3b1f1e) 8%, #ffffff);
+}
+.pp-m-sticky-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.65) 50%, transparent 100%);
+  animation: atlas-shimmer-sweep 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pp-m-sticky-skeleton::after { animation: none; display: none; }
+}

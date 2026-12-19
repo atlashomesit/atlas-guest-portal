@@ -57,7 +57,7 @@ const TenantNoticeText = ({ text, privacyUrl, privacyLinkLabel }: { text: string
       >
         {text}{" "}
       </span>
-      <Link to={privacyUrl} className="text-primary underline font-semibold break-words max-w-full">
+      <Link to={privacyUrl} className="inline-flex min-h-[44px] items-center -my-2.5 text-primary underline font-semibold break-words max-w-full">
         {privacyLinkLabel}
       </Link>{" "}
       <span className={expanded ? undefined : "hidden md:inline"}>{t('sweep.forDetailsYouCanChangeYour')}</span>
@@ -68,7 +68,7 @@ const TenantNoticeText = ({ text, privacyUrl, privacyLinkLabel }: { text: string
           aria-expanded={expanded}
           aria-controls={textId}
           data-testid="cookie-consent-read-more"
-          className="ml-2 inline-flex min-h-6 items-center align-baseline font-semibold text-text-primary underline md:hidden"
+          className="ml-2 inline-flex min-h-[44px] items-center px-1 -my-2.5 align-baseline font-semibold text-text-primary underline md:hidden"
         >
           {expanded ? "Show less" : "Read more"}
         </button>
@@ -255,7 +255,7 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
                 <span className={useCompactCopy && !inline ? (isCheckoutRoute ? "sr-only" : "hidden md:inline") : undefined}>
                   {bannerText}{" "}
                 </span>
-                <Link to={privacyUrl} className="text-primary underline font-semibold break-words max-w-full">
+                <Link to={privacyUrl} className="inline-flex min-h-[44px] items-center -my-2.5 text-primary underline font-semibold break-words max-w-full">
                   {privacyLinkLabel}
                 </Link>{" "}
                 <span className={useCompactCopy && !inline ? (isCheckoutRoute ? "hidden" : "hidden md:inline") : undefined}>{t('sweep.forDetailsYouCanChangeYour')}</span>

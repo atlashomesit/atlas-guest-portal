@@ -184,6 +184,9 @@ html {
      and DPDP CookieConsentBanner (z-[60]), while staying strictly below date-picker
      popovers (110/10050) and Lightbox (9999). */
   --z-drawer: 70;
+  /* UX-GP-B2: modal scrims sit above DPDP CookieConsentBanner (z-[60]) and drawers (70),
+     so the cookie bar never floats unblurred above an active modal backdrop. */
+  --z-modal-scrim: 90;
 
   /* Motion / Transitions — Gaurav ease + spring lift */
   --transition-fast: 160ms;

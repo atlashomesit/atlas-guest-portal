@@ -95,7 +95,7 @@ export const PrivatePromoAndBlendedStayCard: React.FC<PrivatePromoAndBlendedStay
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3" data-testid="private-promo-blended-card">
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex flex-col gap-2">
         <input
           type="text"
           value={code}
@@ -107,13 +107,13 @@ export const PrivatePromoAndBlendedStayCard: React.FC<PrivatePromoAndBlendedStay
           }}
           placeholder={t('sweep.haveAPrivateOfferCode')}
           aria-label={t('sweep.privateOfferVoucherCode')}
-          className="min-h-[44px] w-full min-w-0 flex-1 rounded-lg border border-slate-300 px-3 text-base md:text-sm"
+          className="min-h-[44px] w-full min-w-0 rounded-lg border border-slate-300 px-3.5 text-base md:text-sm"
         />
         <button
           type="button"
           onClick={(e) => void handleUnlock(e)}
           disabled={loading}
-          className="min-h-[44px] shrink-0 rounded-lg bg-slate-900 px-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+          className="min-h-[44px] w-full rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
         >
           {loading ? 'Checking...' : 'Unlock Offer'}
         </button>
@@ -128,7 +128,7 @@ export const PrivatePromoAndBlendedStayCard: React.FC<PrivatePromoAndBlendedStay
             return (
               <div key={o.id} className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm">
                 <span className="min-w-0 truncate font-semibold text-emerald-900">{o.name}</span>
-                <span className="shrink-0 font-bold text-emerald-900">₹{Math.round(displayRate).toLocaleString('en-IN')}/night</span>
+                <span className="shrink-0 font-bold tabular-nums text-emerald-900">₹{Math.round(displayRate).toLocaleString('en-IN')} / night</span>
               </div>
             );
           })}
@@ -146,7 +146,7 @@ export const PrivatePromoAndBlendedStayCard: React.FC<PrivatePromoAndBlendedStay
                   {n.sourcePlanName}
                 </span>
               </span>
-              <span className="font-semibold">₹{Math.round(n.rate).toLocaleString('en-IN')}</span>
+              <span className="font-semibold tabular-nums">₹{Math.round(n.rate).toLocaleString('en-IN')}</span>
             </div>
           ))}
         </div>

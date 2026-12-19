@@ -175,24 +175,25 @@ export function PropertyDetailsLazyFallback() {
       aria-live="polite"
       aria-label={t('propertyDetails.loadingDetailsAria')}
       data-testid="property-details-lazy-fallback"
-      className="min-h-screen bg-bg-primary px-4 py-8"
+      className="min-h-screen bg-bg-primary px-4 py-6"
     >
-      <div className="mx-auto max-w-6xl space-y-6 animate-pulse">
-        <div className="h-7 w-2/3 max-w-md rounded-lg bg-bg-muted" />
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <div className="h-64 rounded-2xl bg-bg-muted md:col-span-2 md:h-80" />
-          <div className="hidden gap-3 md:grid md:grid-rows-2">
-            <div className="rounded-2xl bg-bg-muted" />
-            <div className="rounded-2xl bg-bg-muted" />
+      <div className="mx-auto max-w-6xl space-y-5">
+        <div className="atlas-shimmer motion-reduce:animate-none h-7 w-2/3 max-w-md rounded-lg" />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <div className="atlas-shimmer motion-reduce:animate-none h-60 rounded-2xl md:col-span-2 md:h-96" />
+            <div className="hidden gap-3 md:grid md:grid-rows-2">
+              <div className="atlas-shimmer motion-reduce:animate-none rounded-2xl" />
+              <div className="atlas-shimmer motion-reduce:animate-none rounded-2xl" />
+            </div>
+          </div>
+          <div className="hidden lg:flex flex-col gap-3 rounded-2xl border border-border-subtle bg-bg-surface p-6">
+            <div className="atlas-shimmer motion-reduce:animate-none h-8 w-36 rounded-md tabular-nums" />
+            <div className="atlas-shimmer motion-reduce:animate-none h-24 w-full rounded-xl" />
+            <div className="atlas-shimmer motion-reduce:animate-none h-12 w-full rounded-xl" />
           </div>
         </div>
-        <div className="flex items-center justify-center gap-3 pt-4 text-sm text-text-muted">
-          <span
-            aria-hidden="true"
-            className="inline-block h-5 w-5 rounded-full border-2 border-border-subtle border-t-cta-primary animate-spin"
-          />
-          <span>{t('sweep.loadingPropertyDetails')}</span>
-        </div>
+        <span className="sr-only">{t('sweep.loadingPropertyDetails')}</span>
       </div>
     </div>
   )

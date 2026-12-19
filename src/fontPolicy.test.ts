@@ -22,9 +22,13 @@ describe("web font policy", () => {
       expect(existsSync(`public${/url\("([^"]+)"\)/.exec(face)![1]}`)).toBe(true);
     }
   });
-  it("preloads the two upright latin files", () => {
+  it("preloads the upright latin files and Cormorant Garamond italic for zero hero oblique fallback", () => {
     const preloads = [...html.matchAll(/rel="preload" href="(\/fonts\/[^"]+)" as="font"/g)].map((m) => m[1]);
-    expect(preloads).toEqual(["/fonts/dm-sans-latin-wght-normal.woff2", "/fonts/cormorant-garamond-latin-wght-normal.woff2"]);
+    expect(preloads).toEqual([
+      "/fonts/dm-sans-latin-wght-normal.woff2",
+      "/fonts/cormorant-garamond-latin-wght-normal.woff2",
+      "/fonts/cormorant-garamond-latin-wght-italic.woff2",
+    ]);
   });
   it("no stylesheet imports a web font, which would block the first paint", () => {
     for (const file of css("src")) expect(readFileSync(file, "utf8")).not.toMatch(/@import[^;]*fonts\.googleapis/);

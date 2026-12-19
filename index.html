@@ -21,11 +21,12 @@
        value on the routes it can mirror; this one file is served as-is on every other route, where "" self-references
        and a static "/" would name the home page as canonical for /search, /faq, blog posts, ... -->
   <link rel="canonical" href="" />
-  <!-- PERF-150: fonts are served from /fonts (SIL OFL, licences beside the files). Only the two latin upright files are
-       preloaded; latin-ext carries the rupee sign and loads when used.
+  <!-- PERF-150 / UX-MKT-B1: fonts are served from /fonts (SIL OFL, licences beside the files). Preload both
+       latin upright files plus Cormorant Garamond italic so the hero display italic never falls back to oblique.
        TASK-7822: display=optional so a late font cannot move the headings (no layout shift). -->
   <link rel="preload" href="/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/cormorant-garamond-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/cormorant-garamond-latin-wght-italic.woff2" as="font" type="font/woff2" crossorigin />
   <style>
     @font-face { font-family: "Cormorant Garamond"; font-style: normal; font-weight: 300 700; font-display: optional; src: url("/fonts/cormorant-garamond-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
     @font-face { font-family: "Cormorant Garamond"; font-style: normal; font-weight: 300 700; font-display: optional; src: url("/fonts/cormorant-garamond-latin-ext-wght-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
@@ -68,19 +69,16 @@
 </head>
 
 <body>
-  <!-- TASK-7839 / TASK-7822: inlined first-paint shell. Present in the HTML so FCP
-       does not wait for the 49-chunk SPA. React replace()s #root when the app is
-       ready. Shifting nodes identified from the live homepage (not guessed):
-       the previous boot shell was a 2-column photo split, but `.ahv2-hero` is a
-       single centered gradient column — that desktop-only mismatch is the CLS
-       0.385 source (mobile already stacks to 1 column, CLS 0). Dimensions now
-       match navbar 116px/80px, 1-col hero min(72vh,760px), widget slot, 4/3 cards. -->
+  <!-- TASK-7839 / TASK-7822 / UX-MKT-B1: inlined first-paint shell. Present in the HTML so FCP
+       does not wait for the SPA bundle. React replaces #root when ready. Calm warm-ivory canvas
+       and compact 2-column editorial layout match the hydrated homepage (.home-first-glance) so
+       there is zero peach/lavender flash on boot and cards appear above the fold. -->
   <style>
-    :root { --boot-nav-height: 116px; --boot-ivory: #fefcf9; }
+    :root { --boot-nav-height: 116px; --boot-ivory: #fefcf9; --boot-stone: #f3eee8; --boot-stone-soft: #f7f3ee; }
     @media (max-width: 760px) { :root { --boot-nav-height: 80px; } }
     html, body { margin: 0; background: var(--boot-ivory); }
     #root:not(:empty) { min-height: 100vh; }
-    .boot-shell { font-family: Georgia, "Times New Roman", serif; color: #3b1f1e; }
+    .boot-shell { font-family: Georgia, "Times New Roman", serif; color: #3b1f1e; background: var(--boot-ivory); }
     .boot-nav {
       position: fixed; top: 0; left: 0; right: 0; z-index: 20;
       height: var(--boot-nav-height); background: var(--boot-ivory);
@@ -88,44 +86,61 @@
     }
     .boot-main { padding-top: var(--boot-nav-height); }
     .boot-hero {
-      min-height: min(72vh, 760px);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      background: linear-gradient(145deg, #fde0c8 0%, #f5c8b0 18%, #f0c0c0 35%, #e8c8e0 52%, #d8c0e8 72%, #ccc0ee 100%);
-      padding: 84px 8% 48px; box-sizing: border-box; text-align: center;
+      min-height: 0;
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1.1fr;
+      gap: 10px 28px;
+      align-items: start;
+      background: var(--boot-ivory);
+      padding: 20px 24px 16px;
+      box-sizing: border-box;
+      text-align: left;
     }
+    .boot-copy { display: flex; flex-direction: column; gap: 10px; }
     .boot-kicker {
-      height: 14px; width: 120px; background: #f5c8b0; border-radius: 4px; margin-bottom: 24px;
+      height: 12px; width: 112px; background: var(--boot-stone); border-radius: 999px;
     }
     .boot-title {
-      height: 64px; width: min(18ch, 80%); background: #f0c0c0; border-radius: 6px; margin-bottom: 16px;
+      height: 44px; width: min(18ch, 92%); background: var(--boot-stone); border-radius: 8px;
     }
-    .boot-title-2 { width: min(12ch, 55%); height: 48px; margin-bottom: 28px; }
+    .boot-title-2 { width: min(13ch, 68%); height: 38px; }
     .boot-sub {
-      height: 16px; width: min(52ch, 70%); background: #e8c8e0; border-radius: 4px; margin-bottom: 40px;
+      height: 15px; width: min(42ch, 86%); background: var(--boot-stone-soft); border-radius: 6px; margin-top: 4px;
     }
     .boot-widget {
-      width: min(100%, 900px); min-height: 144px; background: #fff; border-radius: 18px;
-      box-shadow: 0 12px 60px rgba(59, 31, 30, 0.12);
+      width: 100%; min-height: 168px; background: #fff; border-radius: 16px;
+      border: 1px solid rgba(59, 31, 30, 0.08);
+      box-shadow: 0 4px 20px rgba(59, 31, 30, 0.06);
     }
     .boot-grid {
+      max-width: 1120px; margin: 0 auto;
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;
-      padding: 32px 8% 64px;
+      padding: 16px 24px 48px; box-sizing: border-box;
     }
-    @media (max-width: 760px) { .boot-grid { grid-template-columns: 1fr; } }
-    .boot-card { border-radius: 18px; overflow: hidden; background: #fff; }
-    .boot-card-photo { aspect-ratio: 4 / 3; background: linear-gradient(140deg, #fde0c8 0%, #f5c8b0 55%, #ebb89a 100%); }
-    .boot-card:nth-child(even) .boot-card-photo { background: linear-gradient(140deg, #e0d0f0 0%, #d8c0e8 55%, #c0a8d8 100%); }
-    .boot-card-body { height: 88px; }
+    @media (max-width: 760px) {
+      .boot-hero { display: flex; flex-direction: column; padding: 14px 14px 12px; gap: 10px; }
+      .boot-title { height: 32px; }
+      .boot-title-2 { height: 28px; }
+      .boot-widget { min-height: 148px; }
+      .boot-grid { grid-template-columns: 1fr; padding: 12px 14px 36px; gap: 14px; }
+    }
+    .boot-card { border-radius: 18px; overflow: hidden; background: #fff; border: 1px solid rgba(59, 31, 30, 0.08); }
+    .boot-card-photo { aspect-ratio: 4 / 3; background: var(--boot-stone); }
+    .boot-card-body { height: 84px; padding: 14px 16px; box-sizing: border-box; }
   </style>
   <div id="root">
     <div class="boot-shell" data-testid="boot-shell" role="status" aria-label="Loading stays">
       <div class="boot-nav" aria-hidden="true"></div>
       <div class="boot-main">
         <div class="boot-hero">
-          <div class="boot-kicker"></div>
-          <div class="boot-title"></div>
-          <div class="boot-title boot-title-2"></div>
-          <div class="boot-sub"></div>
+          <div class="boot-copy" aria-hidden="true">
+            <div class="boot-kicker"></div>
+            <div class="boot-title"></div>
+            <div class="boot-title boot-title-2"></div>
+            <div class="boot-sub"></div>
+          </div>
           <div class="boot-widget" aria-hidden="true"></div>
         </div>
         <div class="boot-grid" aria-hidden="true">

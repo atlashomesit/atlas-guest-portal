@@ -2047,11 +2047,11 @@ useEffect(() => {
                 <span aria-current="page">{getListingDisplayName(data.id, data.property_name)}</span>
               </nav>
 
-              {/* TASK-1039953: Clear "Back to Results" button returning to /search or previous search state */}
+              {/* TASK-1039953 / UX-GP-B1: Clear >=44px "Back to Results" button returning to /search or previous search state */}
               <Link
                 to={backToResultsHref || (isMarketplaceHost ? "/" : "/search")}
                 data-testid="back-to-results-btn"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-text-primary hover:text-black bg-bg-muted hover:bg-neutral-200/80 px-3 py-1.5 rounded-lg border border-border-subtle transition-colors"
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-text-primary hover:text-black bg-bg-muted hover:bg-neutral-200/80 px-3.5 py-2 rounded-lg border border-border-subtle transition-colors"
                 aria-label="Back to Results"
               >
                 ← Back to Results
@@ -3126,20 +3126,6 @@ useEffect(() => {
 
               {/* ===== RIGHT COLUMN — sticky booking ===== */}
               <aside className="pp-booking-col" aria-label="Booking">
-                {galleryUrls.length > 0 && !ppPhotosPending && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLightboxIndex(0);
-                      setShowLightbox(true);
-                    }}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary hover:text-text-primary transition-colors mb-2.5 bg-transparent border-0 p-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand,#c2410c)] focus-visible:ring-offset-2 rounded"
-                    aria-label={`View all ${galleryUrls.length} photos`}
-                  >
-                    <PpGridIcon size={13} />
-                    <span>{galleryUrls.length} photo{galleryUrls.length !== 1 ? 's' : ''}</span>
-                  </button>
-                )}
                 {!ppIsBookable ? (
                   <div
                     className="pp-draft-notice"
@@ -3391,7 +3377,7 @@ useEffect(() => {
             role="dialog"
             aria-modal="true"
             aria-labelledby={amenitiesModalTitleId}
-            className="fixed inset-0 bg-[color:color-mix(in_srgb,var(--text-primary)_70%,transparent)] z-[var(--z-modal)] flex items-center justify-center p-4"
+            className="fixed inset-0 bg-[color:color-mix(in_srgb,var(--text-primary)_70%,transparent)] backdrop-blur-[2px] z-[var(--z-modal-scrim,90)] flex items-center justify-center p-4"
           >
             <div className="bg-bg-surface rounded-lg max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col border border-border-subtle">
               <div className="flex items-center justify-between p-6 border-b border-border-subtle">

@@ -558,7 +558,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
           {/* Backdrop */}
           <div
             role="presentation"
-            className="fixed inset-0 bg-black/30 z-[calc(var(--z-modal)+1)]"
+            className="fixed inset-0 bg-black/30 backdrop-blur-[2px] z-[var(--z-modal-scrim,90)]"
             onClick={() => setIsOpen(false)}
           />
 
@@ -569,7 +569,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
             aria-modal="true"
             aria-label={t('sweep.listingFaq')}
             className={[
-              'fixed bottom-0 left-0 right-0 z-[calc(var(--z-modal)+2)]',
+              'fixed bottom-0 left-0 right-0 z-[calc(var(--z-modal-scrim,90)+1)]',
               'flex flex-col bg-bg-surface',
               'rounded-t-2xl shadow-level4',
               'max-h-[75vh]',

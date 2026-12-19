@@ -30,6 +30,7 @@
     "preview": "vite preview",
     "validate:legal": "cross-env CI=1 node node_modules/vitest/vitest.mjs run --config vitest.legal.config.ts --bail=1",
     "check:listing-id": "node scripts/check-listing-id-guardrail.mjs",
+    "ux:check-tokens": "node scripts/check-ux-tokens-diff.mjs",
     "smoke:preview": "node scripts/smoke-preview-routes.mjs"
   },
   "engines": {

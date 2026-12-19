@@ -268,7 +268,7 @@ export const AskHostThreadDrawer: React.FC<AskHostThreadDrawerProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/40"
+      className="fixed inset-0 z-[var(--z-modal-scrim,90)] flex justify-end bg-black/40 backdrop-blur-[2px]"
       role="presentation"
       onClick={onClose}
       data-testid="ask-host-drawer-backdrop"

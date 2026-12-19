@@ -67,20 +67,18 @@
 }
 
 /* ============ HERO ============ */
-/* Centered gradient hero from the Stay by City Focus mockups: warm cream →
-   peach → soft lavender wash, interlocking wave motif under the header, all
-   content centred above the floating white search card. The photo split-panel
-   is retired (hidden below) — the gradient IS the hero artwork. */
+/* UX-MKT-B1: Calm white/warm-ivory editorial canvas with restrained brand accent
+   so stay photography cards start higher above the fold across mobile & laptop. */
 .ahv2-hero {
   display: grid;
   grid-template-columns: 1fr;
   align-items: stretch;
-  min-height: min(72vh, 760px);
+  min-height: 0;
   position: relative;
   z-index: 2;
   overflow: visible;
-  background: var(--gradient-hero,
-      linear-gradient(145deg, #fde0c8 0%, #f5c8b0 18%, #f0c0c0 35%, #e8c8e0 52%, #d8c0e8 72%, #ccc0ee 100%));
+  background: var(--bg-primary, #fefcf9);
+  border-bottom: 1px solid var(--ahv2-ink-08);
   color: var(--ahv2-ink);
 }
 /* Lift the hero stacking context above the fixed navbar (z-sticky: 20) and DPDP cookie banner (60)
@@ -108,8 +106,7 @@
 }
 .ahv2-hero-left {
   background: transparent;
-  /* top padding clears the 48px wave band above (main already clears the navbar) */
-  padding: clamp(84px, 10vw, 128px) clamp(24px, 5vw, 80px) clamp(48px, 7vw, 96px);
+  padding: clamp(28px, 4vw, 48px) clamp(20px, 4vw, 56px) clamp(24px, 3.5vw, 40px);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -185,14 +182,14 @@
   overflow: visible;
 }
 .ahv2-hero-widget .field-card {
-  min-height: 112px;
+  min-height: 82px;
   height: 100%;
-  padding: 1rem 1.1rem;
+  padding: 0.75rem 0.95rem;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  justify-content: flex-start;
-  gap: 0.65rem;
+  justify-content: center;
+  gap: 0.35rem;
   overflow: visible;
   box-sizing: border-box;
   transform: none;
@@ -207,7 +204,8 @@
   width: 100%;
   min-width: 0;
   align-items: center;
-  font-size: clamp(15px, 1.35vw, 18px);
+  font-size: clamp(14px, 1.25vw, 16px);
+  font-variant-numeric: tabular-nums;
   line-height: 1.25;
   white-space: nowrap;
 }
@@ -232,8 +230,11 @@
 .ahv2-hero-widget .hf-cta-card {
   justify-content: center;
   align-items: stretch;
-  gap: 0.5rem;
-  padding: 1rem;
+  gap: 0.4rem;
+  padding: 0.75rem 0.85rem;
+}
+.ahv2-hero-widget .hf-cta-card [type="submit"] {
+  padding-inline: 1.25rem;
 }
 .ahv2-hero-widget .hf-night-chip {
   align-self: flex-start;

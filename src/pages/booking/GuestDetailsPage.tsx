@@ -6025,7 +6025,8 @@ const gdStyles = `
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px; height: 34px;
+  width: 44px; height: 44px;
+  min-width: 44px; min-height: 44px;
   border-radius: 999px;
   background: var(--gd-ivory);
   border: 1px solid var(--gd-line);
@@ -6098,12 +6099,13 @@ const gdStyles = `
 }
 .gd-hold-chip-text b { color: var(--gd-ink); font-weight: 600; }
 
-/* Expired modal */
+/* Expired / pick-dates modal — sits strictly above DPDP CookieConsentBanner (z-[60]) and blurs backdrop. */
 .gd-modal-shade {
   position: fixed;
   inset: 0;
   background: rgba(26,26,46,0.55);
-  backdrop-filter: blur(3px);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -6147,6 +6149,7 @@ const gdStyles = `
 .gd-modal-cta {
   display: block;
   width: 100%;
+  min-height: 44px;
   background: var(--gd-coral);
   color: var(--text-on-cta, #fff);
   border: 0;
@@ -6157,6 +6160,17 @@ const gdStyles = `
   font-weight: 600;
   cursor: pointer;
   text-align: center;
+  transition: background-color 160ms ease;
+}
+.gd-modal-cta:hover {
+  background: var(--gd-coral-dark);
+}
+/* UX-GP-B2: override global :focus-visible --accent-primary (emerald/mint under seasonal themes)
+   so scarlet/coral modal CTA never gets a clashing green halo on open/focus. */
+.gd-modal-cta:focus-visible {
+  outline: 2px solid var(--gd-coral);
+  outline-offset: 3px;
+  box-shadow: none;
 }
 
 /* Main layout */
@@ -6766,6 +6780,7 @@ const gdStyles = `
   transition: all .2s ease;
 }
 .gd-pay:hover:not(:disabled) { background: var(--gd-coral-dark); }
+.gd-pay:focus-visible { outline: 2px solid var(--gd-coral); outline-offset: 3px; box-shadow: none; }
 .gd-pay[disabled] { background: #d4c6b8; color: #493a32; cursor: not-allowed; box-shadow: none; }
 .gd-pay .num { font-variant-numeric: tabular-nums; }
 .gd-pay-microcopy {
@@ -7026,6 +7041,7 @@ const gdStyles = `
   gap: 6px;
   box-shadow: 0 4px 12px rgba(196, 90, 63,0.28);
 }
+.gd-mobile-bar-cta:focus-visible { outline: 2px solid var(--gd-coral); outline-offset: 2px; box-shadow: none; }
 .gd-mobile-bar-cta[disabled] { background: #d4c6b8; color: #493a32; box-shadow: none; cursor: not-allowed; }
 .gd-mobile-bar-cta .num { font-variant-numeric: tabular-nums; }
 `;

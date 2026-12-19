@@ -26,7 +26,7 @@ import { CallbackStatus, SupportAnalyticsMetadata } from "./supportDrawer.types"
 const SCROLL_BUFFER_PX = 320;
 const DISMISS_KEY = "supportDrawer:dismissed";
 const COLLISION_GUARD_SELECTOR =
-  '[data-testid="home-direct-booking-promo"], .ahv2-chip-row, .ahv2-ribbon';
+  '[data-testid="home-direct-booking-promo"], [data-testid="hero-widget"], .ahv2-chip-row, .ahv2-ribbon, .ahv2-hero-photo';
 const COLLISION_BUFFER_PX = 12;
 
 function rectsOverlap(a: DOMRect, b: DOMRect, bufferPx: number): boolean {
