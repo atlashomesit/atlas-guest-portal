@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { X, Scale } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
+import { toTransformedGuestImageUrl } from '@/utils/guestImageUrl';
 
 export const MAX_COMPARE_STAYS = 4;
 
@@ -63,8 +64,9 @@ export const CompareStaysDrawer: React.FC<CompareStaysDrawerProps> = ({
               {items.map((item) => (
                 <img
                   key={item.id}
-                  src={item.imageUrl}
+                  src={toTransformedGuestImageUrl(item.imageUrl, 160) ?? item.imageUrl}
                   alt={item.title}
+                  referrerPolicy="no-referrer"
                   className="h-8 w-8 rounded-lg border-2 border-bg-surface object-cover bg-bg-muted"
                 />
               ))}
@@ -148,8 +150,9 @@ export const CompareStaysDrawer: React.FC<CompareStaysDrawerProps> = ({
                         <th key={item.id} className="min-w-[180px] px-3 py-3 align-top">
                           <div className="relative overflow-hidden rounded-xl bg-bg-muted aspect-[16/10] mb-2">
                             <img
-                              src={item.imageUrl}
+                              src={toTransformedGuestImageUrl(item.imageUrl, 480) ?? item.imageUrl}
                               alt={item.title}
+                              referrerPolicy="no-referrer"
                               className="h-full w-full object-cover"
                             />
                             <button

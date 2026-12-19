@@ -18,6 +18,8 @@ import { BookingProvider } from '@/contexts/BookingContext';
 import { CurrencyProvider } from '@/contexts/CurrencyContext';
 import Navbar from '@/components/commonComponents/navbar/Navbar';
 import OptimizedImage from '@/components/ui/OptimizedImage';
+import { CompareStaysDrawer } from '@/components/marketplace/CompareStaysDrawer';
+import SplitStayPairCard from '@/components/marketplace/SplitStayPairCard';
 import {
   buildGuestImageSrcSet,
   GUEST_IMAGE_PROXY_PATH,
@@ -415,5 +417,122 @@ describe('GUEST-189: Public Marketplace above-the-fold layout, single search bar
 
     fireEvent.error(img);
     expect(img.getAttribute('src')).toContain(encodeURIComponent(FALLBACK_BLOB_URL));
+  });
+
+  it('keeps ExploreDestinationsStrip outside collapsed Filters (below the grid) and proxies a0.muscache.com photos with no-referrer in ExploreDestinationsStrip, CompareStaysDrawer, and SplitStayPairCard', async () => {
+    render(
+      <MemoryRouter initialEntries={['/?brand=atlastays']}>
+        <MarketplaceHomepage />
+      </MemoryRouter>,
+    );
+    await settle();
+
+    const disclosure = screen.getByTestId('marketplace-secondary-filters');
+    expect(disclosure).not.toHaveAttribute('open');
+
+    const strip = screen.getByTestId('marketplace-destinations-strip');
+    // Must NOT be trapped inside the collapsed Filters disclosure
+    expect(strip.closest('[data-testid="marketplace-secondary-filters"]')).toBeNull();
+
+    // Must render AFTER marketplace-grid so stays remain above the 768px laptop fold
+    const grid = screen.getByTestId('marketplace-grid');
+    expect(Boolean(grid.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+
+    // Hyderabad destination chip borrows BADGE_HEAVY_LISTING's muscache cover -> must proxy via /img + no-referrer
+    const hydChip = within(strip).getByTestId('marketplace-destination-chip-hyderabad');
+    const hydThumb = within(hydChip).getByTestId('marketplace-destination-thumb');
+    expect(hydThumb.getAttribute('src')).toContain(`${GUEST_IMAGE_PROXY_PATH}?`);
+    expect(hydThumb.getAttribute('src')).toContain(encodeURIComponent(MUSCACHE_URL));
+    expect(hydThumb.getAttribute('referrerpolicy')).toBe('no-referrer');
+
+    cleanup();
+
+    // CompareStaysDrawer tray & modal table images must proxy muscache + set referrerPolicy="no-referrer"
+    const { container: compareContainer, unmount: unmountCompare } = render(
+      <MemoryRouter>
+        <CompareStaysDrawer
+          items={[
+            {
+              id: 901,
+              title: 'Executive Suite 302',
+              location: 'Hyderabad',
+              imageUrl: MUSCACHE_URL,
+              allInTotalLabel: '₹3,200 / night',
+              maxGuests: 3,
+              href: '/homes/atlas302/901',
+            },
+            {
+              id: 903,
+              title: 'Palm Pool Room A',
+              location: 'Goa',
+              imageUrl: FALLBACK_BLOB_URL,
+              allInTotalLabel: '₹5,200 / night',
+              maxGuests: 4,
+              href: '/homes/goa/903',
+            },
+          ]}
+          open
+          onOpen={() => {}}
+          onClose={() => {}}
+          onRemove={() => {}}
+          onClear={() => {}}
+        />
+      </MemoryRouter>,
+    );
+    const compareImgs = Array.from(compareContainer.querySelectorAll('img'));
+    expect(compareImgs.length).toBeGreaterThanOrEqual(4);
+    const muscacheCompareImgs = compareImgs.filter((el) =>
+      (el.getAttribute('src') ?? '').includes(encodeURIComponent(MUSCACHE_URL)),
+    );
+    expect(muscacheCompareImgs.length).toBe(2);
+    for (const el of muscacheCompareImgs) {
+      expect(el.getAttribute('src')).toContain(`${GUEST_IMAGE_PROXY_PATH}?`);
+      expect(el.getAttribute('referrerpolicy')).toBe('no-referrer');
+    }
+    unmountCompare();
+
+    // SplitStayPairCard images must proxy muscache + set referrerPolicy="no-referrer"
+    const { container: splitContainer } = render(
+      <MemoryRouter>
+        <SplitStayPairCard
+          pair={{
+            id: 'pair-1',
+            combinedTotal: 12000,
+            changeoverDate: '2027-01-12',
+            distanceKm: 1.5,
+            leg1: {
+              listingId: 901,
+              title: 'Executive Suite 302',
+              city: 'Hyderabad',
+              tenantSlug: 'atlas-homes',
+              slug: '302',
+              imageUrl: MUSCACHE_URL,
+              checkIn: '2027-01-10',
+              checkOut: '2027-01-12',
+              nights: 2,
+              totalPrice: 6400,
+            },
+            leg2: {
+              listingId: 903,
+              title: 'Palm Pool Room A',
+              city: 'Goa',
+              tenantSlug: 'goa-palm',
+              slug: '903',
+              imageUrl: FALLBACK_BLOB_URL,
+              checkIn: '2027-01-12',
+              checkOut: '2027-01-14',
+              nights: 2,
+              totalPrice: 5600,
+            },
+          }}
+          guests={2}
+        />
+      </MemoryRouter>,
+    );
+    const splitImgs = Array.from(splitContainer.querySelectorAll('img'));
+    expect(splitImgs.length).toBe(2);
+    expect(splitImgs[0].getAttribute('src')).toContain(`${GUEST_IMAGE_PROXY_PATH}?`);
+    expect(splitImgs[0].getAttribute('src')).toContain(encodeURIComponent(MUSCACHE_URL));
+    expect(splitImgs[0].getAttribute('referrerpolicy')).toBe('no-referrer');
   });
 });

@@ -2297,7 +2297,6 @@ export default function MarketplaceHomepage() {
                 })}
               </div>
             )}
-            <ExploreDestinationsStrip listings={items} />
             <div className="marketplace-refinements">
         <input
           aria-label={t('marketplace.searchByCity')}
@@ -3842,6 +3841,8 @@ export default function MarketplaceHomepage() {
           </div>
         </div>
       )}
+      {/* GUEST-189 / MKT-034: keep Explore Top Destinations visible below the grid so stays sit above the 768px fold while city guides stay reachable without opening Filters */}
+      <ExploreDestinationsStrip listings={items} />
       {/* MKT-069: 1-tap Save to named collaborative trip wishlist dialog */}
       {wishlistPickerItem && (
         <div
