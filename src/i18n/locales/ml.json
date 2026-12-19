@@ -1091,7 +1091,13 @@
     "prefEcoCertified": "പരിസ്ഥിതി സൗഹൃദ സാക്ഷ്യപത്രം",
     "prefGstInvoice": "ജിഎസ്ടി ഇൻവോയ്സ്",
     "prefCouplesWelcome": "ദമ്പതികൾക്ക് സ്വാഗതം",
-    "prefFamilyFriendly": "കുടുംബ സൗഹൃദം"
+    "prefFamilyFriendly": "കുടുംബ സൗഹൃദം",
+    "mapLocationSingular": "സ്ഥലം",
+    "mapLocationPlural": "സ്ഥലങ്ങൾ",
+    "propertiesCountSingular": "{{count}} പ്രോപ്പർട്ടി",
+    "propertiesCountPlural": "{{count}} പ്രോപ്പർട്ടികൾ",
+    "moreBadges": "കൂടുതൽ",
+    "applyFilters": "പ്രയോഗിക്കുക"
   },
   "qrMenu": {
     "liveMenu": "ലൈവ് ഡിജിറ്റൽ മെനു",

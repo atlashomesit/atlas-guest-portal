@@ -1091,7 +1091,13 @@
     "prefEcoCertified": "சுற்றுச்சூழல் சான்றிதழ்",
     "prefGstInvoice": "ஜிஎஸ்டி ரசீது",
     "prefCouplesWelcome": "தம்பதிகளுக்கு வரவேற்பு",
-    "prefFamilyFriendly": "குடும்பத்திற்கு ஏற்றது"
+    "prefFamilyFriendly": "குடும்பத்திற்கு ஏற்றது",
+    "mapLocationSingular": "இடம்",
+    "mapLocationPlural": "இடங்கள்",
+    "propertiesCountSingular": "{{count}} சொத்து",
+    "propertiesCountPlural": "{{count}} சொத்துகள்",
+    "moreBadges": "மேலும்",
+    "applyFilters": "பயன்படுத்து"
   },
   "qrMenu": {
     "liveMenu": "நேரலை டிஜிட்டல் மெனு",

@@ -1091,7 +1091,13 @@
     "prefEcoCertified": "পরিবেশবান্ধব সনদপ্রাপ্ত",
     "prefGstInvoice": "জিএসটি চালান",
     "prefCouplesWelcome": "দম্পতিদের স্বাগতম",
-    "prefFamilyFriendly": "পরিবার বান্ধব"
+    "prefFamilyFriendly": "পরিবার বান্ধব",
+    "mapLocationSingular": "অবস্থান",
+    "mapLocationPlural": "অবস্থান",
+    "propertiesCountSingular": "{{count}} প্রপার্টি",
+    "propertiesCountPlural": "{{count}} প্রপার্টি",
+    "moreBadges": "আরও",
+    "applyFilters": "প্রয়োগ করুন"
   },
   "qrMenu": {
     "liveMenu": "লাইভ ডিজিটাল মেনু",

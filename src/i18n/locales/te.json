@@ -1091,7 +1091,13 @@
     "prefEcoCertified": "పర్యావరణ ధృవీకరించబడింది",
     "prefGstInvoice": "జీఎస్టీ ఇన్‌వాయిస్",
     "prefCouplesWelcome": "జంటలకు స్వాగతం",
-    "prefFamilyFriendly": "కుటుంబాలకు అనుకూలం"
+    "prefFamilyFriendly": "కుటుంబాలకు అనుకూలం",
+    "mapLocationSingular": "ప్రాంతం",
+    "mapLocationPlural": "ప్రాంతాలు",
+    "propertiesCountSingular": "{{count}} ప్రాపర్టీ",
+    "propertiesCountPlural": "{{count}} ప్రాపర్టీలు",
+    "moreBadges": "మరిన్ని",
+    "applyFilters": "వర్తింపజేయండి"
   },
   "qrMenu": {
     "liveMenu": "లైవ్ డిజిటల్ మెనూ",

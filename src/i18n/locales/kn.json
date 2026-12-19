@@ -1091,7 +1091,13 @@
     "prefEcoCertified": "ಪರಿಸರ ಪ್ರಮಾಣೀಕೃತ",
     "prefGstInvoice": "ಜಿಎಸ್‌ಟಿ ಬಿಲ್",
     "prefCouplesWelcome": "ದಂಪತಿಗಳಿಗೆ ಸ್ವಾಗತ",
-    "prefFamilyFriendly": "ಕುಟುಂಬ ಸ್ನೇಹಿ"
+    "prefFamilyFriendly": "ಕುಟುಂಬ ಸ್ನೇಹಿ",
+    "mapLocationSingular": "ಸ್ಥಳ",
+    "mapLocationPlural": "ಸ್ಥಳಗಳು",
+    "propertiesCountSingular": "{{count}} ಆಸ್ತಿ",
+    "propertiesCountPlural": "{{count}} ಆಸ್ತಿಗಳು",
+    "moreBadges": "ಇನ್ನಷ್ಟು",
+    "applyFilters": "ಅನ್ವಯಿಸಿ"
   },
   "qrMenu": {
     "liveMenu": "ಲೈವ್ ಡಿಜಿಟಲ್ ಮೆನು",

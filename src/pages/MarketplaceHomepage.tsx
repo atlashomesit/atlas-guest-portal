@@ -94,6 +94,11 @@ import {
 } from '@/utils/amenityFilters';
 import AccessibilityFilterCheckboxes from '@/components/marketplace/AccessibilityFilterCheckboxes';
 import { hasListingSelfCheckIn, resolveAmenityLabel } from '@/utils/amenityCodes';
+import {
+  dedupeCardAmenityChips,
+  MAX_VISIBLE_CARD_BADGES,
+  normalizeCardBadgeKey,
+} from '@/utils/marketplaceCardBadges';
 import { isHostelDormType } from '@/utils/dormListing';
 import { hasOnlinePaymentRail } from '@/tenant/paymentRail';
 import { getPublicSiteOrigin } from '@/config/siteOrigin';
@@ -145,6 +150,7 @@ type MarketplaceItem = {
   pricePerNight: number;
   maxGuests: number;
   coverImageUrl?: string;
+  photoUrls?: string[] | null;
   slug: string;
   // TASK-1873: rating + reviewCount for parity with ListingCard
   rating?: number | null;
@@ -544,13 +550,8 @@ export default function MarketplaceHomepage() {
   const navigate = useNavigate();
   // TASK-4413 / MKT-141: read dates, guests, and all active filters from URL params so shared shortlist links hydrate cleanly on load
   const [searchParams, setSearchParams] = useSearchParams();
-  const [wideFilters, setWideFilters] = useState(() => window.innerWidth >= 768);
+  // GUEST-189: default Filters collapsed on both desktop (1366px) and mobile so stay cards render above the fold.
   const [filtersOpen, setFiltersOpen] = useState(false);
-  useEffect(() => {
-    const update = () => setWideFilters(window.innerWidth >= 768);
-    window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
-  }, []);
   const initialUrlCity = searchParams.get('city')?.trim() || searchParams.get('destination')?.trim() || '';
   const [query, setQuery] = useState(initialUrlCity);
   const lastUrlCityRef = useRef(initialUrlCity);
@@ -2132,6 +2133,20 @@ export default function MarketplaceHomepage() {
               <span aria-hidden>·</span>
             </>
           )}
+          {/* GUEST-189: clarify mapped property locations vs total listings whenever multiple listings share properties */}
+          {mapPins.length > 0 && mapPins.length !== (total || items.length) && (
+            <>
+              <span data-testid="marketplace-properties-count">
+                {t(
+                  mapPins.length === 1
+                    ? 'marketplace.propertiesCountSingular'
+                    : 'marketplace.propertiesCountPlural',
+                  { count: formatNumber(mapPins.length) },
+                )}
+              </span>
+              <span aria-hidden>·</span>
+            </>
+          )}
           {/* TASK-101491: the server's total, not the number loaded so far - this read "20
               listings" while the API reported 27. `verifiedHomesCount` above stays a count of
               LOADED items on purpose: it is a trust signal, and undercounting it is the safe
@@ -2148,23 +2163,35 @@ export default function MarketplaceHomepage() {
         </div>
       )}
 
-      <div className="mt-3 sm:mt-8">
+      <div className="mt-3 sm:mt-4">
         <AirbnbSearchBar preserveFlowPointerTargets compactMobile />
         <NaturalLanguageFilterChips />
       </div>
 
       <div className="marketplace-controls">
-        <details className="marketplace-secondary" data-testid="marketplace-secondary-filters" aria-label={t('searchPage.filters')}
-          open={wideFilters || filtersOpen}
-          onToggle={(event) => { if (!wideFilters) setFiltersOpen(event.currentTarget.open); }}>
-          <summary data-testid="marketplace-mobile-filters-chip">
+        <details
+          className="marketplace-secondary"
+          data-testid="marketplace-secondary-filters"
+          aria-label={t('searchPage.filters')}
+          open={filtersOpen}
+          onToggle={(event) => {
+            setFiltersOpen(event.currentTarget.open);
+          }}
+        >
+          <summary
+            data-testid="marketplace-mobile-filters-chip"
+            aria-expanded={filtersOpen}
+            onClick={(event) => {
+              event.preventDefault();
+              setFiltersOpen((prev) => !prev);
+            }}
+          >
             {t('searchPage.filters')}
             {(() => {
               const count = [
                 category !== 'all',
                 Boolean(selectedAmenity),
                 freeCancellation,
-                breakfastIncluded,
                 Boolean(selectedMealPlan),
                 topHostFilter,
                 selfCheckIn,
@@ -2685,7 +2712,7 @@ export default function MarketplaceHomepage() {
             );
           })}
         </div>
-        {/* TL-PROP: map view toggle. Hidden if no properties have lat/lng configured. */}
+        {/* TL-PROP / GUEST-189: map view toggle clarifies mapped property locations vs total listings. */}
         {mapPins.length > 0 && (
           <button
             data-testid="marketplace-map-toggle"
@@ -2694,10 +2721,31 @@ export default function MarketplaceHomepage() {
                 ? 'bg-[var(--cta-primary)] text-[var(--text-on-cta,#fff)] border-[var(--cta-primary)] shadow-sm'
                 : 'bg-bg-surface text-text-primary border-border-subtle hover:border-border hover:bg-bg-muted/60'
             }`}
+            title={
+              !showMap && (total || items.length) > mapPins.length
+                ? `${t(
+                    mapPins.length === 1
+                      ? 'marketplace.propertiesCountSingular'
+                      : 'marketplace.propertiesCountPlural',
+                    { count: formatNumber(mapPins.length) },
+                  )} · ${t('marketplace.listingsCount', { count: formatNumber(total || items.length) })}`
+                : undefined
+            }
             onClick={() => setShowMap((v) => !v)}
             aria-pressed={showMap}
           >
-            {showMap ? t('marketplace.hideMap') : t('marketplace.mapCount', { count: formatNumber(mapPins.length) })}
+            {showMap ? (
+              t('marketplace.hideMap')
+            ) : (
+              <>
+                {t('marketplace.mapCount', { count: formatNumber(mapPins.length) })}{' '}
+                <span className="text-xs font-normal opacity-80" data-testid="marketplace-map-locations-label">
+                  {mapPins.length === 1
+                    ? t('marketplace.mapLocationSingular')
+                    : t('marketplace.mapLocationPlural')}
+                </span>
+              </>
+            )}
           </button>
         )}
         {/* TASK-1039952: Missing sort dropdown on Marketplace Homepage */}
@@ -2904,10 +2952,11 @@ export default function MarketplaceHomepage() {
                   }
                 }}
               >
-                {/* TASK-1874: OptimizedImage replaces raw <img> */}
+                {/* TASK-1874 / GUEST-189: OptimizedImage proxies muscache/blob + falls back to secondary photos on ORB/load error */}
                 <div className="h-48 w-full overflow-hidden bg-bg-muted">
                   <OptimizedImage
                     src={sanitizeGuestImageUrl(item.coverImageUrl) ?? ''}
+                    fallbackSrcs={item.photoUrls ?? undefined}
                     alt={cardTitle || t('r5.mkt.listingPhoto')}
                     className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                     wrapperClassName="h-full"
@@ -2960,335 +3009,529 @@ export default function MarketplaceHomepage() {
                     : <FaRegHeart className="h-4 w-4 text-text-muted" aria-hidden />}
                 </button>
 
-                <div className="flex flex-1 flex-col gap-2 p-4">
-                  <div className="text-xs uppercase tracking-wide text-text-muted">{item.tenantName}</div>
-                  <h2 className="text-base font-semibold text-text-primary leading-snug">
-                    <Link
-                      to={canonicalUrl}
-                      onClick={(e) => e.stopPropagation()}
-                      className="hover:underline focus:outline-none"
-                    >
-                      {cardTitle}
-                    </Link>
-                  </h2>
-                  <HostIdentityLabel marketplace verified={item.hostIdentityVerified} />
-
-                  {/* MKT-047: Top host badge on atlastays.com cards only */}
-                  {item.topHost === true && (
-                    <TopHostBadge stats={item.topHostStats} compact />
-                  )}
-
-                  {/* MKT-029: only an explicit `true` from the API earns the chip; a missing field is unknown. */}
-                  {item.isInstantBookable === true && (
-                    <span
-                      data-testid="marketplace-instant-book-chip"
-                      title={t('r5.mkt.instantBookTitle')}
-                      className="inline-flex items-center gap-1 self-start rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800"
-                    >
-                      <span aria-hidden>⚡</span>
-                      {t('marketplace.instantBook')}
-                    </span>
-                  )}
-
-                  {/* MKT-063: Self check-in card label when listing supports smart lock, keypad, lockbox, or 24h front desk */}
-                  {hasListingSelfCheckIn(item) && (
-                    <span
-                      data-testid="marketplace-self-checkin-badge"
-                      className="inline-flex items-center gap-1 self-start rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-xs font-semibold text-teal-800"
-                    >
-                      <span aria-hidden>🔑</span>
-                      {t('marketplace.selfCheckIn')}
-                    </span>
-                  )}
-
-                  {/* MKT-067 / MKT-140: Workation essentials badges (Dedicated workspace + Wi-Fi), highlighted on 28+ night monthly stays */}
-                  {(hasListingWorkspace(item) || hasListingWifi(item)) && (
-                    <div
-                      className={`flex flex-wrap gap-1.5 ${
-                        isMonthlyStayActive ? 'rounded-lg bg-emerald-50/70 p-1.5 ring-1 ring-emerald-200' : ''
-                      }`}
-                      data-testid="marketplace-workation-badges"
-                      data-monthly-highlighted={isMonthlyStayActive ? 'true' : undefined}
-                    >
-                      {isMonthlyStayActive && hasListingWorkspace(item) && hasListingWifi(item) && (
-                        <span
-                          data-testid="marketplace-monthly-workation-highlight"
-                          className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900"
-                        >
-                          {t('marketplace.monthlyWorkationReady')}
-                        </span>
-                      )}
-                      {hasListingWorkspace(item) && (
-                        <span
-                          data-testid="marketplace-workspace-badge"
-                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium ${
-                            isMonthlyStayActive
-                              ? 'border-emerald-300 bg-white text-emerald-900 font-semibold'
-                              : 'border-slate-200 bg-slate-50 text-slate-700'
-                          }`}
-                        >
-                          💻 {t('marketplace.dedicatedWorkspace')}
-                        </span>
-                      )}
-                      {hasListingWifi(item) && (
-                        <span
-                          data-testid="marketplace-wifi-badge"
-                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium ${
-                            isMonthlyStayActive
-                              ? 'border-sky-300 bg-white text-sky-900 font-semibold'
-                              : 'border-sky-200 bg-sky-50 text-sky-800'
-                          }`}
-                        >
-                          {typeof item.wifiSpeedMbps === 'number' && item.wifiSpeedMbps >= 100
-                            ? `${item.wifiSpeedMbps} Mbps Wi-Fi`
-                            : t('companion.wifi')}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                  {/* MKT-140: Real long-stay discount highlight for 28+ night monthly stays (strictly server/listing backed, never fabricated) */}
-                  {isMonthlyStayActive && (() => {
-                    const quotedCard = cardPrices.get(item.id);
-                    const realDiscountPct =
-                      typeof item.monthlyDiscountPercent === 'number' && item.monthlyDiscountPercent > 0
-                        ? Math.round(item.monthlyDiscountPercent)
-                        : quotedCard?.status === 'ready' && quotedCard.display.savingsPercent > 0
-                          ? quotedCard.display.savingsPercent
-                          : null;
-                    if (realDiscountPct == null || realDiscountPct <= 0) return null;
-                    return (
-                      <span
-                        data-testid="marketplace-monthly-stay-discount-highlight"
-                        className="inline-flex items-center self-start rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-900"
-                      >
-                        {t('marketplace.monthlyLongStaySaving', { percent: formatNumber(realDiscountPct) })}
-                      </span>
-                    );
-                  })()}
-
-                  {/* MKT-061: India trust badges — only when explicitly opted in by host (never when null/undefined) */}
-                  {(item.couplesWelcome === true || item.localIdAccepted === true) && (
-                    <div className="flex flex-wrap gap-1.5" data-testid="marketplace-india-trust-badges">
-                      {item.couplesWelcome === true && (
-                        <span
-                          data-testid="marketplace-couples-welcome-badge"
-                          className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-800"
-                        >
-                          <span aria-hidden>♥</span>
-                          {t('marketplace.couplesWelcome')}
-                        </span>
-                      )}
-                      {item.localIdAccepted === true && (
-                        <span
-                          data-testid="marketplace-local-id-badge"
-                          className="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-800"
-                        >
-                          {t('marketplace.localIdAccepted')}
-                        </span>
-                      )}
-                    </div>
-                  )}
-
-                  {/* MKT-073: Payment timing label from real tenant payment policy */}
-                  {(item.paymentTiming === 'pay_at_property' ||
-                    (item.paymentTiming === 'partial_advance' &&
-                      typeof item.advanceDepositPercent === 'number' &&
-                      item.advanceDepositPercent > 0 &&
-                      item.advanceDepositPercent < 100)) && (
-                    <span
-                      data-testid="marketplace-payment-timing-badge"
-                      className="inline-flex items-center self-start rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800"
-                    >
-                      {item.paymentTiming === 'pay_at_property'
-                        ? t('marketplace.payAtProperty')
-                        : `Reserve with ${item.advanceDepositPercent}% advance`}
-                    </span>
-                  )}
-
-                  {item.dealLabel && (
-                    <span data-testid={`marketplace-deal-badge-${item.id}`} className="inline-block self-start rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-800">
-                      {item.dealLabel}
-                    </span>
-                  )}
-
-                  {/* MKT-137: Real 30-day new listing badge backed by Listing.CreatedAtUtc / isNewListing */}
-                  {item.isNewListing === true && (
-                    <span
-                      data-testid={`marketplace-new-listing-badge-${item.id}`}
-                      className="inline-flex items-center gap-1 self-start rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-800"
-                    >
-                      <span aria-hidden="true">✨</span>
-                      {t('w4d3.newOnAtlastays')}
-                    </span>
-                  )}
-
-                  {/* MKT-139: Honest real-time scarcity badge strictly when dates are selected AND real openUnitsForDates is 1 or 2 */}
-                  {hasSelectedStayDates && (item.openUnitsForDates === 1 || item.openUnitsForDates === 2) && (
-                    <span
-                      data-testid={`marketplace-honest-scarcity-badge-${item.id}`}
-                      className="inline-flex items-center gap-1 self-start rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-900"
-                    >
-                      {item.openUnitsForDates === 1
-                        ? t('w4d3.onlyOneRoomLeft', { count: 1 })
-                        : t('w4d3.onlyFewRoomsLeft', { count: item.openUnitsForDates })}
-                    </span>
-                  )}
-
-                  {/* MKT-131 / MKT-133 / MKT-135: Host reply-speed, included perks & group match badges */}
-                  <MarketplaceWave20Badges
-                    replySpeedBadge={wave20ReplyBadgeByTenant[item.tenantSlug?.trim().toLowerCase() ?? ''] ?? null}
-                    includedPerks={wave20PerksById[item.id] ?? []}
-                    groupMatchLabel={
-                      wave20GroupMatches.find((m) => m.listingIds.includes(item.id))?.summaryLabel ?? null
-                    }
-                  />
-
-                  {/* TASK-4511 / MKT-086: Trust signal & eco-certified badges */}
-                  {(item.hasVerifiedPhotos || item.isGstRegistered || item.isEcoCertified) && (
-                    <div className="flex flex-wrap gap-1">
-                      {item.hasVerifiedPhotos && (
-                        <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full" title={t('marketplace.verifiedPhotos')}>
-                          ✓ {t('marketplace.verifiedPhotos')}
-                        </span>
-                      )}
-                      {item.isGstRegistered && (
-                        <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 bg-green-100 text-green-700 rounded-full" title={t('marketplace.gstRegistered')}>
-                          ✓ {t('marketplace.gstRegistered')}
-                        </span>
-                      )}
-                      {item.isEcoCertified && (
-                        <span
-                          data-testid={`marketplace-eco-badge-${item.id}`}
-                          className="inline-flex items-center gap-1 text-xs px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full"
-                          title={t('marketplace.ecoCertified')}
-                        >
-                          🌿 {t('marketplace.ecoCertified')}
-                        </span>
-                      )}
-                    </div>
-                  )}
-
-                  {/* TASK-1039954: Aligned property type badge and amenity chips */}
+                <div className="flex flex-1 flex-col gap-1.5 p-3.5 sm:p-4">
                   {(() => {
                     const propertyTypeBadge = resolvePropertyTypeBadge(item);
-                    // TASK-10299241: "per bed" keys on the API's own accommodationType === 'HostelDorm' ONLY, the same rule
-                    // isHostelDorm() applies on the listing page. The property-type badge above may still say "Hostel" for a
-                    // private room in a Hostel property, but that room is sold by the room. An older API that does not send
-                    // the field means "not a dorm": no per-bed wording, never a guess from the title or category.
                     const isHostel = isHostelDormType(item.accommodationType);
+                    const hasWorkationWorkspace = hasListingWorkspace(item);
+                    const hasWorkationWifi = hasListingWifi(item);
+                    const hasSelfCheckIn = hasListingSelfCheckIn(item);
+                    const mealBadges = buildMarketplaceMealBadges(item);
+                    const hasFamilyBadge = Boolean(
+                      item.amenityCodes?.some((c) =>
+                        ['crib', 'high_chair', 'kids_play_area', 'child_safe_space'].includes(String(c).toLowerCase()),
+                      ),
+                    );
+                    const declaredAccessibilityEntries = Object.entries(ACCESSIBILITY_BADGE_LABELS).filter(([code]) =>
+                      item.amenityCodes?.some((c) => String(c).toLowerCase() === code),
+                    );
+
+                    const alreadyRenderedKeys = new Set<string>();
+                    if (hasWorkationWifi) alreadyRenderedKeys.add('wifi');
+                    if (hasWorkationWorkspace) alreadyRenderedKeys.add('workspace');
+                    if (hasSelfCheckIn) alreadyRenderedKeys.add('self_checkin');
+                    if (item.petsAllowed === true) alreadyRenderedKeys.add('pets');
+                    if (hasFamilyBadge) alreadyRenderedKeys.add('family');
+                    if (mealBadges.some((b) => b.code === 'cp' || b.code === 'breakfast_option')) {
+                      alreadyRenderedKeys.add('breakfast');
+                    }
+                    for (const [code, label] of declaredAccessibilityEntries) {
+                      alreadyRenderedKeys.add(normalizeCardBadgeKey(code));
+                      alreadyRenderedKeys.add(normalizeCardBadgeKey(label));
+                    }
+
                     const rawAmenities: string[] = [
                       ...(Array.isArray(item.amenityCodes) ? item.amenityCodes : []),
                       ...(Array.isArray(item.amenities)
                         ? item.amenities.map((a) => (typeof a === 'string' ? a : a.title || a.name || a.code || ''))
                         : []),
                     ].filter(Boolean);
-                    const amenityChips = Array.from(
-                      new Set(
-                        rawAmenities
-                          .map((c) => resolveAmenityLabel(c))
-                          .filter((l): l is string => Boolean(l)),
-                      ),
-                    ).slice(0, 3);
+                    const amenityChips = dedupeCardAmenityChips(
+                      rawAmenities,
+                      resolveAmenityLabel,
+                      alreadyRenderedKeys,
+                    );
+
+                    const quotedCard = cardPrices.get(item.id);
+                    const realMonthlyDiscountPct =
+                      isMonthlyStayActive
+                        ? typeof item.monthlyDiscountPercent === 'number' && item.monthlyDiscountPercent > 0
+                          ? Math.round(item.monthlyDiscountPercent)
+                          : quotedCard?.status === 'ready' && quotedCard.display.savingsPercent > 0
+                            ? quotedCard.display.savingsPercent
+                            : null
+                        : null;
+
+                    const replySpeedBadge = wave20ReplyBadgeByTenant[item.tenantSlug?.trim().toLowerCase() ?? ''] ?? null;
+                    const includedPerks = wave20PerksById[item.id] ?? [];
+                    const groupMatchLabel =
+                      wave20GroupMatches.find((m) => m.listingIds.includes(item.id))?.summaryLabel ?? null;
+                    const hasWave20 = Boolean(replySpeedBadge) || includedPerks.length > 0 || Boolean(groupMatchLabel);
+
+                    const featureBadges: Array<{ id: string; node: React.ReactNode }> = [];
+
+                    if (hasSelectedStayDates && (item.openUnitsForDates === 1 || item.openUnitsForDates === 2)) {
+                      featureBadges.push({
+                        id: 'scarcity',
+                        node: (
+                          <span
+                            data-testid={`marketplace-honest-scarcity-badge-${item.id}`}
+                            className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-900"
+                          >
+                            {item.openUnitsForDates === 1
+                              ? t('w4d3.onlyOneRoomLeft', { count: 1 })
+                              : t('w4d3.onlyFewRoomsLeft', { count: item.openUnitsForDates })}
+                          </span>
+                        ),
+                      });
+                    }
+
+                    if (item.dealLabel) {
+                      featureBadges.push({
+                        id: 'deal',
+                        node: (
+                          <span
+                            data-testid={`marketplace-deal-badge-${item.id}`}
+                            className="inline-block rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-800"
+                          >
+                            {item.dealLabel}
+                          </span>
+                        ),
+                      });
+                    }
+
+                    if (realMonthlyDiscountPct != null && realMonthlyDiscountPct > 0) {
+                      featureBadges.push({
+                        id: 'monthly-discount',
+                        node: (
+                          <span
+                            data-testid="marketplace-monthly-stay-discount-highlight"
+                            className="inline-flex items-center rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-900"
+                          >
+                            {t('marketplace.monthlyLongStaySaving', { percent: formatNumber(realMonthlyDiscountPct) })}
+                          </span>
+                        ),
+                      });
+                    }
+
+                    if (isHostel) {
+                      featureBadges.push({
+                        id: 'hostel-per-bed',
+                        node: (
+                          <span
+                            className="inline-flex items-center rounded-md bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-xs font-semibold text-indigo-700"
+                            data-testid="hostel-per-bed-indicator"
+                          >
+                            {t('marketplace.startingPerBed')}
+                          </span>
+                        ),
+                      });
+                    }
+
+                    if (isMonthlyStayActive && (hasWorkationWorkspace || hasWorkationWifi)) {
+                      featureBadges.push({
+                        id: 'monthly-workation',
+                        node: (
+                          <span
+                            className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-emerald-50/70 p-1 ring-1 ring-emerald-200"
+                            data-testid="marketplace-workation-badges"
+                            data-monthly-highlighted="true"
+                          >
+                            {hasWorkationWorkspace && hasWorkationWifi && (
+                              <span
+                                data-testid="marketplace-monthly-workation-highlight"
+                                className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900"
+                              >
+                                {t('marketplace.monthlyWorkationReady')}
+                              </span>
+                            )}
+                            {hasWorkationWorkspace && (
+                              <span
+                                data-testid="marketplace-workspace-badge"
+                                className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-white px-2 py-0.5 text-xs font-semibold text-emerald-900"
+                              >
+                                💻 {t('marketplace.dedicatedWorkspace')}
+                              </span>
+                            )}
+                            {hasWorkationWifi && (
+                              <span
+                                data-testid="marketplace-wifi-badge"
+                                className="inline-flex items-center gap-1 rounded-md border border-sky-300 bg-white px-2 py-0.5 text-xs font-semibold text-sky-900"
+                              >
+                                {typeof item.wifiSpeedMbps === 'number' && item.wifiSpeedMbps >= 100
+                                  ? `${item.wifiSpeedMbps} Mbps Wi-Fi`
+                                  : t('companion.wifi')}
+                              </span>
+                            )}
+                          </span>
+                        ),
+                      });
+                    }
+
+                    if (item.hasFreeCancellation) {
+                      featureBadges.push({
+                        id: 'free-cancellation',
+                        node: (
+                          <span
+                            data-testid="marketplace-free-cancellation-badge"
+                            className="inline-flex items-center rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-medium text-emerald-800"
+                          >
+                            {item.freeCancellationDeadlineUtc
+                              ? t('marketplace.freeCancellationUntil', {
+                                  date: new Date(item.freeCancellationDeadlineUtc).toLocaleDateString(intlLocale, { day: 'numeric', month: 'short' }),
+                                })
+                              : t('marketplace.freeCancellationAvailable')}
+                          </span>
+                        ),
+                      });
+                    }
+
+                    for (const badge of mealBadges) {
+                      featureBadges.push({
+                        id: `meal-${badge.code}`,
+                        node: (
+                          <span
+                            data-testid={badge.testId}
+                            className="inline-flex items-center rounded-md bg-amber-50 border border-amber-200 px-2 py-0.5 text-xs font-medium text-amber-900"
+                          >
+                            {`${badge.icon} ${t(badge.i18nKey)}`}
+                          </span>
+                        ),
+                      });
+                    }
+
+                    if (item.isInstantBookable === true) {
+                      featureBadges.push({
+                        id: 'instant-book',
+                        node: (
+                          <span
+                            data-testid="marketplace-instant-book-chip"
+                            title={t('r5.mkt.instantBookTitle')}
+                            className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800"
+                          >
+                            <span aria-hidden>⚡</span>
+                            {t('marketplace.instantBook')}
+                          </span>
+                        ),
+                      });
+                    }
+
+                    if (item.topHost === true) {
+                      featureBadges.push({
+                        id: 'top-host',
+                        node: <TopHostBadge stats={item.topHostStats} compact />,
+                      });
+                    }
+
+                    if (!isMonthlyStayActive && hasWorkationWifi) {
+                      featureBadges.push({
+                        id: 'wifi',
+                        node: (
+                          <span
+                            data-testid="marketplace-wifi-badge"
+                            className="inline-flex items-center gap-1 rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800"
+                          >
+                            {typeof item.wifiSpeedMbps === 'number' && item.wifiSpeedMbps >= 100
+                              ? `${item.wifiSpeedMbps} Mbps Wi-Fi`
+                              : t('companion.wifi')}
+                          </span>
+                        ),
+                      });
+                    }
+
+                    if (!isMonthlyStayActive && hasWorkationWorkspace) {
+                      featureBadges.push({
+                        id: 'workspace',
+                        node: (
+                          <span
+                            data-testid="marketplace-workspace-badge"
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700"
+                          >
+                            💻 {t('marketplace.dedicatedWorkspace')}
+                          </span>
+                        ),
+                      });
+                    }
+
+                    if (hasSelfCheckIn) {
+                      featureBadges.push({
+                        id: 'self-checkin',
+                        node: (
+                          <span
+                            data-testid="marketplace-self-checkin-badge"
+                            className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-xs font-semibold text-teal-800"
+                          >
+                            <span aria-hidden>🔑</span>
+                            {t('marketplace.selfCheckIn')}
+                          </span>
+                        ),
+                      });
+                    }
+
+                    if (
+                      item.paymentTiming === 'pay_at_property' ||
+                      (item.paymentTiming === 'partial_advance' &&
+                        typeof item.advanceDepositPercent === 'number' &&
+                        item.advanceDepositPercent > 0 &&
+                        item.advanceDepositPercent < 100)
+                    ) {
+                      featureBadges.push({
+                        id: 'payment-timing',
+                        node: (
+                          <span
+                            data-testid="marketplace-payment-timing-badge"
+                            className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800"
+                          >
+                            {item.paymentTiming === 'pay_at_property'
+                              ? t('marketplace.payAtProperty')
+                              : `Reserve with ${item.advanceDepositPercent}% advance`}
+                          </span>
+                        ),
+                      });
+                    }
+
+                    if (item.couplesWelcome === true) {
+                      featureBadges.push({
+                        id: 'couples-welcome',
+                        node: (
+                          <span
+                            data-testid="marketplace-couples-welcome-badge"
+                            className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-800"
+                          >
+                            <span aria-hidden>♥</span>
+                            {t('marketplace.couplesWelcome')}
+                          </span>
+                        ),
+                      });
+                    }
+
+                    if (item.localIdAccepted === true) {
+                      featureBadges.push({
+                        id: 'local-id',
+                        node: (
+                          <span
+                            data-testid="marketplace-local-id-badge"
+                            className="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-800"
+                          >
+                            {t('marketplace.localIdAccepted')}
+                          </span>
+                        ),
+                      });
+                    }
+
+                    if (item.isNewListing === true) {
+                      featureBadges.push({
+                        id: 'new-listing',
+                        node: (
+                          <span
+                            data-testid={`marketplace-new-listing-badge-${item.id}`}
+                            className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-800"
+                          >
+                            <span aria-hidden="true">✨</span>
+                            {t('w4d3.newOnAtlastays')}
+                          </span>
+                        ),
+                      });
+                    }
+
+                    if (hasWave20) {
+                      featureBadges.push({
+                        id: 'wave20',
+                        node: (
+                          <MarketplaceWave20Badges
+                            replySpeedBadge={replySpeedBadge}
+                            includedPerks={includedPerks}
+                            groupMatchLabel={groupMatchLabel}
+                          />
+                        ),
+                      });
+                    }
+
+                    if (item.petsAllowed === true) {
+                      featureBadges.push({
+                        id: 'pets',
+                        node: (
+                          <span
+                            className="inline-flex items-center gap-1 rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-medium text-emerald-700"
+                            data-testid="marketplace-pets-badge"
+                            title={item.petRuleSummary ?? undefined}
+                          >
+                            🐾 {item.petRuleSummary ?? t('marketplace.petsWelcome')}
+                          </span>
+                        ),
+                      });
+                    }
+
+                    if (hasFamilyBadge) {
+                      featureBadges.push({
+                        id: 'family',
+                        node: (
+                          <span
+                            className="inline-flex items-center gap-1 rounded-md bg-sky-50 border border-sky-200 px-2 py-0.5 text-xs font-medium text-sky-700"
+                            data-testid="marketplace-family-badge"
+                          >
+                            👶 {t('marketplace.familyAndKids')}
+                          </span>
+                        ),
+                      });
+                    }
+
+                    for (const [code, label] of declaredAccessibilityEntries) {
+                      featureBadges.push({
+                        id: `access-${code}`,
+                        node: (
+                          <span
+                            className="inline-flex items-center gap-1 rounded-md bg-violet-50 border border-violet-200 px-2 py-0.5 text-xs font-medium text-violet-700"
+                            data-testid={code === 'step_free_entrance' ? 'marketplace-stepfree-badge' : `marketplace-access-badge-${code}`}
+                          >
+                            ♿ {label}
+                          </span>
+                        ),
+                      });
+                    }
+
+                    if (item.isLocationVerified === true) {
+                      featureBadges.push({
+                        id: 'verified-location',
+                        node: <VerifiedLocationBadge verified={item.isLocationVerified} />,
+                      });
+                    }
+
+                    if (item.hasVerifiedPhotos) {
+                      featureBadges.push({
+                        id: 'verified-photos',
+                        node: (
+                          <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full" title={t('marketplace.verifiedPhotos')}>
+                            ✓ {t('marketplace.verifiedPhotos')}
+                          </span>
+                        ),
+                      });
+                    }
+
+                    if (item.isGstRegistered) {
+                      featureBadges.push({
+                        id: 'gst-registered',
+                        node: (
+                          <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 bg-green-100 text-green-700 rounded-full" title={t('marketplace.gstRegistered')}>
+                            ✓ {t('marketplace.gstRegistered')}
+                          </span>
+                        ),
+                      });
+                    }
+
+                    if (item.isEcoCertified) {
+                      featureBadges.push({
+                        id: 'eco-certified',
+                        node: (
+                          <span
+                            data-testid={`marketplace-eco-badge-${item.id}`}
+                            className="inline-flex items-center gap-1 text-xs px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full"
+                            title={t('marketplace.ecoCertified')}
+                          >
+                            🌿 {t('marketplace.ecoCertified')}
+                          </span>
+                        ),
+                      });
+                    }
+
+                    for (const chip of amenityChips) {
+                      featureBadges.push({
+                        id: `amenity-${normalizeCardBadgeKey(chip)}`,
+                        node: (
+                          <span
+                            className="inline-flex items-center gap-1 rounded-md bg-neutral-50 border border-neutral-200/80 px-2 py-0.5 text-xs text-neutral-600"
+                            data-testid="marketplace-amenity-chip"
+                          >
+                            {chip}
+                          </span>
+                        ),
+                      });
+                    }
+
+                    const visibleFeatureBadges = featureBadges.slice(0, MAX_VISIBLE_CARD_BADGES);
+                    const overflowFeatureBadges = featureBadges.slice(MAX_VISIBLE_CARD_BADGES);
 
                     return (
-                      <div className="flex flex-col gap-1.5">
-                        <div className="flex flex-wrap items-center gap-1.5" data-testid="marketplace-card-tags">
+                      <>
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs text-text-muted">
+                          <span className="uppercase tracking-wide truncate max-w-[55%]">{item.tenantName}</span>
+                          <span aria-hidden="true">·</span>
                           <span
-                            className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-neutral-100 text-neutral-800 border border-neutral-200"
+                            className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-neutral-100 text-neutral-800 border border-neutral-200"
                             data-testid="property-type-badge"
                           >
                             {propertyTypeBadge}
                           </span>
                           {item.city && (
-                            <span className="w-fit rounded-full bg-bg-muted px-2.5 py-0.5 text-xs font-medium text-text-secondary" data-testid="marketplace-city-badge">
+                            <span
+                              className="w-fit rounded-full bg-bg-muted px-2 py-0.5 text-[11px] font-medium text-text-secondary"
+                              data-testid="marketplace-city-badge"
+                            >
                               {item.city}
                             </span>
                           )}
-                          {amenityChips.map((chip) => (
-                            <span
-                              key={chip}
-                              className="inline-flex items-center gap-1 rounded-md bg-neutral-50 border border-neutral-200/80 px-2 py-0.5 text-xs text-neutral-600"
-                              data-testid="marketplace-amenity-chip"
+                        </div>
+
+                        <div className="flex items-start justify-between gap-2">
+                          <h2 className="text-base font-semibold text-text-primary leading-snug">
+                            <Link
+                              to={canonicalUrl}
+                              onClick={(e) => e.stopPropagation()}
+                              className="hover:underline focus:outline-none"
                             >
-                              {chip}
-                            </span>
-                          ))}
-                          <VerifiedLocationBadge verified={item.isLocationVerified} />
-                          {item.petsAllowed === true && (
-                            <span
-                              className="inline-flex items-center gap-1 rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-medium text-emerald-700"
-                              data-testid="marketplace-pets-badge"
-                              title={item.petRuleSummary ?? undefined}
-                            >
-                              🐾 {item.petRuleSummary ?? t('marketplace.petsWelcome')}
-                            </span>
-                          )}
-                          {/* MKT-108: host-declared family amenities only (never inferred). */}
-                          {item.amenityCodes?.some((c) => ['crib', 'high_chair', 'kids_play_area', 'child_safe_space'].includes(String(c).toLowerCase())) && (
-                            <span
-                              className="inline-flex items-center gap-1 rounded-md bg-sky-50 border border-sky-200 px-2 py-0.5 text-xs font-medium text-sky-700"
-                              data-testid="marketplace-family-badge"
-                            >
-                              👶 {t('marketplace.familyAndKids')}
-                            </span>
-                          )}
-                          {/* MKT-105: only host-declared accessibility codes, never inferred. */}
-                          {Object.entries(ACCESSIBILITY_BADGE_LABELS).map(([code, label]) =>
-                            item.amenityCodes?.some((c) => String(c).toLowerCase() === code) ? (
-                              <span
-                                key={code}
-                                className="inline-flex items-center gap-1 rounded-md bg-violet-50 border border-violet-200 px-2 py-0.5 text-xs font-medium text-violet-700"
-                                data-testid={code === 'step_free_entrance' ? 'marketplace-stepfree-badge' : `marketplace-access-badge-${code}`}
-                              >
-                                ♿ {label}
-                              </span>
-                            ) : null,
+                              {cardTitle}
+                            </Link>
+                          </h2>
+                          {/* TASK-1873 / TASK-10298776: rating row — enforce >= 4★ suppression guard */}
+                          {item.rating != null && item.rating >= 4 && (item.reviewCount == null || item.reviewCount > 0) && (
+                            <p className="shrink-0 whitespace-nowrap text-xs sm:text-sm font-medium text-[var(--accent-text)]">
+                              {'★'.repeat(Math.round(item.rating))}
+                              <span className="ml-1 text-text-muted">{item.rating.toFixed(1)}</span>
+                              {item.reviewCount != null && item.reviewCount > 0 && (
+                                <span className="ml-1 text-text-muted">({item.reviewCount})</span>
+                              )}
+                            </p>
                           )}
                         </div>
-                        {isHostel && (
-                          <span
-                            className="inline-flex items-center self-start rounded-md bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-xs font-semibold text-indigo-700"
-                            data-testid="hostel-per-bed-indicator"
-                          >
-                            {t('marketplace.startingPerBed')}
-                          </span>
+
+                        <HostIdentityLabel marketplace verified={item.hostIdentityVerified} />
+
+                        <p className="text-xs sm:text-sm text-text-body" data-testid="marketplace-card-capacity">
+                          {formatRoomCapacitySummary(item)}
+                        </p>
+
+                        {/* GUEST-189: Single compact inline badge strip capped at 3 visible badges + "+N more" overflow */}
+                        {(visibleFeatureBadges.length > 0 || overflowFeatureBadges.length > 0) && (
+                          <div className="flex flex-wrap items-center gap-1" data-testid="marketplace-card-tags">
+                            {visibleFeatureBadges.map((b) => (
+                              <span key={b.id} className="inline-flex" data-testid="marketplace-card-visible-badge">
+                                {b.node}
+                              </span>
+                            ))}
+                            {overflowFeatureBadges.length > 0 && (
+                              <>
+                                <span
+                                  data-testid="marketplace-card-badges-overflow"
+                                  className="inline-flex items-center rounded-md border border-border-subtle bg-bg-muted px-2 py-0.5 text-xs font-medium text-text-secondary"
+                                >
+                                  {`+${formatNumber(overflowFeatureBadges.length)} `}{t('marketplace.moreBadges')}
+                                </span>
+                                <div
+                                  data-testid="marketplace-card-badges-overflow-list"
+                                  hidden
+                                  aria-hidden="true"
+                                >
+                                  {overflowFeatureBadges.map((b) => (
+                                    <span key={b.id}>{b.node}</span>
+                                  ))}
+                                </div>
+                              </>
+                            )}
+                          </div>
                         )}
-                        {(() => {
-                          const mealBadges = buildMarketplaceMealBadges(item);
-                          if (!item.hasFreeCancellation && mealBadges.length === 0) return null;
-                          return (
-                            <div className="flex flex-wrap gap-1.5">
-                              {item.hasFreeCancellation && (
-                                <span
-                                  data-testid="marketplace-free-cancellation-badge"
-                                  className="inline-flex items-center rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-medium text-emerald-800"
-                                >
-                                  {item.freeCancellationDeadlineUtc
-                                    ? t('marketplace.freeCancellationUntil', {
-                                        date: new Date(item.freeCancellationDeadlineUtc).toLocaleDateString(intlLocale, { day: 'numeric', month: 'short' }),
-                                      })
-                                    : t('marketplace.freeCancellationAvailable')}
-                                </span>
-                              )}
-                              {mealBadges.map((badge) => (
-                                <span
-                                  key={badge.code}
-                                  data-testid={badge.testId}
-                                  className="inline-flex items-center rounded-md bg-amber-50 border border-amber-200 px-2 py-0.5 text-xs font-medium text-amber-900"
-                                >
-                                  {`${badge.icon} ${t(badge.i18nKey)}`}
-                                </span>
-                              ))}
-                            </div>
-                          );
-                        })()}
-                      </div>
+                      </>
                     );
                   })()}
-
-                  <p className="text-sm text-text-body" data-testid="marketplace-card-capacity">
-                    {formatRoomCapacitySummary(item)}
-                  </p>
 
                   {/* MKT-060: landmark proximity distance badge */}
                   {(() => {
@@ -3340,17 +3583,6 @@ export default function MarketplaceHomepage() {
                         </span>
                       )}
                     </div>
-                  )}
-
-                  {/* TASK-1873 / TASK-10298776: rating row — enforce >= 4★ suppression guard */}
-                  {item.rating != null && item.rating >= 4 && (item.reviewCount == null || item.reviewCount > 0) && (
-                    <p className="text-sm font-medium text-[var(--accent-text)]">
-                      {'★'.repeat(Math.round(item.rating))}
-                      <span className="ml-1 text-text-muted">{item.rating.toFixed(1)}</span>
-                      {item.reviewCount != null && item.reviewCount > 0 && (
-                        <span className="ml-1 text-text-muted">({item.reviewCount})</span>
-                      )}
-                    </p>
                   )}
 
                   {/* TASK-10089 / MKT-012 / MKT-015: review provenance — verified stays and external reviews are

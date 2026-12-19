@@ -92,11 +92,13 @@ const Navbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const isCheckoutRoute = location.pathname === '/book' || location.pathname.startsWith('/book/');
+  const isHomeRoute = location.pathname === '/' || location.pathname === '';
   const isTenantHome = location.pathname === '/' && !(isMarketplaceMode() && isAtlastaysMarketplaceSurface());
   const isMarketplaceBrand =
     location.search.includes('brand=atlastays') ||
     (typeof window !== 'undefined' && (window.location?.search ?? '').includes('brand=atlastays')) ||
     isMarketplaceMode();
+  const isMarketplaceHome = isHomeRoute && (isMarketplaceBrand || Boolean(tenant?.isMarketplaceRoot));
   const navCtx = { marketplace: isMarketplaceBrand, search: location.search };
   const navTo = (to: string) => resolveNavTo({ label: to, to }, navCtx);
   const hasTenantIdentity = tenant && !tenant.isMarketplaceRoot && (
@@ -388,7 +390,8 @@ const Navbar = () => {
 
         {/* CENTER - Desktop Navigation: Stays | Hyderabad | Trips | Help */}
         <div className="hidden lg:flex items-center flex-1 justify-center">
-          {!isCheckoutRoute && (
+          {/* GUEST-189: omit redundant desktop header search pill on marketplace homepage where AirbnbSearchBar is the sole primary search bar */}
+          {!isCheckoutRoute && !isMarketplaceHome && (
             <Link
               to={isMarketplaceBrand ? "/search?brand=atlastays" : "/search"}
               className="navbar-search-pill"

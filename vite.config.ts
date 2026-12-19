@@ -21,7 +21,7 @@ function resolveGuestBuildSha(): string {
   }
 }
 const GUEST_BUILD_SHA = resolveGuestBuildSha();
-import { clampTransformWidth, isAllowedBlobImageUrl } from "./functions/_lib/guestImageProxy";
+import { clampTransformWidth, isAllowedProxyImageUrl } from "./functions/_lib/guestImageProxy";
 
 // Dev-server CSP (below) mirrors production's strict script-src (no 'unsafe-inline' — see
 // xss-input-sanitization.e2e.spec.ts) so local Playwright security gates see the real policy.
@@ -102,7 +102,7 @@ function attachGuestImageProxyMiddleware(server: { middlewares: { use: (fn: (req
       try {
         const parsed = new URL(req.url ?? "", "http://local.invalid");
         const origin = (parsed.searchParams.get("u") ?? "").trim();
-        if (!isAllowedBlobImageUrl(origin)) {
+        if (!isAllowedProxyImageUrl(origin)) {
           res.statusCode = 400;
           res.end("Invalid image origin");
           return;
@@ -117,6 +117,13 @@ function attachGuestImageProxyMiddleware(server: { middlewares: { use: (fn: (req
         if (!upstream.ok) {
           res.statusCode = upstream.status === 404 ? 404 : 502;
           res.end("Image origin failed");
+          return;
+        }
+        const contentType = upstream.headers.get("content-type") ?? "";
+        const normalizedMime = contentType.split(";")[0]?.trim().toLowerCase() ?? "";
+        if (!normalizedMime.startsWith("image/") || normalizedMime === "image/svg+xml" || normalizedMime.includes("xml")) {
+          res.statusCode = 502;
+          res.end("Origin did not return a safe raster image");
           return;
         }
         const bytes = Buffer.from(await upstream.arrayBuffer());

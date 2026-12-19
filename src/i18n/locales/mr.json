@@ -1091,7 +1091,13 @@
     "prefEcoCertified": "पर्यावरण प्रमाणित",
     "prefGstInvoice": "जीएसटी बिल",
     "prefCouplesWelcome": "जोडप्यांचे स्वागत",
-    "prefFamilyFriendly": "कुटुंबासाठी अनुकूल"
+    "prefFamilyFriendly": "कुटुंबासाठी अनुकूल",
+    "mapLocationSingular": "ठिकाण",
+    "mapLocationPlural": "ठिकाणे",
+    "propertiesCountSingular": "{{count}} मालमत्ता",
+    "propertiesCountPlural": "{{count}} मालमत्ता",
+    "moreBadges": "अधिक",
+    "applyFilters": "लागू करा"
   },
   "qrMenu": {
     "liveMenu": "लाइव्ह डिजिटल मेनू",

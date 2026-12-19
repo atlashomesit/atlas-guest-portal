@@ -1091,7 +1091,13 @@
     "prefEcoCertified": "Eco-certified",
     "prefGstInvoice": "GST invoice",
     "prefCouplesWelcome": "Couples welcome",
-    "prefFamilyFriendly": "Family-friendly"
+    "prefFamilyFriendly": "Family-friendly",
+    "mapLocationSingular": "location",
+    "mapLocationPlural": "locations",
+    "propertiesCountSingular": "{{count}} property",
+    "propertiesCountPlural": "{{count}} properties",
+    "moreBadges": "more",
+    "applyFilters": "Apply"
   },
   "qrMenu": {
     "liveMenu": "Live Digital Menu",
