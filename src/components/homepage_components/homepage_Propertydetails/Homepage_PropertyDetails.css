@@ -175,7 +175,14 @@
   font-size: 12.5px; color: var(--text-muted, #6b5a55);
   margin: 4px 0 14px;
 }
-.pp-crumbs a { color: var(--text-muted, #6b5a55); text-decoration: none; }
+.pp-crumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--text-muted, #6b5a55);
+  text-decoration: none;
+}
 .pp-crumbs a:hover { color: #c04528; }
 .pp-crumbs .pp-sep { color: #d6c2a8; }
 
@@ -723,7 +730,7 @@
 
   .pp-nearby { grid-template-columns: 1fr; }
 
-  .pp-booking-col { padding-bottom: 76px; }
+  .pp-booking-col { padding-bottom: calc(76px + var(--pp-sticky-bar-offset, 0px)); }
 
   /* GUEST-149: keep the host card and lower sections above the fixed DPDP bar + sticky Reserve CTA. */
   .pp-root { padding-bottom: calc(96px + var(--pp-sticky-bar-offset, 0px) + var(--atlas-cookie-bar-h, 0px)); }

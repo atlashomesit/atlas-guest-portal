@@ -252,7 +252,12 @@ const Slider = () => {
             "Verified homes" is gone — no home verification exists (MKT-002: none ever recorded);
             "Instant confirmation" shows only when the tenant takes online payment, because
             WhatsApp/manual-booking tenants confirm by hand. */}
-        <ul className="ahv2-chip-row" role="list" aria-label={t('sweep.bookingGuarantees')}>
+        <ul
+          className="ahv2-chip-row ahv2-guarantees"
+          role="list"
+          aria-label={t('sweep.bookingGuarantees')}
+          data-testid="hero-guarantees"
+        >
           {hasOnlinePaymentRail(tenant) && (
             <li role="listitem" className="ahv2-chip">
               <span className="ahv2-tick" aria-hidden="true">

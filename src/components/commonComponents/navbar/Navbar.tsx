@@ -141,7 +141,7 @@ const Navbar = () => {
   }, [location.pathname]);
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `nav-link ${isActive ? 'font-semibold underline underline-offset-4' : ''}`;
+    `nav-link whitespace-nowrap shrink-0 ${isActive ? 'font-semibold underline underline-offset-4' : ''}`;
 
   const closeMobile = () => {
     setIsMenuOpen(false);
@@ -256,7 +256,7 @@ const Navbar = () => {
   const brandLinkNode = (
     <Link
       to={isMarketplaceBrand ? "/?brand=atlastays" : "/"}
-      className="flex items-center gap-2 navbar-brand-link"
+      className="flex items-center gap-2 min-h-[44px] navbar-brand-link"
       // TASK-8215: the accessible name must not depend on visible text — the logo's
       // alt is decorative ("") and .navbar-logo-text is display:none below 640px, so
       // without this the link's accessible name computes to "" on mobile (axe
@@ -399,7 +399,7 @@ const Navbar = () => {
       <div className="navbar-main">
 
         {/* LEFT - Logo and Mobile Menu Button */}
-        <div className="flex items-center justify-between w-full lg:w-auto">
+        <div className="flex items-center justify-between w-full min-w-0 lg:w-auto lg:shrink-0">
           {brandLinkNode}
 
           {/* DESIGN-026 / GUEST-152 / GUEST-187: persistent mobile search pill on inner pages only —
@@ -426,7 +426,7 @@ const Navbar = () => {
         </div>
 
         {/* CENTER - Desktop Navigation: Stays | Hyderabad | Trips | Help */}
-        <div className="hidden lg:flex items-center flex-1 justify-center">
+        <div className="hidden lg:flex items-center flex-1 min-w-0 justify-center">
           {/* GUEST-189: omit redundant desktop header search pill on marketplace homepage where AirbnbSearchBar is the sole primary search bar */}
           {!isCheckoutRoute && !isMarketplaceHome && (
             <Link
@@ -441,7 +441,7 @@ const Navbar = () => {
         </div>
 
         <div className="hidden lg:flex items-center">
-          <div className="navbar-center flex gap-6">
+          <div className="navbar-center flex gap-4 xl:gap-6">
             {visibleNavItems.map((item) => (
               <NavLink
                 key={item.label}
@@ -473,7 +473,7 @@ const Navbar = () => {
             <div className="relative">
               <button
                 type="button"
-                className="nav-link"
+                className="nav-link whitespace-nowrap shrink-0"
                 aria-expanded={tripsMenuOpen}
                 aria-haspopup="true"
                 data-testid="navbar-trips-menu"
