@@ -162,7 +162,7 @@ const Slider = () => {
             data-testid="home-direct-booking-promo"
             role="region"
             aria-label={t('sweep.directBookingSavings')}
-            style={{ marginBottom: 24, minHeight: 126 }}
+            style={{ marginBottom: 24, minHeight: 126, scrollMarginBottom: 'calc(var(--atlas-cookie-bar-h, 0px) + 24px)' }}
           >
             <p className="text-sm font-semibold tracking-tight sm:text-base">{directPromo.savingsStripLine}</p>
             <p className="mt-1 text-xs text-emerald-100/95 sm:text-sm">{directPromo.sub}</p>

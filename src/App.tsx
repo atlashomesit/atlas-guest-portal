@@ -305,6 +305,11 @@ function AppWrapper() {
   // GUEST-149: classic tenant home no longer inlines the DPDP card in the hero (it pushed room cards
   // below the fold at 393px). The slim floating bottom bar is used on every route, including `/`.
   const inlineHomeConsent = false;
+  // GUEST-194: Checkout routes render DPDP CookieConsentBanner inline in normal document flow inside
+  // GuestDetailsPage so the floating fixed overlay never occludes guest form inputs or sticky Pay bar.
+  const isCheckoutConsentRoute =
+    location.pathname.includes('/checkout') ||
+    Boolean(matchPath('/book/:propertySlug/:unitSlug/details', location.pathname));
   // MKT-055: keep SupportWidget in normal flow on marketplace discovery routes so it never overlaps cards or guide text at 393px.
   const isMarketplaceDiscoveryRoute =
     location.pathname === '/' ||
@@ -543,7 +548,7 @@ function AppWrapper() {
       {!shouldHideFooter && <div className={inlineHomeConsent ? "home-inline-support" : inlineReviewSupport ? "review-inline-support" : undefined}><Suspense fallback={null}><SupportWidget placement={inlineReviewSupport ? "inline" : location.pathname === '/search' ? "search" : "floating"} /></Suspense></div>}
       {!shouldHideFooter && <Suspense fallback={null}><TalkToUsVoiceWidget /></Suspense>}
       {!shouldHideFooter && <Footer />}
-      {!shouldHideFooter && !inlineHomeConsent && <Suspense fallback={null}><CookieConsentBanner /></Suspense>}
+      {!shouldHideFooter && !inlineHomeConsent && !isCheckoutConsentRoute && <Suspense fallback={null}><CookieConsentBanner /></Suspense>}
       <ToastContainer position="top-right" newestOnTop pauseOnFocusLoss={false} />
     </>
   );
