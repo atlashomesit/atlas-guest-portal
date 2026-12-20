@@ -688,6 +688,7 @@
   .pp-title-row { gap: 6px; margin-bottom: 8px; }
   .pp-title-row h1 { font-size: 24px; line-height: 1.1; margin: 0 0 4px; }
   .pp-submeta { font-size: 12.5px; gap: 6px; }
+  .pp-submeta .pp-rating { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; }
   .pp-title-actions { gap: 6px; }
   .pp-title-actions .pp-btn-sm { min-height: 44px; min-width: 44px; padding: 8px 12px; font-size: 13px; }
 

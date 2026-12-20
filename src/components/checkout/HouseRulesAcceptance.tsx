@@ -72,7 +72,11 @@ export const HouseRulesAcceptance: React.FC<Props> = ({ info, accepted, onChange
               {' '}
               <button
                 type="button"
-                className={isEmbed ? 'font-medium underline' : 'gd-rules-more'}
+                className={
+                  isEmbed
+                    ? 'inline-flex min-h-[44px] items-center py-2 font-medium underline'
+                    : 'gd-rules-more inline-flex min-h-[44px] items-center'
+                }
                 onClick={() => setExpanded((v) => !v)}
                 aria-expanded={expanded}
                 data-testid="house-rules-toggle"
