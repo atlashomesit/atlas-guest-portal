@@ -82,6 +82,10 @@ describe("TalkToUsVoiceWidget browser audio recording (TVOI-125)", () => {
     render(<TalkToUsVoiceWidget />);
     await settle();
 
+    const voiceStyle = screen.getByTestId("guest-voice-widget").getAttribute("style") ?? "";
+    expect(voiceStyle).toContain("--atlas-cookie-bar-h");
+    expect(voiceStyle).toContain("--pp-sticky-bar-offset");
+
     fireEvent.click(screen.getByText("Talk to us"));
     fireEvent.click(screen.getByTestId("voice-mic"));
     await settle();
@@ -143,6 +147,10 @@ describe("TalkToUsVoiceWidget browser audio recording (TVOI-125)", () => {
     render(<TalkToUsVoiceWidget />);
     await settle();
 
+    const voiceStyle = screen.getByTestId("guest-voice-widget").getAttribute("style") ?? "";
+    expect(voiceStyle).toContain("--atlas-cookie-bar-h");
+    expect(voiceStyle).toContain("--pp-sticky-bar-offset");
+
     fireEvent.click(screen.getByText("Talk to us"));
     fireEvent.click(screen.getByTestId("voice-mic"));
     await settle();
@@ -193,6 +201,10 @@ describe("TalkToUsVoiceWidget browser audio recording (TVOI-125)", () => {
 
     render(<TalkToUsVoiceWidget />);
     await settle();
+
+    const voiceStyle = screen.getByTestId("guest-voice-widget").getAttribute("style") ?? "";
+    expect(voiceStyle).toContain("--atlas-cookie-bar-h");
+    expect(voiceStyle).toContain("--pp-sticky-bar-offset");
 
     fireEvent.click(screen.getByText("Talk to us"));
     fireEvent.click(screen.getByTestId("voice-mic"));

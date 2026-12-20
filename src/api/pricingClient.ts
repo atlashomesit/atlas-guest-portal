@@ -168,6 +168,10 @@ export type GuestPriceBreakdown = {
   paymentPlans?: PaymentPlanOptions | null;
   /** MRP-108: Verified live connected-OTA comparison rows (empty/omitted when no connected OTA has a positive markup). */
   connectedOtaComparisons?: ConnectedOtaComparisonDto[];
+  /** MRP-123: Whether promo codes may be stacked on this quoted rate plan (default true). */
+  allowPromoCodeStacking?: boolean;
+  /** MRP-123: Plain-English checkout reason when promo codes are ineligible on this rate plan. */
+  promoCodeIneligibleReason?: string | null;
 };
 
 export type MonthlyInstalmentPreview = {
@@ -230,12 +234,42 @@ export function netChargeableRoomFare(b: GuestPriceBreakdown): number {
 }
 
 /**
+ * MRP-123: Total long-stay savings already netted into server `baseAmount` (reporting metadata
+ * only — never subtracted again from `baseAmount`).
+ */
+export function includedLongStaySavingsAmount(
+  b: Pick<GuestPriceBreakdown, 'losDiscountAmount' | 'longStayDiscountAmount'>,
+): number {
+  return (
+    Math.max(0, Math.round(b.losDiscountAmount || 0)) +
+    Math.max(0, Math.round(b.longStayDiscountAmount || 0))
+  );
+}
+
+/** MRP-121: Multi-step tiered cancellation penalty schedule item (up to 4 ordered tiers per rate plan). */
+export type RatePlanCancellationTierDto = {
+  daysBeforeCheckIn: number;
+  refundPercent: number;
+};
+
+/**
  * MRP-002: Public rate plan DTO returned by GET /api/listings/{listingId}/rate-plans/public.
  */
 export type PublicListingRatePlanDto = {
   id: number;
   listingId: number;
   name: string;
+  /** MRP-120: Guest-facing public title (falls back to internal Name when blank), description, and up to 3 benefit highlights. */
+  publicTitle?: string | null;
+  publicDescription?: string | null;
+  benefitHighlights?: string[];
+  /** MRP-121: Multi-step tiered cancellation penalty schedule (ordered desc by daysBeforeCheckIn, up to 4 tiers). */
+  cancellationTiers?: RatePlanCancellationTierDto[];
+  cancellationTimelineSummary?: string | null;
+  /** MRP-123: Per-plan stacking guards (promo codes, LOS, repeat-guest; default true). */
+  allowPromoCodeStacking?: boolean;
+  allowLosStacking?: boolean;
+  allowRepeatGuestStacking?: boolean;
   isDefault: boolean;
   sortOrder: number;
   baseNightlyRate: number;
@@ -402,6 +436,22 @@ export async function fetchPublicListingRatePlans(
       id: Number(r.id ?? r.Id ?? 0),
       listingId: Number(r.listingId ?? r.ListingId ?? listingId),
       name: String(r.name ?? r.Name ?? 'Standard Rate'),
+      publicTitle: (() => {
+        const v = r.publicTitle ?? r.PublicTitle;
+        return typeof v === 'string' && v.trim() ? v.trim() : null;
+      })(),
+      publicDescription: (() => {
+        const v = r.publicDescription ?? r.PublicDescription;
+        return typeof v === 'string' && v.trim() ? v.trim() : null;
+      })(),
+      benefitHighlights: (() => {
+        const rawHighlights = r.benefitHighlights ?? r.BenefitHighlights;
+        if (!Array.isArray(rawHighlights)) return [];
+        return rawHighlights
+          .filter((h): h is string => typeof h === 'string' && h.trim().length > 0)
+          .map((h) => h.trim())
+          .slice(0, 3);
+      })(),
       isDefault: Boolean(r.isDefault ?? r.IsDefault),
       sortOrder: Number(r.sortOrder ?? r.SortOrder ?? 0),
       baseNightlyRate: Number(r.baseNightlyRate ?? r.BaseNightlyRate ?? 0),
@@ -413,6 +463,31 @@ export async function fetchPublicListingRatePlans(
         typeof cancelPolicyRaw === 'string' && cancelPolicyRaw.trim() ? cancelPolicyRaw : null,
       cancellationSummary:
         typeof cancelSummaryRaw === 'string' && cancelSummaryRaw.trim() ? cancelSummaryRaw : null,
+      cancellationTiers: (() => {
+        const rawTiers = r.cancellationTiers ?? r.CancellationTiers;
+        if (!Array.isArray(rawTiers)) return [];
+        const byDays = new Map<number, number>();
+        for (const item of rawTiers) {
+          if (!item || typeof item !== 'object') continue;
+          const row = item as Record<string, unknown>;
+          const days = Number(row.daysBeforeCheckIn ?? row.DaysBeforeCheckIn);
+          const pct = Number(row.refundPercent ?? row.RefundPercent);
+          if (Number.isFinite(days) && days >= 0 && Number.isFinite(pct) && pct >= 0 && pct <= 100) {
+            byDays.set(Math.floor(days), Math.round(pct * 100) / 100);
+          }
+        }
+        return Array.from(byDays.entries())
+          .sort((a, b) => b[0] - a[0])
+          .slice(0, 4)
+          .map(([daysBeforeCheckIn, refundPercent]) => ({ daysBeforeCheckIn, refundPercent }));
+      })(),
+      cancellationTimelineSummary: (() => {
+        const v = r.cancellationTimelineSummary ?? r.CancellationTimelineSummary;
+        return typeof v === 'string' && v.trim() ? v.trim() : null;
+      })(),
+      allowPromoCodeStacking: (r.allowPromoCodeStacking ?? r.AllowPromoCodeStacking) !== false,
+      allowLosStacking: (r.allowLosStacking ?? r.AllowLosStacking) !== false,
+      allowRepeatGuestStacking: (r.allowRepeatGuestStacking ?? r.AllowRepeatGuestStacking) !== false,
       refundFreeUntilUtc:
         typeof refundFreeUntilRaw === 'string' && refundFreeUntilRaw.trim() && !Number.isNaN(Date.parse(refundFreeUntilRaw)) ? refundFreeUntilRaw : null,
       mealPlanCode: typeof mealCodeRaw === 'string' && mealCodeRaw.trim() ? mealCodeRaw : null,
@@ -657,6 +732,16 @@ export function mapGuestPriceBreakdown(raw: Record<string, unknown>): GuestPrice
     ...(childPricingConfigured !== undefined ? { childPricingConfigured } : {}),
     ...(childAges && childAges.length > 0 ? { childAges } : {}),
     ...(connectedOtaComparisons.length > 0 ? { connectedOtaComparisons } : {}),
+    ...(() => {
+      const allowPromoRaw = raw.allowPromoCodeStacking ?? raw.AllowPromoCodeStacking;
+      const reasonRaw = raw.promoCodeIneligibleReason ?? raw.PromoCodeIneligibleReason;
+      return {
+        ...(typeof allowPromoRaw === 'boolean' ? { allowPromoCodeStacking: allowPromoRaw } : {}),
+        ...(typeof reasonRaw === 'string' && reasonRaw.trim() !== ''
+          ? { promoCodeIneligibleReason: reasonRaw.trim() }
+          : {}),
+      };
+    })(),
     paymentPlans: mapPaymentPlans(raw.paymentPlans ?? raw.PaymentPlans),
   };
 }

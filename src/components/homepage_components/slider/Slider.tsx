@@ -6,15 +6,13 @@ import { getTenantContext } from '../../../tenant/tenantContext';
 import { hasOnlinePaymentRail } from '../../../tenant/paymentRail';
 import { getTenantBrandName } from '../../../tenant/displayBrand';
 import { getTenantOverrides, shouldHideAtlasBranding } from '../../../tenant/tenantOverrides';
-import {
-  PMS_AIRBNB_2026_TERMS_URL,
-  resolveDirectBookingPromo,
-} from '../../../utils/directBookingPromo';
+import { resolveDirectBookingPromo } from '../../../utils/directBookingPromo';
 import { resolveHeroRefundProcessingChip } from '../../../utils/cancellationPolicy';
 import { SearchAvailabilityWidget } from '../../availability/SearchAvailabilityWidget';
 import { useTenantListings } from '../../../hooks/useTenantListings';
 import { useTranslation } from '../../../hooks/useTranslation';
 import { getTenantSlug } from '../../../tenant/tenantResolver';
+import { useHostelSkipGuestCount } from '../../../hooks/useHostelSkipGuestCount';
 import { useLocalizedWebsiteStory } from '../../../utils/localizedWebsiteStory';
 import { resolveHomesPlace } from '../../../utils/listingCities';
 import '../atlas-home-v2.css';
@@ -44,6 +42,9 @@ const Slider = () => {
   const brandName = getTenantBrandName();
   const { properties: heroListings } = useTenantListings();
   const listingCount = heroListings.length;
+  // HSL-127 / HSL-130: Read hostel booking engine setting so date-only browse mode defaults to 1 guest.
+  const firstPropertyId = (heroListings[0] as { propertyId?: number } | undefined)?.propertyId;
+  const skipGuestCountInInitialSearch = useHostelSkipGuestCount(firstPropertyId);
   // TASK-7194: never hardcode Hyderabad on white-label — use tenant legal city when present.
   // GUEST-061: name the cities the listings are really in; the legal-address city is only the fallback
   // when no listing names one.
@@ -80,6 +81,37 @@ const Slider = () => {
 
   // CSS-driven animations replace the manual headlineIn state
   // All entrance animations are now in atlas-home-v2.css
+
+  const [whyDirectModalOpen, setWhyDirectModalOpen] = React.useState(false);
+
+  const handlePickDatesClick = React.useCallback(() => {
+    const form = document.getElementById('search-form');
+    form?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    window.dispatchEvent(new CustomEvent('atlas:open-hero-date-picker'));
+  }, []);
+
+  const handleWhyDirectClick = React.useCallback(() => {
+    const onPageSection =
+      document.getElementById('why-direct') ??
+      document.getElementById('why-direct-heading')?.closest('section');
+    if (onPageSection) {
+      onPageSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (onPageSection instanceof HTMLElement) {
+        onPageSection.focus({ preventScroll: true });
+      }
+      return;
+    }
+    setWhyDirectModalOpen(true);
+  }, []);
+
+  React.useEffect(() => {
+    if (!whyDirectModalOpen) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setWhyDirectModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [whyDirectModalOpen]);
 
   const overlayStyle = React.useMemo(() => {
     const style: React.CSSProperties = { backgroundImage: HERO_OVERLAY_GRADIENT };
@@ -121,7 +153,7 @@ const Slider = () => {
 
         {/* Floating search card — the real, functional availability widget */}
         <div data-testid="hero-widget" className="ahv2-hero-widget">
-          <SearchAvailabilityWidget />
+          <SearchAvailabilityWidget skipGuestCountInInitialSearch={skipGuestCountInInitialSearch} />
         </div>
 
         {directPromo.show ? (
@@ -134,29 +166,83 @@ const Slider = () => {
           >
             <p className="text-sm font-semibold tracking-tight sm:text-base">{directPromo.savingsStripLine}</p>
             <p className="mt-1 text-xs text-emerald-100/95 sm:text-sm">{directPromo.sub}</p>
-            <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs sm:text-sm">
-              <Link
-                to="/"
-                state={{ scrollTo: 'search-form' }}
-                className="font-medium text-emerald-200 underline underline-offset-2 hover:text-white"
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs sm:text-sm">
+              <button
+                type="button"
+                onClick={handlePickDatesClick}
+                className="inline-flex min-h-[44px] items-center rounded-lg px-2.5 font-medium text-emerald-200 underline underline-offset-2 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200 cursor-pointer bg-transparent border-0"
                 data-testid="home-direct-booking-promo-dates"
               >
                 {t('sweep.pickDates')}
-              </Link>
+              </button>
               <span className="text-emerald-300/80" aria-hidden>
                 ·
               </span>
-              <a
-                href={PMS_AIRBNB_2026_TERMS_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-medium text-emerald-200 underline underline-offset-2 hover:text-white"
+              <button
+                type="button"
+                onClick={handleWhyDirectClick}
+                className="inline-flex min-h-[44px] items-center rounded-lg px-2.5 font-medium text-emerald-200 underline underline-offset-2 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200 cursor-pointer bg-transparent border-0"
+                data-testid="home-direct-booking-promo-why"
               >
                 {t('sweep.whyDirectBookingMatters')}
-              </a>
+              </button>
             </div>
           </div>
         ) : null}
+
+        {whyDirectModalOpen && (
+          <div
+            className="fixed inset-0 z-[10060] flex items-center justify-center bg-black/50 p-4"
+            role="presentation"
+            onClick={() => setWhyDirectModalOpen(false)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="why-direct-modal-title"
+              className="w-full max-w-md rounded-2xl border border-border-subtle bg-bg-surface p-5 text-left text-text-primary shadow-level4"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <h2 id="why-direct-modal-title" className="text-lg font-semibold text-text-primary">
+                  {t('sweep.whyDirectBookingTitle')}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setWhyDirectModalOpen(false)}
+                  aria-label={t('sweep.closeDirectBookingDetails')}
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-border-subtle text-text-secondary hover:text-text-primary"
+                >
+                  ×
+                </button>
+              </div>
+              <ul className="mt-3 space-y-2 text-sm text-text-secondary">
+                <li>• {t('sweep.whyDirectBulletPricing', { brandName })}</li>
+                <li>• {t('sweep.whyDirectBulletHost')}</li>
+                <li>• {t('sweep.whyDirectBulletPolicy')}</li>
+              </ul>
+              <div className="mt-4 flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setWhyDirectModalOpen(false)}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-border-subtle px-4 text-sm font-semibold text-text-primary"
+                >
+                  {t('common.close')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWhyDirectModalOpen(false);
+                    handlePickDatesClick();
+                  }}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[var(--cta-primary)] px-4 text-sm font-semibold text-[var(--text-on-cta)]"
+                >
+                  {t('sweep.pickDates')}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Trust strip — DESIGN-028 three-surface model (hero):
             Defer free-cancel deadlines (no listing in scope); assert unconditional refund
@@ -187,7 +273,12 @@ const Slider = () => {
             <span className="ahv2-tick" aria-hidden="true">
               <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
             </span>
-            <Link to="/policies" className="underline-offset-2 hover:underline" data-testid="hero-cancellation-policy-link">
+            <Link
+              to="/policies"
+              className="inline-flex min-h-[44px] items-center underline-offset-2 hover:underline"
+              style={{ scrollMarginBottom: 'calc(var(--atlas-cookie-bar-h, 0px) + 24px)' }}
+              data-testid="hero-cancellation-policy-link"
+            >
               {t('sweep.seeCancellationPolicy')}
             </Link>
           </li>

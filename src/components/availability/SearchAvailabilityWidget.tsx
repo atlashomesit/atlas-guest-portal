@@ -65,6 +65,15 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
     infants: 0,
     pets: 0,
   });
+  React.useEffect(() => {
+    if (skipGuestCountInInitialSearch && !hasInteractedRef.current) {
+      setGuestCounts((prev) =>
+        prev.adults === 2 && prev.children === 0 && prev.infants === 0 && prev.pets === 0
+          ? { ...prev, adults: 1 }
+          : prev,
+      );
+    }
+  }, [skipGuestCountInInitialSearch]);
   const [dateError, setDateError] = React.useState<string | null>(null);
   const [guestError, setGuestError] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -594,6 +603,19 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
     setHasInteracted(true);
   };
 
+  React.useEffect(() => {
+    const handleOpenHeroDatePicker = () => {
+      hasInteractedRef.current = true;
+      setHasInteracted(true);
+      setIsGuestsOpen(false);
+      setActiveField('checkin');
+      setIsCalendarOpen(true);
+      toggleButtonRef.current?.focus({ preventScroll: true });
+    };
+    window.addEventListener('atlas:open-hero-date-picker', handleOpenHeroDatePicker);
+    return () => window.removeEventListener('atlas:open-hero-date-picker', handleOpenHeroDatePicker);
+  }, []);
+
   const formContainerClass =
     'hero-form w-full rounded-2xl bg-[var(--bg-surface)] shadow-[var(--shadow-level-2)] border border-[var(--border-subtle)] p-4 flex flex-col gap-3';
 
@@ -618,7 +640,7 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
         <div
           ref={calendarWrapperRef}
           className={`relative col-span-1 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-2 min-w-0 ${
-            isCalendarOpen ? 'z-[70]' : 'z-[1]'
+            isCalendarOpen ? 'z-[110]' : 'z-[1]'
           }`}
         >
         <div className="relative min-w-0">
@@ -832,7 +854,7 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
             type="submit"
             disabled={isSubmitDisabled || isSubmitting}
             data-testid="hero-search-submit"
-            className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-[var(--cta-primary)] px-4 text-sm font-semibold tracking-[0.01em] text-[var(--text-on-cta)] shadow-[var(--shadow-level-2)] transition-colors hover:bg-[var(--cta-primary-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cta-primary)] disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none aria-busy:cursor-progress aria-busy:opacity-90 whitespace-nowrap"
+            className="inline-flex min-h-11 h-auto w-full items-center justify-center rounded-xl bg-[var(--cta-primary)] px-4 py-2.5 text-center text-sm font-semibold leading-tight tracking-[0.01em] text-[var(--text-on-cta)] shadow-[var(--shadow-level-2)] transition-colors hover:bg-[var(--cta-primary-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cta-primary)] disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none aria-busy:cursor-progress aria-busy:opacity-90 whitespace-normal sm:whitespace-nowrap"
             onClick={() => setStatusMessage(t('searchPage.checkingAvailability'))}
             aria-busy={isSubmitting}
           >

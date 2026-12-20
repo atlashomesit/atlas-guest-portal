@@ -13,6 +13,20 @@ export const REVIEW_TOPIC_CHIPS = [
 
 export type ReviewTopicChip = (typeof REVIEW_TOPIC_CHIPS)[number];
 
+/** REV-166: Badge shown on host-pinned 5-star featured reviews at the top of a listing's public page. */
+export function FeaturedReviewBadge({ className = '' }: { className?: string }) {
+  const { t } = useTranslation();
+  return (
+    <span
+      data-testid="review-featured-badge"
+      className={`inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-100 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-amber-900 ${className}`.trim()}
+    >
+      <span aria-hidden="true">★</span>
+      <span>{t('reviews.featuredBadge')}</span>
+    </span>
+  );
+}
+
 type Props = {
   keyword: string;
   topic: string | null;

@@ -1,45 +1,59 @@
-/* Classic tenant homepage: retain resolved brand/theme tokens and the existing search widget. */
-.home-first-glance.ahv2-hero { min-height:0; background:var(--bg-primary); }
+/* Classic tenant homepage: calm editorial warm-ivory canvas with compact search ergonomics. */
+.home-first-glance.ahv2-hero { min-height:0; background:var(--bg-primary, #fefcf9); border-bottom:1px solid var(--border-subtle, rgba(59, 31, 30, 0.08)); }
 .home-first-glance.ahv2-hero::before { display:none; }
-.home-first-glance .ahv2-hero-left { max-width:1120px; margin:auto; width:100%; padding:34px 24px 20px; display:grid; grid-template-columns:1fr 1.1fr; gap:12px 32px; align-items:start; text-align:left; }
-.home-first-glance .ahv2-hero-eyebrow { grid-column:1; margin:12px 0 0; }
-.home-first-glance .ahv2-hero-h1 { grid-column:1; margin:0; font-size:44px; max-width:18ch; }
-.home-first-glance .ahv2-hero-sub { grid-column:1; margin:0; font-size:16px; max-width:42ch; }
+.home-first-glance .ahv2-hero-left { max-width:1120px; margin:auto; width:100%; padding:20px 24px 16px; display:grid; grid-template-columns:1fr 1.1fr; gap:10px 28px; align-items:start; text-align:left; }
+.home-first-glance .ahv2-hero-eyebrow { grid-column:1; margin:4px 0 0; }
+.home-first-glance .ahv2-hero-h1 { grid-column:1; margin:0; font-size:clamp(34px, 3.6vw, 44px); line-height:1.06; max-width:18ch; }
+.home-first-glance .ahv2-hero-sub { grid-column:1; margin:0; font-size:15px; line-height:1.5; max-width:42ch; }
 .home-first-glance .ahv2-hero-widget { grid-column:2; grid-row:1 / span 4; margin:0; min-height:0; }
-.home-first-glance .hero-form-grid { grid-template-columns:1fr 1fr; }
-.home-first-glance .ahv2-chip-row { grid-column:1 / -1; justify-content:flex-start; margin:8px 0 0; }
-.home-first-glance [data-testid=home-direct-booking-promo] { grid-column:1 / -1; margin:8px 0 0 !important; min-height:0 !important; }
+.home-first-glance .hero-form-grid { grid-template-columns:1fr 1fr; gap:10px; }
+.home-first-glance .ahv2-chip-row { grid-column:1 / -1; justify-content:flex-start; margin:6px 0 0; gap:8px; }
+.home-first-glance [data-testid=home-direct-booking-promo] { grid-column:1 / -1; margin:6px 0 0 !important; min-height:0 !important; }
 .home-privacy-choice { max-width:1120px; margin:0 auto 24px; padding:0 24px; }
 .home-privacy-choice > div { max-width:none; box-shadow:none; padding:16px; }
 .home-privacy-choice #cookie-consent-desc { font-size:13px; }
 .home-privacy-choice button { white-space:nowrap; }
 .navbar-home .navbar-search-pill { display:none; }
 @media(max-width:760px) {
- .home-first-glance .ahv2-hero-left { display:flex; padding:20px 18px 14px; gap:0; align-items:stretch; }
- .home-first-glance .ahv2-hero-eyebrow { margin:0 0 8px; font-size:10px; }
- .home-first-glance .ahv2-hero-h1 { font-size:32px; max-width:none; margin:0 0 10px; }
- .home-first-glance .ahv2-hero-sub { font-size:14px; margin:0 0 16px; }
+ .home-first-glance .ahv2-hero-left { display:flex; padding:14px 14px 12px; gap:0; align-items:stretch; }
+ .home-first-glance .ahv2-hero-eyebrow { margin:0 0 6px; font-size:10px; }
+ .home-first-glance .ahv2-hero-h1 { font-size:28px; line-height:1.08; max-width:none; margin:0 0 6px; }
+ .home-first-glance .ahv2-hero-sub { font-size:13.5px; line-height:1.45; margin:0 0 12px; }
  .home-first-glance .ahv2-hero-widget { margin:0; }
- .home-first-glance .hero-form { padding:12px; }
- .home-first-glance .hero-form-grid { gap:10px; }
- .home-first-glance .ahv2-chip-row { margin-top:12px; gap:8px; }
- .home-first-glance .ahv2-chip { font-size:11px; }
- .home-privacy-choice { padding:0 18px; margin-bottom:20px; }
+ .home-first-glance .hero-form { padding:10px; gap:8px; }
+ .home-first-glance .hero-form-grid { gap:8px; }
+ .home-first-glance .ahv2-chip-row { margin-top:10px; gap:6px; }
+ .home-first-glance .ahv2-chip { font-size:12px; padding:8px 12px; }
+ .home-privacy-choice { padding:0 14px; margin-bottom:16px; }
  .home-privacy-choice > div { padding:14px; }
  .home-privacy-choice button { white-space:normal; font-size:12px; padding:10px; }
  .navbar-home .navbar-logo-text { display:block; font-size:13px; max-width:170px; white-space:normal; }
 }
 
 .home-first-glance .hero-form-grid > div:first-child { grid-column:1 / -1; grid-template-columns:1fr 1fr; }
-.home-first-glance .field-card { min-height:96px; padding:12px; border-radius:12px; }
+.home-first-glance .field-card { min-height:76px; padding:10px 12px; border-radius:12px; justify-content:center; gap:5px; }
+.home-first-glance .field-card .date-value,
+.home-first-glance .field-card .guest-value { font-variant-numeric:tabular-nums; }
+.home-first-glance .hf-cta-card { min-height:0; padding:10px 12px; }
+.home-first-glance .hf-cta-card [type=submit] { min-height:44px; padding:10px 20px; }
 .home-first-glance .home-privacy-choice {grid-column:1 / -1; padding:0; width:100%; margin:8px 0 0;}
 .home-inline-support {display:flex;justify-content:center;padding:16px;}
 .home-inline-support > button {position:static;}
 @media(max-width:760px){
- .home-first-glance .field-card {min-height:90px;gap:6px;}
- .home-first-glance .hf-field-label {font-size:10px;}
- .home-first-glance .field-card .hf-value-text {font-size:13px;}
- .home-first-glance .hf-cta-card {padding:8px;}
- .home-first-glance .hf-cta-card [type=submit] {padding:6px;font-size:12px;}
- .home-first-glance .home-privacy-choice {margin-top:14px;}
+ .home-first-glance .field-card {min-height:66px;padding:9px 10px;gap:4px;justify-content:center;}
+ .home-first-glance .hf-field-label {font-size:10px;gap:5px;}
+ .home-first-glance .field-card .date-value,
+ .home-first-glance .field-card .guest-value {gap:4px;}
+ .home-first-glance .field-card .hf-value-text {font-size:13px;letter-spacing:-0.01em;overflow:visible;text-overflow:clip;}
+ .home-first-glance .hf-cta-card {min-height:0;padding:8px 10px;}
+ .home-first-glance .hf-cta-card [type=submit] {min-height:44px;padding:11px 20px;font-size:14px;white-space:normal;}
+ .home-first-glance .home-privacy-choice {margin-top:12px;}
+}
+@media(max-width:520px){
+ .home-first-glance .hero-form-grid > div:not(:first-child),
+ .home-first-glance .hero-form-grid > .hf-cta-card {grid-column:1 / -1;}
+ .home-first-glance .field-card {min-height:60px;padding:8px 9px;}
+ .home-first-glance .field-card .hf-value-text {font-size:12.5px;letter-spacing:-0.015em;}
+ .home-first-glance .hf-cta-card {min-height:0;padding:8px 10px;}
+ .home-first-glance .hf-cta-card [type=submit] {width:100%;min-height:44px;padding:11px 20px;font-size:14px;white-space:normal;}
 }

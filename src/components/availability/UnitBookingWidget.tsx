@@ -42,12 +42,13 @@ import { isSmallParty, SMALL_PARTY_HINT_DEFAULT } from '@/utils/smallParty';
 import { FeeInfoTip } from '@/components/ui/FeeInfoTip';
 import { useDailyPricingSummary } from '@/hooks/useDailyPricingSummary';
 import DirectSavingRow from '@/components/pricing/DirectSavingRow';
-import PricingTierDisplay from '@/components/pricing/PricingTierDisplay';
+import PricingTierDisplay, { isInternalOrDefaultRatePlanName } from '@/components/pricing/PricingTierDisplay';
 import { directPriceDisplay, plainMealLabel } from '@/utils/directBookingPrice';
 import {
   fetchCalendarPricing,
   fetchGuestPriceBreakdown,
   fetchPublicListingRatePlans,
+  includedLongStaySavingsAmount,
   netChargeableRoomFare,
   type GuestPriceBreakdown,
   type PublicListingRatePlanDto,
@@ -72,6 +73,7 @@ import {
   type PublicRatePlanOffer,
 } from './PrivatePromoAndBlendedStayCard';
 import RatePlanBadgesWave9 from './RatePlanBadgesWave9';
+import DaytimeEventSurchargeCard from './DaytimeEventSurchargeCard';
 import { fetchUpgradeWaterfallOffer, type PublicUpgradeWaterfallOffer } from '@/api/upgradeWaterfallClient';
 import { UpgradeWaterfallBanner, resolveUpgradeWaterfallDateAlert } from './UpgradeWaterfallBanner';
 import HostelDormBadge from '../hostel/HostelDormBadge';
@@ -95,6 +97,7 @@ import { getTenantContext, type TenantInfo } from '@/tenant/tenantContext';
 import { isMarketplaceHostname, isMarketplaceMode } from '@/tenant/tenantResolver';
 import DirectBookingTrustCallout from '@/components/booking/DirectBookingTrustCallout';
 import DirectVsOtaComparisonCard from '@/components/booking/DirectVsOtaComparisonCard';
+import { RatePlanCancellationTimeline } from '@/components/booking/CancellationMilestoneTimeline';
 import { guestErrorText } from '@/utils/serverReason';
 
 declare global {
@@ -209,6 +212,26 @@ export type BookingStickySummary = {
    */
   ratePlanCancellation?: { headline: string; nonRefundable: boolean } | null;
 };
+
+/**
+ * MRP-120: Resolve guest-facing public title for a rate plan card while never leaking
+ * internal staff/OTA SKU codes (e.g. "OTA-NR-10", "CORP-Q4", "Standard BAR", "Atlas101 . Double").
+ */
+export function resolveRatePlanPublicTitle(
+  plan: Pick<PublicListingRatePlanDto, 'name' | 'publicTitle' | 'mealPlanLabel' | 'mealPlanCode'>,
+): string | null {
+  const raw = plan.publicTitle?.trim();
+  if (!raw) return null;
+  const internalName = (plan.name ?? '').trim();
+  if (raw.toLowerCase() !== internalName.toLowerCase()) {
+    return raw;
+  }
+  if (isInternalOrDefaultRatePlanName(raw)) return null;
+  if (/^[A-Z0-9]+(?:[-_][A-Z0-9]+)+$/.test(raw)) return null;
+  const meal = plainMealLabel(plan.mealPlanLabel || plan.mealPlanCode).trim().toLowerCase();
+  if (raw.toLowerCase() === meal) return null;
+  return raw;
+}
 
 /** One quiet automatic re-fetch after a real pricing failure (a dropped connection, a busy API), then the guest's own "Try again". */
 const PRICING_AUTO_RETRIES = 1;
@@ -1040,9 +1063,16 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
         // after selecting a check-in there.
         setOpenCalendar(true);
 
-        // Optionally scroll to the date picker to make it visible
-        if (calendarButtonRef.current) {
-          calendarButtonRef.current.scrollIntoView({ block: 'nearest' });
+        // Optionally scroll to the date picker to make it visible.
+        // On mobile (<=760px), AtlasBookingCalendar opens as a fixed bottom sheet, so scrolling
+        // the background page away from AvailabilityCalendar causes a smooth-scroll jump (and
+        // return bounce via useFocusTrap on close) that swallows the guest's next touch tap.
+        const isBottomSheetViewport =
+          typeof window !== 'undefined' &&
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(max-width: 760px)').matches;
+        if (calendarButtonRef.current && !isBottomSheetViewport) {
+          calendarButtonRef.current.scrollIntoView({ block: 'nearest', behavior: 'instant' });
         }
       } catch {
         // Silently handle parse errors
@@ -2498,13 +2528,15 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       : null;
 
   useEffect(() => {
+    const stickyPricingPending = !datesUnavailable && (rangePricingPending || calendarOpenPricingPending);
     onStickySummaryChange?.({
       hasCompleteDates: hasSelectedRange,
       canReviewBooking,
-      // DESIGN-030: never feed the sticky a bookable total for unavailable dates.
+      // DESIGN-030 / GUEST-168: never feed the sticky or mobile price summary a provisional total
+      // while dates are unavailable or while the real server quote is still loading (`pricingPending=true`).
       totalAmount:
-        hasSelectedRange && !datesUnavailable && shownFinalTotal > 0 ? shownFinalTotal : null,
-      pricingPending: !datesUnavailable && (rangePricingPending || calendarOpenPricingPending),
+        hasSelectedRange && !datesUnavailable && !stickyPricingPending && shownFinalTotal > 0 ? shownFinalTotal : null,
+      pricingPending: stickyPricingPending,
       freeCancelUntil: datesUnavailable
         ? null
         : freeCancellationCopy?.deadlineFormatted ?? null,
@@ -2862,6 +2894,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         holdTenantSlug,
         holdListingId: numericListingId,
         holdListingName: listingName ?? null,
+        holdListingCoverPhotoUrl: displayCoverUrl ?? null,
         // AGT-005, REV-059, AGT-1116 & AGT-1122: preserve exact attribution src values (ai_receptionist, instagram_link) over marketplace origin.
         holdBookingChannel: resolvedHoldBookingChannel,
         holdPriceBreakdown: {
@@ -2918,10 +2951,22 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           ...(serverGstMatchesSelection && serverPriceBreakdown?.paymentPlans !== undefined
             ? { paymentPlans: serverPriceBreakdown.paymentPlans }
             : {}),
+          ...((selectedRatePlan?.allowPromoCodeStacking === false ||
+            (serverGstMatchesSelection && serverPriceBreakdown?.allowPromoCodeStacking === false))
+            ? {
+                allowPromoCodeStacking: false,
+                promoCodeIneligibleReason:
+                  (serverGstMatchesSelection ? serverPriceBreakdown?.promoCodeIneligibleReason : null) ?? null,
+              }
+            : {}),
         },
         holdCancellationTier: effectiveRatePlanCancellationTier,
         holdCancellationWindowHours: selectedRatePlan?.cancellationPolicy ? null : resolvedCancellationWindowHours,
         holdRefundFreeUntilUtc: selectedRatePlan?.refundFreeUntilUtc ?? null, // TASK-1040050: the server-quoted deadline, shown identically at checkout
+        holdCancellationTiers:
+          Array.isArray(selectedRatePlan?.cancellationTiers) && selectedRatePlan.cancellationTiers.length > 0
+            ? selectedRatePlan.cancellationTiers
+            : null,
         holdGraceHours: isSelectedRatePlanNonRefundable ? null : resolvedGraceHours,
         // TASK-1039977 / PAY-006: refundable security deposit forwarded to checkout
         holdSecurityDepositAmount:
@@ -2942,8 +2987,8 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         checkIn: istInstantFromCalendarDate(startOfCalendarDay(dateRange.startDate)).toISOString(),
         checkOut: istInstantFromCalendarDate(startOfCalendarDay(dateRange.endDate)).toISOString(),
         listingRatePlanId: selectedRatePlanId,
-        // TASK-10299208: never forward internal/OTA rate plan names; only pass plain meal + cancellation terms when the guest chose between options.
-        ratePlanName: null,
+        // TASK-10299208 / MRP-120: never forward internal/OTA rate plan names; forward guest-facing publicTitle when explicitly authored.
+        ratePlanName: selectedRatePlan ? resolveRatePlanPublicTitle(selectedRatePlan) : null,
         ratePlanMealPlan:
           publicRatePlans.length > 1
             ? plainMealLabel(selectedRatePlan?.mealPlanLabel || selectedRatePlan?.mealPlanCode)
@@ -2979,7 +3024,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
   }, [
     pickedRoom, bunkPreference, isSubmitting, isBookingDisabled, availabilityFailed, dateRange, dateStatusMap, blockedSet,
     dateBookabilityMap, today, tenantContext, verifiedTenantSlug,
-    listingId, guests, activeChildAges, propertySlug, unitSlug, listingName, breakdownPrice, breakdownConvenienceFee,
+    listingId, guests, activeChildAges, propertySlug, unitSlug, listingName, displayCoverUrl, breakdownPrice, breakdownConvenienceFee,
     breakdownFinalTotal, finalTotal, updateBooking, navigate, showOnlinePaymentProcessing,
     convenienceFeePercent, touristTaxLineAmount, serverGstMatchesSelection, serverPriceBreakdown,
     resolvedCancellationWindowHours, resolvedGraceHours,
@@ -3130,7 +3175,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                       : dailyPricingLoading
                         ? (
                           <span
-                            className="inline-block h-5 w-16 animate-pulse rounded bg-[#f0e6dc] align-middle"
+                            className="atlas-shimmer motion-reduce:animate-none inline-block h-7 w-24 rounded-md align-middle tabular-nums"
                             data-testid="bw-from-price-skeleton"
                             aria-busy="true"
                             aria-label={t('r5.unit.loadingPrice')}
@@ -3169,9 +3214,18 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         <ErrorBanner className="mt-2" message="Service temporarily unavailable. Booking will return soon." />
       )}
 
-      {/* Price loading state — shown inline in breakdown when loading (hidden once authoritative stay quote settled, GUEST-151) */}
+      {/* Price loading state — directional GPU shimmer row when loading (hidden once authoritative stay quote settled, GUEST-151) */}
       {dailyPricingLoading && !(hasSelectedRange && hasAuthoritativeServerQuote) && (
-        <p className="text-xs text-text-muted" style={{ marginTop: 4 }}>{t('marketplace.loadingPrice')}</p>
+        <div
+          className="mt-1.5 flex items-center gap-2 tabular-nums"
+          role="status"
+          aria-live="polite"
+          aria-busy="true"
+          data-testid="bw-price-loading-skeleton"
+        >
+          <span className="sr-only">{t('marketplace.loadingPrice')}</span>
+          <span className="atlas-shimmer motion-reduce:animate-none inline-block h-3.5 w-32 rounded" aria-hidden="true" />
+        </div>
       )}
 
       {/* v2 block (2) + (3): Date range card + Guests card */}
@@ -3467,13 +3521,13 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                                 syncChildAges(nextAges);
                               }}
                               style={{
-                                minHeight: 36,
+                                minHeight: 44,
                                 padding: '4px 8px',
                                 borderRadius: 8,
                                 border: '1px solid var(--border-subtle, #d6ccc2)',
                                 background: '#fff',
                                 color: 'var(--text-primary, #3b1f1e)',
-                                fontSize: 13,
+                                fontSize: 16,
                               }}
                             >
                               {Array.from({ length: 18 }, (_, a) => (
@@ -3660,6 +3714,14 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             onChange={setPickedRoom}
           />
         )}
+        {/* CLU-154: Live daytime-event surcharge selector & server quote for whole villas/clusters */}
+        {!isDorm && listingId != null && (
+          <DaytimeEventSurchargeCard
+            listingId={listingId}
+            explicitTenant={verifiedTenantSlug}
+            baseStayTotalInr={serverPriceBreakdown?.finalAmount ?? null}
+          />
+        )}
         {publicRatePlans.length > 1 && (
           <div
             className="bw-rate-plan-selector"
@@ -3707,13 +3769,63 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                     cursor: 'pointer',
                   }}
                 >
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
+                    {(() => {
+                      const guestPublicTitle = resolveRatePlanPublicTitle(plan);
+                      return guestPublicTitle ? (
+                        <div
+                          data-testid={`rate-plan-public-title-${plan.id}`}
+                          style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-primary, #0f172a)', lineHeight: 1.3 }}
+                        >
+                          {guestPublicTitle}
+                        </div>
+                      ) : null;
+                    })()}
                     <div
                       data-testid={`rate-plan-meal-badge-${plan.id}`}
-                      style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary, #0f172a)' }}
+                      style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-primary, #0f172a)' }}
                     >
                       {plainMealLabel(plan.mealPlanLabel || plan.mealPlanCode)}
                     </div>
+                    {plan.publicDescription && (
+                      <p
+                        data-testid={`rate-plan-public-description-${plan.id}`}
+                        style={{ fontSize: 11.5, color: 'var(--text-secondary, #475569)', margin: '1px 0 0', lineHeight: 1.4 }}
+                      >
+                        {plan.publicDescription}
+                      </p>
+                    )}
+                    {Array.isArray(plan.benefitHighlights) && plan.benefitHighlights.length > 0 && (
+                      <ul
+                        data-testid={`rate-plan-benefit-highlights-${plan.id}`}
+                        aria-label={t('ratePlans.highlightsAriaLabel')}
+                        style={{
+                          listStyle: 'none',
+                          margin: '3px 0 0',
+                          padding: 0,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 2,
+                        }}
+                      >
+                        {plan.benefitHighlights.slice(0, 3).map((highlight, hIdx) => (
+                          <li
+                            key={`${plan.id}-hl-${hIdx}`}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'flex-start',
+                              gap: 5,
+                              fontSize: 11.5,
+                              color: '#157046',
+                              lineHeight: 1.35,
+                            }}
+                          >
+                            <span aria-hidden="true" style={{ fontWeight: 700, flexShrink: 0 }}>✓</span>
+                            <span>{highlight}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     <RatePlanBadgesWave9
                       isRecommended={Boolean(plan.isRecommended)}
                       isTaxInclusive={Boolean(plan.isTaxInclusive ?? planQuoteTotal != null)}
@@ -3772,9 +3884,72 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                         </div>
                       </div>
                     )}
-                    <div style={{ fontSize: 11, color: 'var(--text-secondary, #64748b)' }}>
-                      {plan.cancellationSummary}
-                    </div>
+                    {Array.isArray(plan.cancellationTiers) && plan.cancellationTiers.length > 0 ? (
+                      <RatePlanCancellationTimeline
+                        tiers={plan.cancellationTiers}
+                        checkInDate={dateRange.startDate}
+                        compact
+                        testId={`rate-plan-cancel-tiers-${plan.id}`}
+                      />
+                    ) : (
+                      <div style={{ fontSize: 11, color: 'var(--text-secondary, #64748b)' }}>
+                        {plan.cancellationSummary}
+                      </div>
+                    )}
+                    {(plan.allowPromoCodeStacking === false ||
+                      plan.allowLosStacking === false ||
+                      plan.allowRepeatGuestStacking === false) && (
+                      <div
+                        data-testid={`rate-plan-stacking-rules-${plan.id}`}
+                        style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 3 }}
+                      >
+                        {plan.allowPromoCodeStacking === false && (
+                          <span
+                            style={{
+                              fontSize: 10.5,
+                              fontWeight: 500,
+                              color: '#92400e',
+                              background: '#fef3c7',
+                              border: '1px solid #fde68a',
+                              borderRadius: 999,
+                              padding: '1px 7px',
+                            }}
+                          >
+                            {t('ratePlans.promoNotStackableBadge')}
+                          </span>
+                        )}
+                        {plan.allowLosStacking === false && (
+                          <span
+                            style={{
+                              fontSize: 10.5,
+                              fontWeight: 500,
+                              color: '#475569',
+                              background: '#f1f5f9',
+                              border: '1px solid #e2e8f0',
+                              borderRadius: 999,
+                              padding: '1px 7px',
+                            }}
+                          >
+                            {t('ratePlans.losNotStackableBadge')}
+                          </span>
+                        )}
+                        {plan.allowRepeatGuestStacking === false && (
+                          <span
+                            style={{
+                              fontSize: 10.5,
+                              fontWeight: 500,
+                              color: '#475569',
+                              background: '#f1f5f9',
+                              border: '1px solid #e2e8f0',
+                              borderRadius: 999,
+                              padding: '1px 7px',
+                            }}
+                          >
+                            {t('ratePlans.repeatGuestNotStackableBadge')}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
                   {/* TASK-1040051 / GUEST-083: no INR figure on a card while the server refuses to price this stay,
                       or when no dates are picked and the plan has no positive base nightly rate (prevents ₹0 / night or bare meal supplement). */}
@@ -3834,6 +4009,75 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             )}
           </div>
         )}
+        {/* MRP-120: When only one public rate plan exists, still surface its guest-facing public title, description, and benefit highlights */}
+        {publicRatePlans.length === 1 && selectedRatePlan && (() => {
+          const singleTitle = resolveRatePlanPublicTitle(selectedRatePlan);
+          const singleDesc = selectedRatePlan.publicDescription;
+          const singleHighlights = Array.isArray(selectedRatePlan.benefitHighlights)
+            ? selectedRatePlan.benefitHighlights.slice(0, 3)
+            : [];
+          const singleTiers = Array.isArray(selectedRatePlan.cancellationTiers)
+            ? selectedRatePlan.cancellationTiers
+            : [];
+          if (!singleTitle && !singleDesc && singleHighlights.length === 0 && singleTiers.length === 0) return null;
+          return (
+            <div
+              data-testid="bw-single-rate-plan-highlights"
+              style={{
+                marginTop: 10,
+                padding: '10px 12px',
+                borderRadius: 10,
+                border: '1px solid var(--border-subtle, #e2e8f0)',
+                background: 'var(--bg-subtle, #f8fafc)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 4,
+              }}
+            >
+              {singleTitle && (
+                <div
+                  data-testid={`rate-plan-public-title-${selectedRatePlan.id}`}
+                  style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-primary, #0f172a)' }}
+                >
+                  {singleTitle}
+                </div>
+              )}
+              {singleDesc && (
+                <p
+                  data-testid={`rate-plan-public-description-${selectedRatePlan.id}`}
+                  style={{ fontSize: 11.5, color: 'var(--text-secondary, #475569)', margin: 0, lineHeight: 1.4 }}
+                >
+                  {singleDesc}
+                </p>
+              )}
+              {singleHighlights.length > 0 && (
+                <ul
+                  data-testid={`rate-plan-benefit-highlights-${selectedRatePlan.id}`}
+                  aria-label={t('ratePlans.highlightsAriaLabel')}
+                  style={{ listStyle: 'none', margin: '2px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 2 }}
+                >
+                  {singleHighlights.map((highlight, hIdx) => (
+                    <li
+                      key={`${selectedRatePlan.id}-single-hl-${hIdx}`}
+                      style={{ display: 'flex', alignItems: 'flex-start', gap: 5, fontSize: 11.5, color: '#157046', lineHeight: 1.35 }}
+                    >
+                      <span aria-hidden="true" style={{ fontWeight: 700, flexShrink: 0 }}>✓</span>
+                      <span>{highlight}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {singleTiers.length > 0 && (
+                <RatePlanCancellationTimeline
+                  tiers={singleTiers}
+                  checkInDate={dateRange.startDate}
+                  compact
+                  testId={`rate-plan-cancel-tiers-${selectedRatePlan.id}`}
+                />
+              )}
+            </div>
+          );
+        })()}
         {/* MRP-111: Private promo voucher unlock & mixed-rate blended stay breakdown */}
         {Number(listingId) > 0 && (
           <div style={{ marginTop: 12 }}>
@@ -3917,7 +4161,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           {publicRatePlans.length > 1 && selectedRatePlan && (
             <div className="lv-price-row" style={{ display: 'block', paddingBottom: 6 }}>
               <PricingTierDisplay
-                ratePlanName={null}
+                ratePlanName={resolveRatePlanPublicTitle(selectedRatePlan)}
                 cancellationPolicy={cancellationTrustText || selectedRatePlan?.cancellationSummary || selectedRatePlan?.cancellationPolicy}
                 mealPlanLabel={selectedRatePlan?.mealPlanLabel}
                 mealPlanCode={selectedRatePlan?.mealPlanCode}
@@ -4164,6 +4408,55 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             <div className="lv-price-row">
               <span style={{ color: '#157046' }}>{t('bookingWidget.promoDiscount')}</span>
               <span className="lv-num" style={{ color: '#157046' }}>−{displayPrice(promoDiscountApplied)}</span>
+            </div>
+          )}
+
+          {/* MRP-123: Transparent included savings note (already netted into server baseAmount — never double-subtracted) */}
+          {serverGstMatchesSelection && serverPriceBreakdown && (() => {
+            const totalLosIncluded = includedLongStaySavingsAmount(serverPriceBreakdown);
+            const repeatIncluded = Math.max(0, Math.round(serverPriceBreakdown.repeatGuestDiscountAmount || 0));
+            if (totalLosIncluded <= 0 && repeatIncluded <= 0) return null;
+            return (
+              <div
+                data-testid="bw-included-discounts-summary"
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 2,
+                  fontSize: 11.5,
+                  color: '#157046',
+                  marginTop: 2,
+                }}
+              >
+                {totalLosIncluded > 0 && (
+                  <span>{t('ratePlans.longStaySavingsNote', { amount: displayPrice(totalLosIncluded) })}</span>
+                )}
+                {repeatIncluded > 0 && (
+                  <span>{t('ratePlans.repeatGuestSavingsNote', { amount: displayPrice(repeatIncluded) })}</span>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* MRP-123: Clear checkout notice when the selected discounted rate plan blocks promo code stacking */}
+          {(selectedRatePlan?.allowPromoCodeStacking === false ||
+            (serverGstMatchesSelection && serverPriceBreakdown?.allowPromoCodeStacking === false)) && (
+            <div
+              role="status"
+              data-testid="bw-promo-stacking-ineligible"
+              style={{
+                marginTop: 6,
+                padding: '6px 10px',
+                borderRadius: 8,
+                border: '1px solid #fde68a',
+                background: '#fffbeb',
+                color: '#92400e',
+                fontSize: 11.5,
+                lineHeight: 1.4,
+              }}
+            >
+              {(serverGstMatchesSelection && serverPriceBreakdown?.promoCodeIneligibleReason) ||
+                t('ratePlans.promoNotStackableReason')}
             </div>
           )}
 

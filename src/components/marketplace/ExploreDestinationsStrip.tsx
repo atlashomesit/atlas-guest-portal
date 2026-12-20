@@ -1,7 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 
 import { CITY_DIRECTORY } from "@/content/cities/cityDirectory";
-import { sanitizeGuestImageUrl } from "@/utils/guestImageUrl";
+import { sanitizeGuestImageUrl, toTransformedGuestImageUrl } from "@/utils/guestImageUrl";
 import { useTranslation } from '@/hooks/useTranslation';
 
 /** The slice of a marketplace card this strip reads, to borrow a real photo for a city's chip. */
@@ -55,7 +55,7 @@ export default function ExploreDestinationsStrip({ listings = [] }: ExploreDesti
           const withPhoto = listings.find(
             (l) => Boolean(sanitizeGuestImageUrl(l.coverImageUrl)) && listingIsInCity(l, city.name),
           );
-          const thumb = sanitizeGuestImageUrl(withPhoto?.coverImageUrl);
+          const thumb = toTransformedGuestImageUrl(withPhoto?.coverImageUrl, 160);
           return (
             <li key={city.slug} className="shrink-0">
               <Link
@@ -64,7 +64,14 @@ export default function ExploreDestinationsStrip({ listings = [] }: ExploreDesti
                 className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-bg-surface py-1 pl-1 pr-4 text-sm font-medium text-text-primary shadow-sm transition-colors hover:border-border-subtle hover:bg-bg-muted"
               >
                 {thumb ? (
-                  <img src={thumb} alt="" loading="lazy" className="h-8 w-8 rounded-full object-cover" data-testid="marketplace-destination-thumb" />
+                  <img
+                    src={thumb}
+                    alt=""
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    className="h-8 w-8 rounded-full object-cover"
+                    data-testid="marketplace-destination-thumb"
+                  />
                 ) : (
                   <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-full bg-bg-muted text-base">
                     📍

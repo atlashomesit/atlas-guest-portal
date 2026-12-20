@@ -106,3 +106,31 @@ export function appendQuerySuffix(basePath: string, suffix: string): string {
   const separator = basePath.includes('?') ? '&' : '?';
   return `${basePath}${separator}${cleanSuffix}`;
 }
+
+/**
+ * GUEST-174: Preserves active `?tenant=<slug>` (and `?brand=`) query parameters on listing links
+ * when a tenant site is opened via shared-host query routing (e.g. `/?tenant=qa-fixture-vacation`).
+ */
+export function appendActiveTenantQuery(basePath: string, currentSearch?: string): string {
+  if (!basePath || basePath === "#") return basePath;
+  const search =
+    currentSearch !== undefined
+      ? currentSearch
+      : typeof window !== "undefined"
+        ? window.location.search
+        : "";
+  if (!search) return basePath;
+
+  const active = new URLSearchParams(search);
+  const tenant = active.get("tenant")?.trim();
+  const brand = active.get("brand")?.trim();
+  if (!tenant && !brand) return basePath;
+
+  const qIdx = basePath.indexOf("?");
+  const existing = new URLSearchParams(qIdx >= 0 ? basePath.slice(qIdx + 1) : "");
+  const toAppend = new URLSearchParams();
+  if (tenant && !existing.has("tenant")) toAppend.set("tenant", tenant);
+  if (brand && !existing.has("brand")) toAppend.set("brand", brand);
+  const suffix = toAppend.toString();
+  return suffix ? appendQuerySuffix(basePath, suffix) : basePath;
+}

@@ -25,6 +25,19 @@ import guwahatiContent from "@/content/cities/guwahati.json";
 import jalandharContent from "@/content/cities/jalandhar.json";
 import { type CityLandingSlug } from "@/content/cities/cityLandingSlugs";
 import { useTranslation } from '@/hooks/useTranslation';
+import { translate } from '@/i18n/i18n';
+import {
+  MarketplaceWave20Badges,
+  VerifiedTravelerPhotoStrip,
+  type PublicReviewPhoto,
+} from "@/components/booking/GuestPortalWave20Cards";
+import {
+  computeHostResponsivenessApi,
+  deriveIncludedPerksApi,
+  filterVerifiedReviewPhotosApi,
+  type IncludedPerkItem,
+  type VerifiedReviewPhotoCandidate,
+} from "@/api/marketplaceWave20Client";
 
 export type CityLandingPageProps = {
   citySlug: CityLandingSlug;
@@ -104,6 +117,13 @@ function toListingCardModel(listing: PublicListing) {
     isGstRegistered: true as boolean | undefined,
     chargesOnlinePaymentFee: undefined as boolean | undefined,
     convenienceFeePercent: undefined as number | null | undefined,
+    tenantId: undefined as number | null | undefined,
+    mealPlanCode: undefined as string | null | undefined,
+    packageInclusions: undefined as string[] | null | undefined,
+    replyMinutesSamples: undefined as number[] | null | undefined,
+    confirmedBookingsCount: undefined as number | null | undefined,
+    totalBookingRequestsCount: undefined as number | null | undefined,
+    reviewPhotos: undefined as VerifiedReviewPhotoCandidate[] | null | undefined,
   };
 }
 
@@ -129,6 +149,14 @@ type MarketplaceCityListingRow = {
   isGstRegistered?: boolean | null;
   chargesOnlinePaymentFee?: boolean | null;
   convenienceFeePercent?: number | null;
+  tenantId?: number | null;
+  mealPlanCode?: string | null;
+  mealPlanCodes?: string[] | null;
+  packageInclusions?: string[] | null;
+  replyMinutesSamples?: number[] | null;
+  confirmedBookingsCount?: number | null;
+  totalBookingRequestsCount?: number | null;
+  reviewPhotos?: VerifiedReviewPhotoCandidate[] | null;
 };
 
 type MarketplaceListingsResponse = {
@@ -137,29 +165,90 @@ type MarketplaceListingsResponse = {
 };
 
 const MARKETPLACE_PAGE_SIZE = 50;
+// MKT-136: Bounded city-page load timeout so /homestays-in-<city> never hangs on "Loading listings…" past 26s.
+export const CITY_LISTINGS_TIMEOUT_MS = 12_000;
+
+type MarketplacePropertyFallbackRow = {
+  propertyId: number;
+  listingId: number;
+  tenantSlug?: string | null;
+  propertyName?: string | null;
+  propertyAddress?: string | null;
+  listingName?: string | null;
+};
 
 /**
- * MKT-004: on the marketplace host, city landing pages must see EVERY tenant's inventory, not
- * just tenant 1's (see `CityLandingPage.tsx:122`/`client.ts:42` history in the backlog item) — so
- * this pages `GET /marketplace/listings` to the end rather than calling the tenant-scoped
- * `/listings/public`.
+ * MKT-004 / MKT-136: on the marketplace host, fetch city-filtered `/marketplace/listings` first
+ * (bounded to 2 pages so slow QA never spins forever), falling back to fast `/marketplace/properties`
+ * if `/marketplace/listings` fails or times out.
  */
-async function fetchAllMarketplaceListings(signal: AbortSignal): Promise<MarketplaceCityListingRow[]> {
+async function fetchCityMarketplaceListings(
+  cityName: string,
+  signal: AbortSignal,
+): Promise<MarketplaceCityListingRow[]> {
   const out: MarketplaceCityListingRow[] = [];
   let page = 1;
   let total = Infinity;
-  while (out.length < total) {
-    const params = new URLSearchParams({ page: String(page), pageSize: String(MARKETPLACE_PAGE_SIZE) });
-    const res = await fetch(buildApiUrl(`/marketplace/listings?${params.toString()}`), { signal });
-    if (!res.ok) break;
-    const data = (await res.json()) as MarketplaceListingsResponse;
-    const items = Array.isArray(data.items) ? data.items : [];
-    out.push(...items);
-    total = typeof data.total === "number" ? data.total : out.length;
-    if (items.length === 0) break;
-    page += 1;
+  const maxPages = 2;
+  let primarySucceeded = false;
+
+  try {
+    while (out.length < total && page <= maxPages) {
+      const params = new URLSearchParams({
+        city: cityName,
+        page: String(page),
+        pageSize: String(MARKETPLACE_PAGE_SIZE),
+      });
+      const res = await fetch(buildApiUrl(`/marketplace/listings?${params.toString()}`), { signal });
+      if (!res.ok) break;
+      primarySucceeded = true;
+      const data = (await res.json()) as MarketplaceListingsResponse;
+      const items = Array.isArray(data.items) ? data.items : [];
+      out.push(...items);
+      total = typeof data.total === "number" ? data.total : out.length;
+      if (items.length === 0) break;
+      page += 1;
+    }
+  } catch (err) {
+    // Try fast /marketplace/properties fallback before surfacing error
+    const fallback = await fetchCityMarketplacePropertiesFallback(cityName);
+    if (fallback.length > 0) return fallback;
+    throw err;
   }
-  return out;
+
+  if (out.length > 0 || primarySucceeded) {
+    return out;
+  }
+
+  return fetchCityMarketplacePropertiesFallback(cityName);
+}
+
+async function fetchCityMarketplacePropertiesFallback(
+  cityName: string,
+): Promise<MarketplaceCityListingRow[]> {
+  try {
+    const params = new URLSearchParams({
+      city: cityName,
+      page: "1",
+      pageSize: String(MARKETPLACE_PAGE_SIZE),
+    });
+    const res = await fetch(buildApiUrl(`/marketplace/properties?${params.toString()}`));
+    if (!res.ok) return [];
+    const rows = (await res.json()) as unknown;
+    if (!Array.isArray(rows)) return [];
+    return (rows as MarketplacePropertyFallbackRow[])
+      .filter((r) => Number.isFinite(r.listingId) && r.listingId > 0)
+      .map((r) => ({
+        id: r.listingId,
+        tenantSlug: r.tenantSlug?.trim() || "atlas",
+        title: r.listingName?.trim() || r.propertyName?.trim() || translate('sweep.listing', { listingId: r.listingId }),
+        city: r.propertyAddress?.trim() || cityName,
+        pricePerNight: 0,
+        maxGuests: 2,
+      }));
+  } catch {
+    return [];
+  }
 }
 
 function toMarketplaceCardModel(item: MarketplaceCityListingRow): CityLandingCard {
@@ -213,6 +302,13 @@ function toMarketplaceCardModel(item: MarketplaceCityListingRow): CityLandingCar
     isGstRegistered: Boolean(item.isGstRegistered),
     chargesOnlinePaymentFee: typeof item.chargesOnlinePaymentFee === "boolean" ? item.chargesOnlinePaymentFee : undefined,
     convenienceFeePercent: typeof item.convenienceFeePercent === "number" ? item.convenienceFeePercent : undefined,
+    tenantId: item.tenantId ?? null,
+    mealPlanCode: item.mealPlanCode ?? item.mealPlanCodes?.[0] ?? null,
+    packageInclusions: item.packageInclusions ?? null,
+    replyMinutesSamples: item.replyMinutesSamples ?? null,
+    confirmedBookingsCount: item.confirmedBookingsCount ?? null,
+    totalBookingRequestsCount: item.totalBookingRequestsCount ?? null,
+    reviewPhotos: item.reviewPhotos ?? null,
   };
 }
 
@@ -253,6 +349,11 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
   const [cards, setCards] = useState<CityLandingCard[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [cityPerksById, setCityPerksById] = useState<Record<number, IncludedPerkItem[]>>({});
+  const [cityReplyBadgeByTenant, setCityReplyBadgeByTenant] = useState<Record<string, string>>({});
+  const [cityVerifiedPhotos, setCityVerifiedPhotos] = useState<PublicReviewPhoto[]>([]);
+  const [onlyWithGuestPhotos, setOnlyWithGuestPhotos] = useState(false);
 
 
   const faqJsonLd = useMemo(
@@ -272,16 +373,20 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
     async (signal: AbortSignal) => {
       setLoading(true);
       setLoadError(null);
+      const timeoutAc = new AbortController();
+      const onOuterAbort = () => timeoutAc.abort();
+      signal.addEventListener("abort", onOuterAbort, { once: true });
+      const timer = setTimeout(() => timeoutAc.abort(), CITY_LISTINGS_TIMEOUT_MS);
       try {
-        // MKT-004: the marketplace apex (atlastays.com) must see cross-tenant inventory, not the
-        // one tenant `X-Tenant-Slug` defaults to there — per-tenant white-label sites keep the
-        // tenant-scoped `/listings/public` path below unchanged.
+        // MKT-004 / MKT-136: cross-tenant city-scoped listings with bounded timeout + /marketplace/properties fallback.
         if (isMarketplaceMode() && isAtlastaysMarketplaceSurface()) {
-          const rows = await fetchAllMarketplaceListings(signal);
+          const rows = await fetchCityMarketplaceListings(content.cityName, timeoutAc.signal);
+          if (signal.aborted) return;
           const matched = rows.filter((row) => marketplaceListingMatchesCityKeywords(row, content.listingKeywords));
           setCards(matched.map(toMarketplaceCardModel));
         } else {
-          const data = await fetchPublicListings(signal);
+          const data = await fetchPublicListings(timeoutAc.signal);
+          if (signal.aborted) return;
           const tenantOverrides = getTenantOverrides(getTenantContext()?.slug);
           const allow = getTenantPublicListingIdAllowlist(tenantOverrides);
           let rows = data.filter((row) => listingMatchesCityKeywords(row, content.listingKeywords));
@@ -291,23 +396,114 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
           setCards(rows.map(toListingCardModel));
         }
       } catch (e) {
+        if (signal.aborted) return;
         setCards([]);
         console.error("City landing listings load failed:", e);
         setLoadError(t('sweep.weCouldnTLoadHomestaysFor'));
       } finally {
-        setLoading(false);
+        clearTimeout(timer);
+        signal.removeEventListener("abort", onOuterAbort);
+        if (!signal.aborted) setLoading(false);
       }
     },
-    [content.listingKeywords],
+    [content.cityName, content.listingKeywords, t],
   );
 
   useEffect(() => {
     const ac = new AbortController();
     void load(ac.signal);
     return () => ac.abort();
-  }, [load]);
+  }, [load, reloadKey]);
 
-  const cardList = cards ?? [];
+  const cardList = useMemo(() => cards ?? [], [cards]);
+
+  // MKT-135: Wire Wave 20 included perks, host responsiveness, and verified traveler photos on CityLandingPage
+  useEffect(() => {
+    if (!cardList.length) {
+      setCityPerksById((prev) => (Object.keys(prev).length === 0 ? prev : {}));
+      setCityReplyBadgeByTenant((prev) => (Object.keys(prev).length === 0 ? prev : {}));
+      setCityVerifiedPhotos((prev) => (prev.length === 0 ? prev : []));
+      return;
+    }
+    const ac = new AbortController();
+    let cancelled = false;
+
+    const perkCards = cardList.filter(
+      (c) => Boolean(c.mealPlanCode?.trim()) || (Array.isArray(c.packageInclusions) && c.packageInclusions.length > 0),
+    );
+    if (perkCards.length > 0) {
+      void Promise.all(
+        perkCards.slice(0, 20).map(async (c) => {
+          const perks = await deriveIncludedPerksApi(c.mealPlanCode ?? null, c.packageInclusions ?? null, ac.signal);
+          return [c.listingId, perks] as const;
+        }),
+      ).then((entries) => {
+        if (cancelled) return;
+        const map: Record<number, IncludedPerkItem[]> = {};
+        for (const [id, perks] of entries) {
+          if (perks.length > 0) map[id] = perks;
+        }
+        setCityPerksById(map);
+      });
+    } else {
+      setCityPerksById((prev) => (Object.keys(prev).length === 0 ? prev : {}));
+    }
+
+    const respByTenant = new Map<string, CityLandingCard>();
+    for (const c of cardList) {
+      const slug = c.tenantSlug?.trim().toLowerCase();
+      if (slug && Array.isArray(c.replyMinutesSamples) && c.replyMinutesSamples.length >= 5 && !respByTenant.has(slug)) {
+        respByTenant.set(slug, c);
+      }
+    }
+    if (respByTenant.size > 0) {
+      void Promise.all(
+        Array.from(respByTenant.entries()).map(async ([slug, c]) => {
+          const resp = await computeHostResponsivenessApi(
+            {
+              hostTenantId: c.tenantId ?? c.listingId,
+              replyMinutesSamples: c.replyMinutesSamples ?? [],
+              confirmedBookings: c.confirmedBookingsCount ?? 0,
+              totalBookingRequests: c.totalBookingRequestsCount ?? 0,
+            },
+            ac.signal,
+          );
+          return [slug, resp?.hasSufficientSample && resp.replySpeedBadge ? resp.replySpeedBadge : null] as const;
+        }),
+      ).then((entries) => {
+        if (cancelled) return;
+        const map: Record<string, string> = {};
+        for (const [slug, badge] of entries) {
+          if (badge) map[slug] = badge;
+        }
+        setCityReplyBadgeByTenant(map);
+      });
+    } else {
+      setCityReplyBadgeByTenant((prev) => (Object.keys(prev).length === 0 ? prev : {}));
+    }
+
+    const photoCandidates = cardList.flatMap((c) => (Array.isArray(c.reviewPhotos) ? c.reviewPhotos : []));
+    if (photoCandidates.length > 0) {
+      void filterVerifiedReviewPhotosApi(photoCandidates, ac.signal).then((photos) => {
+        if (!cancelled) setCityVerifiedPhotos(photos);
+      });
+    } else {
+      setCityVerifiedPhotos((prev) => (prev.length === 0 ? prev : []));
+    }
+
+    return () => {
+      cancelled = true;
+      ac.abort();
+    };
+  }, [cardList]);
+
+  const displayedCards = useMemo(() => {
+    if (!onlyWithGuestPhotos || cityVerifiedPhotos.length === 0) return cardList;
+    const verifiedIds = new Set(cityVerifiedPhotos.map((p) => p.reviewId));
+    return cardList.filter(
+      (c) => Array.isArray(c.reviewPhotos) && c.reviewPhotos.some((rp) => verifiedIds.has(rp.reviewId)),
+    );
+  }, [cardList, cityVerifiedPhotos, onlyWithGuestPhotos]);
 
   const pagePath = `/homestays-in-${citySlug}`;
 
@@ -339,9 +535,17 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
           </p>
         )}
         {loadError && (
-          <p className="text-red-700 text-sm not-prose" role="alert">
-            {loadError}
-          </p>
+          <div className="rounded-2xl border border-red-200 bg-red-50/70 p-4 not-prose space-y-2" role="alert" data-testid="city-landing-load-error">
+            <p className="text-red-700 text-sm">{loadError}</p>
+            <button
+              type="button"
+              data-testid="city-landing-retry-btn"
+              onClick={() => setReloadKey((k) => k + 1)}
+              className="inline-flex min-h-[44px] items-center rounded-lg border border-red-300 bg-white px-4 py-2 text-xs font-semibold text-red-800 hover:bg-red-50"
+            >
+              {t('payLink.tryAgain')}
+            </button>
+          </div>
         )}
         {!loading && !loadError && cardList.length === 0 && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 not-prose">
@@ -365,66 +569,85 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
           </div>
         )}
         {!loading && cardList.length > 0 && (
-          <section
-            className="grid grid-cols-1 gap-6 md:grid-cols-2 not-prose"
-            aria-label={t('sweep.homestaysIn', { cityName: content.cityName })}
-            data-testid="city-landing-listings"
-          >
-            {cardList.map((c) => {
-              // MKT-014 / MKT-042: city-page cards carry an `<a href>` so non-JS crawlers can follow a city
-              // page to its homes. Mirrors MarketplaceHomepage.tsx's `marketplaceListingPath` and
-              // the MKT-004 cross-tenant `?tenant=` carry + active `brand` / `utm_*` params.
-              const basePath = buildHomeUnitPath(c.propertySlug, c.listingId);
-              const cardParams = new URLSearchParams();
-              if (c.tenantSlug) {
-                cardParams.set("tenant", c.tenantSlug);
-              }
-              if (c.marketplace) {
-                forwardedParams.forEach((val, key) => {
-                  cardParams.set(key, val);
-                });
-              }
-              const queryStr = cardParams.toString();
-              const href = queryStr ? `${basePath}?${queryStr}` : basePath;
-              return (
-                <ListingCard
-                  key={c.id}
-                  marketplace={c.marketplace}
-                  hostIdentityVerified={c.hostIdentityVerified}
-                  id={c.id}
-                  name={c.name}
-                  displayName={c.displayName}
-                  location={c.location}
-                  neighborhoods={c.neighborhoods}
-                  image={c.image}
-                  price={c.price}
-                  pricingBreakdown={c.pricingBreakdown}
-                  rating={c.rating}
-                  reviews={c.reviews}
-                  propertyType={c.propertyType}
-                  accommodationType={c.accommodationType}
-                  dormGenderPolicy={c.dormGenderPolicy}
-                  guests={c.guests}
-                  bedrooms={c.bedrooms}
-                  hasWifi={c.hasWifi}
-                  hasParking={c.hasParking}
-                  petFriendly={c.petFriendly}
-                  amenityCodes={c.amenityCodes}
-                  lastBookedAt={c.lastBookedAt}
-                  losDiscountMinNights={c.losDiscountMinNights ?? null}
-                  losDiscountPercent={c.losDiscountPercent ?? null}
-                  losDiscount2MinNights={c.losDiscount2MinNights ?? null}
-                  losDiscount2Percent={c.losDiscount2Percent ?? null}
-                  cancellationTier={c.cancellationTier ?? null}
-                  isGstRegistered={c.isGstRegistered}
-                  chargesOnlinePaymentFee={c.chargesOnlinePaymentFee}
-                  convenienceFeePercent={c.convenienceFeePercent}
-                  estimateNights={1}
-                  href={href}
+          <>
+            {cityVerifiedPhotos.length > 0 && (
+              <div className="mb-4 not-prose" data-testid="city-verified-photos-section">
+                <VerifiedTravelerPhotoStrip
+                  photos={cityVerifiedPhotos}
+                  onToggleFilter={setOnlyWithGuestPhotos}
                 />
-              );
-            })}
-          </section>
+              </div>
+            )}
+            <section
+              className="grid grid-cols-1 gap-6 md:grid-cols-2 not-prose"
+              aria-label={t('sweep.homestaysIn', { cityName: content.cityName })}
+              data-testid="city-landing-listings"
+            >
+              {displayedCards.map((c) => {
+                // MKT-014 / MKT-042: city-page cards carry an `<a href>` so non-JS crawlers can follow a city
+                // page to its homes. Mirrors MarketplaceHomepage.tsx's `marketplaceListingPath` and
+                // the MKT-004 cross-tenant `?tenant=` carry + active `brand` / `utm_*` params.
+                const basePath = buildHomeUnitPath(c.propertySlug, c.listingId);
+                const cardParams = new URLSearchParams();
+                if (c.tenantSlug) {
+                  cardParams.set("tenant", c.tenantSlug);
+                }
+                if (c.marketplace) {
+                  forwardedParams.forEach((val, key) => {
+                    cardParams.set(key, val);
+                  });
+                }
+                const queryStr = cardParams.toString();
+                const href = queryStr ? `${basePath}?${queryStr}` : basePath;
+                const replySpeedBadge = c.tenantSlug
+                  ? (cityReplyBadgeByTenant[c.tenantSlug.trim().toLowerCase()] ?? null)
+                  : null;
+                const includedPerks = cityPerksById[c.listingId] ?? [];
+                return (
+                  <div key={c.id} className="space-y-2">
+                    <ListingCard
+                      marketplace={c.marketplace}
+                      hostIdentityVerified={c.hostIdentityVerified}
+                      id={c.id}
+                      name={c.name}
+                      displayName={c.displayName}
+                      location={c.location}
+                      neighborhoods={c.neighborhoods}
+                      image={c.image}
+                      price={c.price}
+                      pricingBreakdown={c.pricingBreakdown}
+                      rating={c.rating}
+                      reviews={c.reviews}
+                      propertyType={c.propertyType}
+                      accommodationType={c.accommodationType}
+                      dormGenderPolicy={c.dormGenderPolicy}
+                      guests={c.guests}
+                      bedrooms={c.bedrooms}
+                      hasWifi={c.hasWifi}
+                      hasParking={c.hasParking}
+                      petFriendly={c.petFriendly}
+                      amenityCodes={c.amenityCodes}
+                      lastBookedAt={c.lastBookedAt}
+                      losDiscountMinNights={c.losDiscountMinNights ?? null}
+                      losDiscountPercent={c.losDiscountPercent ?? null}
+                      losDiscount2MinNights={c.losDiscount2MinNights ?? null}
+                      losDiscount2Percent={c.losDiscount2Percent ?? null}
+                      cancellationTier={c.cancellationTier ?? null}
+                      isGstRegistered={c.isGstRegistered}
+                      chargesOnlinePaymentFee={c.chargesOnlinePaymentFee}
+                      convenienceFeePercent={c.convenienceFeePercent}
+                      estimateNights={1}
+                      href={href}
+                    />
+                    <MarketplaceWave20Badges
+                      replySpeedBadge={replySpeedBadge}
+                      includedPerks={includedPerks}
+                    />
+                  </div>
+                );
+              })}
+            </section>
+          </>
         )}
 
         {/* MKT-056: editorial guide prose stays in DOM for SEO crawlers & FAQPage JSON-LD, placed below the live stays grid */}

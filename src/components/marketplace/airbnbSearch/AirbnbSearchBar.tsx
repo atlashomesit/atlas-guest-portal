@@ -526,7 +526,7 @@ export default function AirbnbSearchBar({
             onChange={(e) => handleDestinationInput(e.target.value)}
             onFocus={() => setIsDestinationOpen(true)}
             onKeyDown={onDestinationKeyDown}
-            className="mt-1 w-full border-0 bg-transparent p-0 text-sm text-text-body placeholder:text-text-muted focus:outline-none focus:ring-0"
+            className="mt-1 w-full border-0 bg-transparent p-0 text-base sm:text-sm text-text-body placeholder:text-text-muted focus:outline-none focus:ring-0"
             data-testid="airbnb-search-destination"
           />
           {destinationError && (

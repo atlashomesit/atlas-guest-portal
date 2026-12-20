@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import { api, getApiHeaders } from "../../api/client";
+import { api, buildApiUrl, getApiHeaders } from "../../api/client";
 import { useTranslation } from '@/hooks/useTranslation';
 
 export type PropertyQaItem = {
@@ -25,21 +25,38 @@ export default function PropertyQaSection({
   const [filter, setFilter] = useState("");
 
   useEffect(() => {
+    if (!Number.isFinite(listingId) || listingId <= 0) {
+      setItems([]);
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
+    const ac = new AbortController();
     (async () => {
       try {
-        const res = await api.get<PropertyQaItem[]>(`/api/public/listings/${listingId}/qa`, {
+        const res = await fetch(buildApiUrl(`/api/public/listings/${listingId}/qa`), {
           headers: getApiHeaders(tenantSlug),
+          signal: ac.signal,
         });
-        if (!cancelled && Array.isArray(res.data)) setItems(res.data);
+        if (cancelled) return;
+        // GUEST-174: Treat 404 (no published Q&A or endpoint disabled for tenant) as clean empty list [].
+        if (res.status === 404 || !res.ok) {
+          setItems([]);
+          return;
+        }
+        const raw = typeof res.text === "function" ? await res.text() : JSON.stringify(await res.json());
+        const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+        if (!cancelled && Array.isArray(parsed)) setItems(parsed as PropertyQaItem[]);
       } catch {
         // The Q&A list is optional; the listing page must still render without it.
+        if (!cancelled) setItems([]);
       } finally {
         if (!cancelled) setLoading(false);
       }
     })();
     return () => {
       cancelled = true;
+      ac.abort();
     };
   }, [listingId, tenantSlug]);
 
@@ -72,8 +89,16 @@ export default function PropertyQaSection({
     }
   }
 
+  const cookieBarClearance =
+    "calc(var(--atlas-cookie-bar-h, 0px) + var(--pp-sticky-bar-offset, 0px) + 32px)";
+
   return (
-    <section className="mt-8" data-testid="property-qa-section" aria-labelledby="property-qa-heading">
+    <section
+      className="mt-8"
+      data-testid="property-qa-section"
+      aria-labelledby="property-qa-heading"
+      style={{ paddingBottom: cookieBarClearance, scrollMarginBottom: cookieBarClearance }}
+    >
       <h2 id="property-qa-heading" className="text-lg font-semibold text-text-primary mb-3">
         {t('sweep.propertyQA')}
       </h2>
@@ -83,7 +108,7 @@ export default function PropertyQaSection({
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           placeholder={t('sweep.searchAnswers')}
-          className="w-full mb-3 rounded-lg border border-border-subtle px-3 py-2 text-sm"
+          className="w-full mb-3 rounded-lg border border-border-subtle px-3 py-2 text-base md:text-sm"
           data-testid="property-qa-search"
         />
       )}
@@ -111,12 +136,15 @@ export default function PropertyQaSection({
           onChange={(e) => setQ(e.target.value)}
           rows={3}
           maxLength={500}
-          className="w-full rounded-lg border border-border-subtle px-3 py-2 text-sm"
+          className="w-full rounded-lg border border-border-subtle px-3 py-2 text-base md:text-sm"
+          style={{ scrollMarginBottom: cookieBarClearance }}
           data-testid="property-qa-ask"
         />
         <button
           type="submit"
           disabled={submitting}
+          data-testid="property-qa-submit"
+          style={{ scrollMarginBottom: cookieBarClearance }}
           className="inline-flex min-h-[44px] items-center rounded-xl bg-[var(--text-primary)] px-4 text-sm font-medium text-[var(--bg-primary)] disabled:opacity-60"
         >
           {submitting ? "Sending…" : "Submit question"}

@@ -519,7 +519,7 @@ export const AtlasDateRangePicker: React.FC<AtlasDateRangePickerProps> = ({
         {statusConfig.label}
       </div>
       {/* TASK-1712: Quick-preset pills */}
-      <div className="mx-3 mb-2 flex flex-wrap gap-1" role="group" aria-label={t('sweep.quickDatePresets')}>
+      <div className="adr-presets mx-3 mb-2 flex flex-wrap gap-1" role="group" aria-label={t('sweep.quickDatePresets')}>
         {quickPresets.map((preset) => (
           <button
             key={preset.label}

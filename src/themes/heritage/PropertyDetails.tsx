@@ -55,6 +55,7 @@ import { usePropertyListings } from '@/hooks/usePropertyListings';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useListingHostDescription } from '@/hooks/useListingHostDescription';
 import { useTranslation } from '@/hooks/useTranslation';
+import { FeaturedReviewBadge } from '@/components/reviews/PublicReviewsSection'; // REV-166
 import { getStandardStayTimes } from '@/content/faqHighlights';
 import { formatCurrency } from '@/utils/formatting';
 import { dedupeLocationCity } from '@/utils/mobileLayoutPolish';
@@ -70,13 +71,14 @@ import { track } from '@/lib/events';
 import { Button } from '@/components/ui/Button';
 import Lightbox from '@/components/ui/Lightbox';
 import { calculateNightlyPrice, inferUnitType } from '@/utils/pricing';
-import { buildHomeUnitPath, getPropertySlug } from '@/utils/navigation';
+import { buildHomeUnitPath } from '@/utils/navigation';
 import {
   buildPropertyDetailBackHref,
   buildSimilarStayHref,
   extractSimilarStayMeta,
   SIMILAR_STAY_PRICE_HINT,
   hasPropertyDetailSearchFilters,
+  resolveSimilarStaySlug,
   selectSimilarStaysForParty,
   keepSimilarStaysInSameCity,
 } from '@/utils/marketplaceBackHref';
@@ -918,7 +920,10 @@ const PropertyDetails = () => {
         if (detailPhotosHydratedRef.current === hydrationKey) return;
 
         const ac = new AbortController();
-        void fetchListingById(lid, ac.signal, activeLocale ? { locale: activeLocale } : undefined)
+        void fetchListingById(lid, ac.signal, {
+            ...(activeLocale ? { locale: activeLocale } : {}),
+            tenantSlug: tenantSlugFromUrl,
+        })
             .then((detail) => {
                 if (ac.signal.aborted) return;
                 const d = detail as Record<string, unknown>;
@@ -1087,6 +1092,7 @@ const PropertyDetails = () => {
                     averageRating?: number;
                     totalCount?: number;
                     reviews?: ListingReviewRow[];
+                    externalReviews?: ExternalReviewRow[];
                     /** REV-046: not part of totalCount / averageRating. */
                     guestFeedback?: unknown;
                 };
@@ -1109,9 +1115,9 @@ const PropertyDetails = () => {
                     };
                     publicGuestFeedback = publicPayload.guestFeedback;
                     if (!ac.signal.aborted) {
-                        setExternalReviewsFromApi(
-                            Array.isArray(publicPayload.externalReviews) ? publicPayload.externalReviews : [],
-                        );
+                        const nativeExternal = Array.isArray(nativePayload?.externalReviews) ? nativePayload.externalReviews : [];
+                        const publicExternal = Array.isArray(publicPayload.externalReviews) ? publicPayload.externalReviews : [];
+                        setExternalReviewsFromApi(nativeExternal.length > 0 ? nativeExternal : publicExternal);
                         const starCounts = Array.isArray(publicPayload.ratingStarCounts)
                             ? publicPayload.ratingStarCounts
                             : Array.isArray(publicPayload.RatingStarCounts)
@@ -1138,7 +1144,8 @@ const PropertyDetails = () => {
                         }
                     }
                 } else if (!ac.signal.aborted) {
-                    setExternalReviewsFromApi([]);
+                    const nativeExternal = Array.isArray(nativePayload?.externalReviews) ? nativePayload.externalReviews : [];
+                    setExternalReviewsFromApi(nativeExternal);
                     setPublicRatingStarCounts(null);
                     setPublicGuestFacts(null);
                 }
@@ -2040,11 +2047,11 @@ useEffect(() => {
                 <span aria-current="page">{getListingDisplayName(data.id, data.property_name)}</span>
               </nav>
 
-              {/* TASK-1039953: Clear "Back to Results" button returning to /search or previous search state */}
+              {/* TASK-1039953 / UX-GP-B1: Clear >=44px "Back to Results" button returning to /search or previous search state */}
               <Link
                 to={backToResultsHref || (isMarketplaceHost ? "/" : "/search")}
                 data-testid="back-to-results-btn"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-text-primary hover:text-black bg-bg-muted hover:bg-neutral-200/80 px-3 py-1.5 rounded-lg border border-border-subtle transition-colors"
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-text-primary hover:text-black bg-bg-muted hover:bg-neutral-200/80 px-3.5 py-2 rounded-lg border border-border-subtle transition-colors"
                 aria-label="Back to Results"
               >
                 ← Back to Results
@@ -2762,6 +2769,11 @@ useEffect(() => {
                             {ppDisplayedReviews.map((r, idx) => (
                               <article key={r.displayKey ?? r.id} className="pp-v2-review-card">
                                 <span className="pp-v2-review-quote" aria-hidden="true">&ldquo;</span>
+                                {Boolean(r.isFeatured || r.isPinned) && (
+                                  <div style={{ marginBottom: 8 }}>
+                                    <FeaturedReviewBadge />
+                                  </div>
+                                )}
                                 {r.isGoogle ? (
                                   <span
                                     title="Review from Google"
@@ -3025,12 +3037,12 @@ useEffect(() => {
                   if (!s || !Array.isArray(s.items) || s.items.length === 0) return null;
                   const urlGuestCount = Number(searchParams.get('guests')) || ((Number(searchParams.get('adults')) || 0) + (Number(searchParams.get('children')) || 0));
                   const targetPartyGuests = urlGuestCount > 0 ? urlGuestCount : booking?.guests;
-                  const similarItems = selectSimilarStaysForParty(keepSimilarStaysInSameCity(s.items, data.city), targetPartyGuests, 4);
+                  const similarItems = selectSimilarStaysForParty(keepSimilarStaysInSameCity(s.items, data.city), targetPartyGuests, 3);
                   if (similarItems.length === 0) return null;
                   return (
                     <section className="pp-section" aria-label="Similar stays">
                       <div className="pp-section-head"><h2>Similar stays</h2></div>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16 }}>
+                      <div className="pp-similar-grid">
                         {similarItems.map((it: any) => {
                           const id = Number(it.id);
                           const rawName = String(it.name ?? it.propertyName ?? `Listing ${it.id}`);
@@ -3044,7 +3056,7 @@ useEffect(() => {
                           );
                           const img = rawImg ? toTransformedGuestImageUrl(rawImg, 480) : undefined;
                           const imgSrcSet = rawImg ? buildGuestImageSrcSet(rawImg, GUEST_IMAGE_SRCSET_WIDTHS) : undefined;
-                          const basePath = buildHomeUnitPath(getPropertySlug({ name: it.propertyName, property_name: it.propertyName }), id);
+                          const basePath = buildHomeUnitPath(resolveSimilarStaySlug(it), id);
                           const path = buildSimilarStayHref(basePath, tenantSlugFromUrl, searchParams);
                           const meta = extractSimilarStayMeta(it);
                           return (
@@ -3114,20 +3126,6 @@ useEffect(() => {
 
               {/* ===== RIGHT COLUMN — sticky booking ===== */}
               <aside className="pp-booking-col" aria-label="Booking">
-                {galleryUrls.length > 0 && !ppPhotosPending && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLightboxIndex(0);
-                      setShowLightbox(true);
-                    }}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary hover:text-text-primary transition-colors mb-2.5 bg-transparent border-0 p-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand,#c2410c)] focus-visible:ring-offset-2 rounded"
-                    aria-label={`View all ${galleryUrls.length} photos`}
-                  >
-                    <PpGridIcon size={13} />
-                    <span>{galleryUrls.length} photo{galleryUrls.length !== 1 ? 's' : ''}</span>
-                  </button>
-                )}
                 {!ppIsBookable ? (
                   <div
                     className="pp-draft-notice"
@@ -3349,7 +3347,14 @@ useEffect(() => {
             nightlyFallback={ppStickyNightly}
             nightlyIsSynthetic={false}
             nightlyPending={ppStickyNightlyPending}
-            summary={stickyBookingSummary}
+            summary={
+              stickyBookingSummary
+                ? {
+                    ...stickyBookingSummary,
+                    totalAmount: stickyBookingSummary.pricingPending ? null : stickyBookingSummary.totalAmount,
+                  }
+                : null
+            }
             onReserveClick={() => {
               const widget = document.querySelector('[data-testid="guest-booking-form"]');
               widget?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -3372,7 +3377,7 @@ useEffect(() => {
             role="dialog"
             aria-modal="true"
             aria-labelledby={amenitiesModalTitleId}
-            className="fixed inset-0 bg-[color:color-mix(in_srgb,var(--text-primary)_70%,transparent)] z-[var(--z-modal)] flex items-center justify-center p-4"
+            className="fixed inset-0 bg-[color:color-mix(in_srgb,var(--text-primary)_70%,transparent)] backdrop-blur-[2px] z-[var(--z-modal-scrim,90)] flex items-center justify-center p-4"
           >
             <div className="bg-bg-surface rounded-lg max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col border border-border-subtle">
               <div className="flex items-center justify-between p-6 border-b border-border-subtle">

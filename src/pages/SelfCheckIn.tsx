@@ -19,7 +19,11 @@ import { CopyableInfoRow, WifiScanToConnect } from "@/components/stay/StayAccess
 import { fetchSignedInGuestProfile, type VerifiedIdSummary } from "@/api/guestAuthProfileClient"; // GUEST-099
 import { CustomCheckInQuestions, type CustomCheckInQuestion } from "../components/booking/CustomCheckInQuestions"; // GUEST-137
 import BnbCustomQuestionsSection from "../components/checkin/BnbCustomQuestionsSection"; // BNB-101
+import ArrivalSlotPickerCard from "../components/checkin/ArrivalSlotPickerCard"; // BNB-134
+import CheckinVerificationBanner from "../components/checkin/CheckinVerificationBanner"; // GUEST-177 & GUEST-180
 import { useTranslation } from "../i18n";
+import { IndianPinAddressFields } from "@/components/forms/IndianPinAddressFields";
+import { lookupIndianPinCode, normalizeIndianPinInput } from "@/utils/indianPinCodeLookup";
 import CompanionIdCheckIn from "../components/booking/CompanionIdCheckIn"; // GUEST-137
 import { toSafeHttpsUrl } from "../utils/safeUrl";
 import { serverReason } from "@/utils/serverReason";
@@ -93,6 +97,11 @@ interface CheckinDetails {
   /** GUEST-128 / GUEST-137: Host-configured custom check-in questions & saved answers. */
   customCheckInQuestions?: CustomCheckInQuestion[] | null;
   customCheckInAnswers?: Array<{ questionId: string; value: string }> | null;
+  /** GUEST-177: Channel & lead-time conditional pre-arrival ID verification depth. */
+  verificationDepth?: string | null;
+  requiresSelfie?: boolean;
+  skipIdForVerifiedRepeatGuest?: boolean;
+  verificationRuleReason?: string | null;
 }
 
 /**
@@ -387,6 +396,8 @@ function SelfCheckInBooking() {
   const [waiverAgreed, setWaiverAgreed] = useState(false);
   // TASK-4009: Government ID file upload
   const [idFile, setIdFile] = useState<File | null>(null);
+  // GUEST-177: Optional selfie capture when channel/lead-time policy requires id_and_selfie
+  const [selfieFile, setSelfieFile] = useState<File | null>(null);
   // TASK-102530: setIdFilePreview is still called live from updateGuest() (mirrors the primary
   // guest's preview into this top-level slot), but nothing reads the value back — the UI renders
   // the per-guest g.idFilePreview instead. Kept (not deleted) so that live setter call stays
@@ -398,6 +409,10 @@ function SelfCheckInBooking() {
   // NOTIF-048 / CRM-150: contact details + optional UNCHECKED DPDP repeat-stay consent. Held in memory only (never logged or stored).
   const [contactPhone, setContactPhone] = useState("");
   const [contactEmail, setContactEmail] = useState("");
+  // GUEST-179: Optional guest residential PIN code with offline city + canonical state auto-fill.
+  const [guestPinCode, setGuestPinCode] = useState("");
+  const [guestCity, setGuestCity] = useState("");
+  const [guestState, setGuestState] = useState("");
   const [marketingWhatsAppOptIn, setMarketingWhatsAppOptIn] = useState(false);
   // BNB-122: DPDP-compliant explicitly UNCHECKED optional repeat-guest Book-Direct pass consent. Held in memory only.
   const [directRebookConsent, setDirectRebookConsent] = useState(false);
@@ -1008,6 +1023,17 @@ function SelfCheckInBooking() {
       if (result.fields.expiryDate.trim() && mappedType === "Passport" && !passportExpiryDate) {
         setPassportExpiryDate(result.fields.expiryDate.trim());
       }
+      if (result.fields.pincode?.trim()) {
+        const normPin = normalizeIndianPinInput(result.fields.pincode);
+        if (normPin) {
+          setGuestPinCode(normPin);
+          const pinMatch = lookupIndianPinCode(normPin);
+          if (pinMatch) {
+            setGuestCity((prev) => prev || pinMatch.city);
+            setGuestState((prev) => prev || pinMatch.state);
+          }
+        }
+      }
     }
 
     setScannerGuestIndex(null);
@@ -1058,6 +1084,13 @@ function SelfCheckInBooking() {
       }
       return updated;
     });
+    if (
+      details?.skipIdForVerifiedRepeatGuest === true ||
+      details?.verificationDepth === "skip_verified_repeat"
+    ) {
+      setStep("house-rules");
+      return;
+    }
     setStep("id-upload");
   };
 
@@ -1678,6 +1711,24 @@ function SelfCheckInBooking() {
         {/* ── Step: Summary ──────────────────────────────────────── */}
         {step === "summary" && details && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1">
+            <CheckinVerificationBanner
+              bookingRef={details.bookingRef || bookingRef}
+              bookingToken={token}
+              verificationDepth={details.verificationDepth}
+              requiresSelfie={details.requiresSelfie}
+              skipIdForVerifiedRepeatGuest={details.skipIdForVerifiedRepeatGuest}
+              currentStepIndex={1}
+              totalSteps={4}
+              trackStart={Boolean(details.bookingId)}
+            />
+            {details.bookingId ? (
+              <ArrivalSlotPickerCard
+                bookingRef={details.bookingRef || bookingRef}
+                bookingToken={token}
+                checkinDate={details.checkinDate}
+                onSlotSaved={(slot) => setArrivalTime(slot)}
+              />
+            ) : null}
             <h1 className="text-2xl font-bold text-text-primary mb-1">{details.listingName}</h1>
             {details.propertyAddress && (
               <p className="text-text-secondary text-sm mb-4">{details.propertyAddress}</p>
@@ -2115,6 +2166,20 @@ function SelfCheckInBooking() {
               {contactEmailError && (
                 <p id="checkin-contact-email-error" role="alert" className="text-xs text-red-700 mb-2">{contactEmailError}</p>
               )}
+
+              {/* GUEST-179: 6-digit Indian PIN auto-fill for city & canonical state without blocking manual override */}
+              <div className="mt-4">
+                <IndianPinAddressFields
+                  pinCode={guestPinCode}
+                  city={guestCity}
+                  state={guestState}
+                  onPinCodeChange={setGuestPinCode}
+                  onCityChange={setGuestCity}
+                  onStateChange={setGuestState}
+                  idPrefix="checkin-address"
+                  testIdPrefix="checkin-address"
+                />
+              </div>
             </div>
 
             {error && (
@@ -2133,6 +2198,20 @@ function SelfCheckInBooking() {
         {/* ── Step: ID ───────────────────────────────────────────── */}
         {step === "id-upload" && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1">
+            {details && (
+              <CheckinVerificationBanner
+                bookingRef={details.bookingRef || bookingRef}
+                bookingToken={token}
+                verificationDepth={details.verificationDepth}
+                requiresSelfie={details.requiresSelfie}
+                skipIdForVerifiedRepeatGuest={details.skipIdForVerifiedRepeatGuest}
+                currentStepIndex={2}
+                totalSteps={4}
+                selfieAttached={Boolean(selfieFile)}
+                onSelfieSelected={setSelfieFile}
+                trackStart={false}
+              />
+            )}
             <ArrivalDetailsEditor
               value={{ arrivalTime, guestCount, contactPhone, contactEmail }}
               currentGuestCount={guests.length}

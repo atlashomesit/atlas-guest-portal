@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { SplitStayPairDto } from '@/utils/splitStayPairing';
 import { useTranslation } from '@/hooks/useTranslation';
+import { toTransformedGuestImageUrl } from '@/utils/guestImageUrl';
 
 function formatShortDateRange(checkIn: string, checkOut: string): string {
   const start = new Date(`${checkIn}T00:00:00Z`);
@@ -78,8 +79,9 @@ export default function SplitStayPairCard({ pair, guests = 2 }: SplitStayPairCar
             <div className="aspect-[16/10] w-full overflow-hidden rounded-lg bg-bg-muted">
               {leg.imageUrl ? (
                 <img
-                  src={leg.imageUrl}
+                  src={toTransformedGuestImageUrl(leg.imageUrl, 480) ?? leg.imageUrl}
                   alt={leg.title}
+                  referrerPolicy="no-referrer"
                   className="h-full w-full object-cover"
                   loading="lazy"
                 />

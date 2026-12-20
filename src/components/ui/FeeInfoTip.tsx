@@ -85,7 +85,7 @@ export const FeeInfoTip: React.FC<FeeInfoTipProps> = ({ fee, label, testId }) =>
             setOpen(false);
           }
         }}
-        className="inline-flex min-h-6 min-w-6 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cta-primary)]"
+        className="inline-flex min-h-[44px] min-w-[44px] -my-2.5 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cta-primary)]"
       >
         <Info className="h-3.5 w-3.5" aria-hidden="true" />
       </button>

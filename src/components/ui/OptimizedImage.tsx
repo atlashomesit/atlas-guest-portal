@@ -69,8 +69,22 @@ export const buildResponsiveSrcSet = (src: string, widths: number[] = RESPONSIVE
   }
 };
 
+function isExternalHttpUrl(raw: string | undefined): boolean {
+  if (!raw) return false;
+  try {
+    const base = typeof window !== "undefined" ? window.location.origin : "https://example.invalid";
+    const url = new URL(raw, base);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return false;
+    return typeof window === "undefined" ? true : url.origin !== window.location.origin;
+  } catch {
+    return false;
+  }
+}
+
 export type OptimizedImageProps = Omit<React.ImgHTMLAttributes<HTMLImageElement>, "src" | "srcSet" | "sizes"> & {
   src: string;
+  /** GUEST-189: optional secondary listing photos to try if primary fails (e.g. external CDN / ORB). */
+  fallbackSrcs?: readonly string[];
   srcSet?: string;
   sizes?: string;
   wrapperClassName?: string;
@@ -84,16 +98,35 @@ export const OptimizedImage: React.FC<OptimizedImageProps> = ({
   loading = "lazy",
   sizes = DEFAULT_SIZES,
   src,
+  fallbackSrcs,
   srcSet,
   wrapperClassName,
   showSkeleton = true,
   fetchPriority,
+  referrerPolicy,
   ...props
 }) => {
   const [isLoaded, setIsLoaded] = React.useState(false);
   const [loadFailed, setLoadFailed] = React.useState(false);
   const [useFallbackToRaw, setUseFallbackToRaw] = React.useState(false);
-  const safeSrc = React.useMemo(() => sanitizeGuestImageUrl(src), [src]);
+  const [candidateIndex, setCandidateIndex] = React.useState(0);
+
+  const fallbackKey = fallbackSrcs?.join("|") ?? "";
+  const candidateSrcs = React.useMemo(() => {
+    const out: string[] = [];
+    const seen = new Set<string>();
+    for (const raw of [src, ...(fallbackSrcs ?? [])]) {
+      const safe = sanitizeGuestImageUrl(raw);
+      if (safe && !seen.has(safe)) {
+        seen.add(safe);
+        out.push(safe);
+      }
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fallbackKey tracks fallbackSrcs contents stably
+  }, [src, fallbackKey]);
+
+  const safeSrc = candidateSrcs[candidateIndex];
   const displaySrc = React.useMemo(
     () => {
       if (!safeSrc) return undefined;
@@ -103,20 +136,24 @@ export const OptimizedImage: React.FC<OptimizedImageProps> = ({
     [safeSrc, useFallbackToRaw],
   );
 
+  const effectiveReferrerPolicy: React.HTMLAttributeReferrerPolicy | undefined =
+    referrerPolicy ?? (isExternalHttpUrl(safeSrc) || isExternalHttpUrl(displaySrc) ? "no-referrer" : undefined);
+
   React.useEffect(() => {
     setIsLoaded(false);
     setLoadFailed(false);
     setUseFallbackToRaw(false);
-  }, [src]);
+    setCandidateIndex(0);
+  }, [src, fallbackKey]);
 
   const computedSrcSet = React.useMemo(() => {
     if (useFallbackToRaw) return undefined;
-    if (srcSet != null) return srcSet;
+    if (candidateIndex === 0 && srcSet != null) return srcSet;
     if (!safeSrc) return undefined;
     const blobSrcSet = buildGuestImageSrcSet(safeSrc);
     if (blobSrcSet) return blobSrcSet;
     return buildResponsiveSrcSet(safeSrc);
-  }, [srcSet, safeSrc, useFallbackToRaw]);
+  }, [srcSet, safeSrc, useFallbackToRaw, candidateIndex]);
 
   const showPlaceholder = !safeSrc || loadFailed;
 
@@ -162,9 +199,16 @@ export const OptimizedImage: React.FC<OptimizedImageProps> = ({
         decoding={decoding}
         fetchPriority={fetchPriority}
         loading={loading}
+        referrerPolicy={effectiveReferrerPolicy}
         onError={(event) => {
           if (!useFallbackToRaw && safeSrc && displaySrc !== safeSrc) {
             setUseFallbackToRaw(true);
+            return;
+          }
+          if (candidateIndex + 1 < candidateSrcs.length) {
+            setCandidateIndex((prev) => prev + 1);
+            setUseFallbackToRaw(false);
+            setIsLoaded(false);
             return;
           }
           setLoadFailed(true);

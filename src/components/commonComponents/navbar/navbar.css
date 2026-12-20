@@ -103,6 +103,21 @@
   flex-direction: column;
   gap: 0;
   min-height: var(--nav-height);
+}
+
+/* GUEST-188: lift the open mobile navigation overlay above floating launchers (--z-floating: 30)
+   and DPDP CookieConsentBanner (z-[60]), while staying below date pickers (110/10050)
+   and Lightbox (9999). */
+.navbar-container--menu-open {
+  z-index: var(--z-drawer, 70);
+}
+
+.navbar-topbar {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-height: var(--nav-height);
   padding-top: var(--safe-area-top);
 }
 
@@ -206,8 +221,12 @@
 }
 
 /* Navigation Links */
+.navbar-main .nav-link,
 .navbar-center .nav-link {
-  padding: 0.5rem 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.5rem 0.25rem;
   font-family: var(--font-family-base, sans-serif);
   font-size: 0.95rem;
   font-weight: 400;
@@ -450,8 +469,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 999px;
   border: 1px solid rgba(220, 210, 200, 0.5);
   background: rgba(255, 250, 245, 0.9);
@@ -474,6 +495,9 @@
 
 /* Book Now — Gaurav coral pill */
 .navbar-right .book-now {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 0.65rem 1.6rem;
   font-family: var(--font-family-base, sans-serif);
   font-size: 0.875rem;
@@ -571,7 +595,8 @@
   flex-direction: column;
   gap: 0.25rem;
   border-top: 1px solid rgba(220, 210, 200, 0.4);
-  background-color: var(--bg-primary, rgba(255, 250, 245, 0.98));
+  background-color: var(--bg-primary, #fefcf9);
+  min-height: calc(100dvh - var(--measured-nav-height, 64px));
   max-height: calc(100dvh - var(--measured-nav-height, 64px));
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -668,3 +693,65 @@
 /* Marketplace identity never replaces a tenant's configured logo or name. */
 .navbar-marketplace-wordmark { font-family: var(--font-family-display, Georgia, serif); font-size: 1.5rem; font-weight: 600; color: var(--text-primary); white-space: nowrap; }
 @media (max-width: 639px) { .navbar-marketplace-wordmark { font-size: 1.15rem; } }
+
+/* UX-GP-B2: Distraction-free 56px minimal checkout shell (/book/.../details) */
+.navbar-container--checkout {
+  min-height: 56px;
+  background-color: var(--bg-surface, #ffffff);
+  border-bottom: 1px solid var(--border-subtle, rgba(59, 31, 30, 0.1));
+  box-shadow: none;
+}
+.navbar-topbar--checkout {
+  min-height: 56px;
+}
+.navbar-checkout-bar {
+  width: min(1180px, calc(100% - 24px));
+  margin: 0 auto;
+  height: 56px;
+  display: grid;
+  grid-template-columns: minmax(44px, 1fr) auto minmax(44px, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.navbar-checkout-back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px 0 4px;
+  border-radius: 10px;
+  font-family: var(--font-family-base, sans-serif);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+.navbar-checkout-back:hover {
+  color: var(--cta-primary, #c04528);
+  background-color: color-mix(in srgb, var(--text-primary, #3b1f1e) 5%, transparent);
+}
+.navbar-checkout-back:focus-visible {
+  outline: 2px solid var(--cta-primary, #c04528);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.navbar-checkout-brand {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+.navbar-container--checkout .navbar-logo--wordmark {
+  height: 36px;
+}
+.navbar-container--checkout .navbar-logo--stacked {
+  height: 40px;
+}
+.navbar-checkout-spacer {
+  justify-self: end;
+  min-width: 44px;
+}

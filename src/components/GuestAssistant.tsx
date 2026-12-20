@@ -532,10 +532,11 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
           onClick={() => setIsOpen(true)}
           data-testid="guest-faq-trigger"
           aria-label={t('sweep.faqsViewFrequentlyAskedQuestions')}
+          style={{
+            bottom: 'calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0px)) + var(--pp-sticky-bar-offset, 0px) + var(--atlas-cookie-bar-h, 0px) + 20px)',
+          }}
           className={[
             'fixed left-4 z-[var(--z-floating)]',
-            // On mobile clear the reserve bar (~56 px); on md+ use standard 20 px gap
-            'bottom-[4.5rem] md:bottom-5',
             'inline-flex items-center gap-2 rounded-full',
             'border border-border-subtle bg-bg-surface px-3.5 py-2.5',
             'text-sm font-semibold text-text-primary',
@@ -557,7 +558,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
           {/* Backdrop */}
           <div
             role="presentation"
-            className="fixed inset-0 bg-black/30 z-[calc(var(--z-modal)+1)]"
+            className="fixed inset-0 bg-black/30 backdrop-blur-[2px] z-[var(--z-modal-scrim,90)]"
             onClick={() => setIsOpen(false)}
           />
 
@@ -568,7 +569,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
             aria-modal="true"
             aria-label={t('sweep.listingFaq')}
             className={[
-              'fixed bottom-0 left-0 right-0 z-[calc(var(--z-modal)+2)]',
+              'fixed bottom-0 left-0 right-0 z-[calc(var(--z-modal-scrim,90)+1)]',
               'flex flex-col bg-bg-surface',
               'rounded-t-2xl shadow-level4',
               'max-h-[75vh]',

@@ -1,4 +1,4 @@
-import { clampTransformWidth, isAllowedBlobImageUrl } from "./_lib/guestImageProxy";
+import { clampTransformWidth, isAllowedProxyImageUrl } from "./_lib/guestImageProxy";
 
 /**
  * TASK-7821 — same-origin image transform proxy.
@@ -52,7 +52,7 @@ export const onRequest = async (context: PagesContext): Promise<Response> => {
 
   const url = new URL(context.request.url);
   const originUrl = (url.searchParams.get("u") ?? "").trim();
-  if (!isAllowedBlobImageUrl(originUrl)) {
+  if (!isAllowedProxyImageUrl(originUrl)) {
     return deny(400, "Invalid image origin");
   }
 
@@ -91,7 +91,7 @@ export const onRequest = async (context: PagesContext): Promise<Response> => {
     return deny(upstream.status === 404 ? 404 : 502, "Image origin failed");
   }
 
-  const contentType = upstream.headers.get("Content-Type") ?? "image/jpeg";
+  const contentType = upstream.headers.get("Content-Type") ?? "";
   const normalizedMime = contentType.split(";")[0]?.trim().toLowerCase() ?? "";
   if (!normalizedMime.startsWith("image/") || normalizedMime === "image/svg+xml" || normalizedMime.includes("xml")) {
     return deny(502, "Origin did not return a safe raster image");

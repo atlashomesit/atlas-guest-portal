@@ -174,7 +174,7 @@ export default function PriceRangeHistogram({
           placeholder={t('sweep.minShort')}
           value={minPriceInput}
           onChange={(e) => onMinPriceChange(e.target.value)}
-          className="min-h-[44px] w-24 rounded-lg border border-border px-3 py-1.5 text-sm"
+          className="min-h-[44px] w-24 rounded-lg border border-border px-3 py-1.5 text-base sm:text-sm"
         />
         <span aria-hidden className="text-text-muted">–</span>
         <input
@@ -186,7 +186,7 @@ export default function PriceRangeHistogram({
           aria-label={t('sweep.maxPrice')}
           value={maxPriceInput}
           onChange={(e) => onMaxPriceChange(e.target.value)}
-          className="min-h-[44px] w-24 rounded-lg border border-border px-3 py-1.5 text-sm"
+          className="min-h-[44px] w-24 rounded-lg border border-border px-3 py-1.5 text-base sm:text-sm"
         />
         {(minPriceInput !== '' || maxPriceInput !== '') && (
           <button

@@ -36,10 +36,33 @@ function renderKioskAt(path = "/kiosk") {
   );
 }
 
+function restoreOwnProperty(
+  target: object,
+  key: PropertyKey,
+  descriptor: PropertyDescriptor | undefined,
+) {
+  if (descriptor) {
+    Object.defineProperty(target, key, descriptor);
+  } else {
+    Reflect.deleteProperty(target, key);
+  }
+}
+
 describe("KioskCheckIn Component", () => {
+  let originalMediaDevices: PropertyDescriptor | undefined;
+  let originalSetPointerCapture: PropertyDescriptor | undefined;
+  let originalCreateObjectUrl: PropertyDescriptor | undefined;
+  let spiedCreateObjectUrl = false;
+
   beforeEach(() => {
     window.localStorage.setItem("atlas_kiosk_key", "test-kiosk-key");
     vi.stubGlobal("fetch", vi.fn());
+    originalMediaDevices = Object.getOwnPropertyDescriptor(global.navigator, "mediaDevices");
+    originalSetPointerCapture = Object.getOwnPropertyDescriptor(
+      HTMLCanvasElement.prototype,
+      "setPointerCapture",
+    );
+    originalCreateObjectUrl = Object.getOwnPropertyDescriptor(URL, "createObjectURL");
     // Mock navigator.mediaDevices.getUserMedia
     Object.defineProperty(global.navigator, "mediaDevices", {
       value: {
@@ -52,8 +75,10 @@ describe("KioskCheckIn Component", () => {
     });
     // Mock URL.createObjectURL on the existing URL constructor
     if (typeof URL.createObjectURL === "undefined") {
+      spiedCreateObjectUrl = false;
       URL.createObjectURL = vi.fn(() => "blob:mock-kiosk-id-image");
     } else {
+      spiedCreateObjectUrl = true;
       vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:mock-kiosk-id-image");
     }
   });
@@ -62,6 +87,12 @@ describe("KioskCheckIn Component", () => {
     cleanup();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+    restoreOwnProperty(HTMLCanvasElement.prototype, "setPointerCapture", originalSetPointerCapture);
+    restoreOwnProperty(global.navigator, "mediaDevices", originalMediaDevices);
+    if (!spiedCreateObjectUrl) {
+      restoreOwnProperty(URL, "createObjectURL", originalCreateObjectUrl);
+    }
+    window.localStorage.removeItem("atlas_kiosk_key");
   });
 
   test("renders welcome screen on /kiosk and transitions to lookup on touch", async () => {
@@ -119,11 +150,15 @@ describe("KioskCheckIn Component", () => {
       clearRect: vi.fn(),
       drawImage: vi.fn(),
     };
-    HTMLCanvasElement.prototype.getContext = vi.fn().mockReturnValue(mockCtx) as any;
-    HTMLCanvasElement.prototype.toBlob = function (callback: (blob: Blob | null) => void) {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(mockCtx as never);
+    vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((callback) => {
       callback(new Blob(["mock-image-bytes"], { type: "image/jpeg" }));
-    };
-    HTMLCanvasElement.prototype.setPointerCapture = vi.fn();
+    });
+    Object.defineProperty(HTMLCanvasElement.prototype, "setPointerCapture", {
+      value: vi.fn(),
+      writable: true,
+      configurable: true,
+    });
 
     renderKioskAt("/kiosk/ATL-9988");
 
@@ -228,8 +263,12 @@ describe("KioskCheckIn Component", () => {
       clearRect: vi.fn(),
       drawImage: vi.fn(),
     };
-    HTMLCanvasElement.prototype.getContext = vi.fn().mockReturnValue(mockCtx) as any;
-    HTMLCanvasElement.prototype.setPointerCapture = vi.fn();
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(mockCtx as never);
+    Object.defineProperty(HTMLCanvasElement.prototype, "setPointerCapture", {
+      value: vi.fn(),
+      writable: true,
+      configurable: true,
+    });
 
     renderKioskAt("/kiosk/ATL-9988");
     fireEvent.change(screen.getByTestId("kiosk-lastname-input"), { target: { value: "Patel" } });

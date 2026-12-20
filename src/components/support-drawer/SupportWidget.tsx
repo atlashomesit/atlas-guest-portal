@@ -25,6 +25,19 @@ import { CallbackStatus, SupportAnalyticsMetadata } from "./supportDrawer.types"
 
 const SCROLL_BUFFER_PX = 320;
 const DISMISS_KEY = "supportDrawer:dismissed";
+const COLLISION_GUARD_SELECTOR =
+  '[data-testid="home-direct-booking-promo"], [data-testid="hero-widget"], .ahv2-chip-row, .ahv2-ribbon, .ahv2-hero-photo';
+const COLLISION_BUFFER_PX = 12;
+
+function rectsOverlap(a: DOMRect, b: DOMRect, bufferPx: number): boolean {
+  if (a.width <= 0 || a.height <= 0 || b.width <= 0 || b.height <= 0) return false;
+  return (
+    a.left < b.right + bufferPx &&
+    a.right > b.left - bufferPx &&
+    a.top < b.bottom + bufferPx &&
+    a.bottom > b.top - bufferPx
+  );
+}
 
 type SupportWidgetProps = { placement?: "floating" | "inline" | "search" };
 
@@ -41,6 +54,7 @@ const SupportWidgetContent = ({ placement = "floating" }: SupportWidgetProps) =>
   const assistantContextKey = `${assistantTenant}:${listingId ?? ''}`;
 
   const [isOpen, setIsOpen] = useState(false);
+  const [collisionHidden, setCollisionHidden] = useState(false);
   const bookingContentVisible = useBookingContentVisible();
   const [pageUrl, setPageUrl] = useState("");
   const [footerOffset, setFooterOffset] = useState(0);
@@ -84,8 +98,6 @@ const SupportWidgetContent = ({ placement = "floating" }: SupportWidgetProps) =>
     }
     wasOpenRef.current = isOpen;
   }, [isOpen]);
-  /** Lift floating trigger on `/` so it clears the hero date widget on phones (E2E mobile-viewport). */
-  const [narrowViewport, setNarrowViewport] = useState(false);
   const routePath = location?.pathname ?? "";
 
   const analyticsMetadata: SupportAnalyticsMetadata = {
@@ -95,11 +107,11 @@ const SupportWidgetContent = ({ placement = "floating" }: SupportWidgetProps) =>
 
   const bottomSpacing = useMemo(() => {
     const base = 20;
-    const homeHeroLift = routePath === "/" && narrowViewport ? 112 : 0;
-    // --pp-sticky-bar-offset: the property page's phone sticky bar publishes its live height here
-    // (0px when hidden / not shown / on any other page), so the drawer opens ABOVE the bar.
-    return `calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0px)) + var(--pp-sticky-bar-offset, 0px) + ${base + footerOffset + homeHeroLift}px)`;
-  }, [footerOffset, routePath, narrowViewport]);
+    // --pp-sticky-bar-offset: the property/checkout phone sticky bar publishes its live height here.
+    // --atlas-cookie-bar-h: the floating DPDP CookieConsentBanner publishes its live height here
+    // so the Chat with us launcher and drawer NEVER overlap the cookie banner or sticky bars.
+    return `calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0px)) + var(--pp-sticky-bar-offset, 0px) + var(--atlas-cookie-bar-h, 0px) + ${base + footerOffset}px)`;
+  }, [footerOffset]);
 
   const whatsappLink = useMemo(
     () =>
@@ -126,15 +138,6 @@ const SupportWidgetContent = ({ placement = "floating" }: SupportWidgetProps) =>
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
-    const mq = window.matchMedia("(max-width: 767px)");
-    const sync = () => setNarrowViewport(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return undefined;
 
     const updateOffset = () => {
       const doc = document.documentElement;
@@ -151,6 +154,57 @@ const SupportWidgetContent = ({ placement = "floating" }: SupportWidgetProps) =>
       window.removeEventListener("resize", updateOffset);
     };
   }, []);
+
+  useEffect(() => {
+    if (placement !== "floating" || isOpen || bookingContentVisible || typeof window === "undefined") {
+      setCollisionHidden(false);
+      return undefined;
+    }
+
+    let frame = 0;
+    const checkCollision = () => {
+      frame = 0;
+      const triggerEl = triggerRef.current;
+      if (!triggerEl) {
+        setCollisionHidden(false);
+        return;
+      }
+      const triggerRect = triggerEl.getBoundingClientRect();
+      if (triggerRect.width <= 0 || triggerRect.height <= 0) {
+        setCollisionHidden(false);
+        return;
+      }
+      const guarded = document.querySelectorAll<HTMLElement>(COLLISION_GUARD_SELECTOR);
+      let overlaps = false;
+      for (const node of guarded) {
+        if (rectsOverlap(triggerRect, node.getBoundingClientRect(), COLLISION_BUFFER_PX)) {
+          overlaps = true;
+          break;
+        }
+      }
+      setCollisionHidden((prev) => (prev === overlaps ? prev : overlaps));
+    };
+
+    const scheduleCheck = () => {
+      if (!frame) frame = window.requestAnimationFrame(checkCollision);
+    };
+
+    checkCollision();
+    window.addEventListener("scroll", scheduleCheck, { passive: true });
+    window.addEventListener("resize", scheduleCheck);
+    const mo = typeof MutationObserver !== "undefined" ? new MutationObserver(scheduleCheck) : null;
+    mo?.observe(document.body, { childList: true, subtree: true });
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(scheduleCheck) : null;
+    ro?.observe(document.documentElement);
+
+    return () => {
+      window.removeEventListener("scroll", scheduleCheck);
+      window.removeEventListener("resize", scheduleCheck);
+      mo?.disconnect();
+      ro?.disconnect();
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [placement, isOpen, bookingContentVisible, footerOffset, location.pathname]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -291,7 +345,11 @@ const SupportWidgetContent = ({ placement = "floating" }: SupportWidgetProps) =>
     );
   };
 
-  if (routePath.includes("payment") || routePath.includes("checkout")) {
+  if (
+    routePath.includes("payment") ||
+    routePath.includes("checkout") ||
+    Boolean(matchPath("/book/:propertySlug/:unitSlug/details", routePath))
+  ) {
     return null;
   }
 
@@ -300,8 +358,15 @@ const SupportWidgetContent = ({ placement = "floating" }: SupportWidgetProps) =>
   }
 
   const launcher = !isOpen && !bookingContentVisible ? (
-    <SupportWidgetTrigger bottomSpacing={bottomSpacing} onOpen={handleOpen} triggerRef={bindTrigger} placement={placement}
-      onFocus={() => { triggerOwnsFocus.current = true; }} onBlur={() => { triggerOwnsFocus.current = false; }} />
+    <SupportWidgetTrigger
+      bottomSpacing={bottomSpacing}
+      onOpen={handleOpen}
+      triggerRef={bindTrigger}
+      placement={placement}
+      collisionHidden={collisionHidden}
+      onFocus={() => { triggerOwnsFocus.current = true; }}
+      onBlur={() => { triggerOwnsFocus.current = false; }}
+    />
   ) : null;
 
   return (

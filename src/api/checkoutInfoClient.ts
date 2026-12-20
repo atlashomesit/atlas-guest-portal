@@ -37,6 +37,9 @@ export interface ListingCheckoutInfo {
   /** PAY-1130: Optional host-configured custom checkout fields (max 3: text, number, dropdown). */
   customFields?: CustomCheckoutFieldDef[] | null;
   customFieldsScopeKey?: string | null;
+  /** PAY-1135: Per-property checkout payment rail display order & default rail. */
+  paymentMethodOrder?: string[] | null;
+  defaultPaymentMethod?: string | null;
 }
 
 const asString = (v: unknown): string | null => (typeof v === 'string' && v.trim().length > 0 ? v : null);
@@ -85,6 +88,13 @@ export async function fetchListingCheckoutInfo(
         return normalized.length > 0 ? normalized : null;
       })(),
       customFieldsScopeKey: asString(data.customFieldsScopeKey ?? data.CustomFieldsScopeKey),
+      paymentMethodOrder: (() => {
+        const raw = data.paymentMethodOrder ?? data.PaymentMethodOrder;
+        if (!Array.isArray(raw)) return null;
+        const cleaned = raw.filter((x): x is string => typeof x === 'string' && x.trim().length > 0).map((x) => x.trim().toLowerCase());
+        return cleaned.length > 0 ? cleaned : null;
+      })(),
+      defaultPaymentMethod: asString(data.defaultPaymentMethod ?? data.DefaultPaymentMethod)?.toLowerCase() ?? null,
     };
   } catch {
     return null;

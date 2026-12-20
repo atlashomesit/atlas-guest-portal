@@ -21,6 +21,8 @@ export type ReviewStarFilter = number | null;
 export interface FilterSortableReview {
   rating: number;
   createdAt: string;
+  isPinned?: boolean;
+  isFeatured?: boolean;
 }
 
 export interface ReviewFilterCounts {
@@ -47,10 +49,18 @@ export function applyReviewFilterSort<T extends FilterSortableReview>(
     opts.starFilter == null
       ? [...reviews]
       : reviews.filter((r) => Number(r.rating) === opts.starFilter);
+  const featuredRank = (r: T) => (r.isFeatured || r.isPinned ? 1 : 0);
   if (opts.sort === 'highest') {
-    filtered.sort((a, b) => Number(b.rating) - Number(a.rating) || timeOf(b.createdAt) - timeOf(a.createdAt));
+    filtered.sort(
+      (a, b) =>
+        featuredRank(b) - featuredRank(a) ||
+        Number(b.rating) - Number(a.rating) ||
+        timeOf(b.createdAt) - timeOf(a.createdAt),
+    );
   } else {
-    filtered.sort((a, b) => timeOf(b.createdAt) - timeOf(a.createdAt));
+    filtered.sort(
+      (a, b) => featuredRank(b) - featuredRank(a) || timeOf(b.createdAt) - timeOf(a.createdAt),
+    );
   }
   return filtered;
 }
@@ -64,9 +74,13 @@ export interface ReviewFilterSortControlsProps {
 }
 
 const PILL_BASE: React.CSSProperties = {
-  padding: '6px 14px',
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  minHeight: 44,
+  padding: '10px 16px',
   borderRadius: 999,
-  fontSize: 13,
+  fontSize: 13.5,
   fontWeight: 600,
   borderWidth: 1,
   borderStyle: 'solid',
@@ -154,9 +168,10 @@ export default function ReviewFilterSortControls({
           value={sort}
           onChange={(e) => onSortChange(e.target.value as ReviewSortKey)}
           style={{
-            padding: '6px 10px',
+            minHeight: 44,
+            padding: '8px 12px',
             borderRadius: 10,
-            fontSize: 13,
+            fontSize: 16,
             fontWeight: 600,
             border: '1px solid var(--border-subtle, #f0ddd0)',
             background: '#fff',

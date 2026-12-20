@@ -1,6 +1,9 @@
 /** Listing imagery for this product ships from this account (public-read container). */
 const ALLOWED_AZURE_BLOB_HOSTS = new Set(["atlashomestorage.blob.core.windows.net"]);
 
+/** GUEST-189: external OTA CDN hosts proxied same-origin via `/img` to avoid browser ORB blocks. */
+const PROXIED_EXTERNAL_IMAGE_HOSTS = new Set(["a0.muscache.com"]);
+
 /** Same-origin Cloudflare Pages Function — TASK-7821 transforming CDN. */
 export const GUEST_IMAGE_PROXY_PATH = "/img";
 
@@ -46,22 +49,26 @@ export function filterGuestImageUrls(urls: readonly string[] | undefined | null)
   return urls.map((s) => s.trim()).filter(Boolean).filter((u) => !isBlockedGuestImageUrl(u));
 }
 
-function isAllowlistedBlobUrl(url: string): boolean {
+function isProxiedGuestImageUrl(url: string): boolean {
   try {
     const base = typeof window !== "undefined" ? window.location.origin : "https://local.invalid";
     const u = new URL(url, base);
-    return ALLOWED_AZURE_BLOB_HOSTS.has(u.hostname);
+    if (u.protocol !== "https:") return false;
+    if (u.username || u.password || u.port) return false;
+    const host = u.hostname.toLowerCase();
+    return ALLOWED_AZURE_BLOB_HOSTS.has(host) || PROXIED_EXTERNAL_IMAGE_HOSTS.has(host);
   } catch {
     return false;
   }
 }
 
 /**
- * TASK-7821: rewrite an allowlisted Azure blob URL through the same-origin `/img`
- * proxy so Cloudflare Image Resizing actually transforms bytes. Query-param
- * `?w=` on the blob host is a no-op (TASK-7433) — never emit that as the src.
+ * TASK-7821 / GUEST-189: rewrite allowlisted Azure blob and external OTA CDN (`a0.muscache.com`)
+ * URLs through the same-origin `/img` proxy so Cloudflare Image Resizing transforms bytes and
+ * cross-origin ORB blocking cannot break cover cards. Query-param `?w=` on the blob host is a
+ * no-op (TASK-7433) — never emit that as the src.
  *
- * Non-blob URLs are returned unchanged (still gated by sanitize).
+ * Other external URLs are returned unchanged (still gated by sanitize).
  */
 export function toTransformedGuestImageUrl(
   url: string | undefined | null,
@@ -69,7 +76,7 @@ export function toTransformedGuestImageUrl(
 ): string | undefined {
   const safe = sanitizeGuestImageUrl(url);
   if (!safe) return undefined;
-  if (!isAllowlistedBlobUrl(safe)) return safe;
+  if (!isProxiedGuestImageUrl(safe)) return safe;
   const params = new URLSearchParams();
   params.set("u", safe);
   if (typeof width === "number" && Number.isFinite(width) && width > 0) {
@@ -84,7 +91,7 @@ export function buildGuestImageSrcSet(
   widths: readonly number[] = GUEST_IMAGE_SRCSET_WIDTHS,
 ): string | undefined {
   const safe = sanitizeGuestImageUrl(url);
-  if (!safe || !isAllowlistedBlobUrl(safe)) return undefined;
+  if (!safe || !isProxiedGuestImageUrl(safe)) return undefined;
   return widths
     .map((width) => `${toTransformedGuestImageUrl(safe, width)} ${width}w`)
     .join(", ");

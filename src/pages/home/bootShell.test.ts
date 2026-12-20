@@ -17,10 +17,12 @@ describe("index.html boot shell (TASK-7839 / TASK-7822)", () => {
     expect(html).toContain("--boot-nav-height: 116px");
   });
 
-  it("TASK-7822: boot hero is one centered column matching .ahv2-hero, not a 2-col photo split", () => {
-    expect(html).toContain("flex-direction: column");
-    expect(html).toContain("min-height: min(72vh, 760px)");
-    expect(html).not.toContain("grid-template-columns: 1fr 1fr");
+  it("UX-MKT-B1: boot hero matches hydrated calm warm-ivory 2-column editorial layout without peach/lavender flash", () => {
+    expect(html).toContain("grid-template-columns: 1fr 1.1fr");
+    expect(html).toContain("min-height: 0");
+    expect(html).toContain("background: var(--boot-ivory)");
+    expect(html).not.toContain("#fde0c8");
+    expect(html).not.toContain("#ccc0ee");
     expect(html).not.toContain("boot-photo");
   });
 

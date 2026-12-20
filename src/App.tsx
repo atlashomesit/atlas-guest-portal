@@ -136,6 +136,12 @@ const QuickPayPage = React.lazy(() => import("./pages/QuickPayPage"))
 const PreArrivalFormPage = React.lazy(() => import("./pages/PreArrivalFormPage"))
 // NOTIF-176: One-tap gap-night stay extension offer (`/stay-extension/:token`).
 const StayExtensionPage = React.lazy(() => import("./pages/StayExtensionPage"))
+// BNB-132: Public non-PII Digital Welcome Book for room QR posters (`/guide/:tenantSlug/:listingId`).
+const GuestGuidebookPage = React.lazy(() => import("./pages/GuestGuidebookPage"))
+// GUEST-175: Self-service "Find my booking" resend-link flow (`/find-booking`).
+const FindBookingPage = React.lazy(() => import("./pages/FindBookingPage"))
+// BILL-218: Self-service B2B client billing portal (`/client-billing/:token`).
+const ClientBillingPortalPage = React.lazy(() => import("./pages/ClientBillingPortalPage"))
 
 function LazyFallback() {
   const { t } = useTranslation();
@@ -169,24 +175,25 @@ export function PropertyDetailsLazyFallback() {
       aria-live="polite"
       aria-label={t('propertyDetails.loadingDetailsAria')}
       data-testid="property-details-lazy-fallback"
-      className="min-h-screen bg-bg-primary px-4 py-8"
+      className="min-h-screen bg-bg-primary px-4 py-6"
     >
-      <div className="mx-auto max-w-6xl space-y-6 animate-pulse">
-        <div className="h-7 w-2/3 max-w-md rounded-lg bg-bg-muted" />
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <div className="h-64 rounded-2xl bg-bg-muted md:col-span-2 md:h-80" />
-          <div className="hidden gap-3 md:grid md:grid-rows-2">
-            <div className="rounded-2xl bg-bg-muted" />
-            <div className="rounded-2xl bg-bg-muted" />
+      <div className="mx-auto max-w-6xl space-y-5">
+        <div className="atlas-shimmer motion-reduce:animate-none h-7 w-2/3 max-w-md rounded-lg" />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <div className="atlas-shimmer motion-reduce:animate-none h-60 rounded-2xl md:col-span-2 md:h-96" />
+            <div className="hidden gap-3 md:grid md:grid-rows-2">
+              <div className="atlas-shimmer motion-reduce:animate-none rounded-2xl" />
+              <div className="atlas-shimmer motion-reduce:animate-none rounded-2xl" />
+            </div>
+          </div>
+          <div className="hidden lg:flex flex-col gap-3 rounded-2xl border border-border-subtle bg-bg-surface p-6">
+            <div className="atlas-shimmer motion-reduce:animate-none h-8 w-36 rounded-md tabular-nums" />
+            <div className="atlas-shimmer motion-reduce:animate-none h-24 w-full rounded-xl" />
+            <div className="atlas-shimmer motion-reduce:animate-none h-12 w-full rounded-xl" />
           </div>
         </div>
-        <div className="flex items-center justify-center gap-3 pt-4 text-sm text-text-muted">
-          <span
-            aria-hidden="true"
-            className="inline-block h-5 w-5 rounded-full border-2 border-border-subtle border-t-cta-primary animate-spin"
-          />
-          <span>{t('sweep.loadingPropertyDetails')}</span>
-        </div>
+        <span className="sr-only">{t('sweep.loadingPropertyDetails')}</span>
       </div>
     </div>
   )
@@ -519,6 +526,12 @@ function AppWrapper() {
           <Route path="/links" element={withBoundary(<Suspense fallback={<LazyFallback />}><LinkInBioRoutePage /></Suspense>, "link-in-bio-route")} />
           <Route path="/links/:tenantSlug" element={withBoundary(<Suspense fallback={<LazyFallback />}><LinkInBioRoutePage /></Suspense>, "link-in-bio-slug-route")} />
           <Route path="/group-pickup/:code" element={withBoundary(<Suspense fallback={<LazyFallback />}><GroupPickupPage /></Suspense>, "group-pickup-route")} />
+          {/* BNB-132: Public non-PII room QR Digital Welcome Book — MUST be before /:shortCode */}
+          <Route path="/guide/:tenantSlug/:listingId" element={withBoundary(<Suspense fallback={<LazyFallback />}><GuestGuidebookPage /></Suspense>, "guest-guidebook-route")} />
+          {/* GUEST-175: Public "Find my booking" resend-link lookup — MUST be before /:shortCode */}
+          <Route path="/find-booking" element={withBoundary(<Suspense fallback={<LazyFallback />}><FindBookingPage /></Suspense>, "find-booking-route")} />
+          {/* BILL-218: B2B Client Billing Portal — MUST be before /:shortCode */}
+          <Route path="/client-billing/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><ClientBillingPortalPage /></Suspense>, "client-billing-portal-route")} />
           {/* TASK-4308: human-readable sitemap page — MUST be before /:shortCode catch-all */}
           <Route path="/sitemap" element={withBoundary(<Suspense fallback={<LazyFallback />}><SitemapPage /></Suspense>, "sitemap-route")} />
           <Route path="/:shortCode" element={withBoundary(<Suspense fallback={<LazyFallback />}><ShortLinkRedirect /></Suspense>, "shortlink-route")} />

@@ -42,6 +42,12 @@ async function fillAndSubmitReview(ratingValue: number) {
   });
   fireEvent.click(starButton);
 
+  // On 4-5★ with an external review link, the detailed Atlas form starts collapsed behind the toggle.
+  const detailedToggle = screen.queryByTestId("review-detailed-notes-toggle");
+  if (detailedToggle) {
+    fireEvent.click(detailedToggle);
+  }
+
   // Fill required subratings (cleanliness, value, checkin, communication)
   for (const key of ["cleanliness", "value", "checkin", "communication"]) {
     const subContainer = screen.getByTestId(`subrating-${key}`);

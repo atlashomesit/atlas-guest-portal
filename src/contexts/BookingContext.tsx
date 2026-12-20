@@ -3,7 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { getIstCalendarDate } from '../utils/date';
 import type { CancellationTier } from '@/utils/cancellationPolicy';
 import type { DormGenderPolicy } from '@/utils/dormListing';
-import type { PaymentPlanOptions } from '@/api/pricingClient';
+import type { PaymentPlanOptions, RatePlanCancellationTierDto } from '@/api/pricingClient';
 
 /** Price breakdown forwarded from the widget to GuestDetailsPage (session-only, not persisted). */
 export type BookingPriceBreakdown = {
@@ -12,6 +12,8 @@ export type BookingPriceBreakdown = {
   baseAmount: number;
   discountAmount: number;
   convenienceFeeAmount: number;
+  /** GUEST-187: Server-quoted payment processing fee percentage (0..100 scale, e.g. 3 for 3%). */
+  convenienceFeePercent?: number;
   finalAmount: number;
   nights: number;
   currency: string;
@@ -47,6 +49,9 @@ export type BookingPriceBreakdown = {
   childPricingConfigured?: boolean;
   /** GUEST-076 / GUEST-077: server-computed RNPL & monthly instalment options. */
   paymentPlans?: PaymentPlanOptions | null;
+  /** MRP-123: Per-plan promo code stacking eligibility and checkout reason when blocked. */
+  allowPromoCodeStacking?: boolean;
+  promoCodeIneligibleReason?: string | null;
 };
 
 type BookingState = {
@@ -90,11 +95,15 @@ type BookingState = {
   holdListingId: number | null;
   /** Human-readable listing/unit name forwarded from the widget (session-only; not persisted). */
   holdListingName: string | null;
+  /** Listing cover/gallery photo URL forwarded from the widget to Checkout summary cards (session-only). */
+  holdListingCoverPhotoUrl?: string | null;
   /** TASK-5179: resolved cancellation policy forwarded from UnitBookingWidget (session-only). */
   holdCancellationTier: CancellationTier | null;
   holdCancellationWindowHours: number | null;
   /** TASK-1040050: the free-cancellation deadline the server quoted for the selected rate plan (ISO instant), forwarded so checkout shows the same date as the booking box (session-only). */
   holdRefundFreeUntilUtc?: string | null;
+  /** MRP-121: multi-step tiered cancellation schedule for the selected rate plan (session-only). */
+  holdCancellationTiers?: RatePlanCancellationTierDto[] | null;
   holdGraceHours: number | null;
   /** HSL-011: the dorm's gender rule (from the listing API) forwarded from UnitBookingWidget; null for a non-dorm or a mixed-unstated listing (session-only). */
   holdDormGenderPolicy?: DormGenderPolicy | null;
@@ -178,9 +187,11 @@ const defaultState: BookingState = {
   holdPriceBreakdown: null,
   holdListingId: null,
   holdListingName: null,
+  holdListingCoverPhotoUrl: null,
   holdCancellationTier: null,
   holdCancellationWindowHours: null,
   holdRefundFreeUntilUtc: null,
+  holdCancellationTiers: null,
   holdGraceHours: null,
   holdSecurityDepositAmount: null,
   listingRatePlanId: null,
@@ -251,9 +262,11 @@ const loadState = (): BookingState => {
       holdPriceBreakdown: null,
       holdListingId: null,
       holdListingName: null,
+      holdListingCoverPhotoUrl: null,
       holdCancellationTier: null,
       holdCancellationWindowHours: null,
       holdRefundFreeUntilUtc: null,
+      holdCancellationTiers: null,
       holdGraceHours: null,
       holdSecurityDepositAmount: null,
       listingRatePlanId: null,

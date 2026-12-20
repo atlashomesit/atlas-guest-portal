@@ -23,15 +23,43 @@ import { useGiftCertificatesEnabled } from '../../../utils/giftCertificateConfig
 
 const Navbar = () => {
   const headerRef = useRef<HTMLElement>(null);
+  const topBarRef = useRef<HTMLDivElement>(null);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const isMenuOpenRef = useRef(isMenuOpen);
+  isMenuOpenRef.current = isMenuOpen;
+
   useEffect(() => {
-    const header = headerRef.current;
-    if (!header || typeof ResizeObserver === 'undefined') return;
-    const measure = () => document.documentElement.style.setProperty('--measured-nav-height', `${header.getBoundingClientRect().height}px`);
+    const topBar = topBarRef.current;
+    if (!topBar || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      // GUEST-188: observe ONLY the closed top bar (.navbar-topbar = .util-bar + .navbar-main)
+      // and freeze --measured-nav-height while isMenuOpen is true so expanding .mobile-menu
+      // inside <header> never feeds back into .mobile-menu's calc(100dvh - var(--measured-nav-height)).
+      if (isMenuOpenRef.current) return;
+      document.documentElement.style.setProperty(
+        '--measured-nav-height',
+        `${topBar.getBoundingClientRect().height}px`,
+      );
+    };
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(header);
-    return () => { observer.disconnect(); document.documentElement.style.removeProperty('--measured-nav-height'); };
+    observer.observe(topBar);
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty('--measured-nav-height');
+    };
   }, []);
+
+  // Re-sync --measured-nav-height once the mobile menu closes in case the viewport rotated/resized while open.
+  useEffect(() => {
+    if (isMenuOpen) return;
+    const topBar = topBarRef.current;
+    if (!topBar || typeof ResizeObserver === 'undefined') return;
+    document.documentElement.style.setProperty(
+      '--measured-nav-height',
+      `${topBar.getBoundingClientRect().height}px`,
+    );
+  }, [isMenuOpen]);
   const tenant = getTenantContext();
   // When /tenants/from-domain fails locally, tenant context is null — still honour
   // runtime config tenantKey so the marketplace lockup (and other atlas overrides) apply.
@@ -55,7 +83,6 @@ const Navbar = () => {
   const showLogo = !overrides.hideLogo;
   const showHostAcquisition = shouldShowHostAcquisitionCtas(tenant, overrides);
 
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [tripsMenuOpen, setTripsMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [langMenuOpen, setLangMenuOpen] = useState(false);
@@ -64,11 +91,14 @@ const Navbar = () => {
 
   const navigate = useNavigate();
   const location = useLocation();
+  const isCheckoutRoute = location.pathname === '/book' || location.pathname.startsWith('/book/');
+  const isHomeRoute = location.pathname === '/' || location.pathname === '';
   const isTenantHome = location.pathname === '/' && !(isMarketplaceMode() && isAtlastaysMarketplaceSurface());
   const isMarketplaceBrand =
     location.search.includes('brand=atlastays') ||
     (typeof window !== 'undefined' && (window.location?.search ?? '').includes('brand=atlastays')) ||
     isMarketplaceMode();
+  const isMarketplaceHome = isHomeRoute && (isMarketplaceBrand || Boolean(tenant?.isMarketplaceRoot));
   const navCtx = { marketplace: isMarketplaceBrand, search: location.search };
   const navTo = (to: string) => resolveNavTo({ label: to, to }, navCtx);
   const hasTenantIdentity = tenant && !tenant.isMarketplaceRoot && (
@@ -218,8 +248,82 @@ const Navbar = () => {
     setCtaStatus('idle');
   }, [location.pathname]);
 
+  const checkoutMatch = matchPath('/book/:propertySlug/:unitSlug/details', location.pathname);
+  const checkoutBackHref = checkoutMatch?.params?.propertySlug && checkoutMatch?.params?.unitSlug
+    ? navTo(`/homes/${checkoutMatch.params.propertySlug}/${checkoutMatch.params.unitSlug}`)
+    : navTo('/');
+
+  const brandLinkNode = (
+    <Link
+      to={isMarketplaceBrand ? "/?brand=atlastays" : "/"}
+      className="flex items-center gap-2 navbar-brand-link"
+      // TASK-8215: the accessible name must not depend on visible text — the logo's
+      // alt is decorative ("") and .navbar-logo-text is display:none below 640px, so
+      // without this the link's accessible name computes to "" on mobile (axe
+      // link-name, WCAG 2.4.4/4.1.2). Derive from the resolved tenant brand name
+      // (falls back to the marketplace baseline, never empty) rather than hardcoding
+      // "Atlas" so white-label tenants get their own name here too.
+      aria-label={`${shellBrandName || 'Atlas'} — home`}
+    >
+      {isMarketplaceShell ? (
+        <span className="navbar-marketplace-wordmark">{MARKETPLACE_BRAND_BASELINE}</span>
+      ) : showLogo && (
+        <img
+          src={logoSrc}
+          // Wordmark logos visually spell out the brand name, so they carry the real alt
+          // text; a plain icon logo sits next to the navbar-logo-text span below, which
+          // already names the brand as real text — repeating it in alt is redundant
+          // (axe "image-redundant-alt"), so that case is marked decorative instead.
+          alt={isWordmarkLogo(logoSrc) ? brandName || t('r5.navbar.siteLogo') : ""}
+          className={`navbar-logo${isWordmarkLogo(logoSrc) ? " navbar-logo--wordmark" : ""}${logoSrc.includes("atlas-homes-logo") ? " navbar-logo--stacked" : ""}`}
+          loading="eager"
+          decoding="async"
+          width={isWordmarkLogo(logoSrc) ? 52 : 48}
+          height={isWordmarkLogo(logoSrc) ? 48 : 48}
+        />
+      )}
+      {/* Wordmark logos already include the brand name — hide duplicate text */}
+      {!isMarketplaceShell && brandName && !isWordmarkLogo(logoSrc) ? (
+        <span className="navbar-logo-text">{brandName}</span>
+      ) : null}
+    </Link>
+  );
+
+  // UX-GP-B2: Distraction-free 56px minimal checkout header on /book/.../details routes.
+  // Preserves the existing brand logo untouched while suppressing marketing nav & exit search pills.
+  if (isCheckoutRoute) {
+    return (
+      <header
+        ref={headerRef}
+        className="navbar-container navbar-container--checkout"
+        id="navbar_container"
+      >
+        <div ref={topBarRef} className="navbar-topbar navbar-topbar--checkout" data-testid="navbar-topbar">
+          <div className="navbar-checkout-bar" data-testid="checkout-minimal-header">
+            <Link
+              to={checkoutBackHref}
+              className="navbar-checkout-back"
+              data-testid="checkout-header-back"
+              aria-label={t('r5.guestDetails.backToProperty')}
+            >
+              <span aria-hidden="true">←</span>
+              <span>{t('common.back')}</span>
+            </Link>
+            <div className="navbar-checkout-brand">{brandLinkNode}</div>
+            <div className="navbar-checkout-spacer" aria-hidden="true" />
+          </div>
+        </div>
+      </header>
+    );
+  }
+
   return (
-    <header ref={headerRef} className={`navbar-container${isTenantHome ? ' navbar-home' : ''}`} id="navbar_container">
+    <header
+      ref={headerRef}
+      className={`navbar-container${isTenantHome ? ' navbar-home' : ''}${isMenuOpen ? ' navbar-container--menu-open' : ''}`}
+      id="navbar_container"
+    >
+      <div ref={topBarRef} className="navbar-topbar" data-testid="navbar-topbar">
       {/* Slim utility bar — Home v2 design §1: dark strip above main header */}
       <div className="util-bar" aria-hidden="false">
         <div className="util-bar-inner">
@@ -296,44 +400,12 @@ const Navbar = () => {
 
         {/* LEFT - Logo and Mobile Menu Button */}
         <div className="flex items-center justify-between w-full lg:w-auto">
-          <Link
-            to={isMarketplaceBrand ? "/?brand=atlastays" : "/"}
-            className="flex items-center gap-2 navbar-brand-link"
-            // TASK-8215: the accessible name must not depend on visible text — the logo's
-            // alt is decorative ("") and .navbar-logo-text is display:none below 640px, so
-            // without this the link's accessible name computes to "" on mobile (axe
-            // link-name, WCAG 2.4.4/4.1.2). Derive from the resolved tenant brand name
-            // (falls back to the marketplace baseline, never empty) rather than hardcoding
-            // "Atlas" so white-label tenants get their own name here too.
-            aria-label={`${shellBrandName || 'Atlas'} — home`}
-          >
-            {isMarketplaceShell ? (
-              <span className="navbar-marketplace-wordmark">{MARKETPLACE_BRAND_BASELINE}</span>
-            ) : showLogo && (
-              <img
-                src={logoSrc}
-                // Wordmark logos visually spell out the brand name, so they carry the real alt
-                // text; a plain icon logo sits next to the navbar-logo-text span below, which
-                // already names the brand as real text — repeating it in alt is redundant
-                // (axe "image-redundant-alt"), so that case is marked decorative instead.
-                alt={isWordmarkLogo(logoSrc) ? brandName || t('r5.navbar.siteLogo') : ""}
-                className={`navbar-logo${isWordmarkLogo(logoSrc) ? " navbar-logo--wordmark" : ""}${logoSrc.includes("atlas-homes-logo") ? " navbar-logo--stacked" : ""}`}
-                loading="eager"
-                decoding="async"
-                width={isWordmarkLogo(logoSrc) ? 52 : 48}
-                height={isWordmarkLogo(logoSrc) ? 48 : 48}
-              />
-            )}
-            {/* Wordmark logos already include the brand name — hide duplicate text */}
-            {!isMarketplaceShell && brandName && !isWordmarkLogo(logoSrc) ? (
-              <span className="navbar-logo-text">{brandName}</span>
-            ) : null}
-          </Link>
+          {brandLinkNode}
 
-          {/* DESIGN-026 / GUEST-152: persistent mobile search pill on inner pages only —
-              homepages (both tenant & atlastays marketplace) render ONE search bar in the hero so
-              the first room card stays above the fold on 375px–393px phones. */}
-          {!isTenantHome && location.pathname !== '/' && location.pathname !== '' && <MobileSearchPill />}
+          {/* DESIGN-026 / GUEST-152 / GUEST-187: persistent mobile search pill on inner pages only —
+              homepages render ONE search bar in the hero and checkout routes (/book/...) stay
+              distraction-free without an exit search bar. */}
+          {!isTenantHome && !isCheckoutRoute && location.pathname !== '/' && location.pathname !== '' && <MobileSearchPill />}
 
           {/* Mobile Menu Button - Only visible on mobile */}
           <div className="lg:hidden shrink-0">
@@ -355,14 +427,17 @@ const Navbar = () => {
 
         {/* CENTER - Desktop Navigation: Stays | Hyderabad | Trips | Help */}
         <div className="hidden lg:flex items-center flex-1 justify-center">
-          <Link
-            to={isMarketplaceBrand ? "/search?brand=atlastays" : "/search"}
-            className="navbar-search-pill"
-            data-testid="navbar-search-pill"
-          >
-            <span className="navbar-search-pill__label">{t('nav.whereTo')}</span>
-            <span className="navbar-search-pill__hint">{t('nav.searchStays')}</span>
-          </Link>
+          {/* GUEST-189: omit redundant desktop header search pill on marketplace homepage where AirbnbSearchBar is the sole primary search bar */}
+          {!isCheckoutRoute && !isMarketplaceHome && (
+            <Link
+              to={isMarketplaceBrand ? "/search?brand=atlastays" : "/search"}
+              className="navbar-search-pill"
+              data-testid="navbar-search-pill"
+            >
+              <span className="navbar-search-pill__label">{t('nav.whereTo')}</span>
+              <span className="navbar-search-pill__hint">{t('nav.searchStays')}</span>
+            </Link>
+          )}
         </div>
 
         <div className="hidden lg:flex items-center">
@@ -417,7 +492,7 @@ const Navbar = () => {
                       key={item.to}
                       to={resolveNavTo(item, navCtx)}
                       role="menuitem"
-                      className="block px-4 py-2 text-sm text-text-primary hover:bg-brand-primary/10"
+                      className="flex min-h-11 items-center px-4 py-2 text-sm text-text-primary hover:bg-brand-primary/10"
                       onClick={() => setTripsMenuOpen(false)}
                     >
                       {item.label}
@@ -430,7 +505,7 @@ const Navbar = () => {
         </div>
 
         {/* RIGHT - Desktop: Saved badge + account menu + Book Now (DESIGN-009) */}
-        <div className="hidden lg:flex items-center gap-4">
+        <div className="navbar-right hidden lg:flex items-center gap-4">
           <NavLink
             to={navTo('/favorites')}
             className={navLinkClass}
@@ -474,7 +549,7 @@ const Navbar = () => {
                     key={item.to}
                     to={resolveNavTo(item, navCtx)}
                     role="menuitem"
-                    className="block px-4 py-2 text-sm text-text-primary hover:bg-brand-primary/10"
+                    className="flex min-h-11 items-center px-4 py-2 text-sm text-text-primary hover:bg-brand-primary/10"
                     onClick={() => setAccountMenuOpen(false)}
                   >
                     {item.label}
@@ -483,7 +558,7 @@ const Navbar = () => {
                 <Link
                   to={navTo('/favorites')}
                   role="menuitem"
-                  className="block px-4 py-2 text-sm text-text-primary hover:bg-brand-primary/10"
+                  className="flex min-h-11 items-center px-4 py-2 text-sm text-text-primary hover:bg-brand-primary/10"
                   onClick={() => setAccountMenuOpen(false)}
                 >
                   {t('nav.wishlists')}
@@ -491,7 +566,7 @@ const Navbar = () => {
                 <Link
                   to={navTo('/contact')}
                   role="menuitem"
-                  className="block px-4 py-2 text-sm text-text-primary hover:bg-brand-primary/10"
+                  className="flex min-h-11 items-center px-4 py-2 text-sm text-text-primary hover:bg-brand-primary/10"
                   onClick={() => setAccountMenuOpen(false)}
                 >
                   {t('nav.help')}
@@ -518,6 +593,7 @@ const Navbar = () => {
             </span>
           )}
         </div>
+      </div>
       </div>
 
       {/* MOBILE MENU */}
@@ -578,7 +654,7 @@ const Navbar = () => {
                     closeMobile();
                   }}
                   aria-label={t('nav.selectLanguage')}
-                  className="min-h-11 rounded-lg border border-border-subtle bg-bg-surface px-3 py-1.5 text-sm font-medium text-text-primary"
+                  className="min-h-11 rounded-lg border border-border-subtle bg-bg-surface px-3 py-1.5 text-base font-medium text-text-primary"
                 >
                   {effectiveLanguages.map((lang) => (
                     <option key={lang} value={lang}>

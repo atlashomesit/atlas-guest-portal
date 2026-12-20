@@ -171,3 +171,53 @@ export async function fetchYourBooking(token: string): Promise<YourBookingResult
     return { kind: 'error' };
   }
 }
+
+export interface YourBookingHostelEvent {
+  id: string;
+  title: string;
+  eventDate: string;
+  startTimeIst?: string | null;
+  location?: string | null;
+  notes?: string | null;
+  isRecurring?: boolean;
+  rsvpCount: number;
+  myRsvp: boolean;
+}
+
+export async function fetchYourBookingHostelEvents(token: string): Promise<YourBookingHostelEvent[]> {
+  try {
+    const res = await fetch(
+      buildApiUrl(`/api/public/your-booking/${encodeURIComponent(token)}/hostel-events`),
+      { headers: headers() },
+    );
+    if (!res.ok) return [];
+    const body = (await res.json().catch(() => null)) as { items?: YourBookingHostelEvent[] } | null;
+    return Array.isArray(body?.items) ? body.items : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function rsvpYourBookingHostelEvent(
+  token: string,
+  eventId: string,
+  attending: boolean,
+): Promise<{ ok: boolean; attending?: boolean; rsvpCount?: number }> {
+  try {
+    const res = await fetch(
+      buildApiUrl(
+        `/api/public/your-booking/${encodeURIComponent(token)}/hostel-events/${encodeURIComponent(eventId)}/rsvp`,
+      ),
+      {
+        method: 'POST',
+        headers: { ...headers(), 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ attending }),
+      },
+    );
+    if (!res.ok) return { ok: false };
+    const body = (await res.json().catch(() => null)) as { attending?: boolean; rsvpCount?: number } | null;
+    return { ok: true, attending: body?.attending ?? attending, rsvpCount: body?.rsvpCount };
+  } catch {
+    return { ok: false };
+  }
+}

@@ -119,8 +119,10 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
     apply();
     const observer = typeof ResizeObserver !== "undefined" && bar ? new ResizeObserver(apply) : null;
     if (observer && bar) observer.observe(bar);
+    window.addEventListener("resize", apply);
     return () => {
       observer?.disconnect();
+      window.removeEventListener("resize", apply);
       body.style.removeProperty(STICKY_BAR_OFFSET_VAR);
     };
   }, [bookable, isVisible]);
@@ -370,9 +372,9 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
               </button>
             )}
           </>
-        ) : showLiveTotal && pricingPending ? (
+        ) : !datesUnavailable && summary?.hasCompleteDates && pricingPending ? (
           <>
-            <b style={{ fontWeight: 600 }}>{t('sweep.calculating')}</b>
+            <b data-testid="mobile-sticky-calculating" style={{ fontWeight: 600 }}>{t('sweep.calculating')}</b>
             <span className="pp-m-sticky-taxes">{t('sweep.updatingYourTotal')}</span>
           </>
         ) : nightlyPending ? (
@@ -385,7 +387,7 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
         ) : nightlyFallback > 0 ? (
           <>
             <b>{nightlyIsSynthetic ? "from " : ""}{formatCurrency(nightlyFallback, { maximumFractionDigits: 0 })}</b>
-            <span>/ night</span>
+            <span> / night</span>
             {/* GUEST-064 follow-up: this is the bare nightly rate. The checkout total adds the payment
                 processing fee (online rail) and any tourist tax, cleaning fee or breakfast extra, so
                 "all fees included" is only true once dates are picked and the live total shows. */}

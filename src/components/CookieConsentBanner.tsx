@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   getCookieConsent,
   setCookieConsent,
@@ -8,6 +8,7 @@ import {
 import { getTenantContext } from "../tenant/tenantContext";
 import { getGuestDataProcessingEntityName } from "../tenant/displayBrand";
 import { getTenantOverrides } from "../tenant/tenantOverrides"; // TASK-1877
+import { isMarketplaceHostname, isMarketplaceMode } from "../tenant/tenantResolver";
 import { COOKIE_BAR_OFFSET_VAR, STICKY_BAR_OFFSET_VAR } from "./property/propertyHelpEvents";
 import { useTranslation } from '@/hooks/useTranslation'; // GUEST-065 / GUEST-152
 
@@ -47,7 +48,7 @@ const TenantNoticeText = ({ text, privacyUrl, privacyLinkLabel }: { text: string
     return () => window.removeEventListener("resize", measure);
   }, [text, expanded]);
   return (
-    <p id="cookie-consent-desc" className="text-xs md:text-sm text-text-muted">
+    <p id="cookie-consent-desc" className="text-xs md:text-sm text-text-muted max-w-full break-words">
       <span
         ref={textRef}
         id={textId}
@@ -56,9 +57,9 @@ const TenantNoticeText = ({ text, privacyUrl, privacyLinkLabel }: { text: string
       >
         {text}{" "}
       </span>
-      <Link to={privacyUrl} className="text-primary underline font-semibold">
+      <Link to={privacyUrl} className="inline-flex min-h-[44px] items-center -my-2.5 text-primary underline font-semibold break-words max-w-full">
         {privacyLinkLabel}
-      </Link>
+      </Link>{" "}
       <span className={expanded ? undefined : "hidden md:inline"}>{t('sweep.forDetailsYouCanChangeYour')}</span>
       {(overflows || expanded) && (
         <button
@@ -67,7 +68,7 @@ const TenantNoticeText = ({ text, privacyUrl, privacyLinkLabel }: { text: string
           aria-expanded={expanded}
           aria-controls={textId}
           data-testid="cookie-consent-read-more"
-          className="ml-2 inline-flex min-h-6 items-center align-baseline font-semibold text-text-primary underline md:hidden"
+          className="ml-2 inline-flex min-h-[44px] items-center px-1 -my-2.5 align-baseline font-semibold text-text-primary underline md:hidden"
         >
           {expanded ? "Show less" : "Read more"}
         </button>
@@ -84,6 +85,10 @@ const TenantNoticeText = ({ text, privacyUrl, privacyLinkLabel }: { text: string
 // - TASK-1877: banner copy + privacy link are tenant-aware for white-label subdomains.
 const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
   const { t } = useTranslation();
+  const location = useLocation();
+  const isCheckoutRoute =
+    location.pathname.includes("/checkout") ||
+    /\/book\/[^/]+\/[^/]+\/details\/?$/i.test(location.pathname);
   const [record, setRecord] = useState<CookieConsentRecord | null>(() => {
     // SSR-safe default: no record. We re-read in useEffect after mount.
     return null;
@@ -106,6 +111,7 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
     return () => window.removeEventListener("atlas:cookie-consent-changed", handler);
   }, []);
 
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
   const visible = ready && record === null && (!dismissed || inline);
 
@@ -114,17 +120,28 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
     const rootStyle = document.documentElement.style;
     if (!visible) {
       rootStyle.setProperty(COOKIE_BAR_OFFSET_VAR, "0px");
+      rootStyle.scrollPaddingBottom = "";
       return undefined;
     }
     const publish = () => {
-      const h = Math.round(barRef.current?.getBoundingClientRect().height || 52);
+      const target = wrapperRef.current ?? barRef.current;
+      const h = Math.round(target?.getBoundingClientRect().height || 52);
       rootStyle.setProperty(COOKIE_BAR_OFFSET_VAR, `${h}px`);
+      rootStyle.scrollPaddingBottom = `calc(var(${COOKIE_BAR_OFFSET_VAR}, 0px) + var(${STICKY_BAR_OFFSET_VAR}, 0px) + 24px)`;
     };
     publish();
+    const ro =
+      typeof ResizeObserver !== "undefined" && (wrapperRef.current ?? barRef.current)
+        ? new ResizeObserver(publish)
+        : null;
+    if (ro && wrapperRef.current) ro.observe(wrapperRef.current);
+    else if (ro && barRef.current) ro.observe(barRef.current);
     window.addEventListener("resize", publish);
     return () => {
+      ro?.disconnect();
       window.removeEventListener("resize", publish);
       rootStyle.setProperty(COOKIE_BAR_OFFSET_VAR, "0px");
+      rootStyle.scrollPaddingBottom = "";
     };
   }, [inline, visible]);
 
@@ -141,12 +158,23 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
   const cookieBannerConfig = tenantCtx?.cookieBanner ?? tenantOverrides.cookieBanner;
 
   const bannerTitle = cookieBannerConfig?.title ?? "Your privacy choice";
-  // Marketplace apex resolves to "Atlastays" (full brand baseline post-2026-05 rebrand);
-  // white-label tenants use legal/long brand from context. Aligns with
-  // cookie-consent-compliance.e2e.spec.ts which asserts banner copy starts with
-  // "Atlastays uses" on the marketplace and "Star Guest House uses" on tenant subdomains.
+  const rawEntityName = (getGuestDataProcessingEntityName() ?? "").trim();
+  const hasExplicitTenantBrand = Boolean(
+    tenantCtx?.legalContactPack?.displayName?.trim() ||
+    tenantCtx?.brandNameLong?.trim() ||
+    tenantCtx?.legalContactPack?.legalName?.trim() ||
+    tenantCtx?.brandName?.trim() ||
+    tenantCtx?.name?.trim()
+  );
+  const isAtlastaysMarketplace = isMarketplaceMode() || isMarketplaceHostname();
+  // Active tenant brand name on direct tenant websites (e.g. "Atlas homes" on atlashomestays.com),
+  // "Atlastays" on the Atlastays marketplace surface, and safe fallback to "This site" otherwise.
+  const entityName =
+    rawEntityName && (isAtlastaysMarketplace || hasExplicitTenantBrand || rawEntityName !== "Atlastays")
+      ? rawEntityName
+      : "This site";
   const bannerText = cookieBannerConfig?.text ??
-    `${getGuestDataProcessingEntityName()} uses strictly necessary cookies to make this site work, and optional analytics cookies ` +
+    `${entityName} uses strictly necessary cookies to make this site work, and optional analytics cookies ` +
     "to understand how it is used. Under India’s DPDP Act 2023 we ask for your consent " +
     "before loading anything non-essential. Read our";
   const privacyUrl = cookieBannerConfig?.privacyUrl ?? "/privacy";
@@ -156,12 +184,12 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
   // sat over the hero and the Reserve bar. Floating mode is now a compact bar: no heading on small screens (still the
   // dialog's accessible name), a short sentence + the same privacy link, equal-weight choices on one row, and a close
   // control that hides it for the session without recording any consent.
-  const entityName = (getGuestDataProcessingEntityName() ?? "").trim();
-  const compactText = `${entityName || "This site"} uses cookies. Optional analytics cookies load only if you accept. `;
+  const compactText = `${entityName} uses cookies. Optional analytics cookies load only if you accept. `;
   const useCompactCopy = !cookieBannerConfig?.text;
 
   return (
     <div
+      ref={wrapperRef}
       role={inline ? "region" : "dialog"}
       aria-live="polite"
       aria-labelledby="cookie-consent-title"
@@ -170,12 +198,12 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
       className={
         inline
           ? "home-privacy-choice"
-          : "fixed left-0 right-0 md:right-auto z-[9999] pointer-events-none px-2 pb-2 md:pl-4 md:pr-0 md:pb-4 motion-safe:transition-[bottom] motion-safe:duration-300"
+          : "fixed left-0 right-0 md:right-auto z-[60] pointer-events-none max-w-[100vw] box-border px-2 pb-2 md:pl-4 md:pr-0 md:pb-4 motion-safe:transition-[bottom] motion-safe:duration-300"
       }
-      // GUEST-065 + GUEST-151: on a phone the Reserve bar is fixed to the bottom edge (publishing its live
+      // GUEST-065 + GUEST-151: on a phone the Reserve/Pay bar is fixed to the bottom edge (publishing its live
       // height into STICKY_BAR_OFFSET_VAR) and safe-area-inset-bottom adds notch clearance; on desktop the bar
       // docks compactly at bottom-left (md:max-w-md) with pointer-events-none on the wrapper so it NEVER
-      // overlaps or occludes the right-hand sticky Reserve CTA or price breakdown on 393px or 1246x986 screens.
+      // overlaps or occludes the right-hand sticky Reserve CTA, checkout inputs, or date-picker dialogs (z-[110]/z-[10050]).
       style={
         inline
           ? undefined
@@ -185,7 +213,12 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
       <div
         ref={barRef}
         data-mobile-slim={!inline ? "true" : undefined}
-        className={inline ? "relative max-w-3xl mx-auto bg-bg-surface border border-border-subtle rounded-2xl shadow-level2 p-2.5 md:p-6" : "pointer-events-auto relative max-w-md bg-bg-surface border border-border-subtle rounded-xl md:rounded-2xl shadow-level2 px-2 py-1.5 md:p-3.5"}
+        data-checkout-compact={!inline && isCheckoutRoute ? "true" : undefined}
+        className={
+          inline
+            ? "relative max-w-3xl mx-auto bg-bg-surface border border-border-subtle rounded-2xl shadow-level2 p-2.5 md:p-6"
+            : `pointer-events-auto relative w-full max-w-full md:max-w-md box-border overflow-hidden bg-bg-surface border border-border-subtle rounded-xl md:rounded-2xl shadow-level2 px-2.5 py-1.5 ${isCheckoutRoute ? "md:px-3 md:py-2" : "md:px-3.5 md:py-2.5"}`
+        }
       >
         {!inline && (
           <button
@@ -193,47 +226,56 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
             onClick={onDismiss}
             aria-label={t('sweep.dismissForNowNoChoiceSaved')}
             data-testid="cookie-consent-dismiss"
-            className="absolute right-1 top-1/2 -translate-y-1/2 md:top-1 md:translate-y-0 inline-flex h-8 w-8 md:h-10 md:w-10 items-center justify-center rounded-full text-text-muted hover:text-text-primary"
+            className="absolute right-1 top-1 inline-flex h-11 w-11 items-center justify-center rounded-full text-text-muted hover:text-text-primary"
           >
             <span aria-hidden="true">&times;</span>
           </button>
         )}
-        <div className={inline ? "flex flex-col md:flex-row md:items-center gap-2 md:gap-4" : "flex flex-row md:flex-col items-center md:items-stretch gap-1.5 md:gap-2 pr-7 md:pr-0"}>
-          <div className={inline ? "flex-1 space-y-1" : "flex-1 min-w-0 space-y-0 md:space-y-1 md:pr-10"}>
-            <h2 id="cookie-consent-title" className={inline ? "text-base md:text-lg font-bold text-text-primary" : "sr-only md:not-sr-only text-sm font-bold text-text-primary"}>
+        <div className={inline ? "flex flex-col md:flex-row md:items-center gap-2 md:gap-4" : "flex flex-col items-stretch gap-1.5 md:gap-2"}>
+          <div className={inline ? "flex-1 space-y-1" : "flex-1 min-w-0 space-y-0 md:space-y-1 pr-11"}>
+            <h2
+              id="cookie-consent-title"
+              className={
+                inline
+                  ? "text-base md:text-lg font-bold text-text-primary"
+                  : isCheckoutRoute
+                    ? "sr-only"
+                    : "sr-only md:not-sr-only text-sm font-bold text-text-primary"
+              }
+            >
               {bannerTitle}
             </h2>
             {useCompactCopy || inline ? (
-              <p id="cookie-consent-desc" className={inline ? "text-xs text-text-muted" : "text-[11px] leading-tight md:text-xs text-text-muted truncate md:whitespace-normal"}>
+              <p id="cookie-consent-desc" className={inline ? "text-xs text-text-muted max-w-full break-words" : "text-[11px] leading-snug md:text-xs text-text-muted max-w-full break-words"}>
                 {useCompactCopy && !inline && (
-                  <span className="md:hidden" data-testid="cookie-consent-compact-copy">
+                  <span className={isCheckoutRoute ? undefined : "md:hidden"} data-testid="cookie-consent-compact-copy">
                     {compactText}
                   </span>
                 )}
-                <span className={useCompactCopy && !inline ? "hidden md:inline" : undefined}>
+                <span className={useCompactCopy && !inline ? (isCheckoutRoute ? "sr-only" : "hidden md:inline") : undefined}>
                   {bannerText}{" "}
                 </span>
-                <Link to={privacyUrl} className="text-primary underline font-semibold">
+                <Link to={privacyUrl} className="inline-flex min-h-[44px] items-center -my-2.5 text-primary underline font-semibold break-words max-w-full">
                   {privacyLinkLabel}
-                </Link>
-                <span className={useCompactCopy && !inline ? "hidden md:inline" : undefined}>{t('sweep.forDetailsYouCanChangeYour')}</span>
+                </Link>{" "}
+                <span className={useCompactCopy && !inline ? (isCheckoutRoute ? "hidden" : "hidden md:inline") : undefined}>{t('sweep.forDetailsYouCanChangeYour')}</span>
               </p>
             ) : (
               <TenantNoticeText text={bannerText} privacyUrl={privacyUrl} privacyLinkLabel={privacyLinkLabel} />
             )}
           </div>
-          <div className={inline ? "flex flex-row gap-2 md:flex-col md:items-stretch shrink-0" : "flex flex-row gap-1.5 md:gap-2 shrink-0"}>
+          <div className={inline ? "flex flex-row gap-2 md:flex-col md:items-stretch shrink-0" : "flex flex-wrap sm:flex-nowrap gap-1.5 md:gap-2 shrink-0"}>
             <button
               type="button"
               onClick={onReject}
-              className={inline ? "px-3 py-2 min-h-11 rounded-xl border border-border-subtle text-text-primary text-xs md:text-sm font-semibold hover:border-primary flex-1" : "px-2 py-1.5 min-h-[34px] md:px-3 md:py-2 md:min-h-11 rounded-lg md:rounded-xl border border-border-subtle text-text-primary text-[11px] md:text-sm font-semibold hover:border-primary whitespace-nowrap md:flex-1"}
+              className={inline ? "px-3 py-2 min-h-11 rounded-xl border border-border-subtle text-text-primary text-xs md:text-sm font-semibold hover:border-primary flex-1" : "px-2.5 py-2 min-h-[44px] md:px-3 md:py-2 md:min-h-11 rounded-lg md:rounded-xl border border-border-subtle text-text-primary text-xs md:text-sm font-semibold hover:border-primary flex-1 min-w-0 text-center"}
             >
               {t('sweep.rejectNonEssential')}
             </button>
             <button
               type="button"
               onClick={onAccept}
-              className={inline ? "px-3 py-2 min-h-11 rounded-xl border border-border-subtle text-text-primary text-xs md:text-sm font-semibold hover:border-primary flex-1" : "px-2 py-1.5 min-h-[34px] md:px-3 md:py-2 md:min-h-11 rounded-lg md:rounded-xl border border-border-subtle text-text-primary text-[11px] md:text-sm font-semibold hover:border-primary whitespace-nowrap md:flex-1"}
+              className={inline ? "px-3 py-2 min-h-11 rounded-xl border border-border-subtle text-text-primary text-xs md:text-sm font-semibold hover:border-primary flex-1" : "px-2.5 py-2 min-h-[44px] md:px-3 md:py-2 md:min-h-11 rounded-lg md:rounded-xl border border-border-subtle text-text-primary text-xs md:text-sm font-semibold hover:border-primary flex-1 min-w-0 text-center"}
             >
               {t('sweep.acceptAll')}
             </button>

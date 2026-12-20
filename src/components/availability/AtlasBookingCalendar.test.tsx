@@ -85,10 +85,10 @@ describe('AtlasBookingCalendar — Month Visibility & Layout', () => {
     expect(popover).toBeDefined();
     expect(document.body.contains(popover)).toBe(true);
     expect(popover.style.position).toBe('fixed');
-    // Above the fixed page chrome that overlaps the booking column — navbar (--z-sticky 20),
-    // "Chat with us"/assistant buttons (--z-floating 30), mobile sticky Reserve bar (50) — which
-    // otherwise intercepts clicks on day cells.
-    expect(Number(popover.style.zIndex)).toBeGreaterThan(50);
+    // Above every fixed page chrome layer — navbar (--z-sticky 20), "Chat with us" (--z-floating 30),
+    // mobile sticky Reserve bar (50), DPDP cookie banner (60), and TalkToUsVoiceWidget (1000) —
+    // which otherwise intercepts clicks on day cells or mobile footer CTAs.
+    expect(Number(popover.style.zIndex)).toBeGreaterThan(1000);
   });
 
   it('does not render popover when open is false', () => {

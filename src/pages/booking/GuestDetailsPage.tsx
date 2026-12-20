@@ -1,4 +1,4 @@
-import { feeAmount, paymentFeeCopy } from "../../utils/paymentFeeCopy";
+import { feeAmount, feePercent, paymentFeeCopy } from "../../utils/paymentFeeCopy";
 /**
  * TASK-2612: GuestDetailsPage — step 2 of the two-step booking flow.
  *
@@ -42,6 +42,7 @@ import {
   toRazorpayContactDigits,
 } from '@/utils/guestPhoneDial';
 import { getTenantContext } from '@/tenant/tenantContext';
+import { getTenantOverrides } from '@/tenant/tenantOverrides';
 import {
   hasOnlinePaymentRail,
   isTenantNotTakingBookings,
@@ -84,6 +85,7 @@ import DirectBookingTrustCallout from '@/components/booking/DirectBookingTrustCa
 import CancellationMilestoneTimeline from '@/components/booking/CancellationMilestoneTimeline';
 import PricingTierDisplay from '@/components/pricing/PricingTierDisplay';
 import { fetchListingById } from '@/api/listingClient';
+import { useListingPhotosFromApi } from '@/contexts/ListingPhotosContext';
 import { fetchGuestPriceBreakdown } from '@/api/pricingClient';
 import { fetchListingCheckoutInfo, type ListingCheckoutInfo } from '@/api/checkoutInfoClient';
 import {
@@ -97,6 +99,8 @@ import {
 import { CustomCheckoutFieldsSection } from '@/components/checkout/CustomCheckoutFieldsSection';
 import { HouseRulesAcceptance } from '@/components/checkout/HouseRulesAcceptance';
 import { CompanyGstFields } from '@/components/checkout/CompanyGstFields';
+import { IndianPinAddressFields } from '@/components/forms/IndianPinAddressFields';
+import { FamilyHomestayPolicyNotice } from '@/components/checkout/FamilyHomestayPolicyNotice';
 import { StayingGuestFields, validateStayingGuestInput } from '@/components/checkout/StayingGuestFields';
 import { normalizeGstin, validateCompanyGstInput } from '@/utils/gstin';
 import { alignPromotionLabelPercent } from '@/utils/directBookingPrice';
@@ -261,6 +265,7 @@ type CheckoutHoldCache = {
   holdUnitSlug?: string | null;
   holdTenantSlug?: string | null;
   holdListingName?: string | null;
+  holdListingCoverPhotoUrl?: string | null;
   holdPriceBreakdown?: BookingPriceBreakdown | null;
   holdCancellationTier?: 'Flexible' | 'Moderate' | 'Strict' | null;
   holdCancellationWindowHours?: number | null;
@@ -496,6 +501,7 @@ const GuestDetailsPage: React.FC = () => {
         listingRatePlanId: urlParams.ratePlanId ?? cached?.listingRatePlanId ?? booking.listingRatePlanId ?? null,
         ratePlanName: cached?.ratePlanName ?? booking.ratePlanName ?? null,
         holdListingName: cached?.holdListingName ?? booking.holdListingName ?? null,
+        holdListingCoverPhotoUrl: cached?.holdListingCoverPhotoUrl ?? booking.holdListingCoverPhotoUrl ?? null,
         holdPriceBreakdown: cached?.holdPriceBreakdown ?? booking.holdPriceBreakdown ?? null,
         holdCancellationTier: cached?.holdCancellationTier ?? booking.holdCancellationTier ?? null,
         holdCancellationWindowHours: cached?.holdCancellationWindowHours ?? booking.holdCancellationWindowHours ?? null,
@@ -536,6 +542,7 @@ const GuestDetailsPage: React.FC = () => {
           holdUnitSlug: cached.holdUnitSlug ?? booking.holdUnitSlug ?? null,
           holdTenantSlug: cached.holdTenantSlug ?? booking.holdTenantSlug ?? null,
           holdListingName: cached.holdListingName ?? booking.holdListingName ?? null,
+          holdListingCoverPhotoUrl: cached.holdListingCoverPhotoUrl ?? booking.holdListingCoverPhotoUrl ?? null,
           holdPriceBreakdown: cached.holdPriceBreakdown ?? booking.holdPriceBreakdown ?? null,
           holdCancellationTier: cached.holdCancellationTier ?? booking.holdCancellationTier ?? null,
           holdCancellationWindowHours: cached.holdCancellationWindowHours ?? booking.holdCancellationWindowHours ?? null,
@@ -885,6 +892,10 @@ const GuestDetailsPage: React.FC = () => {
   const [gstInvoiceEnabled, setGstInvoiceEnabled] = useState(false);
   const [companyName, setCompanyName] = useState('');
   const [guestGstin, setGuestGstin] = useState('');
+  // GUEST-179: Optional Indian PIN code -> auto-filled city & canonical state (never blocks manual override).
+  const [billingPinCode, setBillingPinCode] = useState('');
+  const [billingCity, setBillingCity] = useState('');
+  const [billingState, setBillingState] = useState('');
   const [companyNameError, setCompanyNameError] = useState<string | undefined>();
   const [gstinError, setGstinError] = useState<string | undefined>();
   // GUEST-085: "I'm booking for someone else" staying-guest fields.
@@ -982,16 +993,40 @@ const GuestDetailsPage: React.FC = () => {
   }, [checkoutInfo?.customFields, checkoutInfo?.customFieldsScopeKey, effectiveTenantSlug]);
 
   // TASK-1039977 / PAY-006: Refundable security deposit resolution & consent + HSL-011 dorm gender policy fallback
+  // + Checkout cover photo hydration from GET /listings/{id} / ListingPhotosContext when not passed via BookingContext
+  const { getUrlsForListingId } = useListingPhotosFromApi();
   const [listingSecurityDeposit, setListingSecurityDeposit] = useState<number | null>(null);
+  const [listingCoverPhotoUrl, setListingCoverPhotoUrl] = useState<string | null>(null);
+  const [coverPhotoFailed, setCoverPhotoFailed] = useState(false);
+
+  const cachedContextCoverUrl = getUrlsForListingId(holdListingId)?.[0]?.trim() || null;
+  const rawCheckoutCoverPhotoUrl =
+    booking.holdListingCoverPhotoUrl?.trim() ||
+    cachedContextCoverUrl ||
+    listingCoverPhotoUrl?.trim() ||
+    null;
+
+  useEffect(() => {
+    setCoverPhotoFailed(false);
+  }, [rawCheckoutCoverPhotoUrl]);
 
   useEffect(() => {
     const id = holdListingId != null ? Number(holdListingId) : NaN;
     if (!Number.isFinite(id) || id <= 0) return;
-    if (booking.holdSecurityDepositAmount != null && booking.holdDormGenderPolicy != null && booking.holdDormMinAge != null) return;
+    const hasCoverPhoto = Boolean(booking.holdListingCoverPhotoUrl?.trim() || cachedContextCoverUrl || listingCoverPhotoUrl?.trim());
+    if (hasCoverPhoto && booking.holdSecurityDepositAmount != null && booking.holdDormGenderPolicy != null && booking.holdDormMinAge != null) return;
     const ac = new AbortController();
     void fetchListingById(id, ac.signal)
       .then((l) => {
         if (!ac.signal.aborted && l) {
+          const coverCandidate =
+            (typeof l.coverPhotoUrl === 'string' && l.coverPhotoUrl.trim()) ||
+            (Array.isArray(l.photoUrls) ? l.photoUrls.find((u) => typeof u === 'string' && u.trim())?.trim() : undefined) ||
+            (Array.isArray(l.photos) ? l.photos.find((p) => typeof p?.url === 'string' && p.url.trim())?.url.trim() : undefined) ||
+            null;
+          if (coverCandidate) {
+            setListingCoverPhotoUrl(coverCandidate);
+          }
           const raw = l?.securityDepositAmount ?? (l as Record<string, unknown>)?.SecurityDepositAmount;
           const val = Number(raw);
           if (Number.isFinite(val) && val > 0) {
@@ -1008,7 +1043,7 @@ const GuestDetailsPage: React.FC = () => {
       })
       .catch(() => { /* non-critical */ });
     return () => ac.abort();
-  }, [holdListingId, booking.holdSecurityDepositAmount, booking.holdDormGenderPolicy, booking.holdDormMinAge]);
+  }, [holdListingId, booking.holdListingCoverPhotoUrl, cachedContextCoverUrl, listingCoverPhotoUrl, booking.holdSecurityDepositAmount, booking.holdDormGenderPolicy, booking.holdDormMinAge]);
 
   const effectiveSecurityDepositAmount =
     booking.holdSecurityDepositAmount ??
@@ -1090,6 +1125,7 @@ const GuestDetailsPage: React.FC = () => {
       holdUnitSlug: booking.holdUnitSlug ?? unitSlug ?? null,
       holdTenantSlug: booking.holdTenantSlug ?? effectiveTenantSlug ?? null,
       holdListingName: booking.holdListingName ?? null,
+      holdListingCoverPhotoUrl: rawCheckoutCoverPhotoUrl ?? null,
       holdPriceBreakdown: priceBreakdown ?? null,
       holdCancellationTier: booking.holdCancellationTier ?? null,
       holdCancellationWindowHours: booking.holdCancellationWindowHours ?? null,
@@ -1115,7 +1151,7 @@ const GuestDetailsPage: React.FC = () => {
   }, [
     holdId, holdToken, holdExpiresAt, holdListingId, priceBreakdown, booking.checkIn, booking.checkOut,
     booking.guests, booking.holdPropertySlug, booking.holdUnitSlug, booking.holdTenantSlug,
-    booking.holdListingName, booking.holdCancellationTier, booking.holdCancellationWindowHours, booking.holdRefundFreeUntilUtc,
+    booking.holdListingName, rawCheckoutCoverPhotoUrl, booking.holdCancellationTier, booking.holdCancellationWindowHours, booking.holdRefundFreeUntilUtc,
     booking.holdGraceHours, booking.holdDormGenderPolicy, booking.dormGenderKind, booking.holdDormMinAge, booking.holdAllowGuestBunkSelection, booking.holdLowerBunkSurchargePerNight, booking.bunkPreference, booking.holdSecurityDepositAmount,
     booking.holdBookingChannel, isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout,
     booking.listingRatePlanId, booking.ratePlanName, propertySlug, unitSlug, effectiveTenantSlug,
@@ -1232,11 +1268,17 @@ const GuestDetailsPage: React.FC = () => {
           1,
           Math.round((Date.parse(`${checkOutDate}T00:00:00Z`) - Date.parse(`${checkInDate}T00:00:00Z`)) / 86400000),
         );
+        const normalizedFeePct = feePercent(quote.convenienceFeePercent);
         updateBooking({
           holdPriceBreakdown: {
+            paymentFeeDisplay: {
+              percent: normalizedFeePct,
+              amount: feeAmount(quote.convenienceFeeAmount),
+            },
             baseAmount: quote.baseAmount,
             discountAmount: quote.discountAmount,
             convenienceFeeAmount: quote.convenienceFeeAmount,
+            ...(normalizedFeePct != null ? { convenienceFeePercent: normalizedFeePct } : {}),
             finalAmount: quote.finalAmount ?? (quote.baseAmount - quote.discountAmount + quote.convenienceFeeAmount),
             nights: nightsCount,
             currency: 'INR',
@@ -1260,6 +1302,12 @@ const GuestDetailsPage: React.FC = () => {
             ...(quote.includeBreakfast ? { includeBreakfast: quote.includeBreakfast } : {}),
             ...(quote.breakfastExtraAmount ? { breakfastExtraAmount: quote.breakfastExtraAmount } : {}),
             ...(quote.paymentPlans !== undefined ? { paymentPlans: quote.paymentPlans } : {}),
+            ...(quote.allowPromoCodeStacking !== undefined
+              ? {
+                  allowPromoCodeStacking: quote.allowPromoCodeStacking,
+                  promoCodeIneligibleReason: quote.promoCodeIneligibleReason ?? null,
+                }
+              : {}),
           },
         });
       })
@@ -1305,6 +1353,12 @@ const GuestDetailsPage: React.FC = () => {
   // The widget's legacy estimate fallback may retain a positive fee for an absorbed hold.
   // Raw hold metadata drives only visible rows; total/payment calculation stays unchanged.
   const displayedFeeAmount = feeAmount(priceBreakdown?.paymentFeeDisplay?.amount) ?? convenienceFeeAmount;
+  const displayedFeePercent = (() => {
+    const pct =
+      feePercent(priceBreakdown?.paymentFeeDisplay?.percent) ??
+      feePercent(priceBreakdown?.convenienceFeePercent);
+    return pct != null && pct > 0 ? Number(pct.toFixed(2)) : null;
+  })();
   const nights =
     priceBreakdown?.nights && priceBreakdown.nights > 0
       ? priceBreakdown.nights
@@ -1486,11 +1540,11 @@ const GuestDetailsPage: React.FC = () => {
     () =>
       paymentFeeCopy(
         priceBreakdown?.paymentFeeDisplay ?? {
-          percent: null,
+          percent: displayedFeePercent,
           amount: priceBreakdown?.convenienceFeeAmount,
         },
       ),
-    [priceBreakdown?.paymentFeeDisplay, priceBreakdown?.convenienceFeeAmount],
+    [priceBreakdown?.paymentFeeDisplay, priceBreakdown?.convenienceFeeAmount, displayedFeePercent],
   );
   // propertyName: prefer booking.propertyName (set by BookingContext), fallback to deriving from slug,
   // and map raw Atlas SKUs ("atlas101", "atlas501 ph") to their guest-facing display name ("Studio 101").
@@ -1950,10 +2004,28 @@ const GuestDetailsPage: React.FC = () => {
     return valid;
   }, [formData, phoneDialCode, consentAccepted, houseRulesRequired, houseRulesAccepted, dormAckRequired, dormAckAccepted, depositRequired, depositAccepted]);
 
+  // MRP-123: Per-rate-plan promo stacking guard — surface clear reason and block invalid promo stacking.
+  const promoStackingBlocked = priceBreakdown?.allowPromoCodeStacking === false;
+  const promoStackingIneligibleReason = promoStackingBlocked
+    ? (priceBreakdown?.promoCodeIneligibleReason?.trim() || t('ratePlans.promoNotStackableReason'))
+    : null;
+
   // ── Promo blur handler ────────────────────────────────────────────────────
   const validatePromo = useCallback(async (rawCode: string, fromLink: boolean) => {
     const code = rawCode.trim();
     if (!code || !holdListingId) return;
+    if (promoStackingBlocked) {
+      setPromoMessage(promoStackingIneligibleReason);
+      setAppliedPromoCode(null);
+      setPromoDiscountAmount(0);
+      setLinkQuote(null);
+      if (fromLink) {
+        setPromoOpen(true);
+        setPromoCode('');
+        clearStoredPromo();
+      }
+      return;
+    }
     setPromoValidating(true);
     setPromoMessage(null);
     const trimmedEmail = formData.email.trim();
@@ -2043,7 +2115,7 @@ const GuestDetailsPage: React.FC = () => {
     } finally {
       setPromoValidating(false);
     }
-  }, [holdListingId, baseAmount, effectiveTenantSlug, formData.email, booking.checkIn, booking.checkOut, booking.guests, booking.listingRatePlanId, resolvedBunkPreference]);
+  }, [holdListingId, baseAmount, effectiveTenantSlug, formData.email, booking.checkIn, booking.checkOut, booking.guests, booking.listingRatePlanId, resolvedBunkPreference, promoStackingBlocked, promoStackingIneligibleReason]);
 
   const handlePromoBlur = useCallback(() => validatePromo(promoCode, false), [validatePromo, promoCode]);
 
@@ -3738,12 +3810,38 @@ const GuestDetailsPage: React.FC = () => {
 
   const tenantCtx = getTenantContext();
   const brandInitial = brandName.charAt(0).toUpperCase();
+  const checkoutCoverPhotoUrl = !coverPhotoFailed ? rawCheckoutCoverPhotoUrl : null;
+  const handleConsentRowClick = (e: React.MouseEvent<HTMLDivElement>, toggle: () => void) => {
+    if ((e.target as HTMLElement).closest('a, button, input, label')) return;
+    toggle();
+  };
+  // GUEST-187: honor explicit per-tenant support-line overrides (e.g. Tenant 1 canonical +91-7032493290)
+  // strictly when the checkout listing belongs to the active direct site's own tenant — never on the
+  // marketplace or when booking another host's listing.
+  const ownerSlugForContact = (
+    effectiveTenantSlug || (!isMarketplaceMode() ? tenantCtx?.slug : null) || ''
+  ).trim().toLowerCase();
+  const isDirectSiteSameOwner =
+    !isMarketplaceMode() &&
+    Boolean(ownerSlugForContact) &&
+    (!tenantCtx?.slug || tenantCtx.slug.trim().toLowerCase() === ownerSlugForContact);
+  const ownerContactOverride = isDirectSiteSameOwner
+    ? getTenantOverrides(ownerSlugForContact).contact
+    : undefined;
+  const overrideHostWhatsAppDigits = ownerContactOverride?.whatsappPhone
+    ? hostCallDigits(ownerContactOverride.whatsappPhone)
+    : null;
+  const overrideHostPhoneDigits =
+    ownerContactOverride?.businessPhone || ownerContactOverride?.whatsappPhone
+      ? hostCallDigits(ownerContactOverride.businessPhone ?? ownerContactOverride.whatsappPhone)
+      : null;
+
   // The HOST's own WhatsApp: the listing owner's checkout-info first; the site's own tenant number only when the site IS
   // the host's (never on the marketplace, where the site tenant is the platform). Never Atlas's default number.
-  const siteHostWhatsapp = isMarketplaceMode() ? '' : (tenantCtx?.whatsappBookingPhone ?? '');
+  const siteHostWhatsapp = isMarketplaceMode() ? '' : (overrideHostWhatsAppDigits ?? tenantCtx?.whatsappBookingPhone ?? '');
   // Once checkout-info has loaded it is the ONLY source (it already falls back to the owner's phone); the site number is used only
   // when checkout-info could not be loaded at all.
-  const whatsappNumber = checkoutInfo ? (checkoutInfo.hostWhatsAppDigits ?? '') : siteHostWhatsapp;
+  const whatsappNumber = overrideHostWhatsAppDigits ?? (checkoutInfo ? (checkoutInfo.hostWhatsAppDigits ?? '') : siteHostWhatsapp);
   const consentEntityName = getGuestDataProcessingEntityName();
   // TASK-8048: single choke-point — do not offer a Razorpay pay rail when no online provider is configured.
   // hasOnlinePaymentRail() mirrors GET /tenants/from-domain's bookingMode derivation (TENANT vs WHATSAPP).
@@ -3762,14 +3860,14 @@ const GuestDetailsPage: React.FC = () => {
   })();
   // The site tenant's own number is the host's profile phone (`legalContactPack.contactPhone`); TenantInfo has no top-level `phone`.
   // Never on the marketplace (the site tenant is the platform there), never Atlas's default number.
-  const siteHostPhoneDigits = isMarketplaceMode() ? null : hostCallDigits(tenantCtx?.legalContactPack?.contactPhone);
-  const hostDirectPhoneDigits = checkoutInfo ? checkoutInfo.hostPhoneDigits : siteHostPhoneDigits;
+  const siteHostPhoneDigits = isMarketplaceMode() ? null : (overrideHostPhoneDigits ?? hostCallDigits(tenantCtx?.legalContactPack?.contactPhone));
+  const hostDirectPhoneDigits = overrideHostPhoneDigits ?? (checkoutInfo ? checkoutInfo.hostPhoneDigits : siteHostPhoneDigits);
   const hostDirectPhoneLink = hostDirectPhoneDigits ? `tel:+${hostDirectPhoneDigits.replace(/^\+/, '')}` : null;
   // FOUNDER RULED 2026-10-19: the failed-payment contact is the HOST's WhatsApp (pre-written with the room, dates, guests,
   // amount and the guest's name; the guest only taps Send), else a call link to the host's phone, else nothing.
   const failedPaymentContact = buildHostFailureContact({
     hostWhatsAppDigits: whatsappNumber,
-    hostPhoneDigits: checkoutInfo ? checkoutInfo.hostPhoneDigits : (isMarketplaceMode() ? null : getTelLink().replace(/\D/g, '')),
+    hostPhoneDigits: overrideHostPhoneDigits ?? (checkoutInfo ? checkoutInfo.hostPhoneDigits : (isMarketplaceMode() ? null : getTelLink().replace(/\D/g, ''))),
     roomName: [propertyName, unitName].filter(Boolean).join(' · ') || null,
     checkInLabel: checkInDisplay,
     checkOutLabel: checkOutDisplay,
@@ -3888,8 +3986,8 @@ const GuestDetailsPage: React.FC = () => {
         </div>
       )}
 
-      {/* ── Main layout (two-col desktop, single-col mobile) ── */}
-      <main className="gd-layout">
+      {/* ── Main layout (two-col desktop, single-col mobile) — GUEST-187: div (App.tsx already provides the single top-level <main>) ── */}
+      <div className="gd-layout">
         {/* ── Left: form column ── */}
         <div className="gd-main">
           {/* Breadcrumb (desktop only) */}
@@ -3913,7 +4011,17 @@ const GuestDetailsPage: React.FC = () => {
           {/* Stay recap card */}
           <div className="gd-recap" data-testid="booking-recap">
             <div className="gd-recap-thumb">
-              <div className="gd-recap-thumb-id">{brandInitial}</div>
+              {checkoutCoverPhotoUrl ? (
+                <img
+                  src={checkoutCoverPhotoUrl}
+                  alt={propertyName || brandName}
+                  className="gd-recap-thumb-img"
+                  data-testid="checkout-recap-cover-photo"
+                  onError={() => setCoverPhotoFailed(true)}
+                />
+              ) : (
+                <div className="gd-recap-thumb-id">{brandInitial}</div>
+              )}
             </div>
             <div className="gd-recap-body">
               <h4 className="gd-recap-name">
@@ -4127,22 +4235,44 @@ const GuestDetailsPage: React.FC = () => {
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
                       <span style={{ color: 'var(--gd-accent-text)' }}><IconTag size={14}/></span>
                       {t('checkout.promoCode')}
-                      {promoValidating && (
+                      {promoStackingBlocked && (
+                        <span className="gd-pill" data-testid="checkout-promo-ineligible-pill">
+                          {t('ratePlans.promoIneligibleBadge')}
+                        </span>
+                      )}
+                      {!promoStackingBlocked && promoValidating && (
                         <span className="gd-pill">{t('checkout.checkingCode')}</span>
                       )}
-                      {!promoValidating && (serverPromoLocked || linkPromoActive) && promoDiscountAmount > 0 && (
+                      {!promoStackingBlocked && !promoValidating && (serverPromoLocked || linkPromoActive) && promoDiscountAmount > 0 && (
                         <span className="gd-pill">−{displayPrice(promoDiscountAmount)}</span>
                       )}
-                      {!promoValidating && !serverPromoLocked && !linkPromoActive && appliedPromoCode && promoDiscountAmount > 0 && (
+                      {!promoStackingBlocked && !promoValidating && !serverPromoLocked && !linkPromoActive && appliedPromoCode && promoDiscountAmount > 0 && (
                         <span className="gd-pill">{t('checkout.pendingConfirmation')}</span>
                       )}
                     </span>
                     <span className="gd-disc-side">
-                      {!appliedPromoCode && <span>{t('checkout.gotACode')}</span>}
+                      {!appliedPromoCode && !promoStackingBlocked && <span>{t('checkout.gotACode')}</span>}
                       <IconChevronDown size={16}/>
                     </span>
                   </button>
                   <div id="gd-promo-panel" className="gd-disclosure-panel gd-disclosure-panel-pad-top" data-testid="gd-promo-panel">
+                    {promoStackingBlocked && promoStackingIneligibleReason && (
+                      <div
+                        data-testid="checkout-promo-ineligible-reason"
+                        role="status"
+                        className="gd-input-help"
+                        style={{
+                          marginBottom: 8,
+                          padding: '8px 10px',
+                          borderRadius: 8,
+                          background: '#fffbeb',
+                          border: '1px solid #fde68a',
+                          color: '#92400e',
+                        }}
+                      >
+                        {promoStackingIneligibleReason}
+                      </div>
+                    )}
                     <div className="gd-inline-input">
                       <input
                         id="gd-promo-input"
@@ -4152,6 +4282,7 @@ const GuestDetailsPage: React.FC = () => {
                         aria-invalid={!promoValidating && promoMessage && !appliedPromoCode ? true : undefined}
                         placeholder={t('checkout.enterCode')}
                         value={promoCode}
+                        disabled={promoStackingBlocked}
                         onChange={(e) => {
                           setPromoCode(normalizePromoCodeInput(e.target.value));
                           setPromoMessage(null);
@@ -4162,7 +4293,7 @@ const GuestDetailsPage: React.FC = () => {
                         onBlur={() => void handlePromoBlur()}
                         data-testid="guest-booking-promo"
                       />
-                      <button type="button" onClick={() => void handlePromoBlur()} disabled={promoValidating}>
+                      <button type="button" onClick={() => void handlePromoBlur()} disabled={promoValidating || promoStackingBlocked}>
                         {appliedPromoCode ? t('checkout.applied') : t('checkout.applyPromo')}
                       </button>
                     </div>
@@ -4524,6 +4655,20 @@ const GuestDetailsPage: React.FC = () => {
               gstinError={gstinError}
             />
 
+            {/* GUEST-179: Optional Indian 6-digit PIN auto-fill for billing city & canonical state */}
+            <div className="mb-4">
+              <IndianPinAddressFields
+                pinCode={billingPinCode}
+                city={billingCity}
+                state={billingState}
+                onPinCodeChange={setBillingPinCode}
+                onCityChange={setBillingCity}
+                onStateChange={setBillingState}
+                idPrefix="gd-billing"
+                testIdPrefix="checkout-address"
+              />
+            </div>
+
             {/* GUEST-024: Visual cancellation policy milestone timeline */}
             <div className="mb-6">
               <CancellationMilestoneTimeline
@@ -4532,6 +4677,7 @@ const GuestDetailsPage: React.FC = () => {
                 windowHoursOverride={booking.holdCancellationWindowHours}
                 graceHours={booking.holdGraceHours}
                 refundFreeUntilUtc={booking.holdRefundFreeUntilUtc}
+                cancellationTiers={booking.holdCancellationTiers}
               />
             </div>
 
@@ -4617,17 +4763,18 @@ const GuestDetailsPage: React.FC = () => {
                       value={primaryGuestAgeInput}
                       onChange={(e) => setPrimaryGuestAgeInput(e.target.value)}
                       data-testid="primary-guest-age-input"
-                      style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid #94a3b8', maxWidth: 140 }}
+                      style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid #94a3b8', maxWidth: 140, fontSize: 16 }}
                     />
                   </label>
                 )}
                 {(checkoutInfo as unknown as { requirePartySizeConfirmation?: boolean })?.requirePartySizeConfirmation && (
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, fontSize: 13, cursor: 'pointer' }}>
                     <input
                       type="checkbox"
                       checked={partySizeConfirmed}
                       onChange={(e) => setPartySizeConfirmed(e.target.checked)}
                       data-testid="party-size-confirm-checkbox"
+                      style={{ width: 22, height: 22, flexShrink: 0 }}
                     />
                     <span>{t('checkout.partySizeSuitabilityConfirm')}</span>
                   </label>
@@ -4666,6 +4813,7 @@ const GuestDetailsPage: React.FC = () => {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     gap: '0.75rem',
+                    minHeight: 44,
                     cursor: 'pointer',
                   }}
                 >
@@ -4679,6 +4827,7 @@ const GuestDetailsPage: React.FC = () => {
                         updateBooking({ pets: next ? 1 : 0 });
                       }}
                       data-testid="checkout-bringing-pet-checkbox"
+                      style={{ width: 22, height: 22, flexShrink: 0 }}
                     />
                     {t('checkout.bringingAPet')}
                   </span>
@@ -4781,9 +4930,21 @@ const GuestDetailsPage: React.FC = () => {
               formatPrice={displayPrice}
             />
 
+            {/* Warm, non-blocking expectation notice for small independent homestays */}
+            <FamilyHomestayPolicyNotice />
+
             {/* Native consent controls keep one focus stop per choice and independent policy links. */}
             <div className="gd-consent">
-              <div ref={consentRowRef} className={`gd-consent-row required${consentAccepted ? ' checked' : ''}${consentFlash ? ' gd-consent-flash' : ''}`} data-testid="guest-booking-consent-row">
+              <div
+                ref={consentRowRef}
+                className={`gd-consent-row required${consentAccepted ? ' checked' : ''}${consentFlash ? ' gd-consent-flash' : ''}`}
+                data-testid="guest-booking-consent-row"
+                onClick={(e) => handleConsentRowClick(e, () => {
+                  const next = !consentAccepted;
+                  setConsentAccepted(next);
+                  if (next) setConsentError('');
+                })}
+              >
                 <input id="gd-consent" type="checkbox" checked={consentAccepted}
                   onChange={(e) => { setConsentAccepted(e.target.checked); if (e.target.checked) setConsentError(''); }}
                   aria-invalid={Boolean(consentError)} aria-describedby={consentError ? 'gd-consent-error' : undefined}
@@ -4796,26 +4957,42 @@ const GuestDetailsPage: React.FC = () => {
                 </div>
               </div>
               {consentError && <div id="gd-consent-error" className="gd-input-help error" role="alert">{consentError}</div>}
-              <div className={`gd-consent-row${whatsappOptIn ? ' checked' : ''}`} data-testid="guest-booking-whatsapp-consent-row">
+              <div
+                className={`gd-consent-row${whatsappOptIn ? ' checked' : ''}`}
+                data-testid="guest-booking-whatsapp-consent-row"
+                onClick={(e) => handleConsentRowClick(e, () => setWhatsappOptIn((prev) => !prev))}
+              >
                 <input id="gd-whatsapp-consent" type="checkbox" checked={whatsappOptIn} onChange={(e) => setWhatsappOptIn(e.target.checked)} data-testid="guest-booking-whatsapp-consent" />
                 <label htmlFor="gd-whatsapp-consent" className="gd-consent-body">{t('checkout.whatsappConsentPrefix')} <b>WhatsApp</b> {t('checkout.whatsappConsentSuffix')}{' '}
                   <span style={{ color: 'var(--gd-faint)' }}>{t('checkout.optionalExplicitConsent')}</span>
                 </label>
               </div>
-              <div className={`gd-consent-row${saveUpiConsent ? ' checked' : ''}`} data-testid="guest-booking-save-upi-row">
+              <div
+                className={`gd-consent-row${saveUpiConsent ? ' checked' : ''}`}
+                data-testid="guest-booking-save-upi-row"
+                onClick={(e) => handleConsentRowClick(e, () => setSaveUpiConsent((prev) => !prev))}
+              >
                 <input id="gd-save-upi" type="checkbox" checked={saveUpiConsent} onChange={(e) => setSaveUpiConsent(e.target.checked)} data-testid="guest-booking-save-upi" />
                 <label htmlFor="gd-save-upi" className="gd-consent-body">{t('checkout.saveUpiConsentLabel')}{' '}
                   <span style={{ color: 'var(--gd-faint)' }}>{t('checkout.optionalOnlyIfUpi')}</span>
                 </label>
               </div>
-              <div className={`gd-consent-row${marketingOptIn ? ' checked' : ''}`} data-testid="guest-booking-marketing-consent-row">
+              <div
+                className={`gd-consent-row${marketingOptIn ? ' checked' : ''}`}
+                data-testid="guest-booking-marketing-consent-row"
+                onClick={(e) => handleConsentRowClick(e, () => setMarketingOptIn((prev) => !prev))}
+              >
                 <input id="gd-marketing-consent" type="checkbox" checked={marketingOptIn} onChange={(e) => setMarketingOptIn(e.target.checked)} data-testid="guest-booking-marketing-consent" />
                 <label htmlFor="gd-marketing-consent" className="gd-consent-body">{t('checkout.marketingConsentPrefix')} <b>{consentEntityName}</b>.{' '}
                   <span style={{ color: 'var(--gd-faint)' }}>{t('checkout.optionalWithdrawAnytime')}</span>
                 </label>
               </div>
               {/* TASK-1039907: optional ads measurement (Meta). Unticked by default; the label is the API's versioned consent text, word for word. */}
-              <div className={`gd-consent-row${adsMeasurementOptIn ? ' checked' : ''}`} data-testid="guest-booking-ads-measurement-consent-row">
+              <div
+                className={`gd-consent-row${adsMeasurementOptIn ? ' checked' : ''}`}
+                data-testid="guest-booking-ads-measurement-consent-row"
+                onClick={(e) => handleConsentRowClick(e, () => setAdsMeasurementOptIn((prev) => !prev))}
+              >
                 <input id="gd-ads-measurement-consent" type="checkbox" checked={adsMeasurementOptIn} onChange={(e) => setAdsMeasurementOptIn(e.target.checked)} data-testid="guest-booking-ads-measurement-consent" />
                 <div className="gd-consent-body">
                   <label htmlFor="gd-ads-measurement-consent" data-testid="guest-booking-ads-measurement-consent-text">
@@ -4925,7 +5102,7 @@ const GuestDetailsPage: React.FC = () => {
                         borderRadius: 8,
                         border: '1px solid #93c5fd',
                         width: 140,
-                        fontSize: 15,
+                        fontSize: 16,
                         background: '#fff',
                         color: '#0f172a',
                       }}
@@ -5059,7 +5236,11 @@ const GuestDetailsPage: React.FC = () => {
           {/* Pay rail (mobile only — desktop in aside). Gated on the online rail:
               never on the TASK-8048 WhatsApp-handoff branch. */}
           {hasOnlineRail && (
-            <GuestCheckoutPaymentBadges className="gd-pay-rail--mobile" />
+            <GuestCheckoutPaymentBadges
+              className="gd-pay-rail--mobile"
+              paymentMethodOrder={checkoutInfo?.paymentMethodOrder}
+              defaultPaymentMethod={checkoutInfo?.defaultPaymentMethod}
+            />
           )}
 
           {/* Security badges (mobile only — desktop in aside). Gated on the online rail:
@@ -5099,7 +5280,17 @@ const GuestDetailsPage: React.FC = () => {
           {/* Aside recap */}
           <div className="gd-aside-recap">
             <div className="gd-aside-thumb">
-              <div className="gd-aside-thumb-id">{brandInitial}</div>
+              {checkoutCoverPhotoUrl ? (
+                <img
+                  src={checkoutCoverPhotoUrl}
+                  alt={propertyName || brandName}
+                  className="gd-aside-thumb-img"
+                  data-testid="checkout-aside-cover-photo"
+                  onError={() => setCoverPhotoFailed(true)}
+                />
+              ) : (
+                <div className="gd-aside-thumb-id">{brandInitial}</div>
+              )}
             </div>
             <div>
               <h4 className="gd-aside-stay-name">{propertyName}{distinctUnitName ? ` · ${distinctUnitName}` : ''}</h4>
@@ -5292,9 +5483,9 @@ const GuestDetailsPage: React.FC = () => {
               </div>
             )}
             {displayedFeeAmount > 0 && (
-              <div className="gd-price-row" title={t('r5.guestDetails.gatewayFeeTitle')}>
+              <div className="gd-price-row" data-testid="checkout-payment-processing-row" title={t('r5.guestDetails.gatewayFeeTitle')}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  {t('bookingWidget.paymentProcessing')}
+                  {t('bookingWidget.paymentProcessing')}{displayedFeePercent != null && displayedFeePercent > 0 ? ` (${displayedFeePercent}%)` : ''}
                   {/* TASK-102113: (?) tooltip — hover on desktop, tap popover on mobile.
                       The row `title` is kept as a native-hover fallback. */}
                   <FeeInfoTip fee="paymentProcessing" label={t('bookingWidget.paymentProcessing')} testId="fee-info-payment-processing" />
@@ -5447,7 +5638,10 @@ const GuestDetailsPage: React.FC = () => {
               )}
 
               {/* Pay rail (desktop) */}
-              <GuestCheckoutPaymentBadges />
+              <GuestCheckoutPaymentBadges
+                paymentMethodOrder={checkoutInfo?.paymentMethodOrder}
+                defaultPaymentMethod={checkoutInfo?.defaultPaymentMethod}
+              />
 
               {/* Security badges — gated on the online rail: never rendered on the
                   TASK-8048 WhatsApp-handoff branch where there is no gateway to claim. */}
@@ -5549,6 +5743,7 @@ const GuestDetailsPage: React.FC = () => {
             windowHoursOverride={booking.holdCancellationWindowHours}
             graceHours={booking.holdGraceHours}
             refundFreeUntilUtc={booking.holdRefundFreeUntilUtc}
+            cancellationTiers={booking.holdCancellationTiers}
             className="mb-4"
           />
 
@@ -5560,7 +5755,7 @@ const GuestDetailsPage: React.FC = () => {
             whatsappNumber={whatsappNumber}
           />
         </aside>
-      </main>
+      </div>
 
       {/* ── Mobile sticky bottom bar — TASK-8048: offline tenants show WhatsApp CTA, not a pay rail. */}
       <div className="gd-mobile-bar" ref={setMobileBarEl}>
@@ -5830,7 +6025,8 @@ const gdStyles = `
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px; height: 34px;
+  width: 44px; height: 44px;
+  min-width: 44px; min-height: 44px;
   border-radius: 999px;
   background: var(--gd-ivory);
   border: 1px solid var(--gd-line);
@@ -5903,12 +6099,13 @@ const gdStyles = `
 }
 .gd-hold-chip-text b { color: var(--gd-ink); font-weight: 600; }
 
-/* Expired modal */
+/* Expired / pick-dates modal — sits strictly above DPDP CookieConsentBanner (z-[60]) and blurs backdrop. */
 .gd-modal-shade {
   position: fixed;
   inset: 0;
   background: rgba(26,26,46,0.55);
-  backdrop-filter: blur(3px);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -5952,6 +6149,7 @@ const gdStyles = `
 .gd-modal-cta {
   display: block;
   width: 100%;
+  min-height: 44px;
   background: var(--gd-coral);
   color: var(--text-on-cta, #fff);
   border: 0;
@@ -5962,13 +6160,24 @@ const gdStyles = `
   font-weight: 600;
   cursor: pointer;
   text-align: center;
+  transition: background-color 160ms ease;
+}
+.gd-modal-cta:hover {
+  background: var(--gd-coral-dark);
+}
+/* UX-GP-B2: override global :focus-visible --accent-primary (emerald/mint under seasonal themes)
+   so scarlet/coral modal CTA never gets a clashing green halo on open/focus. */
+.gd-modal-cta:focus-visible {
+  outline: 2px solid var(--gd-coral);
+  outline-offset: 3px;
+  box-shadow: none;
 }
 
 /* Main layout */
 .gd-layout {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 32px 20px 100px;
+  padding: 32px 20px calc(112px + var(--pp-sticky-bar-offset, 0px) + var(--atlas-cookie-bar-h, 0px) + env(safe-area-inset-bottom, 0px));
   display: grid;
   grid-template-columns: 1fr;
   gap: 32px;
@@ -5978,7 +6187,7 @@ const gdStyles = `
   .gd-layout {
     grid-template-columns: minmax(0, 560px) 380px;
     gap: 56px;
-    padding: 32px 28px 64px;
+    padding: 32px 28px calc(88px + var(--atlas-cookie-bar-h, 0px));
   }
 }
 
@@ -6034,6 +6243,13 @@ const gdStyles = `
   overflow: hidden;
   flex-shrink: 0;
 }
+.gd-recap-thumb-img,
+.gd-aside-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
 .gd-recap-thumb-id {
   position: absolute;
   inset: 0;
@@ -6074,13 +6290,17 @@ const gdStyles = `
 .gd-recap-edit-link {
   color: var(--gd-accent-text);
   font-weight: 600;
-  text-decoration: none;
-  font-size: 12px;
-  border-bottom: 1px solid currentColor;
-  padding-bottom: 1px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 13px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 10px;
+  margin: -8px 0;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
 }
 
 /* Form sections */
@@ -6122,8 +6342,9 @@ const gdStyles = `
   border: 1.5px solid var(--gd-line-strong);
   border-radius: 12px;
   padding: 13px 14px;
+  min-height: 48px;
   font-family: inherit;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--gd-ink);
   outline: none;
   transition: border-color .18s ease, box-shadow .18s ease;
@@ -6157,8 +6378,9 @@ const gdStyles = `
   border: 1.5px solid var(--gd-line-strong);
   border-radius: 12px;
   padding: 13px 28px 13px 14px;
+  min-height: 48px;
   font-family: inherit;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--gd-ink);
   font-weight: 600;
   appearance: none;
@@ -6287,8 +6509,9 @@ const gdStyles = `
   flex: 1;
   border: 0;
   padding: 12px 14px;
+  min-height: 44px;
   font-family: inherit;
-  font-size: 14.5px;
+  font-size: 16px;
   color: var(--gd-ink);
   outline: none;
   background: transparent;
@@ -6437,9 +6660,18 @@ const gdStyles = `
   top: calc(var(--measured-nav-height, var(--nav-height, 116px)) + 16px);
 }
 @media (min-width: 1024px) { .gd-aside { display: block; } }
-/* Anything the page scrolls or focuses (keyboard Tab, scrollIntoView after a failed check) lands BELOW the fixed navbar, never behind it. */
+/* Anything the page scrolls or focuses (keyboard Tab, scrollIntoView after a failed check) lands BELOW the fixed navbar and ABOVE sticky Pay + DPDP cookie bars. */
 .gd-page :is(.gd-pay, .gd-consent-row, input, select, textarea, button, [tabindex="-1"]) {
   scroll-margin-top: calc(var(--measured-nav-height, var(--nav-height, 116px)) + 16px);
+  scroll-margin-bottom: calc(var(--pp-sticky-bar-offset, 0px) + var(--atlas-cookie-bar-h, 0px) + 24px);
+}
+/* GUEST-184: Enforce 16px mobile font-size on Checkout inputs/selects/textareas to prevent iOS Safari auto-zoom. */
+@media (max-width: 767px) {
+  .gd-page input:not([type="checkbox"]):not([type="radio"]),
+  .gd-page textarea,
+  .gd-page select {
+    font-size: 16px;
+  }
 }
 
 .gd-aside-recap {
@@ -6548,6 +6780,7 @@ const gdStyles = `
   transition: all .2s ease;
 }
 .gd-pay:hover:not(:disabled) { background: var(--gd-coral-dark); }
+.gd-pay:focus-visible { outline: 2px solid var(--gd-coral); outline-offset: 3px; box-shadow: none; }
 .gd-pay[disabled] { background: #d4c6b8; color: #493a32; cursor: not-allowed; box-shadow: none; }
 .gd-pay .num { font-variant-numeric: tabular-nums; }
 .gd-pay-microcopy {
@@ -6579,6 +6812,9 @@ const gdStyles = `
 .gd-trust-row svg { color: var(--gd-success); flex-shrink: 0; margin-top: 2px; }
 .gd-trust-row b { color: var(--gd-ink); font-weight: 600; }
 .gd-trust-row a { color: var(--gd-accent-text); font-weight: 600; text-decoration: none; }
+@media (max-width: 1023px) {
+  .gd-trust-row a { display: inline-flex; align-items: center; min-height: 44px; }
+}
 .gd-trust--mobile { display: none; }
 @media (max-width: 1023px) { .gd-trust--mobile { display: grid; } }
 
@@ -6755,9 +6991,8 @@ const gdStyles = `
   background: rgba(255, 248, 231,0.97);
   backdrop-filter: blur(10px);
   border-top: 1px solid var(--gd-line);
-  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-  display: grid;
-  grid-template-columns: auto 1fr;
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  display: flex;
   gap: 12px;
   align-items: center;
   box-shadow: 0 -8px 24px rgba(26,26,46,0.08);
@@ -6765,6 +7000,7 @@ const gdStyles = `
 @media (min-width: 1024px) { .gd-mobile-bar { display: none; } }
 .gd-mobile-bar-clock {
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
   align-items: flex-start;
   gap: 0;
@@ -6787,13 +7023,16 @@ const gdStyles = `
   margin-top: 3px;
 }
 .gd-mobile-bar-cta {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 48px;
   background: var(--gd-coral);
   color: var(--text-on-cta, #fff);
   border: 0;
   border-radius: 12px;
   padding: 14px 16px;
   font-family: inherit;
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
   display: flex;
@@ -6802,6 +7041,7 @@ const gdStyles = `
   gap: 6px;
   box-shadow: 0 4px 12px rgba(196, 90, 63,0.28);
 }
+.gd-mobile-bar-cta:focus-visible { outline: 2px solid var(--gd-coral); outline-offset: 2px; box-shadow: none; }
 .gd-mobile-bar-cta[disabled] { background: #d4c6b8; color: #493a32; box-shadow: none; cursor: not-allowed; }
 .gd-mobile-bar-cta .num { font-variant-numeric: tabular-nums; }
 `;

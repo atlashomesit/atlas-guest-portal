@@ -137,7 +137,7 @@ const Footer = () => {
             key: "email",
             icon: <IoIosMail className="shrink-0 text-lg" aria-hidden />,
             content: (
-                <a href={`mailto:${email}`} className="break-normal text-left hover:text-[var(--footer-link-hover)]">
+                <a href={`mailto:${email}`} className="inline-flex min-h-11 items-center break-normal text-left hover:text-[var(--footer-link-hover)]">
                     {renderEmailWrappableAfterAt(email)}
                 </a>
             ),
@@ -148,7 +148,7 @@ const Footer = () => {
             key: "phone",
             icon: <IoIosCall className="shrink-0 text-lg" aria-hidden />,
             content: (
-                <a href={getTelLink()} className="text-left hover:text-[var(--footer-link-hover)]">
+                <a href={getTelLink()} className="inline-flex min-h-11 items-center text-left hover:text-[var(--footer-link-hover)]">
                     {formatDisplayNumber()}
                 </a>
             ),
@@ -163,7 +163,7 @@ const Footer = () => {
                     href={getWhatsAppLink()}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-left hover:text-[var(--footer-link-hover)]"
+                    className="inline-flex min-h-11 items-center text-left hover:text-[var(--footer-link-hover)]"
                 >
                     {t('footer.whatsappLabel')} +91-{whatsappDigits}
                 </a>

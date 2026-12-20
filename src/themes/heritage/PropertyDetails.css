@@ -24,6 +24,7 @@
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   min-height: 100vh;
+  padding-bottom: calc(64px + var(--atlas-cookie-bar-h, 0px));
 }
 .pp-display {
   font-family: "Cormorant Garamond", "Georgia", serif;
@@ -55,7 +56,7 @@
 .pp-btn:focus-visible { outline: 2px solid #c2410c; outline-offset: 2px; }
 .pp-btn-whatsapp { background: #075e54; color: #fff; border-color: #075e54; }
 .pp-btn-whatsapp:hover { background: #0a6b62; border-color: #0a6b62; }
-.pp-btn-sm { padding: 8px 14px; font-size: 13px; min-height: 40px; }
+.pp-btn-sm { min-height: 44px; padding: 10px 16px; font-size: 13.5px; }
 .pp-btn-block { width: 100%; }
 .pp-btn-lg { padding: 14px 24px; font-size: 15px; }
 
@@ -271,8 +272,8 @@
   -webkit-backdrop-filter: blur(8px);
   color: #1a1a2e; border: 1px solid #f0e6dc;
   font-size: 12.5px; font-weight: 600;
-  min-height: 40px;
-  padding: 8px 15px; border-radius: 999px;
+  min-height: 44px;
+  padding: 10px 16px; border-radius: 999px;
   display: inline-flex; align-items: center; gap: 6px;
   z-index: 2; cursor: pointer; text-decoration: none;
   box-shadow: 0 4px 12px rgba(26, 26, 46, 0.1);
@@ -480,14 +481,16 @@
 .pp-refund-head p { margin: 4px 0 0; font-size: 13.5px; color: #475569; }
 
 .pp-timeline {
-  display: grid; grid-template-columns: repeat(4, 1fr);
-  gap: 0; position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 24px;
+  position: relative;
 }
-.pp-timeline-step { position: relative; padding-right: 16px; }
-.pp-timeline-step:not(:last-child)::after {
-  content: "";
-  position: absolute; left: 14px; top: 9px; right: 8px;
-  height: 2px; background: #f0e6dc; z-index: 0;
+.pp-timeline-step {
+  position: relative;
+  min-width: 0;
+  padding-right: 0;
+  overflow-wrap: break-word;
 }
 .pp-timeline-step .pp-tl-dot {
   position: relative; z-index: 1;
@@ -499,8 +502,26 @@
   font-family: "DM Sans", sans-serif;
   font-weight: 700; font-size: 13.5px;
   margin: 0 0 4px; color: #1a1a2e;
+  overflow-wrap: break-word;
 }
-.pp-timeline-step p { font-size: 12.5px; line-height: 1.5; color: #64748b; margin: 0; }
+.pp-timeline-step p { font-size: 12.5px; line-height: 1.5; color: #64748b; margin: 0; overflow-wrap: break-word; }
+
+/* ---------- Similar stays balanced 3-col grid --------------------------- */
+.pp-similar-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 900px) {
+  .pp-similar-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .pp-similar-grid {
+    grid-template-columns: 1fr;
+  }
+}
 
 /* ---------- Location extras --------------------------------------------- */
 .pp-nearby {
@@ -596,7 +617,27 @@
 
 /* Mobile */
 @media (max-width: 767px) {
-  .pp-shell { padding: 12px 16px 0; }
+  .pp-shell { padding: 8px 14px 0; }
+
+  /* UX-GP-B1: Compress stacked header rows above hero photo so room photography starts high above the fold. */
+  [data-testid="detail-nav-header"] { margin-bottom: 4px; gap: 6px; }
+  .pp-crumbs {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .pp-eyebrow { display: none; }
+  .pp-title-row { gap: 6px; margin-bottom: 8px; }
+  .pp-title-row h1 { font-size: 24px; line-height: 1.1; margin: 0 0 4px; }
+  .pp-submeta { font-size: 12.5px; gap: 6px; }
+  .pp-title-actions { gap: 6px; }
+  .pp-title-actions .pp-btn-sm { min-height: 44px; min-width: 44px; padding: 8px 12px; font-size: 13px; }
 
   .pp-gallery,
   .pp-gallery--count-0,
@@ -617,8 +658,6 @@
      it never collides with the bottom-left "photos coming soon" badge. */
   .pp-gallery-more { top: 16px; bottom: auto; }
 
-  .pp-title-row h1 { font-size: 26px; }
-
   .pp-section { padding: 22px 0; }
   .pp-section h2 { font-size: 22px; }
 
@@ -637,20 +676,25 @@
   .pp-nearby { grid-template-columns: 1fr; }
 
   .pp-booking-col { padding-bottom: 76px; }
+  .pp-root { padding-bottom: calc(96px + var(--pp-sticky-bar-offset, 0px) + var(--atlas-cookie-bar-h, 0px)); }
 
-  /* Mobile sticky CTA */
+  /* Mobile sticky CTA — frosted glass translucency + tabular-nums */
   .pp-m-sticky {
     display: flex;
     position: fixed; bottom: 0; left: 0; right: 0;
-    background: #fffaf5; border-top: 1px solid #f0e6dc;
+    background: rgba(255, 250, 245, 0.88);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid rgba(26, 26, 46, 0.1);
     padding: 12px 16px;
     align-items: center; justify-content: space-between; gap: 14px;
-    box-shadow: 0 -8px 24px rgba(26,26,46,0.06);
+    box-shadow: 0 -8px 28px rgba(26, 26, 46, 0.08);
     z-index: 50;
   }
   .pp-m-sticky-price b {
     display: block; font-size: 16px;
     font-weight: 700; color: #1a1a2e; line-height: 1.1;
+    font-variant-numeric: tabular-nums;
   }
   .pp-m-sticky-price span { display: block; font-size: 11.5px; color: #475569; margin-top: 2px; }
   .pp-m-sticky-taxes { font-size: 11px !important; color: #475569 !important; margin-top: 1px !important; }
@@ -894,6 +938,7 @@
   font-size: 36px;
   line-height: 1;
   letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
   color: #1a1a2e;
 }
 .pp-root .lv-booking-total span {
@@ -1070,8 +1115,32 @@
 @media (max-width: 767px) {
   .pp-root .lv-booking[tabindex="-1"] { scroll-margin-top: 96px; }
   .pp-root .lv-booking[tabindex="-1"]:focus { outline: 2px solid var(--cta-primary, #c04528); outline-offset: 3px; }
+  /* GUEST-184: Enforce 16px mobile font-size on Listing Detail inputs/selects/textareas to prevent iOS Safari auto-zoom. */
+  .pp-root input:not([type="checkbox"]):not([type="radio"]),
+  .pp-root textarea,
+  .pp-root select {
+    font-size: 16px;
+  }
 }
 
-/* GUEST-064: placeholder while the listing's photos / rates load (never "Photos coming soon" or an interim price). */
-.pp-gallery-skeleton { width: 100%; height: 100%; min-height: 160px; background: linear-gradient(90deg, #f0e6dc 25%, #f8f1ea 50%, #f0e6dc 75%); background-size: 200% 100%; animation: pp-skeleton-shimmer 1.4s ease-in-out infinite; }
-@keyframes pp-skeleton-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+/* GUEST-064 / UX-GP-B1: GPU directional shimmer while listing photos / rates load. */
+.pp-gallery-skeleton {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  min-height: 160px;
+  background-color: color-mix(in srgb, var(--text-primary, #1a1a2e) 7%, #ffffff);
+}
+.pp-gallery-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.6) 50%, transparent 100%);
+  animation: atlas-shimmer-sweep 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pp-gallery-skeleton::after { animation: none; display: none; }
+}
