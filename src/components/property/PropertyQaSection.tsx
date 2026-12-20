@@ -108,7 +108,7 @@ export default function PropertyQaSection({
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           placeholder={t('sweep.searchAnswers')}
-          className="w-full mb-3 rounded-lg border border-border-subtle px-3 py-2 text-base md:text-sm"
+          className="w-full min-h-[44px] mb-3 rounded-lg border border-border-subtle px-3 py-2 text-base md:text-sm"
           data-testid="property-qa-search"
         />
       )}

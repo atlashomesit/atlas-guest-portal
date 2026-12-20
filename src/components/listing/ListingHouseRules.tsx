@@ -74,7 +74,19 @@ export const ListingHouseRules: React.FC<ListingHouseRulesProps> = ({ houseRules
                 onClick={() => setExpanded((v) => !v)}
                 aria-expanded={expanded}
                 data-testid="listing-house-rules-toggle"
-                style={{ background: 'none', border: 0, padding: 0, textDecoration: 'underline', cursor: 'pointer', font: 'inherit' }}
+                className="inline-flex min-h-[44px] items-center"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  minHeight: 44,
+                  background: 'none',
+                  border: 0,
+                  padding: '10px 0',
+                  textDecoration: 'underline',
+                  cursor: 'pointer',
+                  font: 'inherit',
+                  verticalAlign: 'middle',
+                }}
               >
                 {expanded ? 'Show less' : 'Read all the rules'}
               </button>

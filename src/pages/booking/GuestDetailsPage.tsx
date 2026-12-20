@@ -6948,7 +6948,7 @@ const gdStyles = `
 .gd-rules-chip--no { color: #8a2a17; background: #fff1ec; border-color: #f1c2b3; }
 .gd-rules-chip--ok { color: var(--gd-success); background: var(--gd-success-bg); border-color: var(--gd-success-border); }
 .gd-rules-text { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--gd-ink-soft); white-space: pre-line; }
-.gd-rules-more { background: none; border: none; padding: 0; color: var(--gd-accent-text); font-weight: 600; font-size: 13px; cursor: pointer; text-decoration: underline; }
+.gd-rules-more { display: inline-flex; align-items: center; min-height: 44px; background: none; border: none; padding: 10px 0; color: var(--gd-accent-text); font-weight: 600; font-size: 13px; cursor: pointer; text-decoration: underline; vertical-align: middle; }
 .gd-rules-pdf { margin: 0; font-size: 13px; }
 .gd-rules-pdf a { color: var(--gd-accent-text); font-weight: 600; }
 .gd-rules .gd-consent-row { margin-top: 2px; }

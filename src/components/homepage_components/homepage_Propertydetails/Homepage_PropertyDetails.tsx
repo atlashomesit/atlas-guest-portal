@@ -2374,7 +2374,7 @@ useEffect(() => {
                     <>
                       <a
                         href="#reviews"
-                        className="pp-rating hover:opacity-80 transition-opacity"
+                        className="pp-rating inline-flex items-center gap-1 min-h-[44px] md:min-h-0 hover:opacity-80 transition-opacity"
                         data-testid="property-header-rating"
                         title={t('propertyDetails.viewGuestReviews')}
                         onClick={() => {

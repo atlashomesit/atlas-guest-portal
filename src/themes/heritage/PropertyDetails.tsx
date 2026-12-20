@@ -2092,7 +2092,7 @@ useEffect(() => {
                     <>
                       <a
                         href="#reviews"
-                        className="pp-rating"
+                        className="pp-rating inline-flex items-center gap-1 min-h-[44px] md:min-h-0"
                         data-testid="property-header-rating"
                         style={{ textDecoration: 'none', color: 'inherit' }}
                       >
