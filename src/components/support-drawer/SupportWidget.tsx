@@ -25,8 +25,10 @@ import { CallbackStatus, SupportAnalyticsMetadata } from "./supportDrawer.types"
 
 const SCROLL_BUFFER_PX = 320;
 const DISMISS_KEY = "supportDrawer:dismissed";
+// GUEST-195: Include homepage guarantee pills ([data-testid="hero-guarantees"], .ahv2-guarantees,
+// .ahv2-chip, [data-testid="hero-refund-processing-chip"]) so "Chat with us" never overlaps them on 360px mobile.
 const COLLISION_GUARD_SELECTOR =
-  '[data-testid="home-direct-booking-promo"], [data-testid="hero-widget"], .ahv2-chip-row, .ahv2-ribbon, .ahv2-hero-photo';
+  '[data-testid="home-direct-booking-promo"], [data-testid="hero-widget"], [data-testid="hero-guarantees"], [data-testid="hero-refund-processing-chip"], .ahv2-guarantees, .ahv2-chip-row, .ahv2-chip, .ahv2-ribbon, .ahv2-hero-photo';
 const COLLISION_BUFFER_PX = 12;
 
 function rectsOverlap(a: DOMRect, b: DOMRect, bufferPx: number): boolean {
@@ -192,6 +194,8 @@ const SupportWidgetContent = ({ placement = "floating" }: SupportWidgetProps) =>
     checkCollision();
     window.addEventListener("scroll", scheduleCheck, { passive: true });
     window.addEventListener("resize", scheduleCheck);
+    window.addEventListener("animationend", scheduleCheck, true);
+    window.addEventListener("transitionend", scheduleCheck, true);
     const mo = typeof MutationObserver !== "undefined" ? new MutationObserver(scheduleCheck) : null;
     mo?.observe(document.body, { childList: true, subtree: true });
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(scheduleCheck) : null;
@@ -200,6 +204,8 @@ const SupportWidgetContent = ({ placement = "floating" }: SupportWidgetProps) =>
     return () => {
       window.removeEventListener("scroll", scheduleCheck);
       window.removeEventListener("resize", scheduleCheck);
+      window.removeEventListener("animationend", scheduleCheck, true);
+      window.removeEventListener("transitionend", scheduleCheck, true);
       mo?.disconnect();
       ro?.disconnect();
       if (frame) window.cancelAnimationFrame(frame);

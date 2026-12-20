@@ -106,15 +106,20 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
     return () => document.body.removeAttribute(STICKY_CHAT_BODY_ATTR);
   }, [bookable]);
 
-  // The support drawer sits above this bar (it lifts itself by this live height), and the bar
-  // never reports a height while it is hidden or not shown at this width.
+  // The support drawer and listing bottom padding sit above this bar (they read this live height),
+  // and the bar never reports a height while it is hidden or not shown at this width.
+  // GUEST-195: Publish to both document.documentElement (:root) and document.body so :root-scoped
+  // consumers (e.g. .pp-root padding-bottom, scrollPaddingBottom) and body consumers stay in sync.
   React.useEffect(() => {
     if (!bookable || typeof document === "undefined") return undefined;
+    const root = document.documentElement;
     const body = document.body;
     const bar = barRef.current;
     const apply = () => {
       const height = isVisible && bar ? Math.round(bar.getBoundingClientRect().height) : 0;
-      body.style.setProperty(STICKY_BAR_OFFSET_VAR, `${height}px`);
+      const value = `${height}px`;
+      root.style.setProperty(STICKY_BAR_OFFSET_VAR, value);
+      body.style.setProperty(STICKY_BAR_OFFSET_VAR, value);
     };
     apply();
     const observer = typeof ResizeObserver !== "undefined" && bar ? new ResizeObserver(apply) : null;
@@ -123,6 +128,7 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
     return () => {
       observer?.disconnect();
       window.removeEventListener("resize", apply);
+      root.style.setProperty(STICKY_BAR_OFFSET_VAR, "0px");
       body.style.removeProperty(STICKY_BAR_OFFSET_VAR);
     };
   }, [bookable, isVisible]);

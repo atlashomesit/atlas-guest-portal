@@ -96,7 +96,7 @@ const PropertyModal: React.FC<PropertyModalProps> = ({ property, onClose, handle
                         type="button"
                         onClick={onClose}
                         aria-label={t('sweep.closePropertyPreview')}
-                        className="fixed right-2 top-2 cursor-pointer z-[var(--z-dropdown)] text-2xl text-[var(--text-contrast)] h-8 w-8 bg-[color:color-mix(in_srgb,var(--text-primary)_40%,transparent)] hover:bg-[color:color-mix(in_srgb,var(--text-primary)_60%,transparent)] flex justify-center items-center rounded-full"
+                        className="fixed right-2 top-2 cursor-pointer z-[var(--z-dropdown)] text-2xl text-[var(--text-contrast)] h-11 w-11 min-h-[44px] min-w-[44px] bg-[color:color-mix(in_srgb,var(--text-primary)_40%,transparent)] hover:bg-[color:color-mix(in_srgb,var(--text-primary)_60%,transparent)] flex justify-center items-center rounded-full"
                     >
                         <IoMdClose />
                     </button>
