@@ -2440,9 +2440,10 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         : null,
     [serverGstMatchesSelection, serverPriceBreakdown, priceDetails.nights, showOnlinePaymentProcessing],
   );
-  // The direct-booking discount the server quote applies for the selected stay (0 when none / not loaded).
+  // The direct-booking discount the server quote applies for the selected stay (0 when none / NetDirectBase / not loaded).
+  const isNetDirectBaseQuote = serverPriceBreakdown?.pricingAnchorMode === 'NetDirectBase';
   const directDiscountAmount =
-    serverChargeableBase != null && serverPriceBreakdown && serverPriceBreakdown.discountAmount > 0
+    !isNetDirectBaseQuote && serverChargeableBase != null && serverPriceBreakdown && serverPriceBreakdown.discountAmount > 0
       ? serverPriceBreakdown.discountAmount
       : 0;
   const directDiscountPercent =
@@ -2950,6 +2951,12 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             : {}),
           ...(serverGstMatchesSelection && serverPriceBreakdown?.paymentPlans !== undefined
             ? { paymentPlans: serverPriceBreakdown.paymentPlans }
+            : {}),
+          ...(serverGstMatchesSelection && serverPriceBreakdown?.pricingAnchorMode
+            ? { pricingAnchorMode: serverPriceBreakdown.pricingAnchorMode }
+            : {}),
+          ...(serverGstMatchesSelection && serverPriceBreakdown?.storefrontChannel
+            ? { storefrontChannel: serverPriceBreakdown.storefrontChannel }
             : {}),
           ...((selectedRatePlan?.allowPromoCodeStacking === false ||
             (serverGstMatchesSelection && serverPriceBreakdown?.allowPromoCodeStacking === false))
@@ -4471,7 +4478,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             <span>{t('bookingWidget.total')}</span>
             <span className="lv-num">{displayPrice(isNaN(finalTotal) ? 0 : Math.max(1, finalTotal))}</span>
           </div>
-          {!isMarketplaceMode() && priceDetails.nights > 0 && !Number.isNaN(finalTotal) && finalTotal > 0 && (
+          {(!isMarketplaceMode() || isNetDirectBaseQuote) && priceDetails.nights > 0 && !Number.isNaN(finalTotal) && finalTotal > 0 && (
             <div style={{ marginTop: 8 }}>
               {Number(listingId) > 0 && gstRangeStartIso && gstRangeEndIso ? (
                 <DirectVsOtaComparisonCard
@@ -4482,8 +4489,13 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                   ratePlanId={selectedRatePlanId}
                   tenantSlug={verifiedTenantSlug}
                   allInTotalLabel={displayPrice(Math.max(1, finalTotal))}
+                  pricingAnchorMode={serverPriceBreakdown?.pricingAnchorMode ?? null}
+                  storefrontChannel={
+                    serverPriceBreakdown?.storefrontChannel
+                    ?? (isMarketplaceMode() ? 'AtlastaysMarketplace' : 'DirectSite')
+                  }
                   directDiscountLabel={
-                    directDiscountAmount > 0
+                    !isNetDirectBaseQuote && directDiscountAmount > 0
                       ? `Host direct discount saves ${displayPrice(directDiscountAmount)} on this stay`
                       : null
                   }
@@ -4492,8 +4504,13 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
               ) : (
                 <DirectBookingTrustCallout
                   allInTotalLabel={displayPrice(Math.max(1, finalTotal))}
+                  pricingAnchorMode={serverPriceBreakdown?.pricingAnchorMode ?? null}
+                  storefrontChannel={
+                    serverPriceBreakdown?.storefrontChannel
+                    ?? (isMarketplaceMode() ? 'AtlastaysMarketplace' : 'DirectSite')
+                  }
                   directDiscountLabel={
-                    directDiscountAmount > 0
+                    !isNetDirectBaseQuote && directDiscountAmount > 0
                       ? `Host direct discount saves ${displayPrice(directDiscountAmount)} on this stay`
                       : null
                   }

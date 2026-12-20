@@ -1,4 +1,4 @@
-import { buildApiUrl, getApiHeaders } from '@/api/client';
+import { buildApiUrl, getApiHeaders, getStorefrontPricingHeaders } from '@/api/client';
 import { messageFromApiResponse } from '@/utils/serverErrorFromResponse';
 import { getAgentCode } from '@/lib/agentCode';
 import { PricingNotConfiguredError, pricingNotConfiguredMessage } from '@/utils/pricingNotConfigured';
@@ -172,6 +172,20 @@ export type GuestPriceBreakdown = {
   allowPromoCodeStacking?: boolean;
   /** MRP-123: Plain-English checkout reason when promo codes are ineligible on this rate plan. */
   promoCodeIneligibleReason?: string | null;
+  /** DYN-165: Tenant calendar pricing anchor mode ("NetDirectBase" | "LegacyOtaBase"). */
+  pricingAnchorMode?: 'NetDirectBase' | 'LegacyOtaBase';
+  /** DYN-165: Server-resolved storefront channel ("DirectSite" | "AtlastaysMarketplace"). */
+  storefrontChannel?: 'DirectSite' | 'AtlastaysMarketplace';
+  /** DYN-165: Underlying net direct room base before marketplace gross-up. */
+  netDirectBaseAmount?: number;
+  /** DYN-165: Platform commission percent applied (0% DirectSite, 10% AtlastaysMarketplace). */
+  platformCommissionPercent?: number;
+  /** DYN-165: Platform commission amount in INR. */
+  platformCommissionAmount?: number;
+  /** DYN-165: Gateway fee bearer ("Platform" | "Host" | "Guest"). */
+  gatewayFeeBorneBy?: 'Platform' | 'Host' | 'Guest';
+  /** DYN-165: Expected host net-in-hand amount in INR. */
+  hostNetInHandAmount?: number;
 };
 
 export type MonthlyInstalmentPreview = {
@@ -417,7 +431,7 @@ export async function fetchPublicListingRatePlans(
   const agentCode = getAgentCode();
   if (agentCode) url.searchParams.set('agentCode', agentCode);
 
-  const response = await fetch(url.toString(), { signal, headers: getApiHeaders(tenantSlug) });
+  const response = await fetch(url.toString(), { signal, headers: getStorefrontPricingHeaders(tenantSlug) });
   if (!response.ok) {
     throw new Error(await messageFromApiResponse(response));
   }
@@ -606,7 +620,7 @@ export async function fetchGuestPriceBreakdown(
     }
   }
 
-  const response = await fetch(url.toString(), { signal, headers: getApiHeaders(tenantSlug) });
+  const response = await fetch(url.toString(), { signal, headers: getStorefrontPricingHeaders(tenantSlug) });
   if (!response.ok) {
     // 409 PRICING_NOT_CONFIGURED (founder-ruled 2026-11-03): the host has not set this room's pricing yet. Keep that on the error so a screen can
     // show the API's own words ("This room can't be booked online yet. Please contact the host.") instead of its generic "could not load pricing".
@@ -742,6 +756,30 @@ export function mapGuestPriceBreakdown(raw: Record<string, unknown>): GuestPrice
           : {}),
       };
     })(),
+    ...(() => {
+      const anchorRaw = raw.pricingAnchorMode ?? raw.PricingAnchorMode;
+      const pricingAnchorMode =
+        anchorRaw === 'NetDirectBase' || anchorRaw === 'LegacyOtaBase' ? anchorRaw : undefined;
+      const channelRaw = raw.storefrontChannel ?? raw.StorefrontChannel;
+      const storefrontChannel =
+        channelRaw === 'DirectSite' || channelRaw === 'AtlastaysMarketplace' ? channelRaw : undefined;
+      const bearerRaw = raw.gatewayFeeBorneBy ?? raw.GatewayFeeBorneBy;
+      const gatewayFeeBorneBy =
+        bearerRaw === 'Platform' || bearerRaw === 'Host' || bearerRaw === 'Guest' ? bearerRaw : undefined;
+      const netDirectBaseAmount = num('netDirectBaseAmount', 'NetDirectBaseAmount');
+      const platformCommissionPercent = num('platformCommissionPercent', 'PlatformCommissionPercent');
+      const platformCommissionAmount = num('platformCommissionAmount', 'PlatformCommissionAmount');
+      const hostNetInHandAmount = num('hostNetInHandAmount', 'HostNetInHandAmount');
+      return {
+        ...(pricingAnchorMode ? { pricingAnchorMode } : {}),
+        ...(storefrontChannel ? { storefrontChannel } : {}),
+        ...(netDirectBaseAmount > 0 ? { netDirectBaseAmount } : {}),
+        ...(platformCommissionPercent > 0 ? { platformCommissionPercent } : {}),
+        ...(platformCommissionAmount > 0 ? { platformCommissionAmount } : {}),
+        ...(gatewayFeeBorneBy ? { gatewayFeeBorneBy } : {}),
+        ...(hostNetInHandAmount > 0 ? { hostNetInHandAmount } : {}),
+      };
+    })(),
     paymentPlans: mapPaymentPlans(raw.paymentPlans ?? raw.PaymentPlans),
   };
 }
@@ -811,7 +849,7 @@ export async function fetchPricingBreakdown(
   url.searchParams.set('startDate', params.checkIn);
   url.searchParams.set('months', '1');
 
-  const response = await fetch(url.toString(), { signal, headers: getApiHeaders(tenantSlug) });
+  const response = await fetch(url.toString(), { signal, headers: getStorefrontPricingHeaders(tenantSlug) });
 
   if (!response.ok) {
     throw new Error(await messageFromApiResponse(response));
@@ -979,7 +1017,7 @@ export async function fetchDailySummary(
   if (listingId != null && String(listingId).trim() !== '') {
     url.searchParams.set('listingId', String(listingId));
   }
-  const response = await fetch(url.toString(), { signal, headers: getApiHeaders(tenantSlug) });
+  const response = await fetch(url.toString(), { signal, headers: getStorefrontPricingHeaders(tenantSlug) });
 
   if (!response.ok) {
     throw new Error(await messageFromApiResponse(response));

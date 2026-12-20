@@ -1,5 +1,10 @@
 import { getApiBaseUrl, hasRuntimeConfig, getRuntimeConfig } from '@/runtime-config';
-import { getTenantSlug, isMarketplaceMode } from '@/tenant/tenantResolver';
+import {
+  getTenantSlug,
+  isAtlastaysMarketplaceSurface,
+  isMarketplaceHostname,
+  isMarketplaceMode,
+} from '@/tenant/tenantResolver';
 import { currentUrlTenantInput, resolveHonoredUrlTenant } from '@/tenant/urlTenantGuard';
 
 const resolveApiBaseUrl = (): string | null => {
@@ -75,12 +80,30 @@ export const CORS_ALLOWED_REQUEST_HEADERS = [
   'X-Atlas-Surface',
 ] as const;
 
+/**
+ * DYN-165: True when the active storefront is the www.atlastays.com marketplace apex
+ * (never true on <slug>.atlastays.com subdomains or custom domains).
+ * Always corroborated server-side by Origin/Referer headers.
+ */
+export const isMarketplacePricingSurface = (): boolean =>
+  isMarketplaceHostname() || (isMarketplaceMode() && isAtlastaysMarketplaceSurface());
+
+/**
+ * DYN-165: Storefront-aware request headers for quote & comparison calls.
+ * Preserves getApiHeaders() contract verbatim while tagging www.atlastays.com marketplace requests
+ * with X-Atlas-Surface: marketplace (also verified server-side via Origin/Referer).
+ */
+export const getStorefrontPricingHeaders = (explicitTenant?: string | null): Record<string, string> => ({
+  ...getApiHeaders(explicitTenant),
+  ...(isMarketplacePricingSurface() ? { 'X-Atlas-Surface': 'marketplace' } : {}),
+});
+
 /** Headers for an idempotent JSON write to the API (Razorpay order create / booking hold). */
 export const getOrderRequestHeaders = (
   idempotencyKey: string,
   explicitTenant?: string | null,
 ): Record<string, string> => ({
-  ...getApiHeaders(explicitTenant),
+  ...getStorefrontPricingHeaders(explicitTenant),
   'Content-Type': 'application/json',
   'Accept': 'application/json',
   'Idempotency-Key': idempotencyKey,
