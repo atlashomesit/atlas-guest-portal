@@ -79,6 +79,7 @@ import {
 } from '@/utils/cancellationPolicy';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useStickyBarOffset } from '@/hooks/useStickyBarOffset';
+import CookieConsentBanner from '@/components/CookieConsentBanner';
 import { FeeInfoTip } from '@/components/ui/FeeInfoTip';
 import BookDirectPerks from '@/components/trust/BookDirectPerks';
 import DirectBookingTrustCallout from '@/components/booking/DirectBookingTrustCallout';
@@ -5755,6 +5756,11 @@ const GuestDetailsPage: React.FC = () => {
             whatsappNumber={whatsappNumber}
           />
         </aside>
+
+        {/* GUEST-194: In-flow DPDP cookie consent slot below checkout form/aside — never floats over guest inputs or Pay CTA */}
+        <div className="gd-privacy-slot" data-testid="checkout-inline-cookie-consent">
+          <CookieConsentBanner inline />
+        </div>
       </div>
 
       {/* ── Mobile sticky bottom bar — TASK-8048: offline tenants show WhatsApp CTA, not a pay rail. */}
@@ -6189,6 +6195,29 @@ const gdStyles = `
     gap: 56px;
     padding: 32px 28px calc(88px + var(--atlas-cookie-bar-h, 0px));
   }
+}
+
+/* GUEST-194: In-flow DPDP cookie consent slot spanning checkout grid width without floating overlay or ghost gap */
+.gd-privacy-slot {
+  grid-column: 1 / -1;
+  min-width: 0;
+  width: 100%;
+}
+.gd-privacy-slot:empty {
+  display: none;
+}
+.gd-privacy-slot .home-privacy-choice {
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+}
+.gd-privacy-slot .home-privacy-choice > div {
+  max-width: none;
+  box-shadow: none;
+  border-color: var(--gd-line);
+}
+.gd-privacy-slot .home-privacy-choice button {
+  white-space: normal;
 }
 
 /* Breadcrumb (desktop only) */
