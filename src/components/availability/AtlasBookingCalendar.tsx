@@ -104,8 +104,9 @@ function daysInMonth(year: number, month: number): number {
 }
 
 function formatINR(n: number): string {
-  if (n >= 10000) return `₹${(n / 1000).toFixed(1)}K`;
-  return `₹${n.toLocaleString('en-IN')}`;
+  const rounded = Math.round(n);
+  if (rounded >= 10000) return `₹${(rounded / 1000).toFixed(1)}K`;
+  return `₹${rounded.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
 }
 
 // ---------------------------------------------------------------------------

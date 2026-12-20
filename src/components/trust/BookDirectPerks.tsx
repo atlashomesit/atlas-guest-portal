@@ -27,8 +27,8 @@ const BookDirectPerks: React.FC<BookDirectPerksProps> = React.memo(({ className 
         <div className="flex items-start gap-2.5">
           <MessageSquareCheck className="h-4 w-4 shrink-0 text-emerald-700 mt-0.5" aria-hidden="true" />
           <div>
-            <span className="font-semibold text-emerald-900">{t('sweep.directHostCommunication')}</span>
-            <span className="text-emerald-700 ml-1.5 font-medium">{t('sweep.priorityCheckInAssistance')}</span>
+            <span className="font-semibold text-emerald-900">{t('sweep.directHostCommunication')}</span>{' '}
+            <span className="text-emerald-700 font-medium">{t('sweep.priorityCheckInAssistance')}</span>
           </div>
         </div>
         <div className="flex items-start gap-2.5">
