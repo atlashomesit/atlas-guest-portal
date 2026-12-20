@@ -22,7 +22,7 @@ import { useBooking } from "../../contexts/BookingContext";
 import { useLocation } from "react-router-dom";
 import WaveDivider from "../../components/ui/WaveDivider";
 import { getPublicSiteOrigin } from "../../config/siteOrigin";
-import { buildHomepageJsonLd } from "./homepageJsonLd";
+import { buildHomepageJsonLd, mapPropertiesToJsonLdListings } from "./homepageJsonLd";
 import { useTranslation } from "@/hooks/useTranslation";
 
 const ServicesSection = lazy(() => import("../../components/home/ServicesSection"));
@@ -95,8 +95,18 @@ const Home = () => {
                 hideAtlasBranding,
                 faqHighlights,
                 listingAddress,
+                postalAddress: tenant?.legalContactPack
+                    ? {
+                          streetAddress: tenant.legalContactPack.registeredAddress,
+                          addressLocality: tenant.legalContactPack.city,
+                          addressRegion: tenant.legalContactPack.state,
+                          postalCode: tenant.legalContactPack.pincode,
+                          addressCountry: "IN",
+                      }
+                    : null,
+                listings: mapPropertiesToJsonLdListings(propertyData, canonicalUrl),
             }),
-        [schemaBrandName, schemaLogo, canonicalUrl, contactEmail, hideAtlasBranding, faqHighlights, listingAddress],
+        [schemaBrandName, schemaLogo, canonicalUrl, contactEmail, hideAtlasBranding, faqHighlights, listingAddress, tenant?.legalContactPack, propertyData],
     );
 
     useEffect(() => {
