@@ -1293,6 +1293,8 @@ const GuestDetailsPage: React.FC = () => {
             ...(quote.childChargeAmount ? { childChargeAmount: quote.childChargeAmount } : {}),
             ...(quote.childPricingSummary ? { childPricingSummary: quote.childPricingSummary } : {}),
             ...(quote.childPricingConfigured !== undefined ? { childPricingConfigured: quote.childPricingConfigured } : {}),
+            ...(quote.pricingAnchorMode ? { pricingAnchorMode: quote.pricingAnchorMode } : {}),
+            ...(quote.storefrontChannel ? { storefrontChannel: quote.storefrontChannel } : {}),
             ...(quote.weekendRateAdjustmentAmount
               ? { weekendRateAdjustmentAmount: quote.weekendRateAdjustmentAmount }
               : {}),
@@ -5520,14 +5522,21 @@ const GuestDetailsPage: React.FC = () => {
             </div>
           </div>
 
-          {!isMarketplaceCheckout && checkoutPriceKnown && displayTotal > 0 && (
+          {(!isMarketplaceCheckout || booking.holdPriceBreakdown?.pricingAnchorMode === 'NetDirectBase') && checkoutPriceKnown && displayTotal > 0 && (
             <div className="mt-2.5 w-full min-w-0" data-testid="checkout-direct-booking-callout">
               <DirectBookingTrustCallout
                 allInTotalLabel={displayPrice(displayTotal)}
+                pricingAnchorMode={booking.holdPriceBreakdown?.pricingAnchorMode ?? null}
+                storefrontChannel={
+                  booking.holdPriceBreakdown?.storefrontChannel
+                  ?? (isMarketplaceCheckout ? 'AtlastaysMarketplace' : 'DirectSite')
+                }
                 directDiscountLabel={
-                  discountRow && discountRow.amount > 0
-                    ? `${discountRow.label} — saves ${displayPrice(discountRow.amount)} on this stay`
-                    : null
+                  booking.holdPriceBreakdown?.pricingAnchorMode === 'NetDirectBase'
+                    ? null
+                    : discountRow && discountRow.amount > 0
+                      ? `${discountRow.label} — saves ${displayPrice(discountRow.amount)} on this stay`
+                      : null
                 }
               />
             </div>

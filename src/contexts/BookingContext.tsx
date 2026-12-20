@@ -52,6 +52,9 @@ export type BookingPriceBreakdown = {
   /** MRP-123: Per-plan promo code stacking eligibility and checkout reason when blocked. */
   allowPromoCodeStacking?: boolean;
   promoCodeIneligibleReason?: string | null;
+  /** DYN-165: Server-resolved pricing anchor mode and storefront channel. */
+  pricingAnchorMode?: 'NetDirectBase' | 'LegacyOtaBase';
+  storefrontChannel?: 'DirectSite' | 'AtlastaysMarketplace';
 };
 
 type BookingState = {
