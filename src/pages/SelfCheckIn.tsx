@@ -8,6 +8,7 @@ import { getTenantBrandName } from "../tenant/displayBrand";
 import PoweredByAtlasLink from "../components/PoweredByAtlasLink";
 import { getPoweredBySlug } from "../tenant/poweredByAtlas";
 import GuestGuidebook from "../components/GuestGuidebook"; // TASK-4510
+import DpdpFiduciaryNotice from "../components/compliance/DpdpFiduciaryNotice"; // NOTIF-208
 import GuestDietarySelector from "../components/bnb/GuestDietarySelector"; // BNB-002
 import { SelfCheckInStayPreferences } from "../components/booking/StayPreferenceChips"; // GUEST-090
 import { SelfCheckInArrivalLogistics, type ParkingNeedOption } from "../components/booking/SelfCheckInArrivalLogistics"; // GUEST-115, GUEST-116
@@ -33,6 +34,9 @@ interface CheckinDetails {
   bookingId?: number;
   bookingRef: string;
   listingName: string;
+  /** NOTIF-208: Host/property guest-facing brand name for DPDP §5 Data Fiduciary notice. */
+  propertyBrandName?: string | null;
+  hostFiduciaryName?: string | null;
   propertyAddress: string;
   checkinDate: string;
   checkoutDate: string;
@@ -418,9 +422,7 @@ function SelfCheckInBooking() {
   const [directRebookConsent, setDirectRebookConsent] = useState(false);
   const [contactPhoneError, setContactPhoneError] = useState("");
   const [contactEmailError, setContactEmailError] = useState("");
-  // CHX-164: dedicated pre-arrival masked OTA phone/email verification card state.
-  const [otaVerifyPhone, setOtaVerifyPhone] = useState("");
-  const [otaVerifyEmail, setOtaVerifyEmail] = useState("");
+  // CHX-164 / NOTIF-208: consolidated pre-arrival masked OTA phone/email verification state.
   const [otaVerifySaving, setOtaVerifySaving] = useState(false);
   const [otaVerifyError, setOtaVerifyError] = useState("");
   const [otaVerifySuccess, setOtaVerifySuccess] = useState(false);
@@ -1054,7 +1056,7 @@ function SelfCheckInBooking() {
     let emailMsg = "";
     if (!contactPhone.trim()) {
       if (details?.guestHasDeliverablePhone === false) {
-        phoneMsg = "Please enter your WhatsApp mobile number. We need it to send your Wi-Fi details, arrival directions and door passkey.";
+        phoneMsg = "Please enter your WhatsApp mobile number for mandatory local guest registration and stay updates.";
       }
     } else if (!isPlausibleGuestPhone(contactPhone)) {
       phoneMsg = "Please enter a valid WhatsApp mobile number. For a number outside India, start with + and the country code.";
@@ -1211,8 +1213,8 @@ function SelfCheckInBooking() {
         signed: boolean;
         waiverPdfUrl?: string | null;
       };
-      if (status.signed) {
-        setWaiverAlreadySigned(true);
+      if (status.signed || status.required === false) {
+        if (status.signed) setWaiverAlreadySigned(true);
         await handleComplete();
         return;
       }
@@ -1565,11 +1567,11 @@ function SelfCheckInBooking() {
           isVerified: primary ? primary.isVerified : aadhaarVcVerified,
           verificationMethod: primary ? primary.verificationMethod : (aadhaarVcVerified ? "DigiLocker" : null),
           additionalGuests: additionalGuestsPayload.length > 0 ? additionalGuestsPayload : null,
-          // NOTIF-048 / CRM-150: only sent when the guest typed something; DPDP repeat-stay consent defaults false (never implied).
+          // NOTIF-048 / CRM-150 / NOTIF-208: only sent when the guest typed something; OTA bookings never opt into direct marketing.
           ...(contactPhone.trim() ? { guestPhone: contactPhone.trim() } : {}),
           ...(contactEmail.trim() ? { guestEmail: contactEmail.trim() } : {}),
-          marketingWhatsAppOptIn,
-          directRebookConsent,
+          marketingWhatsAppOptIn: details.isOtaBooking === true ? false : marketingWhatsAppOptIn,
+          directRebookConsent: details.isOtaBooking === true ? false : directRebookConsent,
         }),
       });
       if (!res.ok) {
@@ -1747,6 +1749,233 @@ function SelfCheckInBooking() {
               isDoorCodeLocked={details.isDoorCodeLocked}
               doorCodeLockedReason={details.doorCodeLockedReason}
             />
+
+            {/* NOTIF-208: Consolidated single contact section at top of Summary step (merges CHX-164 + NOTIF-048). */}
+            <div
+              className={
+                details.needsContactVerification && !otaVerifySuccess
+                  ? "mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4"
+                  : "mb-5 pt-4 border-t border-border-subtle"
+              }
+              data-testid="checkin-contact-section"
+            >
+              <div data-testid={details.needsContactVerification && !otaVerifySuccess ? "ota-verify-contact-card" : undefined}>
+                <h3
+                  className={
+                    details.needsContactVerification && !otaVerifySuccess
+                      ? "text-sm font-bold text-amber-950 mb-1"
+                      : "text-sm font-semibold text-text-primary mb-3"
+                  }
+                >
+                  {details.needsContactVerification && !otaVerifySuccess
+                    ? t("selfCheckIn.verifyWhatsappEmailTitle")
+                    : t("selfCheckIn.yourContactDetails")}
+                </h3>
+                {details.needsContactVerification && !otaVerifySuccess && (
+                  <p className="text-xs text-amber-900 mb-3">
+                    {t("selfCheckIn.otaMaskedContactNote")}
+                  </p>
+                )}
+                {otaVerifySuccess && (
+                  <div
+                    data-testid="ota-verify-contact-success"
+                    className="mb-3 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs font-medium text-emerald-900"
+                  >
+                    {t("selfCheckIn.contactDetailsVerified")}
+                  </div>
+                )}
+
+                <label htmlFor="checkin-contact-phone" className="block text-sm font-medium text-text-primary mb-1">
+                  {details.guestHasDeliverablePhone === false ? "WhatsApp mobile number *" : "WhatsApp mobile number (optional)"}
+                </label>
+                <input
+                  id="checkin-contact-phone"
+                  data-testid={details.needsContactVerification && !otaVerifySuccess ? "ota-verify-phone-input" : "checkin-contact-phone"}
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  required={details.guestHasDeliverablePhone === false}
+                  aria-required={details.guestHasDeliverablePhone === false ? true : undefined}
+                  aria-invalid={contactPhoneError ? true : undefined}
+                  aria-describedby={contactPhoneError ? "checkin-contact-phone-error" : "checkin-contact-phone-help"}
+                  value={contactPhone}
+                  onChange={(e) => {
+                    setContactPhone(e.target.value);
+                    if (contactPhoneError) setContactPhoneError("");
+                    if (otaVerifyError) setOtaVerifyError("");
+                  }}
+                  placeholder={t('sweep.egPhoneUkIn')}
+                  className="w-full rounded-lg border border-border-subtle bg-white px-4 py-2.5 text-sm mb-1 focus:outline-none focus:ring-2 focus:ring-brand-primary"
+                />
+                <p id="checkin-contact-phone-help" className="text-xs text-text-secondary mb-1">
+                  {details.guestHasDeliverablePhone === false
+                    ? t('sweep.whatsappRequiredForArrivalDetails')
+                    : t('sweep.whatsappAlreadyOnFileHint')}
+                </p>
+                {contactPhoneError && (
+                  <p id="checkin-contact-phone-error" role="alert" className="text-xs text-red-700 mb-2">{contactPhoneError}</p>
+                )}
+
+                <label htmlFor="checkin-contact-email" className="block text-sm font-medium text-text-primary mb-1 mt-3">
+                  {t("selfCheckIn.emailOptionalLabel")}
+                </label>
+                <input
+                  id="checkin-contact-email"
+                  data-testid={details.needsContactVerification && !otaVerifySuccess ? "ota-verify-email-input" : "checkin-contact-email"}
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  aria-invalid={contactEmailError ? true : undefined}
+                  aria-describedby={contactEmailError ? "checkin-contact-email-error" : "checkin-contact-email-help"}
+                  value={contactEmail}
+                  onChange={(e) => {
+                    setContactEmail(e.target.value);
+                    if (contactEmailError) setContactEmailError("");
+                    if (otaVerifyError) setOtaVerifyError("");
+                  }}
+                  placeholder={t("selfCheckIn.emailExamplePlaceholder")}
+                  className="w-full rounded-lg border border-border-subtle bg-white px-4 py-2.5 text-sm mb-1 focus:outline-none focus:ring-2 focus:ring-brand-primary"
+                />
+                <p id="checkin-contact-email-help" className="text-xs text-text-secondary mb-1">
+                  {details.isOtaBooking !== true && details.guestHasUsableEmail === false
+                    ? "Optional — add your personal email so we can send your GST invoice."
+                    : t("selfCheckIn.usedToSendInvoice")}
+                </p>
+                {contactEmailError && (
+                  <p id="checkin-contact-email-error" role="alert" className="text-xs text-red-700 mb-2">{contactEmailError}</p>
+                )}
+
+                {details.needsContactVerification && !otaVerifySuccess && (
+                  <div className="mt-3">
+                    {otaVerifyError && (
+                      <p data-testid="ota-verify-contact-error" role="alert" className="text-xs text-red-700 font-medium mb-2.5">
+                        {otaVerifyError}
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      data-testid="ota-verify-contact-submit"
+                      disabled={otaVerifySaving}
+                      onClick={async () => {
+                        const phoneVal = contactPhone.trim();
+                        const emailVal = contactEmail.trim();
+                        if (!phoneVal && !emailVal) {
+                          setOtaVerifyError(t("r5.selfCheckIn.otaPhoneOrEmail"));
+                          return;
+                        }
+                        if (phoneVal && !isPlausibleGuestPhone(phoneVal)) {
+                          setOtaVerifyError(t("r5.selfCheckIn.otaPhoneInvalid"));
+                          return;
+                        }
+                        if (emailVal && !isPlausibleGuestEmail(emailVal)) {
+                          setOtaVerifyError(t("r5.selfCheckIn.otaEmailInvalid"));
+                          return;
+                        }
+                        if (!details.bookingId) {
+                          setOtaVerifyError(t("r5.selfCheckIn.otaRefLoading"));
+                          return;
+                        }
+                        setOtaVerifySaving(true);
+                        setOtaVerifyError("");
+                        try {
+                          const qs = token ? `?t=${encodeURIComponent(token)}` : "";
+                          const resp = await fetch(
+                            buildApiUrl(`/api/public/bookings/${details.bookingId}/verify-contact${qs}`),
+                            {
+                              method: "PATCH",
+                              headers: { ...getApiHeaders(), "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                ...(phoneVal ? { phone: phoneVal } : {}),
+                                ...(emailVal ? { email: emailVal } : {}),
+                                ...(token ? { token } : {}),
+                              }),
+                            },
+                          );
+                          const body = await resp.json().catch(() => ({}));
+                          if (!resp.ok) {
+                            setOtaVerifyError(serverReason(body) ?? t("r5.selfCheckIn.otaRealContact"));
+                            return;
+                          }
+                          setDetails((prev) =>
+                            prev
+                              ? {
+                                  ...prev,
+                                  isOtaMaskedPhone: Boolean(body?.isOtaMaskedPhone ?? false),
+                                  isOtaMaskedEmail: Boolean(body?.isOtaMaskedEmail ?? false),
+                                  needsContactVerification: Boolean(body?.needsContactVerification ?? false),
+                                  guestHasDeliverablePhone: body?.guestHasDeliverablePhone ?? (phoneVal ? true : prev.guestHasDeliverablePhone),
+                                  guestHasUsableEmail: body?.guestHasUsableEmail ?? (emailVal ? true : prev.guestHasUsableEmail),
+                                }
+                              : prev,
+                          );
+                          setOtaVerifySuccess(true);
+                        } catch {
+                          setOtaVerifyError(t("r5.selfCheckIn.otaVerifyFailed"));
+                        } finally {
+                          setOtaVerifySaving(false);
+                        }
+                      }}
+                      className="w-full min-h-[44px] rounded-lg bg-amber-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-amber-800 disabled:opacity-60"
+                    >
+                      {otaVerifySaving ? "Verifying…" : "Save & Verify Contact"}
+                    </button>
+                  </div>
+                )}
+
+                {/* CRM-150 / BNB-122 / NOTIF-208: Hide ALL direct-booking marketing & Book-Direct checkboxes on OTA bookings. */}
+                {details.isOtaBooking !== true && (
+                  <>
+                    <label
+                      htmlFor="checkin-marketing-optin"
+                      className="mt-2.5 flex items-start gap-2.5 min-h-[44px] py-1.5 cursor-pointer select-none"
+                    >
+                      <input
+                        id="checkin-marketing-optin"
+                        data-testid="checkin-marketing-optin"
+                        type="checkbox"
+                        checked={marketingWhatsAppOptIn}
+                        onChange={(e) => setMarketingWhatsAppOptIn(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 shrink-0 rounded border-border-subtle text-brand-primary focus:ring-2 focus:ring-brand-primary"
+                      />
+                      <span className="text-xs text-text-secondary leading-relaxed">
+                        {t("guidebook.marketingOptInLabel")}
+                      </span>
+                    </label>
+
+                    <label
+                      htmlFor="checkin-direct-pass-optin"
+                      className="mt-1 flex items-start gap-2.5 min-h-[44px] py-1.5 cursor-pointer select-none"
+                    >
+                      <input
+                        id="checkin-direct-pass-optin"
+                        data-testid="checkin-direct-pass-optin"
+                        type="checkbox"
+                        checked={directRebookConsent}
+                        onChange={(e) => setDirectRebookConsent(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 shrink-0 rounded border-border-subtle text-brand-primary focus:ring-2 focus:ring-brand-primary"
+                      />
+                      <span className="text-xs text-text-secondary leading-relaxed">
+                        {t("yourBooking.directPassConsentLabel")}
+                      </span>
+                    </label>
+                  </>
+                )}
+
+                {/* GUEST-179: 6-digit Indian PIN auto-fill for city & canonical state without blocking manual override */}
+                <div className="mt-4">
+                  <IndianPinAddressFields
+                    pinCode={guestPinCode}
+                    city={guestCity}
+                    state={guestState}
+                    onPinCodeChange={setGuestPinCode}
+                    onCityChange={setGuestCity}
+                    onStateChange={setGuestState}
+                    idPrefix="checkin-address"
+                    testIdPrefix="checkin-address"
+                  />
+                </div>
+              </div>
+            </div>
 
             {/* HTL-039: Room upgrade offers on signed check-in link */}
             {token && !upgradeDeclinedAll && (upgradeLoading || upgradeOffers.length > 0 || upgradeError) && (
@@ -1938,253 +2167,16 @@ function SelfCheckInBooking() {
               />
             </div>
 
-            {/* NOTIF-048: contact details. No marketing consent is implied or pre-ticked. */}
-            {/* CHX-164: Dedicated pre-arrival verification card when the booking site masked the guest's phone or email. */}
-            {details.needsContactVerification && !otaVerifySuccess && (
-              <div
-                data-testid="ota-verify-contact-card"
-                className="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4"
-              >
-                <h3 className="text-sm font-bold text-amber-950 mb-1">
-                  {t("selfCheckIn.verifyWhatsappEmailTitle")}
-                </h3>
-                <p className="text-xs text-amber-900 mb-3">
-                  {t("selfCheckIn.otaMaskedContactNote")}
-                </p>
-                {details.isOtaMaskedPhone !== false && (
-                  <div className="mb-2.5">
-                    <label htmlFor="ota-verify-phone" className="block text-xs font-semibold text-amber-950 mb-1">
-                      {t("selfCheckIn.realWhatsappPhoneLabel")} *
-                    </label>
-                    <input
-                      id="ota-verify-phone"
-                      data-testid="ota-verify-phone-input"
-                      type="tel"
-                      inputMode="tel"
-                      value={otaVerifyPhone}
-                      onChange={(e) => {
-                        setOtaVerifyPhone(e.target.value);
-                        if (otaVerifyError) setOtaVerifyError("");
-                      }}
-                      placeholder={t('sweep.egPhoneUkIn')}
-                      className="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-primary"
-                    />
-                  </div>
-                )}
-                {details.isOtaMaskedEmail !== false && (
-                  <div className="mb-3">
-                    <label htmlFor="ota-verify-email" className="block text-xs font-semibold text-amber-950 mb-1">
-                      {t("selfCheckIn.personalEmailLabel")} *
-                    </label>
-                    <input
-                      id="ota-verify-email"
-                      data-testid="ota-verify-email-input"
-                      type="email"
-                      inputMode="email"
-                      value={otaVerifyEmail}
-                      onChange={(e) => {
-                        setOtaVerifyEmail(e.target.value);
-                        if (otaVerifyError) setOtaVerifyError("");
-                      }}
-                      placeholder={t("selfCheckIn.emailExamplePlaceholder")}
-                      className="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-primary"
-                    />
-                  </div>
-                )}
-                {otaVerifyError && (
-                  <p data-testid="ota-verify-contact-error" role="alert" className="text-xs text-red-700 font-medium mb-2.5">
-                    {otaVerifyError}
-                  </p>
-                )}
-                <button
-                  type="button"
-                  data-testid="ota-verify-contact-submit"
-                  disabled={otaVerifySaving}
-                  onClick={async () => {
-                    const phoneVal = otaVerifyPhone.trim();
-                    const emailVal = otaVerifyEmail.trim();
-                    if (!phoneVal && !emailVal) {
-                      setOtaVerifyError(t("r5.selfCheckIn.otaPhoneOrEmail"));
-                      return;
-                    }
-                    if (phoneVal && !isPlausibleGuestPhone(phoneVal)) {
-                      setOtaVerifyError(t("r5.selfCheckIn.otaPhoneInvalid"));
-                      return;
-                    }
-                    if (emailVal && !isPlausibleGuestEmail(emailVal)) {
-                      setOtaVerifyError(t("r5.selfCheckIn.otaEmailInvalid"));
-                      return;
-                    }
-                    if (!details.bookingId) {
-                      setOtaVerifyError(t("r5.selfCheckIn.otaRefLoading"));
-                      return;
-                    }
-                    setOtaVerifySaving(true);
-                    setOtaVerifyError("");
-                    try {
-                      const qs = token ? `?t=${encodeURIComponent(token)}` : "";
-                      const resp = await fetch(
-                        buildApiUrl(`/api/public/bookings/${details.bookingId}/verify-contact${qs}`),
-                        {
-                          method: "PATCH",
-                          headers: { ...getApiHeaders(), "Content-Type": "application/json" },
-                          body: JSON.stringify({
-                            ...(phoneVal ? { phone: phoneVal } : {}),
-                            ...(emailVal ? { email: emailVal } : {}),
-                            ...(token ? { token } : {}),
-                          }),
-                        },
-                      );
-                      const body = await resp.json().catch(() => ({}));
-                      if (!resp.ok) {
-                        setOtaVerifyError(serverReason(body) ?? t("r5.selfCheckIn.otaRealContact"));
-                        return;
-                      }
-                      if (phoneVal) setContactPhone(phoneVal);
-                      if (emailVal) setContactEmail(emailVal);
-                      setDetails((prev) =>
-                        prev
-                          ? {
-                              ...prev,
-                              isOtaMaskedPhone: Boolean(body?.isOtaMaskedPhone ?? false),
-                              isOtaMaskedEmail: Boolean(body?.isOtaMaskedEmail ?? false),
-                              needsContactVerification: Boolean(body?.needsContactVerification ?? false),
-                              guestHasDeliverablePhone: body?.guestHasDeliverablePhone ?? (phoneVal ? true : prev.guestHasDeliverablePhone),
-                              guestHasUsableEmail: body?.guestHasUsableEmail ?? (emailVal ? true : prev.guestHasUsableEmail),
-                            }
-                          : prev,
-                      );
-                      setOtaVerifySuccess(true);
-                    } catch {
-                      setOtaVerifyError(t("r5.selfCheckIn.otaVerifyFailed"));
-                    } finally {
-                      setOtaVerifySaving(false);
-                    }
-                  }}
-                  className="w-full min-h-[44px] rounded-lg bg-amber-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-amber-800 disabled:opacity-60"
-                >
-                  {otaVerifySaving ? "Verifying…" : "Save & Verify Contact"}
-                </button>
-              </div>
-            )}
-            {otaVerifySuccess && (
-              <div
-                data-testid="ota-verify-contact-success"
-                className="mb-5 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs font-medium text-emerald-900"
-              >
-                {t("selfCheckIn.contactDetailsVerified")}
-              </div>
-            )}
-            <div className="mb-5 pt-4 border-t border-border-subtle" data-testid="checkin-contact-section">
-              <h3 className="text-sm font-semibold text-text-primary mb-3">{t("selfCheckIn.yourContactDetails")}</h3>
-              <label htmlFor="checkin-contact-phone" className="block text-sm font-medium text-text-primary mb-1">
-                {details.guestHasDeliverablePhone === false ? "WhatsApp mobile number *" : "WhatsApp mobile number (optional)"}
-              </label>
-              <input
-                id="checkin-contact-phone"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                required={details.guestHasDeliverablePhone === false}
-                aria-required={details.guestHasDeliverablePhone === false ? true : undefined}
-                aria-invalid={contactPhoneError ? true : undefined}
-                aria-describedby={contactPhoneError ? "checkin-contact-phone-error" : "checkin-contact-phone-help"}
-                value={contactPhone}
-                onChange={(e) => {
-                  setContactPhone(e.target.value);
-                  if (contactPhoneError) setContactPhoneError("");
-                }}
-                placeholder={t('sweep.egPhoneUkIn')}
-                className="w-full rounded-lg border border-border-subtle px-4 py-2.5 text-sm mb-1 focus:outline-none focus:ring-2 focus:ring-brand-primary"
-              />
-              <p id="checkin-contact-phone-help" className="text-xs text-text-secondary mb-1">
-                {details.guestHasDeliverablePhone === false
-                  ? t('sweep.whatsappRequiredForArrivalDetails')
-                  : t('sweep.whatsappAlreadyOnFileHint')}
-              </p>
-              {contactPhoneError && (
-                <p id="checkin-contact-phone-error" role="alert" className="text-xs text-red-700 mb-2">{contactPhoneError}</p>
-              )}
-
-              {/* CRM-150: DPDP-compliant explicitly UNCHECKED optional repeat-stay WhatsApp offers consent. Never blocks check-in. */}
-              <label
-                htmlFor="checkin-marketing-optin"
-                className="mt-2.5 flex items-start gap-2.5 min-h-[44px] py-1.5 cursor-pointer select-none"
-              >
-                <input
-                  id="checkin-marketing-optin"
-                  data-testid="checkin-marketing-optin"
-                  type="checkbox"
-                  checked={marketingWhatsAppOptIn}
-                  onChange={(e) => setMarketingWhatsAppOptIn(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-border-subtle text-brand-primary focus:ring-2 focus:ring-brand-primary"
-                />
-                <span className="text-xs text-text-secondary leading-relaxed">
-                  {t("guidebook.marketingOptInLabel")}
-                </span>
-              </label>
-
-              {/* BNB-122: DPDP-compliant explicitly UNCHECKED optional personal Book-Direct repeat pass consent. */}
-              <label
-                htmlFor="checkin-direct-pass-optin"
-                className="mt-1 flex items-start gap-2.5 min-h-[44px] py-1.5 cursor-pointer select-none"
-              >
-                <input
-                  id="checkin-direct-pass-optin"
-                  data-testid="checkin-direct-pass-optin"
-                  type="checkbox"
-                  checked={directRebookConsent}
-                  onChange={(e) => setDirectRebookConsent(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-border-subtle text-brand-primary focus:ring-2 focus:ring-brand-primary"
-                />
-                <span className="text-xs text-text-secondary leading-relaxed">
-                  {t("yourBooking.directPassConsentLabel")}
-                </span>
-              </label>
-
-              <label htmlFor="checkin-contact-email" className="block text-sm font-medium text-text-primary mb-1 mt-3">
-                {t("selfCheckIn.emailOptionalLabel")}
-              </label>
-              <input
-                id="checkin-contact-email"
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                aria-invalid={contactEmailError ? true : undefined}
-                aria-describedby={contactEmailError ? "checkin-contact-email-error" : "checkin-contact-email-help"}
-                value={contactEmail}
-                onChange={(e) => {
-                  setContactEmail(e.target.value);
-                  if (contactEmailError) setContactEmailError("");
-                }}
-                placeholder={t("selfCheckIn.emailExamplePlaceholder")}
-                className="w-full rounded-lg border border-border-subtle px-4 py-2.5 text-sm mb-1 focus:outline-none focus:ring-2 focus:ring-brand-primary"
-              />
-              <p id="checkin-contact-email-help" className="text-xs text-text-secondary mb-1">
-                {t("selfCheckIn.usedToSendInvoice")}
-              </p>
-              {contactEmailError && (
-                <p id="checkin-contact-email-error" role="alert" className="text-xs text-red-700 mb-2">{contactEmailError}</p>
-              )}
-
-              {/* GUEST-179: 6-digit Indian PIN auto-fill for city & canonical state without blocking manual override */}
-              <div className="mt-4">
-                <IndianPinAddressFields
-                  pinCode={guestPinCode}
-                  city={guestCity}
-                  state={guestState}
-                  onPinCodeChange={setGuestPinCode}
-                  onCityChange={setGuestCity}
-                  onStateChange={setGuestState}
-                  idPrefix="checkin-address"
-                  testIdPrefix="checkin-address"
-                />
-              </div>
-            </div>
-
             {error && (
               <p role="alert" className="rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 mb-4">{error}</p>
             )}
+
+            <DpdpFiduciaryNotice
+              hostName={details.hostFiduciaryName || details.propertyBrandName || details.listingName}
+              includesIdRetention={true}
+              testId="checkin-dpdp-notice"
+              className="mb-4"
+            />
 
             <button
               onClick={handleContinueFromSummary}
@@ -3227,6 +3219,8 @@ function SelfCheckInBooking() {
                 trashParking={details.guidebookTrashParkingText}
                 checkoutChecklist={details.guidebookCheckoutChecklistText}
                 foodThingsToDo={details.guidebookFoodThingsTodoText}
+                isOtaBooking={details.isOtaBooking}
+                hostBrandName={details.hostFiduciaryName || details.propertyBrandName || details.listingName}
               />
             </div>
 

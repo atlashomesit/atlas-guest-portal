@@ -50,6 +50,8 @@ export interface YourBookingData {
   marketingWhatsAppOptIn?: boolean | null;
   /** BNB-122: explicit DPDP opt-in for the post-checkout repeat-guest direct rebook pass. */
   directRebookConsentGranted?: boolean | null;
+  /** NOTIF-208: true when booking originated from an OTA travel site (hides direct-booking marketing). */
+  isOtaBooking?: boolean | null;
   /** MKT-125 / marketplace#1: Signed, expiring Rebooking Assist token & URL emitted when booking is cancelled or has a mismatch claim. */
   rebookingAssistToken?: string | null;
   rebookingAssistUrl?: string | null;

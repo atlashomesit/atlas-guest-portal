@@ -2701,6 +2701,8 @@ export default function BookingConfirmationPage() {
             token={token}
             guestHasDeliverablePhone={booking.guestHasDeliverablePhone}
             marketingWhatsAppOptIn={booking.marketingWhatsAppOptIn}
+            isOtaBooking={booking.isOtaBooking}
+            hostBrandName={booking.propertyName || brandName}
           />
         )}
 
