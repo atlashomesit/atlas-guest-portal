@@ -157,6 +157,7 @@ describe('GuestDetailsPage deep-link query hydration (TASK-10298987)', () => {
       null,
       null,
       null,
+      { bypassCache: true },
     );
 
     const emailInput = screen.getByTestId('guest-booking-email');

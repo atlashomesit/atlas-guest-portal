@@ -273,6 +273,9 @@ export function stayIncludesWeekendNight(
   return false;
 }
 
+/** GUEST-192: a discount row this small is rounding, never shown as a saving. */
+export const TRIVIAL_DISCOUNT_RESIDUAL_INR = 1;
+
 export function resolveCheckoutChargeReconciliation(
   input: CheckoutChargeReconciliationInput,
 ): CheckoutChargeReconciliationResult {
@@ -334,7 +337,12 @@ export function resolveCheckoutChargeReconciliation(
   let discountRow: { label: string; amount: number } | null = null;
   let reconciledIntoBaseAmount = 0;
 
-  if (plug > 0) {
+  if (plug > 0 && plug <= TRIVIAL_DISCOUNT_RESIDUAL_INR && base > plug) {
+    // GUEST-192: a residual of one rupee is a rounding artefact between the rounded base and the server's final amount,
+    // not a discount the guest was given. It is folded into the accommodation row (rows still sum to displayTotal)
+    // instead of reading "Direct Booking Special −₹1" / "saves ₹1 on this stay".
+    effectiveBaseAmount = base - plug;
+  } else if (plug > 0) {
     const rawPromoLabel = input.appliedPromotionLabel?.trim();
     const promoLabel = rawPromoLabel
       ? alignPromotionLabelPercent(rawPromoLabel, base, Math.max(0, base - plug))
