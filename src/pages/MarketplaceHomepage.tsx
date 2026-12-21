@@ -3575,7 +3575,7 @@ export default function MarketplaceHomepage() {
                             <Link
                               to={canonicalUrl}
                               onClick={(e) => e.stopPropagation()}
-                              className="hover:underline focus:outline-none"
+                              className="inline-flex min-h-[44px] sm:min-h-0 items-center py-1 sm:py-0 hover:underline focus:outline-none"
                             >
                               {cardTitle}
                             </Link>
