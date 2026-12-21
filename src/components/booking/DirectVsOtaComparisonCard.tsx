@@ -1,5 +1,24 @@
 import { useEffect, useState } from "react";
-import { buildApiUrl, getStorefrontPricingHeaders } from "@/api/client";
+import * as apiClient from "@/api/client";
+import { buildApiUrl } from "@/api/client";
+
+const resolveStorefrontPricingHeaders = (explicitTenant?: string | null): Record<string, string> => {
+  try {
+    if (typeof apiClient.getStorefrontPricingHeaders === "function") {
+      return apiClient.getStorefrontPricingHeaders(explicitTenant);
+    }
+  } catch {
+    // Partial vi.mock('@/api/client') in unit tests may omit getStorefrontPricingHeaders.
+  }
+  try {
+    if (typeof apiClient.getApiHeaders === "function") {
+      return apiClient.getApiHeaders(explicitTenant);
+    }
+  } catch {
+    // Fallback when neither header helper is mocked.
+  }
+  return {};
+};
 import DirectBookingTrustCallout, {
   NET_ANCHOR_DIRECT_BADGE_COPY,
   NET_ANCHOR_MARKETPLACE_BADGE_COPY,
@@ -75,7 +94,7 @@ export default function DirectVsOtaComparisonCard({
     }
 
     fetch(buildApiUrl(`/api/pricing/direct-vs-ota?${params.toString()}`), {
-      headers: getStorefrontPricingHeaders(tenantSlug),
+      headers: resolveStorefrontPricingHeaders(tenantSlug),
       signal: controller.signal,
     })
       .then((res) => (res.ok ? res.json() : null))

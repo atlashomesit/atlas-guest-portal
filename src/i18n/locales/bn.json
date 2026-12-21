@@ -3977,7 +3977,9 @@
     "closeDirectBookingDetails": "সরাসরি বুকিং বিবরণ বন্ধ করুন",
     "whyDirectBulletPricing": "{{brandName}} থেকে স্বচ্ছ সরাসরি মূল্য, কোনো অতিরিক্ত কমিশন ছাড়াই.",
     "whyDirectBulletHost": "চেক-ইন সময়, বিশেষ অনুরোধ এবং স্থানীয় পরামর্শের জন্য হোস্টের সাথে সরাসরি যোগাযোগ.",
-    "whyDirectBulletPolicy": "স্পষ্ট বাতিলকরণ নীতি এবং এই ওয়েবসাইটেই তাৎক্ষণিক নিশ্চিতকরণ."
+    "whyDirectBulletPolicy": "স্পষ্ট বাতিলকরণ নীতি এবং এই ওয়েবসাইটেই তাৎক্ষণিক নিশ্চিতকরণ.",
+    "netAnchorDirectBadge": "Book Direct · 0% OTA Commission · Lowest Price Guaranteed",
+    "netAnchorMarketplaceBadge": "Lower than OTAs · No hidden booking fees"
   },
   "customCheckoutFields": {
     "heading": "অতিরিক্ত বিবরণ",

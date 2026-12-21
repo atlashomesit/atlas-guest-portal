@@ -3977,7 +3977,9 @@
     "closeDirectBookingDetails": "ನೇರ ಬುಕಿಂಗ್ ವಿವರಗಳನ್ನು ಮುಚ್ಚಿ",
     "whyDirectBulletPricing": "{{brandName}} ನಿಂದ ಪಾರದರ್ಶಕ ನೇರ ಬೆಲೆ, ಹೆಚ್ಚುವರಿ ಕಮಿಷನ್ ಇಲ್ಲದೆ.",
     "whyDirectBulletHost": "ಚೆಕ್-ಇನ್ ಸಮಯ, ವಿಶೇಷ ವಿನಂತಿಗಳು ಮತ್ತು ಸ್ಥಳೀಯ ಮಾಹಿತಿಗಾಗಿ ಹೋಸ್ಟ್ ಜೊತೆ ನೇರ ಸಂವಹನ.",
-    "whyDirectBulletPolicy": "ಸ್ಪಷ್ಟ ರದ್ದತಿ ನೀತಿ ಮತ್ತು ಈ ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲೇ ತಕ್ಷಣದ ದೃಢೀಕರಣ."
+    "whyDirectBulletPolicy": "ಸ್ಪಷ್ಟ ರದ್ದತಿ ನೀತಿ ಮತ್ತು ಈ ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲೇ ತಕ್ಷಣದ ದೃಢೀಕರಣ.",
+    "netAnchorDirectBadge": "Book Direct · 0% OTA Commission · Lowest Price Guaranteed",
+    "netAnchorMarketplaceBadge": "Lower than OTAs · No hidden booking fees"
   },
   "customCheckoutFields": {
     "heading": "ಹೆಚ್ಚುವರಿ ವಿವರಗಳು",
