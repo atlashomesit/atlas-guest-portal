@@ -4252,5 +4252,12 @@
     "emailSubject": "Corporate Stay Rate Quote Request - {{brand}}",
     "verifiedTag": "Verified",
     "ratesFootnote": "Tariffs shown are indicative net starting rates before applicable GST and subject to availability and exact stay dates."
+  },
+  "lobbyFallback": {
+    "heading": "No phone on your booking? Message us on WhatsApp",
+    "description": "Scan this QR code or tap below to start a WhatsApp chat with our front desk so we can send your check-in link.",
+    "cta": "Message us on WhatsApp",
+    "qrLabel": "WhatsApp check-in QR code",
+    "sharedAttribution": "Messages are handled by Atlas PMS on behalf of {{property}}."
   }
 }

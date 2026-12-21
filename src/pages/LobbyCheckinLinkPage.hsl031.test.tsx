@@ -142,4 +142,62 @@ describe('LobbyCheckinLinkPage (HSL-031)', () => {
     fireEvent.change(screen.getByTestId('lobby-lastname'), { target: { value: 'Sharma' } });
     expect(screen.getByTestId('lobby-submit')).toBeEnabled();
   });
+
+  it('CRM-198: renders the unconditional static WhatsApp fallback QR and L15 attribution when shared WABA is returned', async () => {
+    const waUrl = 'https://wa.me/917416261981?text=CHECKIN%20backpackers-rest';
+    stubFetch({
+      page: () => jsonResponse({
+        propertyName: 'Backpackers Rest',
+        available: true,
+        frontDeskLine: '+919800011111',
+        whatsappFallbackUrl: waUrl,
+        isSharedWhatsAppNumber: true,
+      }),
+    });
+    renderPage();
+    await settle();
+
+    expect(screen.getByTestId('lobby-whatsapp-fallback')).toBeInTheDocument();
+    expect(screen.getByTestId('lobby-whatsapp-heading')).toHaveTextContent('No phone on your booking? Message us on WhatsApp');
+    expect(screen.getByTestId('lobby-whatsapp-qr').querySelector('svg')).not.toBeNull();
+    const cta = screen.getByTestId('lobby-whatsapp-cta');
+    expect(cta).toHaveAttribute('href', waUrl);
+    expect(screen.getByTestId('lobby-whatsapp-shared-attribution')).toHaveTextContent('Atlas PMS on behalf of Backpackers Rest');
+    expect(document.body.textContent).not.toMatch(/channex/i);
+    expect(window.localStorage.length).toBe(0);
+    expect(window.sessionStorage.length).toBe(0);
+  });
+
+  it('CRM-198: hides L15 shared attribution when the property uses its own BYO WhatsApp number, and omits card when fallback URL is null', async () => {
+    const byoUrl = 'https://wa.me/919800011111?text=CHECKIN%20backpackers-rest';
+    stubFetch({
+      page: () => jsonResponse({
+        propertyName: 'Backpackers Rest',
+        available: true,
+        frontDeskLine: '+919800011111',
+        whatsappFallbackUrl: byoUrl,
+        isSharedWhatsAppNumber: false,
+      }),
+    });
+    renderPage();
+    await settle();
+
+    expect(screen.getByTestId('lobby-whatsapp-fallback')).toBeInTheDocument();
+    expect(screen.getByTestId('lobby-whatsapp-cta')).toHaveAttribute('href', byoUrl);
+    expect(screen.queryByTestId('lobby-whatsapp-shared-attribution')).not.toBeInTheDocument();
+
+    cleanup();
+    stubFetch({
+      page: () => jsonResponse({
+        propertyName: 'Backpackers Rest',
+        available: true,
+        frontDeskLine: '+919800011111',
+        whatsappFallbackUrl: null,
+        isSharedWhatsAppNumber: false,
+      }),
+    });
+    renderPage();
+    await settle();
+    expect(screen.queryByTestId('lobby-whatsapp-fallback')).not.toBeInTheDocument();
+  });
 });
