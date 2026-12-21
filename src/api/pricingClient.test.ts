@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearRuntimeConfig, setRuntimeConfig } from '@/runtime-config';
 import {
+  clearGuestPriceBreakdownCache,
   fetchGuestPriceBreakdown,
   fetchGuestGstBreakdown,
   fetchPricingBreakdown,
@@ -14,6 +15,7 @@ const defaultRuntimeConfig = {
 };
 
 beforeEach(() => {
+  clearGuestPriceBreakdownCache();
   setRuntimeConfig(defaultRuntimeConfig);
 });
 
