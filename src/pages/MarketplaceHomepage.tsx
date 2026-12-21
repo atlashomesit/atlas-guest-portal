@@ -2695,7 +2695,7 @@ export default function MarketplaceHomepage() {
           role="group"
           aria-label={t('marketplace.tripIntentPillsAria')}
           data-testid="marketplace-trip-intent-pills"
-          className="flex flex-wrap items-center gap-2 max-w-full"
+          className="flex flex-nowrap sm:flex-wrap items-center gap-2 max-w-full overflow-x-auto sm:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pr-6 sm:pr-0 [mask-image:linear-gradient(to_right,#000_calc(100%-24px),transparent_100%)] sm:[mask-image:none] [&>button]:shrink-0 [&>button]:whitespace-nowrap"
         >
           <button
             type="button"
@@ -2814,7 +2814,7 @@ export default function MarketplaceHomepage() {
         {mapPins.length > 0 && (
           <button
             data-testid="marketplace-map-toggle"
-            className={`ml-auto min-h-[44px] rounded-xl px-4 py-2 text-sm font-medium transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cta-primary)] focus-visible:ring-offset-1 ${
+            className={`ml-auto inline-flex items-center gap-1 min-h-[44px] rounded-xl px-4 py-2 text-sm font-medium transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cta-primary)] focus-visible:ring-offset-1 ${
               showMap
                 ? 'bg-[var(--cta-primary)] text-[var(--text-on-cta,#fff)] border-[var(--cta-primary)] shadow-sm'
                 : 'bg-bg-surface text-text-primary border-border-subtle hover:border-border hover:bg-bg-muted/60'
