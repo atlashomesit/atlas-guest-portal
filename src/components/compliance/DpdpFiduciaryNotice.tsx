@@ -3,6 +3,8 @@
  * and self-check-in submission controls. Always names the Host brand/property as Data Fiduciary
  * (never "Channex" or a hardcoded platform brand like "Atlas Homestays").
  */
+import { translate } from "@/i18n/i18n";
+
 export interface DpdpFiduciaryNoticeProps {
   hostName?: string | null;
   includesIdRetention?: boolean;
@@ -38,7 +40,7 @@ export default function DpdpFiduciaryNotice({
         className="underline underline-offset-2 text-brand-primary hover:opacity-80"
         data-testid={`${testId}-privacy-link`}
       >
-        Privacy Policy
+        {translate("footer.privacyPolicyTitle")}
       </a>
     </p>
   );
