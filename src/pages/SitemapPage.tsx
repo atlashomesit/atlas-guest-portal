@@ -17,6 +17,7 @@ const SHARED_SITEMAP_LINKS: { label: string; path: string }[] = [
   { get label() { return translate('footer.navLocation'); }, path: "/location" },
   { get label() { return translate('footer.navGallery'); }, path: "/gallery" },
   { get label() { return translate('footer.navOffers'); }, path: "/offers" },
+  { get label() { return translate('footer.navCorporateStays'); }, path: "/corporate-stays" },
   { get label() { return translate('sweep.blog2'); }, path: "/blog" },
   { get label() { return translate('sweep.guestGuides2'); }, path: "/blog/guest-guides" },
   { get label() { return translate('sweep.hospitalityTech'); }, path: "/blog/hospitality-tech" },
