@@ -3978,8 +3978,8 @@
     "whyDirectBulletPricing": "{{brandName}} থেকে স্বচ্ছ সরাসরি মূল্য, কোনো অতিরিক্ত কমিশন ছাড়াই.",
     "whyDirectBulletHost": "চেক-ইন সময়, বিশেষ অনুরোধ এবং স্থানীয় পরামর্শের জন্য হোস্টের সাথে সরাসরি যোগাযোগ.",
     "whyDirectBulletPolicy": "স্পষ্ট বাতিলকরণ নীতি এবং এই ওয়েবসাইটেই তাৎক্ষণিক নিশ্চিতকরণ.",
-    "netAnchorDirectBadge": "Book Direct · 0% OTA Commission · Lowest Price Guaranteed",
-    "netAnchorMarketplaceBadge": "Lower than OTAs · No hidden booking fees"
+    "netAnchorDirectBadge": "সরাসরি বুক করুন - শূন্য কমিশন - সর্বনিম্ন মূল্যের নিশ্চয়তা",
+    "netAnchorMarketplaceBadge": "অনলাইন ট্রাভেল সাইটের চেয়ে কম মূল্য - কোনো গোপন বুকিং ফি নেই"
   },
   "customCheckoutFields": {
     "heading": "অতিরিক্ত বিবরণ",
