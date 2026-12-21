@@ -62,6 +62,7 @@ const staticUrls = [
   "/",
   "/search",
   "/offers",
+  "/corporate-stays",
   "/about",
   "/faq",
   "/contact",
