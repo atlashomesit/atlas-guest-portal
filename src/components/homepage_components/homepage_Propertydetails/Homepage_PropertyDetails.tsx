@@ -134,6 +134,8 @@ import PublicReviewsSection, { FeaturedReviewBadge } from '@/components/reviews/
 import { filterReviewsBySearch } from '@/components/reviews/filterReviewsBySearch';
 import type { BookingStickySummary } from '@/components/availability/UnitBookingWidget';
 
+/** GUEST-196: longest the hero shows a loading skeleton while GET /listings/{id} is slow. */
+const PHOTO_DETAIL_MAX_WAIT_MS = 6_000;
 const UnitBookingWidget = lazy(() => import('../../availability/UnitBookingWidget'));
 const DayUseBookingCard = lazy(() => import('../../booking/DayUseBookingCard'));
 const AvailabilityCalendar = lazy(() => import('../../AvailabilityCalendar'));
@@ -1024,6 +1026,11 @@ const PropertyDetails = () => {
         if (detailPhotosHydratedRef.current === hydrationKey) return;
 
         const ac = new AbortController();
+        // GUEST-196: a slow detail call must not leave an empty grey hero forever; after a bounded wait the page
+        // shows the cover photo it already has (or "Photos coming soon"), and the full gallery still joins when it arrives.
+        const photoWaitTimer = setTimeout(() => {
+            if (!ac.signal.aborted) setPhotoDetailSettledFor(lid);
+        }, PHOTO_DETAIL_MAX_WAIT_MS);
         void fetchListingById(lid, ac.signal, {
             ...(activeLocale ? { locale: activeLocale } : {}),
             tenantSlug: tenantSlugFromUrl,
@@ -1125,7 +1132,10 @@ const PropertyDetails = () => {
                 // A failed detail call is a settled answer too: show what we have, not a skeleton forever.
                 if (!ac.signal.aborted) setPhotoDetailSettledFor(lid);
             });
-        return () => ac.abort();
+        return () => {
+            clearTimeout(photoWaitTimer);
+            ac.abort();
+        };
     }, [hasPropertyRow, resolvedListingId, dataListingId, listingId, activeLocale, tenantSlugFromUrl]);
 
     // "About this home": the description the host entered under Rooms & prices → Listing details.
@@ -2487,7 +2497,9 @@ useEffect(() => {
                     />
                   </button>
                 ) : ppPhotosPending ? (
-                  <div className="pp-gallery-skeleton" data-testid="gallery-skeleton" aria-busy="true" />
+                  <div className="pp-gallery-skeleton" data-testid="gallery-skeleton" aria-busy="true">
+                    <span className="pp-gallery-skeleton-caption">{t('propertyDetails.loadingPhotosAria')}</span>
+                  </div>
                 ) : (
                   <div className="pp-cell-overlay">
                     <span className="pp-dot" aria-hidden="true" />

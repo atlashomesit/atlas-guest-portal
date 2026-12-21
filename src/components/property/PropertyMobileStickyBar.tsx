@@ -384,12 +384,10 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
             <span className="pp-m-sticky-taxes">{t('sweep.updatingYourTotal')}</span>
           </>
         ) : nightlyPending ? (
-          <span
-            className="pp-m-sticky-skeleton"
-            data-testid="mobile-sticky-price-skeleton"
-            aria-busy="true"
-            aria-label={t('r5.unit.loadingPrice')}
-          />
+          <span data-testid="mobile-sticky-price-skeleton" aria-busy="true">
+            <b style={{ fontWeight: 600 }}>{t('sweep.calculating')}</b>
+            <span className="pp-m-sticky-taxes">{t('sweep.selectDatesForPrice')}</span>
+          </span>
         ) : nightlyFallback > 0 ? (
           <>
             <b>{nightlyIsSynthetic ? "from " : ""}{formatCurrency(nightlyFallback, { maximumFractionDigits: 0 })}</b>

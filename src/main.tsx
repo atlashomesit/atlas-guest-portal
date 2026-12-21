@@ -19,6 +19,8 @@ import { getApiHeaders } from './api/client'
 import { getTenantSlug, isAtlastaysMarketplaceSurface, isMarketplaceMode, setMarketplaceMode } from './tenant/tenantResolver'
 import { validateTenant, resolveFromDomain, getTenantContext, SubdomainNotActivatedError, type TenantInfo } from './tenant/tenantContext'
 import { currentUrlTenantInput, isUrlTenantOverridingHost, resolveHonoredUrlTenant } from './tenant/urlTenantGuard'
+import { loadUrlTenantChrome } from './tenant/urlTenantBoot'
+import TenantLookupRetryScreen from './components/TenantLookupRetryScreen'
 import SubdomainNotActivatedScreen from './components/SubdomainNotActivatedScreen'
 import { applyTenantBranding } from './tenant/tenantBranding'
 import { ConfigErrorScreen } from './runtime-config/ConfigErrorScreen'
@@ -209,19 +211,17 @@ const bootstrapApp = async () => {
       if (isUrlTenantOverridingHost(urlTenantInput)) {
         const honored = resolveHonoredUrlTenant(urlTenantInput);
         if (honored) {
-          let timer: ReturnType<typeof setTimeout> | null = null;
-          await Promise.race([
-            validateTenant(honored),
-            new Promise<null>((resolve) => {
-              timer = setTimeout(() => resolve(null), 8_000);
-            }),
-          ]).finally(() => {
-            if (timer) clearTimeout(timer);
-          });
+          // GUEST-196: a slow or failed lookup must never leave the host tenant's brand or listings on
+          // another host's ?tenant= link: show a neutral retry screen and stop.
+          const loaded = await loadUrlTenantChrome(honored, validateTenant);
+          if (!loaded) {
+            root.render(<TenantLookupRetryScreen />);
+            return;
+          }
         }
       }
     } catch (e) {
-      console.warn('[Atlas] ?tenant= chrome lookup failed — keeping the host chrome:', e);
+      console.warn('[Atlas] ?tenant= could not be read from the URL:', e);
     }
 
     activateMarketplaceSurface(config.tenantKey, domainResolved);
