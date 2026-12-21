@@ -150,6 +150,7 @@ const SHARED_CORE_PATHS = [
   "/location",
   "/gallery",
   "/offers",
+  "/corporate-stays",
   "/blog",
   "/blog/guest-guides",
   "/blog/hospitality-tech",

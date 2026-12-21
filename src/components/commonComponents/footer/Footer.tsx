@@ -54,6 +54,7 @@ const FOOTER_NAV_LABEL_KEYS: Record<string, string> = {
     'About Us': 'footer.navAboutUs',
     Articles: 'footer.navArticles',
     Offers: 'footer.navOffers',
+    'Corporate & Monthly Stays': 'footer.navCorporateStays',
     Policies: 'footer.policies',
     FAQs: 'footer.navFaqs',
     Terms: 'footer.terms',
