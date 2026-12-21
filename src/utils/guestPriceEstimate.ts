@@ -208,6 +208,8 @@ export function discountPlugRow(grossRows: number, netAdjustRows: number, displa
  * never appears to guests while keeping visible line items 100% equal to `displayTotal`.
  */
 export type CheckoutChargeReconciliationInput = {
+  /** GUEST-192: the server's own discount in whole rupees (see directDiscountFigure); 0 when the host gave none. */
+  genuineDiscountAmount?: number | null;
   baseAmount: number;
   cleaningFeeAmount: number;
   planFeeAmount?: number;
@@ -273,8 +275,8 @@ export function stayIncludesWeekendNight(
   return false;
 }
 
-/** GUEST-192: a discount row this small is rounding, never shown as a saving. */
-export const TRIVIAL_DISCOUNT_RESIDUAL_INR = 1;
+/** GUEST-192: the most a sum of separately rounded rows can differ from the server's total. */
+export const ROUNDING_RESIDUAL_INR = 1;
 
 export function resolveCheckoutChargeReconciliation(
   input: CheckoutChargeReconciliationInput,
@@ -337,11 +339,16 @@ export function resolveCheckoutChargeReconciliation(
   let discountRow: { label: string; amount: number } | null = null;
   let reconciledIntoBaseAmount = 0;
 
-  if (plug > 0 && plug <= TRIVIAL_DISCOUNT_RESIDUAL_INR && base > plug) {
-    // GUEST-192: a residual of one rupee is a rounding artefact between the rounded base and the server's final amount,
-    // not a discount the guest was given. It is folded into the accommodation row (rows still sum to displayTotal)
-    // instead of reading "Direct Booking Special −₹1" / "saves ₹1 on this stay".
-    effectiveBaseAmount = base - plug;
+  const genuine = Math.max(0, Math.round(Number(input.genuineDiscountAmount) || 0));
+  const rounding = plug - genuine;
+  if (rounding !== 0 && Math.abs(rounding) <= ROUNDING_RESIDUAL_INR && base > rounding) {
+    // GUEST-192: rows rounded one by one can miss the server's total by a rupee. The accommodation row takes that rupee,
+    // so the discount row shows the same figure as the listing page (none when the host gave none), rows still sum to
+    // displayTotal, and the amount charged is untouched.
+    effectiveBaseAmount = base - rounding;
+    if (genuine > 0) {
+      discountRow = { label: input.appliedPromotionLabel?.trim() || 'Discount', amount: genuine };
+    }
   } else if (plug > 0) {
     const rawPromoLabel = input.appliedPromotionLabel?.trim();
     const promoLabel = rawPromoLabel

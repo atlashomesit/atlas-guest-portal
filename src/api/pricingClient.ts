@@ -165,6 +165,8 @@ export type GuestPriceBreakdown = {
   /** DYN-005 / TASK-1040117: Promotional discount amount & percent. */
   promotionDiscountAmount?: number;
   promotionDiscountPercent?: number;
+  /** GUEST-192: the minimum-price floor cut the direct discount short. */
+  directDiscountLimitedByFloor?: boolean;
   /** CFB-009 / BNB-009 / BNB-010: Per-person, per-night breakfast add-on rate when room is Room-Only (EP). */
   breakfastPricePerPerson?: number;
   /** CFB-009 / BNB-009 / BNB-010: True when the guest ticked "Add breakfast" on a Room-Only rate. */
@@ -784,6 +786,7 @@ export function mapGuestPriceBreakdown(raw: Record<string, unknown>): GuestPrice
     typeof promoLabelRaw === 'string' && promoLabelRaw.trim() !== '' ? promoLabelRaw.trim() : undefined;
 
   const promotionDiscountAmount = num('promotionDiscountAmount', 'PromotionDiscountAmount');
+  const floorLimited = (raw.directDiscountLimitedByFloor ?? raw.DirectDiscountLimitedByFloor) === true;
   const promotionDiscountPercent = num('promotionDiscountPercent', 'PromotionDiscountPercent');
 
   const childChargeAmount = num('childChargeAmount', 'ChildChargeAmount');
@@ -840,6 +843,7 @@ export function mapGuestPriceBreakdown(raw: Record<string, unknown>): GuestPrice
     ...(appliedPromotionLabel ? { appliedPromotionLabel } : {}),
     ...(promotionDiscountAmount > 0 ? { promotionDiscountAmount } : {}),
     ...(promotionDiscountPercent > 0 ? { promotionDiscountPercent } : {}),
+    ...(floorLimited ? { directDiscountLimitedByFloor: true } : {}),
     ...(childChargeAmount > 0 ? { childChargeAmount } : {}),
     ...(childPricingSummary ? { childPricingSummary } : {}),
     ...(childPricingConfigured !== undefined ? { childPricingConfigured } : {}),

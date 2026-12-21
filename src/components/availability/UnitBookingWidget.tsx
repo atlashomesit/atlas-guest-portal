@@ -43,7 +43,7 @@ import { FeeInfoTip } from '@/components/ui/FeeInfoTip';
 import { useDailyPricingSummary } from '@/hooks/useDailyPricingSummary';
 import DirectSavingRow from '@/components/pricing/DirectSavingRow';
 import PricingTierDisplay, { isInternalOrDefaultRatePlanName } from '@/components/pricing/PricingTierDisplay';
-import { directPriceDisplay, plainMealLabel } from '@/utils/directBookingPrice';
+import { directDiscountFigure, directPriceDisplay, plainMealLabel } from '@/utils/directBookingPrice';
 import {
   fetchCalendarPricing,
   fetchGuestPriceBreakdown,
@@ -2463,14 +2463,11 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
   );
   // The direct-booking discount the server quote applies for the selected stay (0 when none / NetDirectBase / not loaded).
   const isNetDirectBaseQuote = serverPriceBreakdown?.pricingAnchorMode === 'NetDirectBase';
-  const directDiscountAmount =
-    !isNetDirectBaseQuote && serverChargeableBase != null && serverPriceBreakdown && serverPriceBreakdown.discountAmount > 0
-      ? serverPriceBreakdown.discountAmount
-      : 0;
-  const directDiscountPercent =
-    directDiscountAmount > 0 && serverPriceBreakdown && serverPriceBreakdown.baseAmount > 0
-      ? Math.round((serverPriceBreakdown.discountAmount / serverPriceBreakdown.baseAmount) * 100)
-      : 0;
+  const directFigure = directDiscountFigure(
+    !isNetDirectBaseQuote && serverChargeableBase != null ? serverPriceBreakdown : null,
+  );
+  const directDiscountAmount = directFigure.amount;
+  const directDiscountPercent = directFigure.percent;
   // Before dates are picked: tonight's row from daily-summary, which the API builds from the same quote.
   const tonightDirectPrice = useMemo(
     () =>
@@ -4278,7 +4275,10 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                              explains the total instead of a misleading per-night average. */
                           serverPriceBreakdown.priceLine
                         : priceDetails.nights > 0 && nightlyShown > 0
-                          ? `${displayPrice(nightlyShown)} × ${priceDetails.nights} ${priceDetails.nights === 1 ? 'night' : 'nights'}`
+                          ? // GUEST-192: never print "rate × nights" that does not multiply out to the amount beside it.
+                            Math.round(nightlyShown * priceDetails.nights) !== Math.round(standardStay ?? breakdownPrice)
+                            ? `${priceDetails.nights} ${priceDetails.nights === 1 ? 'night' : 'nights'}`
+                            : `${displayPrice(nightlyShown)} × ${priceDetails.nights} ${priceDetails.nights === 1 ? 'night' : 'nights'}`
                           : 'Accommodation'}
                     </span>
                     <span className="lv-num">{displayPrice(standardStay ?? breakdownPrice)}</span>
