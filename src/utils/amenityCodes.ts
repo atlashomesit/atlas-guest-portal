@@ -3,11 +3,92 @@
  * TASK-5195: category match is exact (normalized tokens + synonym map) — no substring includes.
  */
 
+/** Canonical display labels keyed by normalized amenity token (`normalizeAmenityToken`). */
+const KNOWN_AMENITY_LABELS: Record<string, string> = {
+  wifi: 'Wi-Fi',
+  freewifi: 'Free Wi-Fi',
+  highspeedwifi: 'High-Speed Wi-Fi',
+  ac: 'AC',
+  aircon: 'AC',
+  aircondition: 'Air Conditioning',
+  airconditioning: 'Air Conditioning',
+  airconditioner: 'Air Conditioner',
+  tv: 'TV',
+  smarttv: 'Smart TV',
+  cabletv: 'Cable TV',
+  ledtv: 'LED TV',
+  hdtv: 'HD TV',
+  kitchenfull: 'Full Kitchen',
+  fullkitchen: 'Full Kitchen',
+  kitchenbasic: 'Basic Kitchen',
+  basickitchen: 'Basic Kitchen',
+  kitchenshared: 'Shared Kitchen',
+  sharedkitchen: 'Shared Kitchen',
+  kitchenette: 'Kitchenette',
+  ro: 'RO Water',
+  rowater: 'RO Water',
+  rowaterpurifier: 'RO Water Purifier',
+  waterpurifier: 'RO Water Purifier',
+  ott: 'OTT',
+  ottapps: 'OTT Apps',
+  ottstreaming: 'OTT Streaming',
+  cctv: 'CCTV',
+  evcharger: 'EV Charger',
+  evcharging: 'EV Charging',
+  bbq: 'BBQ',
+  bbqgrill: 'BBQ Grill',
+  ups: 'UPS Backup',
+  upsbackup: 'UPS Backup',
+  dgbackup: 'DG Power Backup',
+  powerbackup: 'Power Backup',
+  workdesk: 'Work Desk',
+  coworkingdesk: 'Co-Working Desk',
+  washingmachine: 'Washing Machine',
+  hairdryer: 'Hair Dryer',
+  hotwater: 'Hot Water',
+  freeparking: 'Free Parking',
+  onsiteparking: 'On-Site Parking',
+  firstaid: 'First Aid Kit',
+  firstaidkit: 'First Aid Kit',
+  smokealarm: 'Smoke Alarm',
+  fireextinguisher: 'Fire Extinguisher',
+  '247security': '24/7 Security',
+  '24x7security': '24/7 Security',
+  '247checkin': '24/7 Check-In',
+  '24x7checkin': '24/7 Check-In',
+};
+
+/** Known acronym / brand word casings preserved when title-casing unknown amenity slugs. */
+const AMENITY_WORD_OVERRIDES: Record<string, string> = {
+  wifi: 'Wi-Fi',
+  ac: 'AC',
+  tv: 'TV',
+  ro: 'RO',
+  ott: 'OTT',
+  cctv: 'CCTV',
+  ev: 'EV',
+  bbq: 'BBQ',
+  ups: 'UPS',
+  dg: 'DG',
+  led: 'LED',
+  hd: 'HD',
+  usb: 'USB',
+  hdmi: 'HDMI',
+  atm: 'ATM',
+  gst: 'GST',
+  vip: 'VIP',
+  id: 'ID',
+};
+
 /** Human-readable label from a raw API / catalog code. Returns empty string for unrecognizable codes. */
 export function formatAmenityName(value: string): string {
   const trimmed = value.trim();
   if (!trimmed) return '';
-  // Normalize separators → space, strip remaining punctuation, title-case each word.
+  const token = normalizeAmenityToken(trimmed);
+  if (token && KNOWN_AMENITY_LABELS[token]) {
+    return KNOWN_AMENITY_LABELS[token];
+  }
+  // Normalize separators → space, strip remaining punctuation, title-case each word while preserving acronyms.
   const normalized = trimmed
     .replace(/[_\-/\\|.,()[\]{}]+/g, ' ')
     .replace(/[^a-zA-Z0-9 ]+/g, '')
@@ -17,7 +98,11 @@ export function formatAmenityName(value: string): string {
   return normalized
     .split(' ')
     .filter(Boolean)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .map((w) => {
+      const lower = w.toLowerCase();
+      if (AMENITY_WORD_OVERRIDES[lower]) return AMENITY_WORD_OVERRIDES[lower];
+      return w.charAt(0).toUpperCase() + lower.slice(1);
+    })
     .join(' ');
 }
 

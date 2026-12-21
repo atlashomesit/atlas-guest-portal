@@ -304,7 +304,7 @@ export default function CorporateStaysPage() {
 
   return (
     <div
-      className="min-h-screen overflow-x-hidden bg-bg-muted text-text-primary px-4 sm:px-6 lg:px-10 py-10 md:py-16"
+      className="min-h-screen overflow-x-hidden bg-bg-muted text-text-primary px-4 sm:px-6 lg:px-10 pt-10 pb-28 md:pt-16 md:pb-32"
       data-testid="corporate-stays-page"
     >
       <SEO
@@ -488,7 +488,8 @@ export default function CorporateStaysPage() {
                               {format(tier.nightlyRate)}
                             </span>
                             <span className="text-xs font-medium text-text-muted">
-                              / {t("corporateStays.perNight")}
+                              {" "}
+                              {t("corporateStays.perNight")}
                             </span>
                           </div>
                           {tier.totalEstimate != null && tier.nightsCount != null && (
