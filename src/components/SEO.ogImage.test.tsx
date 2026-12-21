@@ -73,3 +73,33 @@ describe('SEO — TASK-1039669 raster default og:image', () => {
     expect(twitterImage?.getAttribute('content')).toBe('/og-image.png');
   });
 });
+
+describe('SEO — NOTIF-204 multi-tenant OG asset brand isolation', () => {
+  it('uses neutral Atlastays / atlastays.com branding in public/og-image.svg with zero Tenant-1 leaks', () => {
+    const svgPath = join(repoRoot, 'public/og-image.svg');
+    expect(existsSync(svgPath)).toBe(true);
+
+    const svg = readFileSync(svgPath, 'utf8');
+    expect(svg).toContain('Atlastays');
+    expect(svg).toContain('atlastays.com');
+    expect(svg).not.toMatch(/atlashomestays\.com/i);
+    expect(svg).not.toMatch(/Atlas\s+Homestays/i);
+    expect(svg).not.toMatch(/Hyderabad/i);
+  });
+
+  it('ships a valid 1200x630 (<300 KB) raster public/og-image.png without Tenant-1 domain text', () => {
+    const pngPath = join(repoRoot, 'public/og-image.png');
+    expect(existsSync(pngPath)).toBe(true);
+
+    const stat = statSync(pngPath);
+    expect(stat.size).toBeGreaterThan(1024);
+    expect(stat.size).toBeLessThan(300 * 1024);
+
+    const buf = readFileSync(pngPath);
+    expect(buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))).toBe(true);
+    expect(buf.toString('ascii', 12, 16)).toBe('IHDR');
+    expect(buf.readUInt32BE(16)).toBe(1200);
+    expect(buf.readUInt32BE(20)).toBe(630);
+    expect(buf.toString('latin1')).not.toMatch(/atlashomestays\.com|Atlas Homestays/i);
+  });
+});
