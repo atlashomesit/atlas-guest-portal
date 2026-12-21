@@ -5,6 +5,7 @@ import {
   setCookieConsent,
   type CookieConsentRecord,
 } from "../utils/cookieConsent";
+import { resolvePrivacyHref } from "../config/navigation";
 import { getTenantContext } from "../tenant/tenantContext";
 import { getGuestDataProcessingEntityName } from "../tenant/displayBrand";
 import { getTenantOverrides } from "../tenant/tenantOverrides"; // TASK-1877
@@ -179,7 +180,10 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
     `${entityName} uses strictly necessary cookies to make this site work, and optional analytics cookies ` +
     "to understand how it is used. Under India’s DPDP Act 2023 we ask for your consent " +
     "before loading anything non-essential. Read our";
-  const privacyUrl = cookieBannerConfig?.privacyUrl ?? "/privacy";
+  const privacyUrl = resolvePrivacyHref(cookieBannerConfig?.privacyUrl ?? "/privacy", {
+    marketplace: location.search.includes("brand=atlastays") || isMarketplaceMode(),
+    search: location.search,
+  });
   const privacyLinkLabel = cookieBannerConfig?.privacyLinkLabel ?? "privacy notice";
 
   // GUEST-048: on a phone the full notice (title + 6 lines + two stacked-looking buttons) filled ~40% of the screen and
