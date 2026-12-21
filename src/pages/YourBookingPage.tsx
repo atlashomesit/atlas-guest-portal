@@ -4,6 +4,7 @@ import SEO from "../components/SEO";
 import PoweredByAtlasLink from "../components/PoweredByAtlasLink";
 import InStayPulsePrompt from "../components/InStayPulsePrompt";
 import GuestGuidebook from "../components/GuestGuidebook";
+import DpdpFiduciaryNotice from "../components/compliance/DpdpFiduciaryNotice";
 import HostelSocialEventsCard from "../components/booking/HostelSocialEventsCard";
 import ListingMismatchClaimDialog from "../components/booking/ListingMismatchClaimDialog";
 import {
@@ -279,6 +280,8 @@ export default function YourBookingPage() {
                 token={token ?? null}
                 guestHasDeliverablePhone={data.guestHasDeliverablePhone}
                 marketingWhatsAppOptIn={data.marketingWhatsAppOptIn}
+                isOtaBooking={data.isOtaBooking}
+                hostBrandName={data.brand ?? data.homeName}
               />
             )}
 
@@ -293,10 +296,14 @@ export default function YourBookingPage() {
               >
                 <div>
                   <h2 className="text-base font-semibold text-text-primary">
-                    {t("yourBooking.directPassTitle")}
+                    {data.isOtaBooking === true
+                      ? "Share your contact details for stay updates"
+                      : t("yourBooking.directPassTitle")}
                   </h2>
                   <p className="text-xs text-text-secondary mt-1">
-                    {t("yourBooking.directPassBody")}
+                    {data.isOtaBooking === true
+                      ? "Share your mobile number and optional email for mandatory guest registration and stay updates."
+                      : t("yourBooking.directPassBody")}
                   </p>
                 </div>
 
@@ -319,7 +326,7 @@ export default function YourBookingPage() {
                       const outcome = await submitYourBookingDirectPassOptIn(token, {
                         phone: trimmedPhone,
                         ...(directPassEmail.trim() ? { email: directPassEmail.trim() } : {}),
-                        directRebookConsent: directPassConsent,
+                        directRebookConsent: data.isOtaBooking === true ? false : directPassConsent,
                       });
                       setDirectPassSubmitting(false);
                       if (!outcome.ok) {
@@ -368,27 +375,34 @@ export default function YourBookingPage() {
                         className="w-full min-h-[44px] rounded-lg border border-border-subtle bg-bg-surface px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-primary"
                       />
                     </div>
-                    <label
-                      htmlFor="yb-direct-pass-consent"
-                      className="flex items-start gap-2.5 min-h-[44px] py-1 cursor-pointer select-none"
-                    >
-                      <input
-                        id="yb-direct-pass-consent"
-                        data-testid="your-booking-direct-pass-consent"
-                        type="checkbox"
-                        checked={directPassConsent}
-                        onChange={(e) => setDirectPassConsent(e.target.checked)}
-                        className="mt-0.5 h-4 w-4 shrink-0 rounded border-border-subtle text-brand-primary"
-                      />
-                      <span className="text-xs text-text-secondary leading-relaxed">
-                        {t("yourBooking.directPassConsentLabel")}
-                      </span>
-                    </label>
+                    {data.isOtaBooking !== true && (
+                      <label
+                        htmlFor="yb-direct-pass-consent"
+                        className="flex items-start gap-2.5 min-h-[44px] py-1 cursor-pointer select-none"
+                      >
+                        <input
+                          id="yb-direct-pass-consent"
+                          data-testid="your-booking-direct-pass-consent"
+                          type="checkbox"
+                          checked={directPassConsent}
+                          onChange={(e) => setDirectPassConsent(e.target.checked)}
+                          className="mt-0.5 h-4 w-4 shrink-0 rounded border-border-subtle text-brand-primary"
+                        />
+                        <span className="text-xs text-text-secondary leading-relaxed">
+                          {t("yourBooking.directPassConsentLabel")}
+                        </span>
+                      </label>
+                    )}
                     {directPassError && (
                       <p role="alert" data-testid="your-booking-direct-pass-error" className="text-xs text-red-700">
                         {directPassError}
                       </p>
                     )}
+                    <DpdpFiduciaryNotice
+                      hostName={data.brand ?? data.homeName}
+                      includesIdRetention={false}
+                      testId="your-booking-dpdp-notice"
+                    />
                     <button
                       type="submit"
                       data-testid="your-booking-direct-pass-submit"
