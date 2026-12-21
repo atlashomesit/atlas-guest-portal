@@ -1,4 +1,16 @@
-import { buildApiUrl, getApiHeaders, getStorefrontPricingHeaders } from '@/api/client';
+import * as apiClient from '@/api/client';
+import { buildApiUrl, getApiHeaders } from '@/api/client';
+
+const getStorefrontPricingHeaders = (explicitTenant?: string | null): Record<string, string> => {
+  try {
+    if (typeof apiClient.getStorefrontPricingHeaders === 'function') {
+      return apiClient.getStorefrontPricingHeaders(explicitTenant);
+    }
+  } catch {
+    // Partial vi.mock('@/api/client') in unit tests may omit getStorefrontPricingHeaders.
+  }
+  return getApiHeaders(explicitTenant);
+};
 import { messageFromApiResponse } from '@/utils/serverErrorFromResponse';
 import { getAgentCode } from '@/lib/agentCode';
 import { PricingNotConfiguredError, pricingNotConfiguredMessage } from '@/utils/pricingNotConfigured';

@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import { settle } from '@/test/settle';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import DirectBookingTrustCallout, {
   NET_ANCHOR_DIRECT_BADGE_COPY,
@@ -128,9 +129,8 @@ describe('DYN-165 NetDirectBase Storefront Quoting & Honest Value Copy', () => {
       />,
     );
 
-    await waitFor(() => {
-      expect(screen.getByTestId('direct-vs-ota-comparison-card')).toBeInTheDocument();
-    });
+    await settle();
+    expect(screen.getByTestId('direct-vs-ota-comparison-card')).toBeInTheDocument();
     expect(screen.getByTestId('net-anchor-value-badge')).toHaveTextContent(NET_ANCHOR_MARKETPLACE_BADGE_COPY);
     expect(screen.getByTestId('direct-vs-ota-row-direct')).toHaveTextContent('atlastays.com');
     expect(screen.getByTestId('direct-vs-ota-row-direct')).toHaveTextContent('₹3,330');

@@ -8,9 +8,11 @@ export type DirectBookingTrustCalloutProps = {
   storefrontChannel?: 'DirectSite' | 'AtlastaysMarketplace' | null;
 };
 
+import enLocale from '@/i18n/locales/en.json';
+
 /** DYN-165 (Founder Ruling 2026-12-21): Canonical honest value badges for NetDirectBase storefronts. */
-export const NET_ANCHOR_DIRECT_BADGE_COPY = 'Book Direct · 0% OTA Commission · Lowest Price Guaranteed';
-export const NET_ANCHOR_MARKETPLACE_BADGE_COPY = 'Lower than OTAs · No hidden booking fees';
+export const NET_ANCHOR_DIRECT_BADGE_COPY = enLocale.sweep.netAnchorDirectBadge;
+export const NET_ANCHOR_MARKETPLACE_BADGE_COPY = enLocale.sweep.netAnchorMarketplaceBadge;
 
 /**
  * GUEST-145 + DYN-165: Honest storefront value inside the price card —
