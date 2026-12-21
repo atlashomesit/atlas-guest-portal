@@ -62,6 +62,7 @@ const PrivacyPage = React.lazy(() => import("./pages/PrivacyPage"))
 const Amenities = React.lazy(() => import("./pages/Amenities"))
 const LocationPage = React.lazy(() => import("./pages/LocationPage"))
 const OffersPage = React.lazy(() => import("./pages/OffersPage"))
+const CorporateStaysPage = React.lazy(() => import("./pages/CorporateStaysPage"))
 const FaqPage = React.lazy(() => import("./pages/FaqPage"))
 const SitemapPage = React.lazy(() => import("./pages/SitemapPage"))
 const BlogHome = React.lazy(() => import("./pages/blog/BlogHome"))
@@ -387,6 +388,7 @@ function AppWrapper() {
           <Route path="/location" element={withBoundary(<Suspense fallback={<LazyFallback />}><LocationPage /></Suspense>, "location-route")} />
           <Route path="/gallery" element={withBoundary(<Suspense fallback={<LazyFallback />}><GalleryPage /></Suspense>, "gallery-route")} />
           <Route path="/offers" element={withBoundary(<Suspense fallback={<LazyFallback />}><OffersPage /></Suspense>, "offers-route")} />
+          <Route path="/corporate-stays" element={withBoundary(<Suspense fallback={<LazyFallback />}><CorporateStaysPage /></Suspense>, "corporate-stays-route")} />
           <Route path="/about" element={withBoundary(<Suspense fallback={<LazyFallback />}><AboutPage /></Suspense>, "about-route")} />
           <Route path="/faq" element={withBoundary(<Suspense fallback={<LazyFallback />}><FaqPage /></Suspense>, "faq-route")} />
           {/* TASK-7194: city SEO landings are Atlas-only (AtlasOnlyCityLanding gates white-label). */}

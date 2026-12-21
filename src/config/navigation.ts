@@ -27,6 +27,7 @@ export const moreNav: NavItem[] = [
     { label: 'About Us', to: '/about', href: '/about' },
     { label: 'Articles', to: '/blog', href: '/blog' },
     { label: 'Offers', to: '/offers', href: '/offers' },
+    { label: 'Corporate & Monthly Stays', to: '/corporate-stays', href: '/corporate-stays' },
 ];
 
 /** TASK-3937: account links under Trips menu */
