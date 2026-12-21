@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { getApiBaseUrl } from "@/runtime-config";
 import { getApiHeaders } from "@/api/client";
 import { useTranslation } from '@/hooks/useTranslation';
+import { OPEN_VOICE_EVENT, VOICE_ENABLED_BODY_ATTR } from "@/components/property/propertyHelpEvents";
+import "./TalkToUsVoiceWidget.css";
 
 /**
  * Website "Talk to us" live browser voice widget (founder ruling 2026-11-19, point 4).
@@ -533,6 +535,18 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
     }
   }, [rating, ratingComment, ratingSubmitting]);
 
+  // GUEST-197: the support drawer (phones) opens this dialog through a window event; it advertises that the voice entry exists.
+  useEffect(() => {
+    if (!enabled || typeof document === "undefined") return undefined;
+    document.body.setAttribute(VOICE_ENABLED_BODY_ATTR, "true");
+    const openFromDrawer = () => setOpen(true);
+    window.addEventListener(OPEN_VOICE_EVENT, openFromDrawer);
+    return () => {
+      window.removeEventListener(OPEN_VOICE_EVENT, openFromDrawer);
+      document.body.removeAttribute(VOICE_ENABLED_BODY_ATTR);
+    };
+  }, [enabled]);
+
   if (!enabled) return null;
 
   const speechSupported =
@@ -544,6 +558,7 @@ export default function TalkToUsVoiceWidget({ listingId }: TalkToUsVoiceWidgetPr
       {!open && (
         <button
           type="button"
+          className="atlas-voice-pill"
           onClick={() => setOpen(true)}
           style={{ minHeight: 44, minWidth: 44, padding: "0 18px", borderRadius: 999, border: "none", background: "#0f172a", color: "#fff", fontWeight: 600, cursor: "pointer" }}
         >

@@ -603,6 +603,7 @@ export async function fetchGuestPriceBreakdown(
   includeBreakfast?: boolean | null,
   pets?: number | null,
   childAges?: number[] | null,
+  options?: { bypassCache?: boolean },
 ): Promise<GuestPriceBreakdown> {
   const url = new URL(buildApiUrl(GUEST_BREAKDOWN_ENDPOINT));
   url.searchParams.set('listingId', String(listingId));
@@ -632,17 +633,103 @@ export async function fetchGuestPriceBreakdown(
     }
   }
 
-  const response = await fetch(url.toString(), { signal, headers: getStorefrontPricingHeaders(tenantSlug) });
-  if (!response.ok) {
-    // 409 PRICING_NOT_CONFIGURED (founder-ruled 2026-11-03): the host has not set this room's pricing yet. Keep that on the error so a screen can
-    // show the API's own words ("This room can't be booked online yet. Please contact the host.") instead of its generic "could not load pricing".
-    const notConfigured = await pricingNotConfiguredMessageFrom(response);
-    if (notConfigured) throw new PricingNotConfiguredError(notConfigured);
-    throw new Error(await messageFromApiResponse(response));
+  const headers = getStorefrontPricingHeaders(tenantSlug);
+  const cacheKey = `${url.toString()}|${JSON.stringify(headers)}`;
+  const bypass = options?.bypassCache === true;
+  if (!bypass) {
+    const hit = guestBreakdownCache.get(cacheKey);
+    if (hit && Date.now() - hit.at < GUEST_BREAKDOWN_CACHE_TTL_MS) {
+      if (signal?.aborted) throw abortError();
+      return structuredClone(hit.value);
+    }
+    guestBreakdownCache.delete(cacheKey);
   }
+  let shared = bypass ? undefined : guestBreakdownInFlight.get(cacheKey);
+  if (!shared) {
+    shared = requestGuestBreakdown(url.toString(), headers).then(
+      (value) => {
+        guestBreakdownCache.set(cacheKey, { at: Date.now(), value });
+        return value;
+      },
+    );
+    const started = shared;
+    guestBreakdownInFlight.set(cacheKey, started);
+    const clear = () => {
+      if (guestBreakdownInFlight.get(cacheKey) === started) guestBreakdownInFlight.delete(cacheKey);
+    };
+    started.then(clear, clear);
+  }
+  return forCaller(shared, signal).then((v) => structuredClone(v));
+}
 
-  const raw = (await response.json()) as Record<string, unknown>;
-  return mapGuestPriceBreakdown(raw);
+/**
+ * GUEST-193: short-lived cache + in-flight sharing for the checkout quote. The network request is never aborted by a
+ * caller that moved on (that used to surface as net::ERR_ABORTED and a second round trip): that caller simply stops
+ * waiting, and the answer is cached for the next one. Only a real timeout ends the request.
+ */
+const GUEST_BREAKDOWN_CACHE_TTL_MS = 30_000;
+/** A quote slower than this ends in an error the widget turns into "Try again", never an endless skeleton. */
+export const GUEST_BREAKDOWN_TIMEOUT_MS = 12_000;
+const guestBreakdownCache = new Map<string, { at: number; value: GuestPriceBreakdown }>();
+const guestBreakdownInFlight = new Map<string, Promise<GuestPriceBreakdown>>();
+
+export class GuestPriceBreakdownTimeoutError extends Error {
+  constructor() {
+    super('The price is taking too long to load. Please try again.');
+    this.name = 'GuestPriceBreakdownTimeoutError';
+  }
+}
+
+/** Test hook and explicit invalidation. */
+export function clearGuestPriceBreakdownCache(): void {
+  guestBreakdownCache.clear();
+  guestBreakdownInFlight.clear();
+}
+
+function abortError(): Error {
+  return new DOMException('The operation was aborted.', 'AbortError');
+}
+
+/** Lets one caller stop waiting (AbortError) without cancelling the shared request. */
+function forCaller<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(abortError());
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(abortError());
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      (v) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(v);
+      },
+      (e) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(e);
+      },
+    );
+  });
+}
+
+async function requestGuestBreakdown(url: string, headers: Record<string, string>): Promise<GuestPriceBreakdown> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), GUEST_BREAKDOWN_TIMEOUT_MS);
+  try {
+    const response = await fetch(url, { signal: controller.signal, headers });
+    if (!response.ok) {
+      // 409 PRICING_NOT_CONFIGURED (founder-ruled 2026-11-03): the host has not set this room's pricing yet. Keep that on the error so a screen can
+      // show the API's own words ("This room can't be booked online yet. Please contact the host.") instead of its generic "could not load pricing".
+      const notConfigured = await pricingNotConfiguredMessageFrom(response);
+      if (notConfigured) throw new PricingNotConfiguredError(notConfigured);
+      throw new Error(await messageFromApiResponse(response));
+    }
+    const raw = (await response.json()) as Record<string, unknown>;
+    return mapGuestPriceBreakdown(raw);
+  } catch (e) {
+    if (controller.signal.aborted) throw new GuestPriceBreakdownTimeoutError();
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** The PRICING_NOT_CONFIGURED sentence when this failed response is that 409, else null. Reads a clone, so the body stays readable. */

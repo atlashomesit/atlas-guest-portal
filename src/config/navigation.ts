@@ -89,3 +89,15 @@ export function resolveNavTo(
     const qs = linkParams.toString();
     return `${pathname}${qs ? `?${qs}` : ''}${hashPart ? `#${hashPart}` : ''}`;
 }
+
+/**
+ * TASK-1040617: the privacy notice link in the DPDP consent banner and fiduciary notice. On the Atlastays
+ * marketplace the guest must stay on the marketplace (`?brand=atlastays` kept) instead of landing on the
+ * default tenant's privacy page. Off the marketplace the path is returned unchanged.
+ */
+export function resolvePrivacyHref(
+    to: string,
+    ctx: { marketplace: boolean; search: string },
+): string {
+    return resolveNavTo({ label: to, to }, ctx);
+}

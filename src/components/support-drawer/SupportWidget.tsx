@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { matchPath, useLocation } from "react-router-dom";
 
+import { translate } from "@/i18n/i18n";
 import { CONTACT } from "../../config/contact";
 import { getApiHeaders } from "../../api/client";
 import { getFeatureFlags } from "../../config/featureFlags";
@@ -11,7 +12,7 @@ import { trackEvent } from "../../utils/analytics";
 import { buildWaLink, defaultPrefill } from "../../utils/whatsapp";
 import { getTenantBrandName } from "../../tenant/displayBrand";
 import { getTenantContext } from "../../tenant/tenantContext";
-import { OPEN_SUPPORT_EVENT } from "../property/propertyHelpEvents";
+import { OPEN_SUPPORT_EVENT, OPEN_VOICE_EVENT, VOICE_ENABLED_BODY_ATTR } from "../property/propertyHelpEvents";
 import { submitCallbackRequest } from "../support/callbackService";
 import CallbackRequestForm from "./CallbackRequestForm";
 import ChatbotPlaceholder from "./ChatbotPlaceholder";
@@ -330,6 +331,19 @@ const SupportWidgetContent = ({ placement = "floating" }: SupportWidgetProps) =>
         />
 
         <div className="flex flex-col gap-[var(--drawer-section-gap,0.75rem)] px-[var(--drawer-card-padding-inline,1rem)] pb-[calc(var(--drawer-card-padding-block,0.75rem)+0.25rem)]">
+          {typeof document !== "undefined" && document.body.hasAttribute(VOICE_ENABLED_BODY_ATTR) ? (
+            <button
+              type="button"
+              data-testid="support-drawer-talk-to-us"
+              className="md:hidden flex min-h-[44px] items-center justify-center rounded-2xl border border-border-subtle bg-bg-surface px-3 py-2 text-sm font-semibold"
+              onClick={() => {
+                setIsOpen(false);
+                window.dispatchEvent(new CustomEvent(OPEN_VOICE_EVENT));
+              }}
+            >
+              {translate("sweep.talkToUs")}
+            </button>
+          ) : null}
           <StayIssueActions onSelect={handleClose} />
           {isCallbackExpanded ? (
             <CallbackRequestForm

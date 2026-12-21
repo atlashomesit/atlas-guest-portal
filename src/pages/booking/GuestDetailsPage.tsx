@@ -1261,6 +1261,8 @@ const GuestDetailsPage: React.FC = () => {
       null,
       booking.pets ?? null,
       Array.isArray(booking.childAges) && booking.childAges.length > 0 ? booking.childAges : null,
+      // GUEST-193: the checkout quote is always fresh; the short cache is for browsing only.
+      { bypassCache: true },
     )
       .then((quote) => {
         if (ac.signal.aborted || !quote) return;

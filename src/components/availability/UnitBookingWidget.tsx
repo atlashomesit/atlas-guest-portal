@@ -528,6 +528,8 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   }, []);
   // MRP-002: Public rate plans for this listing & selected rate plan ID.
   const [publicRatePlans, setPublicRatePlans] = useState<PublicListingRatePlanDto[]>([]);
+  // GUEST-193: the stay (dates | guests | children | promo code) the rate plans above were fetched for, so their embedded quote is only used for that stay.
+  const [publicRatePlansStayKey, setPublicRatePlansStayKey] = useState<string | null>(null);
   const [selectedRatePlanId, setSelectedRatePlanId] = useState<number | null>(null);
   // MRP-111: Unlocked private promo rate code (?rateCode= URL param or PrivatePromoAndBlendedStayCard submit).
   const [unlockedRateCode, setUnlockedRateCode] = useState<string | null>(() => {
@@ -1673,6 +1675,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
       .then((plans) => {
         if (controller.signal.aborted) return;
         setPublicRatePlans(plans);
+        setPublicRatePlansStayKey(`${gstRangeStartIso}|${gstRangeEndIso}|${guests}|${activeChildAgesKey}|${unlockedRateCode ?? ''}`);
         setSelectedRatePlanId((prev) => {
           if (prev != null && plans.some((p) => p.id === prev)) return prev;
           // PRICE-016: a guest who arrived through a travel agent's link starts on the agent's rate.
@@ -1715,6 +1718,22 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
       setServerPriceBreakdownKey(null);
       return;
     }
+    // GUEST-193: the rate-plans answer already carries this plan's quote for these exact dates and guests (same engine as
+    // guest-breakdown): use it at once instead of asking again, so the box never waits on a second round trip.
+    const embeddedQuote =
+      quoteRetryNonce === 0 &&
+      publicRatePlansStayKey === `${gstRangeStartIso}|${gstRangeEndIso}|${guests}|${activeChildAgesKey}|${unlockedRateCode ?? ''}` &&
+      selectedRatePlanId != null
+        ? publicRatePlans.find((p) => p.id === selectedRatePlanId)?.guestQuote ?? null
+        : null;
+    if (embeddedQuote && embeddedQuote.finalAmount != null && embeddedQuote.finalAmount > 0) {
+      quoteAutoRetriedKeyRef.current = null;
+      setServerPriceBreakdown(embeddedQuote);
+      setServerPriceBreakdownKey(quoteKey);
+      setQuoteRefused(null);
+      setQuoteSettledKey(quoteKey);
+      return undefined;
+    }
     const controller = new AbortController();
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
     fetchGuestPriceBreakdown(
@@ -1728,6 +1747,8 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
       null,
       null,
       activeChildAges.length > 0 ? activeChildAges : null,
+      // An explicit "Try again" must really ask again, never reuse a recent answer.
+      { bypassCache: quoteRetryNonce > 0 },
     )
       .then((b) => {
         if (controller.signal.aborted) return;
@@ -1754,7 +1775,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
       controller.abort();
       if (retryTimer) clearTimeout(retryTimer);
     };
-  }, [listingId, gstRangeStartIso, gstRangeEndIso, selectedRatePlanId, guests, verifiedTenantSlug, quoteKey, activeChildAgesKey, quoteRetryNonce]);
+  }, [listingId, gstRangeStartIso, gstRangeEndIso, selectedRatePlanId, guests, verifiedTenantSlug, quoteKey, activeChildAgesKey, quoteRetryNonce, publicRatePlans, publicRatePlansStayKey, unlockedRateCode]);
 
   // CLU-038: Multi-room direct website checkout options & selection state.
   const multiRoomTenantAllow = (tenantContext !== undefined ? tenantContext : getTenantContext())?.allowMultiRoomBooking === true;

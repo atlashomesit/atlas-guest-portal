@@ -1254,6 +1254,16 @@
   animation: atlas-shimmer-sweep 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   will-change: transform;
 }
+.pp-gallery-skeleton-caption {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+  font-size: 13px;
+  color: var(--text-muted, #6b5a55);
+}
 @media (prefers-reduced-motion: reduce) {
   .pp-gallery-skeleton::after { animation: none; display: none; }
 }
