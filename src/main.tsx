@@ -214,8 +214,8 @@ const bootstrapApp = async () => {
           // GUEST-196: a slow or failed lookup must never leave the host tenant's brand or listings on
           // another host's ?tenant= link: show a neutral retry screen and stop.
           const loaded = await loadUrlTenantChrome(honored, validateTenant);
-          if (!loaded) {
-            root.render(<TenantLookupRetryScreen />);
+          if (loaded !== 'ok') {
+            root.render(<TenantLookupRetryScreen notFound={loaded === 'not-found'} />);
             return;
           }
         }

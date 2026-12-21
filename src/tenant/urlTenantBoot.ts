@@ -6,22 +6,25 @@
  */
 export const URL_TENANT_LOOKUP_TIMEOUT_MS = 8_000;
 
+export type UrlTenantChromeResult = 'ok' | 'not-found' | 'failed';
+
 export async function loadUrlTenantChrome(
   slug: string,
   validate: (slug: string) => Promise<unknown>,
   timeoutMs: number = URL_TENANT_LOOKUP_TIMEOUT_MS,
-): Promise<boolean> {
+): Promise<UrlTenantChromeResult> {
   let timer: ReturnType<typeof setTimeout> | null = null;
   try {
     const result = await Promise.race([
-      validate(slug).then(() => true as const),
-      new Promise<false>((resolve) => {
-        timer = setTimeout(() => resolve(false), timeoutMs);
+      validate(slug).then(() => 'ok' as const),
+      new Promise<'failed'>((resolve) => {
+        timer = setTimeout(() => resolve('failed'), timeoutMs);
       }),
     ]);
     return result;
-  } catch {
-    return false;
+  } catch (e) {
+    // validateTenant words a 404 as: Tenant "x" not found.
+    return /not found/i.test(e instanceof Error ? e.message : '') ? 'not-found' : 'failed';
   } finally {
     if (timer) clearTimeout(timer);
   }
