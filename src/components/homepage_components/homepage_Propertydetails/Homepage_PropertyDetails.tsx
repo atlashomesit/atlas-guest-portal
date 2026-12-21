@@ -1016,6 +1016,8 @@ const PropertyDetails = () => {
         });
     }, []);
     const [photoDetailSettledFor, setPhotoDetailSettledFor] = useState<number | null>(null);
+    // GUEST-196: set when the photo detail call is slow; only lets the cover photo we already have show, never "Photos coming soon".
+    const [photoWaitExpiredFor, setPhotoWaitExpiredFor] = useState<number | null>(null);
     const hasPropertyRow = data != null;
     const dataListingId = data?.listingId ?? null;
     useEffect(() => {
@@ -1029,7 +1031,7 @@ const PropertyDetails = () => {
         // GUEST-196: a slow detail call must not leave an empty grey hero forever; after a bounded wait the page
         // shows the cover photo it already has (or "Photos coming soon"), and the full gallery still joins when it arrives.
         const photoWaitTimer = setTimeout(() => {
-            if (!ac.signal.aborted) setPhotoDetailSettledFor(lid);
+            if (!ac.signal.aborted) setPhotoWaitExpiredFor(lid);
         }, PHOTO_DETAIL_MAX_WAIT_MS);
         void fetchListingById(lid, ac.signal, {
             ...(activeLocale ? { locale: activeLocale } : {}),
@@ -2279,7 +2281,7 @@ useEffect(() => {
       Number.isFinite(ppPhotoLookupId) && ppPhotoLookupId > 0 && photoDetailSettledFor !== ppPhotoLookupId;
     // GUEST-064: the public list row carries only the cover, so until the detail answers the hero is a
     // skeleton (card rule) rather than one photo that is then joined by the rest of the gallery.
-    const ppHeroUrl = ppPhotosPending ? undefined : galleryUrls[0];
+    const ppHeroUrl = ppPhotosPending && !(photoWaitExpiredFor === ppPhotoLookupId && galleryUrls[0]) ? undefined : galleryUrls[0];
 
     return (
         <>
