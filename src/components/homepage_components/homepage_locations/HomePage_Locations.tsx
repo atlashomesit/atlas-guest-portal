@@ -33,6 +33,7 @@ import { useHomeSearchSelections } from "../../../hooks/useHomeSearchSelections"
 import { useTranslation } from "@/hooks/useTranslation";
 
 import { resolveHomesPlace } from "../../../utils/listingCities";
+import { mayShowStruckPrice } from "../../../tenant/struckPrice";
 import "./homepage_location.css";
 import "../atlas-home-v2.css";
 
@@ -297,7 +298,7 @@ const HomePage_Locations: React.FC<HomePageLocationsProps> = ({ listings }) => {
         return (
           <div className="ahv2-price" data-testid="home-card-price">
             <div className="ahv2-price-row">
-              {display.standardNightly != null && (
+              {mayShowStruckPrice() && display.standardNightly != null && (
                 <span className="ahv2-price-strike" data-testid="home-card-standard-price">
                   <span className="sr-only">{`${t("homeLocations.standardPrice")} `}</span>
                   {formatCurrency(display.standardNightly)}

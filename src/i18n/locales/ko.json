@@ -4269,5 +4269,29 @@
     "cta": "WhatsApp으로 메시지 보내기",
     "qrLabel": "WhatsApp 체크인 QR 코드",
     "sharedAttribution": "메시지는 {{property}}을(를) 대신하여 Atlas PMS에서 처리합니다."
+  },
+  "marketplaceLegal": {
+    "headOffice": "본사",
+    "customerCare": "고객센터",
+    "complaintsOfficer": "불만 처리 책임자",
+    "rankingTitle": "숙소 정렬 기준",
+    "rankingBody": "게스트가 1~2명이면 인원에 맞는 크기의 숙소가 먼저 표시됩니다. 그다음은 등록 정보의 완성도(가격, 사진, 주소), 4점 이상의 게스트 평점, 최근 숙박 시점 순입니다.",
+    "sellerTitle": "판매자 정보",
+    "seller": "판매자",
+    "legalName": "법적 명칭",
+    "address": "주소",
+    "gstNumber": "GST 번호",
+    "gstNone": "판매자가 제공하지 않음",
+    "sellerCare": "판매자 고객센터",
+    "complaintTitle": "불만 접수",
+    "complaintIntro": "모든 불만에는 접수 번호가 발급됩니다.",
+    "complaintName": "이름",
+    "complaintEmail": "이메일",
+    "complaintBooking": "예약 번호(있는 경우)",
+    "complaintText": "무엇이 문제였나요",
+    "complaintSend": "불만 보내기",
+    "complaintSending": "보내는 중…",
+    "complaintTicket": "접수 번호는 {{ticket}}입니다. 후속 문의를 위해 보관해 주세요.",
+    "complaintFailed": "불만을 보내지 못했습니다. 다시 시도해 주세요."
   }
 }

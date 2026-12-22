@@ -4269,5 +4269,29 @@
     "cta": "Enviar mensagem no WhatsApp",
     "qrLabel": "Código QR de check-in por WhatsApp",
     "sharedAttribution": "As mensagens são geridas pela Atlas PMS em nome de {{property}}."
+  },
+  "marketplaceLegal": {
+    "headOffice": "Sede",
+    "customerCare": "Apoio ao cliente",
+    "complaintsOfficer": "Responsável por reclamações",
+    "rankingTitle": "Como ordenamos os alojamentos",
+    "rankingBody": "Para um ou dois hóspedes, aparecem primeiro os alojamentos do seu tamanho. Depois: quão completo é o anúncio (preço, fotos, endereço), a seguir as avaliações de 4 estrelas ou mais e depois quão recentes foram as estadias.",
+    "sellerTitle": "Sobre o vendedor",
+    "seller": "Vendedor",
+    "legalName": "Nome legal",
+    "address": "Endereço",
+    "gstNumber": "Número GST",
+    "gstNone": "não informado pelo vendedor",
+    "sellerCare": "Apoio ao cliente do vendedor",
+    "complaintTitle": "Fazer uma reclamação",
+    "complaintIntro": "Cada reclamação recebe um número de ticket.",
+    "complaintName": "O seu nome",
+    "complaintEmail": "O seu e-mail",
+    "complaintBooking": "Número da reserva (se tiver)",
+    "complaintText": "O que correu mal",
+    "complaintSend": "Enviar reclamação",
+    "complaintSending": "A enviar…",
+    "complaintTicket": "O seu número de ticket é {{ticket}}. Guarde-o para acompanhamento.",
+    "complaintFailed": "Não foi possível enviar a sua reclamação. Tente novamente."
   }
 }

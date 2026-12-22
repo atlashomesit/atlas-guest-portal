@@ -4269,5 +4269,29 @@
     "cta": "WhatsAppで連絡する",
     "qrLabel": "チェックイン用WhatsApp QRコード",
     "sharedAttribution": "メッセージは{{property}}に代わってAtlas PMSが対応します。"
+  },
+  "marketplaceLegal": {
+    "headOffice": "本社所在地",
+    "customerCare": "カスタマーサポート",
+    "complaintsOfficer": "苦情担当者",
+    "rankingTitle": "物件の表示順について",
+    "rankingBody": "1～2名の場合は、人数に合った広さの物件が先に表示されます。次に掲載情報の充実度（料金・写真・住所）、次に4つ星以上のゲスト評価、次に直近の宿泊の新しさの順です。",
+    "sellerTitle": "販売者について",
+    "seller": "販売者",
+    "legalName": "法人名",
+    "address": "所在地",
+    "gstNumber": "GST番号",
+    "gstNone": "販売者からの提供なし",
+    "sellerCare": "販売者のサポート窓口",
+    "complaintTitle": "苦情を送る",
+    "complaintIntro": "すべての苦情に受付番号が発行されます。",
+    "complaintName": "お名前",
+    "complaintEmail": "メールアドレス",
+    "complaintBooking": "予約番号（お持ちの場合）",
+    "complaintText": "問題の内容",
+    "complaintSend": "苦情を送信",
+    "complaintSending": "送信中…",
+    "complaintTicket": "受付番号は{{ticket}}です。お問い合わせ用に保管してください。",
+    "complaintFailed": "苦情を送信できませんでした。もう一度お試しください。"
   }
 }

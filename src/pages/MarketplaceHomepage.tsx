@@ -109,6 +109,7 @@ import './marketplace-homepage.css';
 import { useScrollToHash } from '@/hooks/useScrollToHash'; // TASK-10299142
 import { useTranslation } from '@/i18n';
 import { translate } from '@/i18n/i18n';
+import { mayShowStruckPrice } from '@/tenant/struckPrice';
 import {
   MarketplaceWave20Badges,
   VerifiedTravelerPhotoStrip,
@@ -4098,7 +4099,7 @@ function MarketplaceCardPriceBlock({
       ) : (
         <>
           <p className="text-xl font-bold text-text-primary">
-            {display.standardNightly != null && (
+            {mayShowStruckPrice() && display.standardNightly != null && (
               <span
                 className="mr-2 text-base font-normal text-text-muted line-through"
                 data-testid="marketplace-card-standard-price"

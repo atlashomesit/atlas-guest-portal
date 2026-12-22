@@ -1,6 +1,7 @@
 /**
- * MKT-113: a marketplace listing page shows other homes in the same city from ANY host (not only the current host's),
+ * MKT-113: a marketplace listing page with no host on the link shows other homes in the same city from ANY host,
  * leaves the current home out, and links each card to its own host's tenant.
+ * GUEST-202: a link that names a host (?tenant=) shows only that host's homes.
  */
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -139,7 +140,7 @@ describe('Homepage_PropertyDetails - MKT-113: similar homes on the marketplace',
       whatsappBookingPhone: '9502244053',
     });
 
-    render(renderPage('/homes/comfort-cove/450?tenant=atlas&brand=atlastays'));
+    render(renderPage('/homes/comfort-cove/450?brand=atlastays'));
     await settle();
     await settle();
 
@@ -152,6 +153,21 @@ describe('Homepage_PropertyDetails - MKT-113: similar homes on the marketplace',
     expect(cards[0].getAttribute('href')).toContain('/460');
     expect(cards[0].getAttribute('href')).toContain('tenant=hill-host');
     expect(cards[0].getAttribute('href')).not.toContain('/450');
+  });
+
+  it('GUEST-202: on atlastays.com a link that names a host shows no other host\'s home', async () => {
+    mockFetchSimilarListings.mockResolvedValue([{ id: 451, name: 'Comfort Cove Two', city: 'Guwahati', maxGuests: 2 }]);
+    _setListingTenantContextForTests('atlas', { slug: 'atlas', name: 'Atlas Homes', bookingMode: 'ONLINE' });
+
+    render(renderPage('/homes/comfort-cove/450?tenant=atlas&brand=atlastays'));
+    await settle();
+    await settle();
+
+    expect(fetchSpy.mock.calls.map((c) => String(c[0])).filter((u) => u.includes('pageSize=24'))).toHaveLength(0);
+    const cards = screen.getAllByTestId('similar-stay-card');
+    expect(cards).toHaveLength(1);
+    expect(cards[0].getAttribute('href')).toContain('/451');
+    expect(cards[0].getAttribute('href')).toContain('tenant=atlas');
   });
 
   it('a host own website never calls /marketplace/listings and uses the host similar list', async () => {

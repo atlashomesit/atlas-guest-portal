@@ -4269,5 +4269,29 @@
   },
   "chainContact": {
     "contactProperty": "Contact property"
+  },
+  "marketplaceLegal": {
+    "headOffice": "Head office",
+    "customerCare": "Customer care",
+    "complaintsOfficer": "Complaints officer",
+    "rankingTitle": "How we order homes",
+    "rankingBody": "For one or two guests, homes of their size come first. After that: how complete the listing is (price, photos, address), then guest ratings of 4 stars and up, then how recently guests stayed.",
+    "sellerTitle": "About the seller",
+    "seller": "Seller",
+    "legalName": "Legal name",
+    "address": "Address",
+    "gstNumber": "GST number",
+    "gstNone": "not given by the seller",
+    "sellerCare": "Seller's customer care",
+    "complaintTitle": "Make a complaint",
+    "complaintIntro": "Every complaint gets a ticket number.",
+    "complaintName": "Your name",
+    "complaintEmail": "Your email",
+    "complaintBooking": "Booking number (if you have one)",
+    "complaintText": "What went wrong",
+    "complaintSend": "Send complaint",
+    "complaintSending": "Sending…",
+    "complaintTicket": "Your ticket number is {{ticket}}. Keep it for follow-up.",
+    "complaintFailed": "We could not send your complaint. Please try again."
   }
 }

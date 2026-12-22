@@ -1,6 +1,7 @@
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
-import { CITY_DIRECTORY } from "@/content/cities/cityDirectory";
+import { CITY_DIRECTORY, type CityDirectoryEntry } from "@/content/cities/cityDirectory";
 import { sanitizeGuestImageUrl, toTransformedGuestImageUrl } from "@/utils/guestImageUrl";
 import { useTranslation } from '@/hooks/useTranslation';
 
@@ -23,11 +24,13 @@ function listingIsInCity(listing: DestinationStripListing, cityName: string): bo
   return word.test(haystack);
 }
 
+type Chip = { key: string; name: string; to: string };
+
 /**
- * MKT-034: "Explore Top Destinations" quick-filter strip under the marketplace hero. One chip per city guide, linking to
- * `/homestays-in-{slug}`. A chip shows a thumbnail only when a listing already loaded on the page is in that city (by its
- * city or title); otherwise it shows a pin. No stay counts here: the page has loaded one page of listings, so a count
- * would under-report. The full directory with counts is `/destinations`.
+ * MKT-034: "Explore Top Destinations" quick-filter strip under the marketplace hero. GUEST-202: only cities that have at
+ * least one home, counted as `/destinations` counts them. A city with a guide links to `/homestays-in-{slug}`; a city
+ * with homes and no guide links to search for that city. A chip shows a thumbnail only when a listing already loaded on
+ * the page is in that city, otherwise a pin. No stay counts here; the directory with counts is `/destinations`.
  */
 export default function ExploreDestinationsStrip({ listings = [] }: ExploreDestinationsStripProps) {
   const { t } = useTranslation();
@@ -38,6 +41,33 @@ export default function ExploreDestinationsStrip({ listings = [] }: ExploreDesti
   }
   const carryQs = carryParams.toString();
   const withCarry = (path: string) => (carryQs ? `${path}?${carryQs}` : path);
+  const searchFor = (city: string) => `/search?${new URLSearchParams([["city", city], ...carryParams]).toString()}`;
+
+  // Empty until counted, and empty if the count fails: a chip must never lead to a page with no homes.
+  const [chips, setChips] = useState<{ guides: CityDirectoryEntry[]; others: string[] }>({ guides: [], others: [] });
+  useEffect(() => {
+    const ac = new AbortController();
+    import("@/utils/cityStayCounts")
+      .then(async ({ fetchAllMarketplaceStays, countStaysByCity, citiesWithoutGuide }) => {
+        const rows = await fetchAllMarketplaceStays(ac.signal);
+        if (ac.signal.aborted) return;
+        const counts = countStaysByCity(rows);
+        setChips({ guides: CITY_DIRECTORY.filter((c) => counts[c.slug]), others: citiesWithoutGuide(rows) });
+      })
+      .catch(() => {
+        // The "All destinations" link stays; no chip is better than an empty destination.
+      });
+    return () => ac.abort();
+  }, []);
+
+  const entries: Chip[] = [
+    ...chips.guides.map((c) => ({ key: c.slug, name: c.name, to: withCarry(c.path) })),
+    ...chips.others.map((name) => ({
+      key: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+      name,
+      to: searchFor(name),
+    })),
+  ];
 
   return (
     <nav aria-labelledby="marketplace-destinations-heading" className="mt-6" data-testid="marketplace-destinations-strip">
@@ -51,16 +81,16 @@ export default function ExploreDestinationsStrip({ listings = [] }: ExploreDesti
         </Link>
       </div>
       <ul className="mt-3 flex gap-2 overflow-x-auto pb-1" role="list">
-        {CITY_DIRECTORY.map((city) => {
+        {entries.map((city) => {
           const withPhoto = listings.find(
             (l) => Boolean(sanitizeGuestImageUrl(l.coverImageUrl)) && listingIsInCity(l, city.name),
           );
           const thumb = toTransformedGuestImageUrl(withPhoto?.coverImageUrl, 160);
           return (
-            <li key={city.slug} className="shrink-0">
+            <li key={city.key} className="shrink-0">
               <Link
-                to={withCarry(city.path)}
-                data-testid={`marketplace-destination-chip-${city.slug}`}
+                to={city.to}
+                data-testid={`marketplace-destination-chip-${city.key}`}
                 className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-bg-surface py-1 pl-1 pr-4 text-sm font-medium text-text-primary shadow-sm transition-colors hover:border-border-subtle hover:bg-bg-muted"
               >
                 {thumb ? (

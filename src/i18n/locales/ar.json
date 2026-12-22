@@ -4269,5 +4269,29 @@
     "cta": "راسلنا على WhatsApp",
     "qrLabel": "رمز QR لتسجيل الوصول عبر WhatsApp",
     "sharedAttribution": "تتم معالجة الرسائل بواسطة Atlas PMS نيابةً عن {{property}}."
+  },
+  "marketplaceLegal": {
+    "headOffice": "المكتب الرئيسي",
+    "customerCare": "خدمة العملاء",
+    "complaintsOfficer": "مسؤول الشكاوى",
+    "rankingTitle": "كيف نرتّب المنازل",
+    "rankingBody": "للضيف أو الضيفين تأتي المنازل المناسبة لعددهما أولاً. بعد ذلك: مدى اكتمال الإعلان (السعر والصور والعنوان)، ثم تقييمات الضيوف من 4 نجوم فأكثر، ثم حداثة آخر إقامة للضيوف.",
+    "sellerTitle": "عن البائع",
+    "seller": "البائع",
+    "legalName": "الاسم القانوني",
+    "address": "العنوان",
+    "gstNumber": "رقم GST",
+    "gstNone": "لم يقدّمه البائع",
+    "sellerCare": "خدمة عملاء البائع",
+    "complaintTitle": "قدّم شكوى",
+    "complaintIntro": "تحصل كل شكوى على رقم تذكرة.",
+    "complaintName": "اسمك",
+    "complaintEmail": "بريدك الإلكتروني",
+    "complaintBooking": "رقم الحجز (إن وُجد)",
+    "complaintText": "ما المشكلة التي حدثت",
+    "complaintSend": "إرسال الشكوى",
+    "complaintSending": "جارٍ الإرسال…",
+    "complaintTicket": "رقم تذكرتك هو {{ticket}}. احتفظ به للمتابعة.",
+    "complaintFailed": "تعذّر إرسال شكواك. يرجى المحاولة مرة أخرى."
   }
 }

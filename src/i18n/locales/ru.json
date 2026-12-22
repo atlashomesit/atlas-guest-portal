@@ -4269,5 +4269,29 @@
     "cta": "Написать нам в WhatsApp",
     "qrLabel": "QR-код WhatsApp для регистрации заезда",
     "sharedAttribution": "Сообщения обрабатывает Atlas PMS от имени {{property}}."
+  },
+  "marketplaceLegal": {
+    "headOffice": "Главный офис",
+    "customerCare": "Служба поддержки",
+    "complaintsOfficer": "Ответственный за жалобы",
+    "rankingTitle": "Как мы упорядочиваем жильё",
+    "rankingBody": "Для одного или двух гостей сначала идёт жильё подходящего размера. Затем: насколько полно заполнено объявление (цена, фото, адрес), потом оценки гостей от 4 звёзд, потом давность последних проживаний.",
+    "sellerTitle": "О продавце",
+    "seller": "Продавец",
+    "legalName": "Юридическое название",
+    "address": "Адрес",
+    "gstNumber": "Номер GST",
+    "gstNone": "продавец не указал",
+    "sellerCare": "Служба поддержки продавца",
+    "complaintTitle": "Подать жалобу",
+    "complaintIntro": "Каждой жалобе присваивается номер обращения.",
+    "complaintName": "Ваше имя",
+    "complaintEmail": "Ваш email",
+    "complaintBooking": "Номер бронирования (если есть)",
+    "complaintText": "Что пошло не так",
+    "complaintSend": "Отправить жалобу",
+    "complaintSending": "Отправка…",
+    "complaintTicket": "Номер вашего обращения: {{ticket}}. Сохраните его.",
+    "complaintFailed": "Не удалось отправить жалобу. Попробуйте ещё раз."
   }
 }

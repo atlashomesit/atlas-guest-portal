@@ -22,6 +22,7 @@ import { hasOnlinePaymentRail } from "../../tenant/paymentRail";
 import { getListingDisplayName } from "../../lib/listingDisplayName";
 import { preloadGuestRouteNow, scheduleGuestRoutePreload } from "../../router/routePrefetch";
 import { useTranslation } from '@/hooks/useTranslation';
+import { mayShowStruckPrice } from '@/tenant/struckPrice';
 
 type ListingCardProps = {
   hostIdentityVerified?: unknown;
@@ -398,7 +399,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
             <div className="flex flex-col gap-1">
               <div className="flex flex-col gap-1 text-sm text-text-muted">
                 <div className="flex flex-wrap items-baseline gap-2">
-                  {showDiscount && originalPrice > finalPrice && (
+                  {mayShowStruckPrice() && showDiscount && originalPrice > finalPrice && (
                     <span className="text-xs font-semibold text-text-muted line-through">
                       {formatCurrency(originalPrice)}
                     </span>

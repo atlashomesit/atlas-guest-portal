@@ -538,6 +538,7 @@ import {
 // REV-046: QR "Guest feedback" notes. Own list, own block, never merged into the reviews above.
 import { normalizeGuestFeedback, type GuestFeedbackItem } from '@/components/property/guestFeedback';
 import GuestFeedbackSection from '@/components/property/GuestFeedbackCards';
+import SellerDetailsBlock from '@/components/marketplace/SellerDetailsBlock';
 import ReviewLocaleChip from '@/components/property/ReviewLocaleChip'; // REV-041
 
 /** TASK-1359: Convert YouTube/Vimeo watch URL to embed URL, or return null if unrecognised. */
@@ -3131,6 +3132,8 @@ useEffect(() => {
                     the listing's own `property_nearplaces` strings (distances render
                     only when embedded in the source entry; section omitted when empty). */}
                 <LocalGuideAccordion places={data.property_nearplaces} />
+
+                <SellerDetailsBlock tenantSlug={tenantSlugFromUrl} />
 
                 {Number(resolvedListingId ?? data.listingId) > 0 && (
                     <PropertyQaSection

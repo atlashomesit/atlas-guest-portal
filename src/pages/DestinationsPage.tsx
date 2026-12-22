@@ -2,71 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 
 import SEO from "@/components/SEO";
-import { buildApiUrl } from "@/api/client";
 import { getTenantContext } from "@/tenant/tenantContext";
 import { getTenantOverrides, shouldHideAtlasBranding } from "@/tenant/tenantOverrides";
 import { isAtlastaysMarketplaceSurface, isMarketplaceMode } from "@/tenant/tenantResolver";
-import { marketplaceListingMatchesCityKeywords, type MarketplaceCityMatchCandidate } from "@/utils/cityListingFilter";
 import { CITY_DIRECTORY } from "@/content/cities/cityDirectory";
 import type { CityLandingSlug } from "@/content/cities/cityLandingSlugs";
-
-import coorgContent from "@/content/cities/coorg.json";
-import goaContent from "@/content/cities/goa.json";
-import hyderabadContent from "@/content/cities/hyderabad.json";
-import manaliContent from "@/content/cities/manali.json";
-import bengaluruContent from "@/content/cities/bengaluru.json";
-import gurugramContent from "@/content/cities/gurugram.json";
-import nashikContent from "@/content/cities/nashik.json";
-import guwahatiContent from "@/content/cities/guwahati.json";
-import jalandharContent from "@/content/cities/jalandhar.json";
+import { countStaysByCity, fetchAllMarketplaceStays } from "@/utils/cityStayCounts";
 import { useTranslation } from '@/hooks/useTranslation';
-
-/** The same keyword lists each city guide uses to decide which listings belong to it. */
-const CITY_KEYWORDS: Record<CityLandingSlug, readonly string[]> = {
-  goa: goaContent.listingKeywords,
-  coorg: coorgContent.listingKeywords,
-  hyderabad: hyderabadContent.listingKeywords,
-  manali: manaliContent.listingKeywords,
-  bengaluru: bengaluruContent.listingKeywords,
-  gurugram: gurugramContent.listingKeywords,
-  nashik: nashikContent.listingKeywords,
-  guwahati: guwahatiContent.listingKeywords,
-  jalandhar: jalandharContent.listingKeywords,
-};
-
-const MARKETPLACE_PAGE_SIZE = 50;
-/** Hard stop so a misbehaving `total` can never loop: 20 pages x 50 = 1,000 listings. */
-const MAX_PAGES = 20;
-
-type MarketplaceListingsPage = { items?: MarketplaceCityMatchCandidate[]; total?: number };
-
-/** MKT-034: pages the existing cross-tenant `GET /marketplace/listings` (no new endpoint), as CityLandingPage does. */
-async function fetchMarketplaceListings(signal: AbortSignal): Promise<MarketplaceCityMatchCandidate[]> {
-  const out: MarketplaceCityMatchCandidate[] = [];
-  let total = Infinity;
-  for (let page = 1; page <= MAX_PAGES && out.length < total; page += 1) {
-    const params = new URLSearchParams({ page: String(page), pageSize: String(MARKETPLACE_PAGE_SIZE) });
-    const res = await fetch(buildApiUrl(`/marketplace/listings?${params.toString()}`), { signal });
-    if (!res.ok) throw new Error(`marketplace listings ${res.status}`);
-    const data = (await res.json()) as MarketplaceListingsPage;
-    const items = Array.isArray(data.items) ? data.items : [];
-    out.push(...items);
-    total = typeof data.total === "number" ? data.total : out.length;
-    if (items.length === 0) break;
-  }
-  return out;
-}
-
-/** Stays per city guide, counted with the guide's own keyword rule. A city with none is simply absent from the map. */
-// eslint-disable-next-line react-refresh/only-export-components -- co-located count helper
-export function countStaysByCity(rows: readonly MarketplaceCityMatchCandidate[]): Partial<Record<CityLandingSlug, number>> {
-  const counts: Partial<Record<CityLandingSlug, number>> = {};
-  for (const city of CITY_DIRECTORY) {
-    const n = rows.filter((row) => marketplaceListingMatchesCityKeywords(row, CITY_KEYWORDS[city.slug])).length;
-    if (n > 0) counts[city.slug] = n;
-  }
-  return counts;
-}
 
 const stayCountLabel = (n: number): string => `${n} ${n === 1 ? "stay" : "stays"}`;
 
@@ -79,7 +21,7 @@ function DestinationsDirectory() {
     // Counts come from the cross-tenant marketplace feed, so only the marketplace surface asks for them.
     if (!onMarketplace) return;
     const ac = new AbortController();
-    fetchMarketplaceListings(ac.signal)
+    fetchAllMarketplaceStays(ac.signal)
       .then((rows) => {
         if (!ac.signal.aborted) setCounts(countStaysByCity(rows));
       })

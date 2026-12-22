@@ -92,6 +92,7 @@ function deleteGuestBreakdown(params: URLSearchParams) {
 }
 
 import { appendQuerySuffix } from "../utils/navigation";
+import { mayShowStruckPrice } from "../tenant/struckPrice";
 // eslint-disable-next-line react-refresh/only-export-components -- re-export for backwards compatibility
 export { appendQuerySuffix };
 
@@ -189,7 +190,7 @@ function buildStaticListings(allowedIds?: Set<number>): NormalizedListing[] {
         longitude: pin?.lng ?? null,
         accessibilityFeatures: staticAccessibility,
         accessibilityUnknown: staticAccessibility.length === 0,
-        onlinePaymentsAvailable: true,
+        onlinePaymentsAvailable: undefined,
         hasSmallPartyPricing: false,
         accommodationType: (property as Record<string, unknown>).accommodationType as string ?? null,
         dormGenderPolicy: (property as Record<string, unknown>).dormGenderPolicy as any ?? null,
@@ -255,7 +256,7 @@ function apiToNormalized(listings: PublicListing[]): NormalizedListing[] {
         hasCoworkingDesk: l.hasCoworkingDesk ?? false,
         accessibilityFeatures: apiAccessibility,
         accessibilityUnknown: apiAccessibility.length === 0,
-        onlinePaymentsAvailable: l.onlinePaymentsAvailable !== false,
+        onlinePaymentsAvailable: l.onlinePaymentsAvailable,
         hasSmallPartyPricing: Boolean(l.hasSmallPartyPricing),
         accommodationType: l.accommodationType ?? null,
         dormGenderPolicy: l.dormGenderPolicy ?? null,
@@ -312,7 +313,7 @@ function marketplaceToNormalized(items: MarketplaceApiItem[]): NormalizedListing
     // TASK-10086: marketplace feed carries no accessibility declarations — unknown, never accessible.
     accessibilityFeatures: [],
     accessibilityUnknown: true,
-    onlinePaymentsAvailable: (item as unknown as { onlinePaymentsAvailable?: boolean }).onlinePaymentsAvailable !== false,
+    onlinePaymentsAvailable: (item as unknown as { onlinePaymentsAvailable?: boolean }).onlinePaymentsAvailable,
     chargesOnlinePaymentFee:
       typeof item.chargesOnlinePaymentFee === "boolean" ? item.chargesOnlinePaymentFee : undefined,
     messageHostOnly: (item as { messageHostOnly?: unknown }).messageHostOnly === true ? true : undefined,
@@ -1760,6 +1761,13 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
           </div>
         </div>
 
+        {/* GUEST-200: the ranking explained beside "Recommended". Matches RankingScoreService and sizedForPartyFirst. */}
+        {isMarketplaceSearch && sortBy === "recommended" && (
+          <p className="text-xs text-text-muted" data-testid="search-ranking-explained">
+            <strong>{t("marketplaceLegal.rankingTitle")}:</strong> {t("marketplaceLegal.rankingBody")}
+          </p>
+        )}
+
         {/* TASK-1708: Direct booking discount nudge — shows for direct traffic only */}
         <DirectDiscountBanner />
 
@@ -1950,7 +1958,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                           return (
                             <>
                               <div className="flex items-baseline gap-2">
-                                {stayQuote?.standardNightly != null && stayQuote.savingsPercent > 0 && (
+                                {mayShowStruckPrice() && stayQuote?.standardNightly != null && stayQuote.savingsPercent > 0 && (
                                   <span className="text-sm text-text-muted line-through">
                                     {formatDisplayCurrency(stayQuote.standardNightly)}
                                   </span>
@@ -1980,7 +1988,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                           );
                         })()}
                         {/* TASK-10299183: Online checkout availability chip on suggestion card */}
-                        {(!isMessageHostOnly(unit.messageHostOnly) && (unit.onlinePaymentsAvailable !== false) && (isMarketplaceSearch ? true : hasOnlinePaymentRail(getTenantContext()))) && (
+                        {(!isMessageHostOnly(unit.messageHostOnly) && (unit.onlinePaymentsAvailable === true) && (isMarketplaceSearch ? true : hasOnlinePaymentRail(getTenantContext()))) && (
                           <span
                             className="w-fit inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 border border-emerald-200"
                             data-testid="search-suggestion-online-payment-chip"
@@ -2242,7 +2250,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                       </span>
                     )}
                     {/* TASK-10299183: Payment gateway / online checkout availability flag */}
-                    {(!isMessageHostOnly(unit.messageHostOnly) && (unit.onlinePaymentsAvailable !== false) && (isMarketplaceSearch ? true : hasOnlinePaymentRail(getTenantContext()))) && (
+                    {(!isMessageHostOnly(unit.messageHostOnly) && (unit.onlinePaymentsAvailable === true) && (isMarketplaceSearch ? true : hasOnlinePaymentRail(getTenantContext()))) && (
                       <span
                         className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 border border-emerald-200"
                         data-testid="search-listing-online-payment-chip"
@@ -2321,10 +2329,14 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                             )}
                             {stayQuote.standardNightly != null && stayQuote.savingsPercent > 0 && (
                               <p className="text-xs" data-testid="guest-listing-direct-saving" style={{ margin: 0 }}>
-                                <span className="sr-only">{t("marketplace.standardPrice")} </span>
-                                <span style={{ textDecoration: 'line-through', color: 'var(--text-muted, #6b5a55)' }}>
-                                  {formatDisplayCurrency(stayQuote.standardNightly)}
-                                </span>{' '}
+                                {mayShowStruckPrice() && (
+                                  <>
+                                    <span className="sr-only">{t("marketplace.standardPrice")} </span>
+                                    <span style={{ textDecoration: 'line-through', color: 'var(--text-muted, #6b5a55)' }}>
+                                      {formatDisplayCurrency(stayQuote.standardNightly)}
+                                    </span>{' '}
+                                  </>
+                                )}
                                 <span style={{ fontWeight: 600, color: '#b8472f' }}>
                                   {directSavingsLabel(stayQuote.savingsPercent)}
                                 </span>
@@ -2369,10 +2381,14 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                             </span>
                           )}
                           <p className="text-xs" data-testid="guest-listing-direct-saving" style={{ margin: 0 }}>
-                            <span className="sr-only">{t("marketplace.standardPrice")} </span>
-                            <span style={{ textDecoration: 'line-through', color: 'var(--text-muted, #6b5a55)' }}>
-                              {formatDisplayCurrency(dailyBreakdown.originalNightlyRate ?? dailyBreakdown.baseAmount)}
-                            </span>{' '}
+                            {mayShowStruckPrice() && (
+                              <>
+                                <span className="sr-only">{t("marketplace.standardPrice")} </span>
+                                <span style={{ textDecoration: 'line-through', color: 'var(--text-muted, #6b5a55)' }}>
+                                  {formatDisplayCurrency(dailyBreakdown.originalNightlyRate ?? dailyBreakdown.baseAmount)}
+                                </span>{' '}
+                              </>
+                            )}
                             <span style={{ fontWeight: 600, color: '#b8472f' }}>
                               {directSavingsLabel(
                                 Math.round(

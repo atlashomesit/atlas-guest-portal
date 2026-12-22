@@ -10,6 +10,7 @@ import { embedSurfaceHeaders, isEmbedSurface } from '@/tenant/embedSurface';
 import { getApiHeaders, buildApiUrl } from '@/api/client';
 import { hasRuntimeConfig, getRuntimeConfig, isProductionEnvironment } from '@/runtime-config';
 import { setDomainResolvedSlug, setMarketplaceMode, isAtlastaysMarketplaceSurface } from '@/tenant/tenantResolver';
+import { applyMarketplaceBrand } from '@/tenant/displayBrand';
 import { normalizeHostForDomainLookup } from '@/tenant/normalizeHostForDomainLookup';
 import { fetchWithEarly } from '@/boot/earlyFetch';
 
@@ -360,7 +361,7 @@ export async function resolveFromDomain(apiBaseUrl: string, domain: string): Pro
       const brandLong =
         typeof data.legalContactPack?.legalName === "string" ? data.legalContactPack.legalName.trim() : "";
 
-      tenantInfo = {
+      tenantInfo = applyMarketplaceBrand({
         name: brandShort,
         brandName: brandShort || undefined,
         brandNameLong: brandLong || undefined,
@@ -478,7 +479,7 @@ export async function resolveFromDomain(apiBaseUrl: string, domain: string): Pro
               autoTranslateEnabled: Boolean(data.websiteLanguages.autoTranslateEnabled),
             }
           : undefined,
-      };
+      });
       const entry = domainResolveCache.get(cacheKey);
       if (entry) entry.value = tenantInfo;
       return tenantInfo;

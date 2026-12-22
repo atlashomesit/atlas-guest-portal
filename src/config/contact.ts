@@ -1,3 +1,4 @@
+import { getMarketplaceSupportEmail } from '../tenant/displayBrand';
 import { getTenantContext } from '../tenant/tenantContext';
 import { getTenantOverrides } from '../tenant/tenantOverrides';
 import { currentUrlTenantInput, isUrlTenantOverridingHost } from '../tenant/urlTenantGuard';
@@ -96,6 +97,8 @@ export function getWhatsAppPhone(channel: ContactChannel = "business"): string {
 }
 
 export function getContactEmail(): string {
+  // GUEST-204: atlastays.com shows one support address.
+  if (getTenantContext()?.isMarketplaceRoot) return getMarketplaceSupportEmail();
   const override = tenantContact()?.email?.trim();
   if (override) return override;
   const fromApi = getTenantContext()?.legalContactPack?.contactEmail?.trim();

@@ -555,6 +555,7 @@ import {
 // REV-046: QR "Guest feedback" notes. Own list, own block, never merged into the reviews above.
 import { normalizeGuestFeedback, type GuestFeedbackItem } from '@/components/property/guestFeedback';
 import GuestFeedbackSection from '@/components/property/GuestFeedbackCards';
+import SellerDetailsBlock from '@/components/marketplace/SellerDetailsBlock';
 import ReviewLocaleChip from '@/components/property/ReviewLocaleChip'; // REV-041
 
 /** TASK-1359: Convert YouTube/Vimeo watch URL to embed URL, or return null if unrecognised. */
@@ -1795,14 +1796,15 @@ useEffect(() => {
 
 }, [data?.id, data?.property_name, data?.listingId, data?.property_img, data?.property_location, data?.property_price, isBrandAtlastaysParam, listingId, propertySlug, resolvedListingId, setProperty, tenantSlugFromUrl, updateBooking]);
 
-    // Similar listings: GET /listings/{id}/similar (host site). On the Atlastays marketplace the homes come
-    // from every host in the same city (MKT-113), so a one-home host still shows similar stays.
+    // Similar listings: GET /listings/{id}/similar (the host's own homes). GUEST-202: a link that names a host
+    // (?tenant=) shows only that host's homes (founder ruling 1 Dec 2026). Only an Atlastays page with no host
+    // on the link borrows homes from other hosts in the same city (MKT-113).
     useEffect(() => {
         const lid = Number(resolvedListingId ?? data?.listingId ?? listingId);
         if (!Number.isFinite(lid) || lid <= 0) return;
         const ac = new AbortController();
         setSimilarFromApi({ loading: true, items: [] });
-        const request: Promise<unknown[]> = isMarketplaceSurface
+        const request: Promise<unknown[]> = isMarketplaceSurface && !tenantSlugFromUrl
             ? fetchMarketplaceSimilarByCity(lid, typeof data?.city === 'string' ? data.city : '', ac.signal)
             : fetchSimilarListings(lid, 6, ac.signal);
         request
@@ -1814,7 +1816,7 @@ useEffect(() => {
                 if (!ac.signal.aborted) setSimilarFromApi(null);
             });
         return () => ac.abort();
-    }, [resolvedListingId, data?.listingId, data?.city, listingId, isMarketplaceSurface]);
+    }, [resolvedListingId, data?.listingId, data?.city, listingId, isMarketplaceSurface, tenantSlugFromUrl]);
 
     // TASK-2118: prefetch removed. UnitBookingWidget + AvailabilityCalendar each fetch
     // /availability-calendar on mount; an additional prefetch here pushed the listing
@@ -3604,6 +3606,8 @@ useEffect(() => {
                     the listing's own `property_nearplaces` strings (distances render
                     only when embedded in the source entry; section omitted when empty). */}
                 <LocalGuideAccordion places={data.property_nearplaces} />
+
+                <SellerDetailsBlock tenantSlug={tenantSlugFromUrl} />
 
                 {Number(resolvedListingId ?? data.listingId) > 0 && (
                     <PropertyQaSection

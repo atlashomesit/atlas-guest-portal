@@ -4269,5 +4269,29 @@
     "cta": "通过 WhatsApp 联系我们",
     "qrLabel": "WhatsApp 入住登记二维码",
     "sharedAttribution": "消息由 Atlas PMS 代表 {{property}} 处理。"
+  },
+  "marketplaceLegal": {
+    "headOffice": "总部地址",
+    "customerCare": "客户服务",
+    "complaintsOfficer": "投诉处理负责人",
+    "rankingTitle": "房源排序方式",
+    "rankingBody": "一至两位客人时，大小合适的房源排在前面。其次依次为：房源信息完整度（价格、照片、地址）、4星及以上的住客评分、最近入住时间。",
+    "sellerTitle": "卖家信息",
+    "seller": "卖家",
+    "legalName": "法定名称",
+    "address": "地址",
+    "gstNumber": "GST号码",
+    "gstNone": "卖家未提供",
+    "sellerCare": "卖家客服",
+    "complaintTitle": "提交投诉",
+    "complaintIntro": "每条投诉都会获得一个工单号。",
+    "complaintName": "您的姓名",
+    "complaintEmail": "您的邮箱",
+    "complaintBooking": "预订号（如有）",
+    "complaintText": "出了什么问题",
+    "complaintSend": "发送投诉",
+    "complaintSending": "发送中…",
+    "complaintTicket": "您的工单号是 {{ticket}}。请保存以便跟进。",
+    "complaintFailed": "投诉发送失败，请重试。"
   }
 }

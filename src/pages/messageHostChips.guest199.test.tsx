@@ -65,6 +65,22 @@ const mount = (page: React.ReactElement, url: string) =>
   );
 
 describe('GUEST-199: card chips', () => {
+  it('GUEST-202: a home whose payment availability is not stated has no "Online checkout" badge', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: unknown) => {
+      const url = String(input);
+      const { onlinePaymentsAvailable: _omitted, ...unstated } = item(1, false);
+      const body = url.includes('/marketplace/properties') ? [] : url.includes('/marketplace/listings') ? { items: [unstated], total: 1, page: 1, pageSize: 20 } : {};
+      return { ok: true, status: 200, json: async () => body };
+    }));
+    mount(<SearchPage />, '/search?brand=atlastays');
+    await settle();
+    await settle();
+    expect(screen.getAllByRole('article').length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByTestId('search-listing-online-payment-chip')).toBeNull();
+    expect(screen.getByTestId('search-ranking-explained')).toBeInTheDocument();
+  });
+
+
   it('search: only the home that takes payment says "Online checkout"', async () => {
     mount(<SearchPage />, '/search?brand=atlastays');
     await settle();

@@ -4269,5 +4269,29 @@
   },
   "chainContact": {
     "contactProperty": "प्रॉपर्टी से संपर्क करें"
+  },
+  "marketplaceLegal": {
+    "headOffice": "मुख्य कार्यालय",
+    "customerCare": "ग्राहक सेवा",
+    "complaintsOfficer": "शिकायत अधिकारी",
+    "rankingTitle": "हम घरों का क्रम कैसे तय करते हैं",
+    "rankingBody": "एक या दो मेहमानों के लिए उनके आकार के घर पहले आते हैं। उसके बाद लिस्टिंग कितनी पूरी है, जैसे कीमत, फ़ोटो और पता, फिर चार स्टार और उससे ऊपर की मेहमान रेटिंग, फिर मेहमान कितने हाल में ठहरे।",
+    "sellerTitle": "विक्रेता के बारे में",
+    "seller": "विक्रेता",
+    "legalName": "कानूनी नाम",
+    "address": "पता",
+    "gstNumber": "जीएसटी नंबर",
+    "gstNone": "विक्रेता ने नहीं दिया",
+    "sellerCare": "विक्रेता की ग्राहक सेवा",
+    "complaintTitle": "शिकायत दर्ज करें",
+    "complaintIntro": "हर शिकायत को एक टिकट नंबर मिलता है।",
+    "complaintName": "आपका नाम",
+    "complaintEmail": "आपका ईमेल",
+    "complaintBooking": "बुकिंग नंबर, यदि हो",
+    "complaintText": "क्या गलत हुआ",
+    "complaintSend": "शिकायत भेजें",
+    "complaintSending": "भेजा जा रहा है…",
+    "complaintTicket": "आपका टिकट नंबर {{ticket}} है। आगे की जानकारी के लिए इसे संभालकर रखें।",
+    "complaintFailed": "हम आपकी शिकायत नहीं भेज सके। कृपया दोबारा प्रयास करें।"
   }
 }

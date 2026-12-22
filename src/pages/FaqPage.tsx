@@ -11,13 +11,13 @@ import { CONTACT } from "../config/contact";
 import { buildWaLink, defaultPrefill } from "../utils/whatsapp";
 import FaqHighlights from "../components/faq/FaqHighlights";
 import { getFaqHighlights } from "../content/faqHighlights";
-import { getTenantBrandName } from "../tenant/displayBrand";
+import { getSiteBrandName } from "../tenant/displayBrand";
 import "./FaqPage.css";
 import { useTranslation } from '@/hooks/useTranslation';
 
 const FaqPage = () => {
   const { t } = useTranslation();
-  const brandName = getTenantBrandName();
+  const brandName = getSiteBrandName();
   useScrollToHash();
   const [search, setSearch] = useState("");
   const whatsappLink = useMemo(() => {

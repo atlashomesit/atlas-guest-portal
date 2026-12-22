@@ -16,7 +16,11 @@ vi.mock("../../config/contact", () => ({
   getWhatsAppLink: () => "https://wa.me/919876543210",
 }));
 vi.mock("../../hooks/useTenantListings", () => ({ useTenantListings: () => ({ properties: [] }) }));
-vi.mock("../../tenant/displayBrand", () => ({ getTenantBrandName: () => "Sea Breeze" }));
+vi.mock("../../tenant/displayBrand", () => ({
+  getTenantBrandName: () => "Sea Breeze",
+  getSiteBrandName: () => "Sea Breeze",
+  isMarketplaceSite: () => false,
+}));
 
 import ContactUs from "./ContactUs";
 
