@@ -332,7 +332,7 @@ export default function MultiPinMap({
             type="button"
             data-testid="map-draw-area-toggle"
             onClick={handleToggleDraw}
-            className={`min-h-[36px] rounded-full px-3 py-1.5 text-xs font-semibold shadow-md ${
+            className={`min-h-[44px] rounded-full px-3 py-1.5 text-xs font-semibold shadow-md ${
               drawingMode
                 ? "bg-black text-white"
                 : "border border-neutral-300 bg-white text-neutral-900 hover:bg-neutral-50"
@@ -345,7 +345,7 @@ export default function MultiPinMap({
               type="button"
               data-testid="map-reset-area-btn"
               onClick={handleResetArea}
-              className="min-h-[36px] rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-800 shadow-md hover:bg-neutral-50"
+              className="min-h-[44px] rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-800 shadow-md hover:bg-neutral-50"
             >
               {t('sweep.resetArea')}
             </button>

@@ -91,6 +91,7 @@ import {
     resolveStaticMaxGuests,
 } from '../../../api/listingClient';
 import SEO from '../../SEO';
+import CookieConsentBanner from '@/components/CookieConsentBanner';
 import GuestGroupAndQuoteForms from '@/components/inquiries/GuestGroupAndQuoteForms';
 import StateMessage from '../../StateMessage';
 import { useMarketplaceListingUnavailable } from '@/hooks/useMarketplaceListingUnavailable';
@@ -2032,6 +2033,9 @@ useEffect(() => {
                     message={t('propertyDetails.browseOtherHomes', { brand: getTenantBrandName() })}
                     primaryAction={{ label: t('propertyDetails.browseAvailableHomes'), to: "/" }}
                 />
+                <div className="pp-privacy-slot mx-auto max-w-3xl px-4 pb-6" data-testid="listing-inline-cookie-consent">
+                  <CookieConsentBanner inline />
+                </div>
             </>
         );
     }
@@ -2042,14 +2046,19 @@ useEffect(() => {
         // telling the guest to check their link) is an authoritative claim we have not earned.
         if (loadFailed) {
             return (
-                <StateMessage
-                    data-testid="listing-load-failed-homepage"
-                    icon="⚠️"
-                    title={t('propertyDetails.couldNotLoadHomeTitle')}
-                    message={t('propertyDetails.couldNotLoadHomeMsg')}
-                    primaryAction={{ label: t('payLink.tryAgain'), onClick: () => window.location.reload() }}
-                    secondaryActions={[{ label: t('propertyDetails.browseAvailableHomes'), to: "/" }]}
-                />
+                <>
+                    <StateMessage
+                        data-testid="listing-load-failed-homepage"
+                        icon="⚠️"
+                        title={t('propertyDetails.couldNotLoadHomeTitle')}
+                        message={t('propertyDetails.couldNotLoadHomeMsg')}
+                        primaryAction={{ label: t('payLink.tryAgain'), onClick: () => window.location.reload() }}
+                        secondaryActions={[{ label: t('propertyDetails.browseAvailableHomes'), to: "/" }]}
+                    />
+                    <div className="pp-privacy-slot mx-auto max-w-3xl px-4 pb-6" data-testid="listing-inline-cookie-consent">
+                      <CookieConsentBanner inline />
+                    </div>
+                </>
             );
         }
         if (notFound) {
@@ -2081,6 +2090,9 @@ useEffect(() => {
                           },
                         }]}
                     />
+                    <div className="pp-privacy-slot mx-auto max-w-3xl px-4 pb-6" data-testid="listing-inline-cookie-consent">
+                      <CookieConsentBanner inline />
+                    </div>
                 </>
             );
         }
@@ -3820,6 +3832,11 @@ useEffect(() => {
                 · {ppBrandName}
               </div>
             )}
+
+            {/* GUEST-198: In-flow DPDP cookie consent slot at the bottom of listing detail — never floats over hero photo or sticky Reserve / Host / WhatsApp CTAs */}
+            <div className="pp-privacy-slot" data-testid="listing-inline-cookie-consent">
+              <CookieConsentBanner inline />
+            </div>
 
           </div>
           {/* ===== END pp-shell ===== */}

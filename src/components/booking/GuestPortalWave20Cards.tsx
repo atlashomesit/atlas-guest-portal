@@ -787,7 +787,7 @@ export const VerifiedTravelerPhotoStrip: React.FC<{
           setOnlyPhotos(next);
           onToggleFilter?.(next);
         }}
-        className={`min-h-[36px] rounded-full border px-3 py-1 text-xs font-medium ${onlyPhotos ? 'bg-slate-900 text-white' : 'bg-white text-slate-800'}`}
+        className={`min-h-[44px] rounded-full border px-3 py-1 text-xs font-medium ${onlyPhotos ? 'bg-slate-900 text-white' : 'bg-white text-slate-800'}`}
       >
         {`${t('guestWaveFeatures.withGuestPhotos')} (${visible.length})`}
       </button>

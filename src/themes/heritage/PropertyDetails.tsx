@@ -102,6 +102,7 @@ import {
     resolveStaticMaxGuests,
 } from '@/api/listingClient';
 import SEO from '@/components/SEO';
+import CookieConsentBanner from '@/components/CookieConsentBanner';
 import GuestGroupAndQuoteForms from '@/components/inquiries/GuestGroupAndQuoteForms';
 import StateMessage from '@/components/StateMessage';
 import MultiPinMap, { type MapPin } from '@/components/map/MultiPinMap';
@@ -1770,35 +1771,45 @@ useEffect(() => {
         // telling the guest to check their link) is an authoritative claim we have not earned.
         if (loadFailed) {
             return (
-                <StateMessage
-                    data-testid="listing-load-failed-homepage"
-                    icon="⚠️"
-                    title="We couldn't load this home"
-                    message="Something went wrong on our side — the home is probably still there. Please try again in a moment."
-                    primaryAction={{ label: "Try again", onClick: () => window.location.reload() }}
-                    secondaryActions={[{ label: "Browse available homes", to: "/" }]}
-                />
+                <>
+                    <StateMessage
+                        data-testid="listing-load-failed-homepage"
+                        icon="⚠️"
+                        title="We couldn't load this home"
+                        message="Something went wrong on our side — the home is probably still there. Please try again in a moment."
+                        primaryAction={{ label: "Try again", onClick: () => window.location.reload() }}
+                        secondaryActions={[{ label: "Browse available homes", to: "/" }]}
+                    />
+                    <div className="pp-privacy-slot mx-auto max-w-3xl px-4 pb-6" data-testid="listing-inline-cookie-consent">
+                      <CookieConsentBanner inline />
+                    </div>
+                </>
             );
         }
         if (notFound) {
             return (
-                <StateMessage
-                    data-testid="listing-not-found-homepage"
-                    icon="🏠"
-                    title="Home not found"
-                    message={`Please check the link and try again, or return to browse available homes on ${getTenantBrandName()}.`}
-                    primaryAction={{ label: "Browse available homes", to: "/" }}
-                    secondaryActions={[{
-                      label: "Go back",
-                      onClick: () => {
-                        if (typeof window !== 'undefined' && window.history.length > 1 && document.referrer) {
-                          window.history.back();
-                        } else {
-                          window.location.href = "/";
-                        }
-                      },
-                    }]}
-                />
+                <>
+                    <StateMessage
+                        data-testid="listing-not-found-homepage"
+                        icon="🏠"
+                        title="Home not found"
+                        message={`Please check the link and try again, or return to browse available homes on ${getTenantBrandName()}.`}
+                        primaryAction={{ label: "Browse available homes", to: "/" }}
+                        secondaryActions={[{
+                          label: "Go back",
+                          onClick: () => {
+                            if (typeof window !== 'undefined' && window.history.length > 1 && document.referrer) {
+                              window.history.back();
+                            } else {
+                              window.location.href = "/";
+                            }
+                          },
+                        }]}
+                    />
+                    <div className="pp-privacy-slot mx-auto max-w-3xl px-4 pb-6" data-testid="listing-inline-cookie-consent">
+                      <CookieConsentBanner inline />
+                    </div>
+                </>
             );
         }
         return <PropertyDetailsSkeleton />;
@@ -3337,6 +3348,11 @@ useEffect(() => {
                 · {ppBrandName}
               </div>
             )}
+
+            {/* GUEST-198: In-flow DPDP cookie consent slot at the bottom of listing detail — never floats over hero photo or sticky Reserve / Host / WhatsApp CTAs */}
+            <div className="pp-privacy-slot" data-testid="listing-inline-cookie-consent">
+              <CookieConsentBanner inline />
+            </div>
 
           </div>
           {/* ===== END pp-shell ===== */}

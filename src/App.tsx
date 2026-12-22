@@ -311,6 +311,17 @@ function AppWrapper() {
   const isCheckoutConsentRoute =
     location.pathname.includes('/checkout') ||
     Boolean(matchPath('/book/:propertySlug/:unitSlug/details', location.pathname));
+  // GUEST-198: Listing detail routes render DPDP CookieConsentBanner inline in normal document flow
+  // at the bottom of PropertyDetails so the floating fixed overlay never covers the hero photo on
+  // 1366x768 or stacks over the sticky Reserve bar / Host Card / WhatsApp CTAs on 360x800 / 390x844.
+  const isListingDetailConsentRoute = Boolean(
+    matchPath('/homes/:propertySlug/:unitSlug', location.pathname) ||
+    matchPath('/property_details/:id', location.pathname) ||
+    matchPath('/properties/:id', location.pathname) ||
+    matchPath('/property/:id', location.pathname) ||
+    matchPath('/listings/:id', location.pathname)
+  );
+  const isInlineConsentRoute = isCheckoutConsentRoute || isListingDetailConsentRoute;
   // MKT-055: keep SupportWidget in normal flow on marketplace discovery routes so it never overlaps cards or guide text at 393px.
   const isMarketplaceDiscoveryRoute =
     location.pathname === '/' ||
@@ -550,7 +561,7 @@ function AppWrapper() {
       {!shouldHideFooter && <div className={inlineHomeConsent ? "home-inline-support" : inlineReviewSupport ? "review-inline-support" : undefined}><Suspense fallback={null}><SupportWidget placement={inlineReviewSupport ? "inline" : location.pathname === '/search' ? "search" : "floating"} /></Suspense></div>}
       {!shouldHideFooter && <Suspense fallback={null}><TalkToUsVoiceWidget hideLauncher={isCheckoutConsentRoute} /></Suspense>}
       {!shouldHideFooter && <Footer />}
-      {!shouldHideFooter && !inlineHomeConsent && !isCheckoutConsentRoute && <Suspense fallback={null}><CookieConsentBanner /></Suspense>}
+      {!shouldHideFooter && !inlineHomeConsent && !isInlineConsentRoute && <Suspense fallback={null}><CookieConsentBanner /></Suspense>}
       <ToastContainer position="top-right" newestOnTop pauseOnFocusLoss={false} />
     </>
   );
