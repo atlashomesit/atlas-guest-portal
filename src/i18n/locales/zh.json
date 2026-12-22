@@ -1050,6 +1050,8 @@
     "chooseDatesForPrice": "Choose dates to see the price.",
     "standardPrice": "Standard price",
     "perNightSlash": "/ night",
+    "aboutCurrencyLabel": "同时显示价格",
+    "aboutPrice": "约 {{amount}}，以卢比支付",
     "monthlyOff": "{{percent}}% monthly off",
     "newWishlistPlaceholder": "New trip name (e.g. Goa NYE)",
     "mealPlanCp": "Breakfast (CP)",
@@ -3992,7 +3994,6 @@
   "guestWaveFeatures": {
     "recommended": "推荐",
     "includesGst": "含GST税",
-    "plusGst": "+ 另加GST",
     "needQuickAssistance": "需要快速协助吗？",
     "callServer": "呼叫服务员",
     "askForWater": "加杯水",

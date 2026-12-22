@@ -1050,6 +1050,8 @@
     "chooseDatesForPrice": "ధర చూడటానికి తేదీలను ఎంచుకోండి.",
     "standardPrice": "సాధారణ ధర",
     "perNightSlash": "ప్రతి రాత్రి",
+    "aboutCurrencyLabel": "ధరలను ఇందులో కూడా చూపండి",
+    "aboutPrice": "సుమారు {{amount}}, మీరు రూపాయల్లో చెల్లిస్తారు",
     "monthlyOff": "{{percent}} శాతం నెలవారీ తగ్గింపు",
     "newWishlistPlaceholder": "కొత్త ప్రయాణం పేరు రాయండి",
     "mealPlanCp": "అల్పాహారం చేర్చబడింది",
@@ -3992,7 +3994,6 @@
   "guestWaveFeatures": {
     "recommended": "సిఫార్సు చేయబడింది",
     "includesGst": "జీఎస్టీ కలిపి",
-    "plusGst": "అదనపు జీఎస్టీ",
     "needQuickAssistance": "తక్షణ సహాయం కావాలా?",
     "callServer": "సర్వర్‌ను పిలవండి",
     "askForWater": "నీరు అడగండి",
