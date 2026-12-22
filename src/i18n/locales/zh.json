@@ -3992,7 +3992,6 @@
   "guestWaveFeatures": {
     "recommended": "推荐",
     "includesGst": "含GST税",
-    "plusGst": "+ 另加GST",
     "needQuickAssistance": "需要快速协助吗？",
     "callServer": "呼叫服务员",
     "askForWater": "加杯水",

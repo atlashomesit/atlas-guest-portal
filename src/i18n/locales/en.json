@@ -3992,7 +3992,6 @@
   "guestWaveFeatures": {
     "recommended": "Recommended",
     "includesGst": "Includes GST",
-    "plusGst": "+ GST",
     "needQuickAssistance": "Need quick assistance?",
     "callServer": "Call Server",
     "askForWater": "Ask for Water",

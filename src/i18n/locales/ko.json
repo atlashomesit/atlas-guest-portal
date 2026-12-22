@@ -3992,7 +3992,6 @@
   "guestWaveFeatures": {
     "recommended": "추천",
     "includesGst": "GST 포함",
-    "plusGst": "+ GST 별도",
     "needQuickAssistance": "빠른 도움이 필요하신가요?",
     "callServer": "직원 호출",
     "askForWater": "물 요청",
