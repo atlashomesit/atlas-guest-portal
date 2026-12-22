@@ -13,7 +13,9 @@ export function useStickyBarOffset(bar: HTMLElement | null): void {
     if (!bar || typeof document === 'undefined') return undefined;
     const body = document.body;
     const apply = () => {
-      body.style.setProperty(STICKY_BAR_OFFSET_VAR, `${Math.round(bar.getBoundingClientRect().height)}px`);
+      // A bar laid out in the page (tablet checkout) covers nothing, so it needs no room kept for it.
+      const inFlow = window.getComputedStyle(bar).position === 'static';
+      body.style.setProperty(STICKY_BAR_OFFSET_VAR, `${inFlow ? 0 : Math.round(bar.getBoundingClientRect().height)}px`);
     };
     apply();
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(apply) : null;

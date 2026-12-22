@@ -7044,7 +7044,10 @@ const gdStyles = `
 }
 @media (min-width: 1024px) { .gd-mobile-bar { display: none; } }
 /* Tablet: the bar is the Pay button here; keep it in the page so it never floats over a form field. */
-@media (min-width: 768px) and (max-width: 1023px) { .gd-mobile-bar { position: static; } }
+@media (min-width: 768px) and (max-width: 1023px) {
+  .gd-mobile-bar { position: static; }
+  .gd-layout { padding-bottom: 32px; }
+}
 .gd-mobile-bar-clock {
   display: flex;
   flex: 0 0 auto;
