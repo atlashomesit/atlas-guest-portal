@@ -68,6 +68,7 @@ export function buildPropertyRoomsHref(
 
 /** TASK-1040637: how to reach the property when it has free rooms but no price: WhatsApp, else phone or e-mail, else the contact page. */
 function PropertyContactLink({ propertyId, propertyName }: { propertyId: number; propertyName: string }) {
+  const { t } = useTranslation();
   const tenant = getTenantContext();
   const whatsapp = (tenant?.whatsappBookingPhone ?? '').replace(/\D/g, '');
   const phone = (tenant?.legalContactPack?.contactPhone ?? '').replace(/[^\d+]/g, '');
@@ -82,9 +83,9 @@ function PropertyContactLink({ propertyId, propertyName }: { propertyId: number;
         ? `mailto:${email}`
         : null;
   return href ? (
-    <a href={href} className={className} data-testid={testId}>Contact property</a>
+    <a href={href} className={className} data-testid={testId}>{t('chainContact.contactProperty')}</a>
   ) : (
-    <Link to="/contact" className={className} data-testid={testId}>Contact property</Link>
+    <Link to="/contact" className={className} data-testid={testId}>{t('chainContact.contactProperty')}</Link>
   );
 }
 

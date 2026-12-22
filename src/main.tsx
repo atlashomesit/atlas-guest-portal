@@ -215,6 +215,8 @@ const bootstrapApp = async () => {
           // another host's ?tenant= link: show a neutral retry screen and stop.
           const loaded = await loadUrlTenantChrome(honored, validateTenant);
           if (loaded !== 'ok') {
+            // The locale preload further down is never reached on this path.
+            await loadLocale(getCurrentLanguage()).catch(() => {});
             root.render(<TenantLookupRetryScreen notFound={loaded === 'not-found'} />);
             return;
           }

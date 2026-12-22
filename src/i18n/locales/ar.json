@@ -4251,5 +4251,21 @@
     "emailSubject": "Corporate Stay Rate Quote Request - {{brand}}",
     "verifiedTag": "Verified",
     "ratesFootnote": "Tariffs shown are indicative net starting rates before applicable GST and subject to availability and exact stay dates."
+  },
+  "lookupScreen": {
+    "notFoundBody": "لم نتمكن من العثور على الصفحة التي تبحث عنها. قد يكون الرابط قديمًا أو مكتوبًا بشكل خاطئ.",
+    "goHome": "الانتقال إلى الصفحة الرئيسية",
+    "loadFailed": "لم نتمكن من تحميل هذه الصفحة بعد.",
+    "slowConnection": "قد يكون الاتصال بطيئًا. يرجى المحاولة مرة أخرى."
+  },
+  "chainContact": {
+    "contactProperty": "تواصل مع مكان الإقامة"
+  },
+  "lobbyFallback": {
+    "heading": "لا يوجد رقم هاتف في حجزك؟ راسلنا على WhatsApp",
+    "description": "امسح رمز QR هذا أو اضغط أدناه لبدء محادثة WhatsApp مع مكتب الاستقبال لنرسل إليك رابط تسجيل الوصول.",
+    "cta": "راسلنا على WhatsApp",
+    "qrLabel": "رمز QR لتسجيل الوصول عبر WhatsApp",
+    "sharedAttribution": "تتم معالجة الرسائل بواسطة Atlas PMS نيابةً عن {{property}}."
   }
 }

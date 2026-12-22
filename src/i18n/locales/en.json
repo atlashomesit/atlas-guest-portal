@@ -4258,5 +4258,14 @@
     "cta": "Message us on WhatsApp",
     "qrLabel": "WhatsApp check-in QR code",
     "sharedAttribution": "Messages are handled by Atlas PMS on behalf of {{property}}."
+  },
+  "lookupScreen": {
+    "notFoundBody": "We could not find the page you were looking for. The link may be old or mistyped.",
+    "goHome": "Go to the home page",
+    "loadFailed": "We could not load this page just yet.",
+    "slowConnection": "The connection may be slow. Please try again."
+  },
+  "chainContact": {
+    "contactProperty": "Contact property"
   }
 }

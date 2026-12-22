@@ -4251,5 +4251,21 @@
     "emailSubject": "Corporate Stay Rate Quote Request - {{brand}}",
     "verifiedTag": "Verified",
     "ratesFootnote": "Tariffs shown are indicative net starting rates before applicable GST and subject to availability and exact stay dates."
+  },
+  "lookupScreen": {
+    "notFoundBody": "찾으시는 페이지를 찾을 수 없습니다. 링크가 오래되었거나 잘못 입력되었을 수 있습니다.",
+    "goHome": "홈페이지로 이동",
+    "loadFailed": "아직 이 페이지를 불러오지 못했습니다.",
+    "slowConnection": "연결이 느릴 수 있습니다. 다시 시도해 주세요."
+  },
+  "chainContact": {
+    "contactProperty": "숙소에 문의하기"
+  },
+  "lobbyFallback": {
+    "heading": "예약에 전화번호가 없나요? WhatsApp으로 메시지를 보내 주세요",
+    "description": "이 QR 코드를 스캔하거나 아래를 눌러 프런트 데스크와 WhatsApp 채팅을 시작하시면 체크인 링크를 보내 드립니다.",
+    "cta": "WhatsApp으로 메시지 보내기",
+    "qrLabel": "WhatsApp 체크인 QR 코드",
+    "sharedAttribution": "메시지는 {{property}}을(를) 대신하여 Atlas PMS에서 처리합니다."
   }
 }
