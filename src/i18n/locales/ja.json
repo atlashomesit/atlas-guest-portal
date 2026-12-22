@@ -1841,7 +1841,6 @@
     "extendStayFor": "Extend my stay for {{amount}}",
     "extraNightLabel": "Extra night:",
     "heading": "Extend your stay by 1 night",
-    "roomRatePlusGst": "Room rate + GST",
     "seoDescription": "Add an extra night at a special guest rate.",
     "seoTitle": "Extend your stay",
     "specialGuestDiscount": "Special guest discount ({{percent}}%)",
@@ -4252,5 +4251,21 @@
     "emailSubject": "Corporate Stay Rate Quote Request - {{brand}}",
     "verifiedTag": "Verified",
     "ratesFootnote": "Tariffs shown are indicative net starting rates before applicable GST and subject to availability and exact stay dates."
+  },
+  "lookupScreen": {
+    "notFoundBody": "お探しのページが見つかりませんでした。リンクが古いか、入力に誤りがある可能性があります。",
+    "goHome": "ホームページへ移動",
+    "loadFailed": "このページをまだ読み込めていません。",
+    "slowConnection": "接続が遅い可能性があります。もう一度お試しください。"
+  },
+  "chainContact": {
+    "contactProperty": "宿泊施設に問い合わせる"
+  },
+  "lobbyFallback": {
+    "heading": "ご予約に電話番号がありませんか？WhatsAppでご連絡ください",
+    "description": "このQRコードを読み取るか下をタップして、フロントとのWhatsAppチャットを始めてください。チェックイン用リンクをお送りします。",
+    "cta": "WhatsAppで連絡する",
+    "qrLabel": "チェックイン用WhatsApp QRコード",
+    "sharedAttribution": "メッセージは{{property}}に代わってAtlas PMSが対応します。"
   }
 }

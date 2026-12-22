@@ -1841,7 +1841,6 @@
     "extendStayFor": "Extend my stay for {{amount}}",
     "extraNightLabel": "Extra night:",
     "heading": "Extend your stay by 1 night",
-    "roomRatePlusGst": "Room rate + GST",
     "seoDescription": "Add an extra night at a special guest rate.",
     "seoTitle": "Extend your stay",
     "specialGuestDiscount": "Special guest discount ({{percent}}%)",
@@ -4252,5 +4251,21 @@
     "emailSubject": "Corporate Stay Rate Quote Request - {{brand}}",
     "verifiedTag": "Verified",
     "ratesFootnote": "Tariffs shown are indicative net starting rates before applicable GST and subject to availability and exact stay dates."
+  },
+  "lookupScreen": {
+    "notFoundBody": "No pudimos encontrar la página que buscaba. El enlace puede ser antiguo o estar mal escrito.",
+    "goHome": "Ir a la página de inicio",
+    "loadFailed": "Todavía no hemos podido cargar esta página.",
+    "slowConnection": "La conexión puede ser lenta. Inténtelo de nuevo."
+  },
+  "chainContact": {
+    "contactProperty": "Contactar con el alojamiento"
+  },
+  "lobbyFallback": {
+    "heading": "¿Su reserva no tiene teléfono? Escríbanos por WhatsApp",
+    "description": "Escanee este código QR o toque abajo para iniciar un chat de WhatsApp con nuestra recepción y le enviaremos su enlace de check-in.",
+    "cta": "Escríbanos por WhatsApp",
+    "qrLabel": "Código QR de check-in por WhatsApp",
+    "sharedAttribution": "Atlas PMS gestiona los mensajes en nombre de {{property}}."
   }
 }

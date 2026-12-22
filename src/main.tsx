@@ -215,6 +215,9 @@ const bootstrapApp = async () => {
           // another host's ?tenant= link: show a neutral retry screen and stop.
           const loaded = await loadUrlTenantChrome(honored, validateTenant);
           if (loaded !== 'ok') {
+            // The locale preload further down is never reached on this path.
+            // Capped: this screen exists for slow connections, so a stalled download must not keep it blank.
+            await Promise.race([loadLocale(getCurrentLanguage()).catch(() => {}), new Promise((done) => setTimeout(done, 1500))]);
             root.render(<TenantLookupRetryScreen notFound={loaded === 'not-found'} />);
             return;
           }
