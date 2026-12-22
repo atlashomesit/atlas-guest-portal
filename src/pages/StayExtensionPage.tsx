@@ -173,16 +173,16 @@ export default function StayExtensionPage() {
                 <span>{t('stayExtension.specialGuestDiscount', { percent: offer.discountPercent })}</span>
                 <span className="text-emerald-700">- {formatInr(offer.savingsInr)}</span>
               </div>
-              <div className="mt-1 flex items-center justify-between text-xs text-stone-700">
-                <span>{t('stayExtension.roomRatePlusGst')}</span>
-                <span>
-                  {formatInr(offer.discountedRateInr)} + {formatInr(offer.gstAmountInr)} GST
-                </span>
-              </div>
               <div className="mt-2 flex items-center justify-between border-t border-emerald-200 pt-2 text-base font-bold" data-testid="stay-extension-total">
                 <span>{t('stayExtension.totalForExtraNight')}</span>
                 <span>{formatInr(offer.totalOfferInr)}</span>
               </div>
+              {offer.gstAmountInr > 0 && (
+                <div className="mt-1 flex items-center justify-between text-xs text-stone-700" data-testid="stay-extension-gst">
+                  <span>{t('guestWaveFeatures.includesGst')}</span>
+                  <span>{formatInr(offer.gstAmountInr)}</span>
+                </div>
+              )}
             </div>
 
             <button

@@ -26,8 +26,8 @@ describe('NOTIF-176: StayExtensionPage', () => {
             newCheckOutDate: '2026-12-25',
             standardRateInr: 4000,
             discountedRateInr: 3400,
-            gstAmountInr: 408,
-            totalOfferInr: 3808,
+            gstAmountInr: 161.9,
+            totalOfferInr: 3400,
             discountPercent: 15,
             savingsInr: 600,
             available: true,
@@ -42,7 +42,7 @@ describe('NOTIF-176: StayExtensionPage', () => {
           bookingId: 601,
           newCheckInDate: '2026-12-22',
           newCheckOutDate: '2026-12-25',
-          newTotalAmountInr: 11808,
+          newTotalAmountInr: 11400,
           payUrl: null,
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } },
@@ -59,7 +59,10 @@ describe('NOTIF-176: StayExtensionPage', () => {
 
     expect((await settle(), screen.getByText(/Oakwood Homestay/i))).toBeTruthy();
     expect(screen.getByTestId('stay-extension-savings').textContent).toContain('600');
-    expect(screen.getByTestId('stay-extension-total').textContent).toContain('3,808');
+    expect(screen.getByTestId('stay-extension-total').textContent).toContain('3,400');
+    // The tax is inside the 3,400, never added to it.
+    expect(screen.getByTestId('stay-extension-gst').textContent).toMatch(/Includes GST.*161\.9/);
+    expect(screen.getByTestId('stay-extension-page').textContent).not.toContain('+');
 
     fireEvent.click(screen.getByRole('button', { name: /Extend my stay/i }));
 
@@ -83,8 +86,8 @@ describe('NOTIF-176: StayExtensionPage', () => {
             newCheckOutDate: '2026-12-25',
             standardRateInr: 4000,
             discountedRateInr: 3400,
-            gstAmountInr: 408,
-            totalOfferInr: 3808,
+            gstAmountInr: 161.9,
+            totalOfferInr: 3400,
             discountPercent: 15,
             savingsInr: 600,
             available: true,
