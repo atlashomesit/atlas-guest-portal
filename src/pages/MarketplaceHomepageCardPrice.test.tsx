@@ -187,7 +187,8 @@ describe('TASK-10298999: marketplace card price = checkout quote', () => {
   it('when no quote is available the card shows no number rather than the stale rate', async () => {
     stubApi([atlas302], () => ({ ok: false, status: 400, body: { error: 'NO_USABLE_RATE' } }));
 
-    renderAt('/?checkIn=2026-10-28&checkOut=2026-10-30&guests=2');
+    // Its own dates: an answered quote for the same stay is remembered from the tests above.
+    renderAt('/?checkIn=2026-11-28&checkOut=2026-11-30&guests=2');
     await settle();
     await settle();
 
