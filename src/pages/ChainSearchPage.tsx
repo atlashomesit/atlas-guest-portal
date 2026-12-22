@@ -19,6 +19,8 @@ export interface ChainSearchPropertyDto {
   totalRooms?: number;
   lowestAllInNightlyRateInr: number | null;
   lowestAllInTotalInr?: number | null;
+  /** TASK-1040637: rooms free on these dates that the host has not priced yet. Not sellable, not sold out either. */
+  unpricedRooms?: number;
   currency?: string;
 }
 
@@ -62,6 +64,28 @@ export function buildPropertyRoomsHref(
   if (checkOut) params.set('checkOut', checkOut);
   params.set('guests', String(Math.max(1, guests)));
   return `/search?${params.toString()}`;
+}
+
+/** TASK-1040637: how to reach the property when it has free rooms but no price: WhatsApp, else phone or e-mail, else the contact page. */
+function PropertyContactLink({ propertyId, propertyName }: { propertyId: number; propertyName: string }) {
+  const tenant = getTenantContext();
+  const whatsapp = (tenant?.whatsappBookingPhone ?? '').replace(/\D/g, '');
+  const phone = (tenant?.legalContactPack?.contactPhone ?? '').replace(/[^\d+]/g, '');
+  const email = tenant?.legalContactPack?.contactEmail?.trim();
+  const className = 'rounded-lg border border-indigo-600 px-3.5 py-2 text-xs font-semibold text-indigo-700';
+  const testId = `chain-property-contact-${propertyId}`;
+  const href = whatsapp
+    ? `https://wa.me/${whatsapp.length === 10 ? `91${whatsapp}` : whatsapp}?text=${encodeURIComponent(`Hi, what is the price at ${propertyName}?`)}`
+    : phone
+      ? `tel:${phone}`
+      : email
+        ? `mailto:${email}`
+        : null;
+  return href ? (
+    <a href={href} className={className} data-testid={testId}>Contact property</a>
+  ) : (
+    <Link to="/contact" className={className} data-testid={testId}>Contact property</Link>
+  );
 }
 
 export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
@@ -323,6 +347,7 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
           {displayedProperties.map((property) => {
             const isAvailable = property.availableRooms > 0 && property.lowestAllInNightlyRateInr != null;
             const href = buildPropertyRoomsHref(property, checkIn, checkOut, effectiveGuests);
+            const priceOnRequest = !isAvailable && (property.unpricedRooms ?? 0) > 0;
 
             return (
               <article
@@ -357,7 +382,9 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
                     <div>
                       <span
                         className={`text-xs font-semibold ${
-                          isAvailable
+                          priceOnRequest
+                            ? 'text-neutral-700'
+                            : isAvailable
                             ? property.availableRooms <= 2
                               ? 'text-amber-700'
                               : 'text-emerald-700'
@@ -367,7 +394,9 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
                       >
                         {isAvailable
                           ? `${property.availableRooms} room${property.availableRooms === 1 ? '' : 's'} left`
-                          : 'Sold out'}
+                          : priceOnRequest
+                            ? 'Price on request'
+                            : 'Sold out'}
                       </span>
                       {isAvailable && property.lowestAllInNightlyRateInr != null && (
                         <p
@@ -388,6 +417,8 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
                       >
                         {t('sweep.viewRooms')}
                       </Link>
+                    ) : priceOnRequest ? (
+                      <PropertyContactLink propertyId={property.propertyId} propertyName={property.propertyName} />
                     ) : (
                       <span
                         className="rounded-lg bg-neutral-100 px-3.5 py-2 text-xs font-semibold text-neutral-500"
