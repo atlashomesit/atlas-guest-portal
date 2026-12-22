@@ -7,6 +7,12 @@ import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('@/api/client', () => ({ buildApiUrl: (p: string) => `https://api.test${p}` }));
 vi.mock('@/api/marketplaceFunnel', () => ({ recordMarketplaceFunnelEvent: vi.fn().mockResolvedValue(undefined) }));
+// MKT-106: the about-currency rates are a separate request, not part of this test.
+vi.mock('@/components/marketplace/AboutCurrency', () => ({
+  useAboutCurrency: () => ({ available: false, code: '', choose: () => {}, about: null }),
+  AboutCurrencySelect: () => null,
+  AboutPrice: () => null,
+}));
 vi.mock('@/components/SEO', () => ({ default: () => null }));
 vi.mock('@/components/map/MultiPinMap', () => ({ default: () => null }));
 vi.mock('@/components/marketplace/airbnbSearch/AirbnbSearchBar', () => ({ default: () => null }));

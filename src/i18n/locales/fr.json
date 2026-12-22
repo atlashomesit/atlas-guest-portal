@@ -1050,6 +1050,8 @@
     "chooseDatesForPrice": "Choose dates to see the price.",
     "standardPrice": "Standard price",
     "perNightSlash": "/ night",
+    "aboutCurrencyLabel": "Afficher aussi les prix en",
+    "aboutPrice": "Environ {{amount}} (vous payez en roupies)",
     "monthlyOff": "{{percent}}% monthly off",
     "newWishlistPlaceholder": "New trip name (e.g. Goa NYE)",
     "mealPlanCp": "Breakfast (CP)",

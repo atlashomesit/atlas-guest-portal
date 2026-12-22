@@ -1050,6 +1050,8 @@
     "chooseDatesForPrice": "ಬೆಲೆ ನೋಡಲು ದಿನಾಂಕಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
     "standardPrice": "ಸಾಮಾನ್ಯ ಬೆಲೆ",
     "perNightSlash": "ಪ್ರತಿ ರಾತ್ರಿ",
+    "aboutCurrencyLabel": "ಬೆಲೆಗಳನ್ನು ಇದರಲ್ಲೂ ತೋರಿಸಿ",
+    "aboutPrice": "ಸುಮಾರು {{amount}}, ನೀವು ರೂಪಾಯಿಯಲ್ಲಿ ಪಾವತಿಸುತ್ತೀರಿ",
     "monthlyOff": "{{percent}} ಶೇಕಡಾ ಮಾಸಿಕ ರಿಯಾಯಿತಿ",
     "newWishlistPlaceholder": "ಹೊಸ ಪ್ರವಾಸದ ಹೆಸರು",
     "mealPlanCp": "ಉಪಾಹಾರ ಒಳಗೊಂಡಿದೆ",

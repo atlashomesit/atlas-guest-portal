@@ -1050,6 +1050,8 @@
     "chooseDatesForPrice": "விலையைப் பார்க்க தேதிகளைத் தேர்ந்தெடுக்கவும்.",
     "standardPrice": "வழக்கமான விலை",
     "perNightSlash": "ஒரு இரவுக்கு",
+    "aboutCurrencyLabel": "விலையை இதிலும் காட்டு",
+    "aboutPrice": "சுமார் {{amount}}, நீங்கள் ரூபாயில் செலுத்துவீர்கள்",
     "monthlyOff": "{{percent}} சதவீதம் மாதாந்திர தள்ளுபடி",
     "newWishlistPlaceholder": "புதிய பயணத்தின் பெயர்",
     "mealPlanCp": "காலை உணவு சேர்க்கப்பட்டது",

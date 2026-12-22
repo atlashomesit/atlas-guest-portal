@@ -11,6 +11,12 @@ vi.mock('@/api/client', () => ({
   buildApiUrl: (p: string) => `https://api.test${p}`,
   getApiHeaders: (t?: string | null) => (t ? { 'X-Tenant-Slug': t } : { 'X-Tenant-Slug': 'atlas' }),
 }));
+// MKT-106: the about-currency rates are a separate request, not part of this test.
+vi.mock('@/components/marketplace/AboutCurrency', () => ({
+  useAboutCurrency: () => ({ available: false, code: '', choose: () => {}, about: null }),
+  AboutCurrencySelect: () => null,
+  AboutPrice: () => null,
+}));
 vi.mock('@/components/SEO', () => ({ default: () => null }));
 vi.mock('@/components/map/MultiPinMap', () => ({ default: () => null }));
 vi.mock('@/components/marketplace/airbnbSearch/AirbnbSearchBar', () => ({ default: () => null }));

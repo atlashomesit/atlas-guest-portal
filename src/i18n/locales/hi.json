@@ -1050,6 +1050,8 @@
     "chooseDatesForPrice": "कीमत देखने के लिए तिथियाँ चुनें।",
     "standardPrice": "मानक कीमत",
     "perNightSlash": "प्रति रात",
+    "aboutCurrencyLabel": "कीमत इसमें भी दिखाएँ",
+    "aboutPrice": "लगभग {{amount}}, भुगतान रुपये में",
     "monthlyOff": "{{percent}} प्रतिशत मासिक छूट",
     "newWishlistPlaceholder": "नई यात्रा का नाम लिखें",
     "mealPlanCp": "नाश्ता शामिल",
