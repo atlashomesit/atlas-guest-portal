@@ -548,7 +548,7 @@ function AppWrapper() {
         </main>
       </ErrorBoundary>
       {!shouldHideFooter && <div className={inlineHomeConsent ? "home-inline-support" : inlineReviewSupport ? "review-inline-support" : undefined}><Suspense fallback={null}><SupportWidget placement={inlineReviewSupport ? "inline" : location.pathname === '/search' ? "search" : "floating"} /></Suspense></div>}
-      {!shouldHideFooter && <Suspense fallback={null}><TalkToUsVoiceWidget /></Suspense>}
+      {!shouldHideFooter && <Suspense fallback={null}><TalkToUsVoiceWidget hideLauncher={isCheckoutConsentRoute} /></Suspense>}
       {!shouldHideFooter && <Footer />}
       {!shouldHideFooter && !inlineHomeConsent && !isCheckoutConsentRoute && <Suspense fallback={null}><CookieConsentBanner /></Suspense>}
       <ToastContainer position="top-right" newestOnTop pauseOnFocusLoss={false} />

@@ -30,6 +30,7 @@ import { Lock, ShieldCheck } from 'lucide-react';
 import { useBooking, type BookingPriceBreakdown } from '@/contexts/BookingContext';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { useTranslation } from '@/i18n';
+import CheckoutVoiceEntry from '@/components/support/CheckoutVoiceEntry';
 import { buildApiUrl, getApiHeaders, getOrderRequestHeaders } from '@/api/client';
 import { useCheckoutBranding } from '@/tenant/checkoutBranding';
 import { normalizePromoCodeInput } from '@/utils/promoCodeInput';
@@ -4013,6 +4014,7 @@ const GuestDetailsPage: React.FC = () => {
           <p className="gd-page-sub">
             {whatsappOptIn ? t('checkout.twoQuickMinutesWithWhatsapp') : t('checkout.twoQuickMinutes')}
           </p>
+          <CheckoutVoiceEntry />
 
           {/* Stay recap card */}
           <div className="gd-recap" data-testid="booking-recap">
@@ -7041,6 +7043,11 @@ const gdStyles = `
   box-shadow: 0 -8px 24px rgba(26,26,46,0.08);
 }
 @media (min-width: 1024px) { .gd-mobile-bar { display: none; } }
+/* Tablet: the bar is the Pay button here; keep it in the page so it never floats over a form field. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .gd-mobile-bar { position: static; }
+  .gd-layout { padding-bottom: 32px; }
+}
 .gd-mobile-bar-clock {
   display: flex;
   flex: 0 0 auto;
