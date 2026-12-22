@@ -116,6 +116,7 @@ function toListingCardModel(listing: PublicListing) {
     marketplace: false,
     isGstRegistered: true as boolean | undefined,
     chargesOnlinePaymentFee: undefined as boolean | undefined,
+    messageHostOnly: undefined as boolean | undefined,
     convenienceFeePercent: undefined as number | null | undefined,
     tenantId: undefined as number | null | undefined,
     mealPlanCode: undefined as string | null | undefined,
@@ -148,6 +149,7 @@ type MarketplaceCityListingRow = {
   amenityCodes?: string[] | null;
   isGstRegistered?: boolean | null;
   chargesOnlinePaymentFee?: boolean | null;
+  messageHostOnly?: boolean | null;
   convenienceFeePercent?: number | null;
   tenantId?: number | null;
   mealPlanCode?: string | null;
@@ -301,6 +303,7 @@ function toMarketplaceCardModel(item: MarketplaceCityListingRow): CityLandingCar
     marketplace: true,
     isGstRegistered: Boolean(item.isGstRegistered),
     chargesOnlinePaymentFee: typeof item.chargesOnlinePaymentFee === "boolean" ? item.chargesOnlinePaymentFee : undefined,
+    messageHostOnly: item.messageHostOnly === true ? true : undefined,
     convenienceFeePercent: typeof item.convenienceFeePercent === "number" ? item.convenienceFeePercent : undefined,
     tenantId: item.tenantId ?? null,
     mealPlanCode: item.mealPlanCode ?? item.mealPlanCodes?.[0] ?? null,
@@ -635,6 +638,7 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
                       cancellationTier={c.cancellationTier ?? null}
                       isGstRegistered={c.isGstRegistered}
                       chargesOnlinePaymentFee={c.chargesOnlinePaymentFee}
+                      messageHostOnly={c.messageHostOnly}
                       convenienceFeePercent={c.convenienceFeePercent}
                       estimateNights={1}
                       href={href}

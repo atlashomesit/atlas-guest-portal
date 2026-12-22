@@ -33,6 +33,7 @@ const IST_DATE_FORMATTER = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ko
 import { SupportTriggerSlot } from "../components/support-drawer/SupportTriggerSlot";
 import OptimizedImage from "../components/ui/OptimizedImage";
 import OwnerShareBadge from "../components/OwnerShareBadge"; // TASK-1705
+import { isMessageHostOnly } from "@/tenant/messageHost";
 import DirectDiscountBanner from "../components/DirectDiscountBanner"; // TASK-1708
 import LongStayCalculator from "../components/LongStayCalculator"; // TASK-1739
 import { filterGuestImageUrls, sanitizeGuestImageUrl } from "../utils/guestImageUrl";
@@ -139,6 +140,7 @@ type NormalizedListing = {
   onlinePaymentsAvailable?: boolean;
   /** TASK-1040101: whether online payment fee is charged on this listing (preserved from MarketplaceListingDto). */
   chargesOnlinePaymentFee?: boolean;
+  messageHostOnly?: boolean;
   /** TASK-10299183: whether small-party pricing is configured. */
   hasSmallPartyPricing?: boolean;
   /** TASK-10299109: dorm and hostel accommodation and gender fields */
@@ -278,6 +280,7 @@ type MarketplaceApiItem = {
   rating?: number | null;
   reviewCount?: number | null;
   chargesOnlinePaymentFee?: boolean;
+  messageHostOnly?: boolean;
 };
 
 function marketplaceToNormalized(items: MarketplaceApiItem[]): NormalizedListing[] {
@@ -312,6 +315,7 @@ function marketplaceToNormalized(items: MarketplaceApiItem[]): NormalizedListing
     onlinePaymentsAvailable: (item as unknown as { onlinePaymentsAvailable?: boolean }).onlinePaymentsAvailable !== false,
     chargesOnlinePaymentFee:
       typeof item.chargesOnlinePaymentFee === "boolean" ? item.chargesOnlinePaymentFee : undefined,
+    messageHostOnly: (item as { messageHostOnly?: unknown }).messageHostOnly === true ? true : undefined,
     hasSmallPartyPricing: false,
     accommodationType: (item as Record<string, unknown>).accommodationType as string ?? null,
     dormGenderPolicy: (item as Record<string, unknown>).dormGenderPolicy as any ?? null,
@@ -1976,7 +1980,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                           );
                         })()}
                         {/* TASK-10299183: Online checkout availability chip on suggestion card */}
-                        {((unit.onlinePaymentsAvailable !== false) && (isMarketplaceSearch ? true : hasOnlinePaymentRail(getTenantContext()))) && (
+                        {(!isMessageHostOnly(unit.messageHostOnly) && (unit.onlinePaymentsAvailable !== false) && (isMarketplaceSearch ? true : hasOnlinePaymentRail(getTenantContext()))) && (
                           <span
                             className="w-fit inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 border border-emerald-200"
                             data-testid="search-suggestion-online-payment-chip"
@@ -2238,7 +2242,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                       </span>
                     )}
                     {/* TASK-10299183: Payment gateway / online checkout availability flag */}
-                    {((unit.onlinePaymentsAvailable !== false) && (isMarketplaceSearch ? true : hasOnlinePaymentRail(getTenantContext()))) && (
+                    {(!isMessageHostOnly(unit.messageHostOnly) && (unit.onlinePaymentsAvailable !== false) && (isMarketplaceSearch ? true : hasOnlinePaymentRail(getTenantContext()))) && (
                       <span
                         className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 border border-emerald-200"
                         data-testid="search-listing-online-payment-chip"
@@ -2268,7 +2272,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                     </div>
                   )}
 
-                  <OwnerShareBadge className="self-start" />
+                  <OwnerShareBadge className="self-start" processingFeePercent={isMessageHostOnly(unit.messageHostOnly) ? 0 : undefined} />
 
                   {amenityLabels.length > 0 ? (
                     <ul className="search-card__amenities">

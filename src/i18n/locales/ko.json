@@ -145,6 +145,8 @@
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm."
   },
   "checkout": {
+    "messageTheHost": "호스트에게 메시지 보내기",
+    "notTakingOnlineBookings": "이 숙소는 현재 온라인 예약을 받지 않습니다.",
     "title": "예약 완료하기",
     "guestDetails": "게스트 정보",
     "confirmBooking": "예약 확정",

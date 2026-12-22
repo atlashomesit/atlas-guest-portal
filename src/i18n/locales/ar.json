@@ -145,6 +145,8 @@
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm."
   },
   "checkout": {
+    "messageTheHost": "راسل المضيف",
+    "notTakingOnlineBookings": "هذا المنزل لا يقبل الحجوزات عبر الإنترنت حاليًا.",
     "title": "أكمل حجزك",
     "guestDetails": "بيانات الضيف",
     "confirmBooking": "تأكيد الحجز",

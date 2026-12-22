@@ -145,6 +145,8 @@
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm."
   },
   "checkout": {
+    "messageTheHost": "给房东发消息",
+    "notTakingOnlineBookings": "该房源目前不接受在线预订。",
     "title": "完成您的预订",
     "guestDetails": "房客信息",
     "confirmBooking": "确认预订",

@@ -32,6 +32,7 @@ import { sanitizeGuestImageUrl } from '@/utils/guestImageUrl';
 import { enrichMarketplaceCoverItems } from '@/utils/marketplaceListingCover';
 import ReviewSummary from '@/components/ReviewSummary'; // TASK-4511
 import OwnerShareBadge from '@/components/OwnerShareBadge'; // TASK-4511
+import { isMessageHostOnly } from '@/tenant/messageHost';
 import AmenityFilterPills, { type PaymentTimingFilter } from '@/components/marketplace/AmenityFilterPills';
 import PriceRangeHistogram, {
   buildFallbackPriceHistogram,
@@ -175,6 +176,7 @@ type MarketplaceItem = {
   // MKT-001: server-derived per-tenant payment routing (TenantsController/IPaymentRoutingService).
   // Missing metadata must remain unknown, without a platform-wide percentage fallback.
   chargesOnlinePaymentFee?: boolean;
+  messageHostOnly?: boolean;
   convenienceFeePercent?: number;
   // MKT-029: true only when the booking auto-confirms on payment with no host approval (Razorpay, Stripe or
   // Atlas-managed routing). UPI hosts need to confirm the payment first, so the API sends false for them.
@@ -3298,7 +3300,7 @@ export default function MarketplaceHomepage() {
                       });
                     }
 
-                    if (item.isInstantBookable === true) {
+                    if (item.isInstantBookable === true && !isMessageHostOnly(item.messageHostOnly)) {
                       featureBadges.push({
                         id: 'instant-book',
                         node: (
@@ -3738,7 +3740,7 @@ export default function MarketplaceHomepage() {
 
                   {/* TASK-4511: Owner-share trust badge — no nightlyPrice prop (matches SearchPage.tsx's
                       BUG-7 fix; avoids leaking a fabricated host payout figure). */}
-                  <OwnerShareBadge className="self-start" processingFeePercent={item.chargesOnlinePaymentFee === false ? 0 : feePercent(item.convenienceFeePercent)} />
+                  <OwnerShareBadge className="self-start" processingFeePercent={item.chargesOnlinePaymentFee === false || isMessageHostOnly(item.messageHostOnly) ? 0 : feePercent(item.convenienceFeePercent)} />
 
                   <Link
                     className="mt-auto inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--cta-primary)] px-4 py-2 text-sm font-semibold text-[var(--text-on-cta,#fff)] hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cta-primary)] focus-visible:ring-offset-2 transition-all"

@@ -145,6 +145,8 @@
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm."
   },
   "checkout": {
+    "messageTheHost": "ホストにメッセージを送る",
+    "notTakingOnlineBookings": "この宿は現在オンライン予約を受け付けていません。",
     "title": "予約を完了する",
     "guestDetails": "ゲスト情報",
     "confirmBooking": "予約を確定する",

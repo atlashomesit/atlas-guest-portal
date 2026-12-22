@@ -15,6 +15,7 @@ import {
 import { useListingTenantName } from '@/hooks/useListingTenantName';
 import { isMarketplaceHostname, isMarketplaceMode } from '@/tenant/tenantResolver';
 import { hasOnlinePaymentRail } from '@/tenant/paymentRail';
+import { useMessageHost } from '@/tenant/messageHost';
 import { getTenantListingAddress, getTenantOverrides, shouldHideAtlasBranding } from '@/tenant/tenantOverrides';
 import { resolveEffectiveListingAddress } from '@/utils/listingAddress';
 import { dedupeLocationCity, getHostAvatarInitial } from '@/utils/mobileLayoutPolish';
@@ -722,6 +723,8 @@ const PropertyDetails = () => {
     const isNonAtlasMarketplaceListing = Boolean(isMarketplaceHost && tenantSlugFromUrl && tenantSlugFromUrl.toLowerCase() !== 'atlas');
     const listingTenantName = useListingTenantName(isMarketplaceDetail ? tenantSlugFromUrl : null);
 
+    // GUEST-199: atlastays.com only; non-null when this host has not accepted the terms yet.
+    const messageHost = useMessageHost(resolvedListingId, tenantSlugFromUrl);
     const [listingTenantCtx, setListingTenantCtx] = useState<TenantInfo | null>(() => {
       if (tenantSlugFromUrl) {
         const cached = getCachedListingTenantContext(tenantSlugFromUrl);
@@ -2202,7 +2205,7 @@ useEffect(() => {
     const ppHostInitial = getHostAvatarInitial(ppHostDisplayName);
     // TASK-7428 / MKT-011: shared predicate for "an online gateway will actually charge this guest" —
     // uses effectiveTenantCtx so marketplace listings use the listing host's real bookingMode.
-    const ppHasOnlinePayment = hasOnlinePaymentRail(effectiveTenantCtx);
+    const ppHasOnlinePayment = !messageHost && hasOnlinePaymentRail(effectiveTenantCtx);
     // GUEST-059: the selected rate plan's own cancellation wording wins over the listing-tier prose,
     // so this block, the trust row and the booking box never disagree about the same stay.
     // GUEST-062: a listing with no times of its own shows the standard times its tenant's FAQ states (null when the FAQ states none).
@@ -2229,7 +2232,10 @@ useEffect(() => {
       effectiveTenantCtx?.legalContactPack?.ownerPhone ||
       ''
     ).replace(/\D/g, '').trim();
-    const ppHostPhone = isNonAtlasMarketplaceListing
+    // GUEST-199: a "Message the host" listing links only to the listing owner's own WhatsApp.
+    const ppHostPhone = messageHost
+      ? (messageHost.whatsappDigits ?? '').replace(/\D/g, '')
+      : isNonAtlasMarketplaceListing
       ? (listingTenantPhone || listingHostDigits)
       : (getGuestFacingPhone('business') || listingHostDigits);
     const ppHasHostPhone = ppHostPhone.length > 0;
@@ -3678,8 +3684,9 @@ useEffect(() => {
                         hasSmallPartyPricing={Boolean(data.hasSmallPartyPricing || (data as unknown as { occupancyPricingEnabled?: boolean }).occupancyPricingEnabled)}
                         onStickySummaryChange={setStickyBookingSummary}
                         tenantContext={effectiveTenantCtx}
+                        messageHost={messageHost}
                       />
-                      {resolvedListingId != null && (
+                      {resolvedListingId != null && !messageHost && (
                         <DayUseBookingCard
                           listingId={resolvedListingId}
                           listingName={getListingDisplayName(data.id ?? data.listingId, data.property_name) || 'This property'}
@@ -3851,6 +3858,11 @@ useEffect(() => {
             nightlyIsSynthetic={false}
             nightlyPending={ppStickyNightlyPending}
             summary={stickyBookingSummary}
+            primaryLabel={
+              messageHost
+                ? t(messageHost.whatsappDigits || messageHost.phoneDigits ? 'checkout.messageTheHost' : 'checkout.notTakingOnlineBookings')
+                : undefined
+            }
             onReserveClick={() => {
               const widget = document.querySelector('[data-testid="guest-booking-form"]');
               widget?.scrollIntoView({ behavior: 'smooth', block: 'center' });

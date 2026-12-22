@@ -45,6 +45,8 @@ type Props = {
    * bubble). Empty when the page has no host number: the chooser then omits the host entry.
    */
   hostWhatsAppUrl?: string;
+  /** GUEST-199: replaces every "Reserve" label on the primary button. */
+  primaryLabel?: string;
   /** Listing id for analytics context only. */
   listingId?: number | string | null;
 };
@@ -88,6 +90,7 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
   summary,
   onReserveClick,
   hostWhatsAppUrl = "",
+  primaryLabel,
   listingId,
 }) => {
   const { t } = useTranslation();
@@ -474,9 +477,9 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
         data-testid="mobile-sticky-book-now"
         onClick={handleReserve}
         tabIndex={isVisible ? 0 : -1}
-        aria-label={canReviewBooking ? t('sweep.reserveContinueToCheckout', { formatCurrency: formatCurrency(summary!.totalAmount!, { maximumFractionDigits: 0 }) }) : datesUnavailable ? t('sweep.changeDatesOpenTheDatePicker') : t('sweep.reserveOpenTheDatePickerTo')}
+        aria-label={primaryLabel ?? (canReviewBooking ? t('sweep.reserveContinueToCheckout', { formatCurrency: formatCurrency(summary!.totalAmount!, { maximumFractionDigits: 0 }) }) : datesUnavailable ? t('sweep.changeDatesOpenTheDatePicker') : t('sweep.reserveOpenTheDatePickerTo'))}
       >
-        {canReviewBooking ? `Reserve — ${formatCurrency(summary!.totalAmount!, { maximumFractionDigits: 0 })}` : datesUnavailable ? "Change dates" : "Reserve"}
+        {datesUnavailable ? "Change dates" : primaryLabel ?? (canReviewBooking ? `Reserve — ${formatCurrency(summary!.totalAmount!, { maximumFractionDigits: 0 })}` : "Reserve")}
       </button>
     </div>
   );

@@ -145,6 +145,8 @@
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm."
   },
   "checkout": {
+    "messageTheHost": "Написать хозяину",
+    "notTakingOnlineBookings": "Это жильё сейчас не принимает онлайн-бронирования.",
     "title": "Завершите бронирование",
     "guestDetails": "Данные гостя",
     "confirmBooking": "Подтвердить бронь",
