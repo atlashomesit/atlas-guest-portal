@@ -213,6 +213,12 @@
   min-height: 44px;
   flex: 0 1 auto;
 }
+@media (max-width: 639px) {
+  .navbar-brand-link {
+    min-width: 44px;
+    justify-content: center;
+  }
+}
 .navbar-brand-link .navbar-logo-text {
   min-width: 0;
   max-width: 100%;

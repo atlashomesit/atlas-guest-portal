@@ -542,6 +542,7 @@
 }
 .pp-guide-toggle {
   display: flex; align-items: center; gap: 10px; width: 100%;
+  min-height: 44px;
   padding: 12px 14px; background: none; border: 0; cursor: pointer;
   font-size: 14px; font-weight: 600; color: #1a1a2e; text-align: left;
 }
@@ -577,6 +578,31 @@
   border-radius: 4px; letter-spacing: 0.04em;
 }
 .pp-reg-row b { color: #1a1a2e; font-weight: 600; }
+
+/* GUEST-198: In-flow DPDP cookie consent slot at bottom of listing detail (.pp-shell),
+   spanning full desktop grid width and collapsing cleanly via :empty once answered. */
+.pp-privacy-slot {
+  grid-column: 1 / -1;
+  min-width: 0;
+  width: 100%;
+  margin: 28px 0 8px;
+  box-sizing: border-box;
+}
+.pp-privacy-slot:empty {
+  display: none;
+}
+.pp-privacy-slot .home-privacy-choice {
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+}
+.pp-privacy-slot .home-privacy-choice > div {
+  max-width: none;
+  box-shadow: none;
+}
+.pp-privacy-slot .home-privacy-choice button {
+  white-space: normal;
+}
 
 /* ---------- Mobile sticky CTA (hidden on desktop) ----------------------- */
 .pp-m-sticky { display: none; }
@@ -676,7 +702,7 @@
 
   .pp-nearby { grid-template-columns: 1fr; }
 
-  .pp-booking-col { padding-bottom: 76px; }
+  .pp-booking-col { padding-bottom: calc(76px + var(--pp-sticky-bar-offset, 0px)); }
   .pp-root { padding-bottom: calc(96px + var(--pp-sticky-bar-offset, 0px) + var(--atlas-cookie-bar-h, 0px)); }
 
   /* Mobile sticky CTA — frosted glass translucency + tabular-nums */

@@ -81,7 +81,7 @@ export default function Lightbox({ images, initialIndex = 0, onClose }: Lightbox
         </div>
         <button
           onClick={onClose}
-          className="p-2 hover:bg-white/10 rounded-full transition"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center p-2 hover:bg-white/10 rounded-full transition"
           aria-label={t('sweep.closeLightbox')}
         >
           <X className="w-6 h-6" />

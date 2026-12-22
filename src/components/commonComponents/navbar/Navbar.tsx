@@ -256,7 +256,7 @@ const Navbar = () => {
   const brandLinkNode = (
     <Link
       to={isMarketplaceBrand ? "/?brand=atlastays" : "/"}
-      className="flex items-center gap-2 min-h-[44px] navbar-brand-link"
+      className="flex items-center justify-center sm:justify-start gap-2 min-h-[44px] min-w-[44px] navbar-brand-link"
       // TASK-8215: the accessible name must not depend on visible text — the logo's
       // alt is decorative ("") and .navbar-logo-text is display:none below 640px, so
       // without this the link's accessible name computes to "" on mobile (axe
