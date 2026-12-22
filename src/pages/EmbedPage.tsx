@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { addDays, format } from 'date-fns';
 import { Check, Lock, ShieldCheck } from 'lucide-react';
 import { getApiBaseUrl } from '@/runtime-config';
+import { embedSurfaceHeaders } from '@/tenant/embedSurface';
 import { buildApiUrl, getApiHeaders, getOrderRequestHeaders } from '@/api/client';
 import { fetchGuestPriceBreakdown, netChargeableRoomFare, type GuestPriceBreakdown } from '@/api/pricingClient';
 import { getIstCalendarDate, toCalendarISO } from '@/utils/date';
@@ -14,7 +15,6 @@ import { mapRazorpayFailureCode } from '@/utils/razorpayGuestErrors';
 import { failureDetailsFromRazorpayEvent, reportPaymentFailure } from '@/api/paymentFailureClient';
 import { createRazorpayWindowWatch, isRazorpayContainerVisible } from '@/utils/razorpayWindowWatch';
 import { fetchListingCheckoutInfo, type ListingCheckoutInfo } from '@/api/checkoutInfoClient';
-import { isMessageHostOnly } from '@/tenant/messageHost';
 import { HouseRulesAcceptance } from '@/components/checkout/HouseRulesAcceptance';
 import { PaymentFailedPanel } from '@/components/checkout/PaymentFailedPanel';
 import { UpiPaymentPanel } from '@/components/checkout/UpiPaymentPanel';
@@ -685,11 +685,8 @@ function GuestDetailsForm({
             (code.includes('PAYMENT_PROVIDER_NOT_CONFIGURED') || msg.includes('PAYMENT_PROVIDER_NOT_CONFIGURED'))
           ) {
             setCheckoutInfo((prev) => (prev ? { ...prev, onlinePaymentsAvailable: false } : null));
-            // GUEST-199: the host's terms switch may have changed while this form was open.
-            void fetchListingCheckoutInfo(listing.id).then((fresh) => {
-              if (fresh && isMessageHostOnly(fresh.messageHostOnly)) setCheckoutInfo(fresh);
-            });
-            setError(null);
+            // With checkout-info loaded the form switches to the contact-the-host section; without it, say so in words.
+            setError(checkoutInfo ? null : `${t('checkout.onlinePaymentNotEnabledPrefix')} ${t('checkout.pleaseContactHostDirectly')}`);
             return;
           }
           // FOUNDER RULED 2026-10-19: the hold starts at Pay, so a lost night is told here, BEFORE any money moves.
@@ -1029,7 +1026,7 @@ function GuestDetailsForm({
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#075e54] px-4 py-2.5 text-sm font-semibold text-white no-underline"
               data-testid="embed-whatsapp-cta"
             >
-              {t(isMessageHostOnly(checkoutInfo.messageHostOnly) ? 'checkout.messageTheHost' : 'checkout.contactHostWhatsappRequest')}
+              {t('checkout.contactHostWhatsappRequest')}
             </a>
           ) : checkoutInfo?.hostPhoneDigits ? (
             <a
@@ -1041,7 +1038,7 @@ function GuestDetailsForm({
             </a>
           ) : (
             <div className="text-center text-xs text-text-secondary" data-testid="embed-no-host-number">
-              {t(isMessageHostOnly(checkoutInfo.messageHostOnly) ? 'checkout.notTakingOnlineBookings' : 'checkout.pleaseContactHostDirectly')}
+              {t('checkout.pleaseContactHostDirectly')}
             </div>
           )}
         </div>
@@ -1059,19 +1056,17 @@ function GuestDetailsForm({
 
       {/* TASK-102074: security/encryption trust badges below the pay CTA. The embed always
           pays through the Razorpay gateway, so the claims hold unconditionally. */}
-      {!isMessageHostOnly(checkoutInfo?.messageHostOnly) && (
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5" data-testid="embed-trust-badges">
-          <span className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-bg-muted px-2 py-1 text-[10px] font-medium leading-none text-text-secondary">
-            <Lock size={11} className="shrink-0" /> {t('checkout.sslEncryptedBadge')}
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-bg-muted px-2 py-1 text-[10px] font-medium leading-none text-text-secondary">
-            <ShieldCheck size={11} className="shrink-0" /> {t('checkout.rbiRegulatedBadge')}
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-bg-muted px-2 py-1 text-[10px] font-medium leading-none text-text-secondary">
-            <Check size={11} className="shrink-0" /> {t('checkout.instantBookingConfirmationBadge')}
-          </span>
-        </div>
-      )}
+      <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5" data-testid="embed-trust-badges">
+        <span className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-bg-muted px-2 py-1 text-[10px] font-medium leading-none text-text-secondary">
+          <Lock size={11} className="shrink-0" /> {t('checkout.sslEncryptedBadge')}
+        </span>
+        <span className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-bg-muted px-2 py-1 text-[10px] font-medium leading-none text-text-secondary">
+          <ShieldCheck size={11} className="shrink-0" /> {t('checkout.rbiRegulatedBadge')}
+        </span>
+        <span className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-bg-muted px-2 py-1 text-[10px] font-medium leading-none text-text-secondary">
+          <Check size={11} className="shrink-0" /> {t('checkout.instantBookingConfirmationBadge')}
+        </span>
+      </div>
     </div>
   );
 }
@@ -1163,7 +1158,7 @@ export default function EmbedPage() {
     let cancelled = false;
     const base = getApiBaseUrl().replace(/\/$/, '');
     fetch(`${base}/api/public/embed/${encodeURIComponent(embedKey)}/config`, {
-      headers: { Accept: 'application/json' },
+      headers: { Accept: 'application/json', ...embedSurfaceHeaders() },
     })
       .then(async (r) => { if (!r.ok) throw new Error(serverReason(await r.json().catch(() => null)) ?? ''); return r.json(); })
       .then((raw) => { if (!cancelled) setConfig(normalizeConfig(raw as Record<string, unknown>)); })

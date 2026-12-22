@@ -12,6 +12,8 @@ import { settle } from '../../../test/settle';
 import { _clearListingTenantCacheForTests, _setTenantContextForTests } from '@/tenant/tenantContext';
 
 const mockUnitBookingWidget = vi.fn();
+const messageHost = vi.hoisted(() => ({ value: null as null | { whatsappDigits: string; phoneDigits: null } }));
+vi.mock('@/tenant/messageHost', () => ({ useMessageHost: () => messageHost.value }));
 vi.mock('@/components/availability/UnitBookingWidget', () => ({
   __esModule: true,
   default: (props: unknown) => {
@@ -116,5 +118,15 @@ describe('Homepage_PropertyDetails - HSL-011 dorm facts reach the booking widget
       expect.objectContaining({ accommodationType: null, dormGenderPolicy: null, dormBedCount: null }),
     );
     expect(mockUnitBookingWidget).not.toHaveBeenCalledWith(expect.objectContaining({ dormGenderPolicy: 'FemaleOnly' }));
+  });
+
+  it('GUEST-199: hands "Message the host" to the booking widget', async () => {
+    messageHost.value = { whatsappDigits: '919876543210', phoneDigits: null };
+    mockFetchListingById.mockResolvedValue({ id: 450, propertyName: 'Bunk House' });
+    render(renderPage());
+    await settle();
+    await settle();
+    expect(mockUnitBookingWidget).toHaveBeenLastCalledWith(expect.objectContaining({ messageHost: messageHost.value }));
+    messageHost.value = null;
   });
 });

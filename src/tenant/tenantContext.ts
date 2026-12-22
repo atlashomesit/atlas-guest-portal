@@ -6,6 +6,7 @@
  * The resolved tenant info is stored in-memory and available via getTenantContext().
  */
 
+import { embedSurfaceHeaders, isEmbedSurface } from '@/tenant/embedSurface';
 import { getApiHeaders, buildApiUrl } from '@/api/client';
 import { hasRuntimeConfig, getRuntimeConfig, isProductionEnvironment } from '@/runtime-config';
 import { setDomainResolvedSlug, setMarketplaceMode, isAtlastaysMarketplaceSurface } from '@/tenant/tenantResolver';
@@ -303,7 +304,7 @@ export async function resolveFromDomain(apiBaseUrl: string, domain: string): Pro
           ? `/tenants/from-domain?domain=${encodeURIComponent(lookupDomain)}`
           : `${apiBaseUrl.replace(/\/$/, '')}/tenants/from-domain?domain=${encodeURIComponent(lookupDomain)}`;
       // TASK-10299465: public/boot-prefetch.js starts this exact request while the scripts download; take it when it is there.
-      const res = await fetchWithEarly(url); // No auth headers — this is the bootstrap endpoint
+      const res = await (isEmbedSurface() ? fetchWithEarly(url, { headers: embedSurfaceHeaders() }) : fetchWithEarly(url)); // No auth headers — this is the bootstrap endpoint
 
       if (!res.ok) {
         // TASK-2642: a 404 SUBDOMAIN_NOT_ACTIVATED means the slug is a real tenant that hasn't bought
@@ -695,7 +696,7 @@ export async function fetchListingTenantContext(slug: string, apiBaseUrl?: strin
             ? `/tenants/from-domain?domain=${encodeURIComponent(lookupDomain)}`
             : `${base}/tenants/from-domain?domain=${encodeURIComponent(lookupDomain)}`;
 
-        const res = await fetch(url, { headers: { Accept: 'application/json' } });
+        const res = await fetch(url, { headers: { Accept: 'application/json', ...embedSurfaceHeaders() } });
         if (res.ok) {
           const data = await res.json();
           const brandShort = String(data.brandName ?? '').trim();
@@ -740,7 +741,7 @@ export async function fetchListingTenantContext(slug: string, apiBaseUrl?: strin
         import.meta.env.DEV && typeof window !== 'undefined'
           ? `/tenants/${encodeURIComponent(trimmed)}/public`
           : `${base}/tenants/${encodeURIComponent(trimmed)}/public`;
-      const fRes = await fetch(fallbackUrl, { headers: { Accept: 'application/json' } });
+      const fRes = await fetch(fallbackUrl, { headers: { Accept: 'application/json', ...embedSurfaceHeaders() } });
       if (fRes.ok) {
         const fData = await fRes.json();
         const fName = String(fData.name ?? '').trim();

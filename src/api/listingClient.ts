@@ -260,8 +260,6 @@ export type PublicListing = {
   securityDepositAmount?: number | null;
   /** TASK-10299183: online payment / checkout gateway available for listing. */
   onlinePaymentsAvailable?: boolean;
-  /** GUEST-199: atlastays.com only, hand the guest to the host. Absent means no. */
-  messageHostOnly?: boolean;
   /** TASK-10299183: whether small-party discount pricing is configured. */
   hasSmallPartyPricing?: boolean;
   /** GUEST-061: the city the listing is in, when the public listing payload names one. */
@@ -421,7 +419,6 @@ function normalizePublicListing(payload: Record<string, unknown>): PublicListing
       return Number.isFinite(n) && n > 0 ? n : null;
     })(),
     onlinePaymentsAvailable: payload.onlinePaymentsAvailable !== false && payload.OnlinePaymentsAvailable !== false,
-    ...(payload.messageHostOnly === true ? { messageHostOnly: true } : {}),
     city: (() => {
       const raw = payload.city ?? payload.City;
       return typeof raw === 'string' && raw.trim() ? raw.trim() : null;
