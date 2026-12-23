@@ -8,6 +8,7 @@ import { priceDisplayConfig } from "../../config/priceDisplay.config";
 import { type NightlyPriceBreakdown } from "../../utils/pricing";
 import OptimizedImage from "../ui/OptimizedImage";
 import OwnerShareBadge from "../OwnerShareBadge"; // TASK-1705
+import { isMessageHostOnly } from "@/tenant/messageHost";
 import { useCurrency } from "../../contexts/CurrencyContext";
 import { useBooking } from "../../contexts/BookingContext";
 import { estTotalInclGst, estimateStayNights, formatEstTotalInclGst } from "../../utils/guestPriceEstimate";
@@ -21,6 +22,7 @@ import { hasOnlinePaymentRail } from "../../tenant/paymentRail";
 import { getListingDisplayName } from "../../lib/listingDisplayName";
 import { preloadGuestRouteNow, scheduleGuestRoutePreload } from "../../router/routePrefetch";
 import { useTranslation } from '@/hooks/useTranslation';
+import { mayShowStruckPrice } from '@/tenant/struckPrice';
 
 type ListingCardProps = {
   hostIdentityVerified?: unknown;
@@ -71,6 +73,8 @@ type ListingCardProps = {
   isGstRegistered?: boolean;
   /** MKT-042: per-listing payment fee flags for cross-tenant marketplace cards. */
   chargesOnlinePaymentFee?: boolean;
+  /** GUEST-199: atlastays.com only, no pay claim and no fee on this card. */
+  messageHostOnly?: boolean;
   convenienceFeePercent?: number | null;
   /** DESIGN-028: listing-scoped cancellation tier for the card trust chip. */
   cancellationTier?: CancellationTier | string | null;
@@ -125,6 +129,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
   lastMinuteDiscountPercent,
   isGstRegistered = true, // TASK-4312: default to true for backward compat
   chargesOnlinePaymentFee,
+  messageHostOnly,
   convenienceFeePercent,
   cancellationTier = null,
   onClick,
@@ -132,16 +137,19 @@ const ListingCard: React.FC<ListingCardProps> = ({
 }) => {
   const { t } = useTranslation();
   const tenantProcessingFeePercent = useTenantProcessingFee(!marketplace);
-  const processingFeePercent = marketplace
-    ? chargesOnlinePaymentFee === false
-      ? 0
-      : feePercent(convenienceFeePercent)
-    : tenantProcessingFeePercent;
+  const messageHost = isMessageHostOnly(messageHostOnly);
+  const processingFeePercent = messageHost
+    ? 0
+    : marketplace
+      ? chargesOnlinePaymentFee === false
+        ? 0
+        : feePercent(convenienceFeePercent)
+      : tenantProcessingFeePercent;
   const reviewsHref = href ? `${href}#reviews` : `/property/${id}#reviews`;
   const cancellationChip = resolveListingCardCancellationChip(cancellationTier);
   // TASK-101158: never claim "Secure Razorpay payments" on a tenant with no online rail
   // (bookingMode WHATSAPP/MANUAL or paymentProvider null) — omit the chip, don't reword it.
-  const showRazorpayChip = hasOnlinePaymentRail();
+  const showRazorpayChip = !messageHost && hasOnlinePaymentRail();
   const { format: formatCurrency } = useCurrency();
   const { booking } = useBooking();
 
@@ -391,7 +399,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
             <div className="flex flex-col gap-1">
               <div className="flex flex-col gap-1 text-sm text-text-muted">
                 <div className="flex flex-wrap items-baseline gap-2">
-                  {showDiscount && originalPrice > finalPrice && (
+                  {mayShowStruckPrice() && showDiscount && originalPrice > finalPrice && (
                     <span className="text-xs font-semibold text-text-muted line-through">
                       {formatCurrency(originalPrice)}
                     </span>

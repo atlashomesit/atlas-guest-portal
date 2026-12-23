@@ -145,6 +145,8 @@
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm."
   },
   "checkout": {
+    "messageTheHost": "ホストにメッセージを送る",
+    "notTakingOnlineBookings": "この宿は現在オンライン予約を受け付けていません。",
     "title": "予約を完了する",
     "guestDetails": "ゲスト情報",
     "confirmBooking": "予約を確定する",
@@ -4268,5 +4270,21 @@
     "cta": "WhatsAppで連絡する",
     "qrLabel": "チェックイン用WhatsApp QRコード",
     "sharedAttribution": "メッセージは{{property}}に代わってAtlas PMSが対応します。"
+  },
+  "marketplaceLegal": {
+    "headOffice": "本社所在地",
+    "customerCare": "カスタマーサポート",
+    "complaintsOfficer": "苦情担当者",
+    "rankingTitle": "物件の表示順について",
+    "rankingBody": "これは複数の要素を組み合わせたもので、厳密な順序ではありません。最も重視するのは掲載に料金、写真、住所があるかどうか、次に星四つ以上のゲストレビューの平均（それより低いものは数えません）、次に直近の滞在がどれだけ最近始まったかで、現在も確定済みとなっている予約だけを数えます。お一人または二名の場合、大人数向けの宿は他の後に表示されます。",
+    "rankingPaid": "一部のホストはより高い手数料を支払っており、その宿はこの順序で上がります。",
+    "sellerTitle": "販売者について",
+    "seller": "販売者",
+    "legalName": "法人名",
+    "address": "所在地",
+    "gstNumber": "GST番号",
+    "sellerCare": "販売者のサポート窓口",
+    "complaintTitle": "苦情を送る",
+    "complaintEmailUs": "苦情はメールでお送りください。"
   }
 }

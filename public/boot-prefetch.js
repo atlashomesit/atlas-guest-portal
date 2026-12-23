@@ -41,7 +41,11 @@
         if (host.indexOf("www.") === 0) host = host.slice(4);
         if (!host) return;
         var tenantUrl = base + "/tenants/from-domain?domain=" + encodeURIComponent(host);
-        early[tenantUrl] = w.fetch(tenantUrl);
+        // An /embed/* widget is the host's own site (src/tenant/embedSurface.ts): say so on this request too.
+        early[tenantUrl] =
+          String(w.location.pathname || "").indexOf("/embed/") === 0
+            ? w.fetch(tenantUrl, { headers: { "X-Atlas-Surface": "embed" } })
+            : w.fetch(tenantUrl);
         // A prefetch nobody takes must not surface as an unhandled rejection.
         early[tenantUrl].catch(function () {});
       })

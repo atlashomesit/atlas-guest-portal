@@ -7,14 +7,14 @@ import { policyMetadata, policySections } from "../content/legal/policies";
 import { termsSections } from "../content/legal/terms";
 import { CONTACT } from "../config/contact";
 import { buildWaLink, defaultPrefill } from "../utils/whatsapp";
-import { getTenantBrandName, MARKETPLACE_BRAND_BASELINE } from "../tenant/displayBrand";
+import { getSiteBrandName, MARKETPLACE_BRAND_BASELINE } from "../tenant/displayBrand";
 import { useTranslation } from "@/hooks/useTranslation";
 
 import "./Policies.css";
 
 const Policies = () => {
   const { t } = useTranslation();
-  const brandName = getTenantBrandName();
+  const brandName = getSiteBrandName();
   const localizedPolicies = useMemo(
     () =>
       policySections.map((section) => ({

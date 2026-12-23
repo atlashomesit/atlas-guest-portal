@@ -2,6 +2,7 @@ import type { ConnectedOtaComparisonDto } from '@/api/pricingClient';
 import type { DirectPriceDisplay } from '@/utils/directBookingPrice';
 import { directSavingsLabel } from '@/utils/directBookingPrice';
 import { useTranslation } from '@/hooks/useTranslation';
+import { mayShowStruckPrice, promoBadgeLabel } from '@/tenant/struckPrice';
 
 /**
  * Founder ruling 2026-10-21: "₹5,998 (struck)  ₹4,499 / night · 25% off — booked direct" — the line that
@@ -47,21 +48,25 @@ export default function DirectSavingRow({
           data-testid="bw-direct-saving"
           style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 8, marginBottom: 4, fontSize: 14 }}
         >
-          <span
-            data-testid="bw-standard-nightly"
-            style={{ textDecoration: 'line-through', color: 'var(--text-muted, #6b5a55)' }}
-          >
-            <span className="sr-only">{t('marketplace.standardPrice')} </span>
-            {formatAmount(display.standardNightly)}
-          </span>
+          {mayShowStruckPrice() && (
+            <span
+              data-testid="bw-standard-nightly"
+              style={{ textDecoration: 'line-through', color: 'var(--text-muted, #6b5a55)' }}
+            >
+              <span className="sr-only">{t('marketplace.standardPrice')} </span>
+              {formatAmount(display.standardNightly)}
+            </span>
+          )}
           <span data-testid="bw-real-nightly" style={{ fontWeight: 600, color: 'var(--text-primary, #3b1f1e)' }}>
             {formatAmount(display.realNightly)}
             <span style={{ fontWeight: 400, color: 'var(--text-muted, #6b5a55)' }}> / night</span>
           </span>
-          <span data-testid="bw-saving-label" style={{ fontWeight: 600, color: '#b8472f' }}>
-            {directSavingsLabel(display.savingsPercent)}
-          </span>
-          {display.appliedPromotionLabel && (
+          {mayShowStruckPrice() && (
+            <span data-testid="bw-saving-label" style={{ fontWeight: 600, color: '#b8472f' }}>
+              {directSavingsLabel(display.savingsPercent)}
+            </span>
+          )}
+          {display.appliedPromotionLabel && promoBadgeLabel(display.appliedPromotionLabel, display.standardNightly ?? 0, display.realNightly) && (
             <span
               data-testid="merchandising-deal-badge"
               style={{
@@ -76,7 +81,7 @@ export default function DirectSavingRow({
                 fontWeight: 600,
               }}
             >
-              {display.appliedPromotionLabel}
+              {promoBadgeLabel(display.appliedPromotionLabel, display.standardNightly ?? 0, display.realNightly)}
             </span>
           )}
         </div>

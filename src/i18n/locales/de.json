@@ -145,6 +145,8 @@
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm."
   },
   "checkout": {
+    "messageTheHost": "Nachricht an den Gastgeber",
+    "notTakingOnlineBookings": "Diese Unterkunft nimmt derzeit keine Online-Buchungen an.",
     "title": "Buchung abschließen",
     "guestDetails": "Gästedaten",
     "confirmBooking": "Buchung bestätigen",
@@ -4268,5 +4270,21 @@
     "cta": "Auf WhatsApp schreiben",
     "qrLabel": "WhatsApp-QR-Code für den Check-in",
     "sharedAttribution": "Nachrichten werden von Atlas PMS im Auftrag von {{property}} bearbeitet."
+  },
+  "marketplaceLegal": {
+    "headOffice": "Hauptsitz",
+    "customerCare": "Kundendienst",
+    "complaintsOfficer": "Beschwerdebeauftragte Person",
+    "rankingTitle": "So sortieren wir Unterkünfte",
+    "rankingBody": "Dies ist eine Mischung, keine strenge Reihenfolge. Am meisten zählt, ob das Inserat einen Preis, ein Foto und eine Adresse hat, danach der Durchschnitt der Gästebewertungen ab vier Sternen (niedrigere zählen nicht), danach wie kürzlich ein Aufenthalt begann, wobei nur noch als bestätigt geführte Buchungen zählen. Bei einem oder zwei Gästen stehen große Gruppenunterkünfte hinter den anderen.",
+    "rankingPaid": "Manche Gastgeber zahlen eine höhere Provision, und das hebt ihre Unterkünfte in dieser Reihenfolge an.",
+    "sellerTitle": "Über den Anbieter",
+    "seller": "Anbieter",
+    "legalName": "Rechtlicher Name",
+    "address": "Adresse",
+    "gstNumber": "GST-Nummer",
+    "sellerCare": "Kundendienst des Anbieters",
+    "complaintTitle": "Beschwerde einreichen",
+    "complaintEmailUs": "Für eine Beschwerde schreiben Sie uns eine E-Mail."
   }
 }

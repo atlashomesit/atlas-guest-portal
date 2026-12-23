@@ -145,6 +145,8 @@
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm."
   },
   "checkout": {
+    "messageTheHost": "راسل المضيف",
+    "notTakingOnlineBookings": "هذا المنزل لا يقبل الحجوزات عبر الإنترنت حاليًا.",
     "title": "أكمل حجزك",
     "guestDetails": "بيانات الضيف",
     "confirmBooking": "تأكيد الحجز",
@@ -4268,5 +4270,21 @@
     "cta": "راسلنا على WhatsApp",
     "qrLabel": "رمز QR لتسجيل الوصول عبر WhatsApp",
     "sharedAttribution": "تتم معالجة الرسائل بواسطة Atlas PMS نيابةً عن {{property}}."
+  },
+  "marketplaceLegal": {
+    "headOffice": "المكتب الرئيسي",
+    "customerCare": "خدمة العملاء",
+    "complaintsOfficer": "مسؤول الشكاوى",
+    "rankingTitle": "كيف نرتّب المنازل",
+    "rankingBody": "هذا مزيج من عدة عوامل وليس ترتيباً صارماً. الأكثر وزناً هو ما إذا كان الإعلان يحتوي على سعر وصورة وعنوان، ثم متوسط تقييمات الضيوف من أربع نجوم فأكثر، ولا تُحتسب التقييمات الأقل، ثم مدى حداثة بدء آخر إقامة، مع احتساب الحجوزات التي لا تزال مسجلة كمؤكدة فقط. عند وجود ضيف أو ضيفين تظهر منازل المجموعات الكبيرة بعد غيرها.",
+    "rankingPaid": "يدفع بعض المضيفين عمولة أعلى، وهذا يرفع منازلهم في هذا الترتيب.",
+    "sellerTitle": "عن البائع",
+    "seller": "البائع",
+    "legalName": "الاسم القانوني",
+    "address": "العنوان",
+    "gstNumber": "رقم GST",
+    "sellerCare": "خدمة عملاء البائع",
+    "complaintTitle": "قدّم شكوى",
+    "complaintEmailUs": "لتقديم شكوى، راسلنا بالبريد الإلكتروني."
   }
 }

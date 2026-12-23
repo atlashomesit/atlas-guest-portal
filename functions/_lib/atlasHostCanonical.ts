@@ -50,6 +50,8 @@ const ATLAS_DUPLICATE_ALIAS_HOSTS = new Set<string>([
  */
 // eslint-disable-next-line atlas-brand/no-atlas-string-leak -- TASK-102528: literal edge 301 target, not guest-facing brand text; must stay the real Atlas apex host for every tenant (same pattern as the ATLAS_DUPLICATE_ALIAS_HOSTS eslint-disable block above)
 const APEX_HOST = "atlashomestays.com";
+/** GUEST-203: `www.atlastays.com` goes to the marketplace apex the same way. */
+const MARKETPLACE_APEX_HOST = "atlastays.com";
 
 /**
  * Returns the 301 target URL when `requestUrl` arrived on a duplicate alias host that
@@ -64,8 +66,10 @@ export function apexRedirectForHost(requestUrl: string): string | null {
   } catch {
     return null;
   }
-  if (url.hostname.toLowerCase() !== `www.${APEX_HOST}`) return null;
-  url.hostname = APEX_HOST;
+  const host = url.hostname.toLowerCase();
+  const apex = [APEX_HOST, MARKETPLACE_APEX_HOST].find((h) => host === `www.${h}`);
+  if (!apex) return null;
+  url.hostname = apex;
   url.protocol = "https:";
   return url.toString();
 }

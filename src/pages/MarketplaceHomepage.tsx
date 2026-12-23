@@ -33,6 +33,7 @@ import { sanitizeGuestImageUrl } from '@/utils/guestImageUrl';
 import { enrichMarketplaceCoverItems } from '@/utils/marketplaceListingCover';
 import ReviewSummary from '@/components/ReviewSummary'; // TASK-4511
 import OwnerShareBadge from '@/components/OwnerShareBadge'; // TASK-4511
+import { isMessageHostOnly } from '@/tenant/messageHost';
 import AmenityFilterPills, { type PaymentTimingFilter } from '@/components/marketplace/AmenityFilterPills';
 import PriceRangeHistogram, {
   buildFallbackPriceHistogram,
@@ -109,6 +110,7 @@ import './marketplace-homepage.css';
 import { useScrollToHash } from '@/hooks/useScrollToHash'; // TASK-10299142
 import { useTranslation } from '@/i18n';
 import { translate } from '@/i18n/i18n';
+import { mayShowStruckPrice, promoBadgeLabel } from '@/tenant/struckPrice';
 import {
   MarketplaceWave20Badges,
   VerifiedTravelerPhotoStrip,
@@ -176,6 +178,7 @@ type MarketplaceItem = {
   // MKT-001: server-derived per-tenant payment routing (TenantsController/IPaymentRoutingService).
   // Missing metadata must remain unknown, without a platform-wide percentage fallback.
   chargesOnlinePaymentFee?: boolean;
+  messageHostOnly?: boolean;
   convenienceFeePercent?: number;
   // MKT-029: true only when the booking auto-confirms on payment with no host approval (Razorpay, Stripe or
   // Atlas-managed routing). UPI hosts need to confirm the payment first, so the API sends false for them.
@@ -3304,7 +3307,7 @@ export default function MarketplaceHomepage() {
                       });
                     }
 
-                    if (item.isInstantBookable === true) {
+                    if (item.isInstantBookable === true && !isMessageHostOnly(item.messageHostOnly)) {
                       featureBadges.push({
                         id: 'instant-book',
                         node: (
@@ -3745,7 +3748,7 @@ export default function MarketplaceHomepage() {
 
                   {/* TASK-4511: Owner-share trust badge — no nightlyPrice prop (matches SearchPage.tsx's
                       BUG-7 fix; avoids leaking a fabricated host payout figure). */}
-                  <OwnerShareBadge className="self-start" processingFeePercent={item.chargesOnlinePaymentFee === false ? 0 : feePercent(item.convenienceFeePercent)} />
+                  <OwnerShareBadge className="self-start" processingFeePercent={item.chargesOnlinePaymentFee === false || isMessageHostOnly(item.messageHostOnly) ? 0 : feePercent(item.convenienceFeePercent)} />
 
                   <Link
                     className="mt-auto inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--cta-primary)] px-4 py-2 text-sm font-semibold text-[var(--text-on-cta,#fff)] hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cta-primary)] focus-visible:ring-offset-2 transition-all"
@@ -4068,12 +4071,12 @@ function MarketplaceCardPriceBlock({
   const allInPerNight = Math.round(display.total / Math.max(1, display.nights));
   return (
     <div data-testid="marketplace-card-price">
-      {display.appliedPromotionLabel && display.savingsPercent > 0 && (
+      {display.appliedPromotionLabel && display.savingsPercent > 0 && promoBadgeLabel(display.appliedPromotionLabel, display.standardNightly ?? 0, display.realNightly) && (
         <span
           className="mb-1 inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800"
           data-testid="marketplace-card-deal-badge"
         >
-          {display.appliedPromotionLabel}
+          {promoBadgeLabel(display.appliedPromotionLabel, display.standardNightly ?? 0, display.realNightly)}
         </span>
       )}
       {priceDisplayMode === 'total' ? (
@@ -4086,7 +4089,7 @@ function MarketplaceCardPriceBlock({
               {t('marketplace.totalStayInclTaxes')}
             </span>
           </p>
-          {display.savingsPercent > 0 && (
+          {mayShowStruckPrice() && display.savingsPercent > 0 && (
             <p className="text-xs font-semibold text-green-700" data-testid="marketplace-card-saving">
               {directSavingsLabel(display.savingsPercent)}
             </p>
@@ -4105,7 +4108,7 @@ function MarketplaceCardPriceBlock({
       ) : (
         <>
           <p className="text-xl font-bold text-text-primary">
-            {display.standardNightly != null && (
+            {mayShowStruckPrice() && display.standardNightly != null && (
               <span
                 className="mr-2 text-base font-normal text-text-muted line-through"
                 data-testid="marketplace-card-standard-price"
@@ -4119,7 +4122,7 @@ function MarketplaceCardPriceBlock({
             </span>
             <span className="ml-1 text-sm font-normal text-text-muted">{t('marketplace.perNightSlash')}</span>
           </p>
-          {display.savingsPercent > 0 && (
+          {mayShowStruckPrice() && display.savingsPercent > 0 && (
             <p className="text-xs font-semibold text-green-700" data-testid="marketplace-card-saving">
               {directSavingsLabel(display.savingsPercent)}
             </p>

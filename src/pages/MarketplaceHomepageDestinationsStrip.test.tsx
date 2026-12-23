@@ -20,6 +20,8 @@ vi.mock('@/utils/marketplaceListingCover', () => ({
 }));
 
 import MarketplaceHomepage from './MarketplaceHomepage';
+// The strip loads its city counter lazily; loading it up front lets settle() drain the whole chain.
+import '@/utils/cityStayCounts';
 import { CITY_LANDING_SLUGS } from '@/content/cities/cityLandingSlugs';
 import { settle } from '../test/settle';
 
@@ -51,15 +53,20 @@ afterEach(() => {
 });
 
 describe('MKT-034: Explore Top Destinations strip on the marketplace homepage', () => {
-  it('renders one chip per city guide, each linking to /homestays-in-{slug}', async () => {
-    stubMarketplaceListings([]);
+  it('GUEST-202: renders a chip only for a city with homes, and a search chip for a city with no guide', async () => {
+    stubMarketplaceListings([
+      { ...baseItem, id: 1, title: 'Beach villa', city: 'Goa', slug: '1' },
+      { ...baseItem, id: 2, title: 'Ghat view room', city: 'Varanasi', slug: '2' },
+    ]);
     renderPage();
     await settle();
 
     const strip = screen.getByRole('navigation', { name: 'Explore Top Destinations' });
     expect(strip).toBe(screen.getByTestId('marketplace-destinations-strip'));
-    for (const slug of CITY_LANDING_SLUGS) {
-      expect(within(strip).getByTestId(`marketplace-destination-chip-${slug}`)).toHaveAttribute('href', `/homestays-in-${slug}`);
+    expect(within(strip).getByTestId('marketplace-destination-chip-goa')).toHaveAttribute('href', '/homestays-in-goa');
+    expect(within(strip).getByTestId('marketplace-destination-chip-varanasi')).toHaveAttribute('href', '/search?city=Varanasi');
+    for (const slug of CITY_LANDING_SLUGS.filter((s) => s !== 'goa')) {
+      expect(within(strip).queryByTestId(`marketplace-destination-chip-${slug}`)).not.toBeInTheDocument();
     }
   });
 
@@ -90,8 +97,7 @@ describe('MKT-034: Explore Top Destinations strip on the marketplace homepage', 
 
     const goaChip = screen.getByTestId('marketplace-destination-chip-goa');
     expect(within(goaChip).getByTestId('marketplace-destination-thumb')).toHaveAttribute('src', 'https://cdn.test/goa.jpg');
-    // Every other chip has no matching listing, so it keeps the pin and no photo.
-    const manaliChip = screen.getByTestId('marketplace-destination-chip-manali');
-    expect(within(manaliChip).queryByTestId('marketplace-destination-thumb')).not.toBeInTheDocument();
+    // A city with no home has no chip at all.
+    expect(screen.queryByTestId('marketplace-destination-chip-manali')).not.toBeInTheDocument();
   });
 });

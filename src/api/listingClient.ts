@@ -418,7 +418,8 @@ function normalizePublicListing(payload: Record<string, unknown>): PublicListing
       const n = Number(raw);
       return Number.isFinite(n) && n > 0 ? n : null;
     })(),
-    onlinePaymentsAvailable: payload.onlinePaymentsAvailable !== false && payload.OnlinePaymentsAvailable !== false,
+    // GUEST-202: keep "not said" as undefined so no card claims online checkout on a guess.
+    onlinePaymentsAvailable: (payload.onlinePaymentsAvailable ?? payload.OnlinePaymentsAvailable) as boolean | undefined,
     city: (() => {
       const raw = payload.city ?? payload.City;
       return typeof raw === 'string' && raw.trim() ? raw.trim() : null;

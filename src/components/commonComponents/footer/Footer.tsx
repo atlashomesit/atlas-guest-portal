@@ -18,6 +18,7 @@ import { hasRuntimeConfig, getRuntimeConfig } from '../../../runtime-config';
 import { formatDisplayNumber, getContactEmail, getTelLink, getWhatsAppLink, getGuestFacingPhone, getWhatsAppPhone } from '../../../config/contact';
 import { useGiftCertificatesEnabled } from '../../../utils/giftCertificateConfig';
 import { useTranslation } from '@/hooks/useTranslation';
+import MarketplaceLegalBlock from '../../marketplace/MarketplaceLegalBlock';
 
 const iconMap = {
     ImGithub,
@@ -99,7 +100,8 @@ const Footer = () => {
             tenantLogoUrl: tenant?.logoUrl,
             slug,
         });
-    const showLogo = Boolean(logoSrc);
+    // GUEST-204: the only logo on hand for atlastays.com is a host's lockup, so the marketplace footer shows its name only.
+    const showLogo = !isMarketplaceNav && Boolean(logoSrc);
     // RA-006 §3.5: footer brand always prefers the tenant's own name. Atlas-specific
     // copy is reached only on the Atlas marketplace root where hideAtlasBranding=false.
     const footerBrand = brandName;
@@ -307,6 +309,9 @@ const Footer = () => {
                     </>)}
                 </div>
             </div>
+
+            {/* GUEST-200: who runs atlastays.com (hidden on host sites and until the facts are set) */}
+            <MarketplaceLegalBlock className="mt-6 text-[var(--footer-link)]" />
 
             {/* TASK-10298995: Legal disclaimer with valid route links */}
             <div

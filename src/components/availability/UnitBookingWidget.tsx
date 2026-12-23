@@ -42,6 +42,7 @@ import { isSmallParty, SMALL_PARTY_HINT_DEFAULT } from '@/utils/smallParty';
 import { FeeInfoTip } from '@/components/ui/FeeInfoTip';
 import { useDailyPricingSummary } from '@/hooks/useDailyPricingSummary';
 import DirectSavingRow from '@/components/pricing/DirectSavingRow';
+import { mayShowStruckPrice } from '@/tenant/struckPrice';
 import PricingTierDisplay, { isInternalOrDefaultRatePlanName } from '@/components/pricing/PricingTierDisplay';
 import { directDiscountFigure, directPriceDisplay, plainMealLabel } from '@/utils/directBookingPrice';
 import {
@@ -93,6 +94,7 @@ import { track } from '@/lib/events'; // TASK-1480
 import { getCurrentOriginHost } from '@/lib/originHost'; // GUEST-166
 import { trackEvent } from '@/utils/analytics';
 import { hasOnlinePaymentRail } from '@/tenant/paymentRail';
+import type { MessageHostContact } from '@/tenant/messageHost';
 import { getTenantContext, type TenantInfo } from '@/tenant/tenantContext';
 import { isMarketplaceHostname, isMarketplaceMode } from '@/tenant/tenantResolver';
 import DirectBookingTrustCallout from '@/components/booking/DirectBookingTrustCallout';
@@ -147,6 +149,8 @@ export interface UnitBookingWidgetProps {
   lookupFailed?: boolean;
   /** MKT-011: optional listing tenant context (used on marketplace to match listing host's bookingMode) */
   tenantContext?: TenantInfo | null;
+  /** GUEST-199: set on atlastays.com when this host has not accepted the terms: no online payment, "Message the host". */
+  messageHost?: MessageHostContact | null;
   /** CLU-004: parent cluster indicator for child room cross-sell */
   isParentCluster?: boolean;
   clusterRole?: string | null;
@@ -340,6 +344,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   onStickySummaryChange,
   lookupFailed = false,
   tenantContext,
+  messageHost = null,
   isParentCluster,
   clusterRole,
   clusterId,
@@ -2306,13 +2311,23 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
   // guest. Delegated to `hasOnlinePaymentRail` so this widget, the property-details trust list and
   // the footer MOR disclosure cannot drift apart again; that helper also treats MANUAL
   // (pay-on-arrival) as no-gateway, which the previous inline predicate missed.
-  const showOnlinePaymentProcessing = hasOnlinePaymentRail(tenantContext !== undefined ? tenantContext : undefined);
+  const showOnlinePaymentProcessing = hasOnlinePaymentRail(messageHost ? null : tenantContext !== undefined ? tenantContext : undefined);
+  const messageHostUnreachable = messageHost != null && !messageHost.whatsappDigits && !messageHost.phoneDigits;
+
+  // PAY-1146: a quote for this selection that charges no payment fee is the answer, not a missing one. A switched-on atlastays.com host
+  // has no such charge, and falling back to the calendar's percent showed a 1% line that the total then took off as a "Discount".
+  const quoteChargesNoFee =
+    serverGstMatchesSelection &&
+    serverPriceBreakdown?.finalAmount != null &&
+    serverPriceBreakdown.convenienceFeePercent === 0 &&
+    serverPriceBreakdown.convenienceFeeAmount === 0;
+  const showProcessingFeeLine = showOnlinePaymentProcessing && !quoteChargesNoFee;
 
   // GUEST-065: with a Payment processing line on screen the box ties "included" to the lines below it; a host with no
   // online payment has no such line, so the plain words stay.
-  const feesIncludedWords = showOnlinePaymentProcessing ? 'includes all fees listed below' : 'all fees included';
+  const feesIncludedWords = showProcessingFeeLine ? 'includes all fees listed below' : 'all fees included';
 
-  const convenienceFeePercent = !showOnlinePaymentProcessing
+  const convenienceFeePercent = !showProcessingFeeLine
     ? 0
     : serverGstMatchesSelection && serverPriceBreakdown && serverPriceBreakdown.convenienceFeePercent > 0
       ? serverPriceBreakdown.convenienceFeePercent / 100
@@ -2357,7 +2372,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
   // on the BASE accommodation amount only — NOT on base+GST. Supersedes the prior base+GST rule
   // (memory: project_guest_booking_pricing_formula) which overcharged guests relative to the
   // "no guest service fee / save vs OTA" booking-card copy. Mirrors PricingService.BuildBreakdown.
-  const breakdownConvenienceFee = !showOnlinePaymentProcessing
+  const breakdownConvenienceFee = !showProcessingFeeLine
     ? 0
     : serverGstMatchesSelection && serverPriceBreakdown && serverPriceBreakdown.convenienceFeeAmount > 0
       ? Math.round(serverPriceBreakdown.convenienceFeeAmount)
@@ -2526,6 +2541,8 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
   // Keep the navigation shortcut tied to the authoritative form eligibility.
   const reserveDisabled =
     isSubmitting ||
+    // GUEST-199: nobody to message and no online payment.
+    messageHostUnreachable ||
     // TASK-1040051: no quote exists for this stay, so there is nothing to reserve at.
     pricingRefusedMessage != null ||
     isBookingDisabled ||
@@ -2864,7 +2881,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     // Reserve): the same WhatsApp hand-off the order API's 422 used to trigger only after the guest had already reached it.
     const hostCtx = tenantContext !== undefined ? tenantContext : getTenantContext();
     const checkoutISO = toCalendarISO(checkoutIst);
-    if (hostCtx?.bookingMode === 'WHATSAPP') {
+    if (messageHost || hostCtx?.bookingMode === 'WHATSAPP') {
       track('start_checkout', numericListingId, {
         checkIn: checkinISO,
         checkOut: checkoutISO,
@@ -3075,7 +3092,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     securityDepositAmount, publicRatePlans, cancellationTrustText,
     breakfastExtraLineAmount, breakfastPricePerPerson, checkInteriorNightOverlap,
     cleaningFeeLineAmount, getEffectiveMinStayForDate, includeBreakfast,
-    listingLookupFailed, setDateConflictError, setDateError, hasWaterfallUpgrade,
+    listingLookupFailed, setDateConflictError, setDateError, hasWaterfallUpgrade, messageHost,
   ]);
 
   // Hand-off link for the Reserve 422 above. Derived at render, not captured in handleReserve, so it
@@ -3087,13 +3104,18 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     if (!providerHandoff) return '';
     const handoffTenant = tenantContext !== undefined ? tenantContext : getTenantContext();
     return buildReserveWhatsAppUrl({
-      phone: handoffTenant?.whatsappBookingPhone,
+      // GUEST-199: only the listing owner's own number, never the site tenant's.
+      phone: messageHost ? messageHost.whatsappDigits : handoffTenant?.whatsappBookingPhone,
       listingName,
       checkIn: dateRange.startDate,
       checkOut: dateRange.endDate,
       guests,
     });
-  }, [providerHandoff, tenantContext, listingName, dateRange.startDate, dateRange.endDate, guests]);
+  }, [providerHandoff, messageHost, tenantContext, listingName, dateRange.startDate, dateRange.endDate, guests]);
+
+  const scrollHandoffIntoView = useCallback((node: HTMLDivElement | null) => {
+    node?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+  }, []);
 
   const handleHandoffCtaClick = useCallback(() => {
     trackEvent('whatsapp_cta_click', {
@@ -4266,7 +4288,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                   </div>
                   {/* Founder ruling 2026-10-21: the nightly rows above already include the direct-booking
                       discount, so say so — the saving is never netted in silently. */}
-                  {directDiscountAmount > 0 && (
+                  {mayShowStruckPrice() && directDiscountAmount > 0 && (
                     <p
                       className="text-xs"
                       data-testid="bw-bd-direct-saving-note"
@@ -4280,7 +4302,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             } else {
               // Founder ruling 2026-10-21: show the standard rate × nights, then the direct-booking discount as
               // its own line — instead of a nightly rate that already had the discount netted in silently.
-              const standardStay = directDiscountAmount > 0 && serverPriceBreakdown ? serverPriceBreakdown.baseAmount : null;
+              const standardStay = mayShowStruckPrice() && directDiscountAmount > 0 && serverPriceBreakdown ? serverPriceBreakdown.baseAmount : null;
               const nightlyShown = standardStay != null && priceDetails.nights > 0
                 ? Math.round(standardStay / priceDetails.nights)
                 : perNightForDisplay;
@@ -4431,7 +4453,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
               TASK-571 wires real LOS data through (see the fetchCalendarPricing / disabled
               LOS-fetch-effect comments above). */}
 
-          {showOnlinePaymentProcessing && (
+          {showProcessingFeeLine && (
           <div className="lv-price-row" data-testid="bw-bd-service-fee-row">
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
               {t('bookingWidget.paymentProcessing')}{convenienceFeePctLabel > 0 ? ` (${convenienceFeePctLabel}%)` : ''}
@@ -4595,7 +4617,19 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       {/* Reserve 422 PAYMENT_PROVIDER_NOT_CONFIGURED_*: this tenant cannot take an online payment - hand the
           guest to the host on WhatsApp. The form (dates, guests) stays mounted and selected above. */}
       {providerHandoff && (
-        <ReserveWhatsAppHandoff href={handoffHref} onCtaClick={handleHandoffCtaClick} />
+        <div ref={messageHost ? scrollHandoffIntoView : undefined}>
+          <ReserveWhatsAppHandoff
+            href={handoffHref}
+            onCtaClick={handleHandoffCtaClick}
+            {...(messageHost
+              ? {
+                  ctaLabel: t('checkout.messageTheHost'),
+                  callHref: messageHost.phoneDigits ? `tel:+${messageHost.phoneDigits.replace(/\D/g, '')}` : undefined,
+                  callLabel: t('checkout.contactHostCallRequest'),
+                }
+              : {})}
+          />
+        </div>
       )}
 
       {formError && (
@@ -4652,12 +4686,14 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       >
         {isBookingDisabled || datesUnavailable
           ? t('bookingWidget.unavailable')
-          : isSubmitting
-            ? t('bookingWidget.reserving')
-            : t('bookingWidget.reserve')}
+          : messageHost
+            ? t(messageHostUnreachable ? 'checkout.notTakingOnlineBookings' : 'checkout.messageTheHost')
+            : isSubmitting
+              ? t('bookingWidget.reserving')
+              : t('bookingWidget.reserve')}
       </Button>
 
-      {multiRoomOptions?.enabled && multiRoomOptions.rooms.length > 0 && !datesUnavailable && !isParentOfCluster && (
+      {!messageHost && multiRoomOptions?.enabled && multiRoomOptions.rooms.length > 0 && !datesUnavailable && !isParentOfCluster && (
         <div className="mt-2.5">
           <button
             type="button"

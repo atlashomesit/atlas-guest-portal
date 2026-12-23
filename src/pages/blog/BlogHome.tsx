@@ -2,12 +2,12 @@ import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import SEO from "../../components/SEO";
 import { getLocalizedBlogPosts } from "../../data/blogPosts";
-import { getTenantBrandName } from "../../tenant/displayBrand";
+import { getSiteBrandName } from "../../tenant/displayBrand";
 import { useTranslation } from '@/hooks/useTranslation';
 
 const BlogHome = () => {
   const { t } = useTranslation();
-  const brandName = getTenantBrandName();
+  const brandName = getSiteBrandName();
   const posts = useMemo(() => getLocalizedBlogPosts(brandName), [brandName]);
   return (
     <div className="px-4 md:px-10 lg:px-20 py-24 bg-bg-muted min-h-screen">

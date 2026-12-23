@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { mayShowStruckPrice } from "@/tenant/struckPrice";
 import { useParams } from 'react-router-dom';
 import SEO from '../components/SEO';
 import { buildApiUrl, getApiHeaders } from '../api/client';
@@ -167,7 +168,7 @@ export default function StayExtensionPage() {
             <div className="rounded-lg bg-emerald-50 p-4 text-sm text-emerald-950">
               <div className="flex items-center justify-between">
                 <span>{t('stayExtension.standardRate')}</span>
-                <span className="line-through text-stone-500">{formatInr(offer.standardRateInr)}</span>
+                <span className={mayShowStruckPrice() ? "line-through text-stone-500" : "text-stone-500"}>{formatInr(offer.standardRateInr)}</span>
               </div>
               <div className="mt-1 flex items-center justify-between font-medium" data-testid="stay-extension-savings">
                 <span>{t('stayExtension.specialGuestDiscount', { percent: offer.discountPercent })}</span>

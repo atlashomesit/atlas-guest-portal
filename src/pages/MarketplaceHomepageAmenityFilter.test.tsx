@@ -86,7 +86,8 @@ describe('MKT-026 marketplace amenity filter is forwarded to the API', () => {
     fireEvent.click(screen.getByTestId('marketplace-amenity-pool'));
     await settle();
 
-    const last = new URL(requests[requests.length - 1]);
+    // The destinations strip counts cities with its own pageSize=50 request.
+    const last = new URL(requests.filter((r) => !r.includes('pageSize=50')).at(-1)!);
     expect(last.searchParams.get('amenityGroups')).toBe('swimming_pool,pool_private');
     expect(last.searchParams.get('page')).toBe('1');
     // Pre-fix the client text-guess dropped "Villa Azure" (no 'pool' in the title).
@@ -116,7 +117,8 @@ describe('MKT-026 marketplace amenity filter is forwarded to the API', () => {
     await settle();
     fireEvent.click(screen.getByTestId('marketplace-amenity-pet-friendly'));
     await settle();
-    const last = new URL(requests[requests.length - 1]);
+    // The destinations strip counts cities with its own pageSize=50 request.
+    const last = new URL(requests.filter((r) => !r.includes('pageSize=50')).at(-1)!);
     expect(last.searchParams.get('petFriendly')).toBe('true');
     expect(requests.every((r) => !r.includes('amenities='))).toBe(true);
     // Neither title says "pet": the server's own pet policy decides, so both homes stay.
@@ -143,7 +145,8 @@ describe('MKT-026 marketplace amenity filter is forwarded to the API', () => {
     await settle();
     fireEvent.click(screen.getByTestId('marketplace-amenity-family-friendly'));
     await settle();
-    const last = new URL(requests[requests.length - 1]);
+    // The destinations strip counts cities with its own pageSize=50 request.
+    const last = new URL(requests.filter((r) => !r.includes('pageSize=50')).at(-1)!);
     expect(last.searchParams.get('familyFriendly')).toBe('true');
     expect(requests.every((r) => !r.includes('amenities='))).toBe(true);
     expect(screen.getAllByTestId('marketplace-card')).toHaveLength(1);
@@ -155,7 +158,8 @@ describe('MKT-026 marketplace amenity filter is forwarded to the API', () => {
     await settle();
     fireEvent.click(screen.getByTestId('marketplace-amenity-step-free'));
     await settle();
-    const last = new URL(requests[requests.length - 1]);
+    // The destinations strip counts cities with its own pageSize=50 request.
+    const last = new URL(requests.filter((r) => !r.includes('pageSize=50')).at(-1)!);
     expect(last.searchParams.get('accessibility')).toBe('step_free_entrance');
     expect(requests.every((r) => !r.includes('amenities='))).toBe(true);
   });
@@ -173,7 +177,8 @@ describe('MKT-105 multi accessibility pills', () => {
     await settle();
     fireEvent.click(screen.getByTestId('marketplace-amenity-wheelchair-accessible'));
     await settle();
-    const last = new URL(requests[requests.length - 1]);
+    // The destinations strip counts cities with its own pageSize=50 request.
+    const last = new URL(requests.filter((r) => !r.includes('pageSize=50')).at(-1)!);
     expect(last.searchParams.get('accessibility')).toBe('ground_floor,wheelchair_accessible');
     expect(requests.every((r) => !r.includes('amenities='))).toBe(true);
     expect(screen.getAllByTestId('marketplace-access-badge-ground_floor')).toHaveLength(1);

@@ -31,7 +31,7 @@ import { useBooking, type BookingPriceBreakdown } from '@/contexts/BookingContex
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { useTranslation } from '@/i18n';
 import CheckoutVoiceEntry from '@/components/support/CheckoutVoiceEntry';
-import { buildApiUrl, getApiHeaders, getOrderRequestHeaders } from '@/api/client';
+import { buildApiUrl, getApiHeaders, getOrderRequestHeaders, isMarketplacePricingSurface } from '@/api/client';
 import { useCheckoutBranding } from '@/tenant/checkoutBranding';
 import { normalizePromoCodeInput } from '@/utils/promoCodeInput';
 import { clearStoredPromo, readLinkPromo } from '@/utils/linkPromo';
@@ -90,6 +90,7 @@ import { fetchListingById } from '@/api/listingClient';
 import { useListingPhotosFromApi } from '@/contexts/ListingPhotosContext';
 import { fetchGuestPriceBreakdown } from '@/api/pricingClient';
 import { fetchListingCheckoutInfo, type ListingCheckoutInfo } from '@/api/checkoutInfoClient';
+import { isMessageHostOnly } from '@/tenant/messageHost';
 import {
   fetchCustomCheckoutFields,
   normalizeCustomCheckoutFields,
@@ -105,7 +106,8 @@ import { IndianPinAddressFields } from '@/components/forms/IndianPinAddressField
 import { FamilyHomestayPolicyNotice } from '@/components/checkout/FamilyHomestayPolicyNotice';
 import { StayingGuestFields, validateStayingGuestInput } from '@/components/checkout/StayingGuestFields';
 import { normalizeGstin, validateCompanyGstInput } from '@/utils/gstin';
-import { alignPromotionLabelPercent, directDiscountFigure } from '@/utils/directBookingPrice';
+import { directDiscountFigure } from '@/utils/directBookingPrice';
+import { mayShowStruckPrice, promoBadgeLabel } from '@/tenant/struckPrice';
 import { getListingDisplayName } from '@/lib/listingDisplayName';
 import { GuestCheckoutPaymentBadges } from '@/components/booking/GuestCheckoutPaymentBadges';
 import { DormGenderAcknowledgement } from '@/components/hostel/DormGenderAcknowledgement';
@@ -1358,7 +1360,9 @@ const GuestDetailsPage: React.FC = () => {
   const convenienceFeeAmount = priceBreakdown?.convenienceFeeAmount ?? 0;
   // The widget's legacy estimate fallback may retain a positive fee for an absorbed hold.
   // Raw hold metadata drives only visible rows; total/payment calculation stays unchanged.
-  const displayedFeeAmount = feeAmount(priceBreakdown?.paymentFeeDisplay?.amount) ?? convenienceFeeAmount;
+  // GUEST-199: atlastays.com "Message the host" listing: no payment of any kind on this page.
+  const messageHost = isMessageHostOnly(checkoutInfo?.messageHostOnly);
+  const displayedFeeAmount = messageHost ? 0 : feeAmount(priceBreakdown?.paymentFeeDisplay?.amount) ?? convenienceFeeAmount;
   const displayedFeePercent = (() => {
     const pct =
       feePercent(priceBreakdown?.paymentFeeDisplay?.percent) ??
@@ -1538,7 +1542,9 @@ const GuestDetailsPage: React.FC = () => {
   }, [reconciledIntoBaseAmount, baseAmount, displayTotal]);
 
   const displayedPerNight = effectiveBaseAmount !== baseAmount ? effectivePerNight : perNight;
+  // GUEST-200: atlastays.com shows no crossed-out price, so no percentage against one either.
   const originalNightlyRateForStrike =
+    mayShowStruckPrice() &&
     typeof priceBreakdown?.originalNightlyRate === 'number' &&
     Math.round(priceBreakdown.originalNightlyRate) > displayedPerNight &&
     displayedPerNight > 0 &&
@@ -1549,8 +1555,8 @@ const GuestDetailsPage: React.FC = () => {
     priceBreakdown?.appliedPromotionLabel?.trim() &&
     (originalNightlyRateForStrike != null || (discountRow != null && discountRow.amount > 0))
       ? originalNightlyRateForStrike != null
-        ? alignPromotionLabelPercent(priceBreakdown.appliedPromotionLabel.trim(), originalNightlyRateForStrike, displayedPerNight)
-        : alignPromotionLabelPercent(
+        ? promoBadgeLabel(priceBreakdown.appliedPromotionLabel.trim(), originalNightlyRateForStrike, displayedPerNight)
+        : promoBadgeLabel(
             priceBreakdown.appliedPromotionLabel.trim(),
             effectiveBaseAmount,
             Math.max(0, effectiveBaseAmount - (discountRow?.amount ?? 0)),
@@ -3461,6 +3467,13 @@ const GuestDetailsPage: React.FC = () => {
             bookingMode: 'WHATSAPP',
             onlinePaymentsAvailable: false,
           }));
+          // GUEST-199: the host's terms switch may have changed while this page was open. Ask again, so an atlastays.com guest gets
+          // "Message the host" with the host's current number.
+          if (isMarketplacePricingSurface()) {
+            void fetchListingCheckoutInfo(Number(holdListingId), effectiveTenantSlug).then((fresh) => {
+              if (fresh && isMessageHostOnly(fresh.messageHostOnly)) setCheckoutInfo(fresh);
+            });
+          }
         } else if (status === 409 && apiCode === 'CHECKOUT_HOLD_EXPIRED') {
           // The 10 minutes ended before this call: the nights were released. Drop the lapsed hold; the next Pay tap re-checks the
           // dates and starts a fresh one. No money moved.
@@ -3880,7 +3893,7 @@ const GuestDetailsPage: React.FC = () => {
   // 2026-10-19: the LISTING OWNER's own answer (checkout-info, or the order API's refusal) also closes the rail, because on
   // the marketplace the site's tenant is the platform and says nothing about this host.
   const hasOnlineRail =
-    hasOnlinePaymentRail(tenantCtx) && !hostOffline && checkoutInfo?.onlinePaymentsAvailable !== false;
+    hasOnlinePaymentRail(tenantCtx) && !hostOffline && !messageHost && checkoutInfo?.onlinePaymentsAvailable !== false;
   const notTakingBookings = isTenantNotTakingBookings(tenantCtx);
   const trialPayAtProperty = isTenantTrialPayAtPropertyOnly(tenantCtx);
   const whatsappHandoffUrl = (() => {
@@ -3944,7 +3957,7 @@ const GuestDetailsPage: React.FC = () => {
               </span>
             ) : (
               <span data-testid="hold-strip-no-clock">
-                {t('checkout.takeYourTimeHold', { minutes: CHECKOUT_HOLD_MINUTES })}
+                {messageHost ? t('checkout.nothingHeldYet') : t('checkout.takeYourTimeHold', { minutes: CHECKOUT_HOLD_MINUTES })}
               </span>
             )}
           </div>
@@ -3961,7 +3974,7 @@ const GuestDetailsPage: React.FC = () => {
                 <span style={{ width: 16, height: 4, borderRadius: 999, background: 'currentColor', opacity: 0.9 }} />
                 <span style={{ width: 16, height: 4, borderRadius: 999, background: 'currentColor', opacity: 0.95 }} />
               </span>
-              <span>{t('checkout.stepPrefix')} <b>2</b> {t('checkout.ofTwoDetailsPayment')}</span>
+              <span>{t('checkout.stepPrefix')} <b>2</b> {t(messageHost ? 'checkout.confirmYourDetails' : 'checkout.ofTwoDetailsPayment')}</span>
             </span>
             <Link to={propertySlug && unitSlug ? `/homes/${propertySlug}/${unitSlug}` : '/'} className="gd-strip-back">
               ← {t('checkout.backToProperty', { property: propertyName || t('checkout.propertyFallback') })}
@@ -3990,7 +4003,7 @@ const GuestDetailsPage: React.FC = () => {
           ) : (
             <>
               <div className="gd-hold-title" data-testid="hold-header-no-clock">{t('checkout.confirmYourDetails')}</div>
-              <div className="gd-hold-sub">{t('checkout.nothingHeldUntilPay')}</div>
+              {!messageHost && <div className="gd-hold-sub">{t('checkout.nothingHeldUntilPay')}</div>}
             </>
           )}
         </div>
@@ -4032,13 +4045,15 @@ const GuestDetailsPage: React.FC = () => {
               </>
             )}
             <span className="gd-breadcrumb-sep">›</span>
-            <span className="gd-breadcrumb-current">{t('checkout.confirmAndPay')}</span>
+            <span className="gd-breadcrumb-current">{t(messageHost ? 'checkout.confirmYourDetails' : 'checkout.confirmAndPay')}</span>
           </div>
 
           <h1 className="gd-page-title">{t('checkout.almostThere')}</h1>
-          <p className="gd-page-sub">
-            {whatsappOptIn ? t('checkout.twoQuickMinutesWithWhatsapp') : t('checkout.twoQuickMinutes')}
-          </p>
+          {!messageHost && (
+            <p className="gd-page-sub">
+              {whatsappOptIn ? t('checkout.twoQuickMinutesWithWhatsapp') : t('checkout.twoQuickMinutes')}
+            </p>
+          )}
           <CheckoutVoiceEntry />
 
           {/* Stay recap card */}
@@ -4361,84 +4376,86 @@ const GuestDetailsPage: React.FC = () => {
                 </div>
 
                 {/* BNB-115: Gift certificate */}
-                <div className={`gd-disclosure${giftCertOpen ? ' open' : ''}`} data-testid="gd-gift-cert-disclosure">
-                  <button
-                    type="button"
-                    className="gd-disclosure-trigger"
-                    aria-expanded={giftCertOpen}
-                    aria-controls="gd-gift-cert-panel"
-                    data-testid="gd-gift-cert-trigger"
-                    onClick={() => setGiftCertOpen((v) => !v)}
-                  >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-                      <span style={{ color: 'var(--gd-accent-text)' }}><IconGift size={14}/></span>
-                      {t('checkout.applyGiftCertificate')}
-                      {giftCertValidating && (
-                        <span className="gd-pill">{t('selfCheckout.checking')}</span>
-                      )}
-                      {!giftCertValidating && appliedGiftCert && giftCertAppliedAmount > 0 && (
-                        <span className="gd-pill">−{displayPrice(giftCertAppliedAmount)}</span>
-                      )}
-                    </span>
-                    <span className="gd-disc-side">
-                      {!appliedGiftCert && <span>{t('checkout.haveAVoucher')}</span>}
-                      <IconChevronDown size={16}/>
-                    </span>
-                  </button>
-                  <div id="gd-gift-cert-panel" className="gd-disclosure-panel gd-disclosure-panel-pad-top" data-testid="gd-gift-cert-panel">
-                    <div className="gd-inline-input">
-                      <input
-                        id="gd-gift-cert-input"
-                        type="text"
-                        aria-label={t('r5.guestDetails.giftCertificateCode')}
-                        aria-describedby={!giftCertValidating && giftCertMessage ? 'gd-gift-cert-message' : undefined}
-                        aria-invalid={!giftCertValidating && giftCertMessageIsError ? true : undefined}
-                        placeholder={t('checkout.enterGiftCertPlaceholder')}
-                        value={giftCertCode}
-                        onChange={(e) => {
-                          setGiftCertCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 40));
-                          setGiftCertMessage(null);
-                          setGiftCertMessageIsError(false);
-                          setAppliedGiftCert(null);
-                        }}
-                        data-testid="guest-booking-gift-cert"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => void handleGiftCertPreview()}
-                        disabled={giftCertValidating || !giftCertCode.trim()}
-                        data-testid="guest-booking-gift-cert-apply"
-                      >
-                        {appliedGiftCert ? 'Applied' : 'Apply'}
-                      </button>
-                    </div>
-                    {!giftCertValidating && appliedGiftCert && giftCertAppliedAmount > 0 && (
-                      <div data-testid="gift-cert-savings-chip" role="status" className="gd-promo-chip">
-                        <span>{t('checkout.giftCertAppliedCredit', { code: appliedGiftCert.code, amount: displayPrice(giftCertAppliedAmount) })}</span>
+                {!messageHost && (
+                  <div className={`gd-disclosure${giftCertOpen ? ' open' : ''}`} data-testid="gd-gift-cert-disclosure">
+                    <button
+                      type="button"
+                      className="gd-disclosure-trigger"
+                      aria-expanded={giftCertOpen}
+                      aria-controls="gd-gift-cert-panel"
+                      data-testid="gd-gift-cert-trigger"
+                      onClick={() => setGiftCertOpen((v) => !v)}
+                    >
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                        <span style={{ color: 'var(--gd-accent-text)' }}><IconGift size={14}/></span>
+                        {t('checkout.applyGiftCertificate')}
+                        {giftCertValidating && (
+                          <span className="gd-pill">{t('selfCheckout.checking')}</span>
+                        )}
+                        {!giftCertValidating && appliedGiftCert && giftCertAppliedAmount > 0 && (
+                          <span className="gd-pill">−{displayPrice(giftCertAppliedAmount)}</span>
+                        )}
+                      </span>
+                      <span className="gd-disc-side">
+                        {!appliedGiftCert && <span>{t('checkout.haveAVoucher')}</span>}
+                        <IconChevronDown size={16}/>
+                      </span>
+                    </button>
+                    <div id="gd-gift-cert-panel" className="gd-disclosure-panel gd-disclosure-panel-pad-top" data-testid="gd-gift-cert-panel">
+                      <div className="gd-inline-input">
+                        <input
+                          id="gd-gift-cert-input"
+                          type="text"
+                          aria-label={t('r5.guestDetails.giftCertificateCode')}
+                          aria-describedby={!giftCertValidating && giftCertMessage ? 'gd-gift-cert-message' : undefined}
+                          aria-invalid={!giftCertValidating && giftCertMessageIsError ? true : undefined}
+                          placeholder={t('checkout.enterGiftCertPlaceholder')}
+                          value={giftCertCode}
+                          onChange={(e) => {
+                            setGiftCertCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 40));
+                            setGiftCertMessage(null);
+                            setGiftCertMessageIsError(false);
+                            setAppliedGiftCert(null);
+                          }}
+                          data-testid="guest-booking-gift-cert"
+                        />
                         <button
                           type="button"
-                          onClick={handleGiftCertRemove}
-                          aria-label={t('r5.guestDetails.removeGiftCertificate', { code: appliedGiftCert.code })}
-                          data-testid="gift-cert-remove"
-                          className="gd-promo-chip-x"
+                          onClick={() => void handleGiftCertPreview()}
+                          disabled={giftCertValidating || !giftCertCode.trim()}
+                          data-testid="guest-booking-gift-cert-apply"
                         >
-                          ×
+                          {appliedGiftCert ? 'Applied' : 'Apply'}
                         </button>
                       </div>
-                    )}
-                    {giftCertValidating && <div className="gd-input-help">{t('checkout.checkingGiftCert')}</div>}
-                    {!giftCertValidating && giftCertMessage && (
-                      <div
-                        id="gd-gift-cert-message"
-                        className={`gd-input-help${giftCertMessageIsError ? ' error' : ' success'}`}
-                        role={giftCertMessageIsError ? 'alert' : 'status'}
-                        data-testid="gift-cert-message"
-                      >
-                        {giftCertMessage}
-                      </div>
-                    )}
+                      {!giftCertValidating && appliedGiftCert && giftCertAppliedAmount > 0 && (
+                        <div data-testid="gift-cert-savings-chip" role="status" className="gd-promo-chip">
+                          <span>{t('checkout.giftCertAppliedCredit', { code: appliedGiftCert.code, amount: displayPrice(giftCertAppliedAmount) })}</span>
+                          <button
+                            type="button"
+                            onClick={handleGiftCertRemove}
+                            aria-label={t('r5.guestDetails.removeGiftCertificate', { code: appliedGiftCert.code })}
+                            data-testid="gift-cert-remove"
+                            className="gd-promo-chip-x"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      )}
+                      {giftCertValidating && <div className="gd-input-help">{t('checkout.checkingGiftCert')}</div>}
+                      {!giftCertValidating && giftCertMessage && (
+                        <div
+                          id="gd-gift-cert-message"
+                          className={`gd-input-help${giftCertMessageIsError ? ' error' : ' success'}`}
+                          role={giftCertMessageIsError ? 'alert' : 'status'}
+                          data-testid="gift-cert-message"
+                        >
+                          {giftCertMessage}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {/* Referral code */}
                 <div className={`gd-disclosure${referralOpen ? ' open' : ''}`}>
@@ -4955,16 +4972,18 @@ const GuestDetailsPage: React.FC = () => {
               </div>
             )}
 
-            <PaymentPlanSelector
-              paymentPlans={paymentPlans}
-              selectedPlan={selectedPaymentPlan}
-              onChange={setSelectedPaymentPlan}
-              displayTotal={displayTotal}
-              formatPrice={displayPrice}
-            />
+            {!messageHost && (
+              <PaymentPlanSelector
+                paymentPlans={paymentPlans}
+                selectedPlan={selectedPaymentPlan}
+                onChange={setSelectedPaymentPlan}
+                displayTotal={displayTotal}
+                formatPrice={displayPrice}
+              />
+            )}
 
             {/* Warm, non-blocking expectation notice for small independent homestays */}
-            <FamilyHomestayPolicyNotice />
+            {!messageHost && <FamilyHomestayPolicyNotice />}
 
             {/* Native consent controls keep one focus stop per choice and independent policy links. */}
             <div className="gd-consent">
@@ -5000,16 +5019,18 @@ const GuestDetailsPage: React.FC = () => {
                   <span style={{ color: 'var(--gd-faint)' }}>{t('checkout.optionalExplicitConsent')}</span>
                 </label>
               </div>
-              <div
-                className={`gd-consent-row${saveUpiConsent ? ' checked' : ''}`}
-                data-testid="guest-booking-save-upi-row"
-                onClick={(e) => handleConsentRowClick(e, () => setSaveUpiConsent((prev) => !prev))}
-              >
-                <input id="gd-save-upi" type="checkbox" checked={saveUpiConsent} onChange={(e) => setSaveUpiConsent(e.target.checked)} data-testid="guest-booking-save-upi" />
-                <label htmlFor="gd-save-upi" className="gd-consent-body">{t('checkout.saveUpiConsentLabel')}{' '}
-                  <span style={{ color: 'var(--gd-faint)' }}>{t('checkout.optionalOnlyIfUpi')}</span>
-                </label>
-              </div>
+              {!messageHost && (
+                <div
+                  className={`gd-consent-row${saveUpiConsent ? ' checked' : ''}`}
+                  data-testid="guest-booking-save-upi-row"
+                  onClick={(e) => handleConsentRowClick(e, () => setSaveUpiConsent((prev) => !prev))}
+                >
+                  <input id="gd-save-upi" type="checkbox" checked={saveUpiConsent} onChange={(e) => setSaveUpiConsent(e.target.checked)} data-testid="guest-booking-save-upi" />
+                  <label htmlFor="gd-save-upi" className="gd-consent-body">{t('checkout.saveUpiConsentLabel')}{' '}
+                    <span style={{ color: 'var(--gd-faint)' }}>{t('checkout.optionalOnlyIfUpi')}</span>
+                  </label>
+                </div>
+              )}
               <div
                 className={`gd-consent-row${marketingOptIn ? ' checked' : ''}`}
                 data-testid="guest-booking-marketing-consent-row"
@@ -5283,6 +5304,7 @@ const GuestDetailsPage: React.FC = () => {
           {/* Trust band (mobile only — desktop in aside) */}
           <TrustBand
             feeCopy={feeCopyStr}
+            noOnlinePayment={messageHost}
             freeCancellationCopy={freeCancellationCopy}
             brandName={brandName}
             whatsappNumber={whatsappNumber}
@@ -5305,7 +5327,7 @@ const GuestDetailsPage: React.FC = () => {
             <div className="gd-hold-chip" data-testid="aside-no-hold-chip">
               <div className="gd-hold-chip-text">
                 <b>{t('checkout.nothingHeldYet')}</b><br/>
-                {t('checkout.holdDatesWhenTapPay', { minutes: CHECKOUT_HOLD_MINUTES })}
+                {!messageHost && t('checkout.holdDatesWhenTapPay', { minutes: CHECKOUT_HOLD_MINUTES })}
               </div>
             </div>
           )}
@@ -5743,10 +5765,10 @@ const GuestDetailsPage: React.FC = () => {
                     className="gd-pay"
                     style={{ textDecoration: 'none' }}
                     data-testid="guest-booking-whatsapp-cta"
-                    aria-label={t('r5.guestDetails.contactHostWhatsappRequest')}
+                    aria-label={t(messageHost ? 'checkout.messageTheHost' : 'r5.guestDetails.contactHostWhatsappRequest')}
                   >
-                    <IconWhatsApp size={16}/> {t('checkout.contactHostWhatsappRequest')}
-                    <span className="sr-only"> {t('checkout.whatsappHostToConfirmSr')}</span>
+                    <IconWhatsApp size={16}/> {t(messageHost ? 'checkout.messageTheHost' : 'checkout.contactHostWhatsappRequest')}
+                    {!messageHost && <span className="sr-only"> {t('checkout.whatsappHostToConfirmSr')}</span>}
                   </a>
                   <div className="gd-pay-microcopy">{t('checkout.connectedDirectlyToHostNote')}</div>
                 </>
@@ -5765,6 +5787,10 @@ const GuestDetailsPage: React.FC = () => {
                     {t('checkout.callHostDirectlyNote')}
                   </div>
                 </>
+              ) : messageHost ? (
+                <div className="gd-pay-microcopy" data-testid="guest-booking-message-host-unreachable">
+                  {t('checkout.notTakingOnlineBookings')}
+                </div>
               ) : (
                 <>
                   <a
@@ -5798,6 +5824,7 @@ const GuestDetailsPage: React.FC = () => {
           {/* Trust band (desktop) */}
           <TrustBand
             feeCopy={feeCopyStr}
+            noOnlinePayment={messageHost}
             freeCancellationCopy={freeCancellationCopy}
             brandName={brandName}
             whatsappNumber={whatsappNumber}
@@ -5857,9 +5884,9 @@ const GuestDetailsPage: React.FC = () => {
             className="gd-mobile-bar-cta"
             style={{ textDecoration: 'none' }}
             data-testid="guest-booking-whatsapp-cta-mobile"
-            aria-label={t('r5.guestDetails.contactHostWhatsappRequest')}
+            aria-label={t(messageHost ? 'checkout.messageTheHost' : 'r5.guestDetails.contactHostWhatsappRequest')}
           >
-            <IconWhatsApp size={14}/> {t('checkout.contactHostWhatsappRequest')}
+            <IconWhatsApp size={14}/> {t(messageHost ? 'checkout.messageTheHost' : 'checkout.contactHostWhatsappRequest')}
           </a>
         ) : hostDirectPhoneLink ? (
           <a
@@ -5871,6 +5898,10 @@ const GuestDetailsPage: React.FC = () => {
           >
             <IconPhone size={14}/> {t('checkout.requestToBookCall')}
           </a>
+        ) : messageHost ? (
+          <button type="button" className="gd-mobile-bar-cta" disabled data-testid="guest-booking-message-host-unreachable-mobile">
+            {t('checkout.notTakingOnlineBookings')}
+          </button>
         ) : (
           <a
             href={getContactEmail() ? `mailto:${getContactEmail()}?subject=${encodeURIComponent(`Request to Book: ${propertyName || 'Property'}`)}` : '/contact'}
@@ -5894,8 +5925,9 @@ interface TrustBandProps {
   brandName: string;
   whatsappNumber: string;
   className?: string;
+  noOnlinePayment?: boolean;
 }
-const TrustBand: React.FC<TrustBandProps> = React.memo(({ freeCancellationCopy, brandName, whatsappNumber, className, feeCopy }) => {
+const TrustBand: React.FC<TrustBandProps> = React.memo(({ freeCancellationCopy, brandName, whatsappNumber, className, feeCopy, noOnlinePayment }) => {
   const { t } = useTranslation();
   return (
   <div className={`gd-trust${className ? ` ${className}` : ''}`}>
@@ -5932,7 +5964,7 @@ const TrustBand: React.FC<TrustBandProps> = React.memo(({ freeCancellationCopy, 
       <IconLock size={14}/>
       {/* TASK-7428: Payment copy only when an online payment provider is configured. */}
       <span>
-        {hasOnlinePaymentRail()
+        {!noOnlinePayment && hasOnlinePaymentRail()
           ? <>{t('checkout.directBookingRazorpayPrefix')} <b>{t('checkout.noOtaFee')}</b> · {feeCopy}</>
           : <>{t('checkout.directBookingHostPrefix')} <b>{t('checkout.noOtaFee')}</b></>}
       </span>

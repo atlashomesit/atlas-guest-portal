@@ -145,6 +145,8 @@
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm."
   },
   "checkout": {
+    "messageTheHost": "Message the host",
+    "notTakingOnlineBookings": "This home is not taking online bookings right now.",
     "title": "Complete your booking",
     "guestDetails": "Guest details",
     "confirmBooking": "Confirm booking",
@@ -4268,5 +4270,21 @@
   },
   "chainContact": {
     "contactProperty": "Contact property"
+  },
+  "marketplaceLegal": {
+    "headOffice": "Head office",
+    "customerCare": "Customer care",
+    "complaintsOfficer": "Complaints officer",
+    "rankingTitle": "How we order homes",
+    "rankingBody": "This is a mix, not a strict order. Whether the listing has a price, a photo and an address counts most, then the average of guest reviews of four stars and up (lower ones are not counted), then how recently a stay began, counting only bookings still marked confirmed. For one or two guests, large group homes come after the rest.",
+    "rankingPaid": "Some hosts pay a higher commission, and that lifts their homes in this order.",
+    "sellerTitle": "About the seller",
+    "seller": "Seller",
+    "legalName": "Legal name",
+    "address": "Address",
+    "gstNumber": "GST number",
+    "sellerCare": "Seller's customer care",
+    "complaintTitle": "Make a complaint",
+    "complaintEmailUs": "To make a complaint, email us."
   }
 }

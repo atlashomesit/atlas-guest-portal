@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { addDays, format } from 'date-fns';
 import { Check, Lock, ShieldCheck } from 'lucide-react';
 import { getApiBaseUrl } from '@/runtime-config';
+import { embedSurfaceHeaders } from '@/tenant/embedSurface';
 import { buildApiUrl, getApiHeaders, getOrderRequestHeaders } from '@/api/client';
 import { fetchGuestPriceBreakdown, netChargeableRoomFare, type GuestPriceBreakdown } from '@/api/pricingClient';
 import { getIstCalendarDate, toCalendarISO } from '@/utils/date';
@@ -684,7 +685,8 @@ function GuestDetailsForm({
             (code.includes('PAYMENT_PROVIDER_NOT_CONFIGURED') || msg.includes('PAYMENT_PROVIDER_NOT_CONFIGURED'))
           ) {
             setCheckoutInfo((prev) => (prev ? { ...prev, onlinePaymentsAvailable: false } : null));
-            setError(null);
+            // With checkout-info loaded the form switches to the contact-the-host section; without it, say so in words.
+            setError(checkoutInfo ? null : `${t('checkout.onlinePaymentNotEnabledPrefix')} ${t('checkout.pleaseContactHostDirectly')}`);
             return;
           }
           // FOUNDER RULED 2026-10-19: the hold starts at Pay, so a lost night is told here, BEFORE any money moves.
@@ -1156,7 +1158,7 @@ export default function EmbedPage() {
     let cancelled = false;
     const base = getApiBaseUrl().replace(/\/$/, '');
     fetch(`${base}/api/public/embed/${encodeURIComponent(embedKey)}/config`, {
-      headers: { Accept: 'application/json' },
+      headers: { Accept: 'application/json', ...embedSurfaceHeaders() },
     })
       .then(async (r) => { if (!r.ok) throw new Error(serverReason(await r.json().catch(() => null)) ?? ''); return r.json(); })
       .then((raw) => { if (!cancelled) setConfig(normalizeConfig(raw as Record<string, unknown>)); })

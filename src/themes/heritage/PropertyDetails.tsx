@@ -30,6 +30,8 @@ import {
 } from '@/tenant/tenantContext';
 import { isMarketplaceHostname, isMarketplaceMode } from '@/tenant/tenantResolver';
 import { hasOnlinePaymentRail } from '@/tenant/paymentRail';
+import { useMessageHost } from '@/tenant/messageHost';
+import { translate } from '@/i18n/i18n';
 import { getTenantOverrides, shouldHideAtlasBranding } from '@/tenant/tenantOverrides';
 import { getTenantBrandName } from '@/tenant/displayBrand';
 import { getGuestFacingPhone } from '@/config/contact';
@@ -536,6 +538,7 @@ import {
 // REV-046: QR "Guest feedback" notes. Own list, own block, never merged into the reviews above.
 import { normalizeGuestFeedback, type GuestFeedbackItem } from '@/components/property/guestFeedback';
 import GuestFeedbackSection from '@/components/property/GuestFeedbackCards';
+import SellerDetailsBlock from '@/components/marketplace/SellerDetailsBlock';
 import ReviewLocaleChip from '@/components/property/ReviewLocaleChip'; // REV-041
 
 /** TASK-1359: Convert YouTube/Vimeo watch URL to embed URL, or return null if unrecognised. */
@@ -656,6 +659,8 @@ const PropertyDetails = () => {
     const isMarketplaceHost = Boolean(_getTenantCtx()?.isMarketplaceRoot) || isMarketplaceSurface || Boolean(tenantSlugFromUrl);
     const isNonAtlasMarketplaceListing = Boolean(isMarketplaceHost && tenantSlugFromUrl && tenantSlugFromUrl.toLowerCase() !== 'atlas');
 
+    // GUEST-199: atlastays.com only; non-null when this host has not accepted the terms yet.
+    const messageHost = useMessageHost(resolvedListingId, tenantSlugFromUrl);
     const [listingTenantCtx, setListingTenantCtx] = useState<TenantInfo | null>(() => {
       if (tenantSlugFromUrl) {
         const cached = getCachedListingTenantContext(tenantSlugFromUrl);
@@ -1913,7 +1918,7 @@ useEffect(() => {
     const ppHostInitial = ppHostDisplayName.charAt(0).toUpperCase();
     // TASK-7428 / MKT-011: shared predicate for "an online gateway will actually charge this guest" —
     // uses effectiveTenantCtx so marketplace listings use the listing host's real bookingMode.
-    const ppHasOnlinePayment = hasOnlinePaymentRail(effectiveTenantCtx);
+    const ppHasOnlinePayment = !messageHost && hasOnlinePaymentRail(effectiveTenantCtx);
     // GUEST-059: the selected rate plan's own cancellation wording wins over the listing-tier prose,
     // so this block, the trust row and the booking box never disagree about the same stay.
     // GUEST-062: a listing with no times of its own shows the standard times its tenant's FAQ states (null when the FAQ states none).
@@ -1940,7 +1945,10 @@ useEffect(() => {
       effectiveTenantCtx?.legalContactPack?.ownerPhone ||
       ''
     ).replace(/\D/g, '').trim();
-    const ppHostPhone = isNonAtlasMarketplaceListing
+    // GUEST-199: a "Message the host" listing links only to the listing owner's own WhatsApp.
+    const ppHostPhone = messageHost
+      ? (messageHost.whatsappDigits ?? '').replace(/\D/g, '')
+      : isNonAtlasMarketplaceListing
       ? (listingTenantPhone || listingHostDigits)
       : (getGuestFacingPhone('business') || listingHostDigits);
     const ppHasHostPhone = ppHostPhone.length > 0;
@@ -3125,6 +3133,8 @@ useEffect(() => {
                     only when embedded in the source entry; section omitted when empty). */}
                 <LocalGuideAccordion places={data.property_nearplaces} />
 
+                <SellerDetailsBlock tenantSlug={tenantSlugFromUrl} />
+
                 {Number(resolvedListingId ?? data.listingId) > 0 && (
                     <PropertyQaSection
                         listingId={Number(resolvedListingId ?? data.listingId)}
@@ -3206,8 +3216,9 @@ useEffect(() => {
                         hasSmallPartyPricing={Boolean(data.hasSmallPartyPricing || (data as unknown as { occupancyPricingEnabled?: boolean }).occupancyPricingEnabled)}
                         onStickySummaryChange={setStickyBookingSummary}
                         tenantContext={effectiveTenantCtx}
+                        messageHost={messageHost}
                       />
-                      {resolvedListingId != null && (
+                      {resolvedListingId != null && !messageHost && (
                         <DayUseBookingCard
                           listingId={resolvedListingId}
                           listingName={getListingDisplayName(data.id ?? data.listingId, data.property_name) || 'This property'}
@@ -3370,6 +3381,11 @@ useEffect(() => {
                     totalAmount: stickyBookingSummary.pricingPending ? null : stickyBookingSummary.totalAmount,
                   }
                 : null
+            }
+            primaryLabel={
+              messageHost
+                ? translate(messageHost.whatsappDigits || messageHost.phoneDigits ? 'checkout.messageTheHost' : 'checkout.notTakingOnlineBookings')
+                : undefined
             }
             onReserveClick={() => {
               const widget = document.querySelector('[data-testid="guest-booking-form"]');

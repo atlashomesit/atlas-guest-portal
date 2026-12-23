@@ -145,6 +145,8 @@
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm."
   },
   "checkout": {
+    "messageTheHost": "给房东发消息",
+    "notTakingOnlineBookings": "该房源目前不接受在线预订。",
     "title": "完成您的预订",
     "guestDetails": "房客信息",
     "confirmBooking": "确认预订",
@@ -4268,5 +4270,21 @@
     "cta": "通过 WhatsApp 联系我们",
     "qrLabel": "WhatsApp 入住登记二维码",
     "sharedAttribution": "消息由 Atlas PMS 代表 {{property}} 处理。"
+  },
+  "marketplaceLegal": {
+    "headOffice": "总部地址",
+    "customerCare": "客户服务",
+    "complaintsOfficer": "投诉处理负责人",
+    "rankingTitle": "房源排序方式",
+    "rankingBody": "这是多项因素的组合，并非严格顺序。权重最高的是房源是否有价格、照片和地址，其次是四星及以上房客评价的平均分（低于四星的不计入），再次是最近一次入住开始的时间远近，且只计算仍标记为已确认的订单。一到两位房客时，大型团体房源排在其他房源之后。",
+    "rankingPaid": "部分房东支付更高的佣金，这会使其房源在此顺序中靠前。",
+    "sellerTitle": "卖家信息",
+    "seller": "卖家",
+    "legalName": "法定名称",
+    "address": "地址",
+    "gstNumber": "GST号码",
+    "sellerCare": "卖家客服",
+    "complaintTitle": "提交投诉",
+    "complaintEmailUs": "如需投诉，请给我们发送电子邮件。"
   }
 }

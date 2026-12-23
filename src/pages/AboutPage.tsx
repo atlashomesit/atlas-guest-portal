@@ -2,7 +2,7 @@ import { CheckCircle2, HeartHandshake, ShieldCheck, Sparkles, Users, MapPin, Clo
 import SEO from "../components/SEO";
 import { HostFrontPageStoryCard } from "../components/bnb/HostFrontPageStoryCard";
 import { getPublicSiteOrigin } from "../config/siteOrigin";
-import { getTenantBrandName } from "../tenant/displayBrand";
+import { getSiteBrandName, isMarketplaceSite } from "../tenant/displayBrand";
 import { getTenantContext } from "../tenant/tenantContext";
 import { getTenantSlug } from "../tenant/tenantResolver";
 import { useLocalizedWebsiteStory } from "@/utils/localizedWebsiteStory";
@@ -121,7 +121,9 @@ const missionHighlights = [
 
 const AboutPage = () => {
   const { t, language } = useTranslation();
-  const brandName = getTenantBrandName();
+  const brandName = getSiteBrandName();
+  // GUEST-204: "who you are booking with" is one host's story, so atlastays.com does not tell it.
+  const onMarketplace = isMarketplaceSite();
   const tenant = getTenantContext() as (ReturnType<typeof getTenantContext> & {
     hostName?: string;
     heroPhotoUrl?: string | null;
@@ -160,7 +162,7 @@ const AboutPage = () => {
             {effectiveHeadline || "Where dependable stays meet human hospitality"}
           </h1>
           <nav className="about-topic-links" aria-label={t('sweep.aboutPageTopics')}>
-            {[["about-standards", "Standards"], ["about-host", "Your host"], ["about-promises", "Booking promises"]].map(([id, label]) => (
+            {[["about-standards", "Standards"], ["about-host", "Your host"], ["about-promises", "Booking promises"]].filter(([id]) => !(onMarketplace && id === "about-host")).map(([id, label]) => (
               <a key={id} href={`#${id}`} onClick={(event) => {
                 if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
                 const target = document.getElementById(id);
@@ -229,6 +231,7 @@ const AboutPage = () => {
           owner-run statement. No headcounts, city names, or department titles are hardcoded here
           — this component is shared across every tenant's guest portal, so the copy is written to
           stay true regardless of which {brandName} is resolved at render time. */}
+      {!onMarketplace && (
       <section id="about-host" tabIndex={-1} className="bg-bg-surface border border-border-subtle rounded-3xl p-8 shadow-level1 space-y-6" data-testid="team-section">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
@@ -263,6 +266,7 @@ const AboutPage = () => {
           </div>
         )}
       </section>
+      )}
 
       <section id="about-promises" tabIndex={-1} className="bg-bg-surface border border-border-subtle rounded-3xl p-8 shadow-level1" data-testid="trust-section">
         <div className="flex items-start justify-between gap-4 flex-wrap">

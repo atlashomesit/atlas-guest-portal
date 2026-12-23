@@ -46,8 +46,8 @@ beforeEach(() => {
   mockFetchPublicListings.mockReset();
 
   mockFetchPublicListings.mockResolvedValue([
-    { id: 201, name: 'Riverside Cottage', maxGuests: 4, baseNightlyRate: 3500 },
-    { id: 202, name: 'Hilltop Chalet', maxGuests: 6, baseNightlyRate: 5000 },
+    { id: 201, name: 'Riverside Cottage', maxGuests: 4, baseNightlyRate: 3500, onlinePaymentsAvailable: true },
+    { id: 202, name: 'Hilltop Chalet', maxGuests: 6, baseNightlyRate: 5000, onlinePaymentsAvailable: true },
   ]);
 
   mockFetch.mockImplementation((input: unknown) => {

@@ -20,7 +20,8 @@ vi.mock('@/tenant/tenantResolver', () => ({
   isAtlastaysMarketplaceSurface: () => tenantMocks.marketplace,
 }));
 
-import DestinationsPage, { countStaysByCity } from './DestinationsPage';
+import DestinationsPage from './DestinationsPage';
+import { countStaysByCity } from '../utils/cityStayCounts';
 import { CITY_LANDING_SLUGS } from '@/content/cities/cityLandingSlugs';
 import { settle } from '../test/settle';
 

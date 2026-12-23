@@ -99,6 +99,53 @@ export function getTenantBrandName(): string {
   return resolveTenantBrandName(getTenantContext());
 }
 
+/** GUEST-204: true on atlastays.com itself, where site pages speak as the marketplace and never as one host. */
+export function isMarketplaceSite(): boolean {
+  return isMarketplaceMode() || isMarketplaceHostname();
+}
+
+/**
+ * Brand for site pages (About, Terms, Policies, Privacy, FAQ, Contact, Blog). On atlastays.com it is the marketplace
+ * name even when the link names a host; on a host's own website it is that host's name.
+ */
+export function getSiteBrandName(): string {
+  return isMarketplaceSite() ? MARKETPLACE_BRAND_BASELINE : getTenantBrandName();
+}
+
+/**
+ * GUEST-204: the API's atlastays.com tenant record still carries the Atlas Homes business (name, email, address,
+ * logo), a separate business. Drop those so no atlastays.com page presents Atlas Homes as the seller.
+ */
+export function applyMarketplaceBrand<T extends {
+  isMarketplaceRoot?: boolean;
+  name: string;
+  brandName?: string;
+  brandNameLong?: string;
+  logoUrl?: string;
+  legalContactPack?: { legalName?: string; displayName?: string; contactEmail?: string; registeredAddress?: string };
+}>(info: T): T {
+  if (!info.isMarketplaceRoot) return info;
+  return {
+    ...info,
+    name: MARKETPLACE_BRAND_BASELINE,
+    brandName: MARKETPLACE_BRAND_BASELINE,
+    brandNameLong: MARKETPLACE_BRAND_BASELINE,
+    logoUrl: undefined,
+    legalContactPack: info.legalContactPack && {
+      ...info.legalContactPack,
+      legalName: MARKETPLACE_BRAND_BASELINE,
+      displayName: MARKETPLACE_BRAND_BASELINE,
+      contactEmail: undefined,
+      registeredAddress: undefined,
+    },
+  };
+}
+
+/** The one support address atlastays.com shows. */
+export function getMarketplaceSupportEmail(): string {
+  return MARKETPLACE_SUPPORT_EMAIL;
+}
+
 /** Legal-entity style name; falls back to short brand. */
 export function getTenantBrandNameLong(): string {
   const c = getTenantContext();

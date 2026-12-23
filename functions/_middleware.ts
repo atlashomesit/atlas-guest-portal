@@ -292,9 +292,17 @@ export const onRequest = async (context: {
   // behind the Worker the URL host is *.pages.dev (never an alias), so skipping those
   // preserves the proxy flow by construction. Fail-open by shape: every parse is guarded
   // and redirect preserves path+query; garbage URLs fall through to normal handling.
+  // GUEST-203: www.atlastays.com is caught by the `*.atlastays.com` router Worker, so here it arrives as the
+  // Pages origin plus X-Forwarded-Host. No proxy secret is needed for this one redirect: the target is a fixed
+  // address of our own, so a forged header can only send the forger to atlastays.com.
   try {
-    const host = new URL(context.request.url).hostname.toLowerCase();
-    if (!host.endsWith(".pages.dev")) {
+    const url = new URL(context.request.url);
+    if (url.hostname.toLowerCase().endsWith(".pages.dev")) {
+      const forwarded = (context.request.headers.get("x-forwarded-host") ?? "").trim().toLowerCase();
+      if (forwarded === "www.atlastays.com") {
+        return Response.redirect(`https://atlastays.com${url.pathname}${url.search}`, 301);
+      }
+    } else {
       const apex = apexRedirectForHost(context.request.url);
       if (apex) return Response.redirect(apex, 301);
     }

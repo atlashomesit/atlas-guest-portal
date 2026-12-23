@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
 import SEO from "../../components/SEO";
 import { getLocalizedBlogPosts } from "../../data/blogPosts";
-import { getTenantBrandName } from "../../tenant/displayBrand";
+import { getSiteBrandName } from "../../tenant/displayBrand";
 import { getTenantContext } from "../../tenant/tenantContext";
 import { getTenantOverrides, getUnitNoun } from "../../tenant/tenantOverrides";
 import { useTranslation } from '@/hooks/useTranslation';
@@ -14,7 +14,7 @@ const BlogPostPage = () => {
   // category). Resolve the slug from whichever param carries it.
   const { slug, category } = useParams();
   const effectiveSlug = slug ?? category;
-  const brandName = getTenantBrandName();
+  const brandName = getSiteBrandName();
   const unitNoun = getUnitNoun(getTenantOverrides(getTenantContext()?.slug));
   const listingsLabel = `Our ${unitNoun.capitalPlural}`;
   const posts = useMemo(() => getLocalizedBlogPosts(brandName), [brandName]);

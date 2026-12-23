@@ -4,12 +4,12 @@ import LegalLayout from "../components/legal/LegalLayout";
 import SectionNav from "../components/legal/SectionNav";
 import SEO from "../components/SEO";
 import { paymentDataSharingNote, termsMetadata, termsSections } from "../content/legal/terms";
-import { getTenantBrandName, MARKETPLACE_BRAND_BASELINE } from "../tenant/displayBrand";
+import { getSiteBrandName, MARKETPLACE_BRAND_BASELINE } from "../tenant/displayBrand";
 import { useTranslation } from '@/hooks/useTranslation';
 
 const Terms = () => {
   const { t } = useTranslation();
-  const brandName = getTenantBrandName();
+  const brandName = getSiteBrandName();
   const localizedSections = useMemo(
     () =>
       termsSections.map((section) => ({

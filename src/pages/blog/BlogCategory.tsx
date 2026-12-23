@@ -2,13 +2,13 @@ import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import SEO from "../../components/SEO";
 import { getLocalizedBlogPosts, BlogCategory as BlogCategoryType } from "../../data/blogPosts";
-import { getTenantBrandName } from "../../tenant/displayBrand";
+import { getSiteBrandName } from "../../tenant/displayBrand";
 import BlogPostPage from "./BlogPostPage";
 import { useTranslation } from '@/hooks/useTranslation';
 
 const BlogCategory = () => {
   const { t } = useTranslation();
-  const brandName = getTenantBrandName();
+  const brandName = getSiteBrandName();
   const posts = useMemo(() => getLocalizedBlogPosts(brandName), [brandName]);
 
   const categoryMeta: Record<BlogCategoryType, { title: string; description: string; label: string }> = {
