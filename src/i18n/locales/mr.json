@@ -1052,6 +1052,8 @@
     "chooseDatesForPrice": "किंमत पाहण्यासाठी तारखा निवडा.",
     "standardPrice": "नेहमीची किंमत",
     "perNightSlash": "प्रति रात्र",
+    "aboutCurrencyLabel": "किंमत यातही दाखवा",
+    "aboutPrice": "अंदाजे {{amount}}, तुम्ही रुपयांत पैसे देता",
     "monthlyOff": "{{percent}} टक्के मासिक सूट",
     "newWishlistPlaceholder": "नवीन सहलीचे नाव लिहा",
     "mealPlanCp": "नाश्ता समाविष्ट",
@@ -3994,7 +3996,6 @@
   "guestWaveFeatures": {
     "recommended": "शिफारस केलेले",
     "includesGst": "जीएसटी समाविष्ट",
-    "plusGst": "अतिरिक्त जीएसटी",
     "needQuickAssistance": "त्वरित मदत हवी आहे का?",
     "callServer": "सर्व्हरला बोलवा",
     "askForWater": "पाणी मागवा",

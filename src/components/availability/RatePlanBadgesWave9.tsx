@@ -18,9 +18,12 @@ export const RatePlanBadgesWave9: React.FC<RatePlanBadgesWave9Props> = ({
           {t('guestWaveFeatures.recommended')}
         </span>
       )}
-      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
-        {isTaxInclusive ? t('guestWaveFeatures.includesGst') : t('guestWaveFeatures.plusGst')}
-      </span>
+      {/* GST is never added on top, so there is no "+ GST" state. */}
+      {isTaxInclusive && (
+        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
+          {t('guestWaveFeatures.includesGst')}
+        </span>
+      )}
     </span>
   );
 };

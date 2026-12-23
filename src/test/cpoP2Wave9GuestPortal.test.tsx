@@ -5,14 +5,14 @@ import QrQuickServiceBar from '../components/pos/QrQuickServiceBar';
 import RatePlanBadgesWave9 from '../components/availability/RatePlanBadgesWave9';
 
 describe('CPO P2 Wave 9 — Guest Portal (MRP-112, MRP-114, POS-210)', () => {
-  it('MRP-112 & MRP-114: renders Recommended badge and Includes GST / + GST labels', () => {
+  it('MRP-112 & MRP-114: renders Recommended badge and Includes GST, never + GST', () => {
     const { rerender } = render(<RatePlanBadgesWave9 isRecommended isTaxInclusive />);
     expect(screen.getByText('Recommended')).toBeTruthy();
     expect(screen.getByText('Includes GST')).toBeTruthy();
 
     rerender(<RatePlanBadgesWave9 isRecommended={false} isTaxInclusive={false} />);
     expect(screen.queryByText('Recommended')).toBeNull();
-    expect(screen.getByText('+ GST')).toBeTruthy();
+    expect(screen.queryByText(/GST/)).toBeNull();
   });
 
   it('POS-210: renders Call Server, Ask for Water, Request Bill and dispatches service call', async () => {

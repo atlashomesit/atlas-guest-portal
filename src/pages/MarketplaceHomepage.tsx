@@ -22,6 +22,7 @@ import { useMarketplaceCardPrices, type MarketplaceCardPrice } from '@/hooks/use
 import { sizedForPartyFirst } from '@/utils/smallParty'; // GUEST-033
 import { allInTotalLabel, directSavingsLabel } from '@/utils/directBookingPrice';
 import AirbnbSearchBar from '@/components/marketplace/airbnbSearch/AirbnbSearchBar';
+import { AboutCurrencySelect, AboutPrice, useAboutCurrency, type About } from '@/components/marketplace/AboutCurrency'; // MKT-106
 import VerifiedLocationBadge from '@/components/marketplace/VerifiedLocationBadge';
 import NaturalLanguageFilterChips from '@/components/marketplace/NaturalLanguageFilterChips';
 import { computeHaversineKm, formatDistanceLabel } from '@/components/marketplace/airbnbSearch/destinationData';
@@ -720,6 +721,8 @@ export default function MarketplaceHomepage() {
   const [priceDisplayMode, setPriceDisplayMode] = useState<'per_night' | 'total'>(() =>
     searchParams.get('priceDisplay') === 'total' ? 'total' : 'per_night',
   );
+
+  const aboutCurrency = useAboutCurrency(); // MKT-106
 
   // TASK-1039952: sort dropdown options ("Recommended" | "Price: Low to High" | "Price: High to Low" | "Rating: High to Low")
   const sortParam = searchParams.get('sort') || searchParams.get('sortBy');
@@ -2779,6 +2782,9 @@ export default function MarketplaceHomepage() {
             </button>
           </div>
         )}
+        {aboutCurrency.available && (
+          <AboutCurrencySelect code={aboutCurrency.code} onChange={aboutCurrency.choose} />
+        )}
         {/* MKT-082: Horizontal scrollable thematic stay categories synced to ?theme= */}
         <div
           className="flex items-center gap-2 overflow-x-auto pb-1"
@@ -3737,6 +3743,7 @@ export default function MarketplaceHomepage() {
                   <MarketplaceCardPriceBlock
                     price={cardPrices.get(item.id)}
                     priceDisplayMode={hasSelectedStayDates ? priceDisplayMode : 'per_night'}
+                    about={aboutCurrency.about}
                   />
 
                   {/* TASK-4511: Owner-share trust badge — no nightlyPrice prop (matches SearchPage.tsx's
@@ -4033,9 +4040,11 @@ export default function MarketplaceHomepage() {
 function MarketplaceCardPriceBlock({
   price,
   priceDisplayMode = 'per_night',
+  about,
 }: {
   price: MarketplaceCardPrice | undefined;
   priceDisplayMode?: 'per_night' | 'total';
+  about?: About | null;
 }) {
   const { t, intlLocale } = useTranslation();
   if (!price || price.status === 'loading') {
@@ -4123,6 +4132,7 @@ function MarketplaceCardPriceBlock({
           </p>
         </>
       )}
+      <AboutPrice inr={priceDisplayMode === 'total' ? display.total : display.realNightly} about={about} />
     </div>
   );
 }

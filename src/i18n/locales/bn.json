@@ -1052,6 +1052,8 @@
     "chooseDatesForPrice": "মূল্য দেখতে তারিখ বেছে নিন.",
     "standardPrice": "সাধারণ মূল্য",
     "perNightSlash": "প্রতি রাত",
+    "aboutCurrencyLabel": "দাম আরও দেখান",
+    "aboutPrice": "প্রায় {{amount}}, আপনি রুপিতে দেবেন",
     "monthlyOff": "{{percent}} শতাংশ মাসিক ছাড়",
     "newWishlistPlaceholder": "নতুন ভ্রমণের নাম লিখুন",
     "mealPlanCp": "সকালের নাশতা অন্তর্ভুক্ত",
@@ -3994,7 +3996,6 @@
   "guestWaveFeatures": {
     "recommended": "প্রস্তাবিত",
     "includesGst": "জিএসটি অন্তর্ভুক্ত",
-    "plusGst": "অতিরিক্ত জিএসটি",
     "needQuickAssistance": "দ্রুত সহায়তা প্রয়োজন?",
     "callServer": "সার্ভার ডাকুন",
     "askForWater": "পানি চান",

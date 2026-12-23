@@ -1052,6 +1052,8 @@
     "chooseDatesForPrice": "Choose dates to see the price.",
     "standardPrice": "Standard price",
     "perNightSlash": "/ night",
+    "aboutCurrencyLabel": "Show prices also in",
+    "aboutPrice": "About {{amount}} (you pay in rupees)",
     "monthlyOff": "{{percent}}% monthly off",
     "newWishlistPlaceholder": "New trip name (e.g. Goa NYE)",
     "mealPlanCp": "Breakfast (CP)",
@@ -3994,7 +3996,6 @@
   "guestWaveFeatures": {
     "recommended": "Recommended",
     "includesGst": "Includes GST",
-    "plusGst": "+ GST",
     "needQuickAssistance": "Need quick assistance?",
     "callServer": "Call Server",
     "askForWater": "Ask for Water",

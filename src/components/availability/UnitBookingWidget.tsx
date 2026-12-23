@@ -458,6 +458,23 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
     );
   }, [tenantContext?.slug]);
 
+  // CLU-157: remember the guest's day event for checkout, which sends the visitor count to the server.
+  // The card also reports "no event" on load; that is saved only when it clears one planned earlier.
+  const hasSavedDayEvent = useRef(false);
+  hasSavedDayEvent.current = booking.dayEventVisitors != null;
+  const handleDayEventChange = useCallback(
+    (selection: { visitorCount: number; acceptedTerms: boolean; quote: { eventSurchargeInr: number } | null }) => {
+      if (!selection.quote && !hasSavedDayEvent.current) return;
+      updateBooking({
+        dayEventListingId: listingId != null ? Number(listingId) : null,
+        dayEventVisitors: selection.quote ? selection.visitorCount : null,
+        dayEventTermsAccepted: selection.acceptedTerms,
+        dayEventSurchargeInr: selection.quote?.eventSurchargeInr ?? null,
+      });
+    },
+    [listingId, updateBooking],
+  );
+
   // AGT-1122: Capture ?src=ai_receptionist|instagram_link on landing even before Reserve is tapped,
   // scoped to the tenant slug so sibling-room hops retain attribution without bleeding across hosts.
   useEffect(() => {
@@ -3758,6 +3775,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             listingId={listingId}
             explicitTenant={verifiedTenantSlug}
             baseStayTotalInr={serverPriceBreakdown?.finalAmount ?? null}
+            onQuoteChange={handleDayEventChange}
           />
         )}
         {publicRatePlans.length > 1 && (

@@ -84,6 +84,7 @@ const KioskCheckIn = React.lazy(() => import("./pages/KioskCheckIn"))
 const LobbyCheckinLinkPage = React.lazy(() => import("./pages/LobbyCheckinLinkPage")) // HSL-031
 const HouseRulesAcceptPage = React.lazy(() => import("./pages/HouseRulesAcceptPage")) // TASK-guest-automation-phase3
 const YourBookingPage = React.lazy(() => import("./pages/YourBookingPage")) // TASK-10299444
+const RefundDetailsPage = React.lazy(() => import("./pages/RefundDetailsPage")) // PAY-085
 const PayLinkPage = React.lazy(() => import("./pages/PayLinkPage")) // PAY-016
 const CollectPage = React.lazy(() => import("./pages/CollectPage")) // PAY-100
 const PayBatchPage = React.lazy(() => import("./pages/PayBatchPage")) // PAY-101
@@ -485,6 +486,7 @@ function AppWrapper() {
           {/* GUEST-043: /guest/portal and /portal aliases routing to /my-bookings (authenticated) or /check-in (unauthenticated) */}
           <Route path="/guest/portal" element={withBoundary(<GuestPortalAliasRedirect />, "guest-portal-alias-route")} />
           <Route path="/portal" element={withBoundary(<GuestPortalAliasRedirect />, "portal-alias-route")} />
+          <Route path="/refund-details/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><RefundDetailsPage /></Suspense>, "refund-details-route")} />
           <Route path="/pay/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><PayLinkPage /></Suspense>, "pay-link-route")} />
           <Route path="/pre-arrival" element={withBoundary(<Suspense fallback={<LazyFallback />}><PreArrivalFormPage /></Suspense>, "pre-arrival-route")} />
           <Route path="/stay-extension/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><StayExtensionPage /></Suspense>, "stay-extension-route")} />
