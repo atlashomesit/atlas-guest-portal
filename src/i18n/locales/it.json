@@ -4288,5 +4288,23 @@
     "sellerCare": "Assistenza clienti del venditore",
     "complaintTitle": "Invia un reclamo",
     "complaintEmailUs": "Per un reclamo, scriveteci via e-mail."
+  },
+  "refundDetails": {
+    "title": "Dove vuoi ricevere il rimborso?",
+    "loading": "Caricamento…",
+    "gone": "Questo link è scaduto o non è valido. Chiedine uno nuovo al tuo host.",
+    "done": "Grazie. Il tuo host ha i tuoi dati e pagherà il rimborso dalla propria banca.",
+    "intro": "{{host}} ti pagherà dalla propria banca. I tuoi dati sono conservati crittografati ed eliminati dopo 30 giorni. Non chiediamo mai PIN, password o OTP.",
+    "yourHost": "Il tuo host",
+    "accountName": "Nome dell'intestatario del conto",
+    "accountNumber": "Numero di conto",
+    "ifsc": "Codice IFSC",
+    "upiId": "Il tuo ID UPI",
+    "useUpi": "Usa invece un ID UPI",
+    "useBank": "Usa invece un conto bancario",
+    "send": "Invia al mio host",
+    "saveError": "Impossibile salvare. Riprova.",
+    "invalid": "Inserisci un ID UPI, oppure nome, numero di conto e IFSC.",
+    "linkUsed": "Questo link è già stato usato o è scaduto."
   }
 }

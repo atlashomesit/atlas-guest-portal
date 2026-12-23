@@ -4288,5 +4288,23 @@
     "sellerCare": "Kundendienst des Anbieters",
     "complaintTitle": "Beschwerde einreichen",
     "complaintEmailUs": "Für eine Beschwerde schreiben Sie uns eine E-Mail."
+  },
+  "refundDetails": {
+    "title": "Wohin soll deine Rückerstattung gehen?",
+    "loading": "Wird geladen…",
+    "gone": "Dieser Link ist abgelaufen oder ungültig. Bitte deinen Gastgeber um einen neuen.",
+    "done": "Danke. Dein Gastgeber hat deine Angaben und zahlt die Rückerstattung von der eigenen Bank.",
+    "intro": "{{host}} zahlt dir das Geld von der eigenen Bank. Deine Angaben werden verschlüsselt gespeichert und nach 30 Tagen gelöscht. Wir fragen nie nach PIN, Passwort oder OTP.",
+    "yourHost": "Dein Gastgeber",
+    "accountName": "Name des Kontoinhabers",
+    "accountNumber": "Kontonummer",
+    "ifsc": "IFSC-Code",
+    "upiId": "Deine UPI-ID",
+    "useUpi": "Stattdessen UPI-ID verwenden",
+    "useBank": "Stattdessen Bankkonto verwenden",
+    "send": "An meinen Gastgeber senden",
+    "saveError": "Speichern nicht möglich. Bitte versuche es erneut.",
+    "invalid": "Gib eine UPI-ID oder Name, Kontonummer und IFSC ein.",
+    "linkUsed": "Dieser Link wurde bereits verwendet oder ist abgelaufen."
   }
 }

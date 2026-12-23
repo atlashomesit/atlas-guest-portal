@@ -4288,5 +4288,23 @@
     "sellerCare": "Seller's customer care",
     "complaintTitle": "Make a complaint",
     "complaintEmailUs": "To make a complaint, email us."
+  },
+  "refundDetails": {
+    "title": "Where should your refund go?",
+    "loading": "Loading…",
+    "gone": "This link has expired or is not valid. Ask your host for a new one.",
+    "done": "Thank you. Your host has your details and will pay the refund from their own bank.",
+    "intro": "{{host}} will pay you from their own bank. Your details are stored encrypted and deleted after 30 days. We never ask for a PIN, password or OTP.",
+    "yourHost": "Your host",
+    "accountName": "Name on the account",
+    "accountNumber": "Account number",
+    "ifsc": "IFSC code",
+    "upiId": "Your UPI ID",
+    "useUpi": "Use a UPI ID instead",
+    "useBank": "Use a bank account instead",
+    "send": "Send to my host",
+    "saveError": "Could not save. Please try again.",
+    "invalid": "Enter a UPI ID, or the name, account number and IFSC.",
+    "linkUsed": "This link has already been used or has expired."
   }
 }

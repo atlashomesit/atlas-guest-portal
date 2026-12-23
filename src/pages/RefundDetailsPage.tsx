@@ -1,11 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
 import { buildApiUrl } from '@/api/client';
+import { useTranslation } from '@/i18n';
 
 type State = 'loading' | 'form' | 'done' | 'gone';
 
 /** PAY-085: the guest tells the host where to send a refund. The host pays from their own bank. */
 export default function RefundDetailsPage() {
+  const { t } = useTranslation();
   const { token } = useParams<{ token: string }>();
   const [state, setState] = useState<State>('loading');
   const [hostName, setHostName] = useState('');
@@ -40,10 +42,14 @@ export default function RefundDetailsPage() {
         body: JSON.stringify(body),
       });
       if (res.ok) return setState('done');
-      const data = (await res.json().catch(() => null)) as { message?: string } | null;
-      setError(data?.message ?? 'Could not save. Please try again.');
+      const data = (await res.json().catch(() => null)) as { error?: string } | null;
+      setError(
+        data?.error === 'INVALID_DETAILS' ? 'refundDetails.invalid'
+          : data?.error === 'LINK_USED' ? 'refundDetails.linkUsed'
+            : 'refundDetails.saveError',
+      );
     } catch {
-      setError('Could not save. Please try again.');
+      setError('refundDetails.saveError');
     } finally {
       setBusy(false);
     }
@@ -65,40 +71,39 @@ export default function RefundDetailsPage() {
 
   return (
     <main className="mx-auto max-w-md px-4 py-10">
-      <h1 className="text-xl font-bold text-text-primary">Where should your refund go?</h1>
-      {state === 'loading' && <p className="mt-3 text-sm text-text-muted">Loading…</p>}
-      {state === 'gone' && <p className="mt-3 text-sm">This link has expired or is not valid. Ask your host for a new one.</p>}
+      <h1 className="text-xl font-bold text-text-primary">{t('refundDetails.title')}</h1>
+      {state === 'loading' && <p className="mt-3 text-sm text-text-muted">{t('refundDetails.loading')}</p>}
+      {state === 'gone' && <p className="mt-3 text-sm">{t('refundDetails.gone')}</p>}
       {state === 'done' && (
         <p className="mt-3 text-sm" data-testid="refund-done">
-          Thank you. Your host has your details and will pay the refund from their own bank.
+          {t('refundDetails.done')}
         </p>
       )}
       {state === 'form' && (
         <form onSubmit={(e) => void submit(e)} className="mt-3 space-y-3">
           <p className="text-sm text-text-secondary">
-            {hostName || 'Your host'} will pay you from their own bank. Your details are stored encrypted and deleted after
-            30 days. We never ask for a PIN, password or OTP.
+            {t('refundDetails.intro', { host: hostName || t('refundDetails.yourHost') })}
           </p>
           {useBank ? (
             <>
-              {field('accountName', 'Name on the account')}
-              {field('accountNumber', 'Account number')}
-              {field('ifsc', 'IFSC code')}
+              {field('accountName', t('refundDetails.accountName'))}
+              {field('accountNumber', t('refundDetails.accountNumber'))}
+              {field('ifsc', t('refundDetails.ifsc'))}
             </>
           ) : (
-            field('upiId', 'Your UPI ID')
+            field('upiId', t('refundDetails.upiId'))
           )}
           <button type="button" onClick={() => setUseBank((v) => !v)} className="min-h-[44px] text-sm font-semibold underline">
-            {useBank ? 'Use a UPI ID instead' : 'Use a bank account instead'}
+            {useBank ? t('refundDetails.useUpi') : t('refundDetails.useBank')}
           </button>
-          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+          {error && <p role="alert" className="text-sm text-red-700">{t(error)}</p>}
           <button
             type="submit"
             disabled={busy}
             data-testid="refund-submit"
             className="min-h-[44px] w-full rounded-xl bg-black px-4 text-sm font-semibold text-white disabled:opacity-60"
           >
-            Send to my host
+            {t('refundDetails.send')}
           </button>
         </form>
       )}
