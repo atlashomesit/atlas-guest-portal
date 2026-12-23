@@ -4285,6 +4285,7 @@
     "legalName": "法人名",
     "address": "所在地",
     "gstNumber": "GST番号",
+    "gstNotVerified": "未確認",
     "sellerCare": "販売者のサポート窓口",
     "complaintTitle": "苦情を送る",
     "complaintEmailUs": "苦情はメールでお送りください。"

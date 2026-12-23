@@ -4285,6 +4285,7 @@
     "legalName": "আইনি নাম",
     "address": "ঠিকানা",
     "gstNumber": "জিএসটি নম্বর",
+    "gstNotVerified": "যাচাই করা হয়নি",
     "sellerCare": "বিক্রেতার গ্রাহক সেবা",
     "complaintTitle": "অভিযোগ জানান",
     "complaintEmailUs": "অভিযোগ জানাতে আমাদের ইমেল করুন."

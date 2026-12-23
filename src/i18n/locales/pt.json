@@ -4285,6 +4285,7 @@
     "legalName": "Nome legal",
     "address": "Endereço",
     "gstNumber": "Número GST",
+    "gstNotVerified": "não verificado",
     "sellerCare": "Apoio ao cliente do vendedor",
     "complaintTitle": "Fazer uma reclamação",
     "complaintEmailUs": "Para fazer uma reclamação, envie-nos um e-mail."

@@ -4285,6 +4285,7 @@
     "legalName": "법적 명칭",
     "address": "주소",
     "gstNumber": "GST 번호",
+    "gstNotVerified": "미확인",
     "sellerCare": "판매자 고객센터",
     "complaintTitle": "불만 접수",
     "complaintEmailUs": "불만 사항은 이메일로 보내 주세요."

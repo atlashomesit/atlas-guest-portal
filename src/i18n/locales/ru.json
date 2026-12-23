@@ -4285,6 +4285,7 @@
     "legalName": "Юридическое название",
     "address": "Адрес",
     "gstNumber": "Номер GST",
+    "gstNotVerified": "не проверен",
     "sellerCare": "Служба поддержки продавца",
     "complaintTitle": "Подать жалобу",
     "complaintEmailUs": "Чтобы подать жалобу, напишите нам на почту."

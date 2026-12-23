@@ -4285,6 +4285,7 @@
     "legalName": "法定名称",
     "address": "地址",
     "gstNumber": "GST号码",
+    "gstNotVerified": "未验证",
     "sellerCare": "卖家客服",
     "complaintTitle": "提交投诉",
     "complaintEmailUs": "如需投诉，请给我们发送电子邮件。"

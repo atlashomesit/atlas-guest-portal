@@ -4285,6 +4285,7 @@
     "legalName": "الاسم القانوني",
     "address": "العنوان",
     "gstNumber": "رقم GST",
+    "gstNotVerified": "غير موثّق",
     "sellerCare": "خدمة عملاء البائع",
     "complaintTitle": "قدّم شكوى",
     "complaintEmailUs": "لتقديم شكوى، راسلنا بالبريد الإلكتروني."
