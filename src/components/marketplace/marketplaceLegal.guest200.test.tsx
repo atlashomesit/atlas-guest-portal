@@ -122,6 +122,20 @@ describe('GUEST-200: crossed-out price', () => {
     expect(screen.getByTestId('bw-real-nightly')).toHaveTextContent('Rs4500');
   });
 
+  const promo = () =>
+    render(<DirectSavingRow display={{ ...display, appliedPromotionLabel: 'Monsoon (25% off)' }} formatAmount={(n) => `Rs${n}`} />);
+
+  it('keeps the promotion name and drops its percentage on atlastays.com', () => {
+    setMarketplaceMode(true);
+    promo();
+    expect(screen.getByTestId('merchandising-deal-badge')).toHaveTextContent(/^Monsoon$/);
+  });
+
+  it("keeps the percentage on a host's own website", () => {
+    promo();
+    expect(screen.getByTestId('merchandising-deal-badge')).toHaveTextContent('Monsoon (25% off)');
+  });
+
   it("is unchanged on a host's own website", () => {
     row();
     expect(screen.getByTestId('bw-standard-nightly')).toHaveTextContent('Rs6000');

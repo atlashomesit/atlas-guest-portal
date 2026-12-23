@@ -106,8 +106,8 @@ import { IndianPinAddressFields } from '@/components/forms/IndianPinAddressField
 import { FamilyHomestayPolicyNotice } from '@/components/checkout/FamilyHomestayPolicyNotice';
 import { StayingGuestFields, validateStayingGuestInput } from '@/components/checkout/StayingGuestFields';
 import { normalizeGstin, validateCompanyGstInput } from '@/utils/gstin';
-import { alignPromotionLabelPercent, directDiscountFigure } from '@/utils/directBookingPrice';
-import { mayShowStruckPrice } from '@/tenant/struckPrice';
+import { directDiscountFigure } from '@/utils/directBookingPrice';
+import { mayShowStruckPrice, promoBadgeLabel } from '@/tenant/struckPrice';
 import { getListingDisplayName } from '@/lib/listingDisplayName';
 import { GuestCheckoutPaymentBadges } from '@/components/booking/GuestCheckoutPaymentBadges';
 import { DormGenderAcknowledgement } from '@/components/hostel/DormGenderAcknowledgement';
@@ -1532,8 +1532,8 @@ const GuestDetailsPage: React.FC = () => {
     priceBreakdown?.appliedPromotionLabel?.trim() &&
     (originalNightlyRateForStrike != null || (discountRow != null && discountRow.amount > 0))
       ? originalNightlyRateForStrike != null
-        ? alignPromotionLabelPercent(priceBreakdown.appliedPromotionLabel.trim(), originalNightlyRateForStrike, displayedPerNight)
-        : alignPromotionLabelPercent(
+        ? promoBadgeLabel(priceBreakdown.appliedPromotionLabel.trim(), originalNightlyRateForStrike, displayedPerNight)
+        : promoBadgeLabel(
             priceBreakdown.appliedPromotionLabel.trim(),
             effectiveBaseAmount,
             Math.max(0, effectiveBaseAmount - (discountRow?.amount ?? 0)),

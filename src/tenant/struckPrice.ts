@@ -14,5 +14,7 @@ export function mayShowStruckPrice(): boolean {
  * the percentage goes with it; the promotion's name stays.
  */
 export function promoBadgeLabel(label: string, struck: number, charged: number): string {
-  return alignPromotionLabelPercent(label, mayShowStruckPrice() ? struck : 0, charged);
+  if (mayShowStruckPrice()) return alignPromotionLabelPercent(label, struck, charged);
+  // A name that starts with the percentage ("25% off weekend") loses it too.
+  return alignPromotionLabelPercent(label, 0, charged).replace(/^\s*\d+(?:\.\d+)?\s*%\s*off\b[\s:–—-]*/i, "");
 }

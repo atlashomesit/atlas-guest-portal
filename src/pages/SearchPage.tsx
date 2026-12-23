@@ -2323,12 +2323,12 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                           <span className="inline-block h-12 w-28 rounded bg-bg-muted" data-testid="guest-listing-price-loading" aria-hidden />
                         ) : stayQuote ? (
                           <>
-                            {stayQuote.appliedPromotionLabel && stayQuote.savingsPercent > 0 && (
+                            {stayQuote.appliedPromotionLabel && stayQuote.savingsPercent > 0 && promoBadgeLabel(stayQuote.appliedPromotionLabel, stayQuote.standardNightly ?? 0, stayQuote.realNightly) && (
                               <span
                                 className="mb-1 inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800"
                                 data-testid="guest-listing-deal-badge"
                               >
-                                {stayQuote.appliedPromotionLabel}
+                                {promoBadgeLabel(stayQuote.appliedPromotionLabel, stayQuote.standardNightly ?? 0, stayQuote.realNightly)}
                               </span>
                             )}
                             {stayQuote.standardNightly != null && stayQuote.savingsPercent > 0 && (

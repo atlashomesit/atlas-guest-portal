@@ -2,7 +2,7 @@ import type { ConnectedOtaComparisonDto } from '@/api/pricingClient';
 import type { DirectPriceDisplay } from '@/utils/directBookingPrice';
 import { directSavingsLabel } from '@/utils/directBookingPrice';
 import { useTranslation } from '@/hooks/useTranslation';
-import { mayShowStruckPrice } from '@/tenant/struckPrice';
+import { mayShowStruckPrice, promoBadgeLabel } from '@/tenant/struckPrice';
 
 /**
  * Founder ruling 2026-10-21: "₹5,998 (struck)  ₹4,499 / night · 25% off — booked direct" — the line that
@@ -66,7 +66,7 @@ export default function DirectSavingRow({
               {directSavingsLabel(display.savingsPercent)}
             </span>
           )}
-          {display.appliedPromotionLabel && (
+          {display.appliedPromotionLabel && promoBadgeLabel(display.appliedPromotionLabel, display.standardNightly ?? 0, display.realNightly) && (
             <span
               data-testid="merchandising-deal-badge"
               style={{
@@ -81,7 +81,7 @@ export default function DirectSavingRow({
                 fontWeight: 600,
               }}
             >
-              {display.appliedPromotionLabel}
+              {promoBadgeLabel(display.appliedPromotionLabel, display.standardNightly ?? 0, display.realNightly)}
             </span>
           )}
         </div>

@@ -23,7 +23,7 @@ vi.mock('@/api/checkoutInfoClient', () => ({
 
 window.HTMLElement.prototype.scrollIntoView = vi.fn();
 
-async function renderCheckout() {
+async function renderCheckout(discountAmount = 0) {
   window.sessionStorage.setItem(
     'atlas_guest_checkout_hold',
     JSON.stringify({
@@ -35,9 +35,10 @@ async function renderCheckout() {
       holdListingName: 'Comfort Cove',
       holdPriceBreakdown: {
         baseAmount: 8000,
-        discountAmount: 0,
+        discountAmount,
+        appliedPromotionLabel: 'Monsoon (25% off)',
         convenienceFeeAmount: 240,
-        finalAmount: 8240,
+        finalAmount: 8240 - discountAmount,
         originalNightlyRate: 6000,
         nights: 2,
         currency: 'INR',
@@ -77,6 +78,18 @@ describe('GUEST-200: checkout crossed-out price', () => {
   it("is shown on a host's own website", async () => {
     await renderCheckout();
     expect(screen.getByTestId('checkout-original-nightly-rate')).toHaveTextContent('6,000');
+  });
+
+  it('a promotion badge carries no percentage on atlastays.com', async () => {
+    setMarketplaceMode(true);
+    await renderCheckout(2000);
+    expect(screen.getByTestId('price-line-base')).toHaveTextContent('Monsoon');
+    expect(screen.getByTestId('price-line-base')).not.toHaveTextContent('% off');
+  });
+
+  it("a promotion badge keeps its percentage on a host's own website", async () => {
+    await renderCheckout(2000);
+    expect(screen.getByTestId('price-line-base')).toHaveTextContent('% off');
   });
 
   it('is not shown on atlastays.com', async () => {
