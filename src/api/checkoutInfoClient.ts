@@ -28,6 +28,8 @@ export interface ListingCheckoutInfo {
   bookingMode: string | null;
   /** False means hand the guest to the host instead of calling POST /api/Razorpay/order. */
   onlinePaymentsAvailable: boolean;
+  /** GUEST-201 / PAY-1158: 'ATLASTAYS' when the guest pays on atlastays.com; absent means the host collects. */
+  paymentCollectedBy?: 'ATLASTAYS';
   /** GUEST-199: atlastays.com only, the host has not accepted the terms. Absent means no. */
   messageHostOnly?: boolean;
   /** TASK-1039977 / PAY-006: Refundable security deposit configured on the listing (null/0 = none). */
@@ -73,6 +75,7 @@ export async function fetchListingCheckoutInfo(
       // Unknown or missing is treated as "available": the order endpoint stays the final judge.
       onlinePaymentsAvailable: data.onlinePaymentsAvailable !== false,
       ...(data.messageHostOnly === true ? { messageHostOnly: true } : {}),
+      ...(data.paymentCollectedBy === 'ATLASTAYS' ? { paymentCollectedBy: 'ATLASTAYS' as const } : {}),
       securityDepositAmount: (() => {
         const raw = data.securityDepositAmount ?? data.SecurityDepositAmount;
         if (raw == null || raw === '') return null;

@@ -18,11 +18,11 @@ import SkeletonCard from '@/components/apartments/SkeletonCard'; // TASK-1875
 import SEO from '@/components/SEO'; // TASK-1876
 import MultiPinMap, { type MapBounds, type MapPin, type MapPolygonPoint } from '@/components/map/MultiPinMap'; // TL-PROP
 import { SaveSearchModal } from '@/components/marketplace/SaveSearchModal'; // MKT-097
-import { useMarketplaceCardPrices, type MarketplaceCardPrice } from '@/hooks/useMarketplaceCardPrices'; // TASK-10298999
+import { useMarketplaceCardPrices } from '@/hooks/useMarketplaceCardPrices'; // TASK-10298999
 import { sizedForPartyFirst } from '@/utils/smallParty'; // GUEST-033
-import { allInTotalLabel, directSavingsLabel } from '@/utils/directBookingPrice';
+import { allInTotalLabel } from '@/utils/directBookingPrice';
 import AirbnbSearchBar from '@/components/marketplace/airbnbSearch/AirbnbSearchBar';
-import { AboutCurrencySelect, AboutPrice, useAboutCurrency, type About } from '@/components/marketplace/AboutCurrency'; // MKT-106
+import { AboutCurrencySelect, useAboutCurrency } from '@/components/marketplace/AboutCurrency'; // MKT-106
 import VerifiedLocationBadge from '@/components/marketplace/VerifiedLocationBadge';
 import NaturalLanguageFilterChips from '@/components/marketplace/NaturalLanguageFilterChips';
 import { computeHaversineKm, formatDistanceLabel } from '@/components/marketplace/airbnbSearch/destinationData';
@@ -33,7 +33,9 @@ import { sanitizeGuestImageUrl } from '@/utils/guestImageUrl';
 import { enrichMarketplaceCoverItems } from '@/utils/marketplaceListingCover';
 import ReviewSummary from '@/components/ReviewSummary'; // TASK-4511
 import OwnerShareBadge from '@/components/OwnerShareBadge'; // TASK-4511
+import MarketplaceCardPriceBlock from '@/components/marketplace/MarketplaceCardPriceBlock'; // GUEST-205
 import { isMessageHostOnly } from '@/tenant/messageHost';
+import { isPaidOnAtlastays } from '@/tenant/paymentCollector';
 import AmenityFilterPills, { type PaymentTimingFilter } from '@/components/marketplace/AmenityFilterPills';
 import PriceRangeHistogram, {
   buildFallbackPriceHistogram,
@@ -110,7 +112,6 @@ import './marketplace-homepage.css';
 import { useScrollToHash } from '@/hooks/useScrollToHash'; // TASK-10299142
 import { useTranslation } from '@/i18n';
 import { translate } from '@/i18n/i18n';
-import { mayShowStruckPrice, promoBadgeLabel } from '@/tenant/struckPrice';
 import {
   MarketplaceWave20Badges,
   VerifiedTravelerPhotoStrip,
@@ -179,6 +180,7 @@ type MarketplaceItem = {
   // Missing metadata must remain unknown, without a platform-wide percentage fallback.
   chargesOnlinePaymentFee?: boolean;
   messageHostOnly?: boolean;
+  paymentCollectedBy?: string;
   convenienceFeePercent?: number;
   // MKT-029: true only when the booking auto-confirms on payment with no host approval (Razorpay, Stripe or
   // Atlas-managed routing). UPI hosts need to confirm the payment first, so the API sends false for them.
@@ -3748,7 +3750,7 @@ export default function MarketplaceHomepage() {
 
                   {/* TASK-4511: Owner-share trust badge — no nightlyPrice prop (matches SearchPage.tsx's
                       BUG-7 fix; avoids leaking a fabricated host payout figure). */}
-                  <OwnerShareBadge className="self-start" processingFeePercent={item.chargesOnlinePaymentFee === false || isMessageHostOnly(item.messageHostOnly) ? 0 : feePercent(item.convenienceFeePercent)} />
+                  <OwnerShareBadge className="self-start" processingFeePercent={item.chargesOnlinePaymentFee === false || isMessageHostOnly(item.messageHostOnly) ? 0 : feePercent(item.convenienceFeePercent)} paidOnAtlastays={isPaidOnAtlastays(item.paymentCollectedBy)} />
 
                   <Link
                     className="mt-auto inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--cta-primary)] px-4 py-2 text-sm font-semibold text-[var(--text-on-cta,#fff)] hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cta-primary)] focus-visible:ring-offset-2 transition-all"
@@ -4029,110 +4031,5 @@ export default function MarketplaceHomepage() {
       />
     </section>
     </>
-  );
-}
-
-/**
- * TASK-10298999: the marketplace card price, in the same words as the tenant homepage card —
- * struck standard rate, real nightly price, the direct-booking saving and the all-in total.
- * Without a quote it shows no number: a guessed price is exactly what this task removed.
- */
-function MarketplaceCardPriceBlock({
-  price,
-  priceDisplayMode = 'per_night',
-  about,
-}: {
-  price: MarketplaceCardPrice | undefined;
-  priceDisplayMode?: 'per_night' | 'total';
-  about?: About | null;
-}) {
-  const { t, intlLocale } = useTranslation();
-  if (!price || price.status === 'loading') {
-    return (
-      <div
-        className="space-y-1.5 py-0.5 tabular-nums"
-        data-testid="marketplace-card-price-loading"
-        aria-busy="true"
-      >
-        <span className="sr-only">{t('marketplace.loadingPrice')}</span>
-        <div className="atlas-shimmer motion-reduce:animate-none h-5 w-28 rounded-md" aria-hidden="true" />
-        <div className="atlas-shimmer motion-reduce:animate-none h-3 w-20 rounded" aria-hidden="true" />
-      </div>
-    );
-  }
-  if (price.status === 'unavailable') {
-    return (
-      <p className="text-sm text-text-muted" data-testid="marketplace-card-price-unavailable">
-        {t('marketplace.chooseDatesForPrice')}
-      </p>
-    );
-  }
-  const { display } = price;
-  const allInPerNight = Math.round(display.total / Math.max(1, display.nights));
-  return (
-    <div data-testid="marketplace-card-price">
-      {display.appliedPromotionLabel && display.savingsPercent > 0 && promoBadgeLabel(display.appliedPromotionLabel, display.standardNightly ?? 0, display.realNightly) && (
-        <span
-          className="mb-1 inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800"
-          data-testid="marketplace-card-deal-badge"
-        >
-          {promoBadgeLabel(display.appliedPromotionLabel, display.standardNightly ?? 0, display.realNightly)}
-        </span>
-      )}
-      {priceDisplayMode === 'total' ? (
-        <>
-          <p className="text-xl font-bold text-text-primary">
-            <span data-testid="marketplace-card-total-primary">
-              {formatCurrency(display.total, { locale: intlLocale, maximumFractionDigits: 0 })}
-            </span>
-            <span className="ml-1 text-sm font-normal text-text-muted">
-              {t('marketplace.totalStayInclTaxes')}
-            </span>
-          </p>
-          {mayShowStruckPrice() && display.savingsPercent > 0 && (
-            <p className="text-xs font-semibold text-green-700" data-testid="marketplace-card-saving">
-              {directSavingsLabel(display.savingsPercent)}
-            </p>
-          )}
-          <p className="text-xs text-text-muted" data-testid="marketplace-card-total">
-            {display.nights === 1
-              ? t('marketplace.perNightAllInAvgOne', {
-                  amount: formatCurrency(allInPerNight, { locale: intlLocale, maximumFractionDigits: 0 }),
-                })
-              : t('marketplace.perNightAllInAvgMany', {
-                  amount: formatCurrency(allInPerNight, { locale: intlLocale, maximumFractionDigits: 0 }),
-                  nights: display.nights,
-                })}
-          </p>
-        </>
-      ) : (
-        <>
-          <p className="text-xl font-bold text-text-primary">
-            {mayShowStruckPrice() && display.standardNightly != null && (
-              <span
-                className="mr-2 text-base font-normal text-text-muted line-through"
-                data-testid="marketplace-card-standard-price"
-              >
-                <span className="sr-only">{t('marketplace.standardPrice')} </span>
-                {formatCurrency(display.standardNightly, { locale: intlLocale, maximumFractionDigits: 0 })}
-              </span>
-            )}
-            <span data-testid="marketplace-card-real-price">
-              {formatCurrency(display.realNightly, { locale: intlLocale, maximumFractionDigits: 0 })}
-            </span>
-            <span className="ml-1 text-sm font-normal text-text-muted">{t('marketplace.perNightSlash')}</span>
-          </p>
-          {mayShowStruckPrice() && display.savingsPercent > 0 && (
-            <p className="text-xs font-semibold text-green-700" data-testid="marketplace-card-saving">
-              {directSavingsLabel(display.savingsPercent)}
-            </p>
-          )}
-          <p className="text-xs text-text-muted" data-testid="marketplace-card-total">
-            {allInTotalLabel(formatCurrency(display.total, { locale: intlLocale, maximumFractionDigits: 0 }), display.nights)}
-          </p>
-        </>
-      )}
-      <AboutPrice inr={priceDisplayMode === 'total' ? display.total : display.realNightly} about={about} />
-    </div>
   );
 }

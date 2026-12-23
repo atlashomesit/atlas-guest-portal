@@ -16,6 +16,7 @@ import { useListingTenantName } from '@/hooks/useListingTenantName';
 import { isMarketplaceHostname, isMarketplaceMode } from '@/tenant/tenantResolver';
 import { hasOnlinePaymentRail } from '@/tenant/paymentRail';
 import { useMessageHost } from '@/tenant/messageHost';
+import { usePaidOnAtlastays } from '@/tenant/paymentCollector';
 import { getTenantListingAddress, getTenantOverrides, shouldHideAtlasBranding } from '@/tenant/tenantOverrides';
 import { resolveEffectiveListingAddress } from '@/utils/listingAddress';
 import { dedupeLocationCity, getHostAvatarInitial } from '@/utils/mobileLayoutPolish';
@@ -727,6 +728,7 @@ const PropertyDetails = () => {
 
     // GUEST-199: atlastays.com only; non-null when this host has not accepted the terms yet.
     const messageHost = useMessageHost(resolvedListingId, tenantSlugFromUrl);
+    const ppPaidOnAtlastays = usePaidOnAtlastays(resolvedListingId, tenantSlugFromUrl);
     const [listingTenantCtx, setListingTenantCtx] = useState<TenantInfo | null>(() => {
       if (tenantSlugFromUrl) {
         const cached = getCachedListingTenantContext(tenantSlugFromUrl);
@@ -2892,11 +2894,11 @@ useEffect(() => {
                       <li>
                         <PpCheckIcon size={16} />
                         <span>
-                          <b>{t('propertyDetails.directBookingNoMiddlemen')}</b>
+                          <b>{t(ppPaidOnAtlastays ? 'propertyDetails.payOnAtlastays' : 'propertyDetails.directBookingNoMiddlemen')}</b>
                           {/* TASK-7428: only claim the Razorpay rail when a gateway will actually
                               take the payment. On a WhatsApp-handoff / pay-on-arrival tenant no
                               payment is taken on this site at all. */}
-                          {ppHasOnlinePayment && (
+                          {ppHasOnlinePayment && !ppPaidOnAtlastays && (
                             <span className="pp-meta">{t('propertyDetails.payHostViaRazorpay')}</span>
                           )}
                         </span>
@@ -3726,7 +3728,9 @@ useEffect(() => {
                     <div>
                       <div className="pp-trust-t">{t('propertyDetails.directBookingNoOtaFees')}</div>
                       <div className="pp-trust-s">
-                        {ppHasOnlinePayment
+                        {ppPaidOnAtlastays
+                          ? t('propertyDetails.payOnAtlastays')
+                          : ppHasOnlinePayment
                           ? t('propertyDetails.payHostOnlineSub')
                           : t('propertyDetails.payHostOfflineSub')}
                       </div>

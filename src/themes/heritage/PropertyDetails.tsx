@@ -31,6 +31,7 @@ import {
 import { isMarketplaceHostname, isMarketplaceMode } from '@/tenant/tenantResolver';
 import { hasOnlinePaymentRail } from '@/tenant/paymentRail';
 import { useMessageHost } from '@/tenant/messageHost';
+import { usePaidOnAtlastays } from '@/tenant/paymentCollector';
 import { translate } from '@/i18n/i18n';
 import { getTenantOverrides, shouldHideAtlasBranding } from '@/tenant/tenantOverrides';
 import { getTenantBrandName } from '@/tenant/displayBrand';
@@ -661,6 +662,7 @@ const PropertyDetails = () => {
 
     // GUEST-199: atlastays.com only; non-null when this host has not accepted the terms yet.
     const messageHost = useMessageHost(resolvedListingId, tenantSlugFromUrl);
+    const ppPaidOnAtlastays = usePaidOnAtlastays(resolvedListingId, tenantSlugFromUrl);
     const [listingTenantCtx, setListingTenantCtx] = useState<TenantInfo | null>(() => {
       if (tenantSlugFromUrl) {
         const cached = getCachedListingTenantContext(tenantSlugFromUrl);
@@ -703,7 +705,7 @@ const PropertyDetails = () => {
     // real lookup-failure state instead: no resolved id, lookup settled, and an error recorded.
     const showAvailabilityPlaceholder =
       !resolvedListingId && !isListingLookupPending && listingLookupError != null;
-    const { language } = useTranslation();
+    const { language, t } = useTranslation();
     const activeLocale = language && language !== 'en' ? language : undefined;
 
     const [fav, setFav] = useState(false);
@@ -2488,11 +2490,11 @@ useEffect(() => {
                       <li>
                         <PpCheckIcon size={16} />
                         <span>
-                          <b>Direct booking — no middlemen.</b>
+                          <b>{ppPaidOnAtlastays ? t('propertyDetails.payOnAtlastays') : 'Direct booking — no middlemen.'}</b>
                           {/* TASK-7428: only claim the Razorpay rail when a gateway will actually
                               take the payment. On a WhatsApp-handoff / pay-on-arrival tenant no
                               payment is taken on this site at all. */}
-                          {ppHasOnlinePayment && (
+                          {ppHasOnlinePayment && !ppPaidOnAtlastays && (
                             <span className="pp-meta">You pay the host directly via Razorpay.</span>
                           )}
                         </span>
@@ -3253,7 +3255,9 @@ useEffect(() => {
                     <div>
                       <div className="pp-trust-t">Direct booking · no OTA fees</div>
                       <div className="pp-trust-s">
-                        {ppHasOnlinePayment
+                        {ppPaidOnAtlastays
+                          ? t('propertyDetails.payOnAtlastays')
+                          : ppHasOnlinePayment
                           ? 'You pay the host directly. Secure payment via Razorpay (UPI, cards, netbanking).'
                           : 'You pay the host directly — no middle-man fees. The host confirms your dates.'}
                       </div>
