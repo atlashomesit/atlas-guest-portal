@@ -2314,11 +2314,20 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
   const showOnlinePaymentProcessing = hasOnlinePaymentRail(messageHost ? null : tenantContext !== undefined ? tenantContext : undefined);
   const messageHostUnreachable = messageHost != null && !messageHost.whatsappDigits && !messageHost.phoneDigits;
 
+  // PAY-1146: a quote for this selection that charges no payment fee is the answer, not a missing one. A switched-on atlastays.com host
+  // has no such charge, and falling back to the calendar's percent showed a 1% line that the total then took off as a "Discount".
+  const quoteChargesNoFee =
+    serverGstMatchesSelection &&
+    serverPriceBreakdown?.finalAmount != null &&
+    serverPriceBreakdown.convenienceFeePercent === 0 &&
+    serverPriceBreakdown.convenienceFeeAmount === 0;
+  const showProcessingFeeLine = showOnlinePaymentProcessing && !quoteChargesNoFee;
+
   // GUEST-065: with a Payment processing line on screen the box ties "included" to the lines below it; a host with no
   // online payment has no such line, so the plain words stay.
-  const feesIncludedWords = showOnlinePaymentProcessing ? 'includes all fees listed below' : 'all fees included';
+  const feesIncludedWords = showProcessingFeeLine ? 'includes all fees listed below' : 'all fees included';
 
-  const convenienceFeePercent = !showOnlinePaymentProcessing
+  const convenienceFeePercent = !showProcessingFeeLine
     ? 0
     : serverGstMatchesSelection && serverPriceBreakdown && serverPriceBreakdown.convenienceFeePercent > 0
       ? serverPriceBreakdown.convenienceFeePercent / 100
@@ -2363,7 +2372,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
   // on the BASE accommodation amount only — NOT on base+GST. Supersedes the prior base+GST rule
   // (memory: project_guest_booking_pricing_formula) which overcharged guests relative to the
   // "no guest service fee / save vs OTA" booking-card copy. Mirrors PricingService.BuildBreakdown.
-  const breakdownConvenienceFee = !showOnlinePaymentProcessing
+  const breakdownConvenienceFee = !showProcessingFeeLine
     ? 0
     : serverGstMatchesSelection && serverPriceBreakdown && serverPriceBreakdown.convenienceFeeAmount > 0
       ? Math.round(serverPriceBreakdown.convenienceFeeAmount)
@@ -4444,7 +4453,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
               TASK-571 wires real LOS data through (see the fetchCalendarPricing / disabled
               LOS-fetch-effect comments above). */}
 
-          {showOnlinePaymentProcessing && (
+          {showProcessingFeeLine && (
           <div className="lv-price-row" data-testid="bw-bd-service-fee-row">
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
               {t('bookingWidget.paymentProcessing')}{convenienceFeePctLabel > 0 ? ` (${convenienceFeePctLabel}%)` : ''}

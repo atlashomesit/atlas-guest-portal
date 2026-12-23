@@ -363,6 +363,35 @@ describe('UnitBookingWidget — TASK-8293: rendered line items sum to the render
     expect(lineTotal).toBe(total);
     expect(total).toBe(10800);
   });
+
+  it('PAY-1146: a quote with no payment fee shows no fee line, whatever the calendar says', async () => {
+    // A switched-on atlastays.com host: the quote says 0% and Rs 0 while the calendar still carries a percent (3 here).
+    // Falling back to it showed a fee line that the payment page then took off again as a "Discount".
+    const { total, lineTotal, accommodation, feeRow, boxSub } = await renderBreakdown({
+      nights: 1,
+      calendarPerNight: 3330,
+      quote: {
+        baseAmount: 3330,
+        discountAmount: 0,
+        losDiscountAmount: 0,
+        lastMinuteDiscountAmount: 0,
+        repeatGuestDiscountAmount: 0,
+        longStayDiscountAmount: 0,
+        convenienceFeeAmount: 0,
+        convenienceFeePercent: 0,
+        touristTaxAmount: 0,
+        gstPercent: 0,
+        gstAmount: 0,
+        finalAmount: 3330,
+      },
+    });
+
+    expect(feeRow).toBeNull();
+    expect(boxSub).toContain('all fees included');
+    expect(accommodation).toBe(3330);
+    expect(lineTotal).toBe(total);
+    expect(total).toBe(3330);
+  });
 });
 
 /**
