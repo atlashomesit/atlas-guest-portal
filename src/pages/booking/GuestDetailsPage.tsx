@@ -1429,6 +1429,29 @@ const GuestDetailsPage: React.FC = () => {
       : 0;
   const unquotedLowerBunkDelta = lowerBunkSurchargeTotal - quotedLowerBunkInBreakdown;
 
+  // CLU-157: a day event planned on this home. The server adds the surcharge to the hold and the order; the
+  // browser only sends the visitor count, never an amount.
+  const hasDayEvent =
+    booking.dayEventListingId != null &&
+    String(booking.dayEventListingId) === String(holdListingId) &&
+    (booking.dayEventVisitors ?? 0) > 0 &&
+    (booking.dayEventSurchargeInr ?? 0) > 0;
+  const quotedDayEventInBreakdown = Math.max(0, Math.round(Number(priceBreakdown?.dayEventSurchargeInr) || 0));
+  const dayEventTotal =
+    quotedDayEventInBreakdown > 0
+      ? quotedDayEventInBreakdown
+      : hasDayEvent
+        ? Math.round(Number(booking.dayEventSurchargeInr))
+        : 0;
+  const unquotedDayEventDelta = dayEventTotal - quotedDayEventInBreakdown;
+  const dayEventDraft = useMemo(
+    () =>
+      hasDayEvent
+        ? { dayVisitorsCount: booking.dayEventVisitors, acceptDayEventTerms: Boolean(booking.dayEventTermsAccepted) }
+        : {},
+    [hasDayEvent, booking.dayEventVisitors, booking.dayEventTermsAccepted],
+  );
+
   const displayPrice = useCallback((n: number) => formatCurrency(n, { maximumFractionDigits: 0 }), []);
 
   // TASK-4831: prefer the server-authoritative hold `finalAmount` (base − discount + GST + convenience
@@ -1440,7 +1463,7 @@ const GuestDetailsPage: React.FC = () => {
   // TASK-4421: global discount still applies before GST; the slab decision uses the post-discount base.
   const serverFinalAmount =
     typeof priceBreakdown?.finalAmount === 'number' && priceBreakdown.finalAmount > 0
-      ? Math.max(1, priceBreakdown.finalAmount + unquotedPetFeeAmount + unquotedLowerBunkDelta)
+      ? Math.max(1, priceBreakdown.finalAmount + unquotedPetFeeAmount + unquotedLowerBunkDelta + unquotedDayEventDelta)
       : null;
   const touristTaxAmount =
     typeof priceBreakdown?.touristTaxAmount === 'number' && priceBreakdown.touristTaxAmount > 0
@@ -1455,7 +1478,7 @@ const GuestDetailsPage: React.FC = () => {
 
   const { perNight, displayTotal } =
     computeCheckoutTotal({
-      baseAmount: serverFinalAmount == null ? baseAmount + unquotedPetFeeAmount + lowerBunkSurchargeTotal : baseAmount,
+      baseAmount: serverFinalAmount == null ? baseAmount + unquotedPetFeeAmount + lowerBunkSurchargeTotal + unquotedDayEventDelta : baseAmount,
       globalDiscountAmount,
       convenienceFeeAmount,
       nights,
@@ -1487,7 +1510,7 @@ const GuestDetailsPage: React.FC = () => {
     cleaningFeeAmount,
     planFeeAmount,
     breakfastExtraAmount,
-    lowerBunkSurchargeAmount: lowerBunkSurchargeTotal,
+    lowerBunkSurchargeAmount: lowerBunkSurchargeTotal + dayEventTotal,
     petFeeAmount,
     extraGuestFeeAmount,
     weekendRateAdjustmentAmount,
@@ -2281,6 +2304,7 @@ const GuestDetailsPage: React.FC = () => {
               ? { bunkPreference: 'Upper' }
               : {}),
           ...(booking.dormGenderKind ? { dormGenderKind: booking.dormGenderKind } : {}),
+          ...dayEventDraft,
           ...(gstInvoiceEnabled && companyName.trim() && guestGstin.trim()
             ? { companyName: companyName.trim(), guestGstin: normalizeGstin(guestGstin) }
             : {}),
@@ -2325,7 +2349,7 @@ const GuestDetailsPage: React.FC = () => {
     };
     updateBooking({ holdId: Number(newHoldId), holdToken: token, holdExpiresAt: expiresIso });
     return { holdId: Number(newHoldId), holdToken: token, holdExpiresAt: expiresIso };
-  }, [holdListingId, booking.checkIn, booking.checkOut, booking.guests, booking.listingRatePlanId, resolvedBunkPreference, booking.dormGenderKind, includeBreakfast, bringingPet, isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout, effectiveTenantSlug, updateBooking]);
+  }, [holdListingId, booking.checkIn, booking.checkOut, booking.guests, booking.listingRatePlanId, resolvedBunkPreference, booking.dormGenderKind, includeBreakfast, bringingPet, isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout, effectiveTenantSlug, updateBooking, dayEventDraft]);
 
   // ── PAY-010: UPI_QR / UPI_DEEPLINK checkout ──────────────────────────────────
   const [upiCheckout, setUpiCheckout] = useState<{
@@ -2556,6 +2580,7 @@ const GuestDetailsPage: React.FC = () => {
               ? { bunkPreference: 'Upper' }
               : {}),
           ...(booking.dormGenderKind ? { dormGenderKind: booking.dormGenderKind } : {}),
+          ...dayEventDraft,
           ...(gstInvoiceEnabled && companyName.trim() && guestGstin.trim()
             ? { companyName: companyName.trim(), guestGstin: normalizeGstin(guestGstin) }
             : {}),
@@ -5418,6 +5443,12 @@ const GuestDetailsPage: React.FC = () => {
               <div className="gd-price-row" data-testid="lower-bunk-surcharge-row">
                 <span>{t('checkout.lowerBunkSurcharge')}</span>
                 <span className="num">{displayPrice(lowerBunkSurchargeTotal)}</span>
+              </div>
+            )}
+            {dayEventTotal > 0 && (
+              <div className="gd-price-row" data-testid="day-event-surcharge-row">
+                <span>{t('w4d3.daytimeEventSurcharge')}</span>
+                <span className="num">{displayPrice(dayEventTotal)}</span>
               </div>
             )}
             {petFeeRow && (
