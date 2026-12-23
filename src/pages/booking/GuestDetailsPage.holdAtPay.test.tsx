@@ -217,6 +217,26 @@ describe('GuestDetailsPage - the hold starts at Pay (2026-10-19)', () => {
     }
   });
 
+  it('CLU-158: a day event survives a reload of the details page', async () => {
+    const post = vi.spyOn(axios, 'post');
+    mockOrderApi(post);
+    await renderPage(<ChoseAFreeDayEvent />);
+    cleanup(); // the reload: only what the browser saved is left
+    await renderPage();
+    fillDetails();
+    fireEvent.click(screen.getByTestId('guest-booking-consent'));
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('guest-booking-submit'));
+    });
+    await settle();
+    await settle();
+
+    expect(post).toHaveBeenCalledTimes(2);
+    for (const [, body] of post.mock.calls) {
+      expect((body as { bookingDraft: object }).bookingDraft).toMatchObject({ dayVisitorsCount: 8, acceptDayEventTerms: true });
+    }
+  });
+
   it('if the nights are gone the guest is told BEFORE any money moves: no final-charge, no Razorpay', async () => {
     const post = vi.spyOn(axios, 'post').mockRejectedValue(
       new AxiosError('conflict', 'ERR_BAD_REQUEST', undefined, undefined, {

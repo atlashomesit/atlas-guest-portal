@@ -1,6 +1,7 @@
 import { feePercent, feeAmount } from "../../utils/paymentFeeCopy";
 
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { forgetSavedDayEvent } from '@/utils/savedDayEvent';
 import { addDays, differenceInCalendarDays, format, startOfMonth } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { getNetworkErrorMessage } from './unitBookingPaymentOrderErrors';
@@ -464,6 +465,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   hasSavedDayEvent.current = booking.dayEventVisitors != null;
   const handleDayEventChange = useCallback(
     (selection: { visitorCount: number; acceptedTerms: boolean; quote: { eventSurchargeInr: number } | null }) => {
+      if (!selection.quote) forgetSavedDayEvent();
       if (!selection.quote && !hasSavedDayEvent.current) return;
       updateBooking({
         dayEventListingId: listingId != null ? Number(listingId) : null,
