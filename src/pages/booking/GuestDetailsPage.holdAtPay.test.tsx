@@ -11,7 +11,8 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import axios, { AxiosError } from 'axios';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BookingProvider } from '@/contexts/BookingContext';
+import { useEffect } from 'react';
+import { BookingProvider, useBooking } from '@/contexts/BookingContext';
 import { istInstantFromCalendarDate } from '@/utils/date';
 import type { ListingCheckoutInfo } from '@/api/checkoutInfoClient';
 import GuestDetailsPage from './GuestDetailsPage';
@@ -88,10 +89,20 @@ function seedDraft() {
   );
 }
 
-async function renderPage() {
+/** What the listing page's day-event card leaves in the booking before the guest reaches this page. */
+function ChoseAFreeDayEvent() {
+  const { updateBooking } = useBooking();
+  useEffect(() => {
+    updateBooking({ dayEventListingId: 637, dayEventVisitors: 8, dayEventTermsAccepted: true, dayEventSurchargeInr: 0 });
+  }, [updateBooking]);
+  return null;
+}
+
+async function renderPage(extra: React.ReactNode = null) {
   render(
     <MemoryRouter initialEntries={['/book/grove-co/penthouse/details?tenant=grove-and-co']}>
       <BookingProvider>
+        {extra}
         <GuestDetailsPage />
       </BookingProvider>
     </MemoryRouter>,
@@ -186,6 +197,24 @@ describe('GuestDetailsPage - the hold starts at Pay (2026-10-19)', () => {
     expect(rzp.opened).toBe(1);
     // The clock now runs - and only now.
     expect(screen.getByTestId('hold-strip')).toHaveTextContent(/reserved for the next/i);
+  });
+
+  it('CLU-158: a day event with no charge is sent with the hold and the order', async () => {
+    const post = vi.spyOn(axios, 'post');
+    mockOrderApi(post);
+    await renderPage(<ChoseAFreeDayEvent />);
+    fillDetails();
+    fireEvent.click(screen.getByTestId('guest-booking-consent'));
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('guest-booking-submit'));
+    });
+    await settle();
+    await settle();
+
+    expect(post).toHaveBeenCalledTimes(2);
+    for (const [, body] of post.mock.calls) {
+      expect((body as { bookingDraft: object }).bookingDraft).toMatchObject({ dayVisitorsCount: 8, acceptDayEventTerms: true });
+    }
   });
 
   it('if the nights are gone the guest is told BEFORE any money moves: no final-charge, no Razorpay', async () => {
