@@ -454,8 +454,12 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   }, [tenantContext?.slug]);
 
   // CLU-157: remember the guest's day event for checkout, which sends the visitor count to the server.
+  // The card also reports "no event" on load; that is saved only when it clears one planned earlier.
+  const hasSavedDayEvent = useRef(false);
+  hasSavedDayEvent.current = booking.dayEventVisitors != null;
   const handleDayEventChange = useCallback(
     (selection: { visitorCount: number; acceptedTerms: boolean; quote: { eventSurchargeInr: number } | null }) => {
+      if (!selection.quote && !hasSavedDayEvent.current) return;
       updateBooking({
         dayEventListingId: listingId != null ? Number(listingId) : null,
         dayEventVisitors: selection.quote ? selection.visitorCount : null,
