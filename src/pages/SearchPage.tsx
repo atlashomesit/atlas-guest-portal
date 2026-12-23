@@ -32,6 +32,7 @@ import { PriceDropAlertControl } from "../components/PriceDropAlertModal";
 const IST_DATE_FORMATTER = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" });
 import { SupportTriggerSlot } from "../components/support-drawer/SupportTriggerSlot";
 import OptimizedImage from "../components/ui/OptimizedImage";
+import { isPaidOnAtlastays } from "../tenant/paymentCollector";
 import OwnerShareBadge from "../components/OwnerShareBadge"; // TASK-1705
 import { isMessageHostOnly } from "@/tenant/messageHost";
 import DirectDiscountBanner from "../components/DirectDiscountBanner"; // TASK-1708
@@ -143,6 +144,7 @@ type NormalizedListing = {
   /** TASK-1040101: whether online payment fee is charged on this listing (preserved from MarketplaceListingDto). */
   chargesOnlinePaymentFee?: boolean;
   messageHostOnly?: boolean;
+  paymentCollectedBy?: string;
   /** TASK-10299183: whether small-party pricing is configured. */
   hasSmallPartyPricing?: boolean;
   /** TASK-10299109: dorm and hostel accommodation and gender fields */
@@ -319,6 +321,7 @@ function marketplaceToNormalized(items: MarketplaceApiItem[]): NormalizedListing
     chargesOnlinePaymentFee:
       typeof item.chargesOnlinePaymentFee === "boolean" ? item.chargesOnlinePaymentFee : undefined,
     messageHostOnly: (item as { messageHostOnly?: unknown }).messageHostOnly === true ? true : undefined,
+    paymentCollectedBy: (item as { paymentCollectedBy?: string }).paymentCollectedBy,
     hasSmallPartyPricing: false,
     accommodationType: (item as Record<string, unknown>).accommodationType as string ?? null,
     dormGenderPolicy: (item as Record<string, unknown>).dormGenderPolicy as any ?? null,
@@ -2284,7 +2287,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                     </div>
                   )}
 
-                  <OwnerShareBadge className="self-start" processingFeePercent={isMessageHostOnly(unit.messageHostOnly) ? 0 : undefined} />
+                  <OwnerShareBadge className="self-start" processingFeePercent={isMessageHostOnly(unit.messageHostOnly) ? 0 : undefined} paidOnAtlastays={isPaidOnAtlastays(unit.paymentCollectedBy)} />
 
                   {amenityLabels.length > 0 ? (
                     <ul className="search-card__amenities">

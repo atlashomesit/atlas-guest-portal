@@ -97,7 +97,7 @@ export function buildMarketplaceMetaValues(
       const title = `${listing.title}${cityPart} — Atlastays`;
       const description =
         (listing.description ?? "").trim() ||
-        `Book ${listing.title}${cityPart} directly with the host on Atlastays. Vacation home with zero platform booking fees.`;
+        `Book ${listing.title}${cityPart} on Atlastays. Vacation home.`;
       const image = toAbsoluteRasterImage(
         listing.coverImageUrl || listing.coverPhotoUrl || listing.photos?.[0],
         origin,
@@ -189,7 +189,7 @@ export function buildMarketplaceMetaValues(
     return {
       title: "Homestay Destinations Across India — Book Direct | Atlastays",
       description:
-        "Browse curated homestay destinations across India and book directly with local hosts with zero platform booking fees on Atlastays.",
+        "Browse curated homestay destinations across India and book stays with local hosts on Atlastays.",
       image: `${origin}/icons/logo512.png`,
       url: canonical,
       canonical,
@@ -225,7 +225,7 @@ export function buildMarketplaceMetaValues(
   return {
     title: "Atlastays — Book Homestays Directly with Hosts",
     description:
-      "Browse and book vacation homes and homestays across India directly from local hosts. Zero platform booking fees on Atlastays.",
+      "Browse and book vacation homes and homestays across India from local hosts on Atlastays.",
     image: `${origin}/icons/logo512.png`,
     url: `${origin}/`,
     canonical: `${origin}/`,
@@ -235,7 +235,7 @@ export function buildMarketplaceMetaValues(
       name: "Atlastays",
       url: `${origin}/`,
       description:
-        "Browse and book vacation homes and homestays across India directly from local hosts with zero platform booking fees.",
+        "Browse and book vacation homes and homestays across India from local hosts.",
       potentialAction: {
         "@type": "SearchAction",
         target: `${origin}/?q={search_term_string}`,

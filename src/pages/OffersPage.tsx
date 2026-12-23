@@ -1,3 +1,4 @@
+import { isMarketplaceHostname } from '@/tenant/tenantResolver';
 import { useEffect, useRef, useState } from "react";
 import SEO from "../components/SEO";
 import { Button } from "../components/ui/Button";
@@ -206,7 +207,9 @@ export default function OffersPage() {
           <h1 className="text-3xl md:text-4xl font-bold text-text-primary">{t('sweep.exclusiveOffers')}</h1>
           <p className="text-lg text-text-muted" data-testid="offers-hero-subtitle">
             {showBestRates
-              ? "Book direct and unlock the best rates — no OTA fees, no middlemen."
+              ? isMarketplaceHostname()
+              ? "Unlock the best rates on Atlastays."
+              : "Book direct and unlock the best rates — no OTA fees, no middlemen."
               : "Book direct with the host"}
           </p>
         </div>

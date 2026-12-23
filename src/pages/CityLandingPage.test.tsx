@@ -12,6 +12,12 @@ vi.mock("@/api/listingClient", () => ({
 // ListingCard reads the tenant processing fee (GUEST-003), which sends the tenant headers.
 vi.mock("@/api/client", () => ({ buildApiUrl: (p: string) => `https://api.test${p}`, getApiHeaders: () => ({}) }));
 
+// GUEST-205: the card price is the server quote (the same one the listing page and checkout use).
+vi.mock("@/hooks/useMarketplaceCardPrices", () => ({
+  useMarketplaceCardPrices: (items: { id: number }[]) =>
+    new Map(items.map((i) => [i.id, { status: "ready", display: { standardNightly: null, realNightly: 1000, savingsPercent: 0, total: 1000, nights: 1 } }])),
+}));
+
 import { fetchPublicListings } from "@/api/listingClient";
 import { _resetTenantResolutionForTests, setMarketplaceMode } from "@/tenant/tenantResolver";
 import CityLandingPage from "./CityLandingPage";
@@ -174,8 +180,9 @@ describe("CityLandingPage", () => {
       expect(screen.getByTestId("hostel-dorm-base-badge")).toBeInTheDocument();
       // Amenity labels rendered via forwarded amenityCodes
       expect(section.textContent).toMatch(/Free Parking/i);
-      // Unregistered host (isGstRegistered=false, chargesOnlinePaymentFee=false) -> Est. ₹1,000 total (no 5% GST, no 3% fee)
-      expect(section.textContent).toContain("₹1,000 est. total");
+      // GUEST-205: the quoted total is shown, never a client-side GST or fee estimate.
+      expect(screen.getByTestId("marketplace-card-total").textContent).toContain("₹1,000");
+      expect(section.textContent).not.toContain("est. total");
 
       const roomLink = screen.getByRole("link", { name: /View room Anjuna Hostel Dorm/i });
       const href = roomLink.getAttribute("href") ?? "";
