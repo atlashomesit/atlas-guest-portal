@@ -4097,6 +4097,8 @@
     "daytimeEventExtraDeposit": "Extra security deposit",
     "daytimeEventTotalWithEvent": "Total with daytime gathering",
     "daytimeEventAcceptTerms": "I accept the daytime gathering terms",
+    "daytimeEventNotAddedYet": "活动尚未添加。请勾选条款以添加。",
+    "daytimeEventNotPartOfPayment": "不包含在本次付款中",
     "daytimeEventQuoteError": "Could not calculate event surcharge.",
     "findBookingTitle": "Find my booking",
     "findBookingSubtitle": "Enter your booking reference and phone or email to resend your stay hub link.",
@@ -4286,5 +4288,23 @@
     "sellerCare": "卖家客服",
     "complaintTitle": "提交投诉",
     "complaintEmailUs": "如需投诉，请给我们发送电子邮件。"
+  },
+  "refundDetails": {
+    "title": "退款应汇到哪里？",
+    "loading": "加载中…",
+    "gone": "此链接已过期或无效。请向房东索取新链接。",
+    "done": "谢谢。房东已收到您的信息，将从其本人银行账户支付退款。",
+    "intro": "{{host}}将从其本人银行账户向您付款。您的信息经加密保存，并在30天后删除。我们绝不会索要PIN码、密码或OTP。",
+    "yourHost": "房东",
+    "accountName": "账户姓名",
+    "accountNumber": "账号",
+    "ifsc": "IFSC代码",
+    "upiId": "您的UPI ID",
+    "useUpi": "改用UPI ID",
+    "useBank": "改用银行账户",
+    "send": "发送给房东",
+    "saveError": "无法保存，请重试。",
+    "invalid": "请输入UPI ID，或账户姓名、账号和IFSC。",
+    "linkUsed": "此链接已被使用或已过期。"
   }
 }

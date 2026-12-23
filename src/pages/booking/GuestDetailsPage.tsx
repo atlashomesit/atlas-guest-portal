@@ -25,6 +25,7 @@ import React, {
   useState,
 } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { dayEventOf, restoreDayEvent, type SavedDayEvent } from '@/utils/savedDayEvent';
 import axios from 'axios';
 import { Lock, ShieldCheck } from 'lucide-react';
 import { useBooking, type BookingPriceBreakdown } from '@/contexts/BookingContext';
@@ -294,7 +295,7 @@ type CheckoutHoldCache = {
   guests?: number;
   listingRatePlanId?: number | null;
   ratePlanName?: string | null;
-};
+} & SavedDayEvent; // CLU-158: the day event survives a reload
 
 function loadCheckoutHold(): CheckoutHoldCache | null {
   try {
@@ -520,6 +521,7 @@ const GuestDetailsPage: React.FC = () => {
         holdSecurityDepositAmount: cached?.holdSecurityDepositAmount ?? booking.holdSecurityDepositAmount ?? null,
         holdBookingChannel: (urlParams.isAiReceptionistSrc ? 'ai_receptionist' : urlParams.isInstagramLinkSrc ? 'instagram_link' : urlParams.isMarketplaceBrand ? 'marketplace' : null) ?? cached?.holdBookingChannel ?? booking.holdBookingChannel ?? null,
         holdPackage: booking.holdPackage ?? null,
+        ...restoreDayEvent(booking, cached),
       });
 
       if (!effectiveListingId && unitSlug) {
@@ -558,6 +560,7 @@ const GuestDetailsPage: React.FC = () => {
           holdAllowGuestBunkSelection: cached.holdAllowGuestBunkSelection ?? booking.holdAllowGuestBunkSelection ?? null,
           holdLowerBunkSurchargePerNight: cached.holdLowerBunkSurchargePerNight ?? booking.holdLowerBunkSurchargePerNight ?? null,
           bunkPreference: cached.bunkPreference ?? booking.bunkPreference ?? 'any',
+          ...restoreDayEvent(booking, cached),
           holdSecurityDepositAmount: cached.holdSecurityDepositAmount ?? booking.holdSecurityDepositAmount ?? null,
           holdBookingChannel: cached.holdBookingChannel ?? booking.holdBookingChannel ?? null,
           checkIn: cached.checkIn ?? booking.checkIn ?? null,
@@ -1148,6 +1151,7 @@ const GuestDetailsPage: React.FC = () => {
       guests: booking.guests,
       listingRatePlanId: booking.listingRatePlanId ?? null,
       ratePlanName: booking.ratePlanName ?? null,
+      ...dayEventOf(booking),
     };
     try {
       window.sessionStorage.setItem(CHECKOUT_HOLD_KEY, JSON.stringify(payload));
@@ -1159,6 +1163,7 @@ const GuestDetailsPage: React.FC = () => {
     booking.holdGraceHours, booking.holdDormGenderPolicy, booking.dormGenderKind, booking.holdDormMinAge, booking.holdAllowGuestBunkSelection, booking.holdLowerBunkSurchargePerNight, booking.bunkPreference, booking.holdSecurityDepositAmount,
     booking.holdBookingChannel, isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout,
     booking.listingRatePlanId, booking.ratePlanName, propertySlug, unitSlug, effectiveTenantSlug,
+    booking.dayEventListingId, booking.dayEventVisitors, booking.dayEventTermsAccepted, booking.dayEventSurchargeInr,
   ]);
 
   // ── Progressive disclosure state ──────────────────────────────────────────
@@ -1439,7 +1444,8 @@ const GuestDetailsPage: React.FC = () => {
     booking.dayEventListingId != null &&
     String(booking.dayEventListingId) === String(holdListingId) &&
     (booking.dayEventVisitors ?? 0) > 0 &&
-    (booking.dayEventSurchargeInr ?? 0) > 0;
+    booking.dayEventSurchargeInr != null; // CLU-158: a free event is still sent, so the host's booking records it
+
   const quotedDayEventInBreakdown = Math.max(0, Math.round(Number(priceBreakdown?.dayEventSurchargeInr) || 0));
   const dayEventTotal =
     quotedDayEventInBreakdown > 0

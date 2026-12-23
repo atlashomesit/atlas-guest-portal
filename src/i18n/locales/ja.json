@@ -4097,6 +4097,8 @@
     "daytimeEventExtraDeposit": "Extra security deposit",
     "daytimeEventTotalWithEvent": "Total with daytime gathering",
     "daytimeEventAcceptTerms": "I accept the daytime gathering terms",
+    "daytimeEventNotAddedYet": "イベントはまだ追加されていません。追加するには条件にチェックを入れてください。",
+    "daytimeEventNotPartOfPayment": "今回の支払いには含まれません",
     "daytimeEventQuoteError": "Could not calculate event surcharge.",
     "findBookingTitle": "Find my booking",
     "findBookingSubtitle": "Enter your booking reference and phone or email to resend your stay hub link.",
@@ -4286,5 +4288,23 @@
     "sellerCare": "販売者のサポート窓口",
     "complaintTitle": "苦情を送る",
     "complaintEmailUs": "苦情はメールでお送りください。"
+  },
+  "refundDetails": {
+    "title": "返金の受取先を教えてください",
+    "loading": "読み込み中…",
+    "gone": "このリンクは期限切れか無効です。ホストに新しいリンクを依頼してください。",
+    "done": "ありがとうございます。ホストに情報が届きました。返金はホスト自身の銀行から支払われます。",
+    "intro": "{{host}}がご自身の銀行からお支払いします。入力情報は暗号化して保存し、30日後に削除します。PIN、パスワード、OTPをお聞きすることは一切ありません。",
+    "yourHost": "ホスト",
+    "accountName": "口座名義",
+    "accountNumber": "口座番号",
+    "ifsc": "IFSCコード",
+    "upiId": "UPI ID",
+    "useUpi": "UPI IDを使う",
+    "useBank": "銀行口座を使う",
+    "send": "ホストに送信",
+    "saveError": "保存できませんでした。もう一度お試しください。",
+    "invalid": "UPI ID、または口座名義・口座番号・IFSCを入力してください。",
+    "linkUsed": "このリンクは使用済みか期限切れです。"
   }
 }

@@ -4097,6 +4097,8 @@
     "daytimeEventExtraDeposit": "Extra security deposit",
     "daytimeEventTotalWithEvent": "Total with daytime gathering",
     "daytimeEventAcceptTerms": "I accept the daytime gathering terms",
+    "daytimeEventNotAddedYet": "L'événement n'est pas encore ajouté. Cochez les conditions pour l'ajouter.",
+    "daytimeEventNotPartOfPayment": "Non compris dans ce paiement",
     "daytimeEventQuoteError": "Could not calculate event surcharge.",
     "findBookingTitle": "Find my booking",
     "findBookingSubtitle": "Enter your booking reference and phone or email to resend your stay hub link.",
@@ -4286,5 +4288,23 @@
     "sellerCare": "Service client du vendeur",
     "complaintTitle": "Déposer une réclamation",
     "complaintEmailUs": "Pour faire une réclamation, écrivez-nous par e-mail."
+  },
+  "refundDetails": {
+    "title": "Où envoyer votre remboursement ?",
+    "loading": "Chargement…",
+    "gone": "Ce lien a expiré ou n'est pas valide. Demandez-en un nouveau à votre hôte.",
+    "done": "Merci. Votre hôte a vos coordonnées et effectuera le remboursement depuis sa propre banque.",
+    "intro": "{{host}} vous paiera depuis sa propre banque. Vos coordonnées sont conservées chiffrées et supprimées après 30 jours. Nous ne demandons jamais de code PIN, de mot de passe ni d'OTP.",
+    "yourHost": "Votre hôte",
+    "accountName": "Nom du titulaire du compte",
+    "accountNumber": "Numéro de compte",
+    "ifsc": "Code IFSC",
+    "upiId": "Votre identifiant UPI",
+    "useUpi": "Utiliser plutôt un identifiant UPI",
+    "useBank": "Utiliser plutôt un compte bancaire",
+    "send": "Envoyer à mon hôte",
+    "saveError": "Enregistrement impossible. Veuillez réessayer.",
+    "invalid": "Saisissez un identifiant UPI, ou le nom, le numéro de compte et l'IFSC.",
+    "linkUsed": "Ce lien a déjà été utilisé ou a expiré."
   }
 }

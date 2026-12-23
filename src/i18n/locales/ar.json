@@ -4097,6 +4097,8 @@
     "daytimeEventExtraDeposit": "Extra security deposit",
     "daytimeEventTotalWithEvent": "Total with daytime gathering",
     "daytimeEventAcceptTerms": "I accept the daytime gathering terms",
+    "daytimeEventNotAddedYet": "لم تتم إضافة المناسبة بعد. وافق على الشروط لإضافتها.",
+    "daytimeEventNotPartOfPayment": "ليس ضمن هذه الدفعة",
     "daytimeEventQuoteError": "Could not calculate event surcharge.",
     "findBookingTitle": "Find my booking",
     "findBookingSubtitle": "Enter your booking reference and phone or email to resend your stay hub link.",
@@ -4286,5 +4288,23 @@
     "sellerCare": "خدمة عملاء البائع",
     "complaintTitle": "قدّم شكوى",
     "complaintEmailUs": "لتقديم شكوى، راسلنا بالبريد الإلكتروني."
+  },
+  "refundDetails": {
+    "title": "إلى أين نرسل المبلغ المسترد؟",
+    "loading": "جارٍ التحميل…",
+    "gone": "انتهت صلاحية هذا الرابط أو أنه غير صالح. اطلب رابطًا جديدًا من مضيفك.",
+    "done": "شكرًا. وصلت بياناتك إلى مضيفك وسيدفع المبلغ المسترد من حسابه البنكي الخاص.",
+    "intro": "سيدفع لك {{host}} من حسابه البنكي الخاص. تُحفظ بياناتك مشفرة وتُحذف بعد 30 يومًا. لا نطلب أبدًا رقم PIN أو كلمة مرور أو رمز OTP.",
+    "yourHost": "مضيفك",
+    "accountName": "اسم صاحب الحساب",
+    "accountNumber": "رقم الحساب",
+    "ifsc": "رمز IFSC",
+    "upiId": "معرّف UPI الخاص بك",
+    "useUpi": "استخدم معرّف UPI بدلًا من ذلك",
+    "useBank": "استخدم حسابًا بنكيًا بدلًا من ذلك",
+    "send": "أرسل إلى مضيفي",
+    "saveError": "تعذر الحفظ. حاول مرة أخرى.",
+    "invalid": "أدخل معرّف UPI، أو الاسم ورقم الحساب ورمز IFSC.",
+    "linkUsed": "سبق استخدام هذا الرابط أو انتهت صلاحيته."
   }
 }

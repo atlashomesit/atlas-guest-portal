@@ -4097,6 +4097,8 @@
     "daytimeEventExtraDeposit": "Extra security deposit",
     "daytimeEventTotalWithEvent": "Total with daytime gathering",
     "daytimeEventAcceptTerms": "I accept the daytime gathering terms",
+    "daytimeEventNotAddedYet": "El evento aún no se ha añadido. Acepta las condiciones para añadirlo.",
+    "daytimeEventNotPartOfPayment": "No forma parte de este pago",
     "daytimeEventQuoteError": "Could not calculate event surcharge.",
     "findBookingTitle": "Find my booking",
     "findBookingSubtitle": "Enter your booking reference and phone or email to resend your stay hub link.",
@@ -4286,5 +4288,23 @@
     "sellerCare": "Atención al cliente del vendedor",
     "complaintTitle": "Presentar una reclamación",
     "complaintEmailUs": "Para presentar una reclamación, escríbanos por correo."
+  },
+  "refundDetails": {
+    "title": "¿Adónde enviamos tu reembolso?",
+    "loading": "Cargando…",
+    "gone": "Este enlace ha caducado o no es válido. Pide uno nuevo a tu anfitrión.",
+    "done": "Gracias. Tu anfitrión ya tiene tus datos y pagará el reembolso desde su propio banco.",
+    "intro": "{{host}} te pagará desde su propio banco. Tus datos se guardan cifrados y se eliminan a los 30 días. Nunca pedimos PIN, contraseña ni OTP.",
+    "yourHost": "Tu anfitrión",
+    "accountName": "Nombre del titular de la cuenta",
+    "accountNumber": "Número de cuenta",
+    "ifsc": "Código IFSC",
+    "upiId": "Tu ID de UPI",
+    "useUpi": "Usar un ID de UPI",
+    "useBank": "Usar una cuenta bancaria",
+    "send": "Enviar a mi anfitrión",
+    "saveError": "No se pudo guardar. Inténtalo de nuevo.",
+    "invalid": "Introduce un ID de UPI, o el nombre, número de cuenta e IFSC.",
+    "linkUsed": "Este enlace ya se ha usado o ha caducado."
   }
 }

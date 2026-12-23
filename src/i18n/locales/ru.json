@@ -4097,6 +4097,8 @@
     "daytimeEventExtraDeposit": "Extra security deposit",
     "daytimeEventTotalWithEvent": "Total with daytime gathering",
     "daytimeEventAcceptTerms": "I accept the daytime gathering terms",
+    "daytimeEventNotAddedYet": "Мероприятие ещё не добавлено. Отметьте согласие с условиями, чтобы добавить его.",
+    "daytimeEventNotPartOfPayment": "Не входит в этот платёж",
     "daytimeEventQuoteError": "Could not calculate event surcharge.",
     "findBookingTitle": "Find my booking",
     "findBookingSubtitle": "Enter your booking reference and phone or email to resend your stay hub link.",
@@ -4286,5 +4288,23 @@
     "sellerCare": "Служба поддержки продавца",
     "complaintTitle": "Подать жалобу",
     "complaintEmailUs": "Чтобы подать жалобу, напишите нам на почту."
+  },
+  "refundDetails": {
+    "title": "Куда отправить возврат?",
+    "loading": "Загрузка…",
+    "gone": "Ссылка устарела или недействительна. Попросите у хозяина новую.",
+    "done": "Спасибо. Хозяин получил ваши реквизиты и переведёт возврат из своего банка.",
+    "intro": "{{host}} переведёт вам деньги из своего банка. Ваши данные хранятся в зашифрованном виде и удаляются через 30 дней. Мы никогда не запрашиваем PIN, пароль или OTP.",
+    "yourHost": "Ваш хозяин",
+    "accountName": "Имя владельца счёта",
+    "accountNumber": "Номер счёта",
+    "ifsc": "Код IFSC",
+    "upiId": "Ваш UPI ID",
+    "useUpi": "Использовать UPI ID",
+    "useBank": "Использовать банковский счёт",
+    "send": "Отправить хозяину",
+    "saveError": "Не удалось сохранить. Повторите попытку.",
+    "invalid": "Введите UPI ID или имя, номер счёта и IFSC.",
+    "linkUsed": "Эта ссылка уже использована или устарела."
   }
 }
