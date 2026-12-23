@@ -3133,7 +3133,7 @@ useEffect(() => {
                     only when embedded in the source entry; section omitted when empty). */}
                 <LocalGuideAccordion places={data.property_nearplaces} />
 
-                <SellerDetailsBlock tenantSlug={tenantSlugFromUrl} />
+                <SellerDetailsBlock listingId={Number(resolvedListingId ?? data.listingId)} />
 
                 {Number(resolvedListingId ?? data.listingId) > 0 && (
                     <PropertyQaSection

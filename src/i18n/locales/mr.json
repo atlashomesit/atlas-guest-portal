@@ -4285,6 +4285,7 @@
     "legalName": "कायदेशीर नाव",
     "address": "पत्ता",
     "gstNumber": "जीएसटी क्रमांक",
+    "gstNotVerified": "पडताळणी झालेली नाही",
     "sellerCare": "विक्रेत्याची ग्राहक सेवा",
     "complaintTitle": "तक्रार नोंदवा",
     "complaintEmailUs": "तक्रार करण्यासाठी आम्हाला ईमेल करा."

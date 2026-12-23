@@ -70,28 +70,40 @@ describe('GUEST-200: complaint', () => {
   });
 });
 
-describe('GUEST-200: seller details', () => {
-  const stubSeller = (body: unknown, ok = true) =>
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok, status: ok ? 200 : 404, json: async () => body })));
+// GUEST-207: the block reads the listing's saved seller details, which carry no brand-name fallback.
+describe('GUEST-200/207: seller details', () => {
+  const stubSeller = (body: unknown, ok = true) => {
+    const spy = vi.fn(async () => ({ ok, status: ok ? 200 : 404, json: async () => body }));
+    vi.stubGlobal('fetch', spy);
+    return spy;
+  };
   const show = async () => {
     setMarketplaceMode(true);
-    render(<SellerDetailsBlock tenantSlug="grove" />);
+    render(<SellerDetailsBlock listingId={70} />);
     await settle();
   };
-  const pack = { displayName: 'Grove Stays', registeredAddress: '1 Hill Rd', city: 'Goa', contactPhone: '+910000000000' };
+  const seller = { listingId: 70, tradeName: 'Grove Stays', registeredAddress: '1 Hill Rd', city: 'Goa', contactPhone: '+910000000000' };
 
-  it('shows what the host record holds', async () => {
-    stubSeller({ tenantSlug: 'grove', brandName: 'Grove', legalContactPack: { ...pack, legalName: 'Grove Hospitality LLP', gstin: '29ABCDE1234F1Z5' } });
+  it('shows what the host record holds, read by listing', async () => {
+    const spy = stubSeller({ ...seller, legalName: 'Grove Hospitality LLP', gstin: '29ABCDE1234F1Z5', gstinVerified: true });
     await show();
+    expect(String((spy.mock.calls[0] as unknown[])[0])).toContain('/api/public/listings/70/seller');
     const block = screen.getByTestId('seller-details');
     expect(block).toHaveTextContent('Grove Stays');
     expect(block).toHaveTextContent('Legal name: Grove Hospitality LLP');
     expect(block).toHaveTextContent('1 Hill Rd, Goa');
     expect(block).toHaveTextContent('29ABCDE1234F1Z5');
+    expect(block).not.toHaveTextContent('not verified');
   });
 
-  it('never calls the brand name a legal name, and says nothing about a GST number it was not sent', async () => {
-    stubSeller({ tenantSlug: 'grove', brandName: 'Grove', legalContactPack: { ...pack, legalName: 'Grove' } });
+  it('says when a GST number is not verified', async () => {
+    stubSeller({ ...seller, gstin: '29ABCDE1234F1Z5', gstinVerified: false });
+    await show();
+    expect(screen.getByTestId('seller-details')).toHaveTextContent('29ABCDE1234F1Z5 (not verified)');
+  });
+
+  it('says nothing about a value that was not saved', async () => {
+    stubSeller(seller);
     await show();
     const block = screen.getByTestId('seller-details');
     expect(block).not.toHaveTextContent('Legal name');
@@ -104,8 +116,8 @@ describe('GUEST-200: seller details', () => {
     expect(screen.queryByTestId('seller-details')).toBeNull();
   });
 
-  it('never shows another business as the seller', async () => {
-    stubSeller({ tenantSlug: 'someone-else', brandName: 'X', legalContactPack: pack });
+  it('is hidden when nothing was saved', async () => {
+    stubSeller({ listingId: 70 });
     await show();
     expect(screen.queryByTestId('seller-details')).toBeNull();
   });
