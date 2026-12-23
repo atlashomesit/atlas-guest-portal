@@ -4097,6 +4097,8 @@
     "daytimeEventExtraDeposit": "अतिरिक्त सुरक्षा ठेव",
     "daytimeEventTotalWithEvent": "कार्यक्रमासह एकूण रक्कम",
     "daytimeEventAcceptTerms": "मला दिवसाच्या कार्यक्रमाच्या अटी मान्य आहेत",
+    "daytimeEventNotAddedYet": "कार्यक्रम अजून जोडलेला नाही. जोडण्यासाठी अटींवर टिक करा.",
+    "daytimeEventNotPartOfPayment": "या पेमेंटचा भाग नाही",
     "daytimeEventQuoteError": "कार्यक्रम शुल्काची गणना करता आली नाही.",
     "findBookingTitle": "माझे बुकिंग शोधा",
     "findBookingSubtitle": "स्टे हब लिंक पुन्हा मिळवण्यासाठी बुकिंग संदर्भ आणि फोन किंवा ईमेल टाका.",

@@ -4097,6 +4097,8 @@
     "daytimeEventExtraDeposit": "അധിക സുരക്ഷാ നിക്ഷേപം",
     "daytimeEventTotalWithEvent": "പരിപാടി ഉൾപ്പെടെ ആകെ",
     "daytimeEventAcceptTerms": "പകൽ ഒത്തുചേരൽ നിബന്ധനകൾ ഞാൻ അംഗീകരിക്കുന്നു",
+    "daytimeEventNotAddedYet": "പരിപാടി ഇതുവരെ ചേർത്തിട്ടില്ല. ചേർക്കാൻ നിബന്ധനകളിൽ ടിക്ക് ചെയ്യുക.",
+    "daytimeEventNotPartOfPayment": "ഈ പേയ്‌മെന്റിന്റെ ഭാഗമല്ല",
     "daytimeEventQuoteError": "പരിപാടി ഫീസ് കണക്കാക്കാനായില്ല.",
     "findBookingTitle": "എന്റെ ബുക്കിംഗ് കണ്ടെത്തുക",
     "findBookingSubtitle": "സ്റ്റേ ഹബ് ലിങ്ക് വീണ്ടും ലഭിക്കാൻ ബുക്കിംഗ് നമ്പറും ഫോണോ ഇമെയിലോ നൽകുക.",

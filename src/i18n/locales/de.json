@@ -4097,6 +4097,8 @@
     "daytimeEventExtraDeposit": "Extra security deposit",
     "daytimeEventTotalWithEvent": "Total with daytime gathering",
     "daytimeEventAcceptTerms": "I accept the daytime gathering terms",
+    "daytimeEventNotAddedYet": "Die Veranstaltung ist noch nicht hinzugefügt. Akzeptiere die Bedingungen, um sie hinzuzufügen.",
+    "daytimeEventNotPartOfPayment": "Nicht in dieser Zahlung enthalten",
     "daytimeEventQuoteError": "Could not calculate event surcharge.",
     "findBookingTitle": "Find my booking",
     "findBookingSubtitle": "Enter your booking reference and phone or email to resend your stay hub link.",

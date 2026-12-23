@@ -4097,6 +4097,8 @@
     "daytimeEventExtraDeposit": "అదనపు భద్రతా డిపాజిట్",
     "daytimeEventTotalWithEvent": "వేడుకతో మొత్తం",
     "daytimeEventAcceptTerms": "పగటి వేడుక నిబంధనలను నేను అంగీకరిస్తున్నాను",
+    "daytimeEventNotAddedYet": "వేడుక ఇంకా జోడించలేదు. జోడించడానికి నిబంధనలను టిక్ చేయండి.",
+    "daytimeEventNotPartOfPayment": "ఈ చెల్లింపులో భాగం కాదు",
     "daytimeEventQuoteError": "వేడుక రుసుము లెక్కించడం సాధ్యం కాలేదు.",
     "findBookingTitle": "నా బుకింగ్ కనుగొనండి",
     "findBookingSubtitle": "మీ స్టే లింక్ మళ్లీ పొందడానికి బుకింగ్ రిఫరెన్స్ మరియు ఫోన్ లేదా ఇమెయిల్ నమోదు చేయండి.",

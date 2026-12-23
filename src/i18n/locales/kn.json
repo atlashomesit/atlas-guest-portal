@@ -4097,6 +4097,8 @@
     "daytimeEventExtraDeposit": "ಹೆಚ್ಚುವರಿ ಭದ್ರತಾ ಠೇವಣಿ",
     "daytimeEventTotalWithEvent": "ಸಮಾರಂಭದೊಂದಿಗೆ ಒಟ್ಟು",
     "daytimeEventAcceptTerms": "ಹಗಲು ಸಮಾರಂಭದ ನಿಯಮಗಳನ್ನು ನಾನು ಒಪ್ಪುತ್ತೇನೆ",
+    "daytimeEventNotAddedYet": "ಸಮಾರಂಭವನ್ನು ಇನ್ನೂ ಸೇರಿಸಿಲ್ಲ. ಸೇರಿಸಲು ನಿಯಮಗಳನ್ನು ಟಿಕ್ ಮಾಡಿ.",
+    "daytimeEventNotPartOfPayment": "ಈ ಪಾವತಿಯ ಭಾಗವಲ್ಲ",
     "daytimeEventQuoteError": "ಸಮಾರಂಭ ಶುಲ್ಕ ಲೆಕ್ಕಹಾಕಲು ಆಗಲಿಲ್ಲ.",
     "findBookingTitle": "ನನ್ನ ಬುಕಿಂಗ್ ಹುಡುಕಿ",
     "findBookingSubtitle": "ಸ್ಟೇ ಹಬ್ ಲಿಂಕ್ ಮರಳಿ ಪಡೆಯಲು ಬುಕಿಂಗ್ ಸಂಖ್ಯೆ ಮತ್ತು ಫೋನ್ ಅಥವಾ ಇಮೇಲ್ ನಮೂದಿಸಿ.",

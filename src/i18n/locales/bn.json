@@ -4097,6 +4097,8 @@
     "daytimeEventExtraDeposit": "অতিরিক্ত নিরাপত্তা জমা",
     "daytimeEventTotalWithEvent": "অনুষ্ঠানসহ মোট",
     "daytimeEventAcceptTerms": "আমি দিনের অনুষ্ঠানের শর্তাবলি মেনে নিচ্ছি",
+    "daytimeEventNotAddedYet": "অনুষ্ঠানটি এখনও যোগ হয়নি. যোগ করতে শর্তাবলিতে টিক দিন.",
+    "daytimeEventNotPartOfPayment": "এই পেমেন্টের অংশ নয়",
     "daytimeEventQuoteError": "অনুষ্ঠান চার্জ হিসাব করা যায়নি.",
     "findBookingTitle": "আমার বুকিং খুঁজুন",
     "findBookingSubtitle": "স্টে হাব লিংক পুনরায় পেতে বুকিং রেফারেন্স এবং ফোন বা ইমেল লিখুন.",

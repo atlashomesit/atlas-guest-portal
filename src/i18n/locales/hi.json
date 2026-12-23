@@ -4097,6 +4097,8 @@
     "daytimeEventExtraDeposit": "अतिरिक्त सुरक्षा जमा",
     "daytimeEventTotalWithEvent": "समारोह सहित कुल राशि",
     "daytimeEventAcceptTerms": "मैं दिन के समारोह की शर्तें स्वीकार करता हूँ",
+    "daytimeEventNotAddedYet": "समारोह अभी जुड़ा नहीं है। जोड़ने के लिए शर्तों पर टिक करें।",
+    "daytimeEventNotPartOfPayment": "इस भुगतान का हिस्सा नहीं",
     "daytimeEventQuoteError": "समारोह शुल्क की गणना नहीं हो सकी.",
     "findBookingTitle": "मेरी बुकिंग खोजें",
     "findBookingSubtitle": "स्टे हब लिंक दोबारा पाने के लिए बुकिंग संदर्भ और फोन या ईमेल दर्ज करें.",

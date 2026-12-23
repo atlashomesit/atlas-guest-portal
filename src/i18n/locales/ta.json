@@ -4097,6 +4097,8 @@
     "daytimeEventExtraDeposit": "கூடுதல் பாதுகாப்பு வைப்பு",
     "daytimeEventTotalWithEvent": "நிகழ்வுடன் மொத்தம்",
     "daytimeEventAcceptTerms": "பகல் நிகழ்வு விதிமுறைகளை ஏற்கிறேன்",
+    "daytimeEventNotAddedYet": "நிகழ்வு இன்னும் சேர்க்கப்படவில்லை. சேர்க்க விதிமுறைகளைத் தேர்வு செய்யவும்.",
+    "daytimeEventNotPartOfPayment": "இந்தக் கட்டணத்தில் சேராது",
     "daytimeEventQuoteError": "நிகழ்வு கட்டணத்தை கணக்கிட முடியவில்லை.",
     "findBookingTitle": "என் முன்பதிவை தேடு",
     "findBookingSubtitle": "தங்குமிட இணைப்பை மீண்டும் பெற முன்பதிவு எண் மற்றும் தொலைபேசி அல்லது மின்னஞ்சலை உள்ளிடவும்.",

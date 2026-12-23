@@ -1439,7 +1439,8 @@ const GuestDetailsPage: React.FC = () => {
     booking.dayEventListingId != null &&
     String(booking.dayEventListingId) === String(holdListingId) &&
     (booking.dayEventVisitors ?? 0) > 0 &&
-    (booking.dayEventSurchargeInr ?? 0) > 0;
+    booking.dayEventSurchargeInr != null; // CLU-158: a free event is still sent, so the host's booking records it
+
   const quotedDayEventInBreakdown = Math.max(0, Math.round(Number(priceBreakdown?.dayEventSurchargeInr) || 0));
   const dayEventTotal =
     quotedDayEventInBreakdown > 0

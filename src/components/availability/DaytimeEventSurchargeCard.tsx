@@ -175,7 +175,10 @@ export const DaytimeEventSurchargeCard: React.FC<DaytimeEventSurchargeCardProps>
               </div>
               {policy.eventExtraDepositInr > 0 && (
                 <div className="flex justify-between gap-2">
-                  <span className="text-text-secondary">{t('w4d3.daytimeEventExtraDeposit')}</span>
+                  <span className="text-text-secondary">
+                    {t('w4d3.daytimeEventExtraDeposit')}
+                    <span className="block">{t('w4d3.daytimeEventNotPartOfPayment')}</span>
+                  </span>
                   <strong className="tabular-nums text-text-primary">
                     {formatCurrency(policy.eventExtraDepositInr)}
                   </strong>
@@ -192,6 +195,12 @@ export const DaytimeEventSurchargeCard: React.FC<DaytimeEventSurchargeCardProps>
 
           {policy.eventTerms && (
             <p className="text-xs text-text-secondary">{policy.eventTerms}</p>
+          )}
+
+          {policy.eventTerms && !acceptedTerms && (
+            <p role="status" className="text-xs font-semibold text-text-primary" data-testid="cluster-daytime-event-not-added">
+              {t('w4d3.daytimeEventNotAddedYet')}
+            </p>
           )}
 
           <label className="flex min-h-[44px] cursor-pointer items-start gap-2 text-xs text-text-primary">
