@@ -4275,23 +4275,15 @@
     "customerCare": "Kundendienst",
     "complaintsOfficer": "Beschwerdebeauftragte Person",
     "rankingTitle": "So sortieren wir Unterkünfte",
-    "rankingBody": "Bei einem oder zwei Gästen stehen Unterkünfte in passender Größe vorn. Danach zählen: wie vollständig das Inserat ist (Preis, Fotos, Adresse), dann Gästebewertungen ab 4 Sternen, dann wie kürzlich Gäste dort waren.",
+    "rankingBody": "Dies ist eine Mischung, keine strenge Reihenfolge. Am meisten zählt, ob das Inserat einen Preis, ein Foto und eine Adresse hat, danach der Durchschnitt der Gästebewertungen ab vier Sternen (niedrigere zählen nicht), danach wie kürzlich ein Aufenthalt begann, wobei nur noch als bestätigt geführte Buchungen zählen. Bei einem oder zwei Gästen stehen große Gruppenunterkünfte hinter den anderen.",
+    "rankingPaid": "Manche Gastgeber zahlen eine höhere Provision, und das hebt ihre Unterkünfte in dieser Reihenfolge an.",
     "sellerTitle": "Über den Anbieter",
     "seller": "Anbieter",
     "legalName": "Rechtlicher Name",
     "address": "Adresse",
     "gstNumber": "GST-Nummer",
-    "gstNone": "vom Anbieter nicht angegeben",
     "sellerCare": "Kundendienst des Anbieters",
     "complaintTitle": "Beschwerde einreichen",
-    "complaintIntro": "Jede Beschwerde erhält eine Ticketnummer.",
-    "complaintName": "Ihr Name",
-    "complaintEmail": "Ihre E-Mail",
-    "complaintBooking": "Buchungsnummer (falls vorhanden)",
-    "complaintText": "Was ist schiefgelaufen",
-    "complaintSend": "Beschwerde senden",
-    "complaintSending": "Wird gesendet…",
-    "complaintTicket": "Ihre Ticketnummer ist {{ticket}}. Bitte für Rückfragen aufbewahren.",
-    "complaintFailed": "Ihre Beschwerde konnte nicht gesendet werden. Bitte versuchen Sie es erneut."
+    "complaintEmailUs": "Für eine Beschwerde schreiben Sie uns eine E-Mail."
   }
 }

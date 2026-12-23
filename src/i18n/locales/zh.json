@@ -4275,23 +4275,15 @@
     "customerCare": "客户服务",
     "complaintsOfficer": "投诉处理负责人",
     "rankingTitle": "房源排序方式",
-    "rankingBody": "一至两位客人时，大小合适的房源排在前面。其次依次为：房源信息完整度（价格、照片、地址）、4星及以上的住客评分、最近入住时间。",
+    "rankingBody": "这是多项因素的组合，并非严格顺序。权重最高的是房源是否有价格、照片和地址，其次是四星及以上房客评价的平均分（低于四星的不计入），再次是最近一次入住开始的时间远近，且只计算仍标记为已确认的订单。一到两位房客时，大型团体房源排在其他房源之后。",
+    "rankingPaid": "部分房东支付更高的佣金，这会使其房源在此顺序中靠前。",
     "sellerTitle": "卖家信息",
     "seller": "卖家",
     "legalName": "法定名称",
     "address": "地址",
     "gstNumber": "GST号码",
-    "gstNone": "卖家未提供",
     "sellerCare": "卖家客服",
     "complaintTitle": "提交投诉",
-    "complaintIntro": "每条投诉都会获得一个工单号。",
-    "complaintName": "您的姓名",
-    "complaintEmail": "您的邮箱",
-    "complaintBooking": "预订号（如有）",
-    "complaintText": "出了什么问题",
-    "complaintSend": "发送投诉",
-    "complaintSending": "发送中…",
-    "complaintTicket": "您的工单号是 {{ticket}}。请保存以便跟进。",
-    "complaintFailed": "投诉发送失败，请重试。"
+    "complaintEmailUs": "如需投诉，请给我们发送电子邮件。"
   }
 }

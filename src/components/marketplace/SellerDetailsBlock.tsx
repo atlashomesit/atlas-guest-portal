@@ -14,7 +14,7 @@ export default function SellerDetailsBlock({ tenantSlug }: { tenantSlug: string 
   const { t } = useTranslation();
   const slug = tenantSlug?.trim().toLowerCase() ?? "";
   const enabled = Boolean(slug) && isMarketplaceSite();
-  const [found, setFound] = useState<{ slug: string; pack: TenantLegalContactPack } | null>(null);
+  const [found, setFound] = useState<{ slug: string; pack: TenantLegalContactPack; brandName: string } | null>(null);
 
   useEffect(() => {
     if (!enabled) return;
@@ -30,7 +30,7 @@ export default function SellerDetailsBlock({ tenantSlug }: { tenantSlug: string 
         // Never show another business as this home's seller.
         if (String(data.tenantSlug ?? "").toLowerCase() !== slug) return;
         const pack = parseLegalContactPack(data);
-        if (pack) setFound({ slug, pack });
+        if (pack) setFound({ slug, pack, brandName: String(data.brandName ?? "").trim() });
       })
       .catch(() => {
         // No details, no block.
@@ -39,7 +39,7 @@ export default function SellerDetailsBlock({ tenantSlug }: { tenantSlug: string 
   }, [enabled, slug]);
 
   if (!enabled || !found || found.slug !== slug) return null;
-  const { pack } = found;
+  const { pack, brandName } = found;
   const tradeName = pack.displayName?.trim() || pack.legalName?.trim();
   if (!tradeName) return null;
   const address = [pack.registeredAddress, pack.city, pack.state, pack.pincode]
@@ -47,11 +47,14 @@ export default function SellerDetailsBlock({ tenantSlug }: { tenantSlug: string 
     .filter(Boolean)
     .join(", ");
   const care = [pack.contactPhone, pack.contactEmail].map((v) => v?.trim()).filter(Boolean).join(" · ");
+  // The API fills an unsaved legal name with the brand name; that is not a legal name, so it gets no label.
+  const legalName = pack.legalName?.trim();
+  const savedLegalName = legalName && legalName.toLowerCase() !== brandName.toLowerCase() ? legalName : undefined;
   const rows: Array<[string, string | undefined]> = [
     [t("marketplaceLegal.seller"), tradeName],
-    [t("marketplaceLegal.legalName"), pack.legalName?.trim()],
+    [t("marketplaceLegal.legalName"), savedLegalName],
     [t("marketplaceLegal.address"), address],
-    [t("marketplaceLegal.gstNumber"), pack.gstin?.trim() || t("marketplaceLegal.gstNone")],
+    [t("marketplaceLegal.gstNumber"), pack.gstin?.trim()],
     [t("marketplaceLegal.sellerCare"), care],
   ];
 

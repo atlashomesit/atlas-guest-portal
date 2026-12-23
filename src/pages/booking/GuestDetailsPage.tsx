@@ -107,6 +107,7 @@ import { FamilyHomestayPolicyNotice } from '@/components/checkout/FamilyHomestay
 import { StayingGuestFields, validateStayingGuestInput } from '@/components/checkout/StayingGuestFields';
 import { normalizeGstin, validateCompanyGstInput } from '@/utils/gstin';
 import { alignPromotionLabelPercent, directDiscountFigure } from '@/utils/directBookingPrice';
+import { mayShowStruckPrice } from '@/tenant/struckPrice';
 import { getListingDisplayName } from '@/lib/listingDisplayName';
 import { GuestCheckoutPaymentBadges } from '@/components/booking/GuestCheckoutPaymentBadges';
 import { DormGenderAcknowledgement } from '@/components/hostel/DormGenderAcknowledgement';
@@ -1518,7 +1519,9 @@ const GuestDetailsPage: React.FC = () => {
   }, [reconciledIntoBaseAmount, baseAmount, displayTotal]);
 
   const displayedPerNight = effectiveBaseAmount !== baseAmount ? effectivePerNight : perNight;
+  // GUEST-200: atlastays.com shows no crossed-out price, so no percentage against one either.
   const originalNightlyRateForStrike =
+    mayShowStruckPrice() &&
     typeof priceBreakdown?.originalNightlyRate === 'number' &&
     Math.round(priceBreakdown.originalNightlyRate) > displayedPerNight &&
     displayedPerNight > 0 &&

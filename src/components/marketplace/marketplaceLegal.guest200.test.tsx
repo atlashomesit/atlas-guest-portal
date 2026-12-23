@@ -1,10 +1,10 @@
-/** GUEST-200: legal block, complaint ticket, seller details and no crossed-out price on atlastays.com. */
+/** GUEST-200: legal block, complaint contact, seller details and no crossed-out price on atlastays.com. */
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import MarketplaceLegalBlock from './MarketplaceLegalBlock';
-import ComplaintForm from './ComplaintForm';
+import ComplaintContact from './ComplaintContact';
 import SellerDetailsBlock from './SellerDetailsBlock';
 import DirectSavingRow from '../pricing/DirectSavingRow';
 import { MARKETPLACE_LEGAL } from '../../config/marketplaceLegal';
@@ -54,49 +54,59 @@ describe('GUEST-200: legal block', () => {
 });
 
 describe('GUEST-200: complaint', () => {
-  it('shows the ticket number the grievance endpoint returns and alerts the team with it', async () => {
+  it('gives the published support address and sends nothing to any host', () => {
     setMarketplaceMode(true);
-    const calls: Array<[string, string]> = [];
-    vi.stubGlobal('fetch', vi.fn(async (url: unknown, init?: RequestInit) => {
-      calls.push([String(url), String(init?.body ?? '')]);
-      return { ok: true, status: 201, json: async () => ({ ticketReference: 'GRV-20261223-1234' }) };
-    }));
-    render(<ComplaintForm />);
-    fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Asha' } });
-    fireEvent.change(screen.getByLabelText('Your email'), { target: { value: 'asha@example.com' } });
-    fireEvent.change(screen.getByLabelText('What went wrong'), { target: { value: 'No hot water' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Send complaint' }));
-    await settle();
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    const { container } = render(<ComplaintContact />);
+    expect(screen.getByRole('link', { name: 'support@atlastays.com' })).toHaveAttribute('href', 'mailto:support@atlastays.com');
+    expect(container.querySelector('form')).toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
 
-    expect(screen.getByTestId('complaint-ticket')).toHaveTextContent('GRV-20261223-1234');
-    expect(calls.map(([u]) => u.replace(/^.*\/api\//, ''))).toEqual(['grievances', 'contact']);
-    expect(calls[1]![1]).toContain('GRV-20261223-1234');
+  it("is not on a host's own website", () => {
+    const { container } = render(<ComplaintContact />);
+    expect(container).toBeEmptyDOMElement();
   });
 });
 
 describe('GUEST-200: seller details', () => {
-  const stubSeller = (tenantSlug: string) =>
-    vi.stubGlobal('fetch', vi.fn(async () => ({
-      ok: true,
-      json: async () => ({ tenantSlug, legalContactPack: { displayName: 'Grove Stays', registeredAddress: '1 Hill Rd', city: 'Goa', contactPhone: '+910000000000' } }),
-    })));
-
-  it('shows what the host record holds and says when no GST number was given', async () => {
+  const stubSeller = (body: unknown, ok = true) =>
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok, status: ok ? 200 : 404, json: async () => body })));
+  const show = async () => {
     setMarketplaceMode(true);
-    stubSeller('grove');
     render(<SellerDetailsBlock tenantSlug="grove" />);
     await settle();
+  };
+  const pack = { displayName: 'Grove Stays', registeredAddress: '1 Hill Rd', city: 'Goa', contactPhone: '+910000000000' };
+
+  it('shows what the host record holds', async () => {
+    stubSeller({ tenantSlug: 'grove', brandName: 'Grove', legalContactPack: { ...pack, legalName: 'Grove Hospitality LLP', gstin: '29ABCDE1234F1Z5' } });
+    await show();
     const block = screen.getByTestId('seller-details');
     expect(block).toHaveTextContent('Grove Stays');
+    expect(block).toHaveTextContent('Legal name: Grove Hospitality LLP');
     expect(block).toHaveTextContent('1 Hill Rd, Goa');
-    expect(block).toHaveTextContent('not given by the seller');
+    expect(block).toHaveTextContent('29ABCDE1234F1Z5');
+  });
+
+  it('never calls the brand name a legal name, and says nothing about a GST number it was not sent', async () => {
+    stubSeller({ tenantSlug: 'grove', brandName: 'Grove', legalContactPack: { ...pack, legalName: 'Grove' } });
+    await show();
+    const block = screen.getByTestId('seller-details');
+    expect(block).not.toHaveTextContent('Legal name');
+    expect(block).not.toHaveTextContent('GST');
+  });
+
+  it('is hidden when the details cannot be read (404)', async () => {
+    stubSeller({}, false);
+    await show();
+    expect(screen.queryByTestId('seller-details')).toBeNull();
   });
 
   it('never shows another business as the seller', async () => {
-    setMarketplaceMode(true);
-    stubSeller('someone-else');
-    render(<SellerDetailsBlock tenantSlug="grove" />);
-    await settle();
+    stubSeller({ tenantSlug: 'someone-else', brandName: 'X', legalContactPack: pack });
+    await show();
     expect(screen.queryByTestId('seller-details')).toBeNull();
   });
 });

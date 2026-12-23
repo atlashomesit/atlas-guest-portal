@@ -4275,23 +4275,15 @@
     "customerCare": "Apoio ao cliente",
     "complaintsOfficer": "Responsável por reclamações",
     "rankingTitle": "Como ordenamos os alojamentos",
-    "rankingBody": "Para um ou dois hóspedes, aparecem primeiro os alojamentos do seu tamanho. Depois: quão completo é o anúncio (preço, fotos, endereço), a seguir as avaliações de 4 estrelas ou mais e depois quão recentes foram as estadias.",
+    "rankingBody": "É uma combinação, não uma ordem rígida. O que mais pesa é o anúncio ter preço, foto e morada, depois a média das avaliações de quatro estrelas ou mais (as inferiores não contam), depois quão recente foi o início de uma estadia, contando apenas as reservas ainda marcadas como confirmadas. Para um ou dois hóspedes, as casas para grupos grandes aparecem depois das restantes.",
+    "rankingPaid": "Alguns anfitriões pagam uma comissão mais alta, e isso faz subir os seus alojamentos nesta ordem.",
     "sellerTitle": "Sobre o vendedor",
     "seller": "Vendedor",
     "legalName": "Nome legal",
     "address": "Endereço",
     "gstNumber": "Número GST",
-    "gstNone": "não informado pelo vendedor",
     "sellerCare": "Apoio ao cliente do vendedor",
     "complaintTitle": "Fazer uma reclamação",
-    "complaintIntro": "Cada reclamação recebe um número de ticket.",
-    "complaintName": "O seu nome",
-    "complaintEmail": "O seu e-mail",
-    "complaintBooking": "Número da reserva (se tiver)",
-    "complaintText": "O que correu mal",
-    "complaintSend": "Enviar reclamação",
-    "complaintSending": "A enviar…",
-    "complaintTicket": "O seu número de ticket é {{ticket}}. Guarde-o para acompanhamento.",
-    "complaintFailed": "Não foi possível enviar a sua reclamação. Tente novamente."
+    "complaintEmailUs": "Para fazer uma reclamação, envie-nos um e-mail."
   }
 }

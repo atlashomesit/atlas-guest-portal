@@ -61,9 +61,11 @@ export default function DirectSavingRow({
             {formatAmount(display.realNightly)}
             <span style={{ fontWeight: 400, color: 'var(--text-muted, #6b5a55)' }}> / night</span>
           </span>
-          <span data-testid="bw-saving-label" style={{ fontWeight: 600, color: '#b8472f' }}>
-            {directSavingsLabel(display.savingsPercent)}
-          </span>
+          {mayShowStruckPrice() && (
+            <span data-testid="bw-saving-label" style={{ fontWeight: 600, color: '#b8472f' }}>
+              {directSavingsLabel(display.savingsPercent)}
+            </span>
+          )}
           {display.appliedPromotionLabel && (
             <span
               data-testid="merchandising-deal-badge"

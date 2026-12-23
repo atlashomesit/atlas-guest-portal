@@ -4275,23 +4275,15 @@
     "customerCare": "고객센터",
     "complaintsOfficer": "불만 처리 책임자",
     "rankingTitle": "숙소 정렬 기준",
-    "rankingBody": "게스트가 1~2명이면 인원에 맞는 크기의 숙소가 먼저 표시됩니다. 그다음은 등록 정보의 완성도(가격, 사진, 주소), 4점 이상의 게스트 평점, 최근 숙박 시점 순입니다.",
+    "rankingBody": "여러 요소를 섞은 것이며 엄격한 순서는 아닙니다. 가장 큰 비중은 숙소 정보에 요금, 사진, 주소가 있는지이고, 그다음은 별 네 개 이상 게스트 후기의 평균(그보다 낮은 후기는 제외), 그다음은 최근 숙박이 얼마나 최근에 시작되었는지이며 아직 확정 상태인 예약만 셉니다. 게스트가 한두 명이면 대규모 단체 숙소는 뒤에 표시됩니다.",
+    "rankingPaid": "일부 호스트는 더 높은 수수료를 내며, 그러면 이 순서에서 숙소가 올라갑니다.",
     "sellerTitle": "판매자 정보",
     "seller": "판매자",
     "legalName": "법적 명칭",
     "address": "주소",
     "gstNumber": "GST 번호",
-    "gstNone": "판매자가 제공하지 않음",
     "sellerCare": "판매자 고객센터",
     "complaintTitle": "불만 접수",
-    "complaintIntro": "모든 불만에는 접수 번호가 발급됩니다.",
-    "complaintName": "이름",
-    "complaintEmail": "이메일",
-    "complaintBooking": "예약 번호(있는 경우)",
-    "complaintText": "무엇이 문제였나요",
-    "complaintSend": "불만 보내기",
-    "complaintSending": "보내는 중…",
-    "complaintTicket": "접수 번호는 {{ticket}}입니다. 후속 문의를 위해 보관해 주세요.",
-    "complaintFailed": "불만을 보내지 못했습니다. 다시 시도해 주세요."
+    "complaintEmailUs": "불만 사항은 이메일로 보내 주세요."
   }
 }

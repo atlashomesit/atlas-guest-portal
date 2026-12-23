@@ -309,7 +309,7 @@ const HomePage_Locations: React.FC<HomePageLocationsProps> = ({ listings }) => {
               </span>
               <span className="ahv2-price-meta">{`/ ${nightUnit}`}</span>
             </div>
-            {display.savingsPercent > 0 && (
+            {mayShowStruckPrice() && display.savingsPercent > 0 && (
               <span className="ahv2-price-save" data-testid="home-card-saving">
                 {directSavingsLabel(display.savingsPercent)}
               </span>

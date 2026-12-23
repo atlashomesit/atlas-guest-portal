@@ -4275,23 +4275,15 @@
     "customerCare": "Assistenza clienti",
     "complaintsOfficer": "Responsabile dei reclami",
     "rankingTitle": "Come ordiniamo gli alloggi",
-    "rankingBody": "Per uno o due ospiti vengono prima gli alloggi della loro misura. Poi: quanto è completo l'annuncio (prezzo, foto, indirizzo), quindi le valutazioni da 4 stelle in su, quindi quanto sono recenti i soggiorni.",
+    "rankingBody": "È una combinazione, non un ordine rigido. Conta di più se l’annuncio ha un prezzo, una foto e un indirizzo, poi la media delle recensioni da quattro stelle in su (quelle più basse non contano), poi quanto è recente l’inizio di un soggiorno, contando solo le prenotazioni ancora segnate come confermate. Per uno o due ospiti, le case per grandi gruppi vengono dopo le altre.",
+    "rankingPaid": "Alcuni host pagano una commissione più alta, e questo fa salire le loro case in questo ordine.",
     "sellerTitle": "Informazioni sul venditore",
     "seller": "Venditore",
     "legalName": "Denominazione legale",
     "address": "Indirizzo",
     "gstNumber": "Numero GST",
-    "gstNone": "non fornito dal venditore",
     "sellerCare": "Assistenza clienti del venditore",
     "complaintTitle": "Invia un reclamo",
-    "complaintIntro": "Ogni reclamo riceve un numero di ticket.",
-    "complaintName": "Il tuo nome",
-    "complaintEmail": "La tua email",
-    "complaintBooking": "Numero di prenotazione (se ce l'hai)",
-    "complaintText": "Che cosa è andato storto",
-    "complaintSend": "Invia reclamo",
-    "complaintSending": "Invio…",
-    "complaintTicket": "Il tuo numero di ticket è {{ticket}}. Conservalo per il seguito.",
-    "complaintFailed": "Non è stato possibile inviare il reclamo. Riprova."
+    "complaintEmailUs": "Per un reclamo, scriveteci via e-mail."
   }
 }

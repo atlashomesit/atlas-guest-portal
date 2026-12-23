@@ -4080,7 +4080,7 @@ function MarketplaceCardPriceBlock({
               {t('marketplace.totalStayInclTaxes')}
             </span>
           </p>
-          {display.savingsPercent > 0 && (
+          {mayShowStruckPrice() && display.savingsPercent > 0 && (
             <p className="text-xs font-semibold text-green-700" data-testid="marketplace-card-saving">
               {directSavingsLabel(display.savingsPercent)}
             </p>
@@ -4113,7 +4113,7 @@ function MarketplaceCardPriceBlock({
             </span>
             <span className="ml-1 text-sm font-normal text-text-muted">{t('marketplace.perNightSlash')}</span>
           </p>
-          {display.savingsPercent > 0 && (
+          {mayShowStruckPrice() && display.savingsPercent > 0 && (
             <p className="text-xs font-semibold text-green-700" data-testid="marketplace-card-saving">
               {directSavingsLabel(display.savingsPercent)}
             </p>

@@ -1,3 +1,4 @@
+import { alignPromotionLabelPercent } from "@/utils/directBookingPrice";
 import { isMarketplaceSite } from "./displayBrand";
 
 /**
@@ -6,4 +7,12 @@ import { isMarketplaceSite } from "./displayBrand";
  */
 export function mayShowStruckPrice(): boolean {
   return !isMarketplaceSite();
+}
+
+/**
+ * A promotion badge whose "% off" is worked out against the crossed-out price. Where that price may not be shown,
+ * the percentage goes with it; the promotion's name stays.
+ */
+export function promoBadgeLabel(label: string, struck: number, charged: number): string {
+  return alignPromotionLabelPercent(label, mayShowStruckPrice() ? struck : 0, charged);
 }

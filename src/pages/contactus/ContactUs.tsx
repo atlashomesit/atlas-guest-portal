@@ -20,7 +20,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import "./ContactUs.css";
 import { guestErrorText } from "@/utils/serverReason";
 import MarketplaceLegalBlock from "../../components/marketplace/MarketplaceLegalBlock";
-import ComplaintForm from "../../components/marketplace/ComplaintForm";
+import ComplaintContact from "../../components/marketplace/ComplaintContact";
 
 type StatusMessage = {
     type: "info" | "success" | "error";
@@ -310,7 +310,7 @@ const ContactUs = () => {
                     </Card>
             </div>
             <MarketplaceLegalBlock className="mt-8 text-text-muted" />
-            <ComplaintForm />
+            <ComplaintContact />
         </section>
     );
 };

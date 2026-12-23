@@ -42,6 +42,7 @@ import { isSmallParty, SMALL_PARTY_HINT_DEFAULT } from '@/utils/smallParty';
 import { FeeInfoTip } from '@/components/ui/FeeInfoTip';
 import { useDailyPricingSummary } from '@/hooks/useDailyPricingSummary';
 import DirectSavingRow from '@/components/pricing/DirectSavingRow';
+import { mayShowStruckPrice } from '@/tenant/struckPrice';
 import PricingTierDisplay, { isInternalOrDefaultRatePlanName } from '@/components/pricing/PricingTierDisplay';
 import { directDiscountFigure, directPriceDisplay, plainMealLabel } from '@/utils/directBookingPrice';
 import {
@@ -4260,7 +4261,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                   </div>
                   {/* Founder ruling 2026-10-21: the nightly rows above already include the direct-booking
                       discount, so say so — the saving is never netted in silently. */}
-                  {directDiscountAmount > 0 && (
+                  {mayShowStruckPrice() && directDiscountAmount > 0 && (
                     <p
                       className="text-xs"
                       data-testid="bw-bd-direct-saving-note"
@@ -4274,7 +4275,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             } else {
               // Founder ruling 2026-10-21: show the standard rate × nights, then the direct-booking discount as
               // its own line — instead of a nightly rate that already had the discount netted in silently.
-              const standardStay = directDiscountAmount > 0 && serverPriceBreakdown ? serverPriceBreakdown.baseAmount : null;
+              const standardStay = mayShowStruckPrice() && directDiscountAmount > 0 && serverPriceBreakdown ? serverPriceBreakdown.baseAmount : null;
               const nightlyShown = standardStay != null && priceDetails.nights > 0
                 ? Math.round(standardStay / priceDetails.nights)
                 : perNightForDisplay;
