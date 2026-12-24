@@ -28,8 +28,8 @@ export interface PublicTripSummaryDto {
   unitName?: string | null;
   propertyAddress?: string | null;
   googleMapsUrl?: string | null;
-  checkInDate?: string | null;
-  checkOutDate?: string | null;
+  checkinDate?: string | null;
+  checkoutDate?: string | null;
   checkInTime?: string | null;
   checkOutTime?: string | null;
   hostPhone?: string | null;
@@ -136,7 +136,7 @@ export const TripSummarySharePage: React.FC = () => {
           <div>
             <div className="text-xs font-medium text-text-secondary">{t('searchPage.checkIn')}</div>
             <div className="mt-0.5 text-sm font-semibold text-text-primary" data-testid="trip-summary-checkin">
-              {formatStayDate(summary.checkInDate)}
+              {formatStayDate(summary.checkinDate)}
             </div>
             {summary.checkInTime && (
               <div className="text-xs text-text-secondary">{summary.checkInTime}</div>
@@ -145,7 +145,7 @@ export const TripSummarySharePage: React.FC = () => {
           <div>
             <div className="text-xs font-medium text-text-secondary">{t('searchPage.checkOut')}</div>
             <div className="mt-0.5 text-sm font-semibold text-text-primary" data-testid="trip-summary-checkout">
-              {formatStayDate(summary.checkOutDate)}
+              {formatStayDate(summary.checkoutDate)}
             </div>
             {summary.checkOutTime && (
               <div className="text-xs text-text-secondary">{summary.checkOutTime}</div>
