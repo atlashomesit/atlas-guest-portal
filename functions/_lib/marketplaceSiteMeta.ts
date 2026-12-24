@@ -148,7 +148,7 @@ export function buildMarketplaceMetaValues(
     const citySlug = cityMatch[1].toLowerCase();
     const cityName = formatCityNameFromSlug(citySlug);
     const title = `Homestays in ${cityName} — Book Direct with Hosts | Atlastays`;
-    const description = `Discover homestays, holiday homes, and villas in ${cityName}. Book directly with local hosts with zero booking fees on Atlastays.`;
+    const description = `Discover homestays, holiday homes, and villas in ${cityName}. Book stays with local hosts on Atlastays.`;
     const image = `${origin}/icons/logo512.png`;
     const canonical = `${origin}/homestays-in-${citySlug}`;
 
