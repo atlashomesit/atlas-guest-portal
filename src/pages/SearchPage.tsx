@@ -397,6 +397,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
   const [apiListings, setApiListings] = useState<NormalizedListing[] | null>(null);
   // TASK-1867: track real API errors separately; null apiListings on 0-listing response is not an error
   const [apiError, setApiError] = useState(false);
+  const [paidPlacementOn, setPaidPlacementOn] = useState(false);
   const [loadingTimeoutReached, setLoadingTimeoutReached] = useState(false);
   const [imageSearchOpen, setImageSearchOpen] = useState(false);
   const [compareIds, setCompareIds] = useState<number[]>([]);
@@ -480,7 +481,8 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
         headers: { Accept: "application/json" },
       });
       if (!res.ok) throw new Error("marketplace listings failed");
-      const data = (await res.json()) as { items?: MarketplaceApiItem[] };
+      const data = (await res.json()) as { items?: MarketplaceApiItem[]; paidPlacementOn?: boolean };
+      setPaidPlacementOn(data.paidPlacementOn === true);
       const enriched = await enrichMarketplaceCoverItems(data.items ?? []);
       setApiListings(marketplaceToNormalized(enriched));
     } catch {
@@ -1766,12 +1768,11 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
           </div>
         </div>
 
-        {/* GUEST-200: the ranking explained beside "Recommended". Matches RankingScoreService and sizedForPartyFirst. The site cannot
-            read the boost setting; a home flagged isBoosted proves it is on. */}
+        {/* GUEST-200/208: the ranking explained beside "Recommended". Matches RankingScoreService and sizedForPartyFirst. */}
         {isMarketplaceSearch && sortBy === "recommended" && (
           <p className="text-xs text-text-muted" data-testid="search-ranking-explained">
             <strong>{t("marketplaceLegal.rankingTitle")}:</strong> {t("marketplaceLegal.rankingBody")}
-            {sortedUnits.some((u) => u.isBoosted) && <> {t("marketplaceLegal.rankingPaid")}</>}
+            {paidPlacementOn && <> {t("marketplaceLegal.rankingPaid")}</>}
           </p>
         )}
 

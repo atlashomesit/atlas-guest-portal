@@ -4279,7 +4279,7 @@
     "customerCare": "Assistenza clienti",
     "complaintsOfficer": "Responsabile dei reclami",
     "rankingTitle": "Come ordiniamo gli alloggi",
-    "rankingBody": "È una combinazione, non un ordine rigido. Conta di più se l’annuncio ha un prezzo, una foto e un indirizzo, poi la media delle recensioni da quattro stelle in su (quelle più basse non contano), poi quanto è recente l’inizio di un soggiorno, contando solo le prenotazioni ancora segnate come confermate. Per uno o due ospiti, le case per grandi gruppi vengono dopo le altre.",
+    "rankingBody": "È una combinazione, non un ordine rigido. Conta di più se l’annuncio ha un prezzo, una foto e un indirizzo; poi i voti degli ospiti da quattro stelle in su (quelli più bassi non contano, e un alloggio con meno di tre viene valutato 4 su 5); poi quanto è recente l’inizio di un soggiorno; gli host che hanno completato di più la configurazione di Atlas, lo usano di più e ricevono prenotazioni dirette online hanno una piccola spinta; per uno o due ospiti, le case per grandi gruppi vengono dopo le altre.",
     "rankingPaid": "Alcuni host pagano una commissione più alta, e questo fa salire le loro case in questo ordine.",
     "sellerTitle": "Informazioni sul venditore",
     "seller": "Venditore",
