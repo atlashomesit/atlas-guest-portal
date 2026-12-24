@@ -212,3 +212,16 @@ describe('UnitBookingWidget - HSL-011 dorm sells beds', () => {
     expect(screen.queryByTestId('hostel-dorm-container')).toBeNull();
   });
 });
+
+describe('GCP-022 - the bed stepper stops at the beds that exist', () => {
+  it('disables + at the dorm size, not at 12', async () => {
+    await renderWidget({ accommodationType: 'HostelDorm', dormBedCount: 4 }, [4, 4]);
+    fireEvent.click(document.querySelector('.bw-guests button') as HTMLButtonElement);
+    const plus = document.querySelector('.bw-counter button:last-of-type') as HTMLButtonElement;
+    for (let i = 0; i < 6; i += 1) fireEvent.click(plus);
+    await settle();
+
+    expect(document.querySelector('.bw-counter-val')).toHaveTextContent('4');
+    expect(plus).toBeDisabled();
+  });
+});
