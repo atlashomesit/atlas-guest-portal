@@ -26,8 +26,8 @@ describe("TripSummarySharePage & TripSummaryShareCard (GUEST-098)", () => {
         propertyName: "Hilltop Pool Villa",
         propertyAddress: "123 Sunset Ridge, Lonavala",
         googleMapsUrl: "https://maps.google.com/?q=123+Sunset+Ridge",
-        checkInDate: "12 Dec 2026",
-        checkOutDate: "14 Dec 2026",
+        checkinDate: "12 Dec 2026",
+        checkoutDate: "14 Dec 2026",
         checkInTime: "2:00 PM",
         checkOutTime: "11:00 AM",
         hostPhone: "+91 98765 43210",
@@ -75,8 +75,8 @@ describe("TripSummarySharePage & TripSummaryShareCard (GUEST-098)", () => {
     vi.mocked(api.get).mockResolvedValueOnce({
       data: {
         propertyName: "Hilltop Pool Villa",
-        checkInDate: "2026-12-12",
-        checkOutDate: "2026-12-14",
+        checkinDate: "2026-12-12",
+        checkoutDate: "2026-12-14",
       },
     });
 
@@ -107,7 +107,7 @@ describe("TripSummarySharePage & TripSummaryShareCard (GUEST-098)", () => {
     expect(screen.getByTestId("trip-summary-share-url")).toHaveTextContent("/trip-summary/opaque-xyz");
 
     expect(api.post).toHaveBeenCalledWith(
-      "/public/bookings/55/trip-summary-link",
+      "/guest/bookings/55/trip-summary-link",
       {},
       { params: { t: "bk-tok" } },
     );
@@ -117,7 +117,7 @@ describe("TripSummarySharePage & TripSummaryShareCard (GUEST-098)", () => {
     await settle();
     expect(screen.getByTestId("trip-summary-generate-btn")).toBeInTheDocument();
 
-    expect(api.delete).toHaveBeenCalledWith("/public/bookings/55/trip-summary-link", {
+    expect(api.delete).toHaveBeenCalledWith("/guest/bookings/55/trip-summary-link", {
       params: { t: "bk-tok" },
     });
   });
