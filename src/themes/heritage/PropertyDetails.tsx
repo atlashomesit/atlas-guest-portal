@@ -533,6 +533,7 @@ type ListingReviewRow = {
 
 import {
     mergeListingAndExternalReviews,
+    reviewSourceBadgeColor,
     normalizeReviewSource,
     type ExternalReviewRow,
 } from '@/components/property/reviewMerge';
@@ -2824,7 +2825,7 @@ useEffect(() => {
                                         alignItems: 'center',
                                         padding: '2px 6px',
                                         borderRadius: 4,
-                                        background: cardSource.toLowerCase().includes('airbnb') ? '#FF5A5F' : cardSource.toLowerCase().includes('booking') ? '#003580' : '#475569',
+                                        background: reviewSourceBadgeColor(cardSource),
                                         color: '#fff',
                                         fontSize: 11,
                                         fontWeight: 600,
