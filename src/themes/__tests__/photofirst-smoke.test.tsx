@@ -192,6 +192,16 @@ describe("TASK-4925 — photoFirst's Home renders the founder-specified near-zer
       }
       return original.call(this);
     });
+    // The bar is `position: fixed` in StickyBookingBar.css. vitest does not apply that stylesheet to jsdom, so jsdom would
+    // report the default `static` and useStickyBarOffset (TASK-1040637: an in-flow bar keeps no room) would publish 0px.
+    // Report what the browser computes for this bar; every other element keeps jsdom's own computed style.
+    const originalComputed = window.getComputedStyle.bind(window);
+    const computedSpy = vi.spyOn(window, "getComputedStyle").mockImplementation((el: Element, pseudo?: string | null) => {
+      if (el instanceof HTMLElement && el.classList.contains("photofirst-sticky-bar")) {
+        return { position: "fixed" } as unknown as CSSStyleDeclaration;
+      }
+      return originalComputed(el, pseudo);
+    });
 
     try {
       const { Home } = await loadLayoutTheme("photoFirst");
@@ -211,6 +221,7 @@ describe("TASK-4925 — photoFirst's Home renders the founder-specified near-zer
       expect(document.body.style.getPropertyValue(STICKY_BAR_OFFSET_VAR)).toBe("");
     } finally {
       rectSpy.mockRestore();
+      computedSpy.mockRestore();
       document.body.style.removeProperty(STICKY_BAR_OFFSET_VAR);
     }
   });
