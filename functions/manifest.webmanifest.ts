@@ -21,7 +21,7 @@ const FALLBACK_MANIFEST = {
   name: "Atlastays",
   short_name: "Atlastays",
   description:
-    "Direct booking for serviced apartments and homestays — zero booking fees, instant WhatsApp confirmation, verified properties.",
+    "Direct booking for serviced apartments and homestays — instant WhatsApp confirmation, verified properties.",
   start_url: "/",
   scope: "/",
   display: "standalone",
