@@ -1,3 +1,6 @@
+import { useMarketplaceCardPrices, type MarketplaceCardPriceItem } from '../hooks/useMarketplaceCardPrices';
+import { hasOnlinePaymentRail } from '../tenant/paymentRail';
+import { isPaidOnAtlastays } from '../tenant/paymentCollector';
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -116,6 +119,8 @@ function toListingCardModel(listing: PublicListing) {
     marketplace: false,
     isGstRegistered: true as boolean | undefined,
     chargesOnlinePaymentFee: undefined as boolean | undefined,
+    messageHostOnly: undefined as boolean | undefined,
+    paymentCollectedBy: undefined as string | undefined,
     convenienceFeePercent: undefined as number | null | undefined,
     tenantId: undefined as number | null | undefined,
     mealPlanCode: undefined as string | null | undefined,
@@ -148,6 +153,7 @@ type MarketplaceCityListingRow = {
   amenityCodes?: string[] | null;
   isGstRegistered?: boolean | null;
   chargesOnlinePaymentFee?: boolean | null;
+  messageHostOnly?: boolean | null;
   convenienceFeePercent?: number | null;
   tenantId?: number | null;
   mealPlanCode?: string | null;
@@ -301,6 +307,8 @@ function toMarketplaceCardModel(item: MarketplaceCityListingRow): CityLandingCar
     marketplace: true,
     isGstRegistered: Boolean(item.isGstRegistered),
     chargesOnlinePaymentFee: typeof item.chargesOnlinePaymentFee === "boolean" ? item.chargesOnlinePaymentFee : undefined,
+    messageHostOnly: item.messageHostOnly === true ? true : undefined,
+    paymentCollectedBy: (item as { paymentCollectedBy?: string }).paymentCollectedBy,
     convenienceFeePercent: typeof item.convenienceFeePercent === "number" ? item.convenienceFeePercent : undefined,
     tenantId: item.tenantId ?? null,
     mealPlanCode: item.mealPlanCode ?? item.mealPlanCodes?.[0] ?? null,
@@ -311,6 +319,8 @@ function toMarketplaceCardModel(item: MarketplaceCityListingRow): CityLandingCar
     reviewPhotos: item.reviewPhotos ?? null,
   };
 }
+
+const NO_STAY = { checkIn: null, checkOut: null, guests: null };
 
 const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
   const { t } = useTranslation();
@@ -416,6 +426,17 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
   }, [load, reloadKey]);
 
   const cardList = useMemo(() => cards ?? [], [cards]);
+
+  // GUEST-205: every card shows the same server quote as search, the listing page and checkout (tonight, one night).
+  const quoteItems = useMemo<MarketplaceCardPriceItem[]>(() => {
+    const own = getTenantContext();
+    return cardList.map((c) => ({
+      id: c.listingId,
+      tenantSlug: c.tenantSlug ?? own?.slug ?? "",
+      chargesOnlinePaymentFee: c.marketplace ? c.chargesOnlinePaymentFee : hasOnlinePaymentRail(own),
+    }));
+  }, [cardList]);
+  const cardPrices = useMarketplaceCardPrices(quoteItems, NO_STAY);
 
   // MKT-135: Wire Wave 20 included perks, host responsiveness, and verified traveler photos on CityLandingPage
   useEffect(() => {
@@ -635,8 +656,11 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
                       cancellationTier={c.cancellationTier ?? null}
                       isGstRegistered={c.isGstRegistered}
                       chargesOnlinePaymentFee={c.chargesOnlinePaymentFee}
+                      messageHostOnly={c.messageHostOnly}
                       convenienceFeePercent={c.convenienceFeePercent}
                       estimateNights={1}
+                      quotedPrice={cardPrices.get(c.listingId) ?? { status: 'loading' }}
+                      paidOnAtlastays={isPaidOnAtlastays(c.paymentCollectedBy)}
                       href={href}
                     />
                     <MarketplaceWave20Badges

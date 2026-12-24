@@ -145,6 +145,8 @@
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm."
   },
   "checkout": {
+    "messageTheHost": "راسل المضيف",
+    "notTakingOnlineBookings": "هذا المنزل لا يقبل الحجوزات عبر الإنترنت حاليًا.",
     "title": "أكمل حجزك",
     "guestDetails": "بيانات الضيف",
     "confirmBooking": "تأكيد الحجز",
@@ -1050,6 +1052,8 @@
     "chooseDatesForPrice": "Choose dates to see the price.",
     "standardPrice": "Standard price",
     "perNightSlash": "/ night",
+    "aboutCurrencyLabel": "اعرض الأسعار أيضًا بعملة",
+    "aboutPrice": "حوالي {{amount}}, تدفع بالروبية",
     "monthlyOff": "{{percent}}% monthly off",
     "newWishlistPlaceholder": "New trip name (e.g. Goa NYE)",
     "mealPlanCp": "Breakfast (CP)",
@@ -1442,6 +1446,7 @@
     "whatVerifiedMeansAt": "ماذا يعني «موثّق» في {{brand}}",
     "whatVerifiedSubtitle": "ليست مجرد شارة نمنحها عشوائياً. إليك ما تحققنا منه فعلاً.",
     "directBookingNoMiddlemen": "حجز مباشر — بلا وسطاء.",
+    "payOnAtlastays": "تدفع على {{site}}. ويُدفع للمضيف بعد إقامتك.",
     "payHostViaRazorpay": "تدفع للمضيف مباشرة عبر Razorpay.",
     "mapLocationProvided": "موقع الخريطة مقدم من المضيف.",
     "aboutThisHome": "عن هذا المنزل",
@@ -1841,7 +1846,6 @@
     "extendStayFor": "Extend my stay for {{amount}}",
     "extraNightLabel": "Extra night:",
     "heading": "Extend your stay by 1 night",
-    "roomRatePlusGst": "Room rate + GST",
     "seoDescription": "Add an extra night at a special guest rate.",
     "seoTitle": "Extend your stay",
     "specialGuestDiscount": "Special guest discount ({{percent}}%)",
@@ -3977,7 +3981,9 @@
     "closeDirectBookingDetails": "Close direct booking details",
     "whyDirectBulletPricing": "Transparent direct pricing from {{brandName}} with no third-party OTA commission markups.",
     "whyDirectBulletHost": "Direct host communication for check-in timing, special requests, and local tips.",
-    "whyDirectBulletPolicy": "Clear cancellation policy and instant confirmation directly on this website."
+    "whyDirectBulletPolicy": "Clear cancellation policy and instant confirmation directly on this website.",
+    "netAnchorDirectBadge": "Book Direct · 0% OTA Commission · Lowest Price Guaranteed",
+    "netAnchorMarketplaceBadge": "Lower than OTAs · No hidden booking fees"
   },
   "customCheckoutFields": {
     "heading": "تفاصيل إضافية",
@@ -3991,7 +3997,6 @@
   "guestWaveFeatures": {
     "recommended": "موصى به",
     "includesGst": "شامل ضريبة GST",
-    "plusGst": "+ ضريبة GST",
     "needQuickAssistance": "هل تحتاج إلى مساعدة سريعة؟",
     "callServer": "استدعاء النادل",
     "askForWater": "طلب ماء",
@@ -4093,6 +4098,8 @@
     "daytimeEventExtraDeposit": "Extra security deposit",
     "daytimeEventTotalWithEvent": "Total with daytime gathering",
     "daytimeEventAcceptTerms": "I accept the daytime gathering terms",
+    "daytimeEventNotAddedYet": "لم تتم إضافة المناسبة بعد. وافق على الشروط لإضافتها.",
+    "daytimeEventNotPartOfPayment": "ليس ضمن هذه الدفعة",
     "daytimeEventQuoteError": "Could not calculate event surcharge.",
     "findBookingTitle": "Find my booking",
     "findBookingSubtitle": "Enter your booking reference and phone or email to resend your stay hub link.",
@@ -4197,7 +4204,7 @@
     "rateCardSubheadingFallback": "Direct net tariffs with 0% OTA commission. Share your dates and team size for an instant written quote.",
     "ratesErrorNotice": "Live nightly tariffs could not be loaded right now. Showing indicative savings tiers — request a confirmed quote below.",
     "retryRates": "Retry live rates",
-    "perNight": "per night",
+    "perNight": "/ night",
     "estimatedTotal": "Est. {{total}} for {{nights}} nights",
     "savePercentBadge": "Save {{percent}}%",
     "zeroCommissionBadge": "0% OTA Commission",
@@ -4250,5 +4257,58 @@
     "emailSubject": "Corporate Stay Rate Quote Request - {{brand}}",
     "verifiedTag": "Verified",
     "ratesFootnote": "Tariffs shown are indicative net starting rates before applicable GST and subject to availability and exact stay dates."
+  },
+  "lookupScreen": {
+    "notFoundBody": "لم نتمكن من العثور على الصفحة التي تبحث عنها. قد يكون الرابط قديمًا أو مكتوبًا بشكل خاطئ.",
+    "goHome": "الانتقال إلى الصفحة الرئيسية",
+    "loadFailed": "لم نتمكن من تحميل هذه الصفحة بعد.",
+    "slowConnection": "قد يكون الاتصال بطيئًا. يرجى المحاولة مرة أخرى."
+  },
+  "chainContact": {
+    "contactProperty": "تواصل مع مكان الإقامة"
+  },
+  "lobbyFallback": {
+    "heading": "لا يوجد رقم هاتف في حجزك؟ راسلنا على WhatsApp",
+    "description": "امسح رمز QR هذا أو اضغط أدناه لبدء محادثة WhatsApp مع مكتب الاستقبال لنرسل إليك رابط تسجيل الوصول.",
+    "cta": "راسلنا على WhatsApp",
+    "qrLabel": "رمز QR لتسجيل الوصول عبر WhatsApp",
+    "sharedAttribution": "تتم معالجة الرسائل بواسطة Atlas PMS نيابةً عن {{property}}."
+  },
+  "marketplaceLegal": {
+    "headOffice": "المكتب الرئيسي",
+    "customerCare": "خدمة العملاء",
+    "complaintsOfficer": "مسؤول الشكاوى",
+    "rankingTitle": "كيف نرتّب المنازل",
+    "rankingBody": "هذا مزيج من عدة عوامل وليس ترتيباً صارماً. الأكثر وزناً هو ما إذا كان الإعلان يحتوي على سعر وصورة وعنوان، ثم متوسط تقييمات الضيوف من أربع نجوم فأكثر، ولا تُحتسب التقييمات الأقل، ثم مدى حداثة بدء آخر إقامة، مع احتساب الحجوزات التي لا تزال مسجلة كمؤكدة فقط. عند وجود ضيف أو ضيفين تظهر منازل المجموعات الكبيرة بعد غيرها.",
+    "rankingPaid": "يدفع بعض المضيفين عمولة أعلى، وهذا يرفع منازلهم في هذا الترتيب.",
+    "sellerTitle": "عن البائع",
+    "seller": "البائع",
+    "legalName": "الاسم القانوني",
+    "address": "العنوان",
+    "gstNumber": "رقم GST",
+    "gstNotVerified": "غير موثّق",
+    "sellerCare": "خدمة عملاء البائع",
+    "complaintTitle": "قدّم شكوى",
+    "complaintEmailUs": "لتقديم شكوى، راسلنا بالبريد الإلكتروني.",
+    "complaintPromise": "نؤكد استلام الشكاوى خلال 48 ساعة ونسعى إلى حلها خلال شهر واحد.",
+    "complaintTicket": "رقم تذكرتك هو {{ticket}}. احتفظ به للمتابعة."
+  },
+  "refundDetails": {
+    "title": "إلى أين نرسل المبلغ المسترد؟",
+    "loading": "جارٍ التحميل…",
+    "gone": "انتهت صلاحية هذا الرابط أو أنه غير صالح. اطلب رابطًا جديدًا من مضيفك.",
+    "done": "شكرًا. وصلت بياناتك إلى مضيفك وسيدفع المبلغ المسترد من حسابه البنكي الخاص.",
+    "intro": "سيدفع لك {{host}} من حسابه البنكي الخاص. تُحفظ بياناتك مشفرة وتُحذف بعد 30 يومًا. لا نطلب أبدًا رقم PIN أو كلمة مرور أو رمز OTP.",
+    "yourHost": "مضيفك",
+    "accountName": "اسم صاحب الحساب",
+    "accountNumber": "رقم الحساب",
+    "ifsc": "رمز IFSC",
+    "upiId": "معرّف UPI الخاص بك",
+    "useUpi": "استخدم معرّف UPI بدلًا من ذلك",
+    "useBank": "استخدم حسابًا بنكيًا بدلًا من ذلك",
+    "send": "أرسل إلى مضيفي",
+    "saveError": "تعذر الحفظ. حاول مرة أخرى.",
+    "invalid": "أدخل معرّف UPI، أو الاسم ورقم الحساب ورمز IFSC.",
+    "linkUsed": "سبق استخدام هذا الرابط أو انتهت صلاحيته."
   }
 }

@@ -18,14 +18,21 @@
  * SOLID (opaque) surface — `--bg-card`/`--bg-primary`, never the underlying photography — so
  * its text contrast is deterministic and never depends on which photo a host uploads.
  */
+import { useState } from 'react';
 import { SearchAvailabilityWidget } from '../../components/availability/SearchAvailabilityWidget';
 import { useHostelSkipGuestCount } from '../../hooks/useHostelSkipGuestCount';
+import { useStickyBarOffset } from '../../hooks/useStickyBarOffset';
 import './StickyBookingBar.css';
 
 const StickyBookingBar = () => {
     const skipGuestCountInInitialSearch = useHostelSkipGuestCount();
+    const [barEl, setBarEl] = useState<HTMLDivElement | null>(null);
+    // GUEST-194: Publish live sticky booking bar height into --pp-sticky-bar-offset so the
+    // floating DPDP CookieConsentBanner sits cleanly above it on 360px/390px viewports.
+    useStickyBarOffset(barEl);
     return (
         <div
+            ref={setBarEl}
             className="photofirst-sticky-bar"
             data-testid="photofirst-sticky-booking-bar"
             role="region"

@@ -47,6 +47,8 @@ vi.mock('@/utils/marketplaceListingCover', () => ({
 }));
 
 import MarketplaceHomepage from './MarketplaceHomepage';
+// The strip loads its city counter lazily; loading it up front lets settle() drain the whole chain.
+import '@/utils/cityStayCounts';
 import { clearMarketplaceCardPriceCache } from '@/hooks/useMarketplaceCardPrices';
 
 const marketplaceCss = fs.readFileSync(path.resolve(__dirname, 'marketplace-homepage.css'), 'utf8');

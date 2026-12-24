@@ -42,6 +42,15 @@ export interface CorporatePostalAddress {
   addressCountry?: string | null;
 }
 
+/**
+ * Format a raw amenity code/slug for guest-facing corporate stays pills (e.g. `wifi` -> `Wi-Fi`,
+ * `ac` -> `AC`, `tv` -> `TV`, `kitchen_full` -> `Full Kitchen`, `ro_water` -> `RO Water`, `ott` -> `OTT`),
+ * cleanly title-casing unknown slugs.
+ */
+export function formatCorporateAmenityLabel(rawCode: string): string | null {
+  return resolveAmenityLabel(rawCode);
+}
+
 function formatInrSchemaAmount(amount: number): string {
   return `₹${Math.round(amount).toLocaleString("en-IN")}`;
 }
@@ -180,6 +189,7 @@ export function deriveCorporateRateSummary(
   let hasLaundry = false;
   let hasWorkspace = false;
   const seenAmenityTokens = new Set<string>();
+  const seenAmenityLabels = new Set<string>();
   const displayAmenities: string[] = [];
 
   for (const listing of listings) {
@@ -206,9 +216,11 @@ export function deriveCorporateRateSummary(
         hasLaundry = true;
       }
       if (!seenAmenityTokens.has(token) && displayAmenities.length < 10) {
-        const label = resolveAmenityLabel(rawCode);
-        if (label) {
+        const label = formatCorporateAmenityLabel(rawCode);
+        const labelKey = label?.toLowerCase();
+        if (label && labelKey && !seenAmenityLabels.has(labelKey)) {
           seenAmenityTokens.add(token);
+          seenAmenityLabels.add(labelKey);
           displayAmenities.push(label);
         }
       }

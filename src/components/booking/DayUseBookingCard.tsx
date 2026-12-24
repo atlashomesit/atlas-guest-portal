@@ -224,7 +224,7 @@ export default function DayUseBookingCard({
                 data-testid={`guest-day-use-slot-${slot.startHour}`}
                 onClick={() => setSelectedStartHour(slot.startHour)}
                 style={{
-                  minHeight: 40,
+                  minHeight: 44,
                   padding: "6px 12px",
                   borderRadius: 8,
                   border: selected ? "2px solid #2563eb" : "1px solid #cbd5e1",

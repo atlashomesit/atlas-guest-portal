@@ -145,6 +145,8 @@
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm."
   },
   "checkout": {
+    "messageTheHost": "Nachricht an den Gastgeber",
+    "notTakingOnlineBookings": "Diese Unterkunft nimmt derzeit keine Online-Buchungen an.",
     "title": "Buchung abschließen",
     "guestDetails": "Gästedaten",
     "confirmBooking": "Buchung bestätigen",
@@ -1050,6 +1052,8 @@
     "chooseDatesForPrice": "Choose dates to see the price.",
     "standardPrice": "Standard price",
     "perNightSlash": "/ night",
+    "aboutCurrencyLabel": "Preise auch anzeigen in",
+    "aboutPrice": "Etwa {{amount}} (Sie zahlen in Rupien)",
     "monthlyOff": "{{percent}}% monthly off",
     "newWishlistPlaceholder": "New trip name (e.g. Goa NYE)",
     "mealPlanCp": "Breakfast (CP)",
@@ -1442,6 +1446,7 @@
     "whatVerifiedMeansAt": "Was „verifiziert“ bei {{brand}} bedeutet",
     "whatVerifiedSubtitle": "Dieses Siegel gibt es nicht einfach so. Das haben wir tatsächlich geprüft.",
     "directBookingNoMiddlemen": "Direktbuchung — ohne Zwischenhändler.",
+    "payOnAtlastays": "Sie bezahlen auf {{site}}. Ihr Gastgeber wird nach Ihrem Aufenthalt bezahlt.",
     "payHostViaRazorpay": "Sie zahlen den Gastgeber direkt über Razorpay.",
     "mapLocationProvided": "Kartenstandort vom Gastgeber angegeben.",
     "aboutThisHome": "Über diese Unterkunft",
@@ -1841,7 +1846,6 @@
     "extendStayFor": "Extend my stay for {{amount}}",
     "extraNightLabel": "Extra night:",
     "heading": "Extend your stay by 1 night",
-    "roomRatePlusGst": "Room rate + GST",
     "seoDescription": "Add an extra night at a special guest rate.",
     "seoTitle": "Extend your stay",
     "specialGuestDiscount": "Special guest discount ({{percent}}%)",
@@ -3977,7 +3981,9 @@
     "closeDirectBookingDetails": "Close direct booking details",
     "whyDirectBulletPricing": "Transparent direct pricing from {{brandName}} with no third-party OTA commission markups.",
     "whyDirectBulletHost": "Direct host communication for check-in timing, special requests, and local tips.",
-    "whyDirectBulletPolicy": "Clear cancellation policy and instant confirmation directly on this website."
+    "whyDirectBulletPolicy": "Clear cancellation policy and instant confirmation directly on this website.",
+    "netAnchorDirectBadge": "Book Direct · 0% OTA Commission · Lowest Price Guaranteed",
+    "netAnchorMarketplaceBadge": "Lower than OTAs · No hidden booking fees"
   },
   "customCheckoutFields": {
     "heading": "Zusätzliche Angaben",
@@ -3991,7 +3997,6 @@
   "guestWaveFeatures": {
     "recommended": "Empfohlen",
     "includesGst": "Inkl. GST",
-    "plusGst": "+ zzgl. GST",
     "needQuickAssistance": "Schnelle Hilfe benötigt?",
     "callServer": "Service rufen",
     "askForWater": "Wasser bestellen",
@@ -4093,6 +4098,8 @@
     "daytimeEventExtraDeposit": "Extra security deposit",
     "daytimeEventTotalWithEvent": "Total with daytime gathering",
     "daytimeEventAcceptTerms": "I accept the daytime gathering terms",
+    "daytimeEventNotAddedYet": "Die Veranstaltung ist noch nicht hinzugefügt. Akzeptiere die Bedingungen, um sie hinzuzufügen.",
+    "daytimeEventNotPartOfPayment": "Nicht in dieser Zahlung enthalten",
     "daytimeEventQuoteError": "Could not calculate event surcharge.",
     "findBookingTitle": "Find my booking",
     "findBookingSubtitle": "Enter your booking reference and phone or email to resend your stay hub link.",
@@ -4197,7 +4204,7 @@
     "rateCardSubheadingFallback": "Direct net tariffs with 0% OTA commission. Share your dates and team size for an instant written quote.",
     "ratesErrorNotice": "Live nightly tariffs could not be loaded right now. Showing indicative savings tiers — request a confirmed quote below.",
     "retryRates": "Retry live rates",
-    "perNight": "per night",
+    "perNight": "/ night",
     "estimatedTotal": "Est. {{total}} for {{nights}} nights",
     "savePercentBadge": "Save {{percent}}%",
     "zeroCommissionBadge": "0% OTA Commission",
@@ -4250,5 +4257,58 @@
     "emailSubject": "Corporate Stay Rate Quote Request - {{brand}}",
     "verifiedTag": "Verified",
     "ratesFootnote": "Tariffs shown are indicative net starting rates before applicable GST and subject to availability and exact stay dates."
+  },
+  "lookupScreen": {
+    "notFoundBody": "Die gesuchte Seite wurde nicht gefunden. Der Link ist vielleicht veraltet oder falsch eingegeben.",
+    "goHome": "Zur Startseite",
+    "loadFailed": "Diese Seite konnte noch nicht geladen werden.",
+    "slowConnection": "Die Verbindung ist möglicherweise langsam. Bitte versuchen Sie es erneut."
+  },
+  "chainContact": {
+    "contactProperty": "Unterkunft kontaktieren"
+  },
+  "lobbyFallback": {
+    "heading": "Keine Telefonnummer in Ihrer Buchung? Schreiben Sie uns auf WhatsApp",
+    "description": "Scannen Sie diesen QR-Code oder tippen Sie unten, um einen WhatsApp-Chat mit unserer Rezeption zu starten, damit wir Ihnen den Check-in-Link senden können.",
+    "cta": "Auf WhatsApp schreiben",
+    "qrLabel": "WhatsApp-QR-Code für den Check-in",
+    "sharedAttribution": "Nachrichten werden von Atlas PMS im Auftrag von {{property}} bearbeitet."
+  },
+  "marketplaceLegal": {
+    "headOffice": "Hauptsitz",
+    "customerCare": "Kundendienst",
+    "complaintsOfficer": "Beschwerdebeauftragte Person",
+    "rankingTitle": "So sortieren wir Unterkünfte",
+    "rankingBody": "Dies ist eine Mischung, keine strenge Reihenfolge. Am meisten zählt, ob das Inserat einen Preis, ein Foto und eine Adresse hat, danach der Durchschnitt der Gästebewertungen ab vier Sternen (niedrigere zählen nicht), danach wie kürzlich ein Aufenthalt begann, wobei nur noch als bestätigt geführte Buchungen zählen. Bei einem oder zwei Gästen stehen große Gruppenunterkünfte hinter den anderen.",
+    "rankingPaid": "Manche Gastgeber zahlen eine höhere Provision, und das hebt ihre Unterkünfte in dieser Reihenfolge an.",
+    "sellerTitle": "Über den Anbieter",
+    "seller": "Anbieter",
+    "legalName": "Rechtlicher Name",
+    "address": "Adresse",
+    "gstNumber": "GST-Nummer",
+    "gstNotVerified": "nicht verifiziert",
+    "sellerCare": "Kundendienst des Anbieters",
+    "complaintTitle": "Beschwerde einreichen",
+    "complaintEmailUs": "Für eine Beschwerde schreiben Sie uns eine E-Mail.",
+    "complaintPromise": "Wir bestätigen Beschwerden innerhalb von 48 Stunden und wollen sie innerhalb eines Monats lösen.",
+    "complaintTicket": "Ihre Ticketnummer ist {{ticket}}. Bitte bewahren Sie sie für Rückfragen auf."
+  },
+  "refundDetails": {
+    "title": "Wohin soll deine Rückerstattung gehen?",
+    "loading": "Wird geladen…",
+    "gone": "Dieser Link ist abgelaufen oder ungültig. Bitte deinen Gastgeber um einen neuen.",
+    "done": "Danke. Dein Gastgeber hat deine Angaben und zahlt die Rückerstattung von der eigenen Bank.",
+    "intro": "{{host}} zahlt dir das Geld von der eigenen Bank. Deine Angaben werden verschlüsselt gespeichert und nach 30 Tagen gelöscht. Wir fragen nie nach PIN, Passwort oder OTP.",
+    "yourHost": "Dein Gastgeber",
+    "accountName": "Name des Kontoinhabers",
+    "accountNumber": "Kontonummer",
+    "ifsc": "IFSC-Code",
+    "upiId": "Deine UPI-ID",
+    "useUpi": "Stattdessen UPI-ID verwenden",
+    "useBank": "Stattdessen Bankkonto verwenden",
+    "send": "An meinen Gastgeber senden",
+    "saveError": "Speichern nicht möglich. Bitte versuche es erneut.",
+    "invalid": "Gib eine UPI-ID oder Name, Kontonummer und IFSC ein.",
+    "linkUsed": "Dieser Link wurde bereits verwendet oder ist abgelaufen."
   }
 }

@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
+import { QRCodeSVG } from "qrcode.react";
 import { buildApiUrl, getApiHeaders } from "../api/client";
 import SEO from "../components/SEO";
 import { useTranslation } from '@/hooks/useTranslation';
 
 /**
- * HSL-031: the lobby poster page, opened from the QR on the property's printed poster (`/lobby/:token`). A guest who lost the check-in link types the booking reference
+ * HSL-031 / CRM-198: the lobby poster page, opened from the QR on the property's printed poster (`/lobby/:token`). A guest who lost the check-in link types the booking reference
  * and last name; if they match, the property sends the check-in link to the phone ON THE BOOKING. This is a shared screen, so it holds and shows nothing private:
  * the answer is always the same neutral sentence (match or not), no name, balance, bunk, door code or link is ever returned or drawn, nothing is kept in storage, and the form
  * clears itself after 30 seconds without a touch.
+ *
+ * CRM-198: an unconditional, property-level WhatsApp fallback QR is also shown whenever configured so guests without a phone on file can message the property on WhatsApp
+ * with zero booking-existence or no-phone oracle.
  */
 export const LOBBY_IDLE_RESET_MS = 30_000;
 
@@ -16,6 +20,8 @@ interface LobbyPage {
   propertyName: string;
   available: boolean;
   frontDeskLine: string | null;
+  whatsappFallbackUrl?: string | null;
+  isSharedWhatsAppNumber?: boolean;
 }
 
 type Phase = "loading" | "ready" | "notfound" | "error";
@@ -154,6 +160,50 @@ export default function LobbyCheckinLinkPage() {
           )}
           {message && <p className="mt-4 rounded bg-slate-100 p-3" role="status" data-testid="lobby-message">{message} {desk}</p>}
           {problem && <p className="mt-4 text-red-700" role="alert" data-testid="lobby-problem">{problem}</p>}
+          {page.whatsappFallbackUrl && (
+            <section
+              className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4 text-center"
+              data-testid="lobby-whatsapp-fallback"
+            >
+              <h2 className="text-base font-semibold text-slate-900" data-testid="lobby-whatsapp-heading">
+                {t('lobbyFallback.heading')}
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">
+                {t('lobbyFallback.description')}
+              </p>
+              <div
+                className="mx-auto mt-4 inline-flex rounded-lg border border-slate-200 bg-white p-3"
+                aria-label={t('lobbyFallback.qrLabel')}
+                data-testid="lobby-whatsapp-qr"
+              >
+                <QRCodeSVG
+                  value={page.whatsappFallbackUrl}
+                  size={144}
+                  level="M"
+                  includeMargin={false}
+                />
+              </div>
+              <div className="mt-4">
+                <a
+                  href={page.whatsappFallbackUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-emerald-700 px-4 py-3 text-sm font-medium text-white hover:bg-emerald-800"
+                  data-testid="lobby-whatsapp-cta"
+                >
+                  {t('lobbyFallback.cta')}
+                </a>
+              </div>
+              {page.isSharedWhatsAppNumber && (
+                <p
+                  className="mt-3 text-xs text-slate-600"
+                  data-testid="lobby-whatsapp-shared-attribution"
+                >
+                  {t('lobbyFallback.sharedAttribution', { property: page.propertyName })}
+                </p>
+              )}
+            </section>
+          )}
         </>
       )}
     </main>

@@ -5,6 +5,7 @@ import {
   setCookieConsent,
   type CookieConsentRecord,
 } from "../utils/cookieConsent";
+import { resolvePrivacyHref } from "../config/navigation";
 import { getTenantContext } from "../tenant/tenantContext";
 import { getGuestDataProcessingEntityName } from "../tenant/displayBrand";
 import { getTenantOverrides } from "../tenant/tenantOverrides"; // TASK-1877
@@ -116,9 +117,11 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
   const visible = ready && record === null && (!dismissed || inline);
 
   useEffect(() => {
-    if (inline || typeof document === "undefined") return undefined;
+    if (typeof document === "undefined") return undefined;
     const rootStyle = document.documentElement.style;
-    if (!visible) {
+    // GUEST-194: Inline banners live in normal document flow, so --atlas-cookie-bar-h must stay 0px
+    // (no ghost bottom gap on checkout or inline placements).
+    if (inline || !visible) {
       rootStyle.setProperty(COOKIE_BAR_OFFSET_VAR, "0px");
       rootStyle.scrollPaddingBottom = "";
       return undefined;
@@ -177,7 +180,10 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
     `${entityName} uses strictly necessary cookies to make this site work, and optional analytics cookies ` +
     "to understand how it is used. Under India’s DPDP Act 2023 we ask for your consent " +
     "before loading anything non-essential. Read our";
-  const privacyUrl = cookieBannerConfig?.privacyUrl ?? "/privacy";
+  const privacyUrl = resolvePrivacyHref(cookieBannerConfig?.privacyUrl ?? "/privacy", {
+    marketplace: location.search.includes("brand=atlastays") || isMarketplaceMode(),
+    search: location.search,
+  });
   const privacyLinkLabel = cookieBannerConfig?.privacyLinkLabel ?? "privacy notice";
 
   // GUEST-048: on a phone the full notice (title + 6 lines + two stacked-looking buttons) filled ~40% of the screen and
@@ -197,27 +203,28 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
       data-testid="cookie-consent-banner"
       className={
         inline
-          ? "home-privacy-choice"
-          : "fixed left-0 right-0 md:right-auto z-[60] pointer-events-none max-w-[100vw] box-border px-2 pb-2 md:pl-4 md:pr-0 md:pb-4 motion-safe:transition-[bottom] motion-safe:duration-300"
+          ? "home-privacy-choice w-full max-w-full min-w-0 overflow-x-clip box-border"
+          : "fixed left-0 right-0 md:right-auto z-[60] pointer-events-none w-full md:w-auto max-w-full max-w-[100vw] min-w-0 overflow-x-clip box-border px-2 pb-2 md:pl-4 md:pr-0 md:pb-4 motion-safe:transition-[bottom] motion-safe:duration-300"
       }
-      // GUEST-065 + GUEST-151: on a phone the Reserve/Pay bar is fixed to the bottom edge (publishing its live
-      // height into STICKY_BAR_OFFSET_VAR) and safe-area-inset-bottom adds notch clearance; on desktop the bar
-      // docks compactly at bottom-left (md:max-w-md) with pointer-events-none on the wrapper so it NEVER
-      // overlaps or occludes the right-hand sticky Reserve CTA, checkout inputs, or date-picker dialogs (z-[110]/z-[10050]).
+      // GUEST-065 + GUEST-151 + GUEST-198: on a phone the Reserve/Pay bar is fixed to the bottom edge (publishing its live
+      // height into STICKY_BAR_OFFSET_VAR) and safe-area-inset-bottom adds notch clearance; maxWidth: 100% prevents
+      // subpixel/100vw mobile overflow (e.g. 390.4px on 390x844). On desktop the bar docks compactly at bottom-left
+      // (md:max-w-md) with pointer-events-none on the wrapper so it NEVER overlaps or occludes CTAs or date-pickers.
       style={
         inline
           ? undefined
-          : { bottom: `calc(var(${STICKY_BAR_OFFSET_VAR}, 0px) + env(safe-area-inset-bottom, 0px))` }
+          : { bottom: `calc(var(${STICKY_BAR_OFFSET_VAR}, 0px) + env(safe-area-inset-bottom, 0px))`, maxWidth: "100%" }
       }
     >
       <div
         ref={barRef}
         data-mobile-slim={!inline ? "true" : undefined}
         data-checkout-compact={!inline && isCheckoutRoute ? "true" : undefined}
+        data-inline-consent={inline ? "true" : undefined}
         className={
           inline
-            ? "relative max-w-3xl mx-auto bg-bg-surface border border-border-subtle rounded-2xl shadow-level2 p-2.5 md:p-6"
-            : `pointer-events-auto relative w-full max-w-full md:max-w-md box-border overflow-hidden bg-bg-surface border border-border-subtle rounded-xl md:rounded-2xl shadow-level2 px-2.5 py-1.5 ${isCheckoutRoute ? "md:px-3 md:py-2" : "md:px-3.5 md:py-2.5"}`
+            ? "relative w-full max-w-full md:max-w-3xl mx-auto min-w-0 box-border overflow-hidden bg-bg-surface border border-border-subtle rounded-2xl shadow-level2 p-3 md:p-5"
+            : `pointer-events-auto relative w-full max-w-full md:max-w-md min-w-0 box-border overflow-hidden bg-bg-surface border border-border-subtle rounded-xl md:rounded-2xl shadow-level2 px-2.5 py-1.5 ${isCheckoutRoute ? "md:px-3 md:py-2" : "md:px-3.5 md:py-2.5"}`
         }
       >
         {!inline && (
@@ -231,8 +238,8 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
             <span aria-hidden="true">&times;</span>
           </button>
         )}
-        <div className={inline ? "flex flex-col md:flex-row md:items-center gap-2 md:gap-4" : "flex flex-col items-stretch gap-1.5 md:gap-2"}>
-          <div className={inline ? "flex-1 space-y-1" : "flex-1 min-w-0 space-y-0 md:space-y-1 pr-11"}>
+        <div className={inline ? "flex flex-col md:flex-row md:items-center gap-3 md:gap-4" : "flex flex-col items-stretch gap-1.5 md:gap-2"}>
+          <div className={inline ? "flex-1 min-w-0 space-y-1" : "flex-1 min-w-0 space-y-0 md:space-y-1 pr-11"}>
             <h2
               id="cookie-consent-title"
               className={
@@ -264,18 +271,18 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
               <TenantNoticeText text={bannerText} privacyUrl={privacyUrl} privacyLinkLabel={privacyLinkLabel} />
             )}
           </div>
-          <div className={inline ? "flex flex-row gap-2 md:flex-col md:items-stretch shrink-0" : "flex flex-wrap sm:flex-nowrap gap-1.5 md:gap-2 shrink-0"}>
+          <div className={inline ? "flex flex-wrap sm:flex-nowrap md:flex-col md:items-stretch gap-2 shrink-0 max-w-full min-w-0" : "flex flex-wrap sm:flex-nowrap gap-1.5 md:gap-2 shrink-0 max-w-full min-w-0"}>
             <button
               type="button"
               onClick={onReject}
-              className={inline ? "px-3 py-2 min-h-11 rounded-xl border border-border-subtle text-text-primary text-xs md:text-sm font-semibold hover:border-primary flex-1" : "px-2.5 py-2 min-h-[44px] md:px-3 md:py-2 md:min-h-11 rounded-lg md:rounded-xl border border-border-subtle text-text-primary text-xs md:text-sm font-semibold hover:border-primary flex-1 min-w-0 text-center"}
+              className={inline ? "px-3 py-2 min-h-[44px] rounded-xl border border-border-subtle text-text-primary text-xs md:text-sm font-semibold hover:border-primary flex-1 min-w-0 text-center whitespace-normal" : "px-2.5 py-2 min-h-[44px] md:px-3 md:py-2 md:min-h-11 rounded-lg md:rounded-xl border border-border-subtle text-text-primary text-xs md:text-sm font-semibold hover:border-primary flex-1 min-w-0 text-center whitespace-normal"}
             >
               {t('sweep.rejectNonEssential')}
             </button>
             <button
               type="button"
               onClick={onAccept}
-              className={inline ? "px-3 py-2 min-h-11 rounded-xl border border-border-subtle text-text-primary text-xs md:text-sm font-semibold hover:border-primary flex-1" : "px-2.5 py-2 min-h-[44px] md:px-3 md:py-2 md:min-h-11 rounded-lg md:rounded-xl border border-border-subtle text-text-primary text-xs md:text-sm font-semibold hover:border-primary flex-1 min-w-0 text-center"}
+              className={inline ? "px-3 py-2 min-h-[44px] rounded-xl border border-border-subtle text-text-primary text-xs md:text-sm font-semibold hover:border-primary flex-1 min-w-0 text-center whitespace-normal" : "px-2.5 py-2 min-h-[44px] md:px-3 md:py-2 md:min-h-11 rounded-lg md:rounded-xl border border-border-subtle text-text-primary text-xs md:text-sm font-semibold hover:border-primary flex-1 min-w-0 text-center whitespace-normal"}
             >
               {t('sweep.acceptAll')}
             </button>

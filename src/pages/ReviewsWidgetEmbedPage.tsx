@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { getApiBaseUrl } from "@/runtime-config";
+import { embedSurfaceHeaders } from "@/tenant/embedSurface";
 import { useTranslation } from '@/hooks/useTranslation';
 import { FeaturedReviewBadge } from '@/components/reviews/PublicReviewsSection';
 
@@ -75,7 +76,9 @@ export default function ReviewsWidgetEmbedPage(): React.ReactElement | null {
     (async () => {
       try {
         const base = getApiBaseUrl();
-        const res = await fetch(`${base}/api/public/embed/${encodeURIComponent(embedKey)}/reviews`);
+        const res = await fetch(`${base}/api/public/embed/${encodeURIComponent(embedKey)}/reviews`, {
+          headers: embedSurfaceHeaders(),
+        });
         if (!res.ok) {
           if (!cancelled) setLoaded(true);
           return;

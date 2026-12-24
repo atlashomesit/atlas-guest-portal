@@ -1,0 +1,4 @@
+/* GUEST-197: on phones the voice entry lives in the support drawer, so no second floating pill covers page copy or stacks beside "Chat with us". */
+@media (max-width: 767px) {
+  .atlas-voice-pill { display: none; }
+}

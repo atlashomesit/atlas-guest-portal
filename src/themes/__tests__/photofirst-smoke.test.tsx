@@ -17,6 +17,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import CookieConsentBanner from "@/components/CookieConsentBanner";
+import { STICKY_BAR_OFFSET_VAR } from "@/components/property/propertyHelpEvents";
+import { resetCookieConsent } from "@/utils/cookieConsent";
 import {
   DEFAULT_LAYOUT_THEME_ID,
   layoutThemeIds,
@@ -176,5 +179,50 @@ describe("TASK-4925 — photoFirst's Home renders the founder-specified near-zer
     // The widget's mount point keeps the shared `id="search-form"` anchor id every other
     // layout's hero widget already uses, so the shared "scroll to booking" behavior still works.
     expect(document.getElementById("search-form")).toBeInTheDocument();
+  });
+
+  it("GUEST-194: StickyBookingBar publishes its live height into --pp-sticky-bar-offset so floating CookieConsentBanner sits above it and clears on unmount", async () => {
+    resetCookieConsent();
+    window.sessionStorage.clear();
+    document.body.style.removeProperty(STICKY_BAR_OFFSET_VAR);
+    const original = window.HTMLElement.prototype.getBoundingClientRect;
+    const rectSpy = vi.spyOn(window.HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains("photofirst-sticky-bar")) {
+        return { x: 0, y: 716, top: 716, bottom: 800, left: 0, right: 360, width: 360, height: 84, toJSON: () => ({}) } as DOMRect;
+      }
+      return original.call(this);
+    });
+    // The bar is `position: fixed` in StickyBookingBar.css. vitest does not apply that stylesheet to jsdom, so jsdom would
+    // report the default `static` and useStickyBarOffset (TASK-1040637: an in-flow bar keeps no room) would publish 0px.
+    // Report what the browser computes for this bar; every other element keeps jsdom's own computed style.
+    const originalComputed = window.getComputedStyle.bind(window);
+    const computedSpy = vi.spyOn(window, "getComputedStyle").mockImplementation((el: Element, pseudo?: string | null) => {
+      if (el instanceof HTMLElement && el.classList.contains("photofirst-sticky-bar")) {
+        return { position: "fixed" } as unknown as CSSStyleDeclaration;
+      }
+      return originalComputed(el, pseudo);
+    });
+
+    try {
+      const { Home } = await loadLayoutTheme("photoFirst");
+      const { unmount } = render(
+        <MemoryRouter initialEntries={["/"]}>
+          <Home />
+          <CookieConsentBanner />
+        </MemoryRouter>,
+      );
+
+      await settle();
+      expect(document.body.style.getPropertyValue(STICKY_BAR_OFFSET_VAR)).toBe("84px");
+      const dialog = screen.getByRole("dialog", { name: /your privacy choice/i });
+      expect(dialog.style.bottom).toBe(`calc(var(${STICKY_BAR_OFFSET_VAR}, 0px) + env(safe-area-inset-bottom, 0px))`);
+
+      unmount();
+      expect(document.body.style.getPropertyValue(STICKY_BAR_OFFSET_VAR)).toBe("");
+    } finally {
+      rectSpy.mockRestore();
+      computedSpy.mockRestore();
+      document.body.style.removeProperty(STICKY_BAR_OFFSET_VAR);
+    }
   });
 });

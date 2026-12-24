@@ -334,7 +334,7 @@ export default function AvailabilityCalendar({ listingId, onDateSelect, onRetry 
                   ? t('sweep.checkIn', { ymd })
                   : t('bookingWidget.unavailable')
           }
-          className={`flex items-center justify-center rounded-lg border text-xs font-medium h-8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${bg} ${text} ${extra} ${
+          className={`flex items-center justify-center rounded-lg border text-xs font-medium min-h-[44px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${bg} ${text} ${extra} ${
             holdActive ? 'pointer-events-none opacity-60' : ''
           }`}
         >
@@ -415,7 +415,7 @@ export default function AvailabilityCalendar({ listingId, onDateSelect, onRetry 
             type="button"
             onClick={handleRetry}
             data-testid="availability-calendar-retry"
-            className="mt-3 rounded-lg border px-3 py-1.5 text-[13px] font-semibold"
+            className="mt-3 min-h-[44px] rounded-lg border px-3 py-1.5 text-[13px] font-semibold"
           >
             {t('confirmation.retry')}
           </button>

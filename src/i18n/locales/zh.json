@@ -145,6 +145,8 @@
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm."
   },
   "checkout": {
+    "messageTheHost": "给房东发消息",
+    "notTakingOnlineBookings": "该房源目前不接受在线预订。",
     "title": "完成您的预订",
     "guestDetails": "房客信息",
     "confirmBooking": "确认预订",
@@ -1050,6 +1052,8 @@
     "chooseDatesForPrice": "Choose dates to see the price.",
     "standardPrice": "Standard price",
     "perNightSlash": "/ night",
+    "aboutCurrencyLabel": "同时显示价格",
+    "aboutPrice": "约 {{amount}}，以卢比支付",
     "monthlyOff": "{{percent}}% monthly off",
     "newWishlistPlaceholder": "New trip name (e.g. Goa NYE)",
     "mealPlanCp": "Breakfast (CP)",
@@ -1442,6 +1446,7 @@
     "whatVerifiedMeansAt": "{{brand}} 的“已核验”意味着什么",
     "whatVerifiedSubtitle": "这并非随意授予的徽章，以下是我们实际核查的内容。",
     "directBookingNoMiddlemen": "直接预订——无中间商。",
+    "payOnAtlastays": "您在 {{site}} 付款。房东在您入住结束后收款。",
     "payHostViaRazorpay": "您通过 Razorpay 直接向房东付款。",
     "mapLocationProvided": "地图位置由房东直接提供。",
     "aboutThisHome": "房源介绍",
@@ -1841,7 +1846,6 @@
     "extendStayFor": "Extend my stay for {{amount}}",
     "extraNightLabel": "Extra night:",
     "heading": "Extend your stay by 1 night",
-    "roomRatePlusGst": "Room rate + GST",
     "seoDescription": "Add an extra night at a special guest rate.",
     "seoTitle": "Extend your stay",
     "specialGuestDiscount": "Special guest discount ({{percent}}%)",
@@ -3977,7 +3981,9 @@
     "closeDirectBookingDetails": "Close direct booking details",
     "whyDirectBulletPricing": "Transparent direct pricing from {{brandName}} with no third-party OTA commission markups.",
     "whyDirectBulletHost": "Direct host communication for check-in timing, special requests, and local tips.",
-    "whyDirectBulletPolicy": "Clear cancellation policy and instant confirmation directly on this website."
+    "whyDirectBulletPolicy": "Clear cancellation policy and instant confirmation directly on this website.",
+    "netAnchorDirectBadge": "Book Direct · 0% OTA Commission · Lowest Price Guaranteed",
+    "netAnchorMarketplaceBadge": "Lower than OTAs · No hidden booking fees"
   },
   "customCheckoutFields": {
     "heading": "附加信息",
@@ -3991,7 +3997,6 @@
   "guestWaveFeatures": {
     "recommended": "推荐",
     "includesGst": "含GST税",
-    "plusGst": "+ 另加GST",
     "needQuickAssistance": "需要快速协助吗？",
     "callServer": "呼叫服务员",
     "askForWater": "加杯水",
@@ -4093,6 +4098,8 @@
     "daytimeEventExtraDeposit": "Extra security deposit",
     "daytimeEventTotalWithEvent": "Total with daytime gathering",
     "daytimeEventAcceptTerms": "I accept the daytime gathering terms",
+    "daytimeEventNotAddedYet": "活动尚未添加。请勾选条款以添加。",
+    "daytimeEventNotPartOfPayment": "不包含在本次付款中",
     "daytimeEventQuoteError": "Could not calculate event surcharge.",
     "findBookingTitle": "Find my booking",
     "findBookingSubtitle": "Enter your booking reference and phone or email to resend your stay hub link.",
@@ -4197,7 +4204,7 @@
     "rateCardSubheadingFallback": "Direct net tariffs with 0% OTA commission. Share your dates and team size for an instant written quote.",
     "ratesErrorNotice": "Live nightly tariffs could not be loaded right now. Showing indicative savings tiers — request a confirmed quote below.",
     "retryRates": "Retry live rates",
-    "perNight": "per night",
+    "perNight": "/ night",
     "estimatedTotal": "Est. {{total}} for {{nights}} nights",
     "savePercentBadge": "Save {{percent}}%",
     "zeroCommissionBadge": "0% OTA Commission",
@@ -4250,5 +4257,58 @@
     "emailSubject": "Corporate Stay Rate Quote Request - {{brand}}",
     "verifiedTag": "Verified",
     "ratesFootnote": "Tariffs shown are indicative net starting rates before applicable GST and subject to availability and exact stay dates."
+  },
+  "lookupScreen": {
+    "notFoundBody": "找不到您要访问的页面。链接可能已过期或输入有误。",
+    "goHome": "前往首页",
+    "loadFailed": "暂时无法加载此页面。",
+    "slowConnection": "网络连接可能较慢，请重试。"
+  },
+  "chainContact": {
+    "contactProperty": "联系住宿方"
+  },
+  "lobbyFallback": {
+    "heading": "预订中没有电话号码？请通过 WhatsApp 联系我们",
+    "description": "扫描此二维码或点击下方按钮，与前台开始 WhatsApp 聊天，我们会把入住登记链接发给您。",
+    "cta": "通过 WhatsApp 联系我们",
+    "qrLabel": "WhatsApp 入住登记二维码",
+    "sharedAttribution": "消息由 Atlas PMS 代表 {{property}} 处理。"
+  },
+  "marketplaceLegal": {
+    "headOffice": "总部地址",
+    "customerCare": "客户服务",
+    "complaintsOfficer": "投诉处理负责人",
+    "rankingTitle": "房源排序方式",
+    "rankingBody": "这是多项因素的组合，并非严格顺序。权重最高的是房源是否有价格、照片和地址，其次是四星及以上房客评价的平均分（低于四星的不计入），再次是最近一次入住开始的时间远近，且只计算仍标记为已确认的订单。一到两位房客时，大型团体房源排在其他房源之后。",
+    "rankingPaid": "部分房东支付更高的佣金，这会使其房源在此顺序中靠前。",
+    "sellerTitle": "卖家信息",
+    "seller": "卖家",
+    "legalName": "法定名称",
+    "address": "地址",
+    "gstNumber": "GST号码",
+    "gstNotVerified": "未验证",
+    "sellerCare": "卖家客服",
+    "complaintTitle": "提交投诉",
+    "complaintEmailUs": "如需投诉，请给我们发送电子邮件。",
+    "complaintPromise": "我们会在48小时内确认收到投诉，并力争在一个月内解决。",
+    "complaintTicket": "您的工单号是 {{ticket}}。请保存以便跟进。"
+  },
+  "refundDetails": {
+    "title": "退款应汇到哪里？",
+    "loading": "加载中…",
+    "gone": "此链接已过期或无效。请向房东索取新链接。",
+    "done": "谢谢。房东已收到您的信息，将从其本人银行账户支付退款。",
+    "intro": "{{host}}将从其本人银行账户向您付款。您的信息经加密保存，并在30天后删除。我们绝不会索要PIN码、密码或OTP。",
+    "yourHost": "房东",
+    "accountName": "账户姓名",
+    "accountNumber": "账号",
+    "ifsc": "IFSC代码",
+    "upiId": "您的UPI ID",
+    "useUpi": "改用UPI ID",
+    "useBank": "改用银行账户",
+    "send": "发送给房东",
+    "saveError": "无法保存，请重试。",
+    "invalid": "请输入UPI ID，或账户姓名、账号和IFSC。",
+    "linkUsed": "此链接已被使用或已过期。"
   }
 }

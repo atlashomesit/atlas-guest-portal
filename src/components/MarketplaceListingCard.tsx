@@ -4,7 +4,7 @@ import {
   resolvePropertyTypeBadge,
 } from '../pages/MarketplaceHomepage';
 import { resolveAmenityLabel } from '@/utils/amenityCodes';
-import { alignPromotionLabelPercent } from '@/utils/directBookingPrice';
+import { mayShowStruckPrice, promoBadgeLabel } from '@/tenant/struckPrice';
 import { isHostelDormType } from '@/utils/dormListing';
 import { preloadGuestRouteNow, scheduleGuestRoutePreload } from '@/router/routePrefetch';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -211,7 +211,7 @@ export const MarketplaceListingCard: React.FC<MarketplaceListingCardProps> = ({
                   className="mb-1 inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800"
                   data-testid="marketplace-card-deal-badge"
                 >
-                  {alignPromotionLabelPercent(
+                  {promoBadgeLabel(
                     appliedPromotionLabel.trim(),
                     Math.round(originalNightlyRate),
                     Math.round(pricePerNight),
@@ -219,7 +219,7 @@ export const MarketplaceListingCard: React.FC<MarketplaceListingCardProps> = ({
                 </span>
               )}
             <p className="text-base font-bold text-text-primary" data-testid="marketplace-card-price">
-              {originalNightlyRate != null && Math.round(originalNightlyRate) > Math.round(pricePerNight) && (
+              {mayShowStruckPrice() && originalNightlyRate != null && Math.round(originalNightlyRate) > Math.round(pricePerNight) && (
                 <del
                   className="mr-1.5 text-sm font-normal text-text-muted"
                   data-testid="marketplace-card-original-rate"

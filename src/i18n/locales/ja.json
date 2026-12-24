@@ -145,6 +145,8 @@
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm."
   },
   "checkout": {
+    "messageTheHost": "ホストにメッセージを送る",
+    "notTakingOnlineBookings": "この宿は現在オンライン予約を受け付けていません。",
     "title": "予約を完了する",
     "guestDetails": "ゲスト情報",
     "confirmBooking": "予約を確定する",
@@ -1050,6 +1052,8 @@
     "chooseDatesForPrice": "Choose dates to see the price.",
     "standardPrice": "Standard price",
     "perNightSlash": "/ night",
+    "aboutCurrencyLabel": "他の通貨でも表示",
+    "aboutPrice": "約{{amount}}，お支払いはルピー",
     "monthlyOff": "{{percent}}% monthly off",
     "newWishlistPlaceholder": "New trip name (e.g. Goa NYE)",
     "mealPlanCp": "Breakfast (CP)",
@@ -1442,6 +1446,7 @@
     "whatVerifiedMeansAt": "{{brand}} の「認証済み」とは",
     "whatVerifiedSubtitle": "単なるバッジではありません。私たちが実際に確認した項目です。",
     "directBookingNoMiddlemen": "仲介なしの直接予約。",
+    "payOnAtlastays": "お支払いは {{site}} で行います。ホストへの支払いはご滞在後です。",
     "payHostViaRazorpay": "Razorpayを通じてホストへ直接お支払いいただけます。",
     "mapLocationProvided": "ホストより地図上の位置情報が提供されています。",
     "aboutThisHome": "この宿について",
@@ -1841,7 +1846,6 @@
     "extendStayFor": "Extend my stay for {{amount}}",
     "extraNightLabel": "Extra night:",
     "heading": "Extend your stay by 1 night",
-    "roomRatePlusGst": "Room rate + GST",
     "seoDescription": "Add an extra night at a special guest rate.",
     "seoTitle": "Extend your stay",
     "specialGuestDiscount": "Special guest discount ({{percent}}%)",
@@ -3977,7 +3981,9 @@
     "closeDirectBookingDetails": "Close direct booking details",
     "whyDirectBulletPricing": "Transparent direct pricing from {{brandName}} with no third-party OTA commission markups.",
     "whyDirectBulletHost": "Direct host communication for check-in timing, special requests, and local tips.",
-    "whyDirectBulletPolicy": "Clear cancellation policy and instant confirmation directly on this website."
+    "whyDirectBulletPolicy": "Clear cancellation policy and instant confirmation directly on this website.",
+    "netAnchorDirectBadge": "Book Direct · 0% OTA Commission · Lowest Price Guaranteed",
+    "netAnchorMarketplaceBadge": "Lower than OTAs · No hidden booking fees"
   },
   "customCheckoutFields": {
     "heading": "追加情報",
@@ -3991,7 +3997,6 @@
   "guestWaveFeatures": {
     "recommended": "おすすめ",
     "includesGst": "GST込み",
-    "plusGst": "+ GST税別",
     "needQuickAssistance": "スタッフをお呼びですか？",
     "callServer": "スタッフを呼ぶ",
     "askForWater": "お水を頼む",
@@ -4093,6 +4098,8 @@
     "daytimeEventExtraDeposit": "Extra security deposit",
     "daytimeEventTotalWithEvent": "Total with daytime gathering",
     "daytimeEventAcceptTerms": "I accept the daytime gathering terms",
+    "daytimeEventNotAddedYet": "イベントはまだ追加されていません。追加するには条件にチェックを入れてください。",
+    "daytimeEventNotPartOfPayment": "今回の支払いには含まれません",
     "daytimeEventQuoteError": "Could not calculate event surcharge.",
     "findBookingTitle": "Find my booking",
     "findBookingSubtitle": "Enter your booking reference and phone or email to resend your stay hub link.",
@@ -4197,7 +4204,7 @@
     "rateCardSubheadingFallback": "Direct net tariffs with 0% OTA commission. Share your dates and team size for an instant written quote.",
     "ratesErrorNotice": "Live nightly tariffs could not be loaded right now. Showing indicative savings tiers — request a confirmed quote below.",
     "retryRates": "Retry live rates",
-    "perNight": "per night",
+    "perNight": "/ night",
     "estimatedTotal": "Est. {{total}} for {{nights}} nights",
     "savePercentBadge": "Save {{percent}}%",
     "zeroCommissionBadge": "0% OTA Commission",
@@ -4250,5 +4257,58 @@
     "emailSubject": "Corporate Stay Rate Quote Request - {{brand}}",
     "verifiedTag": "Verified",
     "ratesFootnote": "Tariffs shown are indicative net starting rates before applicable GST and subject to availability and exact stay dates."
+  },
+  "lookupScreen": {
+    "notFoundBody": "お探しのページが見つかりませんでした。リンクが古いか、入力に誤りがある可能性があります。",
+    "goHome": "ホームページへ移動",
+    "loadFailed": "このページをまだ読み込めていません。",
+    "slowConnection": "接続が遅い可能性があります。もう一度お試しください。"
+  },
+  "chainContact": {
+    "contactProperty": "宿泊施設に問い合わせる"
+  },
+  "lobbyFallback": {
+    "heading": "ご予約に電話番号がありませんか？WhatsAppでご連絡ください",
+    "description": "このQRコードを読み取るか下をタップして、フロントとのWhatsAppチャットを始めてください。チェックイン用リンクをお送りします。",
+    "cta": "WhatsAppで連絡する",
+    "qrLabel": "チェックイン用WhatsApp QRコード",
+    "sharedAttribution": "メッセージは{{property}}に代わってAtlas PMSが対応します。"
+  },
+  "marketplaceLegal": {
+    "headOffice": "本社所在地",
+    "customerCare": "カスタマーサポート",
+    "complaintsOfficer": "苦情担当者",
+    "rankingTitle": "物件の表示順について",
+    "rankingBody": "これは複数の要素を組み合わせたもので、厳密な順序ではありません。最も重視するのは掲載に料金、写真、住所があるかどうか、次に星四つ以上のゲストレビューの平均（それより低いものは数えません）、次に直近の滞在がどれだけ最近始まったかで、現在も確定済みとなっている予約だけを数えます。お一人または二名の場合、大人数向けの宿は他の後に表示されます。",
+    "rankingPaid": "一部のホストはより高い手数料を支払っており、その宿はこの順序で上がります。",
+    "sellerTitle": "販売者について",
+    "seller": "販売者",
+    "legalName": "法人名",
+    "address": "所在地",
+    "gstNumber": "GST番号",
+    "gstNotVerified": "未確認",
+    "sellerCare": "販売者のサポート窓口",
+    "complaintTitle": "苦情を送る",
+    "complaintEmailUs": "苦情はメールでお送りください。",
+    "complaintPromise": "苦情は48時間以内に受付をお知らせし、1か月以内の解決を目指します。",
+    "complaintTicket": "受付番号は {{ticket}} です。お問い合わせの際に必要ですので保管してください。"
+  },
+  "refundDetails": {
+    "title": "返金の受取先を教えてください",
+    "loading": "読み込み中…",
+    "gone": "このリンクは期限切れか無効です。ホストに新しいリンクを依頼してください。",
+    "done": "ありがとうございます。ホストに情報が届きました。返金はホスト自身の銀行から支払われます。",
+    "intro": "{{host}}がご自身の銀行からお支払いします。入力情報は暗号化して保存し、30日後に削除します。PIN、パスワード、OTPをお聞きすることは一切ありません。",
+    "yourHost": "ホスト",
+    "accountName": "口座名義",
+    "accountNumber": "口座番号",
+    "ifsc": "IFSCコード",
+    "upiId": "UPI ID",
+    "useUpi": "UPI IDを使う",
+    "useBank": "銀行口座を使う",
+    "send": "ホストに送信",
+    "saveError": "保存できませんでした。もう一度お試しください。",
+    "invalid": "UPI ID、または口座名義・口座番号・IFSCを入力してください。",
+    "linkUsed": "このリンクは使用済みか期限切れです。"
   }
 }

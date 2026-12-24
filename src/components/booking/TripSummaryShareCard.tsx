@@ -38,7 +38,7 @@ export const TripSummaryShareCard: React.FC<TripSummaryShareCardProps> = ({
         tripSummaryShareToken?: string;
         token?: string;
       }>(
-        `/public/bookings/${bookingId}/trip-summary-link`,
+        `/guest/bookings/${bookingId}/trip-summary-link`,
         {},
         { params: token ? { t: token } : undefined },
       );
@@ -61,7 +61,7 @@ export const TripSummaryShareCard: React.FC<TripSummaryShareCardProps> = ({
     setErrorMsg(null);
     setCopied(false);
     try {
-      await api.delete(`/public/bookings/${bookingId}/trip-summary-link`, {
+      await api.delete(`/guest/bookings/${bookingId}/trip-summary-link`, {
         params: token ? { t: token } : undefined,
       });
       setShareToken(null);

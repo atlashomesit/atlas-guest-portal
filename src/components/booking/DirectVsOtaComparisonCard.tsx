@@ -1,6 +1,28 @@
 import { useEffect, useState } from "react";
-import { buildApiUrl, getApiHeaders } from "@/api/client";
-import DirectBookingTrustCallout from "./DirectBookingTrustCallout";
+import * as apiClient from "@/api/client";
+import { buildApiUrl } from "@/api/client";
+
+const resolveStorefrontPricingHeaders = (explicitTenant?: string | null): Record<string, string> => {
+  try {
+    if (typeof apiClient.getStorefrontPricingHeaders === "function") {
+      return apiClient.getStorefrontPricingHeaders(explicitTenant);
+    }
+  } catch {
+    // Partial vi.mock('@/api/client') in unit tests may omit getStorefrontPricingHeaders.
+  }
+  try {
+    if (typeof apiClient.getApiHeaders === "function") {
+      return apiClient.getApiHeaders(explicitTenant);
+    }
+  } catch {
+    // Fallback when neither header helper is mocked.
+  }
+  return {};
+};
+import DirectBookingTrustCallout, {
+  NET_ANCHOR_DIRECT_BADGE_COPY,
+  NET_ANCHOR_MARKETPLACE_BADGE_COPY,
+} from "./DirectBookingTrustCallout";
 import { useTranslation } from '@/hooks/useTranslation';
 
 export interface DirectVsOtaChannelRow {
@@ -27,6 +49,8 @@ export type DirectVsOtaComparisonCardProps = {
   tenantSlug?: string | null;
   allInTotalLabel: string;
   directDiscountLabel?: string | null;
+  pricingAnchorMode?: 'NetDirectBase' | 'LegacyOtaBase' | null;
+  storefrontChannel?: 'DirectSite' | 'AtlastaysMarketplace' | null;
   formatAmount: (n: number) => string;
 };
 
@@ -45,6 +69,8 @@ export default function DirectVsOtaComparisonCard({
   tenantSlug,
   allInTotalLabel,
   directDiscountLabel,
+  pricingAnchorMode,
+  storefrontChannel,
   formatAmount,
 }: DirectVsOtaComparisonCardProps) {
   const { t } = useTranslation();
@@ -68,7 +94,7 @@ export default function DirectVsOtaComparisonCard({
     }
 
     fetch(buildApiUrl(`/api/pricing/direct-vs-ota?${params.toString()}`), {
-      headers: getApiHeaders(tenantSlug),
+      headers: resolveStorefrontPricingHeaders(tenantSlug),
       signal: controller.signal,
     })
       .then((res) => (res.ok ? res.json() : null))
@@ -102,10 +128,16 @@ export default function DirectVsOtaComparisonCard({
     return (
       <DirectBookingTrustCallout
         allInTotalLabel={allInTotalLabel}
-        directDiscountLabel={directDiscountLabel}
+        directDiscountLabel={pricingAnchorMode === 'NetDirectBase' ? null : directDiscountLabel}
+        pricingAnchorMode={pricingAnchorMode}
+        storefrontChannel={storefrontChannel}
       />
     );
   }
+
+  const isNetDirectBase = pricingAnchorMode === 'NetDirectBase';
+  const isMarketplace = storefrontChannel === 'AtlastaysMarketplace';
+  const netAnchorHeadline = isMarketplace ? NET_ANCHOR_MARKETPLACE_BADGE_COPY : NET_ANCHOR_DIRECT_BADGE_COPY;
 
   const maxSavings = Math.max(
     0,
@@ -122,7 +154,9 @@ export default function DirectVsOtaComparisonCard({
       aria-label={t('sweep.directVersusOtaPriceComparison')}
     >
       <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <span className="text-xs font-semibold text-emerald-950">{t('sweep.directVsOtaTotal')}</span>
+        <span className="text-xs font-semibold text-emerald-950" data-testid={isNetDirectBase ? "net-anchor-value-badge" : undefined}>
+          {isNetDirectBase ? netAnchorHeadline : t('sweep.directVsOtaTotal')}
+        </span>
         {maxSavings > 0 && (
           <span
             className="inline-flex items-center rounded-full bg-emerald-700 px-2 py-0.5 text-[11px] font-semibold text-white"
@@ -136,7 +170,9 @@ export default function DirectVsOtaComparisonCard({
           className="flex items-center justify-between gap-2 rounded-lg bg-white/90 border border-emerald-300 px-2.5 py-1.5"
           data-testid="direct-vs-ota-row-direct"
         >
-          <span className="font-semibold text-emerald-900 truncate">{t('sweep.bookDirect')}</span>
+          <span className="font-semibold text-emerald-900 truncate">
+            {isNetDirectBase && isMarketplace ? 'atlastays.com' : t('sweep.bookDirect')}
+          </span>
           <span className="font-bold text-emerald-900 shrink-0">
             {formatAmount(comparison.directTotalInr)}
           </span>
@@ -161,7 +197,7 @@ export default function DirectVsOtaComparisonCard({
         ))}
       </div>
 
-      {directDiscountLabel ? (
+      {!isNetDirectBase && directDiscountLabel ? (
         <p className="text-[11px] text-emerald-900/90" data-testid="direct-booking-discount-line">
           {directDiscountLabel}
         </p>

@@ -8,6 +8,7 @@ import { priceDisplayConfig } from "../../config/priceDisplay.config";
 import { type NightlyPriceBreakdown } from "../../utils/pricing";
 import OptimizedImage from "../ui/OptimizedImage";
 import OwnerShareBadge from "../OwnerShareBadge"; // TASK-1705
+import { isMessageHostOnly } from "@/tenant/messageHost";
 import { useCurrency } from "../../contexts/CurrencyContext";
 import { useBooking } from "../../contexts/BookingContext";
 import { estTotalInclGst, estimateStayNights, formatEstTotalInclGst } from "../../utils/guestPriceEstimate";
@@ -18,9 +19,12 @@ import {
   type CancellationTier,
 } from "../../utils/cancellationPolicy";
 import { hasOnlinePaymentRail } from "../../tenant/paymentRail";
+import MarketplaceCardPriceBlock from "../marketplace/MarketplaceCardPriceBlock";
+import type { MarketplaceCardPrice } from "../../hooks/useMarketplaceCardPrices";
 import { getListingDisplayName } from "../../lib/listingDisplayName";
 import { preloadGuestRouteNow, scheduleGuestRoutePreload } from "../../router/routePrefetch";
 import { useTranslation } from '@/hooks/useTranslation';
+import { mayShowStruckPrice } from '@/tenant/struckPrice';
 
 type ListingCardProps = {
   hostIdentityVerified?: unknown;
@@ -65,12 +69,18 @@ type ListingCardProps = {
   losDiscount2Percent?: number | null;
   /** TASK-2903: nights for est-total line (default 1 when dates unknown). */
   estimateNights?: number;
+  /** GUEST-205: the checkout quote for this home. When passed it replaces the card's own price sums. */
+  quotedPrice?: MarketplaceCardPrice;
+  /** GUEST-201: true when the guest pays on atlastays.com for this home. */
+  paidOnAtlastays?: boolean;
   /** TASK-4011: last-minute discount percentage (0-100) when available. */
   lastMinuteDiscountPercent?: number | null;
   /** TASK-4312: whether the listing owner is GST-registered. */
   isGstRegistered?: boolean;
   /** MKT-042: per-listing payment fee flags for cross-tenant marketplace cards. */
   chargesOnlinePaymentFee?: boolean;
+  /** GUEST-199: atlastays.com only, no pay claim and no fee on this card. */
+  messageHostOnly?: boolean;
   convenienceFeePercent?: number | null;
   /** DESIGN-028: listing-scoped cancellation tier for the card trust chip. */
   cancellationTier?: CancellationTier | string | null;
@@ -122,9 +132,12 @@ const ListingCard: React.FC<ListingCardProps> = ({
   losDiscount2MinNights,
   losDiscount2Percent,
   estimateNights: estimateNightsProp,
+  quotedPrice,
+  paidOnAtlastays = false,
   lastMinuteDiscountPercent,
   isGstRegistered = true, // TASK-4312: default to true for backward compat
   chargesOnlinePaymentFee,
+  messageHostOnly,
   convenienceFeePercent,
   cancellationTier = null,
   onClick,
@@ -132,16 +145,19 @@ const ListingCard: React.FC<ListingCardProps> = ({
 }) => {
   const { t } = useTranslation();
   const tenantProcessingFeePercent = useTenantProcessingFee(!marketplace);
-  const processingFeePercent = marketplace
-    ? chargesOnlinePaymentFee === false
-      ? 0
-      : feePercent(convenienceFeePercent)
-    : tenantProcessingFeePercent;
+  const messageHost = isMessageHostOnly(messageHostOnly);
+  const processingFeePercent = messageHost
+    ? 0
+    : marketplace
+      ? chargesOnlinePaymentFee === false
+        ? 0
+        : feePercent(convenienceFeePercent)
+      : tenantProcessingFeePercent;
   const reviewsHref = href ? `${href}#reviews` : `/property/${id}#reviews`;
   const cancellationChip = resolveListingCardCancellationChip(cancellationTier);
   // TASK-101158: never claim "Secure Razorpay payments" on a tenant with no online rail
   // (bookingMode WHATSAPP/MANUAL or paymentProvider null) — omit the chip, don't reword it.
-  const showRazorpayChip = hasOnlinePaymentRail();
+  const showRazorpayChip = !messageHost && hasOnlinePaymentRail();
   const { format: formatCurrency } = useCurrency();
   const { booking } = useBooking();
 
@@ -389,9 +405,19 @@ const ListingCard: React.FC<ListingCardProps> = ({
         <div className="mt-auto flex flex-col gap-3 pt-2 text-sm text-text-muted">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex flex-col gap-1">
+              {quotedPrice ? (
+                <div className="flex flex-col gap-1">
+                  {isHostel && (
+                    <span className="inline-flex w-fit items-center rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700" data-testid="hostel-per-bed-indicator">
+                      {t('marketplace.startingPerBed')}
+                    </span>
+                  )}
+                  <MarketplaceCardPriceBlock price={quotedPrice} perBed={isHostel} />
+                </div>
+              ) : (
               <div className="flex flex-col gap-1 text-sm text-text-muted">
                 <div className="flex flex-wrap items-baseline gap-2">
-                  {showDiscount && originalPrice > finalPrice && (
+                  {mayShowStruckPrice() && showDiscount && originalPrice > finalPrice && (
                     <span className="text-xs font-semibold text-text-muted line-through">
                       {formatCurrency(originalPrice)}
                     </span>
@@ -458,6 +484,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
                 )}
               </div>
 
+              )}
               {amenities.length > 0 && (
                 <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-text-primary">
                   {amenities.slice(0, 3).map((amenity: string) => {
@@ -501,7 +528,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
                   </span>
                   {/* TASK-1705 / MKT-042: Owner-share trust badge */}
                   {marketplace ? (
-                    <OwnerShareBadge processingFeePercent={processingFeePercent} />
+                    <OwnerShareBadge processingFeePercent={processingFeePercent} paidOnAtlastays={paidOnAtlastays} />
                   ) : (
                     <OwnerShareBadge nightlyPrice={finalPrice} />
                   )}

@@ -41,6 +41,8 @@ export type DirectPriceQuote = {
   paymentFeeCharged?: boolean;
   /** The payment fee inside `finalAmount` (the quote's ConvenienceFeeAmount); removed when `paymentFeeCharged` is false. */
   paymentFeeAmount?: number | null;
+  /** GUEST-192: the server says the minimum-price floor cut the direct discount short. */
+  directDiscountLimitedByFloor?: boolean | null;
   /** DYN-005 / TASK-1040117: Pre-rule/pre-promotion nightly rate from server PriceBreakdownDto. */
   originalNightlyRate?: number | null;
   /** DYN-005 / TASK-1040117: Post-promotion nightly rate from server PriceBreakdownDto. */
@@ -49,12 +51,32 @@ export type DirectPriceQuote = {
   appliedPromotionLabel?: string | null;
 };
 
+/**
+ * GUEST-192: the ONE direct-discount figure (whole rupees and percent) that cards, the listing page and checkout show,
+ * read from the server quote. A sub-rupee amount is rounding, and a one-rupee amount left over by the minimum-price
+ * floor is not a discount the host set: both are 0. A host's real discount is shown however small. Display only.
+ */
+export function directDiscountFigure(
+  quote:
+    | { baseAmount?: number | null; discountAmount?: number | null; directDiscountLimitedByFloor?: boolean | null }
+    | null
+    | undefined,
+): { amount: number; percent: number } {
+  const base = Number(quote?.baseAmount) || 0;
+  const raw = Math.min(base, Math.max(0, Number(quote?.discountAmount) || 0));
+  if (base <= 0 || raw < 0.5) return { amount: 0, percent: 0 };
+  const amount = Math.round(base) - Math.round(base - raw);
+  if (quote?.directDiscountLimitedByFloor && amount <= 1) return { amount: 0, percent: 0 };
+  return { amount, percent: Math.round((amount / Math.round(base)) * 100) };
+}
+
 export function directPriceDisplay(quote: DirectPriceQuote | null | undefined): DirectPriceDisplay | null {
   if (!quote) return null;
   const nights = Math.max(1, Math.round(Number(quote.nights) || 1));
   const base = Number(quote.baseAmount);
   if (!Number.isFinite(base) || base <= 0) return null;
   const discount = Math.min(base, Math.max(0, Number(quote.discountAmount) || 0));
+  const figure = directDiscountFigure(quote);
   const net = base - discount;
   const final = Number(quote.finalAmount);
   const quotedTotal = Number.isFinite(final) && final > 0 ? final : net;
@@ -65,7 +87,7 @@ export function directPriceDisplay(quote: DirectPriceQuote | null | undefined): 
       ? Math.max(net, final - fee)
       : quotedTotal;
   const realNightly = Math.round(net / nights);
-  let savingsPercent = discount > 0 ? Math.round((discount / base) * 100) : 0;
+  let savingsPercent = figure.percent;
   let standardNightly: number | null = savingsPercent > 0 ? Math.round(base / nights) : null;
 
   // DYN-005 / TASK-1040117: Surface genuine rule-set / LOS / last-minute / promotional strike-through rate

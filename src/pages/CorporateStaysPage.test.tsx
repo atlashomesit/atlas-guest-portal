@@ -21,6 +21,7 @@ import {
   buildCorporateStaysJsonLd,
   deriveCorporateLocality,
   deriveCorporateRateSummary,
+  formatCorporateAmenityLabel,
 } from "@/utils/corporateStays";
 
 function makeWhiteLabelTenant(overrides: Partial<TenantInfo> = {}): TenantInfo {
@@ -61,7 +62,18 @@ function makeSampleListings(): PublicListing[] {
       wifiSpeedMbps: 200,
       hasCoworkingDesk: true,
       isGstRegistered: true,
-      amenityCodes: ["wifi", "kitchenette", "parking", "laundry", "ac", "elevator"],
+      amenityCodes: [
+        "wifi",
+        "ac",
+        "tv",
+        "kitchen_full",
+        "ro_water",
+        "ott",
+        "kitchenette",
+        "parking",
+        "laundry",
+        "private_balcony",
+      ],
     },
     {
       id: 102,
@@ -125,11 +137,24 @@ describe("CorporateStaysPage (/corporate-stays)", () => {
     expect(container.textContent).not.toContain("atlashomeskphb");
 
     // 3-tier rate card derived from lowest standard non-dorm 1BHK (₹3,000 -> ₹3,000 / ₹2,700 / ₹2,400)
-    expect(screen.getByTestId("corporate-tier-price-weekday").textContent).toContain("3,000");
-    expect(screen.getByTestId("corporate-tier-price-project14").textContent).toContain("2,700");
-    expect(screen.getByTestId("corporate-tier-price-project14").textContent).toContain("37,800");
-    expect(screen.getByTestId("corporate-tier-price-monthly30").textContent).toContain("2,400");
-    expect(screen.getByTestId("corporate-tier-price-monthly30").textContent).toContain("72,000");
+    // and clean "/ night" copy without duplicate "/ per night"
+    const weekdayPrice = screen.getByTestId("corporate-tier-price-weekday").textContent ?? "";
+    const projectPrice = screen.getByTestId("corporate-tier-price-project14").textContent ?? "";
+    const monthlyPrice = screen.getByTestId("corporate-tier-price-monthly30").textContent ?? "";
+    expect(weekdayPrice).toContain("3,000");
+    expect(weekdayPrice).toContain("/ night");
+    expect(weekdayPrice).not.toMatch(/\/\s*per\s+night/i);
+    expect(projectPrice).toContain("2,700");
+    expect(projectPrice).toContain("/ night");
+    expect(projectPrice).not.toMatch(/\/\s*per\s+night/i);
+    expect(projectPrice).toContain("37,800");
+    expect(monthlyPrice).toContain("2,400");
+    expect(monthlyPrice).toContain("/ night");
+    expect(monthlyPrice).not.toMatch(/\/\s*per\s+night/i);
+    expect(monthlyPrice).toContain("72,000");
+
+    // Generous bottom padding so floating cookie banner and "Chat with us" pill never cover content
+    expect(screen.getByTestId("corporate-stays-page").className).toMatch(/\bpb-28\b/);
 
     // GSTIN ITC readiness block + verified badge
     expect(screen.getByTestId("corporate-gst-verified-pill")).toBeInTheDocument();
@@ -138,11 +163,20 @@ describe("CorporateStaysPage (/corporate-stays)", () => {
     expect(gstSection.textContent).toContain("Consolidated Monthly Billing");
     expect(gstSection.textContent).toContain("Instant Digital Receipts");
 
-    // Dynamic Wi-Fi speed + live property amenities
+    // Dynamic Wi-Fi speed + cleanly formatted live property amenities (acronyms + human labels)
     const inclusionsSection = screen.getByTestId("corporate-inclusions-section");
     expect(inclusionsSection.textContent).toContain("200 Mbps");
-    expect(screen.getByTestId("corporate-live-amenities").textContent).toContain("Kitchenette");
-    expect(screen.getByTestId("corporate-live-amenities").textContent).toContain("Parking");
+    const liveAmenitiesText = screen.getByTestId("corporate-live-amenities").textContent ?? "";
+    expect(liveAmenitiesText).toContain("Wi-Fi");
+    expect(liveAmenitiesText).toContain("AC");
+    expect(liveAmenitiesText).toContain("TV");
+    expect(liveAmenitiesText).toContain("Full Kitchen");
+    expect(liveAmenitiesText).toContain("RO Water");
+    expect(liveAmenitiesText).toContain("OTT");
+    expect(liveAmenitiesText).toContain("Kitchenette");
+    expect(liveAmenitiesText).toContain("Parking");
+    expect(liveAmenitiesText).toContain("Private Balcony");
+    expect(liveAmenitiesText).not.toMatch(/\bWifi\b|\bAc\b|\bTv\b|Kitchen Full/);
 
     // Dynamic WhatsApp / Call / Email / Browse CTAs using tenant's own contact info
     const waCta = screen.getByTestId("corporate-hero-whatsapp-cta");
@@ -254,5 +288,16 @@ describe("CorporateStaysPage (/corporate-stays)", () => {
     expect(schema.email).toBeUndefined();
     expect(schema.priceRange).toBeUndefined();
     expect(schema.address).toBeUndefined();
+
+    // Amenity formatter preserves known acronyms/labels and title-cases unknown slugs cleanly
+    expect(formatCorporateAmenityLabel("wifi")).toBe("Wi-Fi");
+    expect(formatCorporateAmenityLabel("ac")).toBe("AC");
+    expect(formatCorporateAmenityLabel("tv")).toBe("TV");
+    expect(formatCorporateAmenityLabel("kitchen_full")).toBe("Full Kitchen");
+    expect(formatCorporateAmenityLabel("ro_water")).toBe("RO Water");
+    expect(formatCorporateAmenityLabel("ott")).toBe("OTT");
+    expect(formatCorporateAmenityLabel("smart_tv")).toBe("Smart TV");
+    expect(formatCorporateAmenityLabel("ro_filtered_water")).toBe("RO Filtered Water");
+    expect(formatCorporateAmenityLabel("garden_seating")).toBe("Garden Seating");
   });
 });

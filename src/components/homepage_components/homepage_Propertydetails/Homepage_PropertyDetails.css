@@ -175,7 +175,14 @@
   font-size: 12.5px; color: var(--text-muted, #6b5a55);
   margin: 4px 0 14px;
 }
-.pp-crumbs a { color: var(--text-muted, #6b5a55); text-decoration: none; }
+.pp-crumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--text-muted, #6b5a55);
+  text-decoration: none;
+}
 .pp-crumbs a:hover { color: #c04528; }
 .pp-crumbs .pp-sep { color: #d6c2a8; }
 
@@ -457,6 +464,7 @@
 }
 .pp-prose-more {
   display: inline-flex; align-items: center; gap: 4px;
+  min-height: 44px;
   font-weight: 600; color: var(--accent-text, #a83c22); font-size: 14px;
   background: transparent; border: 0; padding: 0;
   cursor: pointer; margin-top: 10px; font-family: inherit;
@@ -594,6 +602,7 @@
 }
 .pp-guide-toggle {
   display: flex; align-items: center; gap: 10px; width: 100%;
+  min-height: 44px;
   padding: 12px 14px; background: none; border: 0; cursor: pointer;
   font-size: 14px; font-weight: 600; color: #3b1f1e; text-align: left;
 }
@@ -629,6 +638,31 @@
   border-radius: 4px; letter-spacing: 0.04em;
 }
 .pp-reg-row b { color: #3b1f1e; font-weight: 600; }
+
+/* GUEST-198: In-flow DPDP cookie consent slot at bottom of listing detail (.pp-shell),
+   spanning full desktop grid width and collapsing cleanly via :empty once answered. */
+.pp-privacy-slot {
+  grid-column: 1 / -1;
+  min-width: 0;
+  width: 100%;
+  margin: 28px 0 8px;
+  box-sizing: border-box;
+}
+.pp-privacy-slot:empty {
+  display: none;
+}
+.pp-privacy-slot .home-privacy-choice {
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+}
+.pp-privacy-slot .home-privacy-choice > div {
+  max-width: none;
+  box-shadow: none;
+}
+.pp-privacy-slot .home-privacy-choice button {
+  white-space: normal;
+}
 
 /* ---------- Mobile sticky CTA (hidden on desktop) ----------------------- */
 .pp-m-sticky { display: none; }
@@ -723,7 +757,7 @@
 
   .pp-nearby { grid-template-columns: 1fr; }
 
-  .pp-booking-col { padding-bottom: 76px; }
+  .pp-booking-col { padding-bottom: calc(76px + var(--pp-sticky-bar-offset, 0px)); }
 
   /* GUEST-149: keep the host card and lower sections above the fixed DPDP bar + sticky Reserve CTA. */
   .pp-root { padding-bottom: calc(96px + var(--pp-sticky-bar-offset, 0px) + var(--atlas-cookie-bar-h, 0px)); }
@@ -1246,6 +1280,16 @@
   background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.6) 50%, transparent 100%);
   animation: atlas-shimmer-sweep 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   will-change: transform;
+}
+.pp-gallery-skeleton-caption {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+  font-size: 13px;
+  color: var(--text-muted, #6b5a55);
 }
 @media (prefers-reduced-motion: reduce) {
   .pp-gallery-skeleton::after { animation: none; display: none; }

@@ -45,6 +45,8 @@ type Props = {
    * bubble). Empty when the page has no host number: the chooser then omits the host entry.
    */
   hostWhatsAppUrl?: string;
+  /** GUEST-199: replaces every "Reserve" label on the primary button. */
+  primaryLabel?: string;
   /** Listing id for analytics context only. */
   listingId?: number | string | null;
 };
@@ -88,6 +90,7 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
   summary,
   onReserveClick,
   hostWhatsAppUrl = "",
+  primaryLabel,
   listingId,
 }) => {
   const { t } = useTranslation();
@@ -106,15 +109,20 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
     return () => document.body.removeAttribute(STICKY_CHAT_BODY_ATTR);
   }, [bookable]);
 
-  // The support drawer sits above this bar (it lifts itself by this live height), and the bar
-  // never reports a height while it is hidden or not shown at this width.
+  // The support drawer and listing bottom padding sit above this bar (they read this live height),
+  // and the bar never reports a height while it is hidden or not shown at this width.
+  // GUEST-195: Publish to both document.documentElement (:root) and document.body so :root-scoped
+  // consumers (e.g. .pp-root padding-bottom, scrollPaddingBottom) and body consumers stay in sync.
   React.useEffect(() => {
     if (!bookable || typeof document === "undefined") return undefined;
+    const root = document.documentElement;
     const body = document.body;
     const bar = barRef.current;
     const apply = () => {
       const height = isVisible && bar ? Math.round(bar.getBoundingClientRect().height) : 0;
-      body.style.setProperty(STICKY_BAR_OFFSET_VAR, `${height}px`);
+      const value = `${height}px`;
+      root.style.setProperty(STICKY_BAR_OFFSET_VAR, value);
+      body.style.setProperty(STICKY_BAR_OFFSET_VAR, value);
     };
     apply();
     const observer = typeof ResizeObserver !== "undefined" && bar ? new ResizeObserver(apply) : null;
@@ -123,6 +131,7 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
     return () => {
       observer?.disconnect();
       window.removeEventListener("resize", apply);
+      root.style.setProperty(STICKY_BAR_OFFSET_VAR, "0px");
       body.style.removeProperty(STICKY_BAR_OFFSET_VAR);
     };
   }, [bookable, isVisible]);
@@ -378,12 +387,10 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
             <span className="pp-m-sticky-taxes">{t('sweep.updatingYourTotal')}</span>
           </>
         ) : nightlyPending ? (
-          <span
-            className="pp-m-sticky-skeleton"
-            data-testid="mobile-sticky-price-skeleton"
-            aria-busy="true"
-            aria-label={t('r5.unit.loadingPrice')}
-          />
+          <span data-testid="mobile-sticky-price-skeleton" aria-busy="true">
+            <b style={{ fontWeight: 600 }}>{t('sweep.calculating')}</b>
+            <span className="pp-m-sticky-taxes">{t('sweep.selectDatesForPrice')}</span>
+          </span>
         ) : nightlyFallback > 0 ? (
           <>
             <b>{nightlyIsSynthetic ? "from " : ""}{formatCurrency(nightlyFallback, { maximumFractionDigits: 0 })}</b>
@@ -470,9 +477,9 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
         data-testid="mobile-sticky-book-now"
         onClick={handleReserve}
         tabIndex={isVisible ? 0 : -1}
-        aria-label={canReviewBooking ? t('sweep.reserveContinueToCheckout', { formatCurrency: formatCurrency(summary!.totalAmount!, { maximumFractionDigits: 0 }) }) : datesUnavailable ? t('sweep.changeDatesOpenTheDatePicker') : t('sweep.reserveOpenTheDatePickerTo')}
+        aria-label={primaryLabel ?? (canReviewBooking ? t('sweep.reserveContinueToCheckout', { formatCurrency: formatCurrency(summary!.totalAmount!, { maximumFractionDigits: 0 }) }) : datesUnavailable ? t('sweep.changeDatesOpenTheDatePicker') : t('sweep.reserveOpenTheDatePickerTo'))}
       >
-        {canReviewBooking ? `Reserve — ${formatCurrency(summary!.totalAmount!, { maximumFractionDigits: 0 })}` : datesUnavailable ? "Change dates" : "Reserve"}
+        {datesUnavailable ? "Change dates" : primaryLabel ?? (canReviewBooking ? `Reserve — ${formatCurrency(summary!.totalAmount!, { maximumFractionDigits: 0 })}` : "Reserve")}
       </button>
     </div>
   );

@@ -176,6 +176,14 @@ export function normalizeReviewSource(source?: string | null): string | undefine
   return s;
 }
 
+/** Background of the source chip on a review card. The chip text is small white type, so every colour keeps at least 4.5:1 against white (WCAG 2 AA). */
+export function reviewSourceBadgeColor(source: string): string {
+  const lower = source.toLowerCase();
+  if (lower.includes('airbnb')) return '#C13515';
+  if (lower.includes('booking')) return '#003580';
+  return '#475569';
+}
+
 /**
  * TASK-10298750 / TASK-10299094: Strips raw OTA scraper prefixes ("Public review:", "Headline:", "Positive:", "Negative:")
  * and HTML tags while preserving heart emoticons ('<3') and math/comparison signs ('< 20 sqm').

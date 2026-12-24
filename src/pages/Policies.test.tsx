@@ -7,6 +7,8 @@ import { policySections } from '../content/legal/policies';
 
 vi.mock('../tenant/displayBrand', () => ({
   getTenantBrandName: () => 'Atlastays',
+  getSiteBrandName: () => 'Atlastays',
+  isMarketplaceSite: () => false,
   MARKETPLACE_BRAND_BASELINE: 'Atlastays',
 }));
 

@@ -6,7 +6,7 @@
  *
  * Never falls back to Atlas's own number: a host with no number returns null and the portal shows no WhatsApp button.
  */
-import { buildApiUrl, getApiHeaders } from '@/api/client';
+import { buildApiUrl, getStorefrontPricingHeaders } from '@/api/client';
 import {
   normalizeCustomCheckoutFields,
   type CustomCheckoutFieldDef,
@@ -28,6 +28,10 @@ export interface ListingCheckoutInfo {
   bookingMode: string | null;
   /** False means hand the guest to the host instead of calling POST /api/Razorpay/order. */
   onlinePaymentsAvailable: boolean;
+  /** GUEST-201 / PAY-1158: 'ATLASTAYS' when the guest pays on atlastays.com; absent means the host collects. */
+  paymentCollectedBy?: 'ATLASTAYS';
+  /** GUEST-199: atlastays.com only, the host has not accepted the terms. Absent means no. */
+  messageHostOnly?: boolean;
   /** TASK-1039977 / PAY-006: Refundable security deposit configured on the listing (null/0 = none). */
   securityDepositAmount?: number | null;
   /** TASK-10299273: True when the host allows pets on this listing. */
@@ -53,7 +57,7 @@ export async function fetchListingCheckoutInfo(
   if (!Number.isFinite(listingId) || listingId <= 0) return null;
   try {
     const res = await fetch(buildApiUrl(`/api/public/listings/${Math.trunc(listingId)}/checkout-info`), {
-      headers: { Accept: 'application/json', ...getApiHeaders(explicitTenant) },
+      headers: { Accept: 'application/json', ...getStorefrontPricingHeaders(explicitTenant) },
       signal,
     });
     if (!res.ok) return null;
@@ -70,6 +74,8 @@ export async function fetchListingCheckoutInfo(
       bookingMode: asString(data.bookingMode),
       // Unknown or missing is treated as "available": the order endpoint stays the final judge.
       onlinePaymentsAvailable: data.onlinePaymentsAvailable !== false,
+      ...(data.messageHostOnly === true ? { messageHostOnly: true } : {}),
+      ...(data.paymentCollectedBy === 'ATLASTAYS' ? { paymentCollectedBy: 'ATLASTAYS' as const } : {}),
       securityDepositAmount: (() => {
         const raw = data.securityDepositAmount ?? data.SecurityDepositAmount;
         if (raw == null || raw === '') return null;

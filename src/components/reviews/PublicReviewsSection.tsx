@@ -58,7 +58,7 @@ export default function PublicReviewsSection({ keyword, topic, onKeywordChange, 
               key={chip}
               type="button"
               onClick={() => onTopicChange(active ? null : chip)}
-              className={`px-3 py-1.5 rounded-full text-xs font-medium border min-h-[36px] capitalize ${
+              className={`px-3 py-1.5 rounded-full text-xs font-medium border min-h-[44px] capitalize ${
                 active ? "bg-brand-primary text-white border-transparent" : "border-border-subtle text-text-secondary"
               }`}
               data-testid={`review-topic-${chip.replace(/\s+/g, "-")}`}

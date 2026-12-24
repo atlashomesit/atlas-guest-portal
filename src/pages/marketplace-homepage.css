@@ -81,10 +81,10 @@
 .marketplace-results-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 20px; margin-top: 14px; }
 @media (min-width: 2100px) { .marketplace-results-grid { grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); } }
 @media (max-width: 767px) {
-  .marketplace-homepage { padding: 8px 14px 28px; }
+  .marketplace-homepage { padding: 4px 12px 24px; }
   .marketplace-homepage h1 { font-size: 20px; line-height: 1.2; }
   .marketplace-homepage .marketplace-mobile-hide-chrome { display: none; }
-  .marketplace-controls { margin-block: 8px; }
+  .marketplace-controls { margin-block: 6px; position: relative; }
   .marketplace-secondary { border: 0; background: transparent; }
   .marketplace-secondary > summary { min-height: 44px; padding: 8px 16px; font-size: 14px; list-style: none; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border-subtle); border-radius: 999px; background: var(--bg-surface); }
   .marketplace-secondary > summary::-webkit-details-marker { display: none; }
@@ -145,8 +145,18 @@
   .marketplace-primary-controls [data-testid="marketplace-sort-wrapper"] { display: none; }
   .marketplace-secondary[open] ~ .marketplace-primary-controls [data-testid="marketplace-theme-strip"],
   .marketplace-secondary[open] ~ .marketplace-primary-controls [data-testid="marketplace-sort-wrapper"] { display: flex; }
-  /* GUEST-190: keep mobile Map toggle directly tappable (>=44px) instead of trapping it behind the modal Filters backdrop. */
-  .marketplace-primary-controls [data-testid="marketplace-map-toggle"] { display: inline-flex; align-items: center; margin-left: 0; min-height: 44px; padding: 8px 14px; font-size: 13px; }
+  /* GUEST-190: keep mobile Map toggle directly tappable (>=44px) beside Filters on row 1 instead of consuming an extra row. */
+  .marketplace-primary-controls [data-testid="marketplace-map-toggle"] {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: inline-flex;
+    align-items: center;
+    margin-left: 0;
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: 13px;
+  }
   .marketplace-primary-controls [data-testid="marketplace-sort-wrapper"] { margin-left: auto; flex-basis: auto; }
   .marketplace-save-search-row { display: none; }
   .marketplace-secondary[open] ~ .marketplace-save-search-row { display: flex; }

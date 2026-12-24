@@ -148,6 +148,25 @@ describe('YourBookingPage', () => {
     expect(link.getAttribute('href')).toContain('utm_medium=your-booking');
   });
 
+  it('NOTIF-208: hides Book-Direct & marketing checkboxes on OTA bookings and renders host DPDP §5 notice', async () => {
+    mockFetch(200, {
+      ...base,
+      brand: 'Goa Palm Villas',
+      isOtaBooking: true,
+      guestHasDeliverablePhone: false,
+      directRebookConsentGranted: false,
+    });
+    renderPage('tok-ota-208');
+    await settle();
+
+    expect(screen.queryByTestId('your-booking-direct-pass-consent')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('guidebook-marketing-optin')).not.toBeInTheDocument();
+    const dpdp = screen.getByTestId('your-booking-dpdp-notice');
+    expect(dpdp.textContent).toContain('Goa Palm Villas');
+    expect(dpdp.textContent).not.toMatch(/channex|atlas homestays/i);
+    expect(screen.getByTestId('your-booking-dpdp-notice-privacy-link')).toHaveAttribute('href', '/privacy');
+  });
+
   it('sends no tenant header on the marketplace host (the token names the tenant) and the host tenant header on a host site', async () => {
     setMarketplaceMode(true);
     const marketplace = mockFetch(200, base);

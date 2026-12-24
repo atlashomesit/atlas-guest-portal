@@ -287,7 +287,7 @@ describe("Atlas direct-booking hosts: canonical + og:url before JS (TASK-101940)
     expect(constructed).toEqual([]);
   });
 
-  it.each(["https://atlastays.com/", "https://www.atlastays.com/", "https://dev.atlastays.com/"])(
+  it.each(["https://atlastays.com/", "https://dev.atlastays.com/"])(
     "rewrites marketplace host %s with marketplace pre-JS meta instead of direct-booking logic (MKT-013)",
     async (url) => {
       const { body } = await serve(url);

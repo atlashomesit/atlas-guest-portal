@@ -30,3 +30,12 @@ export const COOKIE_BAR_OFFSET_VAR = "--atlas-cookie-bar-h";
 
 /** From the viewport bottom up to the top of the lowest floater at 1024px+ (see the CSS). */
 export const FLOATER_STACK_CLEARANCE_PX = 84;
+
+/**
+ * GUEST-197: window event that opens the "Talk to us" voice dialog. On phones the floating voice pill is not
+ * drawn (it covered page copy and stacked beside "Chat with us"); the support drawer opens the dialog instead.
+ */
+export const OPEN_VOICE_EVENT = "atlas:open-voice";
+
+/** Body attribute set while the guest voice widget is enabled for this site (the support drawer offers its entry only then). */
+export const VOICE_ENABLED_BODY_ATTR = "data-voice-enabled";

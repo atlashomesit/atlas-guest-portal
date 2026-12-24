@@ -369,10 +369,11 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
         <button
           type="button"
           data-testid="booking-for-group-trigger"
+          className="min-h-[44px]"
           onClick={() => openModal('group')}
           style={{
             flex: '1 1 140px',
-            minHeight: 40,
+            minHeight: 44,
             padding: '8px 12px',
             borderRadius: 10,
             border: '1px solid #d6c5b8',
@@ -392,10 +393,11 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
         <button
           type="button"
           data-testid="send-me-quote-trigger"
+          className="min-h-[44px]"
           onClick={() => openModal('quote')}
           style={{
             flex: '1 1 140px',
-            minHeight: 40,
+            minHeight: 44,
             padding: '8px 12px',
             borderRadius: 10,
             border: '1px solid #d6c5b8',
@@ -467,6 +469,11 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                   background: 'transparent',
                   fontSize: 18,
                   cursor: 'pointer',
+                  minWidth: 44,
+                  minHeight: 44,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
                   padding: '4px 8px',
                   color: '#475569',
                 }}
@@ -493,8 +500,10 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                 <button
                   type="button"
                   onClick={closeModal}
+                  className="min-h-[44px]"
                   style={{
                     width: '100%',
+                    minHeight: 44,
                     padding: '10px 14px',
                     borderRadius: 10,
                     border: 'none',
@@ -710,9 +719,10 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                     type="submit"
                     disabled={submitting}
                     data-testid="group-inquiry-submit"
+                    className="min-h-[44px]"
                     style={{
                       width: '100%',
-                      minHeight: 42,
+                      minHeight: 44,
                       padding: '10px 14px',
                       borderRadius: 10,
                       border: 'none',
@@ -889,9 +899,10 @@ export const GuestGroupAndQuoteForms: React.FC<GuestGroupAndQuoteFormsProps> = (
                     type="submit"
                     disabled={submitting}
                     data-testid="quote-lead-submit"
+                    className="min-h-[44px]"
                     style={{
                       width: '100%',
-                      minHeight: 42,
+                      minHeight: 44,
                       padding: '10px 14px',
                       borderRadius: 10,
                       border: 'none',

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { buildApiUrl, getApiHeaders } from "../api/client";
 import GuestGuidebookLocalArea, { type GuidebookLocalPin } from "./GuestGuidebookLocalArea";
+import DpdpFiduciaryNotice from "./compliance/DpdpFiduciaryNotice";
 import { useTranslation } from "@/hooks/useTranslation";
 import { serverReason } from "@/utils/serverReason";
 
@@ -28,6 +29,9 @@ interface GuestGuidebookProps {
   token?: string | null;
   guestHasDeliverablePhone?: boolean | null;
   marketingWhatsAppOptIn?: boolean | null;
+  /** NOTIF-208: Hide direct-booking marketing opt-in on OTA bookings and name host in DPDP §5 notice. */
+  isOtaBooking?: boolean | null;
+  hostBrandName?: string | null;
 }
 
 /**
@@ -49,6 +53,8 @@ export default function GuestGuidebook({
   bookingRef,
   token,
   guestHasDeliverablePhone,
+  isOtaBooking,
+  hostBrandName,
 }: GuestGuidebookProps) {
   const { t } = useTranslation();
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
@@ -112,7 +118,7 @@ export default function GuestGuidebook({
         headers: { ...getApiHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify({
           guestPhone: trimmedPhone,
-          marketingWhatsAppOptIn: marketingOptIn,
+          marketingWhatsAppOptIn: isOtaBooking === true ? false : marketingOptIn,
           token,
         }),
       });
@@ -187,28 +193,36 @@ export default function GuestGuidebook({
                 />
               </div>
 
-              <label
-                htmlFor="guidebook-marketing-optin"
-                className="flex items-start gap-2.5 min-h-[44px] py-1 cursor-pointer select-none"
-              >
-                <input
-                  id="guidebook-marketing-optin"
-                  data-testid="guidebook-marketing-optin"
-                  type="checkbox"
-                  checked={marketingOptIn}
-                  onChange={(e) => setMarketingOptIn(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-border-subtle text-brand-primary focus:ring-2 focus:ring-brand-primary"
-                />
-                <span className="text-xs text-text-secondary leading-relaxed">
-                  {t("guidebook.marketingOptInLabel")}
-                </span>
-              </label>
+              {isOtaBooking !== true && (
+                <label
+                  htmlFor="guidebook-marketing-optin"
+                  className="flex items-start gap-2.5 min-h-[44px] py-1 cursor-pointer select-none"
+                >
+                  <input
+                    id="guidebook-marketing-optin"
+                    data-testid="guidebook-marketing-optin"
+                    type="checkbox"
+                    checked={marketingOptIn}
+                    onChange={(e) => setMarketingOptIn(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-border-subtle text-brand-primary focus:ring-2 focus:ring-brand-primary"
+                  />
+                  <span className="text-xs text-text-secondary leading-relaxed">
+                    {t("guidebook.marketingOptInLabel")}
+                  </span>
+                </label>
+              )}
 
               {contactError && (
                 <p role="alert" className="text-xs text-red-700">
                   {contactError}
                 </p>
               )}
+
+              <DpdpFiduciaryNotice
+                hostName={hostBrandName}
+                includesIdRetention={false}
+                testId="guidebook-dpdp-notice"
+              />
 
               <button
                 type="submit"

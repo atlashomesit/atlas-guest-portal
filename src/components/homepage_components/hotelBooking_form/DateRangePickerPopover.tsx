@@ -124,7 +124,7 @@ export const DateRangePickerPopover: React.FC<DateRangePickerPopoverProps> = ({
               onClick={onClose}
               aria-label={t('sweep.closeDatePicker')}
               style={{ minWidth: 44, minHeight: 44 }}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-base font-semibold text-[var(--text-primary)] shadow-sm"
+              className="inline-flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-base font-semibold text-[var(--text-primary)] shadow-sm"
             >
               ×
             </button>

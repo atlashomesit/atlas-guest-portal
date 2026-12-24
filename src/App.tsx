@@ -84,6 +84,7 @@ const KioskCheckIn = React.lazy(() => import("./pages/KioskCheckIn"))
 const LobbyCheckinLinkPage = React.lazy(() => import("./pages/LobbyCheckinLinkPage")) // HSL-031
 const HouseRulesAcceptPage = React.lazy(() => import("./pages/HouseRulesAcceptPage")) // TASK-guest-automation-phase3
 const YourBookingPage = React.lazy(() => import("./pages/YourBookingPage")) // TASK-10299444
+const RefundDetailsPage = React.lazy(() => import("./pages/RefundDetailsPage")) // PAY-085
 const PayLinkPage = React.lazy(() => import("./pages/PayLinkPage")) // PAY-016
 const CollectPage = React.lazy(() => import("./pages/CollectPage")) // PAY-100
 const PayBatchPage = React.lazy(() => import("./pages/PayBatchPage")) // PAY-101
@@ -306,6 +307,22 @@ function AppWrapper() {
   // GUEST-149: classic tenant home no longer inlines the DPDP card in the hero (it pushed room cards
   // below the fold at 393px). The slim floating bottom bar is used on every route, including `/`.
   const inlineHomeConsent = false;
+  // GUEST-194: Checkout routes render DPDP CookieConsentBanner inline in normal document flow inside
+  // GuestDetailsPage so the floating fixed overlay never occludes guest form inputs or sticky Pay bar.
+  const isCheckoutConsentRoute =
+    location.pathname.includes('/checkout') ||
+    Boolean(matchPath('/book/:propertySlug/:unitSlug/details', location.pathname));
+  // GUEST-198: Listing detail routes render DPDP CookieConsentBanner inline in normal document flow
+  // at the bottom of PropertyDetails so the floating fixed overlay never covers the hero photo on
+  // 1366x768 or stacks over the sticky Reserve bar / Host Card / WhatsApp CTAs on 360x800 / 390x844.
+  const isListingDetailConsentRoute = Boolean(
+    matchPath('/homes/:propertySlug/:unitSlug', location.pathname) ||
+    matchPath('/property_details/:id', location.pathname) ||
+    matchPath('/properties/:id', location.pathname) ||
+    matchPath('/property/:id', location.pathname) ||
+    matchPath('/listings/:id', location.pathname)
+  );
+  const isInlineConsentRoute = isCheckoutConsentRoute || isListingDetailConsentRoute;
   // MKT-055: keep SupportWidget in normal flow on marketplace discovery routes so it never overlaps cards or guide text at 393px.
   const isMarketplaceDiscoveryRoute =
     location.pathname === '/' ||
@@ -469,6 +486,7 @@ function AppWrapper() {
           {/* GUEST-043: /guest/portal and /portal aliases routing to /my-bookings (authenticated) or /check-in (unauthenticated) */}
           <Route path="/guest/portal" element={withBoundary(<GuestPortalAliasRedirect />, "guest-portal-alias-route")} />
           <Route path="/portal" element={withBoundary(<GuestPortalAliasRedirect />, "portal-alias-route")} />
+          <Route path="/refund-details/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><RefundDetailsPage /></Suspense>, "refund-details-route")} />
           <Route path="/pay/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><PayLinkPage /></Suspense>, "pay-link-route")} />
           <Route path="/pre-arrival" element={withBoundary(<Suspense fallback={<LazyFallback />}><PreArrivalFormPage /></Suspense>, "pre-arrival-route")} />
           <Route path="/stay-extension/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><StayExtensionPage /></Suspense>, "stay-extension-route")} />
@@ -543,9 +561,9 @@ function AppWrapper() {
         </main>
       </ErrorBoundary>
       {!shouldHideFooter && <div className={inlineHomeConsent ? "home-inline-support" : inlineReviewSupport ? "review-inline-support" : undefined}><Suspense fallback={null}><SupportWidget placement={inlineReviewSupport ? "inline" : location.pathname === '/search' ? "search" : "floating"} /></Suspense></div>}
-      {!shouldHideFooter && <Suspense fallback={null}><TalkToUsVoiceWidget /></Suspense>}
+      {!shouldHideFooter && <Suspense fallback={null}><TalkToUsVoiceWidget hideLauncher={isCheckoutConsentRoute} /></Suspense>}
       {!shouldHideFooter && <Footer />}
-      {!shouldHideFooter && !inlineHomeConsent && <Suspense fallback={null}><CookieConsentBanner /></Suspense>}
+      {!shouldHideFooter && !inlineHomeConsent && !isInlineConsentRoute && <Suspense fallback={null}><CookieConsentBanner /></Suspense>}
       <ToastContainer position="top-right" newestOnTop pauseOnFocusLoss={false} />
     </>
   );

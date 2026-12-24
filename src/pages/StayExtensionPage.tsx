@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { mayShowStruckPrice } from "@/tenant/struckPrice";
 import { useParams } from 'react-router-dom';
 import SEO from '../components/SEO';
 import { buildApiUrl, getApiHeaders } from '../api/client';
@@ -167,22 +168,22 @@ export default function StayExtensionPage() {
             <div className="rounded-lg bg-emerald-50 p-4 text-sm text-emerald-950">
               <div className="flex items-center justify-between">
                 <span>{t('stayExtension.standardRate')}</span>
-                <span className="line-through text-stone-500">{formatInr(offer.standardRateInr)}</span>
+                <span className={mayShowStruckPrice() ? "line-through text-stone-500" : "text-stone-500"}>{formatInr(offer.standardRateInr)}</span>
               </div>
               <div className="mt-1 flex items-center justify-between font-medium" data-testid="stay-extension-savings">
                 <span>{t('stayExtension.specialGuestDiscount', { percent: offer.discountPercent })}</span>
                 <span className="text-emerald-700">- {formatInr(offer.savingsInr)}</span>
               </div>
-              <div className="mt-1 flex items-center justify-between text-xs text-stone-700">
-                <span>{t('stayExtension.roomRatePlusGst')}</span>
-                <span>
-                  {formatInr(offer.discountedRateInr)} + {formatInr(offer.gstAmountInr)} GST
-                </span>
-              </div>
               <div className="mt-2 flex items-center justify-between border-t border-emerald-200 pt-2 text-base font-bold" data-testid="stay-extension-total">
                 <span>{t('stayExtension.totalForExtraNight')}</span>
                 <span>{formatInr(offer.totalOfferInr)}</span>
               </div>
+              {offer.gstAmountInr > 0 && (
+                <div className="mt-1 flex items-center justify-between text-xs text-stone-700" data-testid="stay-extension-gst">
+                  <span>{t('guestWaveFeatures.includesGst')}</span>
+                  <span>{formatInr(offer.gstAmountInr)}</span>
+                </div>
+              )}
             </div>
 
             <button

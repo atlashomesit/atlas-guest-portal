@@ -145,6 +145,8 @@
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm."
   },
   "checkout": {
+    "messageTheHost": "Написать хозяину",
+    "notTakingOnlineBookings": "Это жильё сейчас не принимает онлайн-бронирования.",
     "title": "Завершите бронирование",
     "guestDetails": "Данные гостя",
     "confirmBooking": "Подтвердить бронь",
@@ -1050,6 +1052,8 @@
     "chooseDatesForPrice": "Choose dates to see the price.",
     "standardPrice": "Standard price",
     "perNightSlash": "/ night",
+    "aboutCurrencyLabel": "Показывать цены также в",
+    "aboutPrice": "Около {{amount}}, оплата в рупиях",
     "monthlyOff": "{{percent}}% monthly off",
     "newWishlistPlaceholder": "New trip name (e.g. Goa NYE)",
     "mealPlanCp": "Breakfast (CP)",
@@ -1442,6 +1446,7 @@
     "whatVerifiedMeansAt": "Что значит «проверено» в {{brand}}",
     "whatVerifiedSubtitle": "Мы не раздаём этот значок просто так. Вот что мы реально проверили.",
     "directBookingNoMiddlemen": "Прямое бронирование — без посредников.",
+    "payOnAtlastays": "Вы платите на {{site}}. Хозяин получает оплату после вашего проживания.",
     "payHostViaRazorpay": "Вы платите напрямую хозяину через Razorpay.",
     "mapLocationProvided": "Точка на карте указана хозяином.",
     "aboutThisHome": "Об этом жилье",
@@ -1841,7 +1846,6 @@
     "extendStayFor": "Extend my stay for {{amount}}",
     "extraNightLabel": "Extra night:",
     "heading": "Extend your stay by 1 night",
-    "roomRatePlusGst": "Room rate + GST",
     "seoDescription": "Add an extra night at a special guest rate.",
     "seoTitle": "Extend your stay",
     "specialGuestDiscount": "Special guest discount ({{percent}}%)",
@@ -3977,7 +3981,9 @@
     "closeDirectBookingDetails": "Close direct booking details",
     "whyDirectBulletPricing": "Transparent direct pricing from {{brandName}} with no third-party OTA commission markups.",
     "whyDirectBulletHost": "Direct host communication for check-in timing, special requests, and local tips.",
-    "whyDirectBulletPolicy": "Clear cancellation policy and instant confirmation directly on this website."
+    "whyDirectBulletPolicy": "Clear cancellation policy and instant confirmation directly on this website.",
+    "netAnchorDirectBadge": "Book Direct · 0% OTA Commission · Lowest Price Guaranteed",
+    "netAnchorMarketplaceBadge": "Lower than OTAs · No hidden booking fees"
   },
   "customCheckoutFields": {
     "heading": "Дополнительные данные",
@@ -3991,7 +3997,6 @@
   "guestWaveFeatures": {
     "recommended": "Рекомендуем",
     "includesGst": "Включая GST",
-    "plusGst": "+ налог GST",
     "needQuickAssistance": "Нужна быстрая помощь?",
     "callServer": "Позвать официанта",
     "askForWater": "Принести воды",
@@ -4093,6 +4098,8 @@
     "daytimeEventExtraDeposit": "Extra security deposit",
     "daytimeEventTotalWithEvent": "Total with daytime gathering",
     "daytimeEventAcceptTerms": "I accept the daytime gathering terms",
+    "daytimeEventNotAddedYet": "Мероприятие ещё не добавлено. Отметьте согласие с условиями, чтобы добавить его.",
+    "daytimeEventNotPartOfPayment": "Не входит в этот платёж",
     "daytimeEventQuoteError": "Could not calculate event surcharge.",
     "findBookingTitle": "Find my booking",
     "findBookingSubtitle": "Enter your booking reference and phone or email to resend your stay hub link.",
@@ -4197,7 +4204,7 @@
     "rateCardSubheadingFallback": "Direct net tariffs with 0% OTA commission. Share your dates and team size for an instant written quote.",
     "ratesErrorNotice": "Live nightly tariffs could not be loaded right now. Showing indicative savings tiers — request a confirmed quote below.",
     "retryRates": "Retry live rates",
-    "perNight": "per night",
+    "perNight": "/ night",
     "estimatedTotal": "Est. {{total}} for {{nights}} nights",
     "savePercentBadge": "Save {{percent}}%",
     "zeroCommissionBadge": "0% OTA Commission",
@@ -4250,5 +4257,58 @@
     "emailSubject": "Corporate Stay Rate Quote Request - {{brand}}",
     "verifiedTag": "Verified",
     "ratesFootnote": "Tariffs shown are indicative net starting rates before applicable GST and subject to availability and exact stay dates."
+  },
+  "lookupScreen": {
+    "notFoundBody": "Мы не нашли нужную вам страницу. Возможно, ссылка устарела или введена с ошибкой.",
+    "goHome": "На главную страницу",
+    "loadFailed": "Пока не удалось загрузить эту страницу.",
+    "slowConnection": "Возможно, соединение медленное. Пожалуйста, попробуйте ещё раз."
+  },
+  "chainContact": {
+    "contactProperty": "Связаться с объектом"
+  },
+  "lobbyFallback": {
+    "heading": "В бронировании нет номера телефона? Напишите нам в WhatsApp",
+    "description": "Отсканируйте этот QR-код или нажмите ниже, чтобы открыть чат WhatsApp со стойкой регистрации, и мы отправим вам ссылку для регистрации заезда.",
+    "cta": "Написать нам в WhatsApp",
+    "qrLabel": "QR-код WhatsApp для регистрации заезда",
+    "sharedAttribution": "Сообщения обрабатывает Atlas PMS от имени {{property}}."
+  },
+  "marketplaceLegal": {
+    "headOffice": "Главный офис",
+    "customerCare": "Служба поддержки",
+    "complaintsOfficer": "Ответственный за жалобы",
+    "rankingTitle": "Как мы упорядочиваем жильё",
+    "rankingBody": "Это сочетание нескольких факторов, а не строгий порядок. Больше всего значит, есть ли в объявлении цена, фото и адрес, затем средняя оценка отзывов от четырёх звёзд и выше (более низкие не учитываются), затем насколько недавно начиналось проживание, причём учитываются только брони, всё ещё отмеченные как подтверждённые. Для одного или двух гостей большие дома для групп показываются после остальных.",
+    "rankingPaid": "Некоторые хозяева платят более высокую комиссию, и это поднимает их жильё в этом порядке.",
+    "sellerTitle": "О продавце",
+    "seller": "Продавец",
+    "legalName": "Юридическое название",
+    "address": "Адрес",
+    "gstNumber": "Номер GST",
+    "gstNotVerified": "не проверен",
+    "sellerCare": "Служба поддержки продавца",
+    "complaintTitle": "Подать жалобу",
+    "complaintEmailUs": "Чтобы подать жалобу, напишите нам на почту.",
+    "complaintPromise": "Мы подтверждаем получение жалоб в течение 48 часов и стремимся решить их в течение месяца.",
+    "complaintTicket": "Номер вашего обращения: {{ticket}}. Сохраните его для связи."
+  },
+  "refundDetails": {
+    "title": "Куда отправить возврат?",
+    "loading": "Загрузка…",
+    "gone": "Ссылка устарела или недействительна. Попросите у хозяина новую.",
+    "done": "Спасибо. Хозяин получил ваши реквизиты и переведёт возврат из своего банка.",
+    "intro": "{{host}} переведёт вам деньги из своего банка. Ваши данные хранятся в зашифрованном виде и удаляются через 30 дней. Мы никогда не запрашиваем PIN, пароль или OTP.",
+    "yourHost": "Ваш хозяин",
+    "accountName": "Имя владельца счёта",
+    "accountNumber": "Номер счёта",
+    "ifsc": "Код IFSC",
+    "upiId": "Ваш UPI ID",
+    "useUpi": "Использовать UPI ID",
+    "useBank": "Использовать банковский счёт",
+    "send": "Отправить хозяину",
+    "saveError": "Не удалось сохранить. Повторите попытку.",
+    "invalid": "Введите UPI ID или имя, номер счёта и IFSC.",
+    "linkUsed": "Эта ссылка уже использована или устарела."
   }
 }

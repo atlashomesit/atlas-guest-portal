@@ -43,6 +43,8 @@ export type BookingPriceBreakdown = {
   breakfastExtraAmount?: number;
   /** HSL-119: Itemized lower-bunk surcharge included in finalAmount (matches RazorpayPaymentService.lowerBunkSurchargeInr). */
   lowerBunkSurchargeInr?: number;
+  /** CLU-157: day-event surcharge included in finalAmount. */
+  dayEventSurchargeInr?: number;
   /** MRP-086: Child charge included in finalAmount and plain summary. */
   childChargeAmount?: number;
   childPricingSummary?: string;
@@ -52,6 +54,9 @@ export type BookingPriceBreakdown = {
   /** MRP-123: Per-plan promo code stacking eligibility and checkout reason when blocked. */
   allowPromoCodeStacking?: boolean;
   promoCodeIneligibleReason?: string | null;
+  /** DYN-165: Server-resolved pricing anchor mode and storefront channel. */
+  pricingAnchorMode?: 'NetDirectBase' | 'LegacyOtaBase';
+  storefrontChannel?: 'DirectSite' | 'AtlastaysMarketplace';
 };
 
 type BookingState = {
@@ -116,6 +121,11 @@ type BookingState = {
   bunkPreference?: 'any' | 'lower' | 'upper';
   /** HSL-117: selected dorm gender kind ('Mixed' | 'FemaleOnly') on flexible dorms (session-only). */
   dormGenderKind?: 'Mixed' | 'FemaleOnly' | null;
+  /** CLU-157: the day event the guest planned (session-only). The server works out the amount; this one is for display. */
+  dayEventListingId?: number | null;
+  dayEventVisitors?: number | null;
+  dayEventTermsAccepted?: boolean;
+  dayEventSurchargeInr?: number | null;
   /** BNB-105: the named room the guest picked on a listing that allows it (session-only). */
   assignedUnitLabel?: string | null;
   /** TASK-1039977 / PAY-006: Refundable security deposit configured on the listing (session-only). */

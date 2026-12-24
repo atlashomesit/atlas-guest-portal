@@ -18,6 +18,7 @@ import { CurrencyProvider } from '../contexts/CurrencyContext';
 import { settle } from '../test/settle';
 import * as useTenantListingsModule from '../hooks/useTenantListings';
 import { clearMarketplaceCardPriceCache } from '../hooks/useMarketplaceCardPrices';
+import { clearGuestPriceBreakdownCache } from '../api/pricingClient';
 
 const HINT = 'See the price for your dates';
 
@@ -64,6 +65,9 @@ function renderLayout(Layout: React.ComponentType, search = '') {
 describe.each(LAYOUTS)('GUEST-065 %s: no hard-coded number on the home page', (_name, Layout) => {
   beforeEach(() => {
     clearMarketplaceCardPriceCache();
+    // GUEST-193: the quote client keeps a 30-second cache per URL. Without this reset, a quote answered by an earlier test
+    // (the success case) is served from cache here, so the fetch spy never sees a call and the failed-quote case never fails.
+    clearGuestPriceBreakdownCache();
     vi.spyOn(useTenantListingsModule, 'useTenantListings').mockReturnValue({
       listings: [] as never,
       properties: properties as never,

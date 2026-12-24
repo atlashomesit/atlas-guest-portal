@@ -21,9 +21,14 @@ export interface ReserveWhatsAppHandoffProps {
   /** From buildReserveWhatsAppUrl; '' = the host has no WhatsApp number, so show the message only. */
   href: string;
   onCtaClick?: () => void;
+  /** GUEST-199: replaces the WhatsApp button's words. */
+  ctaLabel?: string;
+  /** GUEST-199: `tel:` link offered when the host has a phone but no WhatsApp. */
+  callHref?: string;
+  callLabel?: string;
 }
 
-export const ReserveWhatsAppHandoff: React.FC<ReserveWhatsAppHandoffProps> = ({ href, onCtaClick }) => (
+export const ReserveWhatsAppHandoff: React.FC<ReserveWhatsAppHandoffProps> = ({ href, onCtaClick, ctaLabel, callHref, callLabel }) => (
   <div
     role="alert"
     data-testid="reserve-whatsapp-handoff"
@@ -61,12 +66,21 @@ export const ReserveWhatsAppHandoff: React.FC<ReserveWhatsAppHandoffProps> = ({ 
           }}
         >
           <FaWhatsapp aria-hidden="true" />
-          {RESERVE_HANDOFF_COPY.cta}
+          {ctaLabel ?? RESERVE_HANDOFF_COPY.cta}
         </a>
         <p className="text-xs text-text-secondary" style={{ margin: '6px 0 0', textAlign: 'center' }}>
           {RESERVE_HANDOFF_COPY.reassurance}
         </p>
       </>
+    ) : callHref ? (
+      <a
+        href={callHref}
+        data-testid="reserve-call-host-cta"
+        className="flex items-center justify-center rounded-xl border border-border-default text-text-primary font-semibold no-underline"
+        style={{ minHeight: 44, marginTop: 10, padding: '10px 16px', fontSize: 15 }}
+      >
+        {callLabel}
+      </a>
     ) : null}
   </div>
 );

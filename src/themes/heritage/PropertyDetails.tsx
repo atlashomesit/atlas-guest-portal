@@ -30,6 +30,9 @@ import {
 } from '@/tenant/tenantContext';
 import { isMarketplaceHostname, isMarketplaceMode } from '@/tenant/tenantResolver';
 import { hasOnlinePaymentRail } from '@/tenant/paymentRail';
+import { useMessageHost } from '@/tenant/messageHost';
+import { usePaidOnAtlastays } from '@/tenant/paymentCollector';
+import { translate } from '@/i18n/i18n';
 import { getTenantOverrides, shouldHideAtlasBranding } from '@/tenant/tenantOverrides';
 import { getTenantBrandName } from '@/tenant/displayBrand';
 import { getGuestFacingPhone } from '@/config/contact';
@@ -102,6 +105,7 @@ import {
     resolveStaticMaxGuests,
 } from '@/api/listingClient';
 import SEO from '@/components/SEO';
+import CookieConsentBanner from '@/components/CookieConsentBanner';
 import GuestGroupAndQuoteForms from '@/components/inquiries/GuestGroupAndQuoteForms';
 import StateMessage from '@/components/StateMessage';
 import MultiPinMap, { type MapPin } from '@/components/map/MultiPinMap';
@@ -529,12 +533,14 @@ type ListingReviewRow = {
 
 import {
     mergeListingAndExternalReviews,
+    reviewSourceBadgeColor,
     normalizeReviewSource,
     type ExternalReviewRow,
 } from '@/components/property/reviewMerge';
 // REV-046: QR "Guest feedback" notes. Own list, own block, never merged into the reviews above.
 import { normalizeGuestFeedback, type GuestFeedbackItem } from '@/components/property/guestFeedback';
 import GuestFeedbackSection from '@/components/property/GuestFeedbackCards';
+import SellerDetailsBlock from '@/components/marketplace/SellerDetailsBlock';
 import ReviewLocaleChip from '@/components/property/ReviewLocaleChip'; // REV-041
 
 /** TASK-1359: Convert YouTube/Vimeo watch URL to embed URL, or return null if unrecognised. */
@@ -655,6 +661,9 @@ const PropertyDetails = () => {
     const isMarketplaceHost = Boolean(_getTenantCtx()?.isMarketplaceRoot) || isMarketplaceSurface || Boolean(tenantSlugFromUrl);
     const isNonAtlasMarketplaceListing = Boolean(isMarketplaceHost && tenantSlugFromUrl && tenantSlugFromUrl.toLowerCase() !== 'atlas');
 
+    // GUEST-199: atlastays.com only; non-null when this host has not accepted the terms yet.
+    const messageHost = useMessageHost(resolvedListingId, tenantSlugFromUrl);
+    const ppPaidOnAtlastays = usePaidOnAtlastays(resolvedListingId, tenantSlugFromUrl);
     const [listingTenantCtx, setListingTenantCtx] = useState<TenantInfo | null>(() => {
       if (tenantSlugFromUrl) {
         const cached = getCachedListingTenantContext(tenantSlugFromUrl);
@@ -697,7 +706,7 @@ const PropertyDetails = () => {
     // real lookup-failure state instead: no resolved id, lookup settled, and an error recorded.
     const showAvailabilityPlaceholder =
       !resolvedListingId && !isListingLookupPending && listingLookupError != null;
-    const { language } = useTranslation();
+    const { language, t } = useTranslation();
     const activeLocale = language && language !== 'en' ? language : undefined;
 
     const [fav, setFav] = useState(false);
@@ -1770,35 +1779,45 @@ useEffect(() => {
         // telling the guest to check their link) is an authoritative claim we have not earned.
         if (loadFailed) {
             return (
-                <StateMessage
-                    data-testid="listing-load-failed-homepage"
-                    icon="⚠️"
-                    title="We couldn't load this home"
-                    message="Something went wrong on our side — the home is probably still there. Please try again in a moment."
-                    primaryAction={{ label: "Try again", onClick: () => window.location.reload() }}
-                    secondaryActions={[{ label: "Browse available homes", to: "/" }]}
-                />
+                <>
+                    <StateMessage
+                        data-testid="listing-load-failed-homepage"
+                        icon="⚠️"
+                        title="We couldn't load this home"
+                        message="Something went wrong on our side — the home is probably still there. Please try again in a moment."
+                        primaryAction={{ label: "Try again", onClick: () => window.location.reload() }}
+                        secondaryActions={[{ label: "Browse available homes", to: "/" }]}
+                    />
+                    <div className="pp-privacy-slot mx-auto max-w-3xl px-4 pb-6" data-testid="listing-inline-cookie-consent">
+                      <CookieConsentBanner inline />
+                    </div>
+                </>
             );
         }
         if (notFound) {
             return (
-                <StateMessage
-                    data-testid="listing-not-found-homepage"
-                    icon="🏠"
-                    title="Home not found"
-                    message={`Please check the link and try again, or return to browse available homes on ${getTenantBrandName()}.`}
-                    primaryAction={{ label: "Browse available homes", to: "/" }}
-                    secondaryActions={[{
-                      label: "Go back",
-                      onClick: () => {
-                        if (typeof window !== 'undefined' && window.history.length > 1 && document.referrer) {
-                          window.history.back();
-                        } else {
-                          window.location.href = "/";
-                        }
-                      },
-                    }]}
-                />
+                <>
+                    <StateMessage
+                        data-testid="listing-not-found-homepage"
+                        icon="🏠"
+                        title="Home not found"
+                        message={`Please check the link and try again, or return to browse available homes on ${getTenantBrandName()}.`}
+                        primaryAction={{ label: "Browse available homes", to: "/" }}
+                        secondaryActions={[{
+                          label: "Go back",
+                          onClick: () => {
+                            if (typeof window !== 'undefined' && window.history.length > 1 && document.referrer) {
+                              window.history.back();
+                            } else {
+                              window.location.href = "/";
+                            }
+                          },
+                        }]}
+                    />
+                    <div className="pp-privacy-slot mx-auto max-w-3xl px-4 pb-6" data-testid="listing-inline-cookie-consent">
+                      <CookieConsentBanner inline />
+                    </div>
+                </>
             );
         }
         return <PropertyDetailsSkeleton />;
@@ -1902,7 +1921,7 @@ useEffect(() => {
     const ppHostInitial = ppHostDisplayName.charAt(0).toUpperCase();
     // TASK-7428 / MKT-011: shared predicate for "an online gateway will actually charge this guest" —
     // uses effectiveTenantCtx so marketplace listings use the listing host's real bookingMode.
-    const ppHasOnlinePayment = hasOnlinePaymentRail(effectiveTenantCtx);
+    const ppHasOnlinePayment = !messageHost && hasOnlinePaymentRail(effectiveTenantCtx);
     // GUEST-059: the selected rate plan's own cancellation wording wins over the listing-tier prose,
     // so this block, the trust row and the booking box never disagree about the same stay.
     // GUEST-062: a listing with no times of its own shows the standard times its tenant's FAQ states (null when the FAQ states none).
@@ -1929,7 +1948,10 @@ useEffect(() => {
       effectiveTenantCtx?.legalContactPack?.ownerPhone ||
       ''
     ).replace(/\D/g, '').trim();
-    const ppHostPhone = isNonAtlasMarketplaceListing
+    // GUEST-199: a "Message the host" listing links only to the listing owner's own WhatsApp.
+    const ppHostPhone = messageHost
+      ? (messageHost.whatsappDigits ?? '').replace(/\D/g, '')
+      : isNonAtlasMarketplaceListing
       ? (listingTenantPhone || listingHostDigits)
       : (getGuestFacingPhone('business') || listingHostDigits);
     const ppHasHostPhone = ppHostPhone.length > 0;
@@ -2469,11 +2491,11 @@ useEffect(() => {
                       <li>
                         <PpCheckIcon size={16} />
                         <span>
-                          <b>Direct booking — no middlemen.</b>
+                          <b>{ppPaidOnAtlastays ? t('propertyDetails.payOnAtlastays', { site: 'atlastays.com' }) : 'Direct booking — no middlemen.'}</b>
                           {/* TASK-7428: only claim the Razorpay rail when a gateway will actually
                               take the payment. On a WhatsApp-handoff / pay-on-arrival tenant no
                               payment is taken on this site at all. */}
-                          {ppHasOnlinePayment && (
+                          {ppHasOnlinePayment && !ppPaidOnAtlastays && (
                             <span className="pp-meta">You pay the host directly via Razorpay.</span>
                           )}
                         </span>
@@ -2803,7 +2825,7 @@ useEffect(() => {
                                         alignItems: 'center',
                                         padding: '2px 6px',
                                         borderRadius: 4,
-                                        background: cardSource.toLowerCase().includes('airbnb') ? '#FF5A5F' : cardSource.toLowerCase().includes('booking') ? '#003580' : '#475569',
+                                        background: reviewSourceBadgeColor(cardSource),
                                         color: '#fff',
                                         fontSize: 11,
                                         fontWeight: 600,
@@ -3114,6 +3136,8 @@ useEffect(() => {
                     only when embedded in the source entry; section omitted when empty). */}
                 <LocalGuideAccordion places={data.property_nearplaces} />
 
+                <SellerDetailsBlock listingId={Number(resolvedListingId ?? data.listingId)} />
+
                 {Number(resolvedListingId ?? data.listingId) > 0 && (
                     <PropertyQaSection
                         listingId={Number(resolvedListingId ?? data.listingId)}
@@ -3195,8 +3219,9 @@ useEffect(() => {
                         hasSmallPartyPricing={Boolean(data.hasSmallPartyPricing || (data as unknown as { occupancyPricingEnabled?: boolean }).occupancyPricingEnabled)}
                         onStickySummaryChange={setStickyBookingSummary}
                         tenantContext={effectiveTenantCtx}
+                        messageHost={messageHost}
                       />
-                      {resolvedListingId != null && (
+                      {resolvedListingId != null && !messageHost && (
                         <DayUseBookingCard
                           listingId={resolvedListingId}
                           listingName={getListingDisplayName(data.id ?? data.listingId, data.property_name) || 'This property'}
@@ -3231,7 +3256,9 @@ useEffect(() => {
                     <div>
                       <div className="pp-trust-t">Direct booking · no OTA fees</div>
                       <div className="pp-trust-s">
-                        {ppHasOnlinePayment
+                        {ppPaidOnAtlastays
+                          ? t('propertyDetails.payOnAtlastays', { site: 'atlastays.com' })
+                          : ppHasOnlinePayment
                           ? 'You pay the host directly. Secure payment via Razorpay (UPI, cards, netbanking).'
                           : 'You pay the host directly — no middle-man fees. The host confirms your dates.'}
                       </div>
@@ -3338,6 +3365,11 @@ useEffect(() => {
               </div>
             )}
 
+            {/* GUEST-198: In-flow DPDP cookie consent slot at the bottom of listing detail — never floats over hero photo or sticky Reserve / Host / WhatsApp CTAs */}
+            <div className="pp-privacy-slot" data-testid="listing-inline-cookie-consent">
+              <CookieConsentBanner inline />
+            </div>
+
           </div>
           {/* ===== END pp-shell ===== */}
 
@@ -3354,6 +3386,11 @@ useEffect(() => {
                     totalAmount: stickyBookingSummary.pricingPending ? null : stickyBookingSummary.totalAmount,
                   }
                 : null
+            }
+            primaryLabel={
+              messageHost
+                ? translate(messageHost.whatsappDigits || messageHost.phoneDigits ? 'checkout.messageTheHost' : 'checkout.notTakingOnlineBookings')
+                : undefined
             }
             onReserveClick={() => {
               const widget = document.querySelector('[data-testid="guest-booking-form"]');

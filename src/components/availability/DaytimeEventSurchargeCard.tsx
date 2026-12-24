@@ -4,24 +4,18 @@ import { useTranslation } from '@/i18n';
 import { formatCurrency } from '@/utils/formatting';
 import { clampMin, toEditableInt } from '@/utils/numericInput';
 
+/** Field names are the API's (PublicDaytimeEventPolicyDto). */
 export interface DaytimeEventPolicy {
-  enabled: boolean;
-  maxDaytimeVisitors: number;
-  baseEventSurchargeInr: number;
-  perExtraVisitorFeeInr: number;
-  includedDaytimeVisitors: number;
-  additionalSecurityDepositInr: number;
-  termsText?: string | null;
+  allowDaytimeEvents: boolean;
+  maxDayVisitors: number;
+  eventSurchargeInr: number;
+  eventExtraDepositInr: number;
+  eventTerms?: string | null;
+  includedInTotals: boolean;
 }
 
 export interface DaytimeEventQuote {
-  allowed: boolean;
-  daytimeVisitorCount: number;
   eventSurchargeInr: number;
-  additionalSecurityDepositInr: number;
-  totalEventAdditionsInr: number;
-  termsText?: string | null;
-  error?: string | null;
 }
 
 export interface DaytimeEventSurchargeCardProps {
@@ -67,9 +61,10 @@ export const DaytimeEventSurchargeCard: React.FC<DaytimeEventSurchargeCardProps>
       .then(async (res) => (res.ok ? ((await res.json()) as DaytimeEventPolicy) : null))
       .then((data) => {
         if (ctrl.signal.aborted) return;
-        if (data?.enabled && data.maxDaytimeVisitors > 0) {
+        // Shown only when the server adds the surcharge to what the guest pays.
+        if (data?.allowDaytimeEvents && data.includedInTotals && data.maxDayVisitors > 0) {
           setPolicy(data);
-          setVisitorCount((prev) => Math.min(clampMin(prev, 1), data.maxDaytimeVisitors));
+          setVisitorCount((prev) => Math.min(clampMin(prev, 1), data.maxDayVisitors));
         } else {
           setPolicy(null);
         }
@@ -88,19 +83,26 @@ export const DaytimeEventSurchargeCard: React.FC<DaytimeEventSurchargeCardProps>
       return;
     }
     if (visitorCount === '') return;
-    const clampedCount = Math.min(policy.maxDaytimeVisitors, clampMin(visitorCount, 1));
+    const clampedCount = Math.min(policy.maxDayVisitors, clampMin(visitorCount, 1));
+    // The server refuses a quote until the event rules are agreed to, so ask only then.
+    if (policy.eventTerms && !acceptedTerms) {
+      setQuote(null);
+      setQuoteError(null);
+      onQuoteChange?.({ enabled: true, visitorCount: clampedCount, acceptedTerms, quote: null });
+      return;
+    }
     const ctrl = new AbortController();
     setQuoteError(null);
     fetch(buildApiUrl(`/api/public/clusters/listings/${Math.trunc(numericId)}/daytime-events/quote`), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...getApiHeaders(explicitTenant) },
       signal: ctrl.signal,
-      body: JSON.stringify({ daytimeVisitorCount: clampedCount }),
+      body: JSON.stringify({ dayVisitorsCount: clampedCount, acceptEventTerms: acceptedTerms }),
     })
       .then(async (res) => {
         const body = (await res.json().catch(() => null)) as DaytimeEventQuote | null;
-        if (!res.ok || !body?.allowed) {
-          throw new Error(body?.error || 'QUOTE_FAILED');
+        if (!res.ok || typeof body?.eventSurchargeInr !== 'number') {
+          throw new Error('QUOTE_FAILED');
         }
         return body;
       })
@@ -134,7 +136,7 @@ export const DaytimeEventSurchargeCard: React.FC<DaytimeEventSurchargeCardProps>
         <div>
           <span className="block font-semibold text-text-primary">{t('w4d3.daytimeEventToggle')}</span>
           <span className="block text-xs text-text-secondary">
-            {t('w4d3.daytimeEventSubtitle', { max: policy.maxDaytimeVisitors })}
+            {t('w4d3.daytimeEventSubtitle', { max: policy.maxDayVisitors })}
           </span>
         </div>
         <input
@@ -156,12 +158,12 @@ export const DaytimeEventSurchargeCard: React.FC<DaytimeEventSurchargeCardProps>
               id="daytime-event-visitors"
               type="number"
               min={1}
-              max={policy.maxDaytimeVisitors}
+              max={policy.maxDayVisitors}
               value={visitorCount}
               onChange={(e) => setVisitorCount(toEditableInt(e.target.value))}
-              onBlur={() => setVisitorCount((prev) => Math.min(policy.maxDaytimeVisitors, clampMin(prev, 1)))}
+              onBlur={() => setVisitorCount((prev) => Math.min(policy.maxDayVisitors, clampMin(prev, 1)))}
               data-testid="cluster-daytime-event-visitors"
-              className="min-h-[40px] w-24 rounded-lg border border-border-subtle bg-bg-surface px-2.5 py-1 text-right text-sm tabular-nums text-text-primary"
+              className="min-h-[44px] w-24 rounded-lg border border-border-subtle bg-bg-surface px-2.5 py-1 text-right text-sm tabular-nums text-text-primary"
             />
           </div>
 
@@ -171,11 +173,14 @@ export const DaytimeEventSurchargeCard: React.FC<DaytimeEventSurchargeCardProps>
                 <span className="text-text-secondary">{t('w4d3.daytimeEventSurcharge')}</span>
                 <strong className="tabular-nums text-text-primary">{formatCurrency(quote.eventSurchargeInr)}</strong>
               </div>
-              {quote.additionalSecurityDepositInr > 0 && (
+              {policy.eventExtraDepositInr > 0 && (
                 <div className="flex justify-between gap-2">
-                  <span className="text-text-secondary">{t('w4d3.daytimeEventExtraDeposit')}</span>
+                  <span className="text-text-secondary">
+                    {t('w4d3.daytimeEventExtraDeposit')}
+                    <span className="block">{t('w4d3.daytimeEventNotPartOfPayment')}</span>
+                  </span>
                   <strong className="tabular-nums text-text-primary">
-                    {formatCurrency(quote.additionalSecurityDepositInr)}
+                    {formatCurrency(policy.eventExtraDepositInr)}
                   </strong>
                 </div>
               )}
@@ -188,11 +193,17 @@ export const DaytimeEventSurchargeCard: React.FC<DaytimeEventSurchargeCardProps>
             </div>
           )}
 
-          {policy.termsText && (
-            <p className="text-xs text-text-secondary">{policy.termsText}</p>
+          {policy.eventTerms && (
+            <p className="text-xs text-text-secondary">{policy.eventTerms}</p>
           )}
 
-          <label className="flex min-h-[40px] cursor-pointer items-start gap-2 text-xs text-text-primary">
+          {policy.eventTerms && !acceptedTerms && (
+            <p role="status" className="text-xs font-semibold text-text-primary" data-testid="cluster-daytime-event-not-added">
+              {t('w4d3.daytimeEventNotAddedYet')}
+            </p>
+          )}
+
+          <label className="flex min-h-[44px] cursor-pointer items-start gap-2 text-xs text-text-primary">
             <input
               type="checkbox"
               checked={acceptedTerms}

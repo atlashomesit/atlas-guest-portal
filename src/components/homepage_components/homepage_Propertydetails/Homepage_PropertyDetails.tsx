@@ -15,6 +15,8 @@ import {
 import { useListingTenantName } from '@/hooks/useListingTenantName';
 import { isMarketplaceHostname, isMarketplaceMode } from '@/tenant/tenantResolver';
 import { hasOnlinePaymentRail } from '@/tenant/paymentRail';
+import { useMessageHost } from '@/tenant/messageHost';
+import { usePaidOnAtlastays } from '@/tenant/paymentCollector';
 import { getTenantListingAddress, getTenantOverrides, shouldHideAtlasBranding } from '@/tenant/tenantOverrides';
 import { resolveEffectiveListingAddress } from '@/utils/listingAddress';
 import { dedupeLocationCity, getHostAvatarInitial } from '@/utils/mobileLayoutPolish';
@@ -91,6 +93,7 @@ import {
     resolveStaticMaxGuests,
 } from '../../../api/listingClient';
 import SEO from '../../SEO';
+import CookieConsentBanner from '@/components/CookieConsentBanner';
 import GuestGroupAndQuoteForms from '@/components/inquiries/GuestGroupAndQuoteForms';
 import StateMessage from '../../StateMessage';
 import { useMarketplaceListingUnavailable } from '@/hooks/useMarketplaceListingUnavailable';
@@ -134,6 +137,8 @@ import PublicReviewsSection, { FeaturedReviewBadge } from '@/components/reviews/
 import { filterReviewsBySearch } from '@/components/reviews/filterReviewsBySearch';
 import type { BookingStickySummary } from '@/components/availability/UnitBookingWidget';
 
+/** GUEST-196: longest the hero shows a loading skeleton while GET /listings/{id} is slow. */
+const PHOTO_DETAIL_MAX_WAIT_MS = 6_000;
 const UnitBookingWidget = lazy(() => import('../../availability/UnitBookingWidget'));
 const DayUseBookingCard = lazy(() => import('../../booking/DayUseBookingCard'));
 const AvailabilityCalendar = lazy(() => import('../../AvailabilityCalendar'));
@@ -545,12 +550,15 @@ type ListingReviewRow = {
 
 import {
     mergeListingAndExternalReviews,
+    reviewSourceBadgeColor,
     normalizeReviewSource,
     type ExternalReviewRow,
 } from '@/components/property/reviewMerge';
 // REV-046: QR "Guest feedback" notes. Own list, own block, never merged into the reviews above.
 import { normalizeGuestFeedback, type GuestFeedbackItem } from '@/components/property/guestFeedback';
 import GuestFeedbackSection from '@/components/property/GuestFeedbackCards';
+import SellerDetailsBlock from '@/components/marketplace/SellerDetailsBlock';
+import { isBrowsingAtlastays } from '@/utils/atlastaysBrowsing';
 import ReviewLocaleChip from '@/components/property/ReviewLocaleChip'; // REV-041
 
 /** TASK-1359: Convert YouTube/Vimeo watch URL to embed URL, or return null if unrecognised. */
@@ -719,6 +727,9 @@ const PropertyDetails = () => {
     const isNonAtlasMarketplaceListing = Boolean(isMarketplaceHost && tenantSlugFromUrl && tenantSlugFromUrl.toLowerCase() !== 'atlas');
     const listingTenantName = useListingTenantName(isMarketplaceDetail ? tenantSlugFromUrl : null);
 
+    // GUEST-199: atlastays.com only; non-null when this host has not accepted the terms yet.
+    const messageHost = useMessageHost(resolvedListingId, tenantSlugFromUrl);
+    const ppPaidOnAtlastays = usePaidOnAtlastays(resolvedListingId, tenantSlugFromUrl);
     const [listingTenantCtx, setListingTenantCtx] = useState<TenantInfo | null>(() => {
       if (tenantSlugFromUrl) {
         const cached = getCachedListingTenantContext(tenantSlugFromUrl);
@@ -1014,6 +1025,8 @@ const PropertyDetails = () => {
         });
     }, []);
     const [photoDetailSettledFor, setPhotoDetailSettledFor] = useState<number | null>(null);
+    // GUEST-196: set when the photo detail call is slow; only lets the cover photo we already have show, never "Photos coming soon".
+    const [photoWaitExpiredFor, setPhotoWaitExpiredFor] = useState<number | null>(null);
     const hasPropertyRow = data != null;
     const dataListingId = data?.listingId ?? null;
     useEffect(() => {
@@ -1024,6 +1037,11 @@ const PropertyDetails = () => {
         if (detailPhotosHydratedRef.current === hydrationKey) return;
 
         const ac = new AbortController();
+        // GUEST-196: a slow detail call must not leave an empty grey hero forever; after a bounded wait the page
+        // shows the cover photo it already has (or "Photos coming soon"), and the full gallery still joins when it arrives.
+        const photoWaitTimer = setTimeout(() => {
+            if (!ac.signal.aborted) setPhotoWaitExpiredFor(lid);
+        }, PHOTO_DETAIL_MAX_WAIT_MS);
         void fetchListingById(lid, ac.signal, {
             ...(activeLocale ? { locale: activeLocale } : {}),
             tenantSlug: tenantSlugFromUrl,
@@ -1125,7 +1143,10 @@ const PropertyDetails = () => {
                 // A failed detail call is a settled answer too: show what we have, not a skeleton forever.
                 if (!ac.signal.aborted) setPhotoDetailSettledFor(lid);
             });
-        return () => ac.abort();
+        return () => {
+            clearTimeout(photoWaitTimer);
+            ac.abort();
+        };
     }, [hasPropertyRow, resolvedListingId, dataListingId, listingId, activeLocale, tenantSlugFromUrl]);
 
     // "About this home": the description the host entered under Rooms & prices → Listing details.
@@ -1779,14 +1800,15 @@ useEffect(() => {
 
 }, [data?.id, data?.property_name, data?.listingId, data?.property_img, data?.property_location, data?.property_price, isBrandAtlastaysParam, listingId, propertySlug, resolvedListingId, setProperty, tenantSlugFromUrl, updateBooking]);
 
-    // Similar listings: GET /listings/{id}/similar (host site). On the Atlastays marketplace the homes come
-    // from every host in the same city (MKT-113), so a one-home host still shows similar stays.
+    // Similar listings: GET /listings/{id}/similar (the host's own homes). GUEST-202: a link a host shared shows
+    // only that host's homes (founder ruling 1 Dec 2026). A guest browsing inside atlastays.com also sees homes
+    // from other hosts in the same city (MKT-113).
     useEffect(() => {
         const lid = Number(resolvedListingId ?? data?.listingId ?? listingId);
         if (!Number.isFinite(lid) || lid <= 0) return;
         const ac = new AbortController();
         setSimilarFromApi({ loading: true, items: [] });
-        const request: Promise<unknown[]> = isMarketplaceSurface
+        const request: Promise<unknown[]> = isMarketplaceSurface && (!tenantSlugFromUrl || isBrowsingAtlastays())
             ? fetchMarketplaceSimilarByCity(lid, typeof data?.city === 'string' ? data.city : '', ac.signal)
             : fetchSimilarListings(lid, 6, ac.signal);
         request
@@ -1798,7 +1820,7 @@ useEffect(() => {
                 if (!ac.signal.aborted) setSimilarFromApi(null);
             });
         return () => ac.abort();
-    }, [resolvedListingId, data?.listingId, data?.city, listingId, isMarketplaceSurface]);
+    }, [resolvedListingId, data?.listingId, data?.city, listingId, isMarketplaceSurface, tenantSlugFromUrl]);
 
     // TASK-2118: prefetch removed. UnitBookingWidget + AvailabilityCalendar each fetch
     // /availability-calendar on mount; an additional prefetch here pushed the listing
@@ -2020,6 +2042,9 @@ useEffect(() => {
                     message={t('propertyDetails.browseOtherHomes', { brand: getTenantBrandName() })}
                     primaryAction={{ label: t('propertyDetails.browseAvailableHomes'), to: "/" }}
                 />
+                <div className="pp-privacy-slot mx-auto max-w-3xl px-4 pb-6" data-testid="listing-inline-cookie-consent">
+                  <CookieConsentBanner inline />
+                </div>
             </>
         );
     }
@@ -2030,14 +2055,19 @@ useEffect(() => {
         // telling the guest to check their link) is an authoritative claim we have not earned.
         if (loadFailed) {
             return (
-                <StateMessage
-                    data-testid="listing-load-failed-homepage"
-                    icon="⚠️"
-                    title={t('propertyDetails.couldNotLoadHomeTitle')}
-                    message={t('propertyDetails.couldNotLoadHomeMsg')}
-                    primaryAction={{ label: t('payLink.tryAgain'), onClick: () => window.location.reload() }}
-                    secondaryActions={[{ label: t('propertyDetails.browseAvailableHomes'), to: "/" }]}
-                />
+                <>
+                    <StateMessage
+                        data-testid="listing-load-failed-homepage"
+                        icon="⚠️"
+                        title={t('propertyDetails.couldNotLoadHomeTitle')}
+                        message={t('propertyDetails.couldNotLoadHomeMsg')}
+                        primaryAction={{ label: t('payLink.tryAgain'), onClick: () => window.location.reload() }}
+                        secondaryActions={[{ label: t('propertyDetails.browseAvailableHomes'), to: "/" }]}
+                    />
+                    <div className="pp-privacy-slot mx-auto max-w-3xl px-4 pb-6" data-testid="listing-inline-cookie-consent">
+                      <CookieConsentBanner inline />
+                    </div>
+                </>
             );
         }
         if (notFound) {
@@ -2069,6 +2099,9 @@ useEffect(() => {
                           },
                         }]}
                     />
+                    <div className="pp-privacy-slot mx-auto max-w-3xl px-4 pb-6" data-testid="listing-inline-cookie-consent">
+                      <CookieConsentBanner inline />
+                    </div>
                 </>
             );
         }
@@ -2178,7 +2211,7 @@ useEffect(() => {
     const ppHostInitial = getHostAvatarInitial(ppHostDisplayName);
     // TASK-7428 / MKT-011: shared predicate for "an online gateway will actually charge this guest" —
     // uses effectiveTenantCtx so marketplace listings use the listing host's real bookingMode.
-    const ppHasOnlinePayment = hasOnlinePaymentRail(effectiveTenantCtx);
+    const ppHasOnlinePayment = !messageHost && hasOnlinePaymentRail(effectiveTenantCtx);
     // GUEST-059: the selected rate plan's own cancellation wording wins over the listing-tier prose,
     // so this block, the trust row and the booking box never disagree about the same stay.
     // GUEST-062: a listing with no times of its own shows the standard times its tenant's FAQ states (null when the FAQ states none).
@@ -2205,7 +2238,10 @@ useEffect(() => {
       effectiveTenantCtx?.legalContactPack?.ownerPhone ||
       ''
     ).replace(/\D/g, '').trim();
-    const ppHostPhone = isNonAtlasMarketplaceListing
+    // GUEST-199: a "Message the host" listing links only to the listing owner's own WhatsApp.
+    const ppHostPhone = messageHost
+      ? (messageHost.whatsappDigits ?? '').replace(/\D/g, '')
+      : isNonAtlasMarketplaceListing
       ? (listingTenantPhone || listingHostDigits)
       : (getGuestFacingPhone('business') || listingHostDigits);
     const ppHasHostPhone = ppHostPhone.length > 0;
@@ -2269,7 +2305,7 @@ useEffect(() => {
       Number.isFinite(ppPhotoLookupId) && ppPhotoLookupId > 0 && photoDetailSettledFor !== ppPhotoLookupId;
     // GUEST-064: the public list row carries only the cover, so until the detail answers the hero is a
     // skeleton (card rule) rather than one photo that is then joined by the rest of the gallery.
-    const ppHeroUrl = ppPhotosPending ? undefined : galleryUrls[0];
+    const ppHeroUrl = ppPhotosPending && !(photoWaitExpiredFor === ppPhotoLookupId && galleryUrls[0]) ? undefined : galleryUrls[0];
 
     return (
         <>
@@ -2487,7 +2523,9 @@ useEffect(() => {
                     />
                   </button>
                 ) : ppPhotosPending ? (
-                  <div className="pp-gallery-skeleton" data-testid="gallery-skeleton" aria-busy="true" />
+                  <div className="pp-gallery-skeleton" data-testid="gallery-skeleton" aria-busy="true">
+                    <span className="pp-gallery-skeleton-caption">{t('propertyDetails.loadingPhotosAria')}</span>
+                  </div>
                 ) : (
                   <div className="pp-cell-overlay">
                     <span className="pp-dot" aria-hidden="true" />
@@ -2857,11 +2895,11 @@ useEffect(() => {
                       <li>
                         <PpCheckIcon size={16} />
                         <span>
-                          <b>{t('propertyDetails.directBookingNoMiddlemen')}</b>
+                          <b>{t(ppPaidOnAtlastays ? 'propertyDetails.payOnAtlastays' : 'propertyDetails.directBookingNoMiddlemen', { site: 'atlastays.com' })}</b>
                           {/* TASK-7428: only claim the Razorpay rail when a gateway will actually
                               take the payment. On a WhatsApp-handoff / pay-on-arrival tenant no
                               payment is taken on this site at all. */}
-                          {ppHasOnlinePayment && (
+                          {ppHasOnlinePayment && !ppPaidOnAtlastays && (
                             <span className="pp-meta">{t('propertyDetails.payHostViaRazorpay')}</span>
                           )}
                         </span>
@@ -3229,7 +3267,7 @@ useEffect(() => {
                                         alignItems: 'center',
                                         padding: '2px 6px',
                                         borderRadius: 4,
-                                        background: cardSource.toLowerCase().includes('airbnb') ? '#FF5A5F' : cardSource.toLowerCase().includes('booking') ? '#003580' : '#475569',
+                                        background: reviewSourceBadgeColor(cardSource),
                                         color: '#fff',
                                         fontSize: 11,
                                         fontWeight: 600,
@@ -3573,6 +3611,8 @@ useEffect(() => {
                     only when embedded in the source entry; section omitted when empty). */}
                 <LocalGuideAccordion places={data.property_nearplaces} />
 
+                <SellerDetailsBlock listingId={Number(resolvedListingId ?? data.listingId)} />
+
                 {Number(resolvedListingId ?? data.listingId) > 0 && (
                     <PropertyQaSection
                         listingId={Number(resolvedListingId ?? data.listingId)}
@@ -3652,8 +3692,9 @@ useEffect(() => {
                         hasSmallPartyPricing={Boolean(data.hasSmallPartyPricing || (data as unknown as { occupancyPricingEnabled?: boolean }).occupancyPricingEnabled)}
                         onStickySummaryChange={setStickyBookingSummary}
                         tenantContext={effectiveTenantCtx}
+                        messageHost={messageHost}
                       />
-                      {resolvedListingId != null && (
+                      {resolvedListingId != null && !messageHost && (
                         <DayUseBookingCard
                           listingId={resolvedListingId}
                           listingName={getListingDisplayName(data.id ?? data.listingId, data.property_name) || 'This property'}
@@ -3688,7 +3729,9 @@ useEffect(() => {
                     <div>
                       <div className="pp-trust-t">{t('propertyDetails.directBookingNoOtaFees')}</div>
                       <div className="pp-trust-s">
-                        {ppHasOnlinePayment
+                        {ppPaidOnAtlastays
+                          ? t('propertyDetails.payOnAtlastays', { site: 'atlastays.com' })
+                          : ppHasOnlinePayment
                           ? t('propertyDetails.payHostOnlineSub')
                           : t('propertyDetails.payHostOfflineSub')}
                       </div>
@@ -3807,6 +3850,11 @@ useEffect(() => {
               </div>
             )}
 
+            {/* GUEST-198: In-flow DPDP cookie consent slot at the bottom of listing detail — never floats over hero photo or sticky Reserve / Host / WhatsApp CTAs */}
+            <div className="pp-privacy-slot" data-testid="listing-inline-cookie-consent">
+              <CookieConsentBanner inline />
+            </div>
+
           </div>
           {/* ===== END pp-shell ===== */}
 
@@ -3820,6 +3868,11 @@ useEffect(() => {
             nightlyIsSynthetic={false}
             nightlyPending={ppStickyNightlyPending}
             summary={stickyBookingSummary}
+            primaryLabel={
+              messageHost
+                ? t(messageHost.whatsappDigits || messageHost.phoneDigits ? 'checkout.messageTheHost' : 'checkout.notTakingOnlineBookings')
+                : undefined
+            }
             onReserveClick={() => {
               const widget = document.querySelector('[data-testid="guest-booking-form"]');
               widget?.scrollIntoView({ behavior: 'smooth', block: 'center' });

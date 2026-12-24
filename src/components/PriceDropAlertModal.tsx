@@ -345,7 +345,7 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
                     type="button"
                     data-testid="price-alert-channel-email"
                     onClick={() => setChannel("email")}
-                    className={`flex-1 min-h-10 rounded-lg border text-xs font-semibold ${
+                    className={`flex-1 min-h-[44px] rounded-lg border text-xs font-semibold ${
                       channel === "email"
                         ? "border-brand-primary bg-brand-primary/10 text-brand-primary"
                         : "border-border-subtle text-text-secondary"
@@ -357,7 +357,7 @@ export const PriceDropAlertControl: React.FC<PriceDropAlertControlProps> = ({
                     type="button"
                     data-testid="price-alert-channel-whatsapp"
                     onClick={() => setChannel("whatsapp")}
-                    className={`flex-1 min-h-10 rounded-lg border text-xs font-semibold ${
+                    className={`flex-1 min-h-[44px] rounded-lg border text-xs font-semibold ${
                       channel === "whatsapp"
                         ? "border-brand-primary bg-brand-primary/10 text-brand-primary"
                         : "border-border-subtle text-text-secondary"

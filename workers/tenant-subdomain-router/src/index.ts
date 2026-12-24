@@ -37,6 +37,11 @@ export default {
     const incoming = new URL(request.url);
     const publicHost = incoming.host;
 
+    // GUEST-203: `www` is not a tenant. Send it to the marketplace apex so the browser and link previews see it.
+    if (publicHost.toLowerCase() === "www.atlastays.com") {
+      return Response.redirect(`https://atlastays.com${incoming.pathname}${incoming.search}`, 301);
+    }
+
     const originUrl = new URL(incoming.pathname + incoming.search, PAGES_ORIGIN);
 
     const headers = new Headers(request.headers);

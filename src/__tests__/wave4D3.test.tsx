@@ -152,34 +152,60 @@ describe('Wave 4 D3 Guest Portal Suite (17 tasks)', () => {
     cleanup();
   });
 
-  it('CLU-154: fetches daytime event policy and calculates live server quote on toggle', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
-      const url = String(input);
-      if (url.includes('/daytime-events/quote') && init?.method === 'POST') {
-        return jsonResponse({
-          allowed: true,
-          daytimeVisitorCount: 10,
-          eventSurchargeInr: 7500,
-          additionalSecurityDepositInr: 10000,
-          totalEventAdditionsInr: 17500,
-        });
-      }
-      return jsonResponse({
-        enabled: true,
-        maxDaytimeVisitors: 25,
-        baseEventSurchargeInr: 5000,
-        perExtraVisitorFeeInr: 500,
-        includedDaytimeVisitors: 5,
-        additionalSecurityDepositInr: 10000,
-      });
-    });
+  const dayEventPolicy = {
+    allowDaytimeEvents: true,
+    maxDayVisitors: 25,
+    eventSurchargeInr: 7500,
+    eventExtraDepositInr: 10000,
+    eventTerms: null,
+    includedInTotals: true,
+  };
 
-    render(<DaytimeEventSurchargeCard listingId={88} baseStayTotalInr={20000} />);
+  it('CLU-157: reads the API field names, quotes on toggle and reports the amount', async () => {
+    const calls: unknown[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      if (String(input).includes('/daytime-events/quote') && init?.method === 'POST') {
+        calls.push(JSON.parse(String(init.body)));
+        return jsonResponse({ eventSurchargeInr: 7500 });
+      }
+      return jsonResponse(dayEventPolicy);
+    });
+    const onQuoteChange = vi.fn();
+
+    render(<DaytimeEventSurchargeCard listingId={88} baseStayTotalInr={20000} onQuoteChange={onQuoteChange} />);
     await settle();
-    const toggle = screen.getByTestId('cluster-daytime-event-toggle');
-    fireEvent.click(toggle);
+    fireEvent.click(screen.getByTestId('cluster-daytime-event-toggle'));
     await settle();
-    expect(screen.getByTestId('cluster-daytime-event-quote')).toBeInTheDocument();
+
+    expect(screen.getByTestId('cluster-daytime-event-quote')).toHaveTextContent('27,500');
+    expect(calls).toEqual([{ dayVisitorsCount: 10, acceptEventTerms: false }]);
+    expect(onQuoteChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ enabled: true, visitorCount: 10, quote: { eventSurchargeInr: 7500 } }),
+    );
+  });
+
+  it('CLU-158: until the terms are ticked the card says the event is not added, and the deposit is not part of this payment', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) =>
+      jsonResponse(init?.method === 'POST' && String(input).includes('/quote')
+        ? { eventSurchargeInr: 0 }
+        : { ...dayEventPolicy, eventSurchargeInr: 0, eventTerms: 'Music off by 6 pm.' }));
+    render(<DaytimeEventSurchargeCard listingId={88} />);
+    await settle();
+    fireEvent.click(screen.getByTestId('cluster-daytime-event-toggle'));
+    await settle();
+
+    expect(screen.getByTestId('cluster-daytime-event-not-added')).toHaveTextContent('not added yet');
+    fireEvent.click(screen.getByRole('checkbox', { name: /accept/i }));
+    await settle();
+    expect(screen.queryByTestId('cluster-daytime-event-not-added')).not.toBeInTheDocument();
+    expect(screen.getByText('Not part of this payment')).toBeInTheDocument();
+  });
+
+  it('CLU-157: card stays hidden when the surcharge is not part of the totals', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse({ ...dayEventPolicy, includedInTotals: false }));
+    render(<DaytimeEventSurchargeCard listingId={88} />);
+    await settle();
+    expect(screen.queryByTestId('cluster-daytime-event-card')).not.toBeInTheDocument();
   });
 
   it('GUEST-175: Find my booking page posts to /api/public/bookings/resend-link with generic anti-enumeration status', async () => {

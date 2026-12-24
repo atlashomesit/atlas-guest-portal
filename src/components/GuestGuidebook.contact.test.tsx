@@ -108,4 +108,40 @@ describe("GuestGuidebook WhatsApp capture & DPDP consent (CRM-150)", () => {
     fireEvent.click(screen.getByLabelText(/dismiss whatsapp/i));
     expect(screen.queryByTestId("guidebook-whatsapp-capture-card")).not.toBeInTheDocument();
   });
+
+  test("NOTIF-208: hides marketing opt-in on OTA bookings, sends false, and renders DPDP §5 notice naming host", async () => {
+    fetchMock().mockResolvedValueOnce(json({ phoneSaved: true, marketingWhatsAppOptIn: false }));
+
+    render(
+      <GuestGuidebook
+        appliances="Use main switch"
+        bookingRef="ABB-7004"
+        token="signed-tok-4"
+        guestHasDeliverablePhone={false}
+        isOtaBooking={true}
+        hostBrandName="Coorg Mist Estates"
+      />,
+    );
+
+    expect(screen.getByTestId("guidebook-whatsapp-capture-card")).toBeInTheDocument();
+    expect(screen.queryByTestId("guidebook-marketing-optin")).not.toBeInTheDocument();
+
+    const dpdp = screen.getByTestId("guidebook-dpdp-notice");
+    expect(dpdp.textContent).toContain("Coorg Mist Estates");
+    expect(dpdp.textContent).not.toMatch(/channex|atlas homestays/i);
+    expect(screen.getByTestId("guidebook-dpdp-notice-privacy-link")).toHaveAttribute("href", "/privacy");
+
+    fireEvent.change(screen.getByTestId("guidebook-whatsapp-phone"), {
+      target: { value: "9876543219" },
+    });
+    fireEvent.click(screen.getByTestId("guidebook-whatsapp-submit"));
+    await settle();
+
+    const call = fetchMock().mock.calls.find(([u]) =>
+      String(u).includes("/api/public/checkin/ABB-7004/direct-contact"),
+    );
+    expect(call).toBeDefined();
+    const sent = JSON.parse(String((call![1] as RequestInit).body));
+    expect(sent.marketingWhatsAppOptIn).toBe(false);
+  });
 });

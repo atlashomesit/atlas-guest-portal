@@ -162,7 +162,7 @@ const Slider = () => {
             data-testid="home-direct-booking-promo"
             role="region"
             aria-label={t('sweep.directBookingSavings')}
-            style={{ marginBottom: 24, minHeight: 126 }}
+            style={{ marginBottom: 24, minHeight: 126, scrollMarginBottom: 'calc(var(--atlas-cookie-bar-h, 0px) + 24px)' }}
           >
             <p className="text-sm font-semibold tracking-tight sm:text-base">{directPromo.savingsStripLine}</p>
             <p className="mt-1 text-xs text-emerald-100/95 sm:text-sm">{directPromo.sub}</p>
@@ -252,7 +252,12 @@ const Slider = () => {
             "Verified homes" is gone — no home verification exists (MKT-002: none ever recorded);
             "Instant confirmation" shows only when the tenant takes online payment, because
             WhatsApp/manual-booking tenants confirm by hand. */}
-        <ul className="ahv2-chip-row" role="list" aria-label={t('sweep.bookingGuarantees')}>
+        <ul
+          className="ahv2-chip-row ahv2-guarantees"
+          role="list"
+          aria-label={t('sweep.bookingGuarantees')}
+          data-testid="hero-guarantees"
+        >
           {hasOnlinePaymentRail(tenant) && (
             <li role="listitem" className="ahv2-chip">
               <span className="ahv2-tick" aria-hidden="true">

@@ -4,6 +4,7 @@ import Terms from "./Terms";
 
 vi.mock("../tenant/displayBrand", () => ({
   getTenantBrandName: () => "Atlastays",
+  getSiteBrandName: () => "Atlastays",
   MARKETPLACE_BRAND_BASELINE: "Atlastays",
 }));
 
