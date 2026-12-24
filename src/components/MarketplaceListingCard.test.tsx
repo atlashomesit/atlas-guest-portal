@@ -64,7 +64,7 @@ describe('TASK-10299086 — MarketplaceListingCard & resolveMarketplaceListingDi
 
     const amenityChips = screen.getAllByTestId('marketplace-amenity-chip');
     expect(amenityChips.length).toBeGreaterThan(0);
-    expect(amenityChips[0]).toHaveTextContent(/Wifi|Air Conditioning|Swimming Pool/);
+    expect(amenityChips[0]).toHaveTextContent(/Wi-Fi|Air Conditioning|Swimming Pool/);
 
     const tagsContainer = screen.getByTestId('marketplace-card-tags');
     expect(tagsContainer).toBeInTheDocument();
