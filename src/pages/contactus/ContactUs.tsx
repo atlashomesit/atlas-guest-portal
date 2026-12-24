@@ -8,6 +8,7 @@ import { Typography } from "../../components/ui/Typography";
 import { Input } from "../../components/ui/Input";
 import { Button } from "../../components/ui/Button";
 import { buildApiUrl, getApiHeaders } from "../../api/client";
+import { postPlatformComplaint } from "../../api/platformComplaints";
 import ErrorBoundary from "../../components/ErrorBoundary";
 import { toast } from "react-toastify";
 import { logUserAction, reportError } from "../../lib/monitoring";
@@ -75,11 +76,20 @@ const ContactUs = () => {
         setStatusMessage({ type: "info", text: "Sending your message..." });
 
         try {
-            const response = await fetch(buildApiUrl("/api/contact"), {
-                method: "POST",
-                headers: { "Content-Type": "application/json", ...getApiHeaders() },
-                body: JSON.stringify(formData),
-            });
+            // GUEST-206: on atlastays.com the message goes to the Atlas team, not to a host.
+            const response = isMarketplaceSite()
+                ? await postPlatformComplaint({
+                    kind: "message",
+                    name: formData.name,
+                    email: formData.email,
+                    phone: formData.contactnumber,
+                    description: formData.destination ? `${formData.destination}: ${formData.description}` : formData.description,
+                })
+                : await fetch(buildApiUrl("/api/contact"), {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", ...getApiHeaders() },
+                    body: JSON.stringify(formData),
+                });
 
             if (!response.ok) {
                 const message = await messageFromApiResponse(response);

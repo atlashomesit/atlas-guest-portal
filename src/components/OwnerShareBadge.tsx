@@ -18,7 +18,7 @@ export default function OwnerShareBadge({ className = "", processingFeePercent, 
   const brandName = getTenantBrandName();
   const tenantFee = useTenantProcessingFee(processingFeePercent === undefined);
   const percent = processingFeePercent === undefined ? tenantFee : processingFeePercent;
-  const label = paidOnAtlastays ? t('propertyDetails.payOnAtlastays') : "Book direct — host keeps more";
+  const label = paidOnAtlastays ? t('propertyDetails.payOnAtlastays', { site: 'atlastays.com' }) : "Book direct — host keeps more";
   const tooltip = paidOnAtlastays ? label : `Direct booking via ${brandName} has no OTA commission. ${paymentFeeCopy({ percent })}`;
 
   return (

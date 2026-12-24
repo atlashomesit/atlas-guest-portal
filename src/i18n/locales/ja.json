@@ -1446,7 +1446,7 @@
     "whatVerifiedMeansAt": "{{brand}} の「認証済み」とは",
     "whatVerifiedSubtitle": "単なるバッジではありません。私たちが実際に確認した項目です。",
     "directBookingNoMiddlemen": "仲介なしの直接予約。",
-    "payOnAtlastays": "お支払いは atlastays.com で行います。ホストへの支払いはご滞在後です。",
+    "payOnAtlastays": "お支払いは {{site}} で行います。ホストへの支払いはご滞在後です。",
     "payHostViaRazorpay": "Razorpayを通じてホストへ直接お支払いいただけます。",
     "mapLocationProvided": "ホストより地図上の位置情報が提供されています。",
     "aboutThisHome": "この宿について",
@@ -4289,7 +4289,9 @@
     "gstNotVerified": "未確認",
     "sellerCare": "販売者のサポート窓口",
     "complaintTitle": "苦情を送る",
-    "complaintEmailUs": "苦情はメールでお送りください。"
+    "complaintEmailUs": "苦情はメールでお送りください。",
+    "complaintPromise": "苦情は48時間以内に受付をお知らせし、1か月以内の解決を目指します。",
+    "complaintTicket": "受付番号は {{ticket}} です。お問い合わせの際に必要ですので保管してください。"
   },
   "refundDetails": {
     "title": "返金の受取先を教えてください",

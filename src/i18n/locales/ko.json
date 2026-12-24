@@ -1446,7 +1446,7 @@
     "whatVerifiedMeansAt": "{{brand}}의 ‘검증됨’ 의미",
     "whatVerifiedSubtitle": "단순한 배지가 아닙니다. 저희가 실제로 확인한 사항입니다.",
     "directBookingNoMiddlemen": "중개인 없는 직접 예약.",
-    "payOnAtlastays": "atlastays.com에서 결제합니다. 호스트는 숙박 후에 대금을 받습니다.",
+    "payOnAtlastays": "{{site}}에서 결제합니다. 호스트는 숙박 후에 대금을 받습니다.",
     "payHostViaRazorpay": "Razorpay를 통해 호스트에게 직접 결제합니다.",
     "mapLocationProvided": "호스트가 제공한 지도 위치입니다.",
     "aboutThisHome": "숙소 소개",
@@ -4289,7 +4289,9 @@
     "gstNotVerified": "미확인",
     "sellerCare": "판매자 고객센터",
     "complaintTitle": "불만 접수",
-    "complaintEmailUs": "불만 사항은 이메일로 보내 주세요."
+    "complaintEmailUs": "불만 사항은 이메일로 보내 주세요.",
+    "complaintPromise": "민원은 48시간 이내에 접수를 확인하고 한 달 이내에 해결하도록 노력합니다.",
+    "complaintTicket": "접수 번호는 {{ticket}}입니다. 후속 문의를 위해 보관해 주세요."
   },
   "refundDetails": {
     "title": "환불금을 어디로 보낼까요?",
