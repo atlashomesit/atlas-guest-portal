@@ -67,4 +67,31 @@ describe('GUEST-208: ranking line', () => {
       expect(line, f).toMatch(/4\D+5|5\D+4/);
     }
   });
+
+  // Ruled 25 Dec: ratings move a home far less than a recent stay does, and the line must say it in that order.
+  const RULED = 'This is a mix, not a strict order. Whether the listing has a price, a photo and an address counts most; then how recently a stay began. Guest ratings of four stars and up make only a small difference (lower ones are not counted, and a home with fewer than three is scored as 4 out of 5). Hosts who have completed more of their Atlas setup, use Atlas more and get bookings online directly also get a small lift. For one or two guests, large group homes come after the rest.';
+  const RECENCY_THEN_RATINGS: Record<string, [string, string]> = {
+    ar: ['حداثة', 'تقييمات'], bn: ['সম্প্রতি', 'রেটিং'], de: ['wie kürzlich', 'Gästebewertungen'],
+    en: ['recently a stay began', 'Guest ratings'], es: ['reciente', 'valoraciones'], fr: ['récent', 'notes'],
+    hi: ['हाल', 'रेटिंग'], it: ['recente', 'voti'], ja: ['直近', '評価'], kn: ['ಇತ್ತೀಚೆಗೆ', 'ರೇಟಿಂಗ್'],
+    ko: ['최근', '평점'], ml: ['അടുത്തിടെ', 'റേറ്റിംഗ'], mr: ['अलीकडे', 'रेटिंग'], pt: ['recente', 'classificações'],
+    ru: ['недавно', 'Оценки'], ta: ['சமீபத்தில்', 'மதிப்பீடு'], te: ['ఇటీవల', 'రేటింగ్'], zh: ['最近', '评分'],
+  };
+
+  it('says the ruled English', () => {
+    expect(en.marketplaceLegal.rankingBody).toBe(RULED);
+  });
+
+  it('every language names how recent a stay is before guest ratings', () => {
+    const dir = path.resolve(__dirname, '../i18n/locales');
+    const files = readdirSync(dir).filter((n) => n.endsWith('.json'));
+    expect(files).toHaveLength(Object.keys(RECENCY_THEN_RATINGS).length);
+    for (const f of files) {
+      const line: string = JSON.parse(readFileSync(path.join(dir, f), 'utf8')).marketplaceLegal.rankingBody;
+      const [recency, ratings] = RECENCY_THEN_RATINGS[f.replace('.json', '')];
+      expect(line, f).toContain(recency);
+      expect(line, f).toContain(ratings);
+      expect(line.indexOf(recency), f).toBeLessThan(line.indexOf(ratings));
+    }
+  });
 });

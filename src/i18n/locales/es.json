@@ -4279,7 +4279,7 @@
     "customerCare": "Atención al cliente",
     "complaintsOfficer": "Responsable de reclamaciones",
     "rankingTitle": "Cómo ordenamos los alojamientos",
-    "rankingBody": "Es una combinación, no un orden estricto. Lo que más pesa es si el anuncio tiene precio, foto y dirección; después, las valoraciones de huéspedes de cuatro estrellas o más (las inferiores no cuentan, y un alojamiento con menos de tres se puntúa como 4 de 5); después, lo reciente que sea el inicio de una estancia; los anfitriones que han completado más de su configuración de Atlas, lo usan más y reciben reservas directas en línea tienen un pequeño impulso; para uno o dos huéspedes, las casas para grupos grandes aparecen después del resto.",
+    "rankingBody": "Es una combinación, no un orden estricto. Lo que más pesa es si el anuncio tiene precio, foto y dirección; después, lo reciente que sea el inicio de una estancia. Las valoraciones de huéspedes de cuatro estrellas o más solo marcan una pequeña diferencia (las inferiores no cuentan, y un alojamiento con menos de tres se puntúa como 4 de 5). Los anfitriones que han completado más de su configuración de Atlas, usan más Atlas y reciben reservas directas en línea también tienen un pequeño impulso. Para uno o dos huéspedes, las casas para grupos grandes aparecen después del resto.",
     "rankingPaid": "Algunos anfitriones pagan una comisión más alta, y eso sube sus alojamientos en este orden.",
     "sellerTitle": "Sobre el vendedor",
     "seller": "Vendedor",
