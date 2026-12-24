@@ -4279,7 +4279,7 @@
     "customerCare": "Customer care",
     "complaintsOfficer": "Complaints officer",
     "rankingTitle": "How we order homes",
-    "rankingBody": "This is a mix, not a strict order. Whether the listing has a price, a photo and an address counts most; then guest ratings of four stars and up (lower ones are not counted, and a home with fewer than three is scored as 4 out of 5); then how recently a stay began; hosts who have completed more of their Atlas setup, use it more and get bookings online directly get a small lift; for one or two guests, large group homes come after the rest.",
+    "rankingBody": "This is a mix, not a strict order. Whether the listing has a price, a photo and an address counts most; then how recently a stay began. Guest ratings of four stars and up make only a small difference (lower ones are not counted, and a home with fewer than three is scored as 4 out of 5). Hosts who have completed more of their Atlas setup, use Atlas more and get bookings online directly also get a small lift. For one or two guests, large group homes come after the rest.",
     "rankingPaid": "Some hosts pay a higher commission, and that lifts their homes in this order.",
     "sellerTitle": "About the seller",
     "seller": "Seller",
