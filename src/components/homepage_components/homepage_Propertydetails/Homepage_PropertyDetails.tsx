@@ -2894,7 +2894,7 @@ useEffect(() => {
                       <li>
                         <PpCheckIcon size={16} />
                         <span>
-                          <b>{t(ppPaidOnAtlastays ? 'propertyDetails.payOnAtlastays' : 'propertyDetails.directBookingNoMiddlemen')}</b>
+                          <b>{t(ppPaidOnAtlastays ? 'propertyDetails.payOnAtlastays' : 'propertyDetails.directBookingNoMiddlemen', { site: 'atlastays.com' })}</b>
                           {/* TASK-7428: only claim the Razorpay rail when a gateway will actually
                               take the payment. On a WhatsApp-handoff / pay-on-arrival tenant no
                               payment is taken on this site at all. */}
@@ -3729,7 +3729,7 @@ useEffect(() => {
                       <div className="pp-trust-t">{t('propertyDetails.directBookingNoOtaFees')}</div>
                       <div className="pp-trust-s">
                         {ppPaidOnAtlastays
-                          ? t('propertyDetails.payOnAtlastays')
+                          ? t('propertyDetails.payOnAtlastays', { site: 'atlastays.com' })
                           : ppHasOnlinePayment
                           ? t('propertyDetails.payHostOnlineSub')
                           : t('propertyDetails.payHostOfflineSub')}

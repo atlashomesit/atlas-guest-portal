@@ -1446,7 +1446,7 @@
     "whatVerifiedMeansAt": "What \"verified\" means at {{brand}}",
     "whatVerifiedSubtitle": "This isn't a badge we hand out. Here's what we actually checked.",
     "directBookingNoMiddlemen": "Direct booking — no middlemen.",
-    "payOnAtlastays": "You pay on atlastays.com. Your host is paid after your stay.",
+    "payOnAtlastays": "You pay on {{site}}. Your host is paid after your stay.",
     "payHostViaRazorpay": "You pay the host directly via Razorpay.",
     "mapLocationProvided": "Map location provided by the host.",
     "aboutThisHome": "About this home",
@@ -4289,7 +4289,9 @@
     "gstNotVerified": "not verified",
     "sellerCare": "Seller's customer care",
     "complaintTitle": "Make a complaint",
-    "complaintEmailUs": "To make a complaint, email us."
+    "complaintEmailUs": "To make a complaint, email us.",
+    "complaintPromise": "We acknowledge complaints within 48 hours and aim to resolve them within one month.",
+    "complaintTicket": "Your ticket number is {{ticket}}. Keep it for any follow-up."
   },
   "refundDetails": {
     "title": "Where should your refund go?",

@@ -2490,7 +2490,7 @@ useEffect(() => {
                       <li>
                         <PpCheckIcon size={16} />
                         <span>
-                          <b>{ppPaidOnAtlastays ? t('propertyDetails.payOnAtlastays') : 'Direct booking — no middlemen.'}</b>
+                          <b>{ppPaidOnAtlastays ? t('propertyDetails.payOnAtlastays', { site: 'atlastays.com' }) : 'Direct booking — no middlemen.'}</b>
                           {/* TASK-7428: only claim the Razorpay rail when a gateway will actually
                               take the payment. On a WhatsApp-handoff / pay-on-arrival tenant no
                               payment is taken on this site at all. */}
@@ -3256,7 +3256,7 @@ useEffect(() => {
                       <div className="pp-trust-t">Direct booking · no OTA fees</div>
                       <div className="pp-trust-s">
                         {ppPaidOnAtlastays
-                          ? t('propertyDetails.payOnAtlastays')
+                          ? t('propertyDetails.payOnAtlastays', { site: 'atlastays.com' })
                           : ppHasOnlinePayment
                           ? 'You pay the host directly. Secure payment via Razorpay (UPI, cards, netbanking).'
                           : 'You pay the host directly — no middle-man fees. The host confirms your dates.'}

@@ -1446,7 +1446,7 @@
     "whatVerifiedMeansAt": "Cosa significa «verificato» su {{brand}}",
     "whatVerifiedSubtitle": "Non è un bollino concesso a caso. Ecco cosa abbiamo controllato davvero.",
     "directBookingNoMiddlemen": "Prenotazione diretta — senza intermediari.",
-    "payOnAtlastays": "Paghi su atlastays.com. L'host viene pagato dopo il tuo soggiorno.",
+    "payOnAtlastays": "Paghi su {{site}}. L'host viene pagato dopo il tuo soggiorno.",
     "payHostViaRazorpay": "Paghi l'host direttamente tramite Razorpay.",
     "mapLocationProvided": "Posizione sulla mappa fornita dall'host.",
     "aboutThisHome": "Informazioni su questo alloggio",
@@ -4289,7 +4289,9 @@
     "gstNotVerified": "non verificato",
     "sellerCare": "Assistenza clienti del venditore",
     "complaintTitle": "Invia un reclamo",
-    "complaintEmailUs": "Per un reclamo, scriveteci via e-mail."
+    "complaintEmailUs": "Per un reclamo, scriveteci via e-mail.",
+    "complaintPromise": "Confermiamo i reclami entro 48 ore e puntiamo a risolverli entro un mese.",
+    "complaintTicket": "Il numero del tuo ticket è {{ticket}}. Conservalo per gli aggiornamenti."
   },
   "refundDetails": {
     "title": "Dove vuoi ricevere il rimborso?",

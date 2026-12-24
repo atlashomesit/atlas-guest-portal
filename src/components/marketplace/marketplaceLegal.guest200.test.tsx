@@ -1,6 +1,6 @@
 /** GUEST-200: legal block, complaint contact, seller details and no crossed-out price on atlastays.com. */
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import MarketplaceLegalBlock from './MarketplaceLegalBlock';
@@ -54,14 +54,22 @@ describe('GUEST-200: legal block', () => {
 });
 
 describe('GUEST-200: complaint', () => {
-  it('gives the published support address and sends nothing to any host', () => {
+  it('sends to the platform route only and shows the ticket number', async () => {
     setMarketplaceMode(true);
-    const fetchSpy = vi.fn();
-    vi.stubGlobal('fetch', fetchSpy);
+    const spy = vi.fn(async () => ({ ok: true, status: 201, json: async () => ({ ticketReference: 'CMP-20261224-ABCD1234' }) }));
+    vi.stubGlobal('fetch', spy);
     const { container } = render(<ComplaintContact />);
     expect(screen.getByRole('link', { name: 'support@atlastays.com' })).toHaveAttribute('href', 'mailto:support@atlastays.com');
-    expect(container.querySelector('form')).toBeNull();
-    expect(fetchSpy).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'Asha' } });
+    fireEvent.change(screen.getByLabelText(/e-?mail/i), { target: { value: 'asha@example.com' } });
+    fireEvent.change(screen.getByLabelText(/message/i), { target: { value: 'Not as shown' } });
+    fireEvent.submit(container.querySelector('form')!);
+    await settle();
+    expect(screen.getByRole('status')).toHaveTextContent('CMP-20261224-ABCD1234');
+    expect(spy).toHaveBeenCalledTimes(1);
+    const [url, init] = spy.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toContain('/api/platform/complaints');
+    expect(JSON.parse(String(init.body))).toMatchObject({ kind: 'complaint', email: 'asha@example.com' });
   });
 
   it("is not on a host's own website", () => {
