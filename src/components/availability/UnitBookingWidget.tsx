@@ -792,10 +792,9 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
     if (left == null || (dormBedCount != null && left > dormBedCount)) return null;
     return left;
   }, [isDorm, dateRange.startDate, dateRange.endDate, dateRoomsAvailableMap, dormBedCount]);
+  /** Beds the guest may ask for: the dorm's cap, and no more than are free when that is known. */
+  const dormMaxBeds = dormBedsLeft != null ? Math.max(1, Math.min(effectiveMaxGuests, dormBedsLeft)) : effectiveMaxGuests;
   const dormOverBeds = isDorm && dormBedsLeft != null && guests > dormBedsLeft;
-  // GCP-022: the "+" stops at the beds this dorm has. It was a fixed 12, so that a group could ask for more beds than are free and split
-  // across dorms; that still works up to the dorm's own size on nights when some beds are taken.
-  const dormBedCeiling = Math.min(effectiveMaxGuests, dormBedCount ?? effectiveMaxGuests);
   // HSL-050 / HSL-117: night-by-night flexible gender locks & selector state
   const [fetchedFlexibleSlots, setFetchedFlexibleSlots] = useState<DormNightGenderSlot[]>([]);
   const [apiFlexibleGenderEnabled, setApiFlexibleGenderEnabled] = useState(false);
@@ -3504,8 +3503,8 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                     type="button"
                     className="bw-counter-btn"
                     aria-label={isDorm ? t('r5.unit.increaseBeds') : t('r5.unit.increaseGuests')}
-                    disabled={guests >= (isDorm ? dormBedCeiling : effectiveMaxGuests)}
-                    onClick={() => { setGuestsOverLimit(null); setGuests((current) => Math.min(isDorm ? dormBedCeiling : effectiveMaxGuests, current + 1)); }}
+                    disabled={guests >= (isDorm ? Math.max(dormMaxBeds, 12) : effectiveMaxGuests)}
+                    onClick={() => { setGuestsOverLimit(null); setGuests((current) => Math.min(isDorm ? Math.max(dormMaxBeds, 12) : effectiveMaxGuests, current + 1)); }}
                   >+</button>
                 </div>
               </div>
