@@ -1653,6 +1653,26 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   }, [booking.childAges]);
   const activeChildAgesKey = activeChildAges.join(',');
 
+  // GCP-021: search passes children as a count (?children=1) with no ages. Show them as children and let the guest pick each age
+  // (each starts where the "+" button starts it), instead of counting them as adults.
+  const childrenFromSearchApplied = useRef(false);
+  useEffect(() => {
+    if (childrenFromSearchApplied.current) return;
+    childrenFromSearchApplied.current = true;
+    if (isDorm || effectiveMaxGuests <= 1) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('childAges')) return;
+    const asked = Math.floor(Number(params.get('children')));
+    if (!Number.isFinite(asked) || asked < 1) return;
+    const count = Math.min(asked, 6, effectiveMaxGuests - 1);
+    const party = Math.max(Math.floor(Number(params.get('guests')) || 0), (Math.floor(Number(params.get('adults')) || 0) || 1) + asked);
+    const total = Math.min(effectiveMaxGuests, Math.max(count + 1, party));
+    // Ages the guest already picked on this site are kept.
+    syncChildAges(Array.from({ length: count }, (_, i) => activeChildAges[i] ?? 6));
+    setGuests(total);
+    updateBooking({ guests: total });
+  }, [isDorm, effectiveMaxGuests, activeChildAges, syncChildAges, updateBooking]);
+
   const quoteKey = gstRangeStartIso && gstRangeEndIso
     ? `${gstRangeStartIso}|${gstRangeEndIso}|${selectedRatePlanId ?? ''}|${guests}|${activeChildAgesKey}`
     : null;
