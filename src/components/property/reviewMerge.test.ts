@@ -8,6 +8,7 @@ import {
   stripReviewScraperBoilerplate,
   type ExternalReviewRow,
   type ListingReviewRow,
+  reviewSourceBadgeColor,
 } from './reviewMerge';
 
 describe('mergeListingAndExternalReviews (TASK-103146)', () => {
@@ -342,5 +343,19 @@ describe('REV-041: reviewer name and locale helpers', () => {
     expect(formatReviewLocaleLabel('')).toBeNull();
     expect(formatReviewLocaleLabel(null)).toBeNull();
     expect(formatReviewLocaleLabel('<script>')).toBeNull();
+  });
+});
+
+describe('reviewSourceBadgeColor', () => {
+  const contrastWithWhite = (hex: string): number => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
+  };
+
+  it.each(['Airbnb', 'Booking.com', 'MakeMyTrip', 'Agoda'])('keeps white chip text readable for %s', (source) => {
+    expect(contrastWithWhite(reviewSourceBadgeColor(source))).toBeGreaterThanOrEqual(4.5);
   });
 });
