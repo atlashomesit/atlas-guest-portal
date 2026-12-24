@@ -14,10 +14,13 @@ export default function MarketplaceCardPriceBlock({
   price,
   priceDisplayMode = 'per_night',
   about,
+  perBed = false,
 }: {
   price: MarketplaceCardPrice | undefined;
   priceDisplayMode?: 'per_night' | 'total';
   about?: About | null;
+  /** A HostelDorm listing sells beds, so its nightly price is per bed. */
+  perBed?: boolean;
 }) {
   const { t, intlLocale } = useTranslation();
   if (!price || price.status === 'loading') {
@@ -93,7 +96,9 @@ export default function MarketplaceCardPriceBlock({
             <span data-testid="marketplace-card-real-price">
               {formatCurrency(display.realNightly, { locale: intlLocale, maximumFractionDigits: 0 })}
             </span>
-            <span className="ml-1 text-sm font-normal text-text-muted">{t('marketplace.perNightSlash')}</span>
+            <span className="ml-1 text-sm font-normal text-text-muted" data-testid="price-unit-label">
+              {perBed ? t('searchPage.perBedNight') : t('marketplace.perNightSlash')}
+            </span>
           </p>
           {mayShowStruckPrice() && display.savingsPercent > 0 && (
             <p className="text-xs font-semibold text-green-700" data-testid="marketplace-card-saving">

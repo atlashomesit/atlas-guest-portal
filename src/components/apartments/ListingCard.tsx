@@ -412,7 +412,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
                       {t('marketplace.startingPerBed')}
                     </span>
                   )}
-                  <MarketplaceCardPriceBlock price={quotedPrice} />
+                  <MarketplaceCardPriceBlock price={quotedPrice} perBed={isHostel} />
                 </div>
               ) : (
               <div className="flex flex-col gap-1 text-sm text-text-muted">
