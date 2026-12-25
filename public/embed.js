@@ -40,7 +40,7 @@
     if (!origin) return;
     var iframe = document.createElement('iframe');
     iframe.src = origin + '/embed/' + encodeURIComponent(key);
-    iframe.title = 'Book with Atlas';
+    iframe.title = 'Book your stay';
     iframe.setAttribute('data-atlas-embed', key);
     iframe.style.width = '100%';
     iframe.style.border = '0';
