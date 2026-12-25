@@ -2031,6 +2031,7 @@
       "contactInvalid": "Please enter your own personal mobile number and email address (not a masked travel-site placeholder).",
       "emailInvalid": "That email address doesn't look right. Please enter your own email, for example name@example.com.",
       "checkinSaveFailed": "Could not save your check-in. Please try again.",
+      "extraGuestCharge": "Extra guest charge {{amount}}, payable at the property once your host confirms.",
       "seoTitle": "Self check-in | {{brand}}",
       "otaPhoneOrEmail": "Please enter your WhatsApp mobile number or personal email address.",
       "otaPhoneInvalid": "Please enter a valid WhatsApp mobile number, including country code for numbers outside India.",
