@@ -172,9 +172,16 @@ interface AddOnService {
   description?: string | null;
   price: number;
   priceType: string;
+  /** GCP-078: how many are still free for these dates; absent or null when the host set no number. */
+  maxQuantity?: number | null;
 }
 
 const ADD_ON_MAX_QTY = 5;
+
+/** GCP-078: the guest ceiling stays 5; a host who owns fewer lowers it for the stay. */
+function addOnMaxQty(ao: AddOnService): number {
+  return Math.min(ADD_ON_MAX_QTY, ao.maxQuantity ?? ADD_ON_MAX_QTY);
+}
 
 function addOnLineTotal(
   ao: AddOnService,
@@ -1347,7 +1354,11 @@ const GuestDetailsPage: React.FC = () => {
     if (!Number.isFinite(id) || id <= 0) return;
     void (async () => {
       try {
-        const url = buildApiUrl(`/listings/${id}/add-ons`);
+        const stay = booking.checkIn && booking.checkOut
+          ? `?checkIn=${toCalendarISO(getIstCalendarDate(new Date(booking.checkIn)))}&checkOut=${toCalendarISO(getIstCalendarDate(new Date(booking.checkOut)))}`
+            + (booking.holdId ? `&holdId=${booking.holdId}` : '')
+          : '';
+        const url = buildApiUrl(`/listings/${id}/add-ons${stay}`);
         const res = await fetch(url, { headers: getApiHeaders(effectiveTenantSlug) });
         if (res.ok) {
           const data = (await res.json()) as AddOnService[];
@@ -1355,7 +1366,7 @@ const GuestDetailsPage: React.FC = () => {
         }
       } catch { /* non-critical */ }
     })();
-  }, [holdListingId, effectiveTenantSlug]);
+  }, [holdListingId, effectiveTenantSlug, booking.checkIn, booking.checkOut, booking.holdId]);
 
   const stayGuestCount = booking.guests ?? 1;
 
@@ -4581,6 +4592,13 @@ const GuestDetailsPage: React.FC = () => {
                               <div className="gd-addon-desc">
                                 {displayPrice(ao.price)} {addOnPriceHint(ao.priceType, nights, stayGuestCount)}
                               </div>
+                              {ao.maxQuantity != null && ao.maxQuantity < ADD_ON_MAX_QTY && (
+                                <div className="gd-addon-desc" data-testid={`addon-left-${ao.addOnServiceId}`}>
+                                  {ao.maxQuantity > 0
+                                    ? t('guestCounts.addOnLeftForDates', { count: ao.maxQuantity })
+                                    : t('guestCounts.addOnNoneForDates')}
+                                </div>
+                              )}
                             </div>
                             <div className="gd-addon-price" style={{ textAlign: 'right' }}>
                               {qty > 0 ? displayPrice(lineTotal) : displayPrice(ao.price)}
@@ -4602,10 +4620,10 @@ const GuestDetailsPage: React.FC = () => {
                                   type="button"
                                   className="gd-addon-qty-btn"
                                   aria-label={t('sweep.increase', { name: ao.name })}
-                                  disabled={qty >= ADD_ON_MAX_QTY}
+                                  disabled={qty >= addOnMaxQty(ao)}
                                   onClick={() => setSelectedAddOns((p) => ({
                                     ...p,
-                                    [ao.addOnServiceId]: Math.min(ADD_ON_MAX_QTY, (p[ao.addOnServiceId] ?? 0) + 1),
+                                    [ao.addOnServiceId]: Math.min(addOnMaxQty(ao), (p[ao.addOnServiceId] ?? 0) + 1),
                                   }))}
                                 >
                                   +

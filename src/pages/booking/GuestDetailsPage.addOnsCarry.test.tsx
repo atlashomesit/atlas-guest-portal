@@ -32,6 +32,7 @@ vi.mock('@/tenant/paymentRail', () => ({
 
 const fetchMock = vi.fn();
 const completeBodies: Array<Record<string, unknown>> = [];
+let extraBedLeft: number | null = null;
 
 function seed() {
   window.sessionStorage.setItem(
@@ -59,13 +60,14 @@ beforeEach(() => {
   window.localStorage.clear();
   seed();
   completeBodies.length = 0;
+  extraBedLeft = null;
   createMultiRoomOrderMock.mockReset();
   createMultiRoomOrderMock.mockResolvedValue({ keyId: 'k', orderId: 'o', bookingId: 91, leadBookingId: 91, amount: 6000, bookingToken: 't' });
   fetchMock.mockReset();
   fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
-    if (url.includes('/add-ons')) return json([{ addOnServiceId: 5, name: 'Extra bed', price: 500, priceType: 'per_booking' }]);
+    if (url.includes('/add-ons')) return json([{ addOnServiceId: 5, name: 'Extra bed', price: 500, priceType: 'per_booking', maxQuantity: extraBedLeft }]);
     if (url.includes('/gift-certificates/preview')) {
       return json({ valid: true, code: 'GIFT-FULL', remainingBalanceInr: 9000, applicableAmountInr: 6000, remainingToPayInr: 0, expiresOn: '2029-12-31' });
     }
@@ -147,5 +149,47 @@ describe('GCP-066 - add-ons are carried on both checkout paths that dropped them
     await tickTwoExtraBedsAndPay(false, 'GIFT-FULL');
     expect(completeBodies).toHaveLength(1);
     expect(completeBodies[0]).toMatchObject({ selectedAddOns: [{ addOnServiceId: 5, quantity: 2 }] });
+  });
+});
+
+describe('GCP-078 - a host who owns a number of an add-on never has the guest tick more', () => {
+  async function openAddOns() {
+    render(
+      <MemoryRouter initialEntries={['/book/misty-hills/12/details']}>
+        <BookingProvider>
+          <Routes>
+            <Route path="/book/:propertySlug/:unitSlug/details" element={<GuestDetailsPage />} />
+          </Routes>
+        </BookingProvider>
+      </MemoryRouter>,
+    );
+    await settle();
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: /add-on/i }));
+    return screen.getByRole('button', { name: /increase extra bed/i }) as HTMLButtonElement;
+  }
+
+  it('asks for the stay dates, stops + at what is left, and says so', async () => {
+    extraBedLeft = 1;
+    const plus = await openAddOns();
+    expect(screen.getByTestId('addon-left-5')).toHaveTextContent('1 left for your dates');
+    fireEvent.click(plus);
+    expect(plus).toBeDisabled();
+    expect(fetchMock.mock.calls.map((c) => String(c[0])).join(' ')).toContain('/listings/12/add-ons?checkIn=2027-06-10&checkOut=2027-06-12&holdId=91');
+  });
+
+  it('says so when none are left', async () => {
+    extraBedLeft = 0;
+    const plus = await openAddOns();
+    expect(plus).toBeDisabled();
+    expect(screen.getByTestId('addon-left-5')).toHaveTextContent('Not available for your dates');
+  });
+
+  it('keeps the ceiling of five when the host set no number', async () => {
+    const plus = await openAddOns();
+    for (let i = 0; i < 6; i++) fireEvent.click(plus);
+    expect(plus).toBeDisabled();
+    expect(plus.parentElement).toHaveTextContent('5');
+    expect(screen.queryByTestId('addon-left-5')).toBeNull();
   });
 });

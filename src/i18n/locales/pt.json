@@ -4342,6 +4342,8 @@
     "searchNoRoomTwo": "No single room here takes {{count}} guests. Book two rooms.",
     "searchNoRoomMessage": "No single room here takes {{count}} guests. Message the host.",
     "searchNoRoom": "No single room here takes {{count}} guests.",
-    "marketplaceOnePlace": "Looking for one place for {{count}} guests? Try fewer guests and book more than one room."
+    "marketplaceOnePlace": "Looking for one place for {{count}} guests? Try fewer guests and book more than one room.",
+    "addOnLeftForDates": "{{count}} left for your dates",
+    "addOnNoneForDates": "Not available for your dates"
   }
 }
