@@ -66,6 +66,8 @@ interface CheckinDetails {
    */
   checkInSubmittedAtUtc?: string | null;
   isCompleted?: boolean | null;
+  /** GCP-050: the charge for the extra guests declared at check-in, while the host has not decided; null = nothing to pay. */
+  extraGuestChargeInr?: number | null;
   guestCount?: number | null;
   guestName?: string | null;
   /**
@@ -1605,6 +1607,13 @@ function SelfCheckInBooking() {
         // "Please try again" is true for a server fault or a rate limit (the translated line stays) and false for a refusal (its reason replaces it).
         setError((res.status < 500 && res.status !== 429 ? serverReason(body) : null) ?? t("r5.selfCheckIn.checkinSaveFailed"));
         return;
+      }
+      // GCP-050: what the extra guests cost, if the server asked the host to approve them. A missing body says nothing.
+      try {
+        const saved = (await res.json()) as { extraGuestChargeInr?: number | null };
+        setDetails((prev) => (prev ? { ...prev, extraGuestChargeInr: saved?.extraGuestChargeInr ?? null } : prev));
+      } catch {
+        // The check-in is saved; the amount is read again when the page is next opened.
       }
       setStep("done");
     } catch {
@@ -3147,6 +3156,15 @@ function SelfCheckInBooking() {
             <p className="text-text-secondary text-sm mb-6">
               {t("selfCheckIn.enjoyStayAt")} <strong>{details.listingName}</strong>.
             </p>
+
+            {Number(details.extraGuestChargeInr) > 0 && (
+              <p
+                data-testid="checkin-extra-guest-charge"
+                className="mb-4 rounded-xl border border-border-subtle bg-bg-page p-3 text-sm font-semibold text-text-primary"
+              >
+                {t("r5.selfCheckIn.extraGuestCharge", { amount: `₹${Number(details.extraGuestChargeInr).toLocaleString("en-IN")}` })}
+              </p>
+            )}
 
             {isForeignGuest && (
               <div
