@@ -4348,6 +4348,8 @@
     "upToGuests": "ಗರಿಷ್ಠ {{count}} ಅತಿಥಿಗಳು",
     "upToOneGuest": "ಗರಿಷ್ಠ {{count}} ಅತಿಥಿ",
     "extraGuestFeeLine": "ಹೆಚ್ಚುವರಿ ಅತಿಥಿ ಶುಲ್ಕ - {{count}}",
-    "forDatesExtraGuests": "ನಿಮ್ಮ ದಿನಾಂಕಗಳಿಗೆ, ಬೆಲೆಯಲ್ಲಿ {{amount}} ಹೆಚ್ಚುವರಿ ಅತಿಥಿಗಳಿಗಾಗಿ - {{count}}"
+    "forDatesExtraGuests": "ನಿಮ್ಮ ದಿನಾಂಕಗಳಿಗೆ, ಬೆಲೆಯಲ್ಲಿ {{amount}} ಹೆಚ್ಚುವರಿ ಅತಿಥಿಗಳಿಗಾಗಿ - {{count}}",
+    "oneInfant": "{{count}} ಶಿಶು - ಅತಿಥಿ ಮಿತಿಯಲ್ಲಿ ಎಣಿಸಲಾಗುವುದಿಲ್ಲ",
+    "manyInfants": "{{count}} ಶಿಶುಗಳು - ಅತಿಥಿ ಮಿತಿಯಲ್ಲಿ ಎಣಿಸಲಾಗುವುದಿಲ್ಲ"
   }
 }

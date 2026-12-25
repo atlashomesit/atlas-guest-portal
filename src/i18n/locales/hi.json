@@ -4348,6 +4348,8 @@
     "upToGuests": "अधिकतम {{count}} मेहमान",
     "upToOneGuest": "अधिकतम {{count}} मेहमान",
     "extraGuestFeeLine": "अतिरिक्त मेहमान शुल्क - {{count}}",
-    "forDatesExtraGuests": "आपकी तारीखों के लिए, कीमत में से {{amount}} अतिरिक्त मेहमानों के लिए है - {{count}}"
+    "forDatesExtraGuests": "आपकी तारीखों के लिए, कीमत में से {{amount}} अतिरिक्त मेहमानों के लिए है - {{count}}",
+    "oneInfant": "{{count}} शिशु - मेहमान सीमा में नहीं गिना जाता",
+    "manyInfants": "{{count}} शिशु - मेहमान सीमा में नहीं गिने जाते"
   }
 }

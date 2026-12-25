@@ -45,6 +45,8 @@ export interface MultiRoomOrderRequestPayload {
   holdToken?: string;
   /** GCP-066: add-ons for the whole order; the server adds them once, to the first room's booking. */
   selectedAddOns?: Array<{ addOnServiceId: number; quantity: number }>;
+  /** GCP-028: infants travelling with the party, stored on the first room's booking. */
+  infants?: number;
   guestInfo?: {
     name: string;
     email: string;

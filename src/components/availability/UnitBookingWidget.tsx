@@ -1660,6 +1660,12 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   // GCP-021: search passes children as a count (?children=1) with no ages. Show them as children and let the guest pick each age
   // (each starts where the "+" button starts it), instead of counting them as adults.
   const childrenFromSearchApplied = useRef(false);
+  // GCP-028: the infants picked in search travel with the stay to checkout. They are outside the guest count and change nothing here.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has('infants') && !params.has('guests')) return;
+    updateBooking({ infants: Math.max(0, Math.min(5, Math.floor(Number(params.get('infants')) || 0))) });
+  }, [updateBooking]);
   useEffect(() => {
     if (childrenFromSearchApplied.current) return;
     childrenFromSearchApplied.current = true;

@@ -485,6 +485,7 @@ const GuestDetailsPage: React.FC = () => {
       checkIn: normalizeDateParam(rawCheckIn),
       checkOut: normalizeDateParam(rawCheckOut),
       guests: rawGuests ? Math.max(1, parseInt(rawGuests, 10) || 1) : null,
+      infants: Math.max(0, Math.min(5, parseInt(sp.get('infants') ?? '', 10) || 0)),
       tenant: tenantFromUrl,
       listingId: rawListingId && !isNaN(Number(rawListingId)) ? Number(rawListingId) : null,
       ratePlanId: rawRatePlanId && !isNaN(Number(rawRatePlanId)) ? Number(rawRatePlanId) : null,
@@ -1385,6 +1386,11 @@ const GuestDetailsPage: React.FC = () => {
       feePercent(priceBreakdown?.convenienceFeePercent);
     return pct != null && pct > 0 ? Number(pct.toFixed(2)) : null;
   })();
+  // GCP-028: from the search the guest came through (kept on the stay) or from a link to this page.
+  const infantsCount = booking.infants ?? urlParams.infants;
+  const infantsLine = infantsCount > 0
+    ? t(infantsCount === 1 ? 'guestCounts.oneInfant' : 'guestCounts.manyInfants', { count: infantsCount })
+    : '';
   const nights =
     priceBreakdown?.nights && priceBreakdown.nights > 0
       ? priceBreakdown.nights
@@ -2320,6 +2326,8 @@ const GuestDetailsPage: React.FC = () => {
           checkoutDate,
           guests: booking.guests ?? 1,
           ...(Array.isArray(booking.childAges) && booking.childAges.length > 0 ? { childAges: booking.childAges } : {}),
+          // GCP-028: stored for the host; changes no price and no limit.
+          ...(infantsCount > 0 ? { infants: infantsCount } : {}),
           ...(includeBreakfast ? { includeBreakfast: true } : {}),
           ...(bringingPet ? { pets: 1, hasPets: true } : {}),
           ...(booking.listingRatePlanId != null ? { listingRatePlanId: booking.listingRatePlanId } : {}),
@@ -2596,6 +2604,7 @@ const GuestDetailsPage: React.FC = () => {
           ...(stayPreferenceTags.length > 0 ? { stayPreferenceTags } : {}),
           guestNationality: formData.nationality || 'India',
           selectedAddOns: selectedAddOnsList.length > 0 ? selectedAddOnsList : undefined,
+          ...(infantsCount > 0 ? { infants: infantsCount } : {}),
           ...(Array.isArray(booking.childAges) && booking.childAges.length > 0 ? { childAges: booking.childAges } : {}),
           ...(includeBreakfast ? { includeBreakfast: true } : {}),
           ...(bringingPet ? { pets: 1, hasPets: true } : {}),
@@ -2790,6 +2799,7 @@ const GuestDetailsPage: React.FC = () => {
                 checkoutDate: mrCheckOut,
                 currency: currency || 'INR',
                 ...(selectedAddOnsList.length > 0 ? { selectedAddOns: selectedAddOnsList } : {}),
+                ...(infantsCount > 0 ? { infants: infantsCount } : {}),
                 ...(isMarketplaceCheckout ? { channel: 'marketplace', bookingSource: 'marketplace' } : {}),
                 ...(isAiReceptionistCheckout ? { channel: 'ai_receptionist', bookingSource: 'ai_receptionist' } : {}),
                 ...(isInstagramLinkCheckout ? { channel: 'instagram_link', bookingSource: 'instagram_link' } : {}),
@@ -4105,6 +4115,7 @@ const GuestDetailsPage: React.FC = () => {
                     ? `${booking.guests ?? 1} ${t('bookingWidget.guest')}`
                     : `${booking.guests ?? 1} ${t('bookingWidget.guestsLower')}`}
                 </span>
+                {infantsLine && <span data-testid="gd-infants-line">{infantsLine}</span>}
                 <span style={{ color: '#d6c2a8' }}>·</span>
                 {propertySlug && unitSlug && (
                   <Link to={`/homes/${propertySlug}/${unitSlug}`} className="gd-recap-edit-link">
@@ -5381,6 +5392,7 @@ const GuestDetailsPage: React.FC = () => {
               <h4 className="gd-aside-stay-name">{propertyName}{distinctUnitName ? ` · ${distinctUnitName}` : ''}</h4>
               <div className="gd-aside-stay-dates">
                 {checkInDisplay} → {checkOutDisplay} · {nights > 0 ? `${nights} ${nights === 1 ? t('bookingWidget.night') : t('bookingWidget.nights')}` : ''} · {(booking.guests ?? 1) === 1 ? `${booking.guests ?? 1} ${t('bookingWidget.guest')}` : `${booking.guests ?? 1} ${t('bookingWidget.guestsLower')}`}
+                {infantsLine ? ` · ${infantsLine}` : ''}
               </div>
               {isMultiRoomCheckout && booking.holdMultiRoomSelections && (
                 <ul className="mt-2 space-y-1 text-xs text-text-secondary" data-testid="gd-multi-room-list">
