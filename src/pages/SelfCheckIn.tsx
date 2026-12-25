@@ -28,6 +28,7 @@ import { lookupIndianPinCode, normalizeIndianPinInput } from "@/utils/indianPinC
 import CompanionIdCheckIn from "../components/booking/CompanionIdCheckIn"; // GUEST-137
 import { toSafeHttpsUrl } from "../utils/safeUrl";
 import { serverReason } from "@/utils/serverReason";
+import { useIsGuestLinkPage } from "@/utils/guestLinkPage";
 
 interface CheckinDetails {
   /** BNB-009: lets the page reach the booking-link-token guest endpoints (meal preferences). */
@@ -363,7 +364,8 @@ export default function SelfCheckIn() {
 function SelfCheckInBooking() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const brandName = getTenantBrandName();
+  const isGuestLinkPage = useIsGuestLinkPage();
+  const tenantBrandName = getTenantBrandName();
   const poweredBySlug = getPoweredBySlug();
   const { bookingRef: urlRef } = useParams<{ bookingRef: string }>();
   const [searchParams] = useSearchParams();
@@ -1612,6 +1614,11 @@ function SelfCheckInBooking() {
     }
   };
 
+  // On a message link the guest sees their property's name where the site's brand would go (nothing until it loads).
+  const brandName = isGuestLinkPage
+    ? details?.hostFiduciaryName || details?.propertyBrandName || details?.listingName || ""
+    : tenantBrandName;
+
   return (
     <div className="min-h-screen bg-bg-page px-4 py-10">
       <SEO
@@ -1621,7 +1628,7 @@ function SelfCheckInBooking() {
       <div className="mx-auto max-w-lg">
         {/* Logo / Brand */}
         <p className="text-center text-sm font-semibold uppercase tracking-widest text-text-muted mb-6">
-          {brandName} · {t("selfCheckIn.selfCheckInLabel")}
+          {brandName ? `${brandName} · ` : ""}{t("selfCheckIn.selfCheckInLabel")}
         </p>
 
         {/* Step dots (auth is hidden once verified) */}
@@ -1923,7 +1930,7 @@ function SelfCheckInBooking() {
                 )}
 
                 {/* CRM-150 / BNB-122 / NOTIF-208: Hide ALL direct-booking marketing & Book-Direct checkboxes on OTA bookings. */}
-                {details.isOtaBooking !== true && (
+                {details.isOtaBooking !== true && !isGuestLinkPage && (
                   <>
                     <label
                       htmlFor="checkin-marketing-optin"
@@ -3233,18 +3240,20 @@ function SelfCheckInBooking() {
               >
                 {t("selfCheckIn.updateGuestDetails")}
               </button>
-              <a
-                href="/"
-                className="inline-block rounded-xl border border-border-subtle px-6 py-3 text-sm font-medium text-text-primary hover:border-brand-primary transition"
-              >
-                {t("selfCheckIn.backToHomepage")}
-              </a>
+              {!isGuestLinkPage && (
+                <a
+                  href="/"
+                  className="inline-block rounded-xl border border-border-subtle px-6 py-3 text-sm font-medium text-text-primary hover:border-brand-primary transition"
+                >
+                  {t("selfCheckIn.backToHomepage")}
+                </a>
+              )}
             </div>
           </div>
         )}
 
         {/* TASK-10299422: one quiet credit line, tagged utm_medium=checkin (the page footer skips this route so there is exactly one). */}
-        {poweredBySlug && (
+        {!isGuestLinkPage && poweredBySlug && (
           <p className="mt-8 text-center text-xs text-text-muted" data-testid="checkin-powered-by">
             <PoweredByAtlasLink slug={poweredBySlug} medium="checkin" className="underline-offset-2 hover:underline" />
           </p>

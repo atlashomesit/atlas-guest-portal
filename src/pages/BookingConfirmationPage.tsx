@@ -63,6 +63,7 @@ import { LostItemReportCard, type LostItemReport } from "../components/booking/L
 import { TripSummaryShareCard } from "../components/booking/TripSummaryShareCard"; // GUEST-098
 import BookingPaymentPlanCard, { type GuestBookingInstalment } from "../components/booking/BookingPaymentPlanCard";
 import { guestErrorText, serverReason } from "@/utils/serverReason";
+import { useIsGuestLinkPage } from "@/utils/guestLinkPage";
 import {
   buildReceiptHtml,
   buildStayGuideHtml,
@@ -486,6 +487,9 @@ type ApiErrorEnvelope = ApiErrorResponse & {
   recoveryActions?: ApiRecoveryAction[];
 };
 
+/** Why there is no booking on screen. Only the API's 404 means "not found"; every other failure is ours to own. */
+type LoadFailure = "incompleteLink" | "notFound" | "unavailable";
+
 export default function BookingConfirmationPage() {
   const { t, language, intlLocale, formatNumber } = useTranslation();
   const location = useLocation();
@@ -499,12 +503,14 @@ export default function BookingConfirmationPage() {
   );
   // TASK-4437: only encode the rotating qrToken, never the durable access token
   const qrEncodeToken = qrToken;
-  const brandName = getTenantBrandName();
+  const isGuestLinkPage = useIsGuestLinkPage();
 
   const [booking, setBooking] = useState<BookingSummary | null>(null);
+  // On a message link the guest sees their property's name where the site's brand would go.
+  const brandName = isGuestLinkPage ? booking?.propertyName?.trim() ?? "" : getTenantBrandName();
   const [addOns, setAddOns] = useState<ListingAddOnPublic[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadFailure, setLoadFailure] = useState<LoadFailure | null>(null);
   const [errorPayload, setErrorPayload] = useState<ApiErrorEnvelope | null>(null);
   const [pushState, setPushState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [pushMessage, setPushMessage] = useState<string>("");
@@ -974,7 +980,7 @@ export default function BookingConfirmationPage() {
 
   const loadBookingSummary = useCallback(() => {
     if (!bookingId || !token) {
-      setError(translate('r5.bookingConfirm.invalidLink'));
+      setLoadFailure("incompleteLink");
       setLoading(false);
       return;
     }
@@ -1013,7 +1019,7 @@ export default function BookingConfirmationPage() {
         }
         setBooking(b);
         setIsOfflineCachedCopy(false);
-        setError(null);
+        setLoadFailure(null);
         try {
           const snapshot = {
             bookingId: b.bookingId,
@@ -1102,7 +1108,7 @@ export default function BookingConfirmationPage() {
               if (cached && String(cached.bookingId) === String(bookingId)) {
                 setBooking(cached);
                 setIsOfflineCachedCopy(true);
-                setError(null);
+                setLoadFailure(null);
                 return;
               }
             }
@@ -1110,7 +1116,7 @@ export default function BookingConfirmationPage() {
             // fall through to standard error state
           }
         }
-        setError(translate('r5.bookingConfirm.loadFailed'));
+        setLoadFailure(status === 404 ? "notFound" : "unavailable");
       })
       .finally(() => setLoading(false));
   }, [bookingId, token]);
@@ -1118,6 +1124,13 @@ export default function BookingConfirmationPage() {
   useEffect(() => {
     loadBookingSummary();
   }, [loadBookingSummary]);
+
+  const retryLoad = () => {
+    setLoadFailure(null);
+    setErrorPayload(null);
+    setLoading(true);
+    loadBookingSummary();
+  };
 
   useEffect(() => {
     if (!errorPayload?.code) return;
@@ -1331,27 +1344,51 @@ export default function BookingConfirmationPage() {
       ? buildApiUrl(`/api/guest/bookings/${bookingId}/payment-receipt.pdf?t=${encodeURIComponent(token)}`)
       : "";
 
-  if (error || !booking) {
-    const computedErrorPayload: ApiErrorEnvelope = errorPayload ?? {
-      code: "SERVER_ERROR",
-      message: error ?? t('r5.bookingConfirm.loadDetailsFailed'),
-      recoveryActions: mapErrorCodeToRecoveryActions(undefined, paymentRetryUrl),
-    };
+  if (loadFailure || !booking) {
+    // "Booking not found" is only true when the API said so. A refusal, a server error or no network says nothing about
+    // the booking, and no booking detail is shown on this screen.
+    if (loadFailure === "notFound") {
+      const computedErrorPayload: ApiErrorEnvelope = errorPayload ?? {
+        code: "NOT_FOUND",
+        message: t('guestLink.notFoundBody'),
+      };
+      return (
+        <div className="min-h-[60vh] flex items-center justify-center px-4">
+          <div className="max-w-md text-center space-y-4">
+            <div className="text-4xl">🔍</div>
+            <h1 className="text-xl font-bold text-text-primary">{t("confirmation.bookingNotFound")}</h1>
+            <ErrorDisplay
+              error={{
+                ...computedErrorPayload,
+                recoveryActions: isGuestLinkPage
+                  ? []
+                  : computedErrorPayload.recoveryActions?.length
+                    ? computedErrorPayload.recoveryActions
+                    : mapErrorCodeToRecoveryActions(computedErrorPayload.code, paymentRetryUrl),
+              }}
+              onActionClick={handleRecoveryActionClick}
+            />
+            {!isGuestLinkPage && <Link to="/" className="inline-block mt-2 text-sm text-brand-primary underline underline-offset-2">{t("myBookings.returnHomepage")}</Link>}
+          </div>
+        </div>
+      );
+    }
+    const incomplete = loadFailure === "incompleteLink";
     return (
       <div className="min-h-[60vh] flex items-center justify-center px-4">
-        <div className="max-w-md text-center space-y-4">
-          <div className="text-4xl">🔍</div>
-          <h1 className="text-xl font-bold text-text-primary">{t("confirmation.bookingNotFound")}</h1>
-          <ErrorDisplay
-            error={{
-              ...computedErrorPayload,
-              recoveryActions: computedErrorPayload.recoveryActions?.length
-                ? computedErrorPayload.recoveryActions
-                : mapErrorCodeToRecoveryActions(computedErrorPayload.code, paymentRetryUrl),
-            }}
-            onActionClick={handleRecoveryActionClick}
-          />
-          <Link to="/" className="inline-block mt-2 text-sm text-brand-primary underline underline-offset-2">{t("myBookings.returnHomepage")}</Link>
+        <div role="alert" data-testid="booking-load-problem" className="max-w-md text-center space-y-4">
+          <h1 className="text-xl font-bold text-text-primary">{t(incomplete ? 'guestLink.incompleteTitle' : 'guestLink.loadFailedTitle')}</h1>
+          <p className="text-sm text-text-secondary">{t(incomplete ? 'guestLink.incompleteBody' : 'guestLink.loadFailedBody')}</p>
+          {!incomplete && (
+            <button
+              type="button"
+              onClick={retryLoad}
+              data-testid="booking-load-retry"
+              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-primary px-5 py-3 text-sm font-medium text-white hover:opacity-90"
+            >
+              {t("yourBooking.tryAgain")}
+            </button>
+          )}
         </div>
       </div>
     );
@@ -1391,6 +1428,8 @@ export default function BookingConfirmationPage() {
   const confirmationNotifyPhone = formatCleanInternationalPhone(rawGuestPhone);
   const whatsappText = encodeURIComponent(`Hi, I have a question about booking #${booking.bookingId}.`);
   const whatsappUrl = hasWhatsAppContact && whatsappDigits ? `https://wa.me/${whatsappDigits}?text=${whatsappText}` : "";
+  // Used when the number shown is not the property's own, so on a message link it is not named after the property.
+  const supportChatLabel = isGuestLinkPage ? t('guestLink.chatSupport') : `Chat with ${brandName} support`;
   // GUEST-026: Direct pre-filled WhatsApp link with booking reference and guest name
   const awaitingApproval = !isCancelled && Boolean(booking.hostApprovalDeadlineUtc);
   const approvalDeadline = (() => {
@@ -1697,6 +1736,9 @@ export default function BookingConfirmationPage() {
 
         {/* Header */}
         <div className="space-y-1">
+          {isGuestLinkPage && brandName && (
+            <p data-testid="guest-link-host-name" className="text-sm font-semibold uppercase tracking-widest text-text-muted">{brandName}</p>
+          )}
           <div className="flex items-center gap-2.5 flex-wrap">
             {awaitingApproval ? (
               <Clock className="h-6 w-6 shrink-0 text-amber-600" aria-hidden="true" />
@@ -1774,7 +1816,8 @@ export default function BookingConfirmationPage() {
           </div>
         )}
 
-        {!isCancelled && token && (
+        {/* The refund-or-rebook promise is for money paid to us, so never for a booking-site guest. */}
+        {!isCancelled && booking.isOtaBooking !== true && token && (
           <ListingMismatchClaimDialog
             canClaim={
               booking.canClaimListingMismatch ??
@@ -1891,7 +1934,8 @@ export default function BookingConfirmationPage() {
           </div>
         )}
 
-        {paymentStatus === "pending" && !booking.awaitingHostPaymentConfirmation && !awaitingApproval && (
+        {/* A booking-site guest paid Booking.com or Airbnb, or pays at the property: there is no payment here to confirm. */}
+        {booking.isOtaBooking !== true && paymentStatus === "pending" && !booking.awaitingHostPaymentConfirmation && !awaitingApproval && (
           <div
             className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-1"
             data-testid="payment-polling-status"
@@ -2679,7 +2723,7 @@ export default function BookingConfirmationPage() {
           />
         )}
 
-        {!isCancelled && <AddToHomeScreenCard />}
+        {!isGuestLinkPage && !isCancelled && <AddToHomeScreenCard />}
 
         {/* TASK-4510: Digital Guest Guidebook — host-authored content sections */}
         {!isCancelled && booking.safetyEmergency && (
@@ -2772,7 +2816,7 @@ export default function BookingConfirmationPage() {
                       className="inline-flex items-center justify-center rounded-lg bg-[#25D366] text-white text-sm font-medium px-4 py-3 hover:opacity-95 transition-opacity"
                       data-testid="pre-arrival-whatsapp"
                     >
-                      {hasRealHostPhone ? pa.chatBtn : `Chat with ${brandName} support`}
+                      {hasRealHostPhone ? pa.chatBtn : supportChatLabel}
                     </a>
                   )}
                   {supportEmail && (
@@ -2802,7 +2846,7 @@ export default function BookingConfirmationPage() {
                 </div>
               )}
             </div>
-            {booking.listingId != null && booking.listingId > 0 && (
+            {!isGuestLinkPage && booking.listingId != null && booking.listingId > 0 && (
               <Link
                 to={buildHomeUnitPath(getPropertySlug({ property_name: booking.propertyName }), booking.listingId)}
                 className="inline-flex items-center justify-center rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3 hover:bg-brand-primary/5 transition-colors"
@@ -2815,9 +2859,9 @@ export default function BookingConfirmationPage() {
         )}
 
         {/* TASK-2082: PWA install nudge — only within 72h of check-in, only when prompt is available */}
-        {!isCancelled && booking.preArrivalBriefingVisible && !pwaInstallDismissed && !isIosNonPwa && (
+        {!isGuestLinkPage && !isCancelled && booking.preArrivalBriefingVisible && !pwaInstallDismissed && !isIosNonPwa && (
           <div className="flex items-center justify-between gap-3 rounded-2xl border border-border-subtle bg-bg-muted/60 px-4 py-3 text-sm">
-            <span>📱 {t("confirmation.saveHomeScreen", { brand: getTenantBrandName() })}</span>
+            <span>📱 {t("confirmation.saveHomeScreen", { brand: brandName })}</span>
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
@@ -2850,7 +2894,11 @@ export default function BookingConfirmationPage() {
             <h2 className="text-sm font-semibold text-text-primary mb-3">{t("confirmation.whatHappensNext")}</h2>
             <div className="space-y-2.5 text-sm text-text-secondary">
               {/* TASK-2876: gate the "confirmed" affirmation on payment capture; show "Finalizing" while the poll runs so the page doesn't contradict the amber "Checking payment" banner. */}
-              {paymentStatus === "success" ? (
+              {booking.isOtaBooking === true ? (
+                (booking.status === "Confirmed" || booking.status === "CheckedIn") && (
+                  <p data-testid="booking-confirmed-affirmation">✅ {t("confirmation.bookingConfirmedNow")}</p>
+                )
+              ) : paymentStatus === "success" ? (
                 <>
                   <p data-testid="booking-confirmed-affirmation">✅ {t("confirmation.bookingConfirmedNow")}</p>
                   <p>
@@ -2902,7 +2950,7 @@ export default function BookingConfirmationPage() {
                       rel="noopener noreferrer"
                       className="text-brand-primary font-medium underline underline-offset-2"
                     >
-                      {hasRealHostPhone ? t("confirmation.chatHostWhatsapp") : `Chat with ${brandName} support`}
+                      {hasRealHostPhone ? t("confirmation.chatHostWhatsapp") : supportChatLabel}
                     </a>
                     {supportEmail && (
                       <>
@@ -3041,7 +3089,7 @@ export default function BookingConfirmationPage() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3 hover:bg-brand-primary/5 transition-colors"
               >
-                {hasRealHostPhone ? t("confirmation.chatHostWhatsapp") : `Chat with ${brandName} support`}
+                {hasRealHostPhone ? t("confirmation.chatHostWhatsapp") : supportChatLabel}
               </a>
             )}
           </div>
@@ -3053,7 +3101,7 @@ export default function BookingConfirmationPage() {
             <p className="text-sm text-text-secondary">{t("confirmation.tripUpdatesDesc")}</p>
             {isIosNonPwa ? (
               <p className="text-sm text-text-secondary">
-                {t("confirmation.iosHomeScreenPart1", { brand: getTenantBrandName() })}
+                {t("confirmation.iosHomeScreenPart1", { brand: brandName })}
                 <span aria-hidden>⎙</span>
                 {t("confirmation.iosHomeScreenPart2")}
               </p>
@@ -3268,11 +3316,11 @@ export default function BookingConfirmationPage() {
           </div>
         )}
 
-        {!isCancelled && (
+        {!isGuestLinkPage && !isCancelled && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-2">
             <h2 className="text-sm font-semibold text-text-primary">{t("confirmation.exploreMoreStays")}</h2>
             <p className="text-sm text-text-secondary">
-              {t("confirmation.acrossIndiaCheckout", { brand: getTenantBrandName() })}
+              {t("confirmation.acrossIndiaCheckout", { brand: brandName })}
             </p>
             <Link
               to="/search"
@@ -3285,7 +3333,7 @@ export default function BookingConfirmationPage() {
         )}
 
         {/* TASK-1296: Guest referral share via WhatsApp */}
-        {!isCancelled && booking.guestReferralCode && (
+        {!isGuestLinkPage && !isCancelled && booking.guestReferralCode && (
           <div className="rounded-2xl border border-green-200 bg-green-50/40 p-5 space-y-3">
             <h2 className="text-sm font-semibold text-text-primary">{t("confirmation.giveFriendsOff")}</h2>
             <p className="text-sm text-text-secondary">
@@ -3358,13 +3406,15 @@ export default function BookingConfirmationPage() {
               {t("myBookings.managePreferences")}
             </Link>
           )}
-          <Link
-            to="/"
-            data-testid="confirmation-cta"
-            className="text-sm text-text-muted underline underline-offset-2 hover:text-text-primary"
-          >
-            ← {t("confirmation.backToBrand", { brand: brandName })}
-          </Link>
+          {!isGuestLinkPage && (
+            <Link
+              to="/"
+              data-testid="confirmation-cta"
+              className="text-sm text-text-muted underline underline-offset-2 hover:text-text-primary"
+            >
+              ← {t("confirmation.backToBrand", { brand: brandName })}
+            </Link>
+          )}
         </div>
       </div>
     </>

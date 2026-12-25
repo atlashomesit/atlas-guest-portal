@@ -4310,5 +4310,15 @@
     "saveError": "저장하지 못했습니다. 다시 시도해 주세요.",
     "invalid": "UPI ID 또는 예금주, 계좌 번호, IFSC를 입력하세요.",
     "linkUsed": "이미 사용되었거나 만료된 링크입니다."
+  },
+  "guestLink": {
+    "documentTitle": "Your booking",
+    "chatSupport": "Chat with support",
+    "whatsAppCardTitle": "Get stay updates on WhatsApp",
+    "loadFailedTitle": "We could not load this page",
+    "loadFailedBody": "Please try again. If it still does not open, contact your host.",
+    "incompleteTitle": "This link is not complete",
+    "incompleteBody": "Open the full link from your message. If it still does not open, contact your host.",
+    "notFoundBody": "Check that you opened the full link from your message, or contact your host."
   }
 }
