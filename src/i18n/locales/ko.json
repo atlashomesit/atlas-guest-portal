@@ -4312,6 +4312,9 @@
     "linkUsed": "이미 사용되었거나 만료된 링크입니다."
   },
   "guestLink": {
+    "documentTitle": "Your booking",
+    "chatSupport": "Chat with support",
+    "whatsAppCardTitle": "Get stay updates on WhatsApp",
     "loadFailedTitle": "We could not load this page",
     "loadFailedBody": "Please try again. If it still does not open, contact your host.",
     "incompleteTitle": "This link is not complete",
