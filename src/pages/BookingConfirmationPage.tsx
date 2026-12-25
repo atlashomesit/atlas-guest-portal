@@ -486,6 +486,9 @@ type ApiErrorEnvelope = ApiErrorResponse & {
   recoveryActions?: ApiRecoveryAction[];
 };
 
+/** Why there is no booking on screen. Only the API's 404 means "not found"; every other failure is ours to own. */
+type LoadFailure = "incompleteLink" | "notFound" | "unavailable";
+
 export default function BookingConfirmationPage() {
   const { t, language, intlLocale, formatNumber } = useTranslation();
   const location = useLocation();
@@ -504,7 +507,7 @@ export default function BookingConfirmationPage() {
   const [booking, setBooking] = useState<BookingSummary | null>(null);
   const [addOns, setAddOns] = useState<ListingAddOnPublic[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadFailure, setLoadFailure] = useState<LoadFailure | null>(null);
   const [errorPayload, setErrorPayload] = useState<ApiErrorEnvelope | null>(null);
   const [pushState, setPushState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [pushMessage, setPushMessage] = useState<string>("");
@@ -974,7 +977,7 @@ export default function BookingConfirmationPage() {
 
   const loadBookingSummary = useCallback(() => {
     if (!bookingId || !token) {
-      setError(translate('r5.bookingConfirm.invalidLink'));
+      setLoadFailure("incompleteLink");
       setLoading(false);
       return;
     }
@@ -1013,7 +1016,7 @@ export default function BookingConfirmationPage() {
         }
         setBooking(b);
         setIsOfflineCachedCopy(false);
-        setError(null);
+        setLoadFailure(null);
         try {
           const snapshot = {
             bookingId: b.bookingId,
@@ -1102,7 +1105,7 @@ export default function BookingConfirmationPage() {
               if (cached && String(cached.bookingId) === String(bookingId)) {
                 setBooking(cached);
                 setIsOfflineCachedCopy(true);
-                setError(null);
+                setLoadFailure(null);
                 return;
               }
             }
@@ -1110,7 +1113,7 @@ export default function BookingConfirmationPage() {
             // fall through to standard error state
           }
         }
-        setError(translate('r5.bookingConfirm.loadFailed'));
+        setLoadFailure(status === 404 ? "notFound" : "unavailable");
       })
       .finally(() => setLoading(false));
   }, [bookingId, token]);
@@ -1118,6 +1121,13 @@ export default function BookingConfirmationPage() {
   useEffect(() => {
     loadBookingSummary();
   }, [loadBookingSummary]);
+
+  const retryLoad = () => {
+    setLoadFailure(null);
+    setErrorPayload(null);
+    setLoading(true);
+    loadBookingSummary();
+  };
 
   useEffect(() => {
     if (!errorPayload?.code) return;
@@ -1331,27 +1341,49 @@ export default function BookingConfirmationPage() {
       ? buildApiUrl(`/api/guest/bookings/${bookingId}/payment-receipt.pdf?t=${encodeURIComponent(token)}`)
       : "";
 
-  if (error || !booking) {
-    const computedErrorPayload: ApiErrorEnvelope = errorPayload ?? {
-      code: "SERVER_ERROR",
-      message: error ?? t('r5.bookingConfirm.loadDetailsFailed'),
-      recoveryActions: mapErrorCodeToRecoveryActions(undefined, paymentRetryUrl),
-    };
+  if (loadFailure || !booking) {
+    // "Booking not found" is only true when the API said so. A refusal, a server error or no network says nothing about
+    // the booking, and no booking detail is shown on this screen.
+    if (loadFailure === "notFound") {
+      const computedErrorPayload: ApiErrorEnvelope = errorPayload ?? {
+        code: "NOT_FOUND",
+        message: t('guestLink.notFoundBody'),
+      };
+      return (
+        <div className="min-h-[60vh] flex items-center justify-center px-4">
+          <div className="max-w-md text-center space-y-4">
+            <div className="text-4xl">🔍</div>
+            <h1 className="text-xl font-bold text-text-primary">{t("confirmation.bookingNotFound")}</h1>
+            <ErrorDisplay
+              error={{
+                ...computedErrorPayload,
+                recoveryActions: computedErrorPayload.recoveryActions?.length
+                  ? computedErrorPayload.recoveryActions
+                  : mapErrorCodeToRecoveryActions(computedErrorPayload.code, paymentRetryUrl),
+              }}
+              onActionClick={handleRecoveryActionClick}
+            />
+            <Link to="/" className="inline-block mt-2 text-sm text-brand-primary underline underline-offset-2">{t("myBookings.returnHomepage")}</Link>
+          </div>
+        </div>
+      );
+    }
+    const incomplete = loadFailure === "incompleteLink";
     return (
       <div className="min-h-[60vh] flex items-center justify-center px-4">
-        <div className="max-w-md text-center space-y-4">
-          <div className="text-4xl">🔍</div>
-          <h1 className="text-xl font-bold text-text-primary">{t("confirmation.bookingNotFound")}</h1>
-          <ErrorDisplay
-            error={{
-              ...computedErrorPayload,
-              recoveryActions: computedErrorPayload.recoveryActions?.length
-                ? computedErrorPayload.recoveryActions
-                : mapErrorCodeToRecoveryActions(computedErrorPayload.code, paymentRetryUrl),
-            }}
-            onActionClick={handleRecoveryActionClick}
-          />
-          <Link to="/" className="inline-block mt-2 text-sm text-brand-primary underline underline-offset-2">{t("myBookings.returnHomepage")}</Link>
+        <div role="alert" data-testid="booking-load-problem" className="max-w-md text-center space-y-4">
+          <h1 className="text-xl font-bold text-text-primary">{t(incomplete ? 'guestLink.incompleteTitle' : 'guestLink.loadFailedTitle')}</h1>
+          <p className="text-sm text-text-secondary">{t(incomplete ? 'guestLink.incompleteBody' : 'guestLink.loadFailedBody')}</p>
+          {!incomplete && (
+            <button
+              type="button"
+              onClick={retryLoad}
+              data-testid="booking-load-retry"
+              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-primary px-5 py-3 text-sm font-medium text-white hover:opacity-90"
+            >
+              {t("yourBooking.tryAgain")}
+            </button>
+          )}
         </div>
       </div>
     );

@@ -4310,5 +4310,12 @@
     "saveError": "No se pudo guardar. Inténtalo de nuevo.",
     "invalid": "Introduce un ID de UPI, o el nombre, número de cuenta e IFSC.",
     "linkUsed": "Este enlace ya se ha usado o ha caducado."
+  },
+  "guestLink": {
+    "loadFailedTitle": "We could not load this page",
+    "loadFailedBody": "Please try again. If it still does not open, contact your host.",
+    "incompleteTitle": "This link is not complete",
+    "incompleteBody": "Open the full link from your message. If it still does not open, contact your host.",
+    "notFoundBody": "Check that you opened the full link from your message, or contact your host."
   }
 }
