@@ -298,7 +298,10 @@ describe('TASK-8103: script/glyph coverage — endonyms and translated strings u
         if (value !== enValue) {
           realTranslationCount += 1;
           // Strip {{param}} interpolation tokens before checking native script block.
-          const stripped = value.replace(/\{\{[a-zA-Z0-9_]+\}\}/g, '');
+          // The ranking line has to name Atlas and give its figures (GUEST-208); nothing else in it may leave the script. '।' is also Bengali's full stop.
+          const stripped = value
+            .replace(/\{\{[a-zA-Z0-9_]+\}\}/g, '')
+            .replace(key === 'marketplaceLegal.rankingBody' ? /\bAtlas\b|[0-9();।]/g : /(?!)/, '');
           expect(stripped, `${lang}:${key} = "${value}" is not in the ${lang} script block`).toMatch(
             SCRIPT_RANGES[lang],
           );
