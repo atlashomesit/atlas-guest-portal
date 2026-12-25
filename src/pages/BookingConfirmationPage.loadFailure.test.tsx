@@ -135,3 +135,37 @@ describe("BookingConfirmationPage: what a failed load says", () => {
     expect(vi.mocked(global.fetch).mock.calls.some(([url]) => String(url).includes("/summary"))).toBe(false);
   });
 });
+
+describe("BookingConfirmationPage: a booking-site guest is shown no payment to confirm and no refund promise", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  const loaded = (extra: Record<string, unknown>) => () =>
+    jsonResponse({ ...summaryBody, canClaimListingMismatch: true, ...extra });
+
+  test("booking-site booking: no 'confirming your payment', no refund offer", async () => {
+    mockSummary(loaded({ isOtaBooking: true }));
+    await openPage();
+
+    expect(screen.getByTestId("booking-confirmation-page")).toBeInTheDocument();
+    expect(screen.queryByTestId("payment-polling-status")).toBeNull();
+    expect(screen.queryByTestId("booking-finalizing-payment")).toBeNull();
+    expect(document.body).not.toHaveTextContent(/full refund/i);
+  });
+
+  test("own booking with payment still pending: both stay as before", async () => {
+    mockSummary(loaded({ isOtaBooking: false }));
+    await openPage();
+
+    expect(screen.getByTestId("payment-polling-status")).toBeInTheDocument();
+    expect(document.body).toHaveTextContent(/full refund/i);
+  });
+});

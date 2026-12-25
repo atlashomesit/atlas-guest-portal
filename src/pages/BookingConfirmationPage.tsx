@@ -1816,7 +1816,8 @@ export default function BookingConfirmationPage() {
           </div>
         )}
 
-        {!isCancelled && token && (
+        {/* The refund-or-rebook promise is for money paid to us, so never for a booking-site guest. */}
+        {!isCancelled && booking.isOtaBooking !== true && token && (
           <ListingMismatchClaimDialog
             canClaim={
               booking.canClaimListingMismatch ??
@@ -1933,7 +1934,8 @@ export default function BookingConfirmationPage() {
           </div>
         )}
 
-        {paymentStatus === "pending" && !booking.awaitingHostPaymentConfirmation && !awaitingApproval && (
+        {/* A booking-site guest paid Booking.com or Airbnb, or pays at the property: there is no payment here to confirm. */}
+        {booking.isOtaBooking !== true && paymentStatus === "pending" && !booking.awaitingHostPaymentConfirmation && !awaitingApproval && (
           <div
             className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-1"
             data-testid="payment-polling-status"
@@ -2892,7 +2894,11 @@ export default function BookingConfirmationPage() {
             <h2 className="text-sm font-semibold text-text-primary mb-3">{t("confirmation.whatHappensNext")}</h2>
             <div className="space-y-2.5 text-sm text-text-secondary">
               {/* TASK-2876: gate the "confirmed" affirmation on payment capture; show "Finalizing" while the poll runs so the page doesn't contradict the amber "Checking payment" banner. */}
-              {paymentStatus === "success" ? (
+              {booking.isOtaBooking === true ? (
+                (booking.status === "Confirmed" || booking.status === "CheckedIn") && (
+                  <p data-testid="booking-confirmed-affirmation">✅ {t("confirmation.bookingConfirmedNow")}</p>
+                )
+              ) : paymentStatus === "success" ? (
                 <>
                   <p data-testid="booking-confirmed-affirmation">✅ {t("confirmation.bookingConfirmedNow")}</p>
                   <p>
