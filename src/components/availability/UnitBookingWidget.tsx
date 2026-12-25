@@ -65,6 +65,8 @@ import BookDirectPerks from '@/components/trust/BookDirectPerks';
 import { useTranslation } from '@/i18n';
 import ParentChildCrossSellBanner, { isParentListing, type ChildRoomPreview } from '../cluster/ParentChildCrossSellBanner';
 import MultiRoomDrawer, { getRoomFreeCapacity } from './MultiRoomDrawer';
+import { PartyTooBigNote } from './PartyTooBigNote';
+import { getWhatsAppLink, hasHostContact } from '@/config/contact';
 import { splitDormBeds, splitPartyAcrossRooms } from '@/utils/splitParty';
 import { useMultiRoomQuotes, type RoomQuoteRequest } from './useMultiRoomQuotes';
 import { createMultiRoomOrder, fetchMultiRoomOptions, type MultiRoomOption, type MultiRoomOptionsResponse } from '@/api/multiRoomClient';
@@ -2703,6 +2705,21 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     [isDorm, dormOverBeds, dormBedsLeft, guests, partySize, effectiveMaxGuests, isParentOfCluster],
   );
 
+  // GCP-027: at the room's limit (or asked for more) the guest is told what to do next. Dorms sell beds (GCP-022).
+  const atGuestLimit = !isDorm && effectiveMaxGuests >= 1 && guests >= effectiveMaxGuests;
+  const [otherRoomId, setOtherRoomId] = useState<number | null>(null);
+  useEffect(() => {
+    if (!atGuestLimit) return undefined;
+    const ctrl = new AbortController();
+    fetchPublicListings(ctrl.signal)
+      .then((listings) => {
+        const other = listings.find((l) => Number(l.propertyId) === Number(propertyId) && String(l.id) !== String(listingId));
+        setOtherRoomId(other ? other.id : null);
+      })
+      .catch(() => setOtherRoomId(null));
+    return () => ctrl.abort();
+  }, [atGuestLimit, propertyId, listingId]);
+
   // GCP-052: the several-rooms panel prices every room for the guests who would sleep in it.
   const [dormBunkRates, setDormBunkRates] = useState<Record<number, number>>({});
   const wantsBunkRates = multiRoomOpen && isDorm && bunkPreference === 'lower';
@@ -3566,6 +3583,25 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             </div>
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ color: 'var(--text-muted, #6b5a55)', flexShrink: 0 }}><polyline points="6 9 12 15 18 9" /></svg>
           </button>
+          {atGuestLimit && (
+            <PartyTooBigNote
+              maxGuests={effectiveMaxGuests}
+              onAddRoom={
+                !messageHost && multiRoomOptions?.enabled && multiRoomOptions.rooms.length > 0 && !datesUnavailable && !isParentOfCluster
+                  ? () => setMultiRoomOpen(true)
+                  : undefined
+              }
+              otherRoomHref={otherRoomId != null && propertySlug ? `/homes/${propertySlug}/${otherRoomId}${typeof window !== 'undefined' ? window.location.search : ''}` : null}
+              // On atlastays.com the number on the site is not this host's.
+              messageHref={
+                messageHost?.whatsappDigits
+                  ? `https://wa.me/${messageHost.whatsappDigits}`
+                  : !isMarketplaceMode() && !isMarketplaceHostname() && hasHostContact()
+                    ? getWhatsAppLink()
+                    : null
+              }
+            />
+          )}
           {guestsOpen && (
             <div className="bw-guests-pop" role="group" aria-label={isDorm ? t('r5.unit.bedCount') : t('r5.unit.guestCount')}>
               <div className="bw-guest-row">

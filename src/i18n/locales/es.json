@@ -4331,6 +4331,17 @@
     "gettingPrice": "Getting the price…",
     "priceNotAvailable": "Price not available right now",
     "onlyBedsFree": "Only {{count}} beds are free for these dates.",
-    "onlyOneBedFree": "Only 1 bed is free for these dates."
+    "onlyOneBedFree": "Only 1 bed is free for these dates.",
+    "moreThanAddRoomOrMessage": "For more than {{count}} guests, book another room or message the host.",
+    "moreThanMessage": "For more than {{count}} guests, message the host.",
+    "moreThanAddRoom": "For more than {{count}} guests, book another room.",
+    "takesUpTo": "This home takes up to {{count}} guests.",
+    "bookAnotherRoom": "Book another room",
+    "messageTheHost": "Message the host",
+    "searchNoRoomTwoOrMessage": "No single room here takes {{count}} guests. Book two rooms or message the host.",
+    "searchNoRoomTwo": "No single room here takes {{count}} guests. Book two rooms.",
+    "searchNoRoomMessage": "No single room here takes {{count}} guests. Message the host.",
+    "searchNoRoom": "No single room here takes {{count}} guests.",
+    "marketplaceOnePlace": "Looking for one place for {{count}} guests? Try fewer guests and book more than one room."
   }
 }
