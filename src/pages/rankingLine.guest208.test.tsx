@@ -68,8 +68,9 @@ describe('GUEST-208: ranking line', () => {
     }
   });
 
+  // GUEST-214 added the last sentence.
   // Ruled 25 Dec: ratings move a home far less than a recent stay does, and the line must say it in that order.
-  const RULED = 'This is a mix, not a strict order. Whether the listing has a price, a photo and an address counts most; then how recently a stay began. Guest ratings of four stars and up make only a small difference (lower ones are not counted, and a home with fewer than three is scored as 4 out of 5). Hosts who have completed more of their Atlas setup, use Atlas more and get bookings online directly also get a small lift. For one or two guests, large group homes come after the rest.';
+  const RULED = 'This is a mix, not a strict order. Whether the listing has a price, a photo and an address counts most; then how recently a stay began. Guest ratings of four stars and up make only a small difference (lower ones are not counted, and a home with fewer than three is scored as 4 out of 5). Hosts who have completed more of their Atlas setup, use Atlas more and get bookings online directly also get a small lift. For one or two guests, large group homes come after the rest. Reviews we cannot match to one room do not affect the order.';
   const RECENCY_THEN_RATINGS: Record<string, [string, string]> = {
     ar: ['حداثة', 'تقييمات'], bn: ['সম্প্রতি', 'রেটিং'], de: ['wie kürzlich', 'Gästebewertungen'],
     en: ['recently a stay began', 'Guest ratings'], es: ['reciente', 'valoraciones'], fr: ['récent', 'notes'],
