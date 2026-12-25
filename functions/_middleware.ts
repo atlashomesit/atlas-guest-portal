@@ -1,3 +1,4 @@
+import { GUEST_LINK_DESCRIPTION, GUEST_LINK_TITLE, isGuestLinkPath } from "./_lib/guestLinkPreview";
 import {
   isRewriteEligibleHost,
   isMarketplaceHost,
@@ -185,6 +186,36 @@ function rewriteAtlasHostCanonical(
   return applyFrameProtection(request, rewriter.transform(framed));
 }
 
+/** TASK-10300033: a guest link on atlastays.com gets a neutral title and link preview. */
+function rewriteGuestLinkHead(request: Request, framed: Response): Response {
+  const set = (value: string) => ({
+    element(el: RewriterElement) {
+      el.setAttribute("content", value);
+    },
+  });
+  const drop = {
+    element(el: RewriterElement) {
+      el.remove();
+    },
+  };
+  const rewriter = new HTMLRewriter()
+    .on("title", {
+      element(el: RewriterElement) {
+        el.setInnerContent(GUEST_LINK_TITLE);
+      },
+    })
+    .on('meta[name="description"]', set(GUEST_LINK_DESCRIPTION))
+    .on('meta[property="og:title"]', set(GUEST_LINK_TITLE))
+    .on('meta[property="og:description"]', set(GUEST_LINK_DESCRIPTION))
+    .on('meta[name="twitter:title"]', set(GUEST_LINK_TITLE))
+    .on('meta[name="twitter:description"]', set(GUEST_LINK_DESCRIPTION))
+    .on('meta[property="og:site_name"]', drop)
+    .on('meta[property="og:image"]', drop)
+    .on('meta[name="twitter:image"]', drop);
+
+  return applyFrameProtection(request, rewriter.transform(framed));
+}
+
 /**
  * MKT-013: edge <head> rewrite on the marketplace host (atlastays.com) for /, /homestays-in-*,
  * and /homes/*. Using HTMLRewriter, injects unique title and description, absolute self canonical
@@ -344,6 +375,7 @@ export const onRequest = async (context: {
     // canonical/og:url pair on Atlas direct-booking hosts (TASK-101940), which mirrors SEO.tsx.
     if (!isRewriteEligibleHost(host)) {
       if (isMarketplaceHost(host)) {
+        if (isGuestLinkPath(url.pathname)) return rewriteGuestLinkHead(context.request, framed);
         return await rewriteMarketplaceHostHead(context.request, context.env, framed, url, host);
       }
       return rewriteAtlasHostCanonical(context.request, context.env, framed, url, host, forwardedHost);
