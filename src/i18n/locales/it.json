@@ -4321,5 +4321,8 @@
     "incompleteTitle": "This link is not complete",
     "incompleteBody": "Open the full link from your message. If it still does not open, contact your host.",
     "notFoundBody": "Check that you opened the full link from your message, or contact your host."
+  },
+  "guestCounts": {
+    "addOneMoreRoom": "Add one more room"
   }
 }

@@ -15,6 +15,8 @@ interface MultiRoomDrawerProps {
   onToggleRoom: (room: MultiRoomOption) => void;
   onBookTogether: () => void;
   submitting?: boolean;
+  /** GCP-053: the picked rooms cannot hold the party, so nothing can be booked until another room is added. */
+  partyTooBig?: boolean;
 }
 
 function formatInr(amount: number): string {
@@ -69,6 +71,7 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
   onToggleRoom,
   onBookTogether,
   submitting = false,
+  partyTooBig = false,
 }) => {
   const { t } = useTranslation();
   if (!open) return null;
@@ -223,6 +226,8 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
             <div className="text-xs text-text-secondary">
               {groupCannotBeSeated
                 ? 'Insufficient free beds for this group size'
+                : partyTooBig
+                  ? <span data-testid="multi-room-party-too-big">{t('guestCounts.addOneMoreRoom')}</span>
                 : selectedCount < 2
                   ? 'Add at least 1 more room to book together'
                   : 'One payment, separate room confirmations'}
@@ -230,7 +235,7 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
           </div>
           <button
             type="button"
-            disabled={selectedCount < 2 || submitting || groupCannotBeSeated || remainingGroupGuests > 0}
+            disabled={selectedCount < 2 || submitting || groupCannotBeSeated || remainingGroupGuests > 0 || partyTooBig}
             onClick={onBookTogether}
             data-testid="multi-room-book-together"
             className="min-h-[44px] px-4 rounded-xl bg-brand-primary text-white text-sm font-semibold disabled:opacity-50"

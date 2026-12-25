@@ -64,7 +64,8 @@ import FomoBar from '@/components/FomoBar';
 import BookDirectPerks from '@/components/trust/BookDirectPerks';
 import { useTranslation } from '@/i18n';
 import ParentChildCrossSellBanner, { isParentListing, type ChildRoomPreview } from '../cluster/ParentChildCrossSellBanner';
-import MultiRoomDrawer from './MultiRoomDrawer';
+import MultiRoomDrawer, { getRoomFreeCapacity } from './MultiRoomDrawer';
+import { splitDormBeds, splitPartyAcrossRooms } from '@/utils/splitParty';
 import { createMultiRoomOrder, fetchMultiRoomOptions, type MultiRoomOption, type MultiRoomOptionsResponse } from '@/api/multiRoomClient';
 import { fetchClusterChildrenAvailability, type ClusterChildrenAvailability } from '@/api/clusterChildrenClient';
 import { fetchSisterAvailability, type SisterSpillover } from '@/api/sisterAvailabilityClient';
@@ -2663,10 +2664,36 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
 
   // v2 date display uses split check-in/check-out cells (see lv-date-cell blocks below).
 
+  // GCP-053: the party that several rooms share. A link or a search asking for more than this home takes is held at the home's limit on
+  // the stepper (GUEST-060), but with a second room it is the number that gets shared out.
+  const partySize = isDorm ? guests : Math.max(guests, guestsOverLimit ?? 0);
+  /** Guests (dorm: beds) for each room of a several-rooms booking; null when the picked rooms cannot hold the party. */
+  const shareRooms = useCallback(
+    (extraRooms: MultiRoomOption[]): { anchor: number | null; extras: number[] } | null => {
+      const extraCaps = extraRooms.map(getRoomFreeCapacity);
+      const anchorBeds = dormOverBeds && dormBedsLeft != null ? dormBedsLeft : guests;
+      if (isDorm) {
+        // Dorms keep the bed split.
+        const anchor = isParentOfCluster ? null : anchorBeds;
+        return { anchor, extras: splitDormBeds(partySize, dormOverBeds ? (anchor ?? 0) : partySize, extraCaps) };
+      }
+      const caps = isParentOfCluster ? extraCaps : [effectiveMaxGuests, ...extraCaps];
+      const shares = splitPartyAcrossRooms(partySize, caps);
+      if (!shares) return null;
+      return isParentOfCluster ? { anchor: null, extras: shares } : { anchor: shares[0], extras: shares.slice(1) };
+    },
+    [isDorm, dormOverBeds, dormBedsLeft, guests, partySize, effectiveMaxGuests, isParentOfCluster],
+  );
+
   const handleBookMultiRoomTogether = useCallback(async (extraRooms: MultiRoomOption[]) => {
     if (!dateRange.startDate || !dateRange.endDate || extraRooms.length === 0 || multiRoomSubmitting) return;
     const idNum = Number(listingId);
     if (!Number.isFinite(idNum) || idNum <= 0) return;
+    const shares = shareRooms(extraRooms);
+    if (!shares) {
+      setFormError(t('guestCounts.addOneMoreRoom'));
+      return;
+    }
     setMultiRoomSubmitting(true);
     setFormError(null);
     try {
@@ -2676,8 +2703,6 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       const tenantFromUrl = typeof window !== 'undefined' ? new URLSearchParams(currentSearch).get('tenant') : null;
       const holdTenantSlug = verifiedTenantSlug || tenantFromUrl || getApiHeaders(verifiedTenantSlug)['X-Tenant-Slug'] || null;
 
-      const anchorEffectiveGuests = dormOverBeds && dormBedsLeft != null ? dormBedsLeft : guests;
-      let remainingGroupGuests = dormOverBeds ? Math.max(0, guests - (isParentOfCluster ? 0 : anchorEffectiveGuests)) : 0;
       const normalizedBunkPref: 'Lower' | 'Upper' | undefined =
         isDorm && bunkPreference === 'lower'
           ? 'Lower'
@@ -2689,32 +2714,18 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           ? []
           : [{
               listingId: idNum,
-              guests: anchorEffectiveGuests,
+              guests: shares.anchor ?? guests,
               includeBreakfast: Boolean(includeBreakfast),
               hasPets: false,
               listingRatePlanId: selectedRatePlanId,
               ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
               ...(isFlexibleDorm ? { dormGenderKind } : {}),
             }]),
-        ...extraRooms.map((r) => {
-          const cap = typeof r.availableBeds === 'number' && Number.isFinite(r.availableBeds)
-            ? Math.max(1, Math.floor(r.availableBeds))
-            : (r.maxGuests || 2);
-          if (dormOverBeds) {
-            const take = Math.max(1, Math.min(cap, remainingGroupGuests || cap));
-            remainingGroupGuests = Math.max(0, remainingGroupGuests - take);
-            return {
-              listingId: r.listingId,
-              guests: take,
-              ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
-            };
-          }
-          return {
-            listingId: r.listingId,
-            guests: Math.min(cap, guests || 2),
-            ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
-          };
-        }),
+        ...extraRooms.map((r, i) => ({
+          listingId: r.listingId,
+          guests: shares.extras[i],
+          ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
+        })),
       ];
       const originHost = getCurrentOriginHost();
       const orderResp = await createMultiRoomOrder(
@@ -2770,7 +2781,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     } finally {
       setMultiRoomSubmitting(false);
     }
-  }, [dateRange, multiRoomSubmitting, listingId, verifiedTenantSlug, isParentOfCluster, guests, includeBreakfast, selectedRatePlanId, updateBooking, propertySlug, unitSlug, navigate]);
+  }, [dateRange, multiRoomSubmitting, listingId, verifiedTenantSlug, isParentOfCluster, guests, includeBreakfast, selectedRatePlanId, updateBooking, propertySlug, unitSlug, navigate, shareRooms, isDorm, bunkPreference, isFlexibleDorm, dormGenderKind]);
 
   // TASK-2612: handleReserve replaces the old handleSubmit.
   // FOUNDER RULED 2026-10-19: Reserve no longer calls the API or starts a hold. It stores the stay draft in context and
@@ -4751,6 +4762,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           }}
           onBookTogether={() => void handleBookMultiRoomTogether(selectedExtraRooms)}
           submitting={multiRoomSubmitting}
+          partyTooBig={!dormOverBeds && shareRooms(selectedExtraRooms) == null}
         />
       )}
 
@@ -4769,6 +4781,9 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             propertySlug={propertySlug}
             onSelectChildRoom={(room: ChildRoomPreview) => room.href && navigate(room.href)}
             multiRoomEnabled={multiRoomTenantAllow}
+            partyTooBig={
+              shareRooms(selectedParentChildRooms.map((r) => ({ listingId: Number(r.id), name: r.name, maxGuests: r.maxGuests ?? 2, nightlyRate: 0, totalStayAmount: 0 }))) == null
+            }
             selectedRoomIds={selectedParentChildRooms.map((r) => Number(r.id))}
             onToggleRoom={(room) => {
               setSelectedParentChildRooms((prev) =>
