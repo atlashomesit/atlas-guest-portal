@@ -4329,6 +4329,8 @@
     "bedPriceOne": "{{count}} படுக்கை, {{price}}",
     "bedPriceMany": "{{count}} படுக்கைகள், {{price}}",
     "gettingPrice": "விலை பெறப்படுகிறது…",
-    "priceNotAvailable": "இப்போது விலை கிடைக்கவில்லை"
+    "priceNotAvailable": "இப்போது விலை கிடைக்கவில்லை",
+    "onlyBedsFree": "இந்தத் தேதிகளுக்கு {{count}} படுக்கைகள் மட்டுமே காலியாக உள்ளன.",
+    "onlyOneBedFree": "இந்தத் தேதிகளுக்கு ஒரு படுக்கை மட்டுமே காலியாக உள்ளது."
   }
 }

@@ -4329,6 +4329,8 @@
     "bedPriceOne": "{{count}} ಹಾಸಿಗೆ, {{price}}",
     "bedPriceMany": "{{count}} ಹಾಸಿಗೆಗಳು, {{price}}",
     "gettingPrice": "ಬೆಲೆ ತರಲಾಗುತ್ತಿದೆ…",
-    "priceNotAvailable": "ಸದ್ಯ ಬೆಲೆ ಲಭ್ಯವಿಲ್ಲ"
+    "priceNotAvailable": "ಸದ್ಯ ಬೆಲೆ ಲಭ್ಯವಿಲ್ಲ",
+    "onlyBedsFree": "ಈ ದಿನಾಂಕಗಳಿಗೆ {{count}} ಹಾಸಿಗೆಗಳು ಮಾತ್ರ ಖಾಲಿ ಇವೆ.",
+    "onlyOneBedFree": "ಈ ದಿನಾಂಕಗಳಿಗೆ ಒಂದು ಹಾಸಿಗೆ ಮಾತ್ರ ಖಾಲಿ ಇದೆ."
   }
 }

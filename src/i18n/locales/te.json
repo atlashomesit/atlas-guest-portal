@@ -4329,6 +4329,8 @@
     "bedPriceOne": "{{count}} పడక, {{price}}",
     "bedPriceMany": "{{count}} పడకలు, {{price}}",
     "gettingPrice": "ధర చూస్తున్నాం…",
-    "priceNotAvailable": "ప్రస్తుతం ధర అందుబాటులో లేదు"
+    "priceNotAvailable": "ప్రస్తుతం ధర అందుబాటులో లేదు",
+    "onlyBedsFree": "ఈ తేదీలకు {{count}} పడకలు మాత్రమే ఖాళీగా ఉన్నాయి.",
+    "onlyOneBedFree": "ఈ తేదీలకు ఒక పడక మాత్రమే ఖాళీగా ఉంది."
   }
 }

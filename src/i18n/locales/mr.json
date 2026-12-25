@@ -4329,6 +4329,8 @@
     "bedPriceOne": "{{count}} बेड, {{price}}",
     "bedPriceMany": "{{count}} बेड, {{price}}",
     "gettingPrice": "किंमत पाहत आहोत…",
-    "priceNotAvailable": "सध्या किंमत उपलब्ध नाही"
+    "priceNotAvailable": "सध्या किंमत उपलब्ध नाही",
+    "onlyBedsFree": "या तारखांसाठी फक्त {{count}} बेड रिकामे आहेत.",
+    "onlyOneBedFree": "या तारखांसाठी फक्त एक बेड रिकामा आहे."
   }
 }

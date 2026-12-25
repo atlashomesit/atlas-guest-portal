@@ -4329,6 +4329,8 @@
     "bedPriceOne": "{{count}} bed, {{price}}",
     "bedPriceMany": "{{count}} beds, {{price}}",
     "gettingPrice": "Getting the price…",
-    "priceNotAvailable": "Price not available right now"
+    "priceNotAvailable": "Price not available right now",
+    "onlyBedsFree": "Only {{count}} beds are free for these dates.",
+    "onlyOneBedFree": "Only 1 bed is free for these dates."
   }
 }

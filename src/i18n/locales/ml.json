@@ -4329,6 +4329,8 @@
     "bedPriceOne": "{{count}} കിടക്ക, {{price}}",
     "bedPriceMany": "{{count}} കിടക്കകൾ, {{price}}",
     "gettingPrice": "വില എടുക്കുന്നു…",
-    "priceNotAvailable": "ഇപ്പോൾ വില ലഭ്യമല്ല"
+    "priceNotAvailable": "ഇപ്പോൾ വില ലഭ്യമല്ല",
+    "onlyBedsFree": "ഈ തീയതികളിൽ {{count}} കിടക്കകൾ മാത്രമേ ഒഴിവുള്ളൂ.",
+    "onlyOneBedFree": "ഈ തീയതികളിൽ ഒരു കിടക്ക മാത്രമേ ഒഴിവുള്ളൂ."
   }
 }

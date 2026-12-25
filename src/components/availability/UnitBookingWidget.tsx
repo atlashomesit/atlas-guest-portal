@@ -1835,7 +1835,8 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   useEffect(() => {
     setSelectedExtraRooms([]);
     setSelectedParentChildRooms([]);
-    if ((!multiRoomTenantAllow && !dormOverBeds) || !gstRangeStartIso || !gstRangeEndIso) {
+    // GCP-022: a dorm also needs the hostel's other dorms, to know how many beds the hostel has free for these dates.
+    if ((!multiRoomTenantAllow && !isDorm) || !gstRangeStartIso || !gstRangeEndIso) {
       setMultiRoomOptions(null);
       return;
     }
@@ -1854,7 +1855,23 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
         if (!ac.signal.aborted) setMultiRoomLoading(false);
       });
     return () => ac.abort();
-  }, [multiRoomTenantAllow, dormOverBeds, listingId, gstRangeStartIso, gstRangeEndIso, verifiedTenantSlug]);
+  }, [multiRoomTenantAllow, isDorm, listingId, gstRangeStartIso, gstRangeEndIso, verifiedTenantSlug]);
+
+  // GCP-022: "+" stops at the beds the hostel has free: this dorm's, plus the other dorms one order may hold. While those numbers are
+  // loading or cannot be read, the cap stays as it was (never under 12, so a group can ask for a split: GCP-022, 5 Dec group split).
+  const dormUsualStop = Math.max(dormMaxBeds, 12);
+  const dormFreeInHostel =
+    isDorm && dormBedsLeft != null && !multiRoomLoading && multiRoomOptions != null
+      ? dormBedsLeft +
+        (multiRoomOptions.enabled ? multiRoomOptions.rooms : [])
+          .filter((room) => (room.accommodationType ?? '').toLowerCase() === 'hosteldorm')
+          .map(getRoomFreeCapacity)
+          .sort((a, b) => b - a)
+          .slice(0, Math.max(0, (multiRoomOptions.maxRoomsPerBooking ?? 4) - 1))
+          .reduce((sum, beds) => sum + beds, 0)
+      : null;
+  const dormStop = dormFreeInHostel == null ? dormUsualStop : Math.max(1, Math.min(dormUsualStop, dormFreeInHostel));
+  const dormStoppedByFreeBeds = dormFreeInHostel != null && dormFreeInHostel < dormUsualStop && guests >= dormStop;
 
   const isCheckInAllowed = (date: Date) => {
   // `date` is a CALENDAR-basis cell from AtlasBookingCalendar — key it through the same
@@ -3511,7 +3528,16 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                     ? `${Math.max(1, guests - activeChildAges.length)} ${Math.max(1, guests - activeChildAges.length) === 1 ? 'adult' : 'adults'}, ${activeChildAges.length} ${activeChildAges.length === 1 ? 'child' : 'children'}`
                     : `${guests} ${guests === 1 ? t('bookingWidget.guest') : t('searchPage.guests').toLowerCase()}`}
               </span>
-              {guests >= effectiveMaxGuests && (
+              {dormStoppedByFreeBeds && (
+                <small
+                  role="status"
+                  data-testid="dorm-bed-cap-reason"
+                  style={{ display: 'block', fontSize: '10px', color: 'var(--text-muted, #6b5a55)', marginTop: 2 }}
+                >
+                  {t(dormStop === 1 ? 'guestCounts.onlyOneBedFree' : 'guestCounts.onlyBedsFree', { count: dormStop })}
+                </small>
+              )}
+              {guests >= effectiveMaxGuests && !dormStoppedByFreeBeds && (
                 <small style={{ display: 'block', fontSize: '10px', color: 'var(--text-muted, #6b5a55)', marginTop: 2 }}>
                   {isDorm
                     ? `Maximum ${effectiveMaxGuests} bed${effectiveMaxGuests === 1 ? '' : 's'} per booking`
@@ -3570,8 +3596,8 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                     type="button"
                     className="bw-counter-btn"
                     aria-label={isDorm ? t('r5.unit.increaseBeds') : t('r5.unit.increaseGuests')}
-                    disabled={guests >= (isDorm ? Math.max(dormMaxBeds, 12) : effectiveMaxGuests)}
-                    onClick={() => { setGuestsOverLimit(null); setGuests((current) => Math.min(isDorm ? Math.max(dormMaxBeds, 12) : effectiveMaxGuests, current + 1)); }}
+                    disabled={guests >= (isDorm ? dormStop : effectiveMaxGuests)}
+                    onClick={() => { setGuestsOverLimit(null); setGuests((current) => Math.min(isDorm ? dormStop : effectiveMaxGuests, current + 1)); }}
                   >+</button>
                 </div>
               </div>

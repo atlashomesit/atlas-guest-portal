@@ -4329,6 +4329,8 @@
     "bedPriceOne": "{{count}}টি বেড, {{price}}",
     "bedPriceMany": "{{count}}টি বেড, {{price}}",
     "gettingPrice": "দাম আনা হচ্ছে…",
-    "priceNotAvailable": "এই মুহূর্তে দাম পাওয়া যাচ্ছে না"
+    "priceNotAvailable": "এই মুহূর্তে দাম পাওয়া যাচ্ছে না",
+    "onlyBedsFree": "এই তারিখগুলোর জন্য মাত্র {{count}}টি বেড খালি আছে.",
+    "onlyOneBedFree": "এই তারিখগুলোর জন্য মাত্র একটি বেড খালি আছে."
   }
 }
