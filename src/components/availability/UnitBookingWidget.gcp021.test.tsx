@@ -6,9 +6,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { addDays } from 'date-fns';
-import { toISODate } from '@/utils/dateRange';
-import { getIstStartOfDay } from '@/utils/date';
 import { BookingProvider } from '@/contexts/BookingContext';
 import { settle } from '../../test/settle';
 

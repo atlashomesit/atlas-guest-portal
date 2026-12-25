@@ -1,4 +1,4 @@
-# Atlas Direct Booking Site
+# Direct Booking Site
 
 > Official direct booking website powered by Atlas PMS.
 
