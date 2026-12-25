@@ -83,6 +83,8 @@ export type CheckoutTotalInput = {
   /** TASK-5185: tourism tax already inside serverFinalAmount — must not be folded into GST. */
   touristTaxAmount?: number;
   addOnsTotal: number;
+  /** GCP-066: the guest fee the server takes on the add-ons; see addOnGuestFee. */
+  addOnFeeAmount?: number;
   promoDiscountAmount: number;
   referralDiscountAmount: number;
 };
@@ -98,6 +100,16 @@ export type CheckoutTotalBreakdown = {
   displayTotal: number;
 };
 
+/**
+ * GCP-066: the fee on add-ons, worked out as the server does (RazorpayPaymentService.AddSelectedAddOnsAsync). The quote's fee
+ * percent is 0 when the host does not pass the fee to guests.
+ */
+export function addOnGuestFee(addOnsTotal: number, convenienceFeePercent: number | null | undefined): number {
+  const percent = feePercent(convenienceFeePercent) ?? 0;
+  if (percent <= 0 || !(addOnsTotal > 0)) return 0;
+  return Math.round(addOnsTotal * percent) / 100;
+}
+
 export function computeCheckoutTotal(input: CheckoutTotalInput): CheckoutTotalBreakdown {
   const {
     baseAmount,
@@ -107,6 +119,7 @@ export function computeCheckoutTotal(input: CheckoutTotalInput): CheckoutTotalBr
     serverFinalAmount,
     touristTaxAmount: touristTaxInput = 0,
     addOnsTotal,
+    addOnFeeAmount = 0,
     promoDiscountAmount,
     referralDiscountAmount,
   } = input;
@@ -132,7 +145,7 @@ export function computeCheckoutTotal(input: CheckoutTotalInput): CheckoutTotalBr
 
   const displayTotal = Math.max(
     1,
-    baseStayTotal + safeNum(addOnsTotal) - safeNum(promoDiscountAmount) - safeNum(referralDiscountAmount),
+    baseStayTotal + safeNum(addOnsTotal) + safeNum(addOnFeeAmount) - safeNum(promoDiscountAmount) - safeNum(referralDiscountAmount),
   );
 
   return {
@@ -218,6 +231,10 @@ export type CheckoutChargeReconciliationInput = {
   lowerBunkSurchargeAmount?: number;
   petFeeAmount?: number;
   extraGuestFeeAmount?: number;
+  /** GCP-032: part of baseAmount for guests beyond the number included; shown as its own row and taken out of the room row. */
+  extraGuestPortion?: number;
+  /** GCP-032: child charge inside displayTotal but outside baseAmount; its own row. */
+  childChargeAmount?: number;
   weekendRateAdjustmentAmount?: number;
   touristTaxAmount: number;
   displayedFeeAmount?: number;
@@ -304,6 +321,8 @@ export function resolveCheckoutChargeReconciliation(
   const lowerBunkSurcharge = Math.max(0, Math.round(Number(input.lowerBunkSurchargeAmount) || 0));
   const petFee = Math.max(0, Math.round(Number(input.petFeeAmount) || 0));
   const extraGuest = Math.max(0, Math.round(Number(input.extraGuestFeeAmount ?? input.extraGuestCharge) || 0));
+  const extraPortion = Math.min(base, Math.max(0, Math.round(Number(input.extraGuestPortion) || 0)));
+  const childCharge = Math.max(0, Math.round(Number(input.childChargeAmount) || 0));
   const explicitWeekend = Math.max(0, Math.round(Number(input.weekendRateAdjustmentAmount) || 0));
   const touristTax = Math.max(0, Math.round(Number(input.touristTaxAmount) || 0));
   const fee = Math.max(0, Number(input.displayedFeeAmount ?? input.serviceFeeAmount ?? input.convenienceFeeAmount) || 0);
@@ -323,14 +342,14 @@ export function resolveCheckoutChargeReconciliation(
 
   const stayGuests = input.stayGuestCount ?? 2;
   const extraGuestFeeRow =
-    extraGuest > 0
+    extraGuest + extraPortion > 0
       ? {
           label: `Extra guest fee (${stayGuests} ${stayGuests === 1 ? 'guest' : 'guests'})`,
-          amount: extraGuest,
+          amount: extraGuest + extraPortion,
         }
       : null;
 
-  const grossRows = base + cleaning + breakfastExtra + lowerBunkSurcharge + petFee + extraGuest + explicitWeekend + touristTax + fee;
+  const grossRows = base + cleaning + breakfastExtra + lowerBunkSurcharge + petFee + extraGuest + childCharge + explicitWeekend + touristTax + fee;
   const plug = discountPlugRow(grossRows, netAdjust, input.displayTotal);
 
   let effectiveBaseAmount = base;
@@ -370,6 +389,9 @@ export function resolveCheckoutChargeReconciliation(
       reconciledIntoBaseAmount = positiveVariance;
     }
   }
+
+  // The extra-guest part has its own row, so the room row is the rest of baseAmount.
+  effectiveBaseAmount -= extraPortion;
 
   const effectivePerNight =
     input.nights && input.nights > 0 ? Math.round(effectiveBaseAmount / input.nights) : 0;

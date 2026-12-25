@@ -67,6 +67,7 @@ import {
 import { formatDisplayNumber, getContactEmail, getTelLink, getWhatsAppLink } from '@/config/contact';
 import { StayPreferenceChips } from '@/components/booking/StayPreferenceChips';
 import {
+  addOnGuestFee,
   computeCheckoutTotal,
   resolveCheckoutChargeReconciliation,
   stayIncludesWeekendNight,
@@ -172,9 +173,16 @@ interface AddOnService {
   description?: string | null;
   price: number;
   priceType: string;
+  /** GCP-078: how many are still free for these dates; absent or null when the host set no number. */
+  maxQuantity?: number | null;
 }
 
 const ADD_ON_MAX_QTY = 5;
+
+/** GCP-078: the guest ceiling stays 5; a host who owns fewer lowers it for the stay. */
+function addOnMaxQty(ao: AddOnService): number {
+  return Math.min(ADD_ON_MAX_QTY, ao.maxQuantity ?? ADD_ON_MAX_QTY);
+}
 
 function addOnLineTotal(
   ao: AddOnService,
@@ -478,6 +486,7 @@ const GuestDetailsPage: React.FC = () => {
       checkIn: normalizeDateParam(rawCheckIn),
       checkOut: normalizeDateParam(rawCheckOut),
       guests: rawGuests ? Math.max(1, parseInt(rawGuests, 10) || 1) : null,
+      infants: Math.max(0, Math.min(5, parseInt(sp.get('infants') ?? '', 10) || 0)),
       tenant: tenantFromUrl,
       listingId: rawListingId && !isNaN(Number(rawListingId)) ? Number(rawListingId) : null,
       ratePlanId: rawRatePlanId && !isNaN(Number(rawRatePlanId)) ? Number(rawRatePlanId) : null,
@@ -1299,7 +1308,7 @@ const GuestDetailsPage: React.FC = () => {
             ...(quote.ratePlanMandatoryFee
               ? { ratePlanMandatoryFee: quote.ratePlanMandatoryFee, ratePlanMandatoryFeeLabel: quote.ratePlanMandatoryFeeLabel }
               : {}),
-            ...(quote.extraGuestFee ? { extraGuestFee: quote.extraGuestFee } : {}),
+            ...(quote.extraGuestPortion ? { extraGuestPortion: quote.extraGuestPortion } : {}),
             ...(quote.childChargeAmount ? { childChargeAmount: quote.childChargeAmount } : {}),
             ...(quote.childPricingSummary ? { childPricingSummary: quote.childPricingSummary } : {}),
             ...(quote.childPricingConfigured !== undefined ? { childPricingConfigured: quote.childPricingConfigured } : {}),
@@ -1347,7 +1356,11 @@ const GuestDetailsPage: React.FC = () => {
     if (!Number.isFinite(id) || id <= 0) return;
     void (async () => {
       try {
-        const url = buildApiUrl(`/listings/${id}/add-ons`);
+        const stay = booking.checkIn && booking.checkOut
+          ? `?checkIn=${toCalendarISO(getIstCalendarDate(new Date(booking.checkIn)))}&checkOut=${toCalendarISO(getIstCalendarDate(new Date(booking.checkOut)))}`
+            + (booking.holdId ? `&holdId=${booking.holdId}` : '')
+          : '';
+        const url = buildApiUrl(`/listings/${id}/add-ons${stay}`);
         const res = await fetch(url, { headers: getApiHeaders(effectiveTenantSlug) });
         if (res.ok) {
           const data = (await res.json()) as AddOnService[];
@@ -1355,7 +1368,7 @@ const GuestDetailsPage: React.FC = () => {
         }
       } catch { /* non-critical */ }
     })();
-  }, [holdListingId, effectiveTenantSlug]);
+  }, [holdListingId, effectiveTenantSlug, booking.checkIn, booking.checkOut, booking.holdId]);
 
   const stayGuestCount = booking.guests ?? 1;
 
@@ -1374,6 +1387,11 @@ const GuestDetailsPage: React.FC = () => {
       feePercent(priceBreakdown?.convenienceFeePercent);
     return pct != null && pct > 0 ? Number(pct.toFixed(2)) : null;
   })();
+  // GCP-028: from the search the guest came through (kept on the stay) or from a link to this page.
+  const infantsCount = booking.infants ?? urlParams.infants;
+  const infantsLine = infantsCount > 0
+    ? t(infantsCount === 1 ? 'guestCounts.oneInfant' : 'guestCounts.manyInfants', { count: infantsCount })
+    : '';
   const nights =
     priceBreakdown?.nights && priceBreakdown.nights > 0
       ? priceBreakdown.nights
@@ -1404,7 +1422,9 @@ const GuestDetailsPage: React.FC = () => {
         : 0;
   const unquotedPetFeeAmount =
     quotedPetFeeAmount === 0 && petsAllowedOnListing && bringingPet ? configuredPetFeePerStay : 0;
-  const extraGuestFeeAmount = Math.max(0, Math.round(Number(priceBreakdown?.extraGuestFee) || 0));
+  const extraGuestPortion = Math.max(0, Math.round(Number(priceBreakdown?.extraGuestPortion) || 0));
+  // GCP-032: the child charge is in the total but not in baseAmount; its own row must be counted or it is added to the room row too.
+  const childChargeAmount = Math.max(0, Math.round(Number(priceBreakdown?.childChargeAmount) || 0));
   const weekendRateAdjustmentAmount = Math.max(0, Math.round(Number(priceBreakdown?.weekendRateAdjustmentAmount) || 0));
 
   // HSL-119: Reconcile lower-bunk surcharge from router location state, BookingContext, and server hold/order response
@@ -1486,6 +1506,17 @@ const GuestDetailsPage: React.FC = () => {
   const promoRowAmount = linkQuote ? linkQuote.discount : confirmedPromoDiscount;
   const promoFeeShrink = linkQuote ? Math.max(0, linkQuote.reduction - linkQuote.discount) : 0;
 
+  const isMultiRoomCheckout = Boolean(
+    booking.holdGroupReference &&
+    booking.holdMultiRoomSelections &&
+    booking.holdMultiRoomSelections.length >= 2,
+  );
+
+  // GCP-066: a gift certificate is charged the guest fee on add-ons too, so the gift checkout shows it in the fee row and the total.
+  const giftAddOnFee = isMultiRoomCheckout || messageHost ? 0 : addOnGuestFee(addOnsTotal, priceBreakdown?.convenienceFeePercent);
+  const addOnFeeShown = appliedGiftCert ? giftAddOnFee : 0;
+  const feeRowAmount = displayedFeeAmount + addOnFeeShown;
+
   const { perNight, displayTotal } =
     computeCheckoutTotal({
       baseAmount: serverFinalAmount == null ? baseAmount + unquotedPetFeeAmount + lowerBunkSurchargeTotal + unquotedDayEventDelta : baseAmount,
@@ -1495,6 +1526,7 @@ const GuestDetailsPage: React.FC = () => {
       serverFinalAmount,
       touristTaxAmount,
       addOnsTotal,
+      addOnFeeAmount: addOnFeeShown,
       promoDiscountAmount: confirmedPromoDiscount,
       referralDiscountAmount,
     });
@@ -1522,10 +1554,11 @@ const GuestDetailsPage: React.FC = () => {
     breakfastExtraAmount,
     lowerBunkSurchargeAmount: lowerBunkSurchargeTotal + dayEventTotal,
     petFeeAmount,
-    extraGuestFeeAmount,
+    extraGuestPortion,
+    childChargeAmount,
     weekendRateAdjustmentAmount,
     touristTaxAmount,
-    displayedFeeAmount,
+    displayedFeeAmount: feeRowAmount,
     addOnsTotal,
     confirmedPromoDiscount,
     referralDiscountAmount,
@@ -1863,12 +1896,6 @@ const GuestDetailsPage: React.FC = () => {
   const checkoutPriceKnown =
     quoteRefusedMessage == null && (serverFinalAmount != null || baseAmount > 0);
 
-  const isMultiRoomCheckout = Boolean(
-    booking.holdGroupReference &&
-    booking.holdMultiRoomSelections &&
-    booking.holdMultiRoomSelections.length >= 2,
-  );
-
   const [selectedPaymentPlan, setSelectedPaymentPlan] = useState<PaymentPlanChoice>('Full');
   const paymentPlans = priceBreakdown?.paymentPlans ?? null;
   useEffect(() => {
@@ -1917,7 +1944,9 @@ const GuestDetailsPage: React.FC = () => {
 
   const giftCertAppliedAmount = useMemo(() => {
     if (!appliedGiftCert || appliedGiftCert.applicableAmountInr <= 0) return 0;
-    return Math.min(appliedGiftCert.applicableAmountInr, Math.max(0, planChargeNow));
+    // GCP-066: up to the balance, not the figure first checked: the fee on add-ons and add-ons ticked later are taken too.
+    const covers = Math.max(appliedGiftCert.applicableAmountInr, appliedGiftCert.remainingBalanceInr);
+    return Math.min(covers, Math.max(0, planChargeNow));
   }, [appliedGiftCert, planChargeNow]);
 
   const netPayableAfterGiftCert = useMemo(
@@ -2205,7 +2234,8 @@ const GuestDetailsPage: React.FC = () => {
         headers: { 'Content-Type': 'application/json', ...getApiHeaders(effectiveTenantSlug) },
         body: JSON.stringify({
           code,
-          stayTotalInr: Math.max(0, planChargeNow),
+          // GCP-066: ask about the total the page will show once the certificate is on, fee on add-ons included.
+          stayTotalInr: Math.max(0, planChargeNow + (!appliedGiftCert && selectedPaymentPlan === 'Full' ? giftAddOnFee : 0)),
           ...(effectiveTenantSlug ? { tenantSlug: effectiveTenantSlug } : {}),
         }),
       });
@@ -2247,7 +2277,7 @@ const GuestDetailsPage: React.FC = () => {
     } finally {
       setGiftCertValidating(false);
     }
-  }, [giftCertCode, effectiveTenantSlug, planChargeNow, displayPrice]);
+  }, [giftCertCode, effectiveTenantSlug, planChargeNow, appliedGiftCert, selectedPaymentPlan, giftAddOnFee, displayPrice]);
 
   const handleGiftCertRemove = useCallback(() => {
     setGiftCertCode('');
@@ -2306,6 +2336,8 @@ const GuestDetailsPage: React.FC = () => {
           checkoutDate,
           guests: booking.guests ?? 1,
           ...(Array.isArray(booking.childAges) && booking.childAges.length > 0 ? { childAges: booking.childAges } : {}),
+          // GCP-028: stored for the host; changes no price and no limit.
+          ...(infantsCount > 0 ? { infants: infantsCount } : {}),
           ...(includeBreakfast ? { includeBreakfast: true } : {}),
           ...(bringingPet ? { pets: 1, hasPets: true } : {}),
           ...(booking.listingRatePlanId != null ? { listingRatePlanId: booking.listingRatePlanId } : {}),
@@ -2582,6 +2614,7 @@ const GuestDetailsPage: React.FC = () => {
           ...(stayPreferenceTags.length > 0 ? { stayPreferenceTags } : {}),
           guestNationality: formData.nationality || 'India',
           selectedAddOns: selectedAddOnsList.length > 0 ? selectedAddOnsList : undefined,
+          ...(infantsCount > 0 ? { infants: infantsCount } : {}),
           ...(Array.isArray(booking.childAges) && booking.childAges.length > 0 ? { childAges: booking.childAges } : {}),
           ...(includeBreakfast ? { includeBreakfast: true } : {}),
           ...(bringingPet ? { pets: 1, hasPets: true } : {}),
@@ -2670,6 +2703,8 @@ const GuestDetailsPage: React.FC = () => {
               guestName: formData.name.trim(),
               guestEmail: formData.email.trim(),
               guestPhone: e164Phone,
+              // GCP-066: what the guest ticked is added to the booking and paid from the certificate.
+              ...(selectedAddOnsList.length > 0 ? { selectedAddOns: selectedAddOnsList } : {}),
               ...(effectiveTenantSlug ? { tenantSlug: effectiveTenantSlug } : {}),
               ...(originHost ? { originHost } : {}),
             }),
@@ -2773,6 +2808,8 @@ const GuestDetailsPage: React.FC = () => {
                 checkinDate: mrCheckIn,
                 checkoutDate: mrCheckOut,
                 currency: currency || 'INR',
+                ...(selectedAddOnsList.length > 0 ? { selectedAddOns: selectedAddOnsList } : {}),
+                ...(infantsCount > 0 ? { infants: infantsCount } : {}),
                 ...(isMarketplaceCheckout ? { channel: 'marketplace', bookingSource: 'marketplace' } : {}),
                 ...(isAiReceptionistCheckout ? { channel: 'ai_receptionist', bookingSource: 'ai_receptionist' } : {}),
                 ...(isInstagramLinkCheckout ? { channel: 'instagram_link', bookingSource: 'instagram_link' } : {}),
@@ -4088,6 +4125,7 @@ const GuestDetailsPage: React.FC = () => {
                     ? `${booking.guests ?? 1} ${t('bookingWidget.guest')}`
                     : `${booking.guests ?? 1} ${t('bookingWidget.guestsLower')}`}
                 </span>
+                {infantsLine && <span data-testid="gd-infants-line">{infantsLine}</span>}
                 <span style={{ color: '#d6c2a8' }}>·</span>
                 {propertySlug && unitSlug && (
                   <Link to={`/homes/${propertySlug}/${unitSlug}`} className="gd-recap-edit-link">
@@ -4578,6 +4616,13 @@ const GuestDetailsPage: React.FC = () => {
                               <div className="gd-addon-desc">
                                 {displayPrice(ao.price)} {addOnPriceHint(ao.priceType, nights, stayGuestCount)}
                               </div>
+                              {ao.maxQuantity != null && ao.maxQuantity < ADD_ON_MAX_QTY && (
+                                <div className="gd-addon-desc" data-testid={`addon-left-${ao.addOnServiceId}`}>
+                                  {ao.maxQuantity > 0
+                                    ? t('guestCounts.addOnLeftForDates', { count: ao.maxQuantity })
+                                    : t('guestCounts.addOnNoneForDates')}
+                                </div>
+                              )}
                             </div>
                             <div className="gd-addon-price" style={{ textAlign: 'right' }}>
                               {qty > 0 ? displayPrice(lineTotal) : displayPrice(ao.price)}
@@ -4599,10 +4644,10 @@ const GuestDetailsPage: React.FC = () => {
                                   type="button"
                                   className="gd-addon-qty-btn"
                                   aria-label={t('sweep.increase', { name: ao.name })}
-                                  disabled={qty >= ADD_ON_MAX_QTY}
+                                  disabled={qty >= addOnMaxQty(ao)}
                                   onClick={() => setSelectedAddOns((p) => ({
                                     ...p,
-                                    [ao.addOnServiceId]: Math.min(ADD_ON_MAX_QTY, (p[ao.addOnServiceId] ?? 0) + 1),
+                                    [ao.addOnServiceId]: Math.min(addOnMaxQty(ao), (p[ao.addOnServiceId] ?? 0) + 1),
                                   }))}
                                 >
                                   +
@@ -5357,6 +5402,7 @@ const GuestDetailsPage: React.FC = () => {
               <h4 className="gd-aside-stay-name">{propertyName}{distinctUnitName ? ` · ${distinctUnitName}` : ''}</h4>
               <div className="gd-aside-stay-dates">
                 {checkInDisplay} → {checkOutDisplay} · {nights > 0 ? `${nights} ${nights === 1 ? t('bookingWidget.night') : t('bookingWidget.nights')}` : ''} · {(booking.guests ?? 1) === 1 ? `${booking.guests ?? 1} ${t('bookingWidget.guest')}` : `${booking.guests ?? 1} ${t('bookingWidget.guestsLower')}`}
+                {infantsLine ? ` · ${infantsLine}` : ''}
               </div>
               {isMultiRoomCheckout && booking.holdMultiRoomSelections && (
                 <ul className="mt-2 space-y-1 text-xs text-text-secondary" data-testid="gd-multi-room-list">
@@ -5551,7 +5597,7 @@ const GuestDetailsPage: React.FC = () => {
                 <span className="num">{displayPrice(touristTaxAmount)}</span>
               </div>
             )}
-            {displayedFeeAmount > 0 && (
+            {feeRowAmount > 0 && (
               <div className="gd-price-row" data-testid="checkout-payment-processing-row" title={t('r5.guestDetails.gatewayFeeTitle')}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                   {t('bookingWidget.paymentProcessing')}{displayedFeePercent != null && displayedFeePercent > 0 ? ` (${displayedFeePercent}%)` : ''}
@@ -5559,7 +5605,7 @@ const GuestDetailsPage: React.FC = () => {
                       The row `title` is kept as a native-hover fallback. */}
                   <FeeInfoTip fee="paymentProcessing" label={t('bookingWidget.paymentProcessing')} testId="fee-info-payment-processing" />
                 </span>
-                <span className="num">{displayPrice(displayedFeeAmount)}</span>
+                <span className="num">{displayPrice(feeRowAmount)}</span>
               </div>
             )}
             {/* GUEST-049 / TASK-102392: positive discount row only — negative variances are itemized

@@ -1,6 +1,7 @@
 import React from 'react';
 import type { MultiRoomOption, MultiRoomOptionsResponse } from '@/api/multiRoomClient';
 import { useTranslation } from '@/hooks/useTranslation';
+import type { MultiRoomLine } from './useMultiRoomQuotes';
 
 interface MultiRoomDrawerProps {
   open: boolean;
@@ -15,6 +16,12 @@ interface MultiRoomDrawerProps {
   onToggleRoom: (room: MultiRoomOption) => void;
   onBookTogether: () => void;
   submitting?: boolean;
+  /** GCP-053: the picked rooms cannot hold the party, so nothing can be booked until another room is added. */
+  partyTooBig?: boolean;
+  /** GCP-052: the first room, priced for the guests who sleep in it. */
+  anchorLine?: MultiRoomLine;
+  /** GCP-052: each other room, keyed by listing id, priced for the guests it would take. */
+  roomLines?: Record<number, MultiRoomLine>;
 }
 
 function formatInr(amount: number): string {
@@ -69,6 +76,9 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
   onToggleRoom,
   onBookTogether,
   submitting = false,
+  partyTooBig = false,
+  anchorLine,
+  roomLines,
 }) => {
   const { t } = useTranslation();
   if (!open) return null;
@@ -76,7 +86,18 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
   const maxRooms = options?.maxRoomsPerBooking ?? 4;
   const selectedCount = 1 + selectedExtraRooms.length;
   const atLimit = selectedCount >= maxRooms;
-  const combinedTotal = anchorTotal + selectedExtraRooms.reduce((sum, r) => sum + r.totalStayAmount, 0);
+  const anchorAmount = anchorLine ? anchorLine.amount : anchorTotal;
+  const roomAmount = (r: MultiRoomOption): number | null => (roomLines ? roomLines[r.listingId]?.amount ?? null : r.totalStayAmount);
+  const pricesMissing = anchorAmount == null || selectedExtraRooms.some((r) => roomAmount(r) == null);
+  const combinedTotal = (anchorAmount ?? 0) + selectedExtraRooms.reduce((sum, r) => sum + (roomAmount(r) ?? 0), 0);
+  /** "3 guests, ₹X", or why there is no amount. Dorms are sold by the bed. */
+  const lineText = (line: MultiRoomLine, isDorm: boolean): string => {
+    if (line.amount == null) return t(line.failed ? 'guestCounts.priceNotAvailable' : 'guestCounts.gettingPrice');
+    const key = isDorm
+      ? line.guests === 1 ? 'guestCounts.bedPriceOne' : 'guestCounts.bedPriceMany'
+      : line.guests === 1 ? 'guestCounts.guestPriceOne' : 'guestCounts.guestPriceMany';
+    return t(key, { count: line.guests, price: formatInr(line.amount) });
+  };
   const extraCapacity = selectedExtraRooms.reduce((sum, r) => sum + getRoomFreeCapacity(r), 0);
   const remainingGroupGuests = totalGroupGuests && totalGroupGuests > anchorGuests
     ? Math.max(0, totalGroupGuests - anchorGuests - extraCapacity)
@@ -126,8 +147,13 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
             <div>
               <p className="text-sm font-semibold text-text-primary">{anchorListingName}</p>
               <p className="text-xs text-text-secondary">{t('sweep.primaryRoom')} {anchorGuests} {t('bookingWidget.guest')}{anchorGuests === 1 ? '' : 's'}</p>
+              {anchorLine && (
+                <p className="text-xs font-semibold text-text-primary" data-testid="multi-room-anchor-line">
+                  {lineText(anchorLine, false)}
+                </p>
+              )}
             </div>
-            <span className="text-sm font-semibold text-text-primary">{formatInr(anchorTotal)}</span>
+            {!anchorLine && <span className="text-sm font-semibold text-text-primary">{formatInr(anchorTotal)}</span>}
           </div>
 
           {groupCannotBeSeated && (
@@ -190,8 +216,14 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
                       <p className="text-xs text-text-secondary">
                         {isDormOption
                           ? `${freeCap} free ${freeCap === 1 ? 'bed' : 'beds'}`
-                          : `Up to ${freeCap} guest${freeCap === 1 ? '' : 's'}`} · {formatInr(room.totalStayAmount)} {t('sweep.total')}
+                          : `Up to ${freeCap} guest${freeCap === 1 ? '' : 's'}`}
+                        {!roomLines && <> · {formatInr(room.totalStayAmount)} {t('sweep.total')}</>}
                       </p>
+                      {roomLines?.[room.listingId] && freeCap > 0 && (
+                        <p className="text-xs font-semibold text-text-primary" data-testid={`multi-room-line-${room.listingId}`}>
+                          {lineText(roomLines[room.listingId], isDormOption)}
+                        </p>
+                      )}
                     </div>
                     <button
                       type="button"
@@ -218,11 +250,13 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
         <div className="px-5 py-4 border-t border-border-subtle bg-bg-muted flex items-center justify-between gap-3">
           <div className="text-sm">
             <div className="font-semibold text-text-primary" data-testid="multi-room-summary-count">
-              {selectedCount} {selectedCount === 1 ? 'room' : 'rooms'} · {formatInr(combinedTotal)}
+              {selectedCount} {selectedCount === 1 ? 'room' : 'rooms'} · {pricesMissing ? t('guestCounts.gettingPrice') : formatInr(combinedTotal)}
             </div>
             <div className="text-xs text-text-secondary">
               {groupCannotBeSeated
                 ? 'Insufficient free beds for this group size'
+                : partyTooBig
+                  ? <span data-testid="multi-room-party-too-big">{t('guestCounts.addOneMoreRoom')}</span>
                 : selectedCount < 2
                   ? 'Add at least 1 more room to book together'
                   : 'One payment, separate room confirmations'}
@@ -230,7 +264,7 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
           </div>
           <button
             type="button"
-            disabled={selectedCount < 2 || submitting || groupCannotBeSeated || remainingGroupGuests > 0}
+            disabled={selectedCount < 2 || submitting || groupCannotBeSeated || remainingGroupGuests > 0 || partyTooBig || pricesMissing}
             onClick={onBookTogether}
             data-testid="multi-room-book-together"
             className="min-h-[44px] px-4 rounded-xl bg-brand-primary text-white text-sm font-semibold disabled:opacity-50"
