@@ -17,6 +17,7 @@ import {
 } from "../api/yourBookingClient";
 import { parseStructuredHouseRules } from "../utils/houseRules";
 import { getPoweredBySlug } from "../tenant/poweredByAtlas";
+import { useIsGuestLinkPage } from "@/utils/guestLinkPage";
 import { useTranslation, type TranslationParams } from "../i18n";
 
 /**
@@ -136,6 +137,7 @@ function Stay({
 export default function YourBookingPage() {
   const { token } = useParams<{ token: string }>();
   const { t, formatDate } = useTranslation();
+  const isGuestLinkPage = useIsGuestLinkPage();
   const [result, setResult] = useState<YourBookingResult | null>(null);
   const [attempt, setAttempt] = useState(0);
   // BNB-122: optional DPDP-explicit opt-in for post-checkout Book-Direct repeat pass (always unchecked by default)
@@ -289,7 +291,7 @@ export default function YourBookingPage() {
               <HostelSocialEventsCard token={token} />
             )}
 
-            {!data.isCancelled && token && !data.directRebookConsentGranted && (
+            {!data.isCancelled && token && !data.directRebookConsentGranted && !(isGuestLinkPage && data.isOtaBooking !== true) && (
               <section
                 data-testid="your-booking-direct-pass-card"
                 className="rounded-2xl border border-border-subtle bg-bg-surface p-5 shadow-level1 space-y-3"

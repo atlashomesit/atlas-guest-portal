@@ -6,6 +6,9 @@ import { BrowserRouter as Router, Routes, Route, useLocation, matchPath, Navigat
 import './App.css'
 import Navbar from "./components/commonComponents/navbar/Navbar"
 import Footer from "./components/commonComponents/footer/Footer"
+import GuestLinkFooter from "./components/commonComponents/footer/GuestLinkFooter"
+import { GuestLinkPageContext, isGuestLink } from "./utils/guestLinkPage"
+import { isMarketplaceSite } from "./tenant/displayBrand"
 import ScrollToTop from "./ScrollTop"
 import ErrorBoundary from "./components/ErrorBoundary"
 import { ToastContainer } from "react-toastify"
@@ -287,6 +290,15 @@ function AppWrapper() {
     };
   }, []);
 
+  // A tab opened from a message link keeps the guest's booking pages free of atlastays.com selling. Read once: the same
+  // address reached from inside the site (after checkout, My bookings) keeps the normal site around it.
+  const [openedFromGuestLink] = useState(() => isGuestLink(location.pathname, location.search));
+  const isGuestLinkPage = openedFromGuestLink && isGuestLink(location.pathname, location.search) && isMarketplaceSite();
+  // index.html's own title sells the marketplace; the page's title replaces this once the booking is on screen.
+  useEffect(() => {
+    if (isGuestLinkPage) document.title = t('guestLink.documentTitle');
+  }, [isGuestLinkPage, t]);
+
   const hideNavbarRoutes = ['/property_LocationDetails/:id'];
   // TASK-8093 / CLU-131: embed widget runs inside an iframe on a host's own site — no Atlas chrome.
   const isEmbedRoute = Boolean(matchPath('/embed/:embedKey', location.pathname) || matchPath('/embed/:embedKey/reviews', location.pathname) || matchPath('/embed/cluster/:clusterId', location.pathname));
@@ -300,10 +312,10 @@ function AppWrapper() {
   // PAY-078: Standalone copy-paste Quick-Pay checkout page.
   const isQuickPayRoute = Boolean(matchPath('/quick-pay/:packageCode', location.pathname));
 
-  const shouldHideNavbar = isEmbedRoute || isQrMenuRoute || isReviewQrRoute || isLinkInBioRoute || isKioskRoute || isQuickPayRoute || hideNavbarRoutes.some((pattern) =>
+  const shouldHideNavbar = isGuestLinkPage || isEmbedRoute || isQrMenuRoute || isReviewQrRoute || isLinkInBioRoute || isKioskRoute || isQuickPayRoute || hideNavbarRoutes.some((pattern) =>
     Boolean(matchPath(pattern, location.pathname))
   );
-  const shouldHideFooter = isEmbedRoute || isQrMenuRoute || isReviewQrRoute || isLinkInBioRoute || isKioskRoute || isQuickPayRoute;
+  const shouldHideFooter = isGuestLinkPage || isEmbedRoute || isQrMenuRoute || isReviewQrRoute || isLinkInBioRoute || isKioskRoute || isQuickPayRoute;
   // GUEST-149: classic tenant home no longer inlines the DPDP card in the hero (it pushed room cards
   // below the fold at 393px). The slim floating bottom bar is used on every route, including `/`.
   const inlineHomeConsent = false;
@@ -362,7 +374,7 @@ function AppWrapper() {
   }, [isEmbedRoute]);
 
   return (
-    <>
+    <GuestLinkPageContext.Provider value={isGuestLinkPage}>
       <InternalTenantRobotsMeta />
       <GuestNativeHooks />
       <a href="#main-content" className="skip-to-main">
@@ -563,9 +575,10 @@ function AppWrapper() {
       {!shouldHideFooter && <div className={inlineHomeConsent ? "home-inline-support" : inlineReviewSupport ? "review-inline-support" : undefined}><Suspense fallback={null}><SupportWidget placement={inlineReviewSupport ? "inline" : location.pathname === '/search' ? "search" : "floating"} /></Suspense></div>}
       {!shouldHideFooter && <Suspense fallback={null}><TalkToUsVoiceWidget hideLauncher={isCheckoutConsentRoute} /></Suspense>}
       {!shouldHideFooter && <Footer />}
-      {!shouldHideFooter && !inlineHomeConsent && !isInlineConsentRoute && <Suspense fallback={null}><CookieConsentBanner /></Suspense>}
+      {isGuestLinkPage && <GuestLinkFooter />}
+      {(!shouldHideFooter || isGuestLinkPage) && !inlineHomeConsent && !isInlineConsentRoute && <Suspense fallback={null}><CookieConsentBanner /></Suspense>}
       <ToastContainer position="top-right" newestOnTop pauseOnFocusLoss={false} />
-    </>
+    </GuestLinkPageContext.Provider>
   );
 }
 

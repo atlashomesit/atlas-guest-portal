@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { buildApiUrl, getApiHeaders } from "../api/client";
 import GuestGuidebookLocalArea, { type GuidebookLocalPin } from "./GuestGuidebookLocalArea";
+import { useIsGuestLinkPage } from "@/utils/guestLinkPage";
 import DpdpFiduciaryNotice from "./compliance/DpdpFiduciaryNotice";
 import { useTranslation } from "@/hooks/useTranslation";
 import { serverReason } from "@/utils/serverReason";
@@ -96,6 +97,8 @@ export default function GuestGuidebook({
 
   const hasLocal = Array.isArray(localAreaPins) && localAreaPins.length > 0;
   const hasVideos = clips.length > 0;
+  // A booking page opened from a message carries no offers, on the card's title or as a tick box.
+  const isGuestLinkPage = useIsGuestLinkPage();
   const showWhatsAppCard = Boolean(bookingRef && token) && guestHasDeliverablePhone === false && !captureDismissed;
 
   const handleSaveDirectContact = async (e: React.FormEvent) => {
@@ -148,7 +151,7 @@ export default function GuestGuidebook({
           <div className="flex items-start justify-between gap-2 mb-2">
             <div>
               <h3 className="text-sm font-semibold text-text-primary">
-                {t("guidebook.whatsAppCardTitle")}
+                {t(isGuestLinkPage ? "guestLink.whatsAppCardTitle" : "guidebook.whatsAppCardTitle")}
               </h3>
               <p className="text-xs text-text-secondary mt-0.5">
                 {t("guidebook.whatsAppCardSubtitle")}
@@ -193,7 +196,7 @@ export default function GuestGuidebook({
                 />
               </div>
 
-              {isOtaBooking !== true && (
+              {isOtaBooking !== true && !isGuestLinkPage && (
                 <label
                   htmlFor="guidebook-marketing-optin"
                   className="flex items-start gap-2.5 min-h-[44px] py-1 cursor-pointer select-none"
