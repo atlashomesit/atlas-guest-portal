@@ -4310,5 +4310,15 @@
     "saveError": "Не удалось сохранить. Повторите попытку.",
     "invalid": "Введите UPI ID или имя, номер счёта и IFSC.",
     "linkUsed": "Эта ссылка уже использована или устарела."
+  },
+  "guestLink": {
+    "documentTitle": "Your booking",
+    "chatSupport": "Chat with support",
+    "whatsAppCardTitle": "Get stay updates on WhatsApp",
+    "loadFailedTitle": "We could not load this page",
+    "loadFailedBody": "Please try again. If it still does not open, contact your host.",
+    "incompleteTitle": "This link is not complete",
+    "incompleteBody": "Open the full link from your message. If it still does not open, contact your host.",
+    "notFoundBody": "Check that you opened the full link from your message, or contact your host."
   }
 }
