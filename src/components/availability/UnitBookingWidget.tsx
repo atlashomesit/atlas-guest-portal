@@ -66,6 +66,7 @@ import { useTranslation } from '@/i18n';
 import ParentChildCrossSellBanner, { isParentListing, type ChildRoomPreview } from '../cluster/ParentChildCrossSellBanner';
 import MultiRoomDrawer, { getRoomFreeCapacity } from './MultiRoomDrawer';
 import { splitDormBeds, splitPartyAcrossRooms } from '@/utils/splitParty';
+import { useMultiRoomQuotes, type RoomQuoteRequest } from './useMultiRoomQuotes';
 import { createMultiRoomOrder, fetchMultiRoomOptions, type MultiRoomOption, type MultiRoomOptionsResponse } from '@/api/multiRoomClient';
 import { fetchClusterChildrenAvailability, type ClusterChildrenAvailability } from '@/api/clusterChildrenClient';
 import { fetchSisterAvailability, type SisterSpillover } from '@/api/sisterAvailabilityClient';
@@ -2669,21 +2670,76 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
   const partySize = isDorm ? guests : Math.max(guests, guestsOverLimit ?? 0);
   /** Guests (dorm: beds) for each room of a several-rooms booking; null when the picked rooms cannot hold the party. */
   const shareRooms = useCallback(
-    (extraRooms: MultiRoomOption[]): { anchor: number | null; extras: number[] } | null => {
+    (extraRooms: MultiRoomOption[], party: number = partySize): { anchor: number | null; extras: number[] } | null => {
       const extraCaps = extraRooms.map(getRoomFreeCapacity);
       const anchorBeds = dormOverBeds && dormBedsLeft != null ? dormBedsLeft : guests;
       if (isDorm) {
         // Dorms keep the bed split.
         const anchor = isParentOfCluster ? null : anchorBeds;
-        return { anchor, extras: splitDormBeds(partySize, dormOverBeds ? (anchor ?? 0) : partySize, extraCaps) };
+        return { anchor, extras: splitDormBeds(party, dormOverBeds ? (anchor ?? 0) : party, extraCaps) };
       }
       const caps = isParentOfCluster ? extraCaps : [effectiveMaxGuests, ...extraCaps];
-      const shares = splitPartyAcrossRooms(partySize, caps);
+      const shares = splitPartyAcrossRooms(party, caps);
       if (!shares) return null;
       return isParentOfCluster ? { anchor: null, extras: shares } : { anchor: shares[0], extras: shares.slice(1) };
     },
     [isDorm, dormOverBeds, dormBedsLeft, guests, partySize, effectiveMaxGuests, isParentOfCluster],
   );
+
+  // GCP-052: the several-rooms panel prices every room for the guests who would sleep in it.
+  const [dormBunkRates, setDormBunkRates] = useState<Record<number, number>>({});
+  const wantsBunkRates = multiRoomOpen && isDorm && bunkPreference === 'lower';
+  useEffect(() => {
+    if (!wantsBunkRates) return undefined;
+    const ctrl = new AbortController();
+    fetchPublicListings(ctrl.signal)
+      .then((listings) => {
+        setDormBunkRates(
+          Object.fromEntries(
+            listings
+              .filter((l) => l.allowGuestBunkSelection && (l.lowerBunkSurchargePerNight ?? 0) > 0)
+              .map((l) => [l.id, l.lowerBunkSurchargePerNight as number]),
+          ),
+        );
+      })
+      .catch(() => setDormBunkRates({}));
+    return () => ctrl.abort();
+  }, [wantsBunkRates]);
+
+  /** Shares for a set of rooms; a set too small for the party is shown filled to its limit. */
+  const previewShares = (extraRooms: MultiRoomOption[]) => {
+    const limit = (isParentOfCluster ? 0 : effectiveMaxGuests) + extraRooms.reduce((sum, r) => sum + getRoomFreeCapacity(r), 0);
+    return shareRooms(extraRooms) ?? shareRooms(extraRooms, Math.min(partySize, limit));
+  };
+  const anchorListingIdNum = Number(listingId);
+  const multiRoomQuoteRequests: RoomQuoteRequest[] = [];
+  let anchorShare = dormOverBeds && dormBedsLeft != null ? dormBedsLeft : guests;
+  if (multiRoomOpen && multiRoomOptions?.enabled && !isParentOfCluster && anchorListingIdNum > 0) {
+    const picked = previewShares(selectedExtraRooms);
+    anchorShare = picked?.anchor ?? anchorShare;
+    const bunkFee = (ratePerNight: number | null | undefined, beds: number) =>
+      wantsBunkRates && ratePerNight != null && ratePerNight > 0 ? Math.round(ratePerNight * beds * priceDetails.nights * 100) / 100 : 0;
+    multiRoomQuoteRequests.push({
+      listingId: anchorListingIdNum,
+      guests: anchorShare,
+      listingRatePlanId: selectedRatePlanId,
+      includeBreakfast: Boolean(includeBreakfast),
+      surcharge: bunkFee(allowGuestBunkSelection === false ? 0 : lowerBunkSurchargePerNight, anchorShare),
+    });
+    for (const room of multiRoomOptions.rooms) {
+      if (getRoomFreeCapacity(room) <= 0) continue;
+      const index = selectedExtraRooms.findIndex((r) => r.listingId === room.listingId);
+      const share = index >= 0 ? picked?.extras[index] : previewShares([...selectedExtraRooms, room])?.extras[selectedExtraRooms.length];
+      if (!share) continue;
+      const isDormOption = (room.accommodationType ?? '').toLowerCase() === 'hosteldorm';
+      multiRoomQuoteRequests.push({
+        listingId: room.listingId,
+        guests: share,
+        surcharge: isDormOption ? bunkFee(dormBunkRates[room.listingId], share) : 0,
+      });
+    }
+  }
+  const multiRoomLines = useMultiRoomQuotes(multiRoomQuoteRequests, gstRangeStartIso, gstRangeEndIso, verifiedTenantSlug);
 
   const handleBookMultiRoomTogether = useCallback(async (extraRooms: MultiRoomOption[]) => {
     if (!dateRange.startDate || !dateRange.endDate || extraRooms.length === 0 || multiRoomSubmitting) return;
@@ -4747,9 +4803,11 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           open={multiRoomOpen}
           onClose={() => setMultiRoomOpen(false)}
           anchorListingName={listingName || 'Primary room'}
-          anchorGuests={dormOverBeds && dormBedsLeft != null ? dormBedsLeft : guests}
+          anchorGuests={anchorShare}
           totalGroupGuests={dormOverBeds ? guests : undefined}
           anchorTotal={finalTotal}
+          anchorLine={multiRoomLines[anchorListingIdNum]}
+          roomLines={multiRoomLines}
           options={multiRoomOptions}
           loading={multiRoomLoading}
           selectedExtraRooms={selectedExtraRooms}

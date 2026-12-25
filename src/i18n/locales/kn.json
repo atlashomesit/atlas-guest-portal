@@ -4323,6 +4323,12 @@
     "notFoundBody": "ನಿಮ್ಮ ಸಂದೇಶದಲ್ಲಿರುವ ಪೂರ್ಣ ಲಿಂಕ್ ತೆರೆದಿದ್ದೀರಾ ಎಂದು ಪರಿಶೀಲಿಸಿ, ಅಥವಾ ನಿಮ್ಮ ಆತಿಥೇಯರನ್ನು ಸಂಪರ್ಕಿಸಿ."
   },
   "guestCounts": {
-    "addOneMoreRoom": "ಇನ್ನೊಂದು ಕೊಠಡಿಯನ್ನು ಸೇರಿಸಿ"
+    "addOneMoreRoom": "ಇನ್ನೊಂದು ಕೊಠಡಿಯನ್ನು ಸೇರಿಸಿ",
+    "guestPriceOne": "{{count}} ಅತಿಥಿ, {{price}}",
+    "guestPriceMany": "{{count}} ಅತಿಥಿಗಳು, {{price}}",
+    "bedPriceOne": "{{count}} ಹಾಸಿಗೆ, {{price}}",
+    "bedPriceMany": "{{count}} ಹಾಸಿಗೆಗಳು, {{price}}",
+    "gettingPrice": "ಬೆಲೆ ತರಲಾಗುತ್ತಿದೆ…",
+    "priceNotAvailable": "ಸದ್ಯ ಬೆಲೆ ಲಭ್ಯವಿಲ್ಲ"
   }
 }

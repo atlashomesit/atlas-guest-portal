@@ -1,7 +1,8 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import MultiRoomDrawer from './MultiRoomDrawer';
+import { splitPartyAcrossRooms } from '@/utils/splitParty';
 
 describe('MultiRoomDrawer (CLU-038)', () => {
   it('enforces max rooms cap and triggers onBookTogether when 2+ rooms are selected', () => {
@@ -75,5 +76,65 @@ describe('MultiRoomDrawer (CLU-038)', () => {
     expect(onToggleRoom).toHaveBeenCalledTimes(2);
     expect(onToggleRoom).toHaveBeenNthCalledWith(1, dorm2);
     expect(onToggleRoom).toHaveBeenNthCalledWith(2, privRoom);
+  });
+
+  const room = (listingId: number, maxGuests: number) => ({ listingId, name: `Room ${listingId}`, maxGuests, availableBeds: maxGuests, nightlyRate: 0, totalStayAmount: 999999 });
+  const drawer = (anchorLine: { guests: number; amount: number | null; failed: boolean }, roomLines: Record<number, { guests: number; amount: number | null; failed: boolean }>, selected: ReturnType<typeof room>[], extra: { partyTooBig?: boolean } = {}) => (
+    <MultiRoomDrawer
+      open
+      onClose={vi.fn()}
+      anchorListingName="Room 1"
+      anchorGuests={anchorLine.guests}
+      anchorTotal={888888}
+      anchorLine={anchorLine}
+      roomLines={roomLines}
+      loading={false}
+      options={{ enabled: true, maxRoomsPerBooking: 4, propertyId: 1, propertyName: 'P', currency: 'INR', rooms: [room(2, 4), room(3, 4)] }}
+      selectedExtraRooms={selected}
+      onToggleRoom={vi.fn()}
+      onBookTogether={vi.fn()}
+      {...extra}
+    />
+  );
+
+  it('GCP-053: shares add up to the party and no room is over its limit', () => {
+    const [anchor, second] = splitPartyAcrossRooms(6, [4, 4])!;
+    expect(anchor + second).toBe(6);
+    expect(anchor).toBeLessThanOrEqual(4);
+    expect(second).toBeLessThanOrEqual(4);
+    render(drawer({ guests: anchor, amount: 5000, failed: false }, { 2: { guests: second, amount: 5000, failed: false } }, [room(2, 4)]));
+    expect(screen.getByTestId('multi-room-anchor-line').textContent).toContain('3 guests');
+    expect(screen.getByTestId('multi-room-line-2').textContent).toContain('3 guests');
+  });
+
+  it('GCP-052: lists each room at its share price, for 1 guest and for the largest party', () => {
+    render(drawer({ guests: 1, amount: 3000, failed: false }, { 2: { guests: 1, amount: 2500, failed: false }, 3: { guests: 1, amount: 2000, failed: false } }, []));
+    expect(screen.getByTestId('multi-room-line-2').textContent).toContain('1 guest, ₹2,500');
+    expect(screen.getByTestId('multi-room-anchor-line').textContent).toContain('1 guest, ₹3,000');
+    expect(screen.queryByText(/9,99,999/)).toBeNull();
+    cleanup();
+    render(drawer({ guests: 4, amount: 4200, failed: false }, { 2: { guests: 4, amount: 3900, failed: false } }, [room(2, 4)]));
+    expect(screen.getByTestId('multi-room-line-2').textContent).toContain('4 guests, ₹3,900');
+  });
+
+  it('GCP-052: the total equals the sum of the lines', () => {
+    render(drawer({ guests: 3, amount: 4100, failed: false }, { 2: { guests: 3, amount: 3300, failed: false } }, [room(2, 4)]));
+    expect(screen.getByTestId('multi-room-summary-count').textContent).toContain('₹7,400');
+    expect((screen.getByTestId('multi-room-book-together') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('GCP-052: Book is off while a picked room has no price', () => {
+    render(drawer({ guests: 3, amount: 4100, failed: false }, { 2: { guests: 3, amount: null, failed: false } }, [room(2, 4)]));
+    expect((screen.getByTestId('multi-room-book-together') as HTMLButtonElement).disabled).toBe(true);
+    cleanup();
+    render(drawer({ guests: 3, amount: null, failed: true }, { 2: { guests: 3, amount: 3300, failed: false } }, [room(2, 4)]));
+    expect((screen.getByTestId('multi-room-book-together') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('multi-room-anchor-line').textContent).toContain('Price not available');
+  });
+
+  it('GCP-053: Book is off and says to add a room while the rooms cannot hold the party', () => {
+    render(drawer({ guests: 4, amount: 4100, failed: false }, { 2: { guests: 4, amount: 3300, failed: false } }, [room(2, 4)], { partyTooBig: true }));
+    expect((screen.getByTestId('multi-room-book-together') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('multi-room-party-too-big').textContent).toBe('Add one more room');
   });
 });

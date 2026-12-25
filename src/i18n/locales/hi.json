@@ -4323,6 +4323,12 @@
     "notFoundBody": "जाँचें कि आपने अपने संदेश से पूरा लिंक खोला है, या अपने होस्ट से संपर्क करें।"
   },
   "guestCounts": {
-    "addOneMoreRoom": "एक और कमरा जोड़ें"
+    "addOneMoreRoom": "एक और कमरा जोड़ें",
+    "guestPriceOne": "{{count}} अतिथि, {{price}}",
+    "guestPriceMany": "{{count}} अतिथि, {{price}}",
+    "bedPriceOne": "{{count}} बिस्तर, {{price}}",
+    "bedPriceMany": "{{count}} बिस्तर, {{price}}",
+    "gettingPrice": "कीमत देखी जा रही है…",
+    "priceNotAvailable": "अभी कीमत उपलब्ध नहीं है"
   }
 }

@@ -4323,6 +4323,12 @@
     "notFoundBody": "Check that you opened the full link from your message, or contact your host."
   },
   "guestCounts": {
-    "addOneMoreRoom": "Add one more room"
+    "addOneMoreRoom": "Add one more room",
+    "guestPriceOne": "{{count}} guest, {{price}}",
+    "guestPriceMany": "{{count}} guests, {{price}}",
+    "bedPriceOne": "{{count}} bed, {{price}}",
+    "bedPriceMany": "{{count}} beds, {{price}}",
+    "gettingPrice": "Getting the price…",
+    "priceNotAvailable": "Price not available right now"
   }
 }

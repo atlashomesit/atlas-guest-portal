@@ -4323,6 +4323,12 @@
     "notFoundBody": "మీ సందేశంలోని పూర్తి లింక్‌ను తెరిచారో లేదో చూడండి, లేదా మీ హోస్ట్‌ను సంప్రదించండి."
   },
   "guestCounts": {
-    "addOneMoreRoom": "ఇంకో గదిని జోడించండి"
+    "addOneMoreRoom": "ఇంకో గదిని జోడించండి",
+    "guestPriceOne": "{{count}} అతిథి, {{price}}",
+    "guestPriceMany": "{{count}} అతిథులు, {{price}}",
+    "bedPriceOne": "{{count}} పడక, {{price}}",
+    "bedPriceMany": "{{count}} పడకలు, {{price}}",
+    "gettingPrice": "ధర చూస్తున్నాం…",
+    "priceNotAvailable": "ప్రస్తుతం ధర అందుబాటులో లేదు"
   }
 }
