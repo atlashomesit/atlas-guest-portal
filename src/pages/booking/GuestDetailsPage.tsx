@@ -67,6 +67,7 @@ import {
 import { formatDisplayNumber, getContactEmail, getTelLink, getWhatsAppLink } from '@/config/contact';
 import { StayPreferenceChips } from '@/components/booking/StayPreferenceChips';
 import {
+  addOnGuestFee,
   computeCheckoutTotal,
   resolveCheckoutChargeReconciliation,
   stayIncludesWeekendNight,
@@ -1505,6 +1506,17 @@ const GuestDetailsPage: React.FC = () => {
   const promoRowAmount = linkQuote ? linkQuote.discount : confirmedPromoDiscount;
   const promoFeeShrink = linkQuote ? Math.max(0, linkQuote.reduction - linkQuote.discount) : 0;
 
+  const isMultiRoomCheckout = Boolean(
+    booking.holdGroupReference &&
+    booking.holdMultiRoomSelections &&
+    booking.holdMultiRoomSelections.length >= 2,
+  );
+
+  // GCP-066: a gift certificate is charged the guest fee on add-ons too, so the gift checkout shows it in the fee row and the total.
+  const giftAddOnFee = isMultiRoomCheckout || messageHost ? 0 : addOnGuestFee(addOnsTotal, priceBreakdown?.convenienceFeePercent);
+  const addOnFeeShown = appliedGiftCert ? giftAddOnFee : 0;
+  const feeRowAmount = displayedFeeAmount + addOnFeeShown;
+
   const { perNight, displayTotal } =
     computeCheckoutTotal({
       baseAmount: serverFinalAmount == null ? baseAmount + unquotedPetFeeAmount + lowerBunkSurchargeTotal + unquotedDayEventDelta : baseAmount,
@@ -1514,6 +1526,7 @@ const GuestDetailsPage: React.FC = () => {
       serverFinalAmount,
       touristTaxAmount,
       addOnsTotal,
+      addOnFeeAmount: addOnFeeShown,
       promoDiscountAmount: confirmedPromoDiscount,
       referralDiscountAmount,
     });
@@ -1545,7 +1558,7 @@ const GuestDetailsPage: React.FC = () => {
     childChargeAmount,
     weekendRateAdjustmentAmount,
     touristTaxAmount,
-    displayedFeeAmount,
+    displayedFeeAmount: feeRowAmount,
     addOnsTotal,
     confirmedPromoDiscount,
     referralDiscountAmount,
@@ -1883,12 +1896,6 @@ const GuestDetailsPage: React.FC = () => {
   const checkoutPriceKnown =
     quoteRefusedMessage == null && (serverFinalAmount != null || baseAmount > 0);
 
-  const isMultiRoomCheckout = Boolean(
-    booking.holdGroupReference &&
-    booking.holdMultiRoomSelections &&
-    booking.holdMultiRoomSelections.length >= 2,
-  );
-
   const [selectedPaymentPlan, setSelectedPaymentPlan] = useState<PaymentPlanChoice>('Full');
   const paymentPlans = priceBreakdown?.paymentPlans ?? null;
   useEffect(() => {
@@ -1937,7 +1944,9 @@ const GuestDetailsPage: React.FC = () => {
 
   const giftCertAppliedAmount = useMemo(() => {
     if (!appliedGiftCert || appliedGiftCert.applicableAmountInr <= 0) return 0;
-    return Math.min(appliedGiftCert.applicableAmountInr, Math.max(0, planChargeNow));
+    // GCP-066: up to the balance, not the figure first checked: the fee on add-ons and add-ons ticked later are taken too.
+    const covers = Math.max(appliedGiftCert.applicableAmountInr, appliedGiftCert.remainingBalanceInr);
+    return Math.min(covers, Math.max(0, planChargeNow));
   }, [appliedGiftCert, planChargeNow]);
 
   const netPayableAfterGiftCert = useMemo(
@@ -2225,7 +2234,8 @@ const GuestDetailsPage: React.FC = () => {
         headers: { 'Content-Type': 'application/json', ...getApiHeaders(effectiveTenantSlug) },
         body: JSON.stringify({
           code,
-          stayTotalInr: Math.max(0, planChargeNow),
+          // GCP-066: ask about the total the page will show once the certificate is on, fee on add-ons included.
+          stayTotalInr: Math.max(0, planChargeNow + (!appliedGiftCert && selectedPaymentPlan === 'Full' ? giftAddOnFee : 0)),
           ...(effectiveTenantSlug ? { tenantSlug: effectiveTenantSlug } : {}),
         }),
       });
@@ -2267,7 +2277,7 @@ const GuestDetailsPage: React.FC = () => {
     } finally {
       setGiftCertValidating(false);
     }
-  }, [giftCertCode, effectiveTenantSlug, planChargeNow, displayPrice]);
+  }, [giftCertCode, effectiveTenantSlug, planChargeNow, appliedGiftCert, selectedPaymentPlan, giftAddOnFee, displayPrice]);
 
   const handleGiftCertRemove = useCallback(() => {
     setGiftCertCode('');
@@ -5587,7 +5597,7 @@ const GuestDetailsPage: React.FC = () => {
                 <span className="num">{displayPrice(touristTaxAmount)}</span>
               </div>
             )}
-            {displayedFeeAmount > 0 && (
+            {feeRowAmount > 0 && (
               <div className="gd-price-row" data-testid="checkout-payment-processing-row" title={t('r5.guestDetails.gatewayFeeTitle')}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                   {t('bookingWidget.paymentProcessing')}{displayedFeePercent != null && displayedFeePercent > 0 ? ` (${displayedFeePercent}%)` : ''}
@@ -5595,7 +5605,7 @@ const GuestDetailsPage: React.FC = () => {
                       The row `title` is kept as a native-hover fallback. */}
                   <FeeInfoTip fee="paymentProcessing" label={t('bookingWidget.paymentProcessing')} testId="fee-info-payment-processing" />
                 </span>
-                <span className="num">{displayPrice(displayedFeeAmount)}</span>
+                <span className="num">{displayPrice(feeRowAmount)}</span>
               </div>
             )}
             {/* GUEST-049 / TASK-102392: positive discount row only — negative variances are itemized

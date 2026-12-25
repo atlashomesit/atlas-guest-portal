@@ -83,6 +83,8 @@ export type CheckoutTotalInput = {
   /** TASK-5185: tourism tax already inside serverFinalAmount — must not be folded into GST. */
   touristTaxAmount?: number;
   addOnsTotal: number;
+  /** GCP-066: the guest fee the server takes on the add-ons; see addOnGuestFee. */
+  addOnFeeAmount?: number;
   promoDiscountAmount: number;
   referralDiscountAmount: number;
 };
@@ -98,6 +100,16 @@ export type CheckoutTotalBreakdown = {
   displayTotal: number;
 };
 
+/**
+ * GCP-066: the fee on add-ons, worked out as the server does (RazorpayPaymentService.AddSelectedAddOnsAsync). The quote's fee
+ * percent is 0 when the host does not pass the fee to guests.
+ */
+export function addOnGuestFee(addOnsTotal: number, convenienceFeePercent: number | null | undefined): number {
+  const percent = feePercent(convenienceFeePercent) ?? 0;
+  if (percent <= 0 || !(addOnsTotal > 0)) return 0;
+  return Math.round(addOnsTotal * percent) / 100;
+}
+
 export function computeCheckoutTotal(input: CheckoutTotalInput): CheckoutTotalBreakdown {
   const {
     baseAmount,
@@ -107,6 +119,7 @@ export function computeCheckoutTotal(input: CheckoutTotalInput): CheckoutTotalBr
     serverFinalAmount,
     touristTaxAmount: touristTaxInput = 0,
     addOnsTotal,
+    addOnFeeAmount = 0,
     promoDiscountAmount,
     referralDiscountAmount,
   } = input;
@@ -132,7 +145,7 @@ export function computeCheckoutTotal(input: CheckoutTotalInput): CheckoutTotalBr
 
   const displayTotal = Math.max(
     1,
-    baseStayTotal + safeNum(addOnsTotal) - safeNum(promoDiscountAmount) - safeNum(referralDiscountAmount),
+    baseStayTotal + safeNum(addOnsTotal) + safeNum(addOnFeeAmount) - safeNum(promoDiscountAmount) - safeNum(referralDiscountAmount),
   );
 
   return {
