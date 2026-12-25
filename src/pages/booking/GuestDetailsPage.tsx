@@ -2670,6 +2670,8 @@ const GuestDetailsPage: React.FC = () => {
               guestName: formData.name.trim(),
               guestEmail: formData.email.trim(),
               guestPhone: e164Phone,
+              // GCP-066: what the guest ticked is added to the booking and paid from the certificate.
+              ...(selectedAddOnsList.length > 0 ? { selectedAddOns: selectedAddOnsList } : {}),
               ...(effectiveTenantSlug ? { tenantSlug: effectiveTenantSlug } : {}),
               ...(originHost ? { originHost } : {}),
             }),
@@ -2773,6 +2775,7 @@ const GuestDetailsPage: React.FC = () => {
                 checkinDate: mrCheckIn,
                 checkoutDate: mrCheckOut,
                 currency: currency || 'INR',
+                ...(selectedAddOnsList.length > 0 ? { selectedAddOns: selectedAddOnsList } : {}),
                 ...(isMarketplaceCheckout ? { channel: 'marketplace', bookingSource: 'marketplace' } : {}),
                 ...(isAiReceptionistCheckout ? { channel: 'ai_receptionist', bookingSource: 'ai_receptionist' } : {}),
                 ...(isInstagramLinkCheckout ? { channel: 'instagram_link', bookingSource: 'instagram_link' } : {}),
