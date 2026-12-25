@@ -441,6 +441,10 @@ export function DateGuestPicker({
           <option key={n} value={n}>{n} {t('bookingWidget.guest')}{n === 1 ? '' : 's'}</option>
         ))}
       </select>
+      {/* GCP-077: the limit is written beside the count. */}
+      <p className="-mt-2 mb-3 text-xs text-text-muted" data-testid="embed-guest-limit">
+        {t(effectiveMaxGuests === 1 ? 'guestCounts.upToOneGuest' : 'guestCounts.upToGuests', { count: effectiveMaxGuests })}
+      </p>
 
       <button
         type="button"

@@ -3554,11 +3554,15 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                   {t(dormStop === 1 ? 'guestCounts.onlyOneBedFree' : 'guestCounts.onlyBedsFree', { count: dormStop })}
                 </small>
               )}
-              {guests >= effectiveMaxGuests && !dormStoppedByFreeBeds && (
+              {isDorm && guests >= effectiveMaxGuests && !dormStoppedByFreeBeds && (
                 <small style={{ display: 'block', fontSize: '10px', color: 'var(--text-muted, #6b5a55)', marginTop: 2 }}>
-                  {isDorm
-                    ? `Maximum ${effectiveMaxGuests} bed${effectiveMaxGuests === 1 ? '' : 's'} per booking`
-                    : `Maximum ${effectiveMaxGuests} guest${effectiveMaxGuests === 1 ? '' : 's'} for this home`}
+                  {`Maximum ${effectiveMaxGuests} bed${effectiveMaxGuests === 1 ? '' : 's'} per booking`}
+                </small>
+              )}
+              {/* GCP-077: the limit is written beside the count from the start, not only once the guest reaches it. */}
+              {!isDorm && (
+                <small data-testid="bw-guest-limit" style={{ display: 'block', fontSize: '10px', color: 'var(--text-muted, #6b5a55)', marginTop: 2 }}>
+                  {t(effectiveMaxGuests === 1 ? 'guestCounts.upToOneGuest' : 'guestCounts.upToGuests', { count: effectiveMaxGuests })}
                 </small>
               )}
               {guestsOverLimit != null && guestsOverLimit > effectiveMaxGuests && (
@@ -3578,6 +3582,18 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                   style={{ display: 'block', fontSize: '10px', color: 'var(--text-muted, #6b5a55)', marginTop: 2 }}
                 >
                   {includedGuestsLine}
+                </small>
+              )}
+              {/* GCP-077: once the dates are priced, how much of the price is for guests beyond those included (the server's figure). */}
+              {!isDorm && serverGstMatchesSelection && serverPriceBreakdown?.includedGuests != null && (serverPriceBreakdown.extraGuestPortion ?? 0) > 0 && (
+                <small
+                  data-testid="bw-extra-guests-for-dates"
+                  style={{ display: 'block', fontSize: '10px', color: 'var(--text-muted, #6b5a55)', marginTop: 2 }}
+                >
+                  {t('guestCounts.forDatesExtraGuests', {
+                    amount: displayPrice(Math.round(serverPriceBreakdown.extraGuestPortion!)),
+                    count: Math.max(1, guests - serverPriceBreakdown.includedGuests),
+                  })}
                 </small>
               )}
             </div>
