@@ -4310,5 +4310,12 @@
     "saveError": "无法保存，请重试。",
     "invalid": "请输入UPI ID，或账户姓名、账号和IFSC。",
     "linkUsed": "此链接已被使用或已过期。"
+  },
+  "guestLink": {
+    "loadFailedTitle": "We could not load this page",
+    "loadFailedBody": "Please try again. If it still does not open, contact your host.",
+    "incompleteTitle": "This link is not complete",
+    "incompleteBody": "Open the full link from your message. If it still does not open, contact your host.",
+    "notFoundBody": "Check that you opened the full link from your message, or contact your host."
   }
 }
