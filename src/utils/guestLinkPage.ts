@@ -1,0 +1,31 @@
+/**
+ * A booking page a guest opened from a message carries no atlastays.com selling: the guest may have booked on
+ * Booking.com or Airbnb, and came for their own stay. `AppWrapper` decides; pages read `useIsGuestLinkPage()`.
+ */
+import { createContext, useContext } from "react";
+import { matchPath } from "react-router-dom";
+
+/** The guest addresses our messages send. `keys`: the address only counts when it carries one of these. */
+const GUEST_LINKS: ReadonlyArray<{ path: string; keys?: readonly string[] }> = [
+  { path: "/booking/:bookingId", keys: ["t", "ct"] },
+  { path: "/booking/:bookingId/deposit", keys: ["t"] },
+  { path: "/check-in/:bookingRef", keys: ["t", "token", "guestToken"] },
+  { path: "/checkin/:bookingRef", keys: ["t", "token", "guestToken"] },
+  { path: "/pre-arrival", keys: ["token"] },
+  { path: "/house-rules/:bookingRef" },
+  { path: "/your-booking/:token" },
+  { path: "/pay/:token" },
+];
+
+export function isGuestLink(pathname: string, search: string): boolean {
+  const params = new URLSearchParams(search);
+  return GUEST_LINKS.some(
+    ({ path, keys }) => Boolean(matchPath(path, pathname)) && (!keys || keys.some((key) => Boolean(params.get(key)?.trim()))),
+  );
+}
+
+export const GuestLinkPageContext = createContext(false);
+
+export function useIsGuestLinkPage(): boolean {
+  return useContext(GuestLinkPageContext);
+}
