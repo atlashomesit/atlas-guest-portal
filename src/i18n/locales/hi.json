@@ -4344,6 +4344,10 @@
     "searchNoRoom": "यहाँ कोई एक कमरा {{count}} अतिथियों के लिए नहीं है.",
     "marketplaceOnePlace": "{{count}} अतिथियों के लिए एक ही जगह खोज रहे हैं? कम अतिथि चुनें और एक से ज़्यादा कमरे बुक करें.",
     "addOnLeftForDates": "आपकी तारीखों के लिए {{count}} बचे हैं",
-    "addOnNoneForDates": "आपकी तारीखों के लिए उपलब्ध नहीं"
+    "addOnNoneForDates": "आपकी तारीखों के लिए उपलब्ध नहीं",
+    "upToGuests": "अधिकतम {{count}} मेहमान",
+    "upToOneGuest": "अधिकतम {{count}} मेहमान",
+    "extraGuestFeeLine": "अतिरिक्त मेहमान शुल्क - {{count}}",
+    "forDatesExtraGuests": "आपकी तारीखों के लिए, कीमत में से {{amount}} अतिरिक्त मेहमानों के लिए है - {{count}}"
   }
 }

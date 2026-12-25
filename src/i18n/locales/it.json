@@ -4344,6 +4344,10 @@
     "searchNoRoom": "No single room here takes {{count}} guests.",
     "marketplaceOnePlace": "Looking for one place for {{count}} guests? Try fewer guests and book more than one room.",
     "addOnLeftForDates": "{{count}} left for your dates",
-    "addOnNoneForDates": "Not available for your dates"
+    "addOnNoneForDates": "Not available for your dates",
+    "upToGuests": "Up to {{count}} guests",
+    "upToOneGuest": "Up to {{count}} guest",
+    "extraGuestFeeLine": "Extra guest fee ({{count}} guests)",
+    "forDatesExtraGuests": "For your dates, {{amount}} of the price is for extra guests ({{count}})"
   }
 }

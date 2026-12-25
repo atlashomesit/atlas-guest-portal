@@ -25,8 +25,8 @@ export type BookingPriceBreakdown = {
   ratePlanMandatoryFeeLabel?: string | null;
   /** TASK-10299273: itemized pet fee included in finalAmount when guest brings a pet. */
   petFee?: number;
-  /** GUEST-049: itemized extra guest fee included in finalAmount. */
-  extraGuestFee?: number;
+  /** GCP-032: the part of baseAmount that is for guests beyond the number included. */
+  extraGuestPortion?: number;
   /** GUEST-049: itemized weekend rate differential included in finalAmount. */
   weekendRateAdjustmentAmount?: number;
   /** DYN-005 / TASK-1040117: genuine pre-promotion nightly rate from server PriceBreakdownDto. */

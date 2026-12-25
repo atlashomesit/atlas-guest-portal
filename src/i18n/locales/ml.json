@@ -4344,6 +4344,10 @@
     "searchNoRoom": "ഇവിടെ ഒരു മുറിയിലും {{count}} അതിഥികൾക്ക് ഇടമില്ല.",
     "marketplaceOnePlace": "{{count}} അതിഥികൾക്ക് ഒരിടം തിരയുകയാണോ? കുറച്ച് അതിഥികളെ തിരഞ്ഞെടുത്ത് ഒന്നിലധികം മുറികൾ ബുക്ക് ചെയ്യുക.",
     "addOnLeftForDates": "നിങ്ങളുടെ തീയതികൾക്ക് {{count}} ബാക്കിയുണ്ട്",
-    "addOnNoneForDates": "നിങ്ങളുടെ തീയതികൾക്ക് ലഭ്യമല്ല"
+    "addOnNoneForDates": "നിങ്ങളുടെ തീയതികൾക്ക് ലഭ്യമല്ല",
+    "upToGuests": "പരമാവധി {{count}} അതിഥികൾ",
+    "upToOneGuest": "പരമാവധി {{count}} അതിഥി",
+    "extraGuestFeeLine": "അധിക അതിഥി ഫീസ് - {{count}}",
+    "forDatesExtraGuests": "നിങ്ങളുടെ തീയതികൾക്ക്, വിലയിൽ {{amount}} അധിക അതിഥികൾക്കുള്ളതാണ് - {{count}}"
   }
 }

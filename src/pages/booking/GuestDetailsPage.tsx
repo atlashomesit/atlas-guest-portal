@@ -1306,7 +1306,7 @@ const GuestDetailsPage: React.FC = () => {
             ...(quote.ratePlanMandatoryFee
               ? { ratePlanMandatoryFee: quote.ratePlanMandatoryFee, ratePlanMandatoryFeeLabel: quote.ratePlanMandatoryFeeLabel }
               : {}),
-            ...(quote.extraGuestFee ? { extraGuestFee: quote.extraGuestFee } : {}),
+            ...(quote.extraGuestPortion ? { extraGuestPortion: quote.extraGuestPortion } : {}),
             ...(quote.childChargeAmount ? { childChargeAmount: quote.childChargeAmount } : {}),
             ...(quote.childPricingSummary ? { childPricingSummary: quote.childPricingSummary } : {}),
             ...(quote.childPricingConfigured !== undefined ? { childPricingConfigured: quote.childPricingConfigured } : {}),
@@ -1415,7 +1415,9 @@ const GuestDetailsPage: React.FC = () => {
         : 0;
   const unquotedPetFeeAmount =
     quotedPetFeeAmount === 0 && petsAllowedOnListing && bringingPet ? configuredPetFeePerStay : 0;
-  const extraGuestFeeAmount = Math.max(0, Math.round(Number(priceBreakdown?.extraGuestFee) || 0));
+  const extraGuestPortion = Math.max(0, Math.round(Number(priceBreakdown?.extraGuestPortion) || 0));
+  // GCP-032: the child charge is in the total but not in baseAmount; its own row must be counted or it is added to the room row too.
+  const childChargeAmount = Math.max(0, Math.round(Number(priceBreakdown?.childChargeAmount) || 0));
   const weekendRateAdjustmentAmount = Math.max(0, Math.round(Number(priceBreakdown?.weekendRateAdjustmentAmount) || 0));
 
   // HSL-119: Reconcile lower-bunk surcharge from router location state, BookingContext, and server hold/order response
@@ -1533,7 +1535,8 @@ const GuestDetailsPage: React.FC = () => {
     breakfastExtraAmount,
     lowerBunkSurchargeAmount: lowerBunkSurchargeTotal + dayEventTotal,
     petFeeAmount,
-    extraGuestFeeAmount,
+    extraGuestPortion,
+    childChargeAmount,
     weekendRateAdjustmentAmount,
     touristTaxAmount,
     displayedFeeAmount,

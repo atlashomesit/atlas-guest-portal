@@ -4344,6 +4344,10 @@
     "searchNoRoom": "এখানে কোনো একটি ঘরে {{count}} জন অতিথি ধরে না.",
     "marketplaceOnePlace": "{{count}} জন অতিথির জন্য একটিই জায়গা খুঁজছেন? কম অতিথি বেছে নিয়ে একাধিক ঘর বুক করুন.",
     "addOnLeftForDates": "আপনার তারিখের জন্য {{count}}টি বাকি আছে",
-    "addOnNoneForDates": "আপনার তারিখের জন্য পাওয়া যাচ্ছে না"
+    "addOnNoneForDates": "আপনার তারিখের জন্য পাওয়া যাচ্ছে না",
+    "upToGuests": "সর্বোচ্চ {{count}} জন অতিথি",
+    "upToOneGuest": "সর্বোচ্চ {{count}} জন অতিথি",
+    "extraGuestFeeLine": "অতিরিক্ত অতিথি ফি - অতিথি {{count}} জন",
+    "forDatesExtraGuests": "আপনার তারিখের জন্য, দামের {{amount}} অতিরিক্ত অতিথিদের জন্য - {{count}}"
   }
 }

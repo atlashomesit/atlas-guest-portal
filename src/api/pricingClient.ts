@@ -152,8 +152,10 @@ export type GuestPriceBreakdown = {
   ratePlanMandatoryFeeLabel?: string | null;
   /** TASK-10299273: Optional per-stay pet fee from PriceBreakdownDto when guest brings a pet. */
   petFee?: number;
-  /** GUEST-049: Optional extra-guest occupancy fee when itemized by the API. */
-  extraGuestFee?: number;
+  /** GCP-032: the part of baseAmount that is for guests beyond the number included; absent when none. */
+  extraGuestPortion?: number;
+  /** GCP-032: how many guests the room price covers, when it changes with the number of guests. */
+  includedGuests?: number;
   /** GUEST-049: Optional weekend rate differential when itemized by the API. */
   weekendRateAdjustmentAmount?: number;
   /** DYN-005 / TASK-1040117: Original pre-promotion nightly rate from PriceBreakdownDto. */
@@ -762,7 +764,8 @@ export function mapGuestPriceBreakdown(raw: Record<string, unknown>): GuestPrice
   // MRP-098: the rate plan's own mandatory fee.
   const ratePlanMandatoryFee = num('ratePlanMandatoryFee', 'RatePlanMandatoryFee');
   const planFeeLabelRaw = raw.ratePlanMandatoryFeeLabel ?? raw.RatePlanMandatoryFeeLabel;
-  const extraGuestFee = num('extraGuestFee', 'ExtraGuestFee');
+  const extraGuestPortion = num('extraGuestPortion', 'ExtraGuestPortion');
+  const includedGuests = num('includedGuests', 'IncludedGuests');
   const weekendRateAdjustmentAmount = num('weekendRateAdjustmentAmount', 'WeekendRateAdjustmentAmount');
   const breakfastPricePerPerson = num('breakfastPricePerPerson', 'BreakfastPricePerPerson');
   const breakfastExtraAmount = num('breakfastExtraAmount', 'BreakfastExtraAmount');
@@ -833,7 +836,8 @@ export function mapGuestPriceBreakdown(raw: Record<string, unknown>): GuestPrice
     ...(ratePlanMandatoryFee > 0
       ? { ratePlanMandatoryFee, ratePlanMandatoryFeeLabel: typeof planFeeLabelRaw === 'string' ? planFeeLabelRaw : null }
       : {}),
-    ...(extraGuestFee > 0 ? { extraGuestFee } : {}),
+    ...(extraGuestPortion > 0 ? { extraGuestPortion } : {}),
+    ...(includedGuests > 0 ? { includedGuests } : {}),
     ...(weekendRateAdjustmentAmount > 0 ? { weekendRateAdjustmentAmount } : {}),
     ...(breakfastPricePerPerson > 0 ? { breakfastPricePerPerson } : {}),
     ...(includeBreakfast ? { includeBreakfast } : {}),

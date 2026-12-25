@@ -18,7 +18,7 @@ vi.mock('@/api/pricingClient', () => ({
     discountAmount: 1500,
     convenienceFeeAmount: 0,
     finalAmount: 14700,
-    extraGuestFee: 800,
+    extraGuestPortion: 800,
     cleaningFee: 400,
   })),
 }));

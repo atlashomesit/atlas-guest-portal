@@ -246,13 +246,13 @@ describe('Wave 2 GuestDetailsPage bundle (TASK-1040087, GUEST-049, TASK-1040117 
         holdUnitSlug: '450',
         holdTenantSlug: 'atlas',
         holdListingName: 'Comfort Cove',
-        // Base 6000 + Cleaning 800 + Extra guest 600 + Weekend adjustment 500 + Fee 237 = 8137
+        // Base 6600 (600 of it for extra guests) + Cleaning 800 + Weekend adjustment 500 + Fee 237 = 8137
         // (Weekend adjustment 500 comes via negative variance across Friday night 2026-10-23 -> 2026-10-25)
         holdPriceBreakdown: {
-          baseAmount: 6000,
+          baseAmount: 6600,
           discountAmount: 0,
           cleaningFee: 800,
-          extraGuestFee: 600,
+          extraGuestPortion: 600,
           convenienceFeeAmount: 237,
           finalAmount: 8137,
           nights: 2,

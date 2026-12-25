@@ -3100,8 +3100,8 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           ...(serverGstMatchesSelection && serverPriceBreakdown?.petFee && serverPriceBreakdown.petFee > 0
             ? { petFee: Math.round(serverPriceBreakdown.petFee) }
             : {}),
-          ...(serverGstMatchesSelection && serverPriceBreakdown?.extraGuestFee && serverPriceBreakdown.extraGuestFee > 0
-            ? { extraGuestFee: Math.round(serverPriceBreakdown.extraGuestFee) }
+          ...(serverGstMatchesSelection && serverPriceBreakdown?.extraGuestPortion && serverPriceBreakdown.extraGuestPortion > 0
+            ? { extraGuestPortion: Math.round(serverPriceBreakdown.extraGuestPortion) }
             : {}),
           ...(serverGstMatchesSelection && serverPriceBreakdown?.childChargeAmount && serverPriceBreakdown.childChargeAmount > 0
             ? { childChargeAmount: Math.round(serverPriceBreakdown.childChargeAmount) }
@@ -4454,8 +4454,11 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
               // Founder ruling 2026-10-21: show the standard rate × nights, then the direct-booking discount as
               // its own line — instead of a nightly rate that already had the discount netted in silently.
               const standardStay = mayShowStruckPrice() && directDiscountAmount > 0 && serverPriceBreakdown ? serverPriceBreakdown.baseAmount : null;
-              const nightlyShown = standardStay != null && priceDetails.nights > 0
-                ? Math.round(standardStay / priceDetails.nights)
+              // GCP-032: the server's extra-guest part is inside the room figure; it gets its own line and comes out of this one.
+              const extraPart = serverGstMatchesSelection ? Math.round(serverPriceBreakdown?.extraGuestPortion ?? 0) : 0;
+              const roomShown = Math.round(standardStay ?? breakdownPrice) - extraPart;
+              const nightlyShown = priceDetails.nights > 0 && (standardStay != null || extraPart > 0)
+                ? Math.round(roomShown / priceDetails.nights)
                 : perNightForDisplay;
               return (
                 <>
@@ -4467,13 +4470,19 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                           serverPriceBreakdown.priceLine
                         : priceDetails.nights > 0 && nightlyShown > 0
                           ? // GUEST-192: never print "rate × nights" that does not multiply out to the amount beside it.
-                            Math.round(nightlyShown * priceDetails.nights) !== Math.round(standardStay ?? breakdownPrice)
+                            Math.round(nightlyShown * priceDetails.nights) !== roomShown
                             ? `${priceDetails.nights} ${priceDetails.nights === 1 ? 'night' : 'nights'}`
                             : `${displayPrice(nightlyShown)} × ${priceDetails.nights} ${priceDetails.nights === 1 ? 'night' : 'nights'}`
                           : 'Accommodation'}
                     </span>
-                    <span className="lv-num">{displayPrice(standardStay ?? breakdownPrice)}</span>
+                    <span className="lv-num">{displayPrice(extraPart > 0 ? roomShown : standardStay ?? breakdownPrice)}</span>
                   </div>
+                  {extraPart > 0 && (
+                    <div className="lv-price-row" data-testid="bw-bd-extra-guest-row">
+                      <span>{t('guestCounts.extraGuestFeeLine', { count: guests })}</span>
+                      <span className="lv-num">{displayPrice(extraPart)}</span>
+                    </div>
+                  )}
                   {standardStay != null && (
                     <div className="lv-price-row" data-testid="bw-bd-direct-discount" data-sign="negative">
                       <span style={{ color: '#157046' }}>{t('bookingWidget.directBookingDiscount', { percent: directDiscountPercent })}</span>
