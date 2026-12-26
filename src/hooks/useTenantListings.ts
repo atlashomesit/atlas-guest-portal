@@ -77,6 +77,8 @@ export type TenantPropertyRecord = {
   dormGenderPolicy?: DormGenderPolicy | null;
   /** HSL-109: bunk preference toggle and lower-bunk surcharge per night (INR). */
   allowGuestBunkSelection?: boolean;
+  /** GCP-079 (F4): When true, infants count toward this room's maximum guest limit (off by default). */
+  infantsCountTowardGuestLimit?: boolean;
   lowerBunkSurchargePerNight?: number | null;
   /** HSL-117: night-by-night flexible Mixed / Female-Only dorm mode enabled. */
   flexibleGenderEnabled?: boolean;
@@ -200,6 +202,7 @@ export const mapDtoToProperty = (dto: PublicListing): TenantPropertyRecord => {
     accommodationType: dto.accommodationType ?? null,
     dormGenderPolicy: dto.dormGenderPolicy ?? null,
     allowGuestBunkSelection: dto.allowGuestBunkSelection ?? false,
+    infantsCountTowardGuestLimit: dto.infantsCountTowardGuestLimit ?? false,
     lowerBunkSurchargePerNight: dto.lowerBunkSurchargePerNight ?? null,
     flexibleGenderEnabled: dto.flexibleGenderEnabled ?? false,
     clusterRole: dto.clusterRole ?? null,

@@ -1388,10 +1388,12 @@ const GuestDetailsPage: React.FC = () => {
       feePercent(priceBreakdown?.convenienceFeePercent);
     return pct != null && pct > 0 ? Number(pct.toFixed(2)) : null;
   })();
-  // GCP-028: from the search the guest came through (kept on the stay) or from a link to this page.
+  // GCP-028 / GCP-079: from the search the guest came through (kept on the stay) or from a link to this page.
   const infantsCount = booking.infants ?? urlParams.infants;
   const infantsLine = infantsCount > 0
-    ? t(infantsCount === 1 ? 'guestCounts.oneInfant' : 'guestCounts.manyInfants', { count: infantsCount })
+    ? booking.holdInfantsCountTowardGuestLimit
+      ? `${infantsCount} ${infantsCount === 1 ? 'infant' : 'infants'} - counts toward the guest limit (free)`
+      : t(infantsCount === 1 ? 'guestCounts.oneInfant' : 'guestCounts.manyInfants', { count: infantsCount })
     : '';
   const nights =
     priceBreakdown?.nights && priceBreakdown.nights > 0
