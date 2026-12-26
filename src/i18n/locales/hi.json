@@ -3983,8 +3983,8 @@
     "whyDirectBulletPricing": "{{brandName}} से पारदर्शी सीधी कीमतें, बिना किसी तीसरे पक्ष के कमीशन के।",
     "whyDirectBulletHost": "चेक-इन समय, विशेष अनुरोधों और स्थानीय सुझावों के लिए मेजबान से सीधा संवाद।",
     "whyDirectBulletPolicy": "स्पष्ट रद्दीकरण नीति और इसी वेबसाइट पर तुरंत पुष्टि।",
-    "netAnchorDirectBadge": "सीधे बुक करें - शून्य कमीशन - सबसे कम कीमत की गारंटी",
-    "netAnchorMarketplaceBadge": "ऑनलाइन ट्रैवल साइट्स से कम कीमत - कोई छिपा हुआ बुकिंग शुल्क नहीं"
+    "netAnchorDirectBadge": "होस्ट से सीधे बुक करें - कोई बुकिंग साइट शुल्क नहीं",
+    "netAnchorMarketplaceBadge": "होस्ट से सीधे बुक करें - कोई बुकिंग साइट शुल्क नहीं"
   },
   "customCheckoutFields": {
     "heading": "अतिरिक्त विवरण",
