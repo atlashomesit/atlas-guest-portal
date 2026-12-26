@@ -49,7 +49,7 @@ describe('TASK-10300052: public/ static asset brand-leak guard', () => {
   it('covers embed.js, llms.txt, and public/images/*.svg including the static map', () => {
     expect(guardedFiles).toContain('public/embed.js');
     expect(guardedFiles).toContain('public/llms.txt');
-    expect(guardedFiles).toContain('public/images/atlas-homestays-static-map.svg');
+    expect(guardedFiles).toContain('public/images/static-map-preview.svg');
   });
 
   it('contains zero host-impersonation brand leaks in guarded public/ static assets', () => {

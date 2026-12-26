@@ -18,10 +18,10 @@ describe("withTenantBrandInCopy (CPO-001)", () => {
     } as TenantInfo);
   });
 
-  it("replaces legacy Atlas Homestays in static SEO templates", () => {
+  it("uses the brand override for the placeholder when one is given", () => {
     expect(
-      withTenantBrandInCopy("Book direct on Atlas Homestays — Goa homestays"),
-    ).toBe("Book direct on Star Guest House — Goa homestays");
+      withTenantBrandInCopy("Book direct on {{TENANT_BRAND}} — Goa homestays", "Beach Homes"),
+    ).toBe("Book direct on Beach Homes — Goa homestays");
   });
 
   it("replaces {{TENANT_BRAND}} placeholders in static templates", () => {
