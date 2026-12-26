@@ -3657,6 +3657,7 @@ useEffect(() => {
                         timezoneId={data.timezoneId}
                         coverPhotoUrl={primaryImage}
                         maxGuests={data.maxGuests}
+                        infantsCountTowardGuestLimit={Boolean(data.infantsCountTowardGuestLimit)}
                         propertySlug={propertySlug}
                         unitSlug={unitSlugParam}
                         // TASK-102485: tell the widget the listing lookup FAILED (vs still
