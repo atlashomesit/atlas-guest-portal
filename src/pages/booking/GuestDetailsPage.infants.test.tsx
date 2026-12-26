@@ -1,7 +1,7 @@
 /**
  * GCP-028: the infants a guest picked in search are shown at checkout and sent with the order; with none, nothing is sent.
  */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import axios from 'axios';
@@ -78,8 +78,7 @@ describe('GCP-028 - infants at checkout', () => {
     fireEvent.click(screen.getByTestId('guest-booking-consent'));
     fireEvent.click(screen.getByTestId('guest-booking-submit'));
     await settle();
-
-    await waitFor(() => expect(post.mock.calls.some(([url]) => String(url).includes('/api/Razorpay/order'))).toBe(true));
+    expect(post.mock.calls.some(([url]) => String(url).includes('/api/Razorpay/order'))).toBe(true);
     const bodies = post.mock.calls.filter(([url]) => String(url).includes('/api/Razorpay/order'))
       .map(([, body]) => (body as { bookingDraft: { infants?: number; guests: number } }).bookingDraft);
     for (const draft of bodies) {

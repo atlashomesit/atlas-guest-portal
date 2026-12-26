@@ -2,7 +2,7 @@
  * GCP-032: the checkout lines are parts of one total. The extra-guest money comes out of the room line, a child charge is a line of its
  * own (not also inside the room line), and the total is the server's, whichever of the website and the server was released first.
  */
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BookingProvider } from '@/contexts/BookingContext';
