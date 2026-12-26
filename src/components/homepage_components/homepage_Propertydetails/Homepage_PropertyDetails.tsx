@@ -406,6 +406,7 @@ interface Property {
     // photoCount from API is intentionally not used for display; all counts derive from galleryUrls.length
     maxGuests?: number;
     maxCapacity?: number;
+    infantsCountTowardGuestLimit?: boolean | null;
     /** G3-002: from API listing when available */
     checkInTime?: string | null;
     checkOutTime?: string | null;

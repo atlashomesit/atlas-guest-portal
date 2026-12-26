@@ -2,12 +2,8 @@
  * GCP-027: a party bigger than the room is told to book another room or message the host. Nothing above the limit can be booked.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { addDays, nextFriday } from 'date-fns';
-import { toISODate } from '@/utils/dateRange';
-import { getIstStartOfDay } from '@/utils/date';
-import type { GuestPriceBreakdown } from '@/api/pricingClient';
 import { settle } from '../../test/settle';
 
 const mocks = vi.hoisted(() => ({
@@ -74,28 +70,6 @@ vi.mock('@/hooks/useDailyPricingSummary', () => ({
 vi.mock('@/components/FomoBar', () => ({ default: () => null }));
 vi.mock('@/lib/events', () => ({ track: vi.fn() }));
 vi.mock('./AtlasBookingCalendar', () => ({ AtlasBookingCalendar: () => null }));
-
-const quote: GuestPriceBreakdown = {
-  baseAmount: 4794,
-  discountAmount: 0,
-  losDiscountAmount: 0,
-  lastMinuteDiscountAmount: 0,
-  repeatGuestDiscountAmount: 0,
-  longStayDiscountAmount: 0,
-  convenienceFeeAmount: 144,
-  convenienceFeePercent: 3,
-  touristTaxAmount: 0,
-  gstPercent: 0,
-  gstAmount: 0,
-  finalAmount: 4938,
-  priceLine: '3 beds x Rs 799 x 2 nights',
-};
-
-type DormProps = {
-  accommodationType?: string | null;
-  dormGenderPolicy?: 'FemaleOnly' | 'MaleOnly' | 'Mixed' | null;
-  dormBedCount?: number | null;
-};
 
 async function renderWidget(guests: number, maxGuests = 4) {
   mocks.booking.guests = guests;

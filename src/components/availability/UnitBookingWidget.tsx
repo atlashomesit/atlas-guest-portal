@@ -4951,7 +4951,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
               data-testid="multi-room-children-note"
               className="rounded-xl border border-border-default bg-bg-muted/60 px-3 py-2 text-xs text-text-secondary"
             >
-              Booking several rooms together isn&apos;t available with children yet — please book each room separately so child prices apply accurately.
+              {t('bookingWidget.multiRoomChildrenNote')}
             </p>
           ) : (
             <button

@@ -142,7 +142,8 @@
     "upToChildrenWithinGuests": "Up to {{maxChildren}} within {{maxGuests}} guests",
     "viewPrivateRooms": "View private rooms",
     "wholeDormJustYourGroup": "The whole dorm, just your group",
-    "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm."
+    "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm.",
+    "multiRoomChildrenNote": "어린이와 함께 여러 객실을 동시에 예약하는 기능은 아직 지원되지 않습니다. 어린이 요금이 정확히 적용되도록 각 객실을 개별적으로 예약해 주세요."
   },
   "checkout": {
     "messageTheHost": "호스트에게 메시지 보내기",
@@ -323,7 +324,8 @@
     "familyHomestayPolicyHeading": "A quick note from our small family-run homestay before you pay",
     "familyHomestayPolicyBody": "Unlike large hotel chains with hundreds of rooms, small independent homestays have only a few suites and rely on full occupancy. Once confirmed, strict no-refund bookings cannot be refunded — including for flight cancellations, weather or natural calamities, or personal and family emergencies.",
     "familyHomestayPolicyPromiseLabel": "Our fair promise:",
-    "familyHomestayPolicyPromiseBody": "If your plans change, let us know as early as possible — we will immediately reopen your dates and refund whatever amount we recover if another guest books those nights (minus payment gateway fees). We warmly recommend travel insurance for unexpected changes."
+    "familyHomestayPolicyPromiseBody": "If your plans change, let us know as early as possible — we will immediately reopen your dates and refund whatever amount we recover if another guest books those nights (minus payment gateway fees). We warmly recommend travel insurance for unexpected changes.",
+    "multiRoomCodesNote": "프로모션 코드, 추천 코드 및 기프트 상품권은 단일 객실 예약에만 적용됩니다."
   },
   "stayPage": {
     "arrivalHub": "숙박 및 도착 허브",

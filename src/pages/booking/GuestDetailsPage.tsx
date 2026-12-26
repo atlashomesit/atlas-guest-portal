@@ -4358,7 +4358,7 @@ const GuestDetailsPage: React.FC = () => {
                       color: 'var(--gd-muted, #475569)',
                     }}
                   >
-                    Promo codes, referral codes, and gift certificates apply to single-room bookings.
+                    {t('checkout.multiRoomCodesNote')}
                   </p>
                 ) : (
                   <>
