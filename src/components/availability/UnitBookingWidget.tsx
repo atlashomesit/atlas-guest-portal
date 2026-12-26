@@ -2716,6 +2716,14 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     [isDorm, dormOverBeds, dormBedsLeft, guests, partySize, effectiveMaxGuests, isParentOfCluster],
   );
 
+  // GCP-080: multi-room checkout does not yet apply child prices accurately, so do not offer it when children are present.
+  const hasChildrenInParty = activeChildAges.length > 0 || (booking.children ?? 0) > 0;
+  useEffect(() => {
+    if (hasChildrenInParty && multiRoomOpen) {
+      setMultiRoomOpen(false);
+    }
+  }, [hasChildrenInParty, multiRoomOpen]);
+
   // GCP-027: at the room's limit (or asked for more) the guest is told what to do next. Dorms sell beds (GCP-022).
   const atGuestLimit = !isDorm && effectiveMaxGuests >= 1 && guests >= effectiveMaxGuests;
   const [otherRoomId, setOtherRoomId] = useState<number | null>(null);
@@ -4882,21 +4890,31 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
 
       {!messageHost && multiRoomOptions?.enabled && multiRoomOptions.rooms.length > 0 && !datesUnavailable && !isParentOfCluster && (
         <div className="mt-2.5">
-          <button
-            type="button"
-            onClick={() => setMultiRoomOpen(true)}
-            data-testid="multi-room-open-btn"
-            className="w-full min-h-[44px] rounded-xl border border-border-default bg-bg-surface px-3 py-2 text-xs font-semibold text-text-primary hover:bg-bg-muted transition"
-          >
-            {selectedExtraRooms.length > 0
-              ? `Need more space? ${1 + selectedExtraRooms.length} rooms selected`
-              : 'Need more space? Add another room'}
-          </button>
+          {hasChildrenInParty ? (
+            <p
+              data-testid="multi-room-children-note"
+              className="rounded-xl border border-border-default bg-bg-muted/60 px-3 py-2 text-xs text-text-secondary"
+            >
+              Booking several rooms together isn&apos;t available with children yet — please book each room separately so child prices apply accurately.
+            </p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setMultiRoomOpen(true)}
+              data-testid="multi-room-open-btn"
+              className="w-full min-h-[44px] rounded-xl border border-border-default bg-bg-surface px-3 py-2 text-xs font-semibold text-text-primary hover:bg-bg-muted transition"
+            >
+              {selectedExtraRooms.length > 0
+                ? `Need more space? ${1 + selectedExtraRooms.length} rooms selected`
+                : 'Need more space? Add another room'}
+            </button>
+          )}
         </div>
       )}
 
-      {((multiRoomOptions?.enabled && multiRoomOptions.rooms.length > 0 && !datesUnavailable && !isParentOfCluster) ||
-        (dormOverBeds && multiRoomOpen)) && (
+      {!hasChildrenInParty &&
+        ((multiRoomOptions?.enabled && multiRoomOptions.rooms.length > 0 && !datesUnavailable && !isParentOfCluster) ||
+          (dormOverBeds && multiRoomOpen)) && (
         <MultiRoomDrawer
           open={multiRoomOpen}
           onClose={() => setMultiRoomOpen(false)}
@@ -4936,7 +4954,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             guests={guests}
             propertySlug={propertySlug}
             onSelectChildRoom={(room: ChildRoomPreview) => room.href && navigate(room.href)}
-            multiRoomEnabled={multiRoomTenantAllow}
+            multiRoomEnabled={multiRoomTenantAllow && !hasChildrenInParty}
             partyTooBig={
               shareRooms(selectedParentChildRooms.map((r) => ({ listingId: Number(r.id), name: r.name, maxGuests: r.maxGuests ?? 2, nightlyRate: 0, totalStayAmount: 0 }))) == null
             }

@@ -1499,22 +1499,26 @@ const GuestDetailsPage: React.FC = () => {
     typeof priceBreakdown?.touristTaxAmount === 'number' && priceBreakdown.touristTaxAmount > 0
       ? priceBreakdown.touristTaxAmount
       : 0;
-  // TASK-5204: client-side promo validate is advisory only — subtract from the total once
-  // `/api/Razorpay/order` echoes the authoritative discount (`serverPromoLocked`).
-  const confirmedPromoDiscount = linkQuote ? linkQuote.reduction : serverPromoLocked ? promoDiscountAmount : 0;
-  // The "Promo discount" line is the promo alone; what the fee and taxes shrink by is its own plain line.
-  const promoRowAmount = linkQuote ? linkQuote.discount : confirmedPromoDiscount;
-  const promoFeeShrink = linkQuote ? Math.max(0, linkQuote.reduction - linkQuote.discount) : 0;
-
   const isMultiRoomCheckout = Boolean(
     booking.holdGroupReference &&
     booking.holdMultiRoomSelections &&
     booking.holdMultiRoomSelections.length >= 2,
   );
 
+  // TASK-5204 / GCP-080: client-side promo validate is advisory only — subtract from the total once
+  // `/api/Razorpay/order` echoes the authoritative discount (`serverPromoLocked`). Multi-room orders
+  // do not support promo, referral, or gift certificate codes, so force all three discounts to 0.
+  const confirmedPromoDiscount = isMultiRoomCheckout
+    ? 0
+    : (linkQuote ? linkQuote.reduction : serverPromoLocked ? promoDiscountAmount : 0);
+  // The "Promo discount" line is the promo alone; what the fee and taxes shrink by is its own plain line.
+  const promoRowAmount = isMultiRoomCheckout ? 0 : (linkQuote ? linkQuote.discount : confirmedPromoDiscount);
+  const promoFeeShrink = isMultiRoomCheckout ? 0 : (linkQuote ? Math.max(0, linkQuote.reduction - linkQuote.discount) : 0);
+  const effectiveReferralDiscount = isMultiRoomCheckout ? 0 : referralDiscountAmount;
+
   // GCP-066: a gift certificate is charged the guest fee on add-ons too, so the gift checkout shows it in the fee row and the total.
   const giftAddOnFee = isMultiRoomCheckout || messageHost ? 0 : addOnGuestFee(addOnsTotal, priceBreakdown?.convenienceFeePercent);
-  const addOnFeeShown = appliedGiftCert ? giftAddOnFee : 0;
+  const addOnFeeShown = !isMultiRoomCheckout && appliedGiftCert ? giftAddOnFee : 0;
   const feeRowAmount = displayedFeeAmount + addOnFeeShown;
 
   const { perNight, displayTotal } =
@@ -1528,7 +1532,7 @@ const GuestDetailsPage: React.FC = () => {
       addOnsTotal,
       addOnFeeAmount: addOnFeeShown,
       promoDiscountAmount: confirmedPromoDiscount,
-      referralDiscountAmount,
+      referralDiscountAmount: effectiveReferralDiscount,
     });
 
   // GUEST-049 / TASK-102392: itemize known fee components (Cleaning fee, Extra guest fee,
@@ -1561,7 +1565,7 @@ const GuestDetailsPage: React.FC = () => {
     displayedFeeAmount: feeRowAmount,
     addOnsTotal,
     confirmedPromoDiscount,
-    referralDiscountAmount,
+    referralDiscountAmount: effectiveReferralDiscount,
     displayTotal,
     nights,
     stayGuestCount,
@@ -1943,11 +1947,11 @@ const GuestDetailsPage: React.FC = () => {
   }, [selectedPaymentPlan, paymentPlans, displayTotal]);
 
   const giftCertAppliedAmount = useMemo(() => {
-    if (!appliedGiftCert || appliedGiftCert.applicableAmountInr <= 0) return 0;
+    if (isMultiRoomCheckout || !appliedGiftCert || appliedGiftCert.applicableAmountInr <= 0) return 0;
     // GCP-066: up to the balance, not the figure first checked: the fee on add-ons and add-ons ticked later are taken too.
     const covers = Math.max(appliedGiftCert.applicableAmountInr, appliedGiftCert.remainingBalanceInr);
     return Math.min(covers, Math.max(0, planChargeNow));
-  }, [appliedGiftCert, planChargeNow]);
+  }, [isMultiRoomCheckout, appliedGiftCert, planChargeNow]);
 
   const netPayableAfterGiftCert = useMemo(
     () => Math.max(0, Math.round((planChargeNow - giftCertAppliedAmount) * 100) / 100),
@@ -1959,10 +1963,11 @@ const GuestDetailsPage: React.FC = () => {
     [displayTotal, giftCertAppliedAmount],
   );
 
-  // BNB-115: Only switch to zero-balance /complete-booking when the gift certificate covers the ENTIRE stay
-  // (netDisplayTotal === 0), NOT merely a partial DepositNow/Monthly instalment (which would 409 on full-balance check).
+  // BNB-115 / GCP-080: Only switch to zero-balance /complete-booking when the gift certificate covers the ENTIRE stay
+  // (netDisplayTotal === 0) on single-room checkouts, NOT on multi-room orders or partial DepositNow/Monthly instalments.
   const isZeroBalanceGiftCert = Boolean(
-    appliedGiftCert &&
+    !isMultiRoomCheckout &&
+      appliedGiftCert &&
       giftCertAppliedAmount > 0 &&
       netDisplayTotal === 0 &&
       netPayableAfterGiftCert === 0,
@@ -2190,14 +2195,35 @@ const GuestDetailsPage: React.FC = () => {
 
   const handlePromoBlur = useCallback(() => validatePromo(promoCode, false), [validatePromo, promoCode]);
 
+  // GCP-080: multi-room orders do not support promo, referral, or gift certificate codes — clear any cached/URL state.
+  useEffect(() => {
+    if (!isMultiRoomCheckout) return;
+    setPromoOpen(false);
+    setGiftCertOpen(false);
+    setReferralOpen(false);
+    setPromoCode('');
+    setPromoMessage(null);
+    setAppliedPromoCode(null);
+    setPromoDiscountAmount(0);
+    setServerPromoLocked(false);
+    setLinkQuote(null);
+    setReferralCode('');
+    setReferralMessage(null);
+    setAppliedReferralCode(null);
+    setReferralDiscountAmount(0);
+    setGiftCertCode('');
+    setGiftCertMessage(null);
+    setAppliedGiftCert(null);
+  }, [isMultiRoomCheckout]);
+
   // AGT-003: apply a code that came from a checkout link, once, as soon as the quote gives a subtotal.
   useEffect(() => {
-    if (linkPromoTriedRef.current) return;
+    if (isMultiRoomCheckout || linkPromoTriedRef.current) return;
     const linkCode = linkPromoCodeRef.current;
     if (!linkCode || promoCode !== linkCode || !holdListingId || !(baseAmount > 0)) return;
     linkPromoTriedRef.current = true;
     void validatePromo(linkCode, true);
-  }, [promoCode, holdListingId, baseAmount, validatePromo]);
+  }, [isMultiRoomCheckout, promoCode, holdListingId, baseAmount, validatePromo]);
 
   // ── Promo remove (TASK-102118) ──────────────────────────────────────────
   // 1-click remove behind the savings chip's (x) button. No dedicated
@@ -4315,6 +4341,23 @@ const GuestDetailsPage: React.FC = () => {
               </div>
 
               <div className="gd-disclosures">
+                {isMultiRoomCheckout ? (
+                  <p
+                    className="gd-input-help"
+                    data-testid="gd-multi-room-codes-note"
+                    style={{
+                      marginBottom: 12,
+                      padding: '10px 12px',
+                      borderRadius: 10,
+                      background: 'var(--gd-surface-muted, #f8fafc)',
+                      border: '1px solid var(--gd-border, #e2e8f0)',
+                      color: 'var(--gd-muted, #475569)',
+                    }}
+                  >
+                    Promo codes, referral codes, and gift certificates apply to single-room bookings.
+                  </p>
+                ) : (
+                  <>
                 {/* Promo code */}
                 <div className={`gd-disclosure${promoOpen ? ' open' : ''}`}>
                   <button
@@ -4559,6 +4602,8 @@ const GuestDetailsPage: React.FC = () => {
                     )}
                   </div>
                 </div>
+                  </>
+                )}
 
                 {/* MRP-041: Included package extras */}
                 {booking.holdPackage && booking.holdPackage.items?.length > 0 && (

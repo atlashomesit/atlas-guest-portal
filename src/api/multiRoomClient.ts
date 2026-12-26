@@ -30,6 +30,8 @@ export interface MultiRoomSelectionPayload {
   listingRatePlanId?: number | null;
   bunkPreference?: 'Lower' | 'Upper' | 'Any';
   dormGenderKind?: 'Mixed' | 'FemaleOnly';
+  /** GCP-086: optional child ages (0..17) for child-tier pricing & dorm minimum-age checks. */
+  childAges?: number[];
 }
 
 export interface MultiRoomOrderRequestPayload {
