@@ -4348,6 +4348,8 @@
     "upToGuests": "പരമാവധി {{count}} അതിഥികൾ",
     "upToOneGuest": "പരമാവധി {{count}} അതിഥി",
     "extraGuestFeeLine": "അധിക അതിഥി ഫീസ് - {{count}}",
+    "extraGuestFeeLineOne": "അധിക അതിഥി ഫീസ് - {{count}} അധിക അതിഥി",
+    "extraGuestFeePlain": "അധിക അതിഥി ഫീസ്",
     "forDatesExtraGuests": "നിങ്ങളുടെ തീയതികൾക്ക്, വിലയിൽ {{amount}} അധിക അതിഥികൾക്കുള്ളതാണ് - {{count}}",
     "oneInfant": "{{count}} കൈക്കുഞ്ഞ് - അതിഥി പരിധിയിൽ കണക്കാക്കില്ല",
     "manyInfants": "{{count}} കൈക്കുഞ്ഞുങ്ങൾ - അതിഥി പരിധിയിൽ കണക്കാക്കില്ല"

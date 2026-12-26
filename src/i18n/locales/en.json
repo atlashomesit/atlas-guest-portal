@@ -4347,7 +4347,9 @@
     "addOnNoneForDates": "Not available for your dates",
     "upToGuests": "Up to {{count}} guests",
     "upToOneGuest": "Up to {{count}} guest",
-    "extraGuestFeeLine": "Extra guest fee ({{count}} guests)",
+    "extraGuestFeeLine": "Extra guest fee ({{count}} extra guests)",
+    "extraGuestFeeLineOne": "Extra guest fee ({{count}} extra guest)",
+    "extraGuestFeePlain": "Extra guest fee",
     "forDatesExtraGuests": "For your dates, {{amount}} of the price is for extra guests ({{count}})",
     "oneInfant": "{{count}} infant - does not count toward the guest limit",
     "manyInfants": "{{count}} infants - do not count toward the guest limit"

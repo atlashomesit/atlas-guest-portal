@@ -212,4 +212,46 @@ describe('UnitBookingWidget - GUEST-060: guest count above the maximum, and what
     await renderWidget({ maxGuests: 8 });
     expect(screen.queryByTestId('bw-included-guests')).toBeNull();
   });
+
+  it('GCP-090: breakdown extra guest row names the extra guest count (5 guests with 2 included -> 3 extra guests), never the whole party', async () => {
+    stubPlansEndpoint([plan({ id: 30, name: 'Standard', isDefault: true })]);
+    const checkIn = getIstStartOfDay(nextFriday(addDays(new Date(), 7)));
+    mocks.fetchCalendarPricing.mockResolvedValue({ dateToPrice: new Map<string, number>(), convenienceFeePercent: 0 });
+    mocks.fetchGuestGstBreakdown.mockResolvedValue(null);
+    mocks.fetchGuestPriceBreakdown.mockResolvedValue({
+      baseAmount: 9000,
+      discountAmount: 0,
+      convenienceFeeAmount: 0,
+      convenienceFeePercent: 0,
+      finalAmount: 9000,
+      nights: 2,
+      currency: 'INR',
+      extraGuestPortion: 3000,
+      includedGuests: 2,
+    });
+    mocks.booking.checkIn = toISODate(checkIn);
+    mocks.booking.checkOut = toISODate(addDays(checkIn, 2));
+    mocks.booking.guests = 5;
+    const { default: UnitBookingWidget } = await import('./UnitBookingWidget');
+    await act(async () => {
+      render(
+        <MemoryRouter>
+          <UnitBookingWidget
+            listingId={7}
+            propertyId={3}
+            listingName="Cedar Villa"
+            propertySlug="cedar-villa"
+            unitSlug="u1"
+            maxGuests={8}
+            includedGuests={2}
+            extraGuestRate={500}
+          />
+        </MemoryRouter>,
+      );
+    });
+    await settle();
+    const extraRow = screen.getByTestId('bw-bd-extra-guest-row');
+    expect(extraRow.textContent).toContain('Extra guest fee (3 extra guests)');
+    expect(extraRow.textContent).not.toContain('5 guests');
+  });
 });

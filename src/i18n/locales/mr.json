@@ -4348,6 +4348,8 @@
     "upToGuests": "जास्तीत जास्त {{count}} पाहुणे",
     "upToOneGuest": "जास्तीत जास्त {{count}} पाहुणा",
     "extraGuestFeeLine": "अतिरिक्त पाहुणे शुल्क - {{count}}",
+    "extraGuestFeeLineOne": "अतिरिक्त पाहुणे शुल्क - {{count}} अतिरिक्त पाहुणा",
+    "extraGuestFeePlain": "अतिरिक्त पाहुणे शुल्क",
     "forDatesExtraGuests": "तुमच्या तारखांसाठी, किमतीपैकी {{amount}} अतिरिक्त पाहुण्यांसाठी आहे - {{count}}",
     "oneInfant": "{{count}} बाळ - पाहुण्यांच्या मर्यादेत मोजले जात नाही",
     "manyInfants": "{{count}} बाळे - पाहुण्यांच्या मर्यादेत मोजली जात नाहीत"

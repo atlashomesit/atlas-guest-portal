@@ -4348,6 +4348,8 @@
     "upToGuests": "সর্বোচ্চ {{count}} জন অতিথি",
     "upToOneGuest": "সর্বোচ্চ {{count}} জন অতিথি",
     "extraGuestFeeLine": "অতিরিক্ত অতিথি ফি - অতিথি {{count}} জন",
+    "extraGuestFeeLineOne": "অতিরিক্ত অতিথি ফি - {{count}} জন অতিরিক্ত অতিথি",
+    "extraGuestFeePlain": "অতিরিক্ত অতিথি ফি",
     "forDatesExtraGuests": "আপনার তারিখের জন্য, দামের {{amount}} অতিরিক্ত অতিথিদের জন্য - {{count}}",
     "oneInfant": "{{count}} জন শিশু - অতিথি সীমায় গণনা করা হয় না",
     "manyInfants": "{{count}} জন শিশু - অতিথি সীমায় গণনা করা হয় না"

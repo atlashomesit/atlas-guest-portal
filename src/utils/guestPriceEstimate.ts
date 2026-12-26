@@ -244,6 +244,8 @@ export type CheckoutChargeReconciliationInput = {
   displayTotal: number;
   nights?: number;
   stayGuestCount?: number;
+  /** GCP-090: number of guests covered by the base rate so extraGuestFeeRow counts only extra guests. */
+  includedGuests?: number | null;
   hasWeekendNight?: boolean;
   appliedPromotionLabel?: string | null;
   serviceFeeAmount?: number;
@@ -340,11 +342,21 @@ export function resolveCheckoutChargeReconciliation(
         }
       : null;
 
-  const stayGuests = input.stayGuestCount ?? 2;
+  const extraGuestCount =
+    input.includedGuests != null &&
+    Number.isFinite(input.includedGuests) &&
+    input.includedGuests > 0 &&
+    input.stayGuestCount != null &&
+    input.stayGuestCount > input.includedGuests
+      ? input.stayGuestCount - input.includedGuests
+      : null;
   const extraGuestFeeRow =
     extraGuest + extraPortion > 0
       ? {
-          label: `Extra guest fee (${stayGuests} ${stayGuests === 1 ? 'guest' : 'guests'})`,
+          label:
+            extraGuestCount != null
+              ? `Extra guest fee (${extraGuestCount} ${extraGuestCount === 1 ? 'extra guest' : 'extra guests'})`
+              : 'Extra guest fee',
           amount: extraGuest + extraPortion,
         }
       : null;
