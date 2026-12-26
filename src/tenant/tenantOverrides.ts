@@ -214,7 +214,6 @@ const TENANT_OVERRIDES: Record<string, TenantOverrides> = {
       lat: 17.4948,
       lng: 78.3996,
       zoom: 15,
-      markerLabel: 'Atlas Homes, KPHB',
     },
     locationContent: {
       transport: [

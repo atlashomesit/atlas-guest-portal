@@ -1896,7 +1896,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                     />
                   ) : (
                     <img
-                      src="/images/atlas-homestays-static-map.svg"
+                      src="/images/static-map-preview.svg"
                       alt=""
                       className="h-28 w-auto max-w-full object-contain opacity-90"
                       loading="lazy"
