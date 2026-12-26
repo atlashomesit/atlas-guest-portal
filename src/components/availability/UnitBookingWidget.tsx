@@ -2699,9 +2699,14 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       const extraCaps = extraRooms.map(getRoomFreeCapacity);
       const anchorBeds = dormOverBeds && dormBedsLeft != null ? dormBedsLeft : guests;
       if (isDorm) {
-        // Dorms keep the bed split.
+        // GCP-088: Dorms keep the bed split; when booking child rooms directly (no anchor room),
+        // anchor holds 0 beds so the full party is distributed across the picked child dorms.
         const anchor = isParentOfCluster ? null : anchorBeds;
-        return { anchor, extras: splitDormBeds(party, dormOverBeds ? (anchor ?? 0) : party, extraCaps) };
+        if (anchor === null && extraCaps.reduce((sum, cap) => sum + Math.floor(cap), 0) < party) {
+          return null;
+        }
+        const heldByAnchor = anchor === null ? 0 : (dormOverBeds ? anchor : party);
+        return { anchor, extras: splitDormBeds(party, heldByAnchor, extraCaps) };
       }
       const caps = isParentOfCluster ? extraCaps : [effectiveMaxGuests, ...extraCaps];
       const shares = splitPartyAcrossRooms(party, caps);
