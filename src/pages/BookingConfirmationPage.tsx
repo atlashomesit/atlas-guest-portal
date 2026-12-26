@@ -31,6 +31,7 @@ import { resolveBookingPlanTerms } from "../utils/bookingPlanTerms";
 import GuestMessageThread from "../components/messaging/GuestMessageThread";
 import GuestGuidebook from "../components/GuestGuidebook"; // TASK-4510
 import EmergencySafetyCard, { type SafetyEmergencyData } from "../components/booking/EmergencySafetyCard";
+import CustomWelcomePoliciesCard, { type CustomWelcomePoliciesData } from "../components/booking/CustomWelcomePoliciesCard";
 import type { GuidebookLocalPin } from "../components/GuestGuidebookLocalArea";
 import AddToHomeScreenCard from "../components/booking/AddToHomeScreenCard";
 import GuestDietarySelector, { type GuestMealPreferences } from "../components/bnb/GuestDietarySelector"; // BNB-002 / BNB-009
@@ -371,6 +372,8 @@ interface BookingSummary {
   guestHasDeliverablePhone?: boolean;
   marketingWhatsAppOptIn?: boolean;
   safetyEmergency?: SafetyEmergencyData | null;
+  /** NOTIF-219: Per-tenant custom post-booking welcome, house policies & contacts (null when disabled or cancelled). */
+  customWelcomePolicies?: CustomWelcomePoliciesData | null;
   /** HSL-011: when the guest confirmed the dorm gender rule (ISO) and which rule. */
   dormGenderAckAtUtc?: string | null;
   dormGenderAckPolicy?: "FemaleOnly" | "MaleOnly" | null;
@@ -1063,6 +1066,7 @@ export default function BookingConfirmationPage() {
             // GUEST-144/147: nearby places and the safety card must still be there with no signal.
             guidebookLocalAreaPins: b.guidebookLocalAreaPins,
             safetyEmergency: b.safetyEmergency,
+            customWelcomePolicies: b.customWelcomePolicies ?? null,
             mealPlanCode: b.mealPlanCode,
             cancellationPolicy: b.cancellationPolicy,
             cancellationHeadline: b.cancellationHeadline,
@@ -2724,6 +2728,11 @@ export default function BookingConfirmationPage() {
         )}
 
         {!isGuestLinkPage && !isCancelled && <AddToHomeScreenCard />}
+
+        {/* NOTIF-219: Per-tenant Custom Post-Booking Welcome, Policies & Caretaker Contacts */}
+        {!isCancelled && booking.customWelcomePolicies?.body && (
+          <CustomWelcomePoliciesCard policies={booking.customWelcomePolicies} />
+        )}
 
         {/* TASK-4510: Digital Guest Guidebook — host-authored content sections */}
         {!isCancelled && booking.safetyEmergency && (
