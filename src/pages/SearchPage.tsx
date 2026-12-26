@@ -27,6 +27,7 @@ import { LoadingState } from "../components/LoadingState";
 import ErrorBanner from "../components/ErrorBanner"; // TASK-7195
 import SEO from "../components/SEO"; // TASK-4290
 import GuestGroupAndQuoteForms from "../components/inquiries/GuestGroupAndQuoteForms";
+import CookieConsentBanner from "../components/CookieConsentBanner";
 import { PriceDropAlertControl } from "../components/PriceDropAlertModal";
 
 const IST_DATE_FORMATTER = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" });
@@ -1345,7 +1346,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       />
       <div className={`search-page__shell ${MOBILE_393_CLASSNAMES.pageContainer}`}>
         {isMarketplaceSearch ? (
-          <div className="sticky top-[var(--nav-height)] z-30 bg-bg-muted py-2 md:static md:bg-transparent md:p-0">
+          <div className="py-1 md:p-0" data-testid="search-marketplace-bar-wrap">
             <AirbnbSearchBar />
           </div>
         ) : null}
@@ -1418,7 +1419,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                   type="button"
                   onClick={c.onRemove}
                   aria-label={t("r5.search.removeFilter", { label: c.label })}
-                  className="inline-flex max-w-full items-center gap-1 rounded-full border border-border-subtle bg-bg-surface px-3 py-1.5 text-sm font-medium text-text-primary shadow-sm hover:border-support-error hover:text-support-error focus:outline-none focus:ring-2 focus:ring-cta-primary"
+                  className="inline-flex min-h-11 max-w-full items-center gap-1 rounded-full border border-border-subtle bg-bg-surface px-3.5 py-2 text-sm font-medium text-text-primary shadow-sm hover:border-support-error hover:text-support-error focus:outline-none focus:ring-2 focus:ring-cta-primary"
                 >
                   <span className="truncate">{c.label}</span>
                   <span className="shrink-0 text-base leading-none" aria-hidden>×</span>
@@ -2618,6 +2619,9 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
           showGroupTrigger
           showQuoteTrigger={false}
         />
+      </div>
+      <div className="mx-auto max-w-7xl px-4 pb-6 sm:px-6 lg:px-8 empty:hidden" data-testid="search-inline-cookie-consent">
+        <CookieConsentBanner inline />
       </div>
     </div>
   );
