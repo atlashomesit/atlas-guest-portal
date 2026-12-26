@@ -1,0 +1,32 @@
+{
+  "noPriceClaim": {
+    "checkout.noOtaFee": "Says no travel-site fee is charged; compares no price.",
+    "propertyDetails.directBookingZeroCommission": "About commission on a direct booking; compares no price.",
+    "propertyDetails.directBookingNoOtaFees": "Says no travel-site fee is charged; compares no price.",
+    "sweep.pasteAnAirbnbListingUrlOr": "Host listing import; not about price.",
+    "sweep.diyVsSoftware": "Do-it-yourself against software; not about price on another site.",
+    "sweep.importFromAirbnb": "Host listing import; not about price.",
+    "sweep.alreadyHaveAnAirbnbListingPaste": "Host listing import; not about price.",
+    "sweep.airbnbListingUrl": "Host listing import field label.",
+    "sweep.httpsWwwAirbnbComRooms": "Example web address in the listing import field.",
+    "sweep.copyPasteYourAirbnbListingDescription": "Host listing import placeholder.",
+    "sweep.otaGuestServiceFeeOnThis": "Says this website charges no travel-site guest fee; compares no price.",
+    "sweep.weNeverShowEstimatedOtaPrices": "Says estimated travel-site prices are not shown; states no price.",
+    "sweep.zeroOtaGuestServiceFee": "Says no travel-site guest fee; compares no price.",
+    "corporateStays.seoDescription": "About commission and invoices; compares no price.",
+    "corporateStays.heroEyebrow": "About commission; compares no price.",
+    "corporateStays.heroSubtitle": "About commission; compares no price.",
+    "corporateStays.heroSubtitleWithLocality": "About commission; compares no price.",
+    "corporateStays.rateCardSubheadingFallback": "About commission; compares no price.",
+    "corporateStays.zeroCommissionBadge": "About commission; compares no price.",
+    "corporateStays.tierWeekdayPoint2": "About commission; compares no price."
+  },
+  "readings": {},
+  "unmeasuredAwaitingFounder": [
+    "sweep.directVersusOtaPriceComparison",
+    "sweep.directVsOtaTotal",
+    "sweep.whyDirectBulletPricing",
+    "corporateStays.rateCardSubheadingLive",
+    "corporateStays.tierMonthlyPoint1"
+  ]
+}
