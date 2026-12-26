@@ -344,3 +344,52 @@ describe('discountPlugRow — TASK-102392 lines sum exactly to the Total', () =>
     expect(res.displayTotal).toBe(5150);
   });
 });
+
+describe('GCP-090: extraGuestFeeRow counts only extra guests, never the whole party', () => {
+  const baseInput = {
+    baseAmount: 7_500,
+    cleaningFeeAmount: 0,
+    touristTaxAmount: 0,
+    extraGuestPortion: 1_500,
+    displayTotal: 7_500,
+    nights: 2,
+  };
+
+  it('names the extra guest count (stayGuestCount - includedGuests) for a 5-guest party with 2 included', () => {
+    const rec = resolveCheckoutChargeReconciliation({
+      ...baseInput,
+      stayGuestCount: 5,
+      includedGuests: 2,
+    });
+    expect(rec.extraGuestFeeRow).toEqual({
+      label: 'Extra guest fee (3 extra guests)',
+      amount: 1_500,
+    });
+    expect(rec.extraGuestFeeRow?.label).not.toContain('5 guests');
+  });
+
+  it('uses singular "1 extra guest" when exactly one guest exceeds includedGuests', () => {
+    const rec = resolveCheckoutChargeReconciliation({
+      ...baseInput,
+      extraGuestPortion: 500,
+      stayGuestCount: 3,
+      includedGuests: 2,
+    });
+    expect(rec.extraGuestFeeRow).toEqual({
+      label: 'Extra guest fee (1 extra guest)',
+      amount: 500,
+    });
+  });
+
+  it('falls back to plain "Extra guest fee" when includedGuests is unknown instead of counting the whole party', () => {
+    const rec = resolveCheckoutChargeReconciliation({
+      ...baseInput,
+      stayGuestCount: 5,
+    });
+    expect(rec.extraGuestFeeRow).toEqual({
+      label: 'Extra guest fee',
+      amount: 1_500,
+    });
+    expect(rec.extraGuestFeeRow?.label).not.toContain('5');
+  });
+});

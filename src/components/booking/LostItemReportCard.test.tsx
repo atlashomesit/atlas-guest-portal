@@ -38,7 +38,7 @@ describe("LostItemReportCard (GUEST-093)", () => {
     ).toBe(false);
   });
 
-  it("renders button, validates photo type, and submits a lost item report", async () => {
+  it("renders form without unbacked photo upload and submits exact JSON contract", async () => {
     vi.mocked(api.post).mockResolvedValueOnce({
       data: {
         id: 77,
@@ -61,18 +61,19 @@ describe("LostItemReportCard (GUEST-093)", () => {
 
     fireEvent.click(screen.getByTestId("lost-item-open-btn"));
     expect(screen.getByTestId("lost-item-form")).toBeInTheDocument();
-
-    const badFile = new File(["hello"], "doc.pdf", { type: "application/pdf" });
-    fireEvent.change(screen.getByTestId("lost-item-photo"), {
-      target: { files: [badFile] },
-    });
-    expect(screen.getByTestId("lost-item-photo-error")).toHaveTextContent("JPG, PNG, or WebP");
+    expect(screen.queryByTestId("lost-item-photo")).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByTestId("lost-item-desc"), {
       target: { value: "Blue passport holder" },
     });
     fireEvent.change(screen.getByTestId("lost-item-where"), {
       target: { value: "Bedside drawer" },
+    });
+    fireEvent.change(screen.getByTestId("lost-item-address"), {
+      target: { value: "12 MG Road, Bengaluru 560001" },
+    });
+    fireEvent.change(screen.getByTestId("lost-item-phone"), {
+      target: { value: "+91 98765 43210" },
     });
     fireEvent.click(screen.getByTestId("lost-item-submit-btn"));
 
@@ -81,10 +82,49 @@ describe("LostItemReportCard (GUEST-093)", () => {
 
     expect(api.post).toHaveBeenCalledWith(
       "/public/bookings/101/lost-items",
-      expect.any(FormData),
+      {
+        itemDescription: "Blue passport holder",
+        whereLeft: "Bedside drawer",
+        returnAddress: "12 MG Road, Bengaluru 560001",
+        contactPhone: "+91 98765 43210",
+      },
       { params: { t: "tok-123" } },
     );
+    const sentBody = vi.mocked(api.post).mock.calls[0][1];
+    expect(sentBody).not.toBeInstanceOf(FormData);
     expect(screen.getByTestId("lost-item-row-77")).toHaveTextContent("Blue passport holder");
     expect(screen.getByTestId("lost-item-row-77")).toHaveTextContent("Reported");
+  });
+
+  it("shows honest error feedback when lost item submission fails", async () => {
+    vi.mocked(api.post).mockRejectedValueOnce({
+      response: {
+        status: 400,
+        data: { error: "Lost item reports can only be submitted within 30 days after checkout." },
+      },
+    });
+
+    const now = new Date("2026-11-27T10:00:00Z");
+    render(
+      <LostItemReportCard
+        bookingId={101}
+        token="tok-123"
+        status="CheckedOut"
+        checkoutDateIso="2026-11-25"
+        now={now}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("lost-item-open-btn"));
+    fireEvent.change(screen.getByTestId("lost-item-desc"), {
+      target: { value: "Phone charger" },
+    });
+    fireEvent.click(screen.getByTestId("lost-item-submit-btn"));
+
+    await settle();
+    expect(screen.queryByTestId("lost-item-success")).not.toBeInTheDocument();
+    expect(screen.getByTestId("lost-item-error")).toHaveTextContent(
+      "Lost item reports can only be submitted within 30 days after checkout.",
+    );
   });
 });

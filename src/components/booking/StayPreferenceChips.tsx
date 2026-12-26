@@ -11,12 +11,31 @@ export interface StayPreferenceOption {
 
 export const STAY_PREFERENCE_OPTIONS: readonly StayPreferenceOption[] = [
   { slug: "infant_crib", get label() { return translate('sweep.infantCrib'); }, emoji: "🍼" },
-  { slug: "ground_floor_access", get label() { return translate('sweep.groundFloorAccess'); }, emoji: "♿" },
+  { slug: "ground_floor", get label() { return translate('sweep.groundFloorAccess'); }, emoji: "♿" },
   { slug: "quiet_room", get label() { return translate('sweep.quietRoom'); }, emoji: "🤫" },
   { slug: "extra_pillows", get label() { return translate('sweep.extraPillows'); }, emoji: "🛏️" },
   { slug: "early_arrival", get label() { return translate('sweep.earlyArrivalRequest'); }, emoji: "⏰" },
   { slug: "celebration_setup", get label() { return translate('sweep.anniversaryBirthdaySetup'); }, emoji: "🎉" },
 ] as const;
+
+const LEGACY_SLUG_ALIASES: Record<string, string> = {
+  ground_floor_access: "ground_floor",
+};
+
+function normalizeStayPreferenceTags(raw: string[]): string[] {
+  const seen = new Set<string>();
+  const normalized: string[] = [];
+  for (const tag of raw) {
+    const trimmed = tag.trim().toLowerCase();
+    if (!trimmed) continue;
+    const mapped = LEGACY_SLUG_ALIASES[trimmed] ?? trimmed;
+    if (!seen.has(mapped)) {
+      seen.add(mapped);
+      normalized.push(mapped);
+    }
+  }
+  return normalized;
+}
 
 export interface StayPreferenceChipsProps {
   selected: string[];
@@ -126,11 +145,9 @@ export const SelfCheckInStayPreferences: React.FC<SelfCheckInStayPreferencesProp
   bookingId,
   token,
   initialTags = [],
-  initialNote = "",
 }) => {
   const { t } = useTranslation();
-  const [tags, setTags] = useState<string[]>(initialTags);
-  const [note, setNote] = useState<string>(initialNote);
+  const [tags, setTags] = useState<string[]>(() => normalizeStayPreferenceTags(initialTags));
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<"idle" | "saved" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -140,18 +157,26 @@ export const SelfCheckInStayPreferences: React.FC<SelfCheckInStayPreferencesProp
     setStatus("idle");
     setErrorMsg(null);
     try {
-      await api.patch(
-        `/public/bookings/${bookingId}/stay-preferences`,
+      const payloadTags = normalizeStayPreferenceTags(tags);
+      const res = await api.patch<{ bookingId?: number; stayPreferenceTags?: string[] }>(
+        `/guest/bookings/${bookingId}/stay-preferences`,
         {
-          stayPreferenceTags: tags,
-          notes: note.trim().slice(0, 500) || undefined,
+          tags: payloadTags,
         },
         { params: token ? { t: token } : undefined },
       );
+      if (Array.isArray(res?.data?.stayPreferenceTags)) {
+        setTags(normalizeStayPreferenceTags(res.data.stayPreferenceTags));
+      }
       setStatus("saved");
-    } catch {
+    } catch (err: unknown) {
+      const apiErr = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
       setStatus("error");
-      setErrorMsg("Could not save preferences right now. Please try again.");
+      setErrorMsg(
+        typeof apiErr === "string" && apiErr.trim().length > 0
+          ? apiErr.trim()
+          : "Could not save preferences right now. Please try again.",
+      );
     } finally {
       setSaving(false);
     }
@@ -169,27 +194,6 @@ export const SelfCheckInStayPreferences: React.FC<SelfCheckInStayPreferencesProp
         subtitle="Update your room setup requests before arrival."
         testIdPrefix="checkin-stay-pref"
       />
-      <div className="mt-3">
-        <label
-          htmlFor="checkin-stay-pref-note"
-          className="block text-xs font-medium text-text-secondary mb-1"
-        >
-          {t('sweep.optionalNoteForYourHost')}
-        </label>
-        <textarea
-          id="checkin-stay-pref-note"
-          data-testid="checkin-stay-pref-note"
-          rows={2}
-          maxLength={500}
-          value={note}
-          onChange={(e) => {
-            setNote(e.target.value);
-            if (status === "saved") setStatus("idle");
-          }}
-          placeholder={t('sweep.anyExtraDetailsForYourStay')}
-          className="w-full rounded-lg border border-border-subtle bg-bg-page px-3 py-2 text-sm text-text-primary"
-        />
-      </div>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button
           type="button"

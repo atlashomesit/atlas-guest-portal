@@ -4348,6 +4348,8 @@
     "upToGuests": "గరిష్టంగా {{count}} మంది అతిథులు",
     "upToOneGuest": "గరిష్టంగా {{count}} అతిథి",
     "extraGuestFeeLine": "అదనపు అతిథి రుసుము - {{count}}",
+    "extraGuestFeeLineOne": "అదనపు అతిథి రుసుము - {{count}} అదనపు అతిథి",
+    "extraGuestFeePlain": "అదనపు అతిథి రుసుము",
     "forDatesExtraGuests": "మీ తేదీలకు, ధరలో {{amount}} అదనపు అతిథుల కోసం - {{count}}",
     "oneInfant": "{{count}} శిశువు - అతిథి పరిమితిలో లెక్కించబడదు",
     "manyInfants": "{{count}} శిశువులు - అతిథి పరిమితిలో లెక్కించబడరు"

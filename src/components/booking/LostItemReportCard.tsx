@@ -23,9 +23,6 @@ export interface LostItemReportCardProps {
   now?: Date;
 }
 
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
-const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
-
 export function isWithinLostItemWindow(args: {
   status?: string | null;
   checkoutDateIso?: string | null;
@@ -95,8 +92,6 @@ export const LostItemReportCard: React.FC<LostItemReportCardProps> = ({
   const [whereLeft, setWhereLeft] = useState("");
   const [returnAddress, setReturnAddress] = useState("");
   const [returnPhone, setReturnPhone] = useState("");
-  const [photoFile, setPhotoFile] = useState<File | null>(null);
-  const [photoError, setPhotoError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -104,26 +99,6 @@ export const LostItemReportCard: React.FC<LostItemReportCardProps> = ({
   if (!eligible) {
     return null;
   }
-
-  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setPhotoError(null);
-    const file = e.target.files?.[0] ?? null;
-    if (!file) {
-      setPhotoFile(null);
-      return;
-    }
-    if (!ALLOWED_MIME_TYPES.has(file.type)) {
-      setPhotoFile(null);
-      setPhotoError(t('sweep.pleaseUploadAJpgPngOr'));
-      return;
-    }
-    if (file.size > MAX_PHOTO_BYTES) {
-      setPhotoFile(null);
-      setPhotoError(t('sweep.photoMustBeMbOrSmaller'));
-      return;
-    }
-    setPhotoFile(file);
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -138,16 +113,21 @@ export const LostItemReportCard: React.FC<LostItemReportCardProps> = ({
 
     setSubmitting(true);
     try {
-      const formData = new FormData();
-      formData.append("itemDescription", trimmedDesc);
-      if (whereLeft.trim()) formData.append("whereLeft", whereLeft.trim());
-      if (returnAddress.trim()) formData.append("returnShippingAddress", returnAddress.trim());
-      if (returnPhone.trim()) formData.append("returnPhone", returnPhone.trim());
-      if (photoFile) formData.append("photo", photoFile);
+      const payload: {
+        itemDescription: string;
+        whereLeft?: string;
+        returnAddress?: string;
+        contactPhone?: string;
+      } = {
+        itemDescription: trimmedDesc,
+      };
+      if (whereLeft.trim()) payload.whereLeft = whereLeft.trim();
+      if (returnAddress.trim()) payload.returnAddress = returnAddress.trim();
+      if (returnPhone.trim()) payload.contactPhone = returnPhone.trim();
 
       const res = await api.post<Partial<LostItemReport>>(
         `/public/bookings/${bookingId}/lost-items`,
-        formData,
+        payload,
         {
           params: token ? { t: token } : undefined,
         },
@@ -167,11 +147,15 @@ export const LostItemReportCard: React.FC<LostItemReportCardProps> = ({
       setWhereLeft("");
       setReturnAddress("");
       setReturnPhone("");
-      setPhotoFile(null);
       setOpen(false);
       setSuccessMsg("Your lost item report has been sent to the host.");
-    } catch {
-      setErrorMsg("Could not submit your report right now. Please try again.");
+    } catch (err: unknown) {
+      const apiErr = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      setErrorMsg(
+        typeof apiErr === "string" && apiErr.trim().length > 0
+          ? apiErr.trim()
+          : "Could not submit your report right now. Please try again.",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -249,27 +233,6 @@ export const LostItemReportCard: React.FC<LostItemReportCardProps> = ({
               placeholder={t('sweep.eGMasterBedroomNightstand')}
               className="w-full min-h-[44px] rounded-lg border border-border-subtle bg-bg-page px-3 py-2 text-sm text-text-primary"
             />
-          </div>
-
-          <div>
-            <label htmlFor="lost-item-photo" className="block text-xs font-medium text-text-primary mb-1">
-              {t('sweep.optionalPhotoJpgPngOrWebp')}
-            </label>
-            <input
-              id="lost-item-photo"
-              data-testid="lost-item-photo"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              aria-invalid={photoError ? true : undefined}
-              aria-describedby={photoError ? "lost-item-photo-error" : undefined}
-              onChange={handlePhotoChange}
-              className="w-full text-xs text-text-secondary"
-            />
-            {photoError && (
-              <p id="lost-item-photo-error" role="alert" data-testid="lost-item-photo-error" className="mt-1 text-xs text-red-600">
-                {photoError}
-              </p>
-            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

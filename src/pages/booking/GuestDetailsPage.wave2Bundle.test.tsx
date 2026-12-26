@@ -253,6 +253,7 @@ describe('Wave 2 GuestDetailsPage bundle (TASK-1040087, GUEST-049, TASK-1040117 
           discountAmount: 0,
           cleaningFee: 800,
           extraGuestPortion: 600,
+          includedGuests: 2,
           convenienceFeeAmount: 237,
           finalAmount: 8137,
           nights: 2,
@@ -276,7 +277,8 @@ describe('Wave 2 GuestDetailsPage bundle (TASK-1040087, GUEST-049, TASK-1040117 
 
     expect(screen.getByTestId('cleaning-fee-row').textContent).toContain('Cleaning fee');
     expect(screen.getByTestId('cleaning-fee-row').textContent).toContain('800');
-    expect(screen.getByTestId('extra-guest-fee-row').textContent).toContain('Extra guest fee (4 guests)');
+    expect(screen.getByTestId('extra-guest-fee-row').textContent).toContain('Extra guest fee (2 extra guests)');
+    expect(screen.getByTestId('extra-guest-fee-row').textContent).not.toContain('4 guests');
     expect(screen.getByTestId('extra-guest-fee-row').textContent).toContain('600');
     expect(screen.getByTestId('weekend-adjustment-row').textContent).toContain('Weekend rate adjustment');
     expect(screen.getByTestId('weekend-adjustment-row').textContent).toContain('500');

@@ -45,8 +45,51 @@ describe("StayPreferenceChips (GUEST-090)", () => {
     expect(onChange).toHaveBeenCalledWith([]);
   });
 
-  it("saves stay preferences in SelfCheckInStayPreferences via PATCH", async () => {
-    vi.mocked(api.patch).mockResolvedValueOnce({ data: { ok: true } });
+  it("uses exact server-accepted preference slugs including ground_floor", () => {
+    expect(STAY_PREFERENCE_OPTIONS.map((o) => o.slug)).toEqual([
+      "infant_crib",
+      "ground_floor",
+      "quiet_room",
+      "extra_pillows",
+      "early_arrival",
+      "celebration_setup",
+    ]);
+  });
+
+  it("saves stay preferences in SelfCheckInStayPreferences via PATCH /guest/bookings/{id}/stay-preferences with tags payload", async () => {
+    vi.mocked(api.patch).mockResolvedValueOnce({
+      data: { bookingId: 42, stayPreferenceTags: ["quiet_room", "extra_pillows", "ground_floor"] },
+    });
+
+    render(
+      <SelfCheckInStayPreferences
+        bookingId={42}
+        token="tok-abc"
+        initialTags={["quiet_room", "ground_floor_access"]}
+      />,
+    );
+
+    expect(screen.queryByTestId("checkin-stay-pref-note")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("checkin-stay-pref-chip-extra_pillows"));
+    fireEvent.click(screen.getByTestId("checkin-stay-pref-save"));
+
+    await settle();
+    expect(screen.getByTestId("checkin-stay-pref-saved")).toBeInTheDocument();
+
+    expect(api.patch).toHaveBeenCalledWith(
+      "/guest/bookings/42/stay-preferences",
+      {
+        tags: ["quiet_room", "ground_floor", "extra_pillows"],
+      },
+      { params: { t: "tok-abc" } },
+    );
+  });
+
+  it("shows honest error feedback when saving stay preferences fails", async () => {
+    vi.mocked(api.patch).mockRejectedValueOnce({
+      response: { status: 400, data: { error: "Invalid stay preference." } },
+    });
 
     render(
       <SelfCheckInStayPreferences
@@ -56,22 +99,10 @@ describe("StayPreferenceChips (GUEST-090)", () => {
       />,
     );
 
-    fireEvent.click(screen.getByTestId("checkin-stay-pref-chip-extra_pillows"));
-    fireEvent.change(screen.getByTestId("checkin-stay-pref-note"), {
-      target: { value: "Arriving around 11 AM" },
-    });
     fireEvent.click(screen.getByTestId("checkin-stay-pref-save"));
 
     await settle();
-    expect(screen.getByTestId("checkin-stay-pref-saved")).toBeInTheDocument();
-
-    expect(api.patch).toHaveBeenCalledWith(
-      "/public/bookings/42/stay-preferences",
-      {
-        stayPreferenceTags: ["quiet_room", "extra_pillows"],
-        notes: "Arriving around 11 AM",
-      },
-      { params: { t: "tok-abc" } },
-    );
+    expect(screen.queryByTestId("checkin-stay-pref-saved")).not.toBeInTheDocument();
+    expect(screen.getByTestId("checkin-stay-pref-error")).toHaveTextContent("Invalid stay preference.");
   });
 });

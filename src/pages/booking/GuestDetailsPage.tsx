@@ -1309,6 +1309,7 @@ const GuestDetailsPage: React.FC = () => {
               ? { ratePlanMandatoryFee: quote.ratePlanMandatoryFee, ratePlanMandatoryFeeLabel: quote.ratePlanMandatoryFeeLabel }
               : {}),
             ...(quote.extraGuestPortion ? { extraGuestPortion: quote.extraGuestPortion } : {}),
+            ...(quote.includedGuests ? { includedGuests: quote.includedGuests } : {}),
             ...(quote.childChargeAmount ? { childChargeAmount: quote.childChargeAmount } : {}),
             ...(quote.childPricingSummary ? { childPricingSummary: quote.childPricingSummary } : {}),
             ...(quote.childPricingConfigured !== undefined ? { childPricingConfigured: quote.childPricingConfigured } : {}),
@@ -1569,6 +1570,7 @@ const GuestDetailsPage: React.FC = () => {
     displayTotal,
     nights,
     stayGuestCount,
+    includedGuests: priceBreakdown?.includedGuests ?? null,
     hasWeekendNight,
     appliedPromotionLabel: priceBreakdown?.appliedPromotionLabel ?? null,
     genuineDiscountAmount: directDiscountFigure(priceBreakdown).amount,

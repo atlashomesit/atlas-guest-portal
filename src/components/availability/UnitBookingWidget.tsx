@@ -3122,6 +3122,9 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           ...(serverGstMatchesSelection && serverPriceBreakdown?.extraGuestPortion && serverPriceBreakdown.extraGuestPortion > 0
             ? { extraGuestPortion: Math.round(serverPriceBreakdown.extraGuestPortion) }
             : {}),
+          ...((serverGstMatchesSelection ? serverPriceBreakdown?.includedGuests : null) ?? includedGuests
+            ? { includedGuests: (serverGstMatchesSelection ? serverPriceBreakdown?.includedGuests : null) ?? includedGuests ?? undefined }
+            : {}),
           ...(serverGstMatchesSelection && serverPriceBreakdown?.childChargeAmount && serverPriceBreakdown.childChargeAmount > 0
             ? { childChargeAmount: Math.round(serverPriceBreakdown.childChargeAmount) }
             : {}),
@@ -4512,12 +4515,25 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                     </span>
                     <span className="lv-num">{displayPrice(extraPart > 0 ? roomShown : standardStay ?? breakdownPrice)}</span>
                   </div>
-                  {extraPart > 0 && (
-                    <div className="lv-price-row" data-testid="bw-bd-extra-guest-row">
-                      <span>{t('guestCounts.extraGuestFeeLine', { count: guests })}</span>
-                      <span className="lv-num">{displayPrice(extraPart)}</span>
-                    </div>
-                  )}
+                  {extraPart > 0 && (() => {
+                    const effectiveIncluded = serverPriceBreakdown?.includedGuests ?? includedGuests;
+                    const extraGuestCount =
+                      effectiveIncluded != null && effectiveIncluded > 0 && guests > effectiveIncluded
+                        ? guests - effectiveIncluded
+                        : null;
+                    const extraGuestLabel =
+                      extraGuestCount == null
+                        ? t('guestCounts.extraGuestFeePlain')
+                        : extraGuestCount === 1
+                          ? t('guestCounts.extraGuestFeeLineOne', { count: 1 })
+                          : t('guestCounts.extraGuestFeeLine', { count: extraGuestCount });
+                    return (
+                      <div className="lv-price-row" data-testid="bw-bd-extra-guest-row">
+                        <span>{extraGuestLabel}</span>
+                        <span className="lv-num">{displayPrice(extraPart)}</span>
+                      </div>
+                    );
+                  })()}
                   {standardStay != null && (
                     <div className="lv-price-row" data-testid="bw-bd-direct-discount" data-sign="negative">
                       <span style={{ color: '#157046' }}>{t('bookingWidget.directBookingDiscount', { percent: directDiscountPercent })}</span>
