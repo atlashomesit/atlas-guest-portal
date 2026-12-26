@@ -506,7 +506,7 @@ export default function AirbnbSearchBar({
         {/* Where */}
         <div
           ref={destinationRef}
-          className="relative flex-1 border-b border-border px-6 py-4 md:border-b-0 md:border-r"
+          className="relative flex-1 border-b border-border px-5 py-2.5 md:border-b-0 md:border-r md:px-6 md:py-4"
         >
           <label htmlFor="airbnb-search-destination" className="block text-xs font-semibold text-text-primary">
             {t('sweep.where')}
@@ -568,7 +568,7 @@ export default function AirbnbSearchBar({
         {/* When */}
         <div
           ref={whenRef}
-          className="relative flex-1 border-b border-border px-6 py-4 md:border-b-0 md:border-r"
+          className="relative flex-1 border-b border-border px-5 py-2.5 md:border-b-0 md:border-r md:px-6 md:py-4"
         >
           <span className="block text-xs font-semibold text-text-primary">{t('sweep.when2')}</span>
           <button
@@ -582,7 +582,7 @@ export default function AirbnbSearchBar({
               setIsGuestsOpen(false);
               closeDestination();
             }}
-            className="mt-1 w-full text-left text-sm text-text-body"
+            className="flex min-h-11 w-full items-center text-left text-sm text-text-body"
             data-testid="airbnb-search-when"
           >
             {whenLabel}
@@ -779,7 +779,7 @@ export default function AirbnbSearchBar({
         </div>
 
         {/* Who */}
-        <div className="relative flex flex-1 items-center gap-3 px-6 py-4 md:pr-2">
+        <div className="relative flex flex-1 items-center gap-3 px-5 py-2.5 md:px-6 md:py-4 md:pr-2">
           <div className="min-w-0 flex-1">
             <span className="block text-xs font-semibold text-text-primary">{t('sweep.whoLabel')}</span>
             <AirbnbGuestSelector
@@ -814,7 +814,7 @@ export default function AirbnbSearchBar({
           <button
             type="button"
             onClick={() => setMobileExpanded(false)}
-            className="inline-flex items-center gap-1 text-sm font-medium text-text-muted hover:text-text-primary md:hidden"
+            className="inline-flex min-h-11 items-center gap-1 px-2 text-sm font-medium text-text-muted hover:text-text-primary md:hidden"
             data-testid="airbnb-search-mobile-collapse"
           >
             {t('sweep.hideSearch')}
@@ -823,7 +823,7 @@ export default function AirbnbSearchBar({
         <button
           type="button"
           onClick={handleClearAll}
-          className="inline-flex items-center gap-1 text-sm font-medium text-text-muted hover:text-text-primary"
+          className="inline-flex min-h-11 items-center gap-1 px-2 text-sm font-medium text-text-muted hover:text-text-primary"
           data-testid="airbnb-search-clear"
         >
           <X className="h-4 w-4" aria-hidden />

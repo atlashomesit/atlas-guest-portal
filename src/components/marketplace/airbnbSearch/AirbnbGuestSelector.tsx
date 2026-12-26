@@ -102,7 +102,7 @@ export function AirbnbGuestSelector({
         aria-expanded={isOpen}
         aria-label={t('sweep.selectGuests')}
         onClick={onToggle}
-        className="mt-1 w-full text-left text-sm text-text-body"
+        className="flex min-h-11 w-full items-center text-left text-sm text-text-body"
         data-testid="airbnb-search-guests-trigger"
       >
         {summary}

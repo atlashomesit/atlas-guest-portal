@@ -334,7 +334,10 @@ function AppWrapper() {
     matchPath('/property/:id', location.pathname) ||
     matchPath('/listings/:id', location.pathname)
   );
-  const isInlineConsentRoute = isCheckoutConsentRoute || isListingDetailConsentRoute;
+  // GUEST-205: Search routes render DPDP CookieConsentBanner inline in normal document flow at the
+  // bottom of SearchPage so the floating fixed bar never occludes List/Map, Chat with us, or listing cards.
+  const isSearchConsentRoute = location.pathname === '/search';
+  const isInlineConsentRoute = isCheckoutConsentRoute || isListingDetailConsentRoute || isSearchConsentRoute;
   // MKT-055: keep SupportWidget in normal flow on marketplace discovery routes so it never overlaps cards or guide text at 393px.
   const isMarketplaceDiscoveryRoute =
     location.pathname === '/' ||
