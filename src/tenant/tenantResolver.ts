@@ -84,6 +84,15 @@ export function isMarketplaceHostname(hostname?: string): boolean {
 }
 
 /**
+ * True for a host that is meant to be one tenant's own site: `<label>.atlastays.com`, but not the
+ * marketplace hosts above. The label is not the tenant slug; only /tenants/from-domain knows the owner.
+ */
+export function isAtlastaysTenantSubdomain(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return host.endsWith('.atlastays.com') && !MARKETPLACE_HOSTS.has(host);
+}
+
+/**
  * Marketplace aggregate UI (homepage, Airbnb search bar) is shown only on Atlastays apex
  * domains — not on tenant white-label / custom domains. Local dev hosts are allowed for testing.
  */

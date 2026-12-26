@@ -9,7 +9,7 @@
 import { embedSurfaceHeaders, isEmbedSurface } from '@/tenant/embedSurface';
 import { getApiHeaders, buildApiUrl } from '@/api/client';
 import { hasRuntimeConfig, getRuntimeConfig, isProductionEnvironment } from '@/runtime-config';
-import { setDomainResolvedSlug, setMarketplaceMode, isAtlastaysMarketplaceSurface } from '@/tenant/tenantResolver';
+import { setDomainResolvedSlug, setMarketplaceMode, isAtlastaysMarketplaceSurface, isAtlastaysTenantSubdomain } from '@/tenant/tenantResolver';
 import { applyMarketplaceBrand } from '@/tenant/displayBrand';
 import { normalizeHostForDomainLookup } from '@/tenant/normalizeHostForDomainLookup';
 import { fetchWithEarly } from '@/boot/earlyFetch';
@@ -276,6 +276,18 @@ export class SubdomainNotActivatedError extends Error {
   }
 }
 
+/**
+ * Thrown by resolveFromDomain when the API says no tenant owns a `<label>.atlastays.com` host (e.g. a misspelled
+ * slug). Boot must stop there: the runtime-config `tenantKey` is the platform tenant, so falling back to it
+ * showed another tenant's rooms.
+ */
+export class UnknownSubdomainError extends Error {
+  constructor() {
+    super('UNKNOWN_SUBDOMAIN');
+    this.name = 'UnknownSubdomainError';
+  }
+}
+
 /** Reads the from-domain 404 body: blocker NOT_TAKING_BOOKINGS_RIGHT_NOW or notTakingBookings === true. */
 export function isNotTakingBookingsBody(body: { blocker?: unknown; notTakingBookings?: unknown } | null | undefined): boolean {
   return body?.blocker === 'NOT_TAKING_BOOKINGS_RIGHT_NOW' || body?.notTakingBookings === true;
@@ -322,8 +334,12 @@ export async function resolveFromDomain(apiBaseUrl: string, domain: string): Pro
             if (body?.error === 'TENANT_SUSPENDED') {
               throw new SubdomainNotActivatedError(true);
             }
+            // Only this exact answer is definitive. Any other 404 body, 5xx or network error stays on the fallback path.
+            if (body?.error === 'Tenant not found for domain.' && isAtlastaysTenantSubdomain(lookupDomain)) {
+              throw new UnknownSubdomainError();
+            }
           } catch (bodyErr) {
-            if (bodyErr instanceof SubdomainNotActivatedError) throw bodyErr;
+            if (bodyErr instanceof SubdomainNotActivatedError || bodyErr instanceof UnknownSubdomainError) throw bodyErr;
             // Non-JSON body / parse failure → fall through to the null return below.
           }
         }
@@ -486,7 +502,7 @@ export async function resolveFromDomain(apiBaseUrl: string, domain: string): Pro
     } catch (error) {
       domainResolveCache.delete(cacheKey);
       // TASK-2642: propagate the not-activated signal; never swallow it into the null fallback.
-      if (error instanceof SubdomainNotActivatedError) throw error;
+      if (error instanceof SubdomainNotActivatedError || error instanceof UnknownSubdomainError) throw error;
       if (import.meta.env.DEV) {
         console.warn('[tenantContext] resolveFromDomain failed', {
           domain,
