@@ -10,7 +10,7 @@ import { getTenantContext } from "../tenant/tenantContext";
 import { getGuestDataProcessingEntityName } from "../tenant/displayBrand";
 import { getTenantOverrides } from "../tenant/tenantOverrides"; // TASK-1877
 import { isMarketplaceHostname, isMarketplaceMode } from "../tenant/tenantResolver";
-import { useGuestStayMeta, writeStoredGuestStayMeta } from "../contexts/GuestStayContext";
+import { readStoredGuestStayMeta, useGuestStayMeta, writeStoredGuestStayMeta } from "../contexts/GuestStayContext";
 import { isGuestStayRoutePath } from "../utils/guestLinkPage";
 import { COOKIE_BAR_OFFSET_VAR, STICKY_BAR_OFFSET_VAR } from "./property/propertyHelpEvents";
 import { useTranslation } from '@/hooks/useTranslation'; // GUEST-065 / GUEST-152
@@ -90,13 +90,20 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
   const { t } = useTranslation();
   const location = useLocation();
   const stayMeta = useGuestStayMeta();
+  const storedStayMeta = readStoredGuestStayMeta();
   const bannerSearchParams = new URLSearchParams(location.search);
   const stayHostParam = bannerSearchParams.get("stayHost")?.trim() || "";
   const isStayPrivacyRoute =
     /^\/privacy(-policy)?\/?$/i.test(location.pathname) &&
-    (Boolean(stayHostParam) || bannerSearchParams.get("stay") === "1");
+    (Boolean(stayHostParam) ||
+      bannerSearchParams.get("stay") === "1" ||
+      Boolean(stayMeta?.hostBrandName?.trim()) ||
+      Boolean(storedStayMeta?.isStayContext));
   const isGuestStayRoute = isGuestStayRoutePath(location.pathname) || isStayPrivacyRoute;
-  const resolvedStayHostBrand = stayMeta?.hostBrandName?.trim() || stayHostParam;
+  const resolvedStayHostBrand =
+    stayMeta?.hostBrandName?.trim() ||
+    stayHostParam ||
+    (isStayPrivacyRoute ? storedStayMeta?.hostBrandName?.trim() || "" : "");
   const isCheckoutRoute =
     location.pathname.includes("/checkout") ||
     /\/book\/[^/]+\/[^/]+\/details\/?$/i.test(location.pathname);
@@ -160,12 +167,13 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
 
   useEffect(() => {
     if (!isGuestStayRoute) return;
+    const baseMeta = stayMeta ?? (isStayPrivacyRoute ? readStoredGuestStayMeta() : null);
     if (resolvedStayHostBrand) {
-      writeStoredGuestStayMeta({ ...stayMeta, hostBrandName: resolvedStayHostBrand }, true);
+      writeStoredGuestStayMeta({ ...baseMeta, hostBrandName: resolvedStayHostBrand }, true);
     } else {
-      writeStoredGuestStayMeta(stayMeta, true);
+      writeStoredGuestStayMeta(baseMeta, true);
     }
-  }, [isGuestStayRoute, resolvedStayHostBrand, stayMeta]);
+  }, [isGuestStayRoute, isStayPrivacyRoute, resolvedStayHostBrand, stayMeta]);
 
   if (!visible) return null;
   const onAccept = () => setRecord(setCookieConsent("accepted"));

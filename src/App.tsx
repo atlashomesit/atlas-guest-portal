@@ -246,6 +246,12 @@ export function MyBookingAliasRedirect() {
   return <Navigate to={`/booking/${encodeURIComponent(bookingId)}${location.search}${location.hash}`} replace />;
 }
 
+/** STAY-008: `/privacy-policy` redirects to `/privacy` preserving query parameters (e.g. `?stayHost=...`, `?stay=1`) and hash. */
+export function PrivacyPolicyAliasRedirect() {
+  const location = useLocation();
+  return <Navigate to={`/privacy${location.search}${location.hash}`} replace />;
+}
+
 /** Redirects legacy `/property_details/:id`, `/properties/:id`, `/property/:id`, and `/listings/:id` routes to `/homes/:propertySlug/:id`, preserving query and hash (`#reviews`). */
 export function LegacyPropertyRedirect() {
   const { id } = useParams();
@@ -482,7 +488,7 @@ function AppWrapper() {
           <Route path="/quote/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><ClusterQuotePage /></Suspense>, "cluster-quote-route")} />
           <Route path="/policies" element={withBoundary(<Suspense fallback={<LazyFallback />}><Policies /></Suspense>, "policies-route")} />
           <Route path="/privacy" element={withBoundary(<Suspense fallback={<LazyFallback />}><PrivacyPage /></Suspense>, "privacy-route")} />
-          <Route path="/privacy-policy" element={withBoundary(<Navigate to="/privacy" replace />, "privacy-policy-redirect-route")} />
+          <Route path="/privacy-policy" element={withBoundary(<PrivacyPolicyAliasRedirect />, "privacy-policy-redirect-route")} />
           <Route path="/terms" element={withBoundary(<Suspense fallback={<LazyFallback />}><Terms /></Suspense>, "terms-route")} />
           <Route path="/terms-and-conditions" element={withBoundary(<Suspense fallback={<LazyFallback />}><Terms /></Suspense>, "terms-legacy-route")} />
           <Route path="/homes/:propertySlug/:unitSlug" element={withBoundary(<Suspense fallback={<PropertyDetailsLazyFallback />}><Homepage_PropertyDetails /></Suspense>, "property-details-home-route")} />

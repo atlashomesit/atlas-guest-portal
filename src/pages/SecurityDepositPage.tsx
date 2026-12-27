@@ -12,6 +12,7 @@ import {
 } from "../api/securityDepositClient";
 import SEO from "../components/SEO";
 import { HOLD_ENDS_SENTENCE, coversSentence } from "../components/stay/depositHoldCopy";
+import { useRegisterGuestStayMeta } from "@/contexts/GuestStayContext";
 import { useTranslation } from "@/hooks/useTranslation";
 
 /**
@@ -31,7 +32,9 @@ interface StaySummary {
   listingId?: number;
   guestName?: string;
   guestPhone?: string;
+  hostBrandName?: string | null;
   propertyName?: string;
+  propertyPhone?: string | null;
   listingName?: string;
   checkinDate?: string;
   checkoutDate?: string;
@@ -84,6 +87,15 @@ export default function SecurityDepositPage() {
   const [error, setError] = useState<string | null>(null);
   const doneRef = useRef<HTMLDivElement>(null);
   const bookingPath = bookingId && token ? `/booking/${encodeURIComponent(bookingId)}?t=${encodeURIComponent(token)}` : "/";
+
+  useRegisterGuestStayMeta(
+    stay
+      ? {
+          hostBrandName: stay.hostBrandName || stay.propertyName,
+          hostPhone: stay.propertyPhone,
+        }
+      : null,
+  );
 
   // 1) The stay (the booking-link summary) and, best effort, the configured deposit amount to show before the guest pays.
   useEffect(() => {
