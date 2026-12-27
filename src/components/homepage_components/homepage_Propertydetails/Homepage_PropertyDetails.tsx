@@ -2337,6 +2337,7 @@ useEffect(() => {
                     <Link
                       to={backToResultsHref}
                       data-testid="back-to-results"
+                      className="inline-flex items-center justify-center min-w-[44px] min-h-[44px]"
                       aria-label={isMarketplaceDetail && !hasSearchFilters ? t('propertyDetails.backToAllListings') : t('propertyDetails.searchResults')}
                     >
                       {isMarketplaceDetail && !hasSearchFilters ? t('propertyDetails.backToAllListings') : t('propertyDetails.searchResults')}
@@ -2355,9 +2356,9 @@ useEffect(() => {
                   </>
                 ) : (
                   <>
-                    <Link to={isMarketplaceDetail ? backToResultsHref : "/"}>{t('propertyDetails.home')}</Link>
+                    <Link to={isMarketplaceDetail ? backToResultsHref : "/"} className="inline-flex items-center justify-center min-w-[44px] min-h-[44px]">{t('propertyDetails.home')}</Link>
                     <span className="pp-sep" aria-hidden="true">›</span>
-                    <Link to={isMarketplaceDetail ? backToResultsHref : "/#our-homes"}>{isMarketplaceDetail ? t('propertyDetails.allHomes') : t('propertyDetails.stays')}</Link>
+                    <Link to={isMarketplaceDetail ? backToResultsHref : "/#our-homes"} className="inline-flex items-center justify-center min-w-[44px] min-h-[44px]">{isMarketplaceDetail ? t('propertyDetails.allHomes') : t('propertyDetails.stays')}</Link>
                     <span className="pp-sep" aria-hidden="true">›</span>
                   </>
                 )}
