@@ -478,27 +478,27 @@ export default function KioskCheckIn() {
           <button
             type="button"
             onClick={() => setShowKeySetup((v) => !v)}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium transition"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium transition"
             data-testid="kiosk-key-setup-btn"
           >
-            <Settings className="w-4 h-4" />
-            <span className="hidden sm:inline">{kioskKey ? "Kiosk Key" : "Set Key"}</span>
+            <Settings className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span className="sr-only sm:not-sr-only">{kioskKey ? "Kiosk Key" : "Set Key"}</span>
           </button>
           {step !== "welcome" && (
             <button
               type="button"
               onClick={resetKiosk}
-              className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium transition"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium transition"
               data-testid="kiosk-restart-btn"
             >
-              <RotateCcw className="w-4 h-4" /> {t('sweep.startOver')}
+              <RotateCcw className="w-4 h-4 shrink-0" aria-hidden="true" /> {t('sweep.startOver')}
             </button>
           )}
         </div>
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 flex flex-col items-center justify-center p-4 sm:p-8 max-w-4xl mx-auto w-full">
+      <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-8 max-w-4xl mx-auto w-full">
         {showKeySetup && (
           <form
             onSubmit={handleSaveKioskKey}
@@ -506,7 +506,7 @@ export default function KioskCheckIn() {
             data-testid="kiosk-key-setup-panel"
           >
             <div className="text-sm font-semibold text-white">{t('sweep.staffSetupPropertyKioskKey')}</div>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-300">
               {t('sweep.generateAKioskKeyInProperties')}
             </p>
             <input
@@ -514,20 +514,20 @@ export default function KioskCheckIn() {
               value={keyDraft}
               onChange={(e) => setKeyDraft(e.target.value)}
               placeholder={t('sweep.akKiosk')}
-              className="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-base sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
               data-testid="kiosk-key-input"
             />
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setShowKeySetup(false)}
-                className="px-3 py-2 rounded-lg bg-slate-700 text-xs font-medium"
+                className="inline-flex min-h-[44px] items-center justify-center px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm font-medium transition"
               >
                 {t('common.cancel')}
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold"
+                className="inline-flex min-h-[44px] items-center justify-center px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-sm font-semibold transition"
                 data-testid="kiosk-key-save-btn"
               >
                 {t('sweep.saveKeyOnTablet')}
@@ -545,23 +545,23 @@ export default function KioskCheckIn() {
 
         {/* STEP 1: WELCOME SCREEN */}
         {step === "welcome" && (
-          <div className="text-center py-12 flex flex-col items-center gap-6" data-testid="kiosk-welcome-screen">
+          <div className="w-full text-center py-6 sm:py-12 flex flex-col items-center gap-5 sm:gap-6" data-testid="kiosk-welcome-screen">
             <div className="w-24 h-24 rounded-full bg-blue-500/10 border-2 border-blue-500/30 flex items-center justify-center mb-2 animate-pulse">
               <KeyRound className="w-12 h-12 text-blue-400" />
             </div>
             <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight">
               {t('sweep.welcomeToYourStay')}
             </h2>
-            <p className="text-base sm:text-lg text-slate-400 max-w-lg">
+            <p className="text-base sm:text-lg text-slate-300 max-w-lg">
               {t('sweep.checkInVerifyYourIdentityAnd')}
             </p>
             <button
               type="button"
               onClick={() => setStep("lookup")}
-              className="mt-6 px-8 sm:px-10 py-5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-lg sm:text-xl font-bold tracking-wide shadow-lg shadow-blue-500/25 flex items-center gap-3 transition-transform active:scale-95"
+              className="mt-4 sm:mt-6 w-full sm:w-auto min-h-[56px] px-6 sm:px-10 py-4 sm:py-5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-lg sm:text-xl font-bold tracking-wide shadow-lg shadow-blue-500/25 flex items-center justify-center gap-3 transition-transform active:scale-95"
               data-testid="kiosk-begin-btn"
             >
-              {t('sweep.touchToBeginCheckIn')} <ArrowRight className="w-6 h-6" />
+              {t('sweep.touchToBeginCheckIn')} <ArrowRight className="w-6 h-6 shrink-0" />
             </button>
           </div>
         )}
@@ -637,7 +637,7 @@ export default function KioskCheckIn() {
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="self-start px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-semibold text-sm inline-flex items-center gap-2"
+                  className="self-start min-h-[44px] px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-semibold text-sm inline-flex items-center gap-2"
                   data-testid="kiosk-upload-fallback-btn"
                 >
                   <Upload className="w-4 h-4" /> {t('sweep.uploadIdPhoto')}
@@ -660,10 +660,10 @@ export default function KioskCheckIn() {
                   <button
                     type="button"
                     onClick={() => void runOcrOnCaptured()}
-                    className="self-start px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-medium text-slate-200 inline-flex items-center gap-1.5"
+                    className="self-start min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm font-medium text-slate-200 inline-flex items-center gap-1.5"
                     data-testid="kiosk-read-ocr-btn"
                   >
-                    <ScanLine className="w-3.5 h-3.5" /> {t('sweep.autoReadIdDetails')}
+                    <ScanLine className="w-4 h-4" /> {t('sweep.autoReadIdDetails')}
                   </button>
                 )}
                 {(scannedDocLabel || scannedName || scannedMaskedId) && (
@@ -677,14 +677,14 @@ export default function KioskCheckIn() {
                   <button
                     type="button"
                     onClick={retakePhoto}
-                    className="flex-1 py-3 rounded-xl bg-slate-700 hover:bg-slate-600 font-semibold text-sm transition"
+                    className="flex-1 min-h-[48px] py-3 rounded-xl bg-slate-700 hover:bg-slate-600 font-semibold text-sm transition"
                   >
                     {t('selfCheckIn.retakePhoto')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setStep("house-rules")}
-                    className="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-sm transition"
+                    className="flex-1 min-h-[48px] py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-sm transition"
                     data-testid="kiosk-id-confirm-btn"
                   >
                     {t('sweep.useThisPhoto')}
@@ -769,7 +769,11 @@ export default function KioskCheckIn() {
                 <label className="text-xs font-semibold uppercase tracking-wider text-slate-300">
                   {t('sweep.touchSignaturePad')}
                 </label>
-                <button type="button" onClick={clearSignature} className="text-xs text-slate-400 hover:text-white">
+                <button
+                  type="button"
+                  onClick={clearSignature}
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-3 text-xs font-medium text-slate-300 hover:bg-slate-700/60 hover:text-white transition"
+                >
                   {t('searchPage.clear')}
                 </button>
               </div>
@@ -866,17 +870,17 @@ export default function KioskCheckIn() {
             <button
               type="button"
               onClick={resetKiosk}
-              className="w-full py-4 rounded-xl bg-slate-700 hover:bg-slate-600 font-bold text-base transition"
+              className="w-full min-h-[52px] py-4 rounded-xl bg-slate-700 hover:bg-slate-600 font-bold text-base transition"
               data-testid="kiosk-done-btn"
             >
               {t('sweep.doneReturnToWelcome')}
             </button>
           </div>
         )}
-      </main>
+      </div>
 
       {/* Kiosk Footer */}
-      <footer className="p-4 border-t border-slate-800/80 text-center text-xs text-slate-500">
+      <footer className="px-4 pt-4 pb-24 sm:pb-4 border-t border-slate-800/80 text-center text-xs text-slate-300">
         {t('sweep.poweredByAtlasPmsInactivityAuto')}
       </footer>
     </div>

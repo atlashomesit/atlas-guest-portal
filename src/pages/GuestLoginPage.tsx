@@ -182,7 +182,7 @@ export default function GuestLoginPage() {
                 : t('guestLogin.enterOtpPrompt')}
             </p>
             {step === 'otp' && email && (
-              <p className="text-xs font-medium text-text-primary bg-bg-muted inline-flex items-center rounded-full px-3 py-1 mt-1">
+              <p className="max-w-full break-all text-xs font-medium text-text-primary bg-bg-muted inline-flex items-center rounded-full px-3 py-1 mt-1">
                 {email}
               </p>
             )}
@@ -308,7 +308,7 @@ export default function GuestLoginPage() {
                       href={contactHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-semibold text-brand-primary underline underline-offset-2 hover:opacity-80"
+                      className="inline-flex min-h-[44px] items-center justify-center px-2 font-semibold text-brand-primary underline underline-offset-2 hover:opacity-80"
                     >
                       {t('guestLogin.contactUs')}
                     </a>
