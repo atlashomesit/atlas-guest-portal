@@ -236,4 +236,32 @@ describe("STAY-003-FE & STAY-004-FE: Guidebook PDF & tokenized guest documents",
     await settle();
     expect(screen.getByTestId("download-pos-receipt-pdf-btn")).toBeInTheDocument();
   });
+
+  it("STAY-004-FE: renders distinct ?orderId= receipt download buttons when multiple POS orders exist while preserving primary testid", async () => {
+    mockConfirmationFetch({
+      posOrderCount: 2,
+      hasPosOrders: true,
+      expressCheckoutItems: [
+        { id: "room", label: "Room stay", amountInr: 9600, category: "room" },
+        { id: "pos-101", label: "Food / POS #POS-101", amountInr: 650, category: "pos" },
+        { id: "pos-102", label: "Food / POS #POS-102", amountInr: 420, category: "pos" },
+      ],
+    });
+    render(
+      <MemoryRouter initialEntries={["/booking/50304?t=tok-multi-pos"]}>
+        <Routes>
+          <Route path="/booking/:bookingId" element={<BookingConfirmationPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await settle();
+
+    const firstBtn = screen.getByTestId("download-pos-receipt-pdf-btn");
+    expect(firstBtn.getAttribute("href")).toContain("/api/public/bookings/50304/pos-receipt.pdf?t=tok-multi-pos&orderId=101");
+    expect(firstBtn.textContent ?? "").toContain("#POS-101");
+
+    const secondBtn = screen.getByTestId("download-pos-receipt-pdf-btn-102");
+    expect(secondBtn.getAttribute("href")).toContain("/api/public/bookings/50304/pos-receipt.pdf?t=tok-multi-pos&orderId=102");
+    expect(secondBtn.textContent ?? "").toContain("#POS-102");
+  });
 });

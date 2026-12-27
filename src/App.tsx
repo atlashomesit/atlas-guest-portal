@@ -299,19 +299,25 @@ function AppWrapper() {
 
   // A tab opened from a message link keeps the guest's booking pages free of atlastays.com selling. Read once: the same
   // address reached from inside the site (after checkout, My bookings) keeps the normal site around it.
-  // STAY-008: stay-scoped /privacy visits (query param or stored stay context) stay free of marketplace chrome too.
-  const isPrivacyRoute = location.pathname === '/privacy' || location.pathname === '/privacy-policy';
-  const hasStoredStayPrivacy = isPrivacyRoute && Boolean(readStoredGuestStayMeta()?.isStayContext);
+  // STAY-008 / STAY-001: stay-scoped /privacy and /terms visits (query param or stored stay context) stay free of marketplace chrome too.
+  const isStayLegalRoute =
+    location.pathname === '/privacy' ||
+    location.pathname === '/privacy-policy' ||
+    location.pathname === '/terms' ||
+    location.pathname === '/terms-and-conditions';
+  const hasStoredStayLegal = isStayLegalRoute && Boolean(readStoredGuestStayMeta()?.isStayContext);
   const [openedFromGuestLink] = useState(
-    () => isGuestLink(location.pathname, location.search) || hasStoredStayPrivacy,
+    () => isGuestLink(location.pathname, location.search) || hasStoredStayLegal,
   );
   const isGuestLinkPage =
-    (openedFromGuestLink || hasStoredStayPrivacy) &&
-    (isGuestLink(location.pathname, location.search) || hasStoredStayPrivacy) &&
+    (openedFromGuestLink || hasStoredStayLegal) &&
+    (isGuestLink(location.pathname, location.search) || hasStoredStayLegal) &&
     isMarketplaceSite();
-  // index.html's own title sells the marketplace; the page's title replaces this once the booking is on screen.
+  // index.html's own title sells the marketplace; wipe it without clobbering a host-branded child <SEO> title.
   useEffect(() => {
-    if (isGuestLinkPage) document.title = t('guestLink.documentTitle');
+    if (isGuestLinkPage && (!document.title || /atlastays|atlas homestays/i.test(document.title))) {
+      document.title = t('guestLink.documentTitle');
+    }
   }, [isGuestLinkPage, t]);
 
   const hideNavbarRoutes = ['/property_LocationDetails/:id'];

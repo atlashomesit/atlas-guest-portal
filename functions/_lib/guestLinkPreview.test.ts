@@ -49,7 +49,11 @@ describe("guest link preview", () => {
     "/booking/1/deposit",
     "/check-in/AT-1",
     "/pre-arrival",
+    "/your-booking",
     "/your-booking/abc",
+    "/find-booking",
+    "/stay-extension",
+    "/stay-extension/123",
     "/pay/abc",
     "/trip-summary/share-tok-123",
   ])(
@@ -65,9 +69,15 @@ describe("guest link preview", () => {
     expect(`${GUEST_LINK_TITLE} ${GUEST_LINK_DESCRIPTION}`).not.toMatch(/atlas|direct|book with|browse/i);
   });
 
-  it("middleware rewrites apple-mobile-web-app-title and strips og:site_name/og:image on /booking/:id and /trip-summary/:shareToken", async () => {
+  it("middleware rewrites apple-mobile-web-app-title and strips og:site_name/og:image on guest stay & lookup routes", async () => {
     (globalThis as Record<string, unknown>).HTMLRewriter = FakeHtmlRewriter;
-    for (const path of ["/booking/228637?t=tok", "/trip-summary/share-tok-123"]) {
+    for (const path of [
+      "/booking/228637?t=tok",
+      "/trip-summary/share-tok-123",
+      "/your-booking",
+      "/find-booking",
+      "/stay-extension/228637?t=tok",
+    ]) {
       const res = await onRequest({
         request: new Request(`https://atlastays.com${path}`),
         env: {},

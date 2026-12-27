@@ -6,9 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import BookingConfirmationPage from "../BookingConfirmationPage";
 import RebookingAssistPage from "../RebookingAssistPage";
 import KioskCheckIn from "../KioskCheckIn";
+import Terms from "../Terms";
+import PayLinkPage from "../PayLinkPage";
 import GuestLinkFooter from "../../components/commonComponents/footer/GuestLinkFooter";
 import { GuestStayProvider } from "../../contexts/GuestStayContext";
-import { GuestLinkPageContext } from "../../utils/guestLinkPage";
+import { GuestLinkPageContext, isGuestLink } from "../../utils/guestLinkPage";
 import { _resetTenantContextForTests, _setTenantContextForTests, type TenantInfo } from "../../tenant/tenantContext";
 import { _resetTenantResolutionForTests, setMarketplaceMode } from "../../tenant/tenantResolver";
 import { settle } from "../../test/settle";
@@ -280,6 +282,75 @@ describe("STAY-001-FE: zero ATL- fallback refs, neutral GuestLinkFooter, and hos
     const help = screen.getByTestId("guest-link-help");
     expect(help).toHaveAttribute("href", "https://wa.me/919876543210");
     expect(help.getAttribute("href")).not.toContain("7032493290");
+    // STAY-001: Terms link carries stayHost query parameter matching Privacy link
+    const footer = screen.getByTestId("guest-link-footer");
+    const termsAnchor = [...footer.querySelectorAll("a")].find((a) => a.getAttribute("href")?.startsWith("/terms"));
+    expect(termsAnchor?.getAttribute("href")).toBe("/terms?stayHost=Destiny%20Leisure");
+  });
+
+  it("STAY-001: /terms with ?stayHost renders host-branded SEO & heading with zero Atlastays and counts as a guest link page", () => {
+    setMarketplaceMode(true);
+    _setTenantContextForTests({
+      slug: "atlas",
+      name: "Atlastays",
+      brandName: "Atlastays",
+      isMarketplaceRoot: true,
+    } as TenantInfo);
+
+    expect(isGuestLink("/terms", "?stayHost=Destiny%20Leisure")).toBe(true);
+    expect(isGuestLink("/terms", "?stay=1")).toBe(true);
+    expect(isGuestLink("/terms", "")).toBe(false);
+
+    window.history.replaceState({}, "", "/terms?stayHost=Destiny%20Leisure");
+    render(
+      <MemoryRouter initialEntries={["/terms?stayHost=Destiny%20Leisure"]}>
+        <Routes>
+          <Route path="/terms" element={<Terms />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(document.title).toContain("Destiny Leisure");
+    expect(document.title).not.toMatch(/atlastays/i);
+    expect(document.head.querySelector("meta[property='og:site_name']")?.getAttribute("content")).toBe("Destiny Leisure");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Destiny Leisure");
+    expect(document.body.textContent ?? "").not.toMatch(/atlastays/i);
+  });
+
+  it("STAY-016: PayLinkPage sets host-branded SEO title and og:site_name (zero Atlastays)", async () => {
+    setMarketplaceMode(true);
+    vi.mocked(global.fetch).mockResolvedValueOnce(
+      jsonResponse({
+        bookingId: 1601,
+        propertyName: "Coorg Mist Retreat",
+        listingName: "Coffee Estate Villa",
+        checkIn: "2027-02-10",
+        checkOut: "2027-02-12",
+        nights: 2,
+        guestFirstName: "Meera",
+        hostName: "Coorg Mist Hospitality",
+        hostBrandName: "Coorg Mist Hospitality",
+        amountDueInr: 1500,
+        currency: "INR",
+        mode: "RAZORPAY",
+        alreadyPaid: false,
+      }),
+    );
+
+    window.history.replaceState({}, "", "/pay/tok-stay16");
+    render(
+      <MemoryRouter initialEntries={["/pay/tok-stay16"]}>
+        <Routes>
+          <Route path="/pay/:token" element={<PayLinkPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await settle();
+
+    expect(document.title).toContain("Coorg Mist Hospitality");
+    expect(document.title).not.toMatch(/atlastays/i);
+    expect(document.head.querySelector("meta[property='og:site_name']")?.getAttribute("content")).toBe("Coorg Mist Hospitality");
+    expect(document.head.querySelector("meta[name='apple-mobile-web-app-title']")?.getAttribute("content")).toBe("Coorg Mist Hospitality");
   });
 
   it("CompanionArrivalHub sets neutral SEO on loading, revoked (403), and error early returns (zero Atlastays)", async () => {

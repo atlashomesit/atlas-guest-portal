@@ -233,6 +233,28 @@ describe("STAY-008-FE: DPDP cookie banner & host-branded privacy notice across a
     expect(screen.getByTestId("guest-link-footer")).toBeInTheDocument();
   });
 
+  it("STAY-001: suppresses marketplace Navbar, Footer, and SupportWidget on /terms when stay context is active in App", async () => {
+    setMarketplaceMode(true);
+    _setTenantContextForTests({
+      slug: "atlas",
+      name: "Atlastays",
+      brandName: "Atlastays",
+      isMarketplaceRoot: true,
+    } as TenantInfo);
+
+    window.history.pushState({}, "", "/terms?stayHost=Destiny%20Leisure");
+    render(<App />);
+    const h1 = await screen.findByRole("heading", { level: 1 });
+    await settle();
+
+    expect(document.getElementById("navbar_container")).toBeNull();
+    expect(screen.queryByTestId("support-widget-trigger")).toBeNull();
+    expect(screen.getByTestId("guest-link-footer")).toBeInTheDocument();
+    expect(h1.textContent).toContain("Destiny Leisure");
+    expect(document.title).toContain("Destiny Leisure");
+    expect(document.title).not.toMatch(/atlastays/i);
+  });
+
   it("PreArrivalFormPage, StayExtensionPage, LobbyCheckinLinkPage, and ReviewSubmitPage register host brand into GuestStayContext for CookieConsentBanner", async () => {
     setMarketplaceMode(true);
     _setTenantContextForTests({

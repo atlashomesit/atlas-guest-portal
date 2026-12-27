@@ -121,6 +121,9 @@ interface CheckinDetails {
   /** TASK-10300080: True only when the booking's host is GST-registered and can issue GST tax invoices. */
   canIssueGstInvoice?: boolean;
   canEditB2bGst?: boolean;
+  /** STAY-020: Signed registration PDF / booking token returned after guest auth (ref+lastName / kiosk) when URL lacked ?t=. */
+  registrationPdfToken?: string | null;
+  bookingToken?: string | null;
 }
 
 /**
@@ -1257,6 +1260,20 @@ function SelfCheckInBooking() {
       if (effectiveTypedName) form.append("typedName", effectiveTypedName);
       if (payload.signatureBlob) form.append("signatureBlob", payload.signatureBlob, "signature.png");
 
+      // STAY-020: Convert drawn signature PNG blob (or typed signature) so /complete hashes & embeds the real guest signature.
+      let serializedSignature: string | null = null;
+      if (payload.signatureBlob) {
+        serializedSignature = await new Promise<string | null>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
+          reader.onerror = () => resolve(null);
+          reader.readAsDataURL(payload.signatureBlob!);
+        });
+      }
+      if (!serializedSignature && effectiveTypedName) {
+        serializedSignature = effectiveTypedName;
+      }
+
       const res = await fetch(
         buildApiUrl(
           `/api/public/checkin/${encodeURIComponent(bookingRef.trim())}/damage-waiver/sign?lastName=${encodeURIComponent(lastName.trim())}${tokenQuery}`
@@ -1270,7 +1287,10 @@ function SelfCheckInBooking() {
       }
       setShowSignModal(false);
       setWaiverAlreadySigned(true);
-      await handleComplete();
+      await handleComplete({
+        damageWaiverSignature: serializedSignature,
+        signerName: effectiveTypedName || null,
+      });
     } catch {
       setError(t("r5.selfCheckIn.signatureSaveFailed"));
       setBusy(false);
@@ -1421,7 +1441,10 @@ function SelfCheckInBooking() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per link (ref + token)
   }, [urlRef, token]);
 
-  const handleComplete = async () => {
+  const handleComplete = async (signatureOverride?: {
+    damageWaiverSignature?: string | null;
+    signerName?: string | null;
+  }) => {
     if (!details) return;
     setBusy(true);
     setError("");
@@ -1588,6 +1611,10 @@ function SelfCheckInBooking() {
           ...(contactEmail.trim() ? { guestEmail: contactEmail.trim() } : {}),
           marketingWhatsAppOptIn: details.isOtaBooking === true ? false : marketingWhatsAppOptIn,
           directRebookConsent: details.isOtaBooking === true ? false : directRebookConsent,
+          ...(signatureOverride?.damageWaiverSignature
+            ? { damageWaiverSignature: signatureOverride.damageWaiverSignature }
+            : {}),
+          ...(signatureOverride?.signerName ? { signerName: signatureOverride.signerName } : {}),
         }),
       });
       if (!res.ok) {
@@ -1622,13 +1649,19 @@ function SelfCheckInBooking() {
       }
       // GCP-050: what the extra guests cost, if the server asked the host to approve them. A missing body says nothing.
       try {
-        const saved = (await res.json()) as { extraGuestChargeInr?: number | null };
+        const saved = (await res.json()) as {
+          extraGuestChargeInr?: number | null;
+          registrationPdfToken?: string | null;
+          bookingToken?: string | null;
+        };
         setDetails((prev) =>
           prev
             ? {
                 ...prev,
                 extraGuestChargeInr: saved?.extraGuestChargeInr ?? null,
                 hasRegistrationSignature: true,
+                registrationPdfToken: saved?.registrationPdfToken ?? prev.registrationPdfToken ?? null,
+                bookingToken: saved?.bookingToken ?? prev.bookingToken ?? null,
               }
             : prev,
         );
@@ -3331,13 +3364,13 @@ function SelfCheckInBooking() {
               />
             </div>
 
-            {/* STAY-020-FE: Downloadable signed registration & rental agreement PDF strictly when signed (never bare staff isCompleted) */}
-            {(details.bookingRef || bookingRef || urlRef) && token && (
+            {/* STAY-020-FE: Downloadable signed registration & rental agreement PDF strictly when signed (never bare staff isCompleted); supports ref+lastName/kiosk check-in via server-issued registrationPdfToken */}
+            {(details.bookingRef || bookingRef || urlRef) && (token || details.registrationPdfToken || details.bookingToken) && (
               <div className="mb-6 flex justify-center">
                 <SignedRegistrationPdfButton
                   isSigned={Boolean(details.hasRegistrationSignature === true || rulesAccepted || details.houseRulesSignedAt)}
                   bookingRef={(details.bookingRef || bookingRef || urlRef || "").trim()}
-                  token={token}
+                  token={(token || details.registrationPdfToken || details.bookingToken || "").trim()}
                   testId="checkin-signed-registration-pdf-btn"
                   className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-brand-primary bg-bg-page px-5 py-2.5 text-sm font-semibold text-brand-primary hover:bg-brand-primary/5 transition"
                 />
