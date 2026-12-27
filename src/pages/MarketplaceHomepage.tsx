@@ -1290,6 +1290,12 @@ export default function MarketplaceHomepage() {
     }
     const guests = searchParams.get('guests');
     if (guests) p.set('guests', guests);
+    const adults = searchParams.get('adults');
+    if (adults && Number(adults) > 0) p.set('adults', adults);
+    const children = searchParams.get('children');
+    if (children && Number(children) > 0) p.set('children', children);
+    const infants = searchParams.get('infants');
+    if (infants && Number(infants) > 0) p.set('infants', infants);
     if (minPrice != null) p.set('minPrice', String(minPrice));
     if (maxPrice != null) p.set('maxPrice', String(maxPrice));
     // MKT-026: the server filters on real amenity codes before pagination, so page 2+ is filtered too.
@@ -1998,6 +2004,12 @@ export default function MarketplaceHomepage() {
     }
     const guests = searchParams.get('guests');
     if (guests) p.set('guests', guests);
+    const adults = searchParams.get('adults');
+    if (adults && Number(adults) > 0) p.set('adults', adults);
+    const children = searchParams.get('children');
+    if (children && Number(children) > 0) p.set('children', children);
+    const infants = searchParams.get('infants');
+    if (infants && Number(infants) > 0) p.set('infants', infants);
     if (category !== 'all') p.set('category', category);
     if (serverAmenityGroupsParam) p.set('amenityGroups', serverAmenityGroupsParam);
     if (serverPetFriendly) p.set('petFriendly', 'true');

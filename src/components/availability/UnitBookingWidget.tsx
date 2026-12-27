@@ -3854,7 +3854,8 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
               {/* MRP-106 / NEW-GCP-114 / R11-P22 Row 8: Visible Children stepper (0..effectiveMaxChildren) & per-child age dropdowns (0-17) respecting maxGuests & maxChildren */}
               {(!isDorm || showDormChildren) && !isAdultsOnlyRoom && maxNonInfantGuests > 1 && effectiveMaxChildren > 0 && (() => {
                 const maxChildrenAllowed = effectiveMaxChildren;
-                const canAddChild = activeChildAges.length < maxChildrenAllowed && guests < maxNonInfantGuests;
+                const childCapTotal = isDorm ? dormStop : maxNonInfantGuests;
+                const canAddChild = activeChildAges.length < maxChildrenAllowed && guests < childCapTotal;
                 const freeMax = selectedRatePlan?.childFreeMaxAge;
                 const paidMax = selectedRatePlan?.childPaidMaxAge;
                 const childRate = selectedRatePlan?.childNightlyRate;
@@ -3913,7 +3914,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                             if (!canAddChild) return;
                             const nextAges = [...activeChildAges, 6];
                             syncChildAges(nextAges);
-                            setGuests((current) => Math.min(maxNonInfantGuests, current + 1));
+                            setGuests((current) => Math.min(childCapTotal, current + 1));
                           }}
                         >+</button>
                       </div>

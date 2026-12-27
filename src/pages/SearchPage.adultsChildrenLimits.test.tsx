@@ -19,6 +19,8 @@ const rooms = [
   { ...base, id: 200102, propertyId: 1, name: 'Adults Only Loft', maxGuests: 4, maxAdults: 4, maxChildren: 0 },
   { ...base, id: 200103, propertyId: 1, name: 'Family Villa', maxGuests: 4, maxAdults: 3, maxChildren: 2 },
   { ...base, id: 200104, propertyId: 1, name: 'Flexible Cottage', maxGuests: 4, maxAdults: null, maxChildren: null },
+  { ...base, id: 200105, propertyId: 1, name: 'Strict Infant Suite', maxGuests: 2, maxAdults: null, maxChildren: null, infantsCountTowardGuestLimit: true },
+  { ...base, id: 200106, propertyId: 1, name: 'Free Infant Suite', maxGuests: 2, maxAdults: null, maxChildren: null, infantsCountTowardGuestLimit: false },
 ] as PublicListing[];
 
 vi.mock('../api/listingClient', () => ({ fetchPublicListings: () => Promise.resolve(rooms) }));
@@ -59,5 +61,12 @@ describe('NEW-GCP-114 SearchPage maxAdults & maxChildren filtering', () => {
     expect(screen.queryByText(/Family Villa/i)).toBeNull();
     expect(screen.getByText(/Adults Only Loft/i)).toBeInTheDocument();
     expect(screen.getByText(/Flexible Cottage/i)).toBeInTheDocument();
+  });
+
+  it('R11-P26 Row 8: excludes rooms with infantsCountTowardGuestLimit when guests + infants > maxGuests', async () => {
+    await renderSearch('?adults=2&guests=2&infants=1');
+
+    expect(screen.queryByText(/Strict Infant Suite/i)).toBeNull();
+    expect(screen.getByText(/Free Infant Suite/i)).toBeInTheDocument();
   });
 });
