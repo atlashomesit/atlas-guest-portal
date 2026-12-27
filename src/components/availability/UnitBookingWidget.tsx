@@ -1762,7 +1762,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   }, [isDorm, normalizedMaxAdults, effectiveMaxAdults, activeChildAges.length, maxNonInfantGuests]);
 
   const quoteKey = gstRangeStartIso && gstRangeEndIso
-    ? `${gstRangeStartIso}|${gstRangeEndIso}|${selectedRatePlanId ?? ''}|${guests}|${activeChildAgesKey}`
+    ? `${gstRangeStartIso}|${gstRangeEndIso}|${selectedRatePlanId ?? ''}|${guests}|${activeChildAgesKey}|${activeInfants}`
     : null;
 
   // TASK-4331: fetch the server's own GST slab/amount for the selected range instead of
@@ -1806,7 +1806,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
       return;
     }
     const controller = new AbortController();
-    const ratePlansPromise = unlockedRateCode
+    const ratePlansPromise = unlockedRateCode || activeInfants > 0
       ? fetchPublicListingRatePlans(
           listingId,
           gstRangeStartIso,
@@ -1815,7 +1815,8 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
           controller.signal,
           verifiedTenantSlug,
           activeChildAges.length > 0 ? activeChildAges : null,
-          unlockedRateCode,
+          unlockedRateCode ?? null,
+          activeInfants > 0 ? activeInfants : null,
         )
       : fetchPublicListingRatePlans(
           listingId,
@@ -1830,7 +1831,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
       .then((plans) => {
         if (controller.signal.aborted) return;
         setPublicRatePlans(plans);
-        setPublicRatePlansStayKey(`${gstRangeStartIso}|${gstRangeEndIso}|${guests}|${activeChildAgesKey}|${unlockedRateCode ?? ''}`);
+        setPublicRatePlansStayKey(`${gstRangeStartIso}|${gstRangeEndIso}|${guests}|${activeChildAgesKey}|${unlockedRateCode ?? ''}|${activeInfants}`);
         setSelectedRatePlanId((prev) => {
           if (prev != null && plans.some((p) => p.id === prev)) return prev;
           // PRICE-016: a guest who arrived through a travel agent's link starts on the agent's rate.
@@ -1848,8 +1849,8 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
           // forward onto the resolved default ratePlanId so Reserve activates immediately instead
           // of stalling behind a second sequential breakdown round-trip.
           if (prev == null && nextId != null && def?.isDefault && gstRangeStartIso && gstRangeEndIso) {
-            const defaultNullKey = `${gstRangeStartIso}|${gstRangeEndIso}||${guests}|${activeChildAgesKey}`;
-            const adoptedKey = `${gstRangeStartIso}|${gstRangeEndIso}|${nextId}|${guests}|${activeChildAgesKey}`;
+            const defaultNullKey = `${gstRangeStartIso}|${gstRangeEndIso}||${guests}|${activeChildAgesKey}|${activeInfants}`;
+            const adoptedKey = `${gstRangeStartIso}|${gstRangeEndIso}|${nextId}|${guests}|${activeChildAgesKey}|${activeInfants}`;
             setServerPriceBreakdownKey((k) => (k === defaultNullKey ? adoptedKey : k));
             setQuoteSettledKey((k) => (k === defaultNullKey ? adoptedKey : k));
           }
@@ -1860,7 +1861,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
         // Best-effort — keep existing plans or fall back to single-rate flow
       });
     return () => controller.abort();
-  }, [listingId, gstRangeStartIso, gstRangeEndIso, guests, verifiedTenantSlug, activeChildAgesKey, unlockedRateCode]);
+  }, [listingId, gstRangeStartIso, gstRangeEndIso, guests, verifiedTenantSlug, activeChildAgesKey, unlockedRateCode, activeInfants]);
 
   useEffect(() => {
     if (!listingId || String(listingId).trim() === '') {
@@ -1877,7 +1878,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
     // guest-breakdown): use it at once instead of asking again, so the box never waits on a second round trip.
     const embeddedQuote =
       quoteRetryNonce === 0 &&
-      publicRatePlansStayKey === `${gstRangeStartIso}|${gstRangeEndIso}|${guests}|${activeChildAgesKey}|${unlockedRateCode ?? ''}` &&
+      publicRatePlansStayKey === `${gstRangeStartIso}|${gstRangeEndIso}|${guests}|${activeChildAgesKey}|${unlockedRateCode ?? ''}|${activeInfants}` &&
       selectedRatePlanId != null
         ? publicRatePlans.find((p) => p.id === selectedRatePlanId)?.guestQuote ?? null
         : null;
@@ -1903,7 +1904,10 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
       null,
       activeChildAges.length > 0 ? activeChildAges : null,
       // An explicit "Try again" must really ask again, never reuse a recent answer.
-      { bypassCache: quoteRetryNonce > 0 },
+      {
+        bypassCache: quoteRetryNonce > 0,
+        ...(activeInfants > 0 ? { infants: activeInfants } : {}),
+      },
     )
       .then((b) => {
         if (controller.signal.aborted) return;
@@ -1930,7 +1934,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
       controller.abort();
       if (retryTimer) clearTimeout(retryTimer);
     };
-  }, [listingId, gstRangeStartIso, gstRangeEndIso, selectedRatePlanId, guests, verifiedTenantSlug, quoteKey, activeChildAgesKey, quoteRetryNonce, publicRatePlans, publicRatePlansStayKey, unlockedRateCode]);
+  }, [listingId, gstRangeStartIso, gstRangeEndIso, selectedRatePlanId, guests, verifiedTenantSlug, quoteKey, activeChildAgesKey, quoteRetryNonce, publicRatePlans, publicRatePlansStayKey, unlockedRateCode, activeInfants]);
 
   // CLU-038: Multi-room direct website checkout options & selection state.
   const multiRoomTenantAllow = (tenantContext !== undefined ? tenantContext : getTenantContext())?.allowMultiRoomBooking === true;
