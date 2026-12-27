@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { buildApiUrl, getApiHeaders } from "@/api/client";
 import { toSafeRedirectUrl } from "@/utils/safeUrl";
 import { useTranslation } from '@/hooks/useTranslation';
@@ -38,13 +38,18 @@ export const GroupPickupPage: React.FC = () => {
   const [guestEmail, setGuestEmail] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
   const [beds, setBeds] = useState<number | "">(1);
+  const [loading, setLoading] = useState(Boolean(code));
   const [submitting, setSubmitting] = useState(false);
   const [confirmation, setConfirmation] = useState<GroupPickupConfirmation | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!code) return;
+    if (!code) {
+      setLoading(false);
+      return;
+    }
     let active = true;
+    setLoading(true);
     fetch(buildApiUrl(`/api/hostel/group-pickup/${encodeURIComponent(code)}`), {
       headers: getApiHeaders(),
     })
@@ -54,6 +59,9 @@ export const GroupPickupPage: React.FC = () => {
       })
       .catch(() => {
         if (active) setError(t('sweep.groupPickupLinkNotFoundOr'));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
@@ -115,132 +123,125 @@ export const GroupPickupPage: React.FC = () => {
   const estimatedTotal = perBedNight > 0 ? perBedNight * nights * clampMin(beds, 1) : 0;
 
   return (
-    <div style={{ maxWidth: 480, width: "100%", boxSizing: "border-box", margin: "2rem auto", padding: "1rem" }} data-testid="group-pickup-page">
-      <h1 style={{ fontSize: "1.5rem", marginBottom: "0.75rem" }}>{t('sweep.groupBedPickup')}</h1>
-      {error && (
-        <p role="alert" style={{ color: "#b91c1c", background: "#fef2f2", padding: "0.75rem", borderRadius: 8 }}>
-          {error}
-        </p>
-      )}
-      {confirmation && (
-        <div
-          role="status"
-          style={{
-            color: "#166534",
-            background: "#f0fdf4",
-            border: "1px solid #bbf7d0",
-            padding: "0.875rem",
-            borderRadius: 8,
-            marginBottom: "1rem",
-          }}
-        >
-          <p style={{ margin: 0, fontWeight: 600 }}>
-            {t('sweep.reserved')} {confirmation.bedsBooked} bed(s)
-            {confirmation.bookingRef ? ` · Ref ${confirmation.bookingRef}` : ""}. {confirmation.remainingBeds} {t('sweep.bedSRemainingInGroup')}
-          </p>
-          {typeof confirmation.totalAmountInr === "number" && confirmation.totalAmountInr > 0 && (
-            <p style={{ margin: "0.35rem 0 0" }}>{t('sweep.totalDue', { toLocaleString: confirmation.totalAmountInr.toLocaleString("en-IN") })}</p>
-          )}
-          {toSafeRedirectUrl(confirmation.payUrl) && (
-            <a
-              href={toSafeRedirectUrl(confirmation.payUrl)!}
-              data-testid="group-pickup-pay-link"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                marginTop: "0.75rem",
-                minHeight: 44,
-                padding: "0 1rem",
-                borderRadius: 8,
-                background: "#0f172a",
-                color: "#ffffff",
-                textDecoration: "none",
-                fontWeight: 600,
-              }}
-            >
-              {t('bookingWidget.payNow')}
-            </a>
-          )}
-        </div>
-      )}
-      {info && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <p style={{ margin: 0 }}>
-            <strong>{info.groupName}</strong>
-            {info.listingName ? ` · ${info.listingName}` : ""}
-          </p>
-          <p style={{ margin: 0, color: "#475569" }}>{t('sweep.toBedSLeft', { checkIn: info.checkIn, checkOut: info.checkOut, remainingBeds: info.remainingBeds })}</p>
-          {perBedNight > 0 && (
-            <p style={{ margin: 0, color: "#0f172a", fontWeight: 500 }} data-testid="group-pickup-pricing">
-              {t('sweep.groupPickupPriceSummary', { price: `₹${perBedNight.toLocaleString("en-IN")}`, beds: beds === 1 ? t('sweep.bedCountOne', { count: beds }) : t('sweep.bedCountMany', { count: beds }), nights: nights === 1 ? t('sweep.nightCountOne', { count: nights }) : t('sweep.nightCountMany', { count: nights }), total: `₹${estimatedTotal.toLocaleString("en-IN")}` })}
+    <div className="mx-auto w-full max-w-lg px-4 py-6 sm:py-10" data-testid="group-pickup-page">
+      <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 sm:p-6 shadow-level1 space-y-4">
+        <h1 className="text-2xl font-bold text-text-primary">{t('sweep.groupBedPickup')}</h1>
+        {loading && !info && !error && (
+          <p aria-live="polite" className="text-sm text-text-secondary">{t('common.loading')}</p>
+        )}
+        {error && (
+          <div className="space-y-4">
+            <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800">
+              {error}
             </p>
-          )}
-          {isClosed ? (
-            <div
-              role="status"
-              data-testid="group-pickup-closed-banner"
-              style={{
-                marginTop: "0.5rem",
-                padding: "0.875rem",
-                borderRadius: 8,
-                background: "#fffbeb",
-                border: "1px solid #fde68a",
-                color: "#92400e",
-              }}
-            >
-              {t('sweep.thisGroupBedAllotmentIsClosed')}
-            </div>
-          ) : (
-            <form onSubmit={(e) => void handleBook(e)} style={{ marginTop: "0.5rem" }}>
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <input
-                  placeholder={t('groupHold.yourFullName')}
-                  value={guestName}
-                  onChange={(e) => setGuestName(e.target.value)}
-                  required
-                  style={{ minHeight: 44, padding: "0.5rem 0.75rem", boxSizing: "border-box", width: "100%" }}
-                />
-                <input
-                  placeholder={t('checkout.email')}
-                  type="email"
-                  value={guestEmail}
-                  onChange={(e) => setGuestEmail(e.target.value)}
-                  style={{ minHeight: 44, padding: "0.5rem 0.75rem", boxSizing: "border-box", width: "100%" }}
-                />
-                <input
-                  placeholder={t('checkout.phone')}
-                  value={guestPhone}
-                  onChange={(e) => setGuestPhone(e.target.value)}
-                  required
-                  style={{ minHeight: 44, padding: "0.5rem 0.75rem", boxSizing: "border-box", width: "100%" }}
-                />
-                <input
-                  type="number"
-                  min={1}
-                  max={Math.max(1, info.remainingBeds)}
-                  value={beds}
-                  onChange={(e) => {
-                    setBeds(toEditableInt(e.target.value));
-                  }}
-                  onBlur={() => {
-                    const maxBeds = Math.max(1, info.remainingBeds);
-                    setBeds((prev) => Math.min(maxBeds, clampMin(prev, 1)));
-                  }}
-                  style={{ minHeight: 44, padding: "0.5rem 0.75rem", boxSizing: "border-box", width: "100%" }}
-                />
-                <button
-                  type="submit"
-                  disabled={submitting || info.remainingBeds <= 0}
-                  style={{ minHeight: 44, padding: "0.5rem 1rem", fontWeight: 600, cursor: "pointer", width: "100%" }}
-                >
-                  {submitting ? "Reserving…" : "Book bed from group"}
-                </button>
+            {!info && (
+              <Link
+                to="/"
+                className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl bg-[color:var(--cta-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--text-on-cta)] transition hover:opacity-90"
+              >
+                {t('favorites.backToHome')}
+              </Link>
+            )}
+          </div>
+        )}
+        {confirmation && (
+          <div
+            role="status"
+            className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-emerald-900 space-y-2"
+          >
+            <p className="m-0 text-sm font-semibold">
+              {t('sweep.reserved')} {confirmation.bedsBooked} bed(s)
+              {confirmation.bookingRef ? ` · Ref ${confirmation.bookingRef}` : ""}. {confirmation.remainingBeds} {t('sweep.bedSRemainingInGroup')}
+            </p>
+            {typeof confirmation.totalAmountInr === "number" && confirmation.totalAmountInr > 0 && (
+              <p className="m-0 text-sm">{t('sweep.totalDue', { toLocaleString: confirmation.totalAmountInr.toLocaleString("en-IN") })}</p>
+            )}
+            {toSafeRedirectUrl(confirmation.payUrl) && (
+              <a
+                href={toSafeRedirectUrl(confirmation.payUrl)!}
+                data-testid="group-pickup-pay-link"
+                className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl bg-[color:var(--cta-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--text-on-cta)] no-underline transition hover:opacity-90"
+              >
+                {t('bookingWidget.payNow')}
+              </a>
+            )}
+          </div>
+        )}
+        {info && (
+          <div className="flex flex-col gap-2.5">
+            <p className="m-0 text-base text-text-primary break-words">
+              <strong>{info.groupName}</strong>
+              {info.listingName ? ` · ${info.listingName}` : ""}
+            </p>
+            <p className="m-0 text-sm text-text-secondary">{t('sweep.toBedSLeft', { checkIn: info.checkIn, checkOut: info.checkOut, remainingBeds: info.remainingBeds })}</p>
+            {perBedNight > 0 && (
+              <p className="m-0 text-sm font-semibold text-text-primary" data-testid="group-pickup-pricing">
+                {t('sweep.groupPickupPriceSummary', { price: `₹${perBedNight.toLocaleString("en-IN")}`, beds: beds === 1 ? t('sweep.bedCountOne', { count: beds }) : t('sweep.bedCountMany', { count: beds }), nights: nights === 1 ? t('sweep.nightCountOne', { count: nights }) : t('sweep.nightCountMany', { count: nights }), total: `₹${estimatedTotal.toLocaleString("en-IN")}` })}
+              </p>
+            )}
+            {isClosed ? (
+              <div
+                role="status"
+                data-testid="group-pickup-closed-banner"
+                className="mt-1 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900"
+              >
+                {t('sweep.thisGroupBedAllotmentIsClosed')}
               </div>
-            </form>
-          )}
-        </div>
-      )}
+            ) : (
+              <form onSubmit={(e) => void handleBook(e)} className="mt-2">
+                <div className="flex flex-col gap-3">
+                  <input
+                    placeholder={t('groupHold.yourFullName')}
+                    value={guestName}
+                    onChange={(e) => setGuestName(e.target.value)}
+                    required
+                    className="min-h-[44px] w-full rounded-xl border border-border-subtle bg-bg-surface px-3 py-2 text-base sm:text-sm text-text-primary placeholder:text-text-muted focus:border-brand-primary focus:outline-none"
+                  />
+                  <input
+                    placeholder={t('checkout.email')}
+                    type="email"
+                    value={guestEmail}
+                    onChange={(e) => setGuestEmail(e.target.value)}
+                    className="min-h-[44px] w-full rounded-xl border border-border-subtle bg-bg-surface px-3 py-2 text-base sm:text-sm text-text-primary placeholder:text-text-muted focus:border-brand-primary focus:outline-none"
+                  />
+                  <input
+                    placeholder={t('checkout.phone')}
+                    type="tel"
+                    value={guestPhone}
+                    onChange={(e) => setGuestPhone(e.target.value)}
+                    required
+                    className="min-h-[44px] w-full rounded-xl border border-border-subtle bg-bg-surface px-3 py-2 text-base sm:text-sm text-text-primary placeholder:text-text-muted focus:border-brand-primary focus:outline-none"
+                  />
+                  <label className="flex flex-col gap-1 text-sm font-medium text-text-primary">
+                    <span>{t('marketplace.beds')}</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={Math.max(1, info.remainingBeds)}
+                      value={beds}
+                      onChange={(e) => {
+                        setBeds(toEditableInt(e.target.value));
+                      }}
+                      onBlur={() => {
+                        const maxBeds = Math.max(1, info.remainingBeds);
+                        setBeds((prev) => Math.min(maxBeds, clampMin(prev, 1)));
+                      }}
+                      className="min-h-[44px] w-full rounded-xl border border-border-subtle bg-bg-surface px-3 py-2 text-base sm:text-sm text-text-primary focus:border-brand-primary focus:outline-none"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    disabled={submitting || info.remainingBeds <= 0}
+                    className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[color:var(--cta-primary)] px-4 py-3 text-sm font-semibold text-[var(--text-on-cta)] shadow-level1 transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+                  >
+                    {submitting ? "Reserving…" : "Book bed from group"}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 };

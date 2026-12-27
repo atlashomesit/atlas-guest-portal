@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { getTenantContext } from '@/tenant/tenantContext';
 import { formatCurrency } from '@/utils/formatting';
@@ -249,14 +249,14 @@ const GroupHoldBookingPage: React.FC = () => {
     return (
       <div
         data-testid="group-hold-loading"
-        style={{
-          maxWidth: 1120,
-          margin: '0 auto',
-          padding: '32px 16px',
-          boxSizing: 'border-box',
-        }}
+        className="mx-auto max-w-xl px-4 py-6 sm:py-10"
       >
-        <p>{t('groupHold.loadingRooms')}</p>
+        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 sm:p-6 shadow-level1">
+          <h1 className="text-2xl font-bold text-text-primary mb-2">
+            {t('groupHold.bookFromGroupBlock')}
+          </h1>
+          <p role="status" className="text-sm text-text-secondary">{t('groupHold.loadingRooms')}</p>
+        </div>
       </div>
     );
   }
@@ -265,80 +265,54 @@ const GroupHoldBookingPage: React.FC = () => {
     return (
       <div
         data-testid="group-code-lookup-page"
-        style={{
-          maxWidth: 560,
-          margin: '0 auto',
-          padding: '32px 16px',
-          boxSizing: 'border-box',
-        }}
+        className="mx-auto max-w-xl px-4 py-6 sm:py-10"
       >
-        <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 8 }}>
-          {t('groupHold.bookFromGroupBlock')}
-        </h1>
-        <p style={{ color: '#475569', fontSize: 15, marginBottom: 20 }}>
-          {t('groupHold.enterGroupCodeHint')}
-        </p>
-        <form
-          data-testid="group-code-lookup-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void loadGroupByCode(codeInput);
-          }}
-          style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
-        >
-          <label htmlFor="group-code-input" style={{ fontSize: 14, fontWeight: 600 }}>
-            {t('groupHold.groupCodeLabel')}
-          </label>
-          <input
-            id="group-code-input"
-            type="text"
-            value={codeInput}
-            onChange={(e) => setCodeInput(e.target.value)}
-            placeholder={t('sweep.egWeddingCode')}
-            data-testid="group-code-input"
-            style={{
-              minHeight: 44,
-              padding: '10px 12px',
-              borderRadius: 10,
-              border: '1px solid #cbd5e1',
-              fontSize: 16,
-              textTransform: 'uppercase',
+        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 sm:p-6 shadow-level1">
+          <h1 className="text-2xl font-bold text-text-primary mb-2">
+            {t('groupHold.bookFromGroupBlock')}
+          </h1>
+          <p className="text-sm sm:text-base text-text-secondary leading-relaxed mb-5">
+            {t('groupHold.enterGroupCodeHint')}
+          </p>
+          <form
+            data-testid="group-code-lookup-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void loadGroupByCode(codeInput);
             }}
-          />
-          {codeLookupError && (
-            <div
-              role="alert"
-              data-testid="group-code-error"
-              style={{
-                padding: '10px 12px',
-                borderRadius: 10,
-                background: '#fef2f2',
-                border: '1px solid #fecaca',
-                color: '#991b1b',
-                fontSize: 14,
-              }}
-            >
-              {codeLookupError}
-            </div>
-          )}
-          <button
-            type="submit"
-            disabled={lookingUpCode}
-            data-testid="group-code-lookup-btn"
-            style={{
-              minHeight: 44,
-              borderRadius: 10,
-              border: 'none',
-              background: '#0f172a',
-              color: '#ffffff',
-              fontSize: 15,
-              fontWeight: 600,
-              cursor: lookingUpCode ? 'not-allowed' : 'pointer',
-            }}
+            className="flex flex-col gap-3"
           >
-            {lookingUpCode ? t('groupHold.findingRooms') : t('groupHold.viewGroupRooms')}
-          </button>
-        </form>
+            <label htmlFor="group-code-input" className="text-sm font-semibold text-text-primary">
+              {t('groupHold.groupCodeLabel')}
+            </label>
+            <input
+              id="group-code-input"
+              type="text"
+              value={codeInput}
+              onChange={(e) => setCodeInput(e.target.value)}
+              placeholder={t('sweep.egWeddingCode')}
+              data-testid="group-code-input"
+              className="min-h-[44px] w-full rounded-xl border border-border-subtle bg-bg-surface px-3 py-2.5 text-base uppercase text-text-primary placeholder:text-text-muted focus:border-brand-primary focus:outline-none"
+            />
+            {codeLookupError && (
+              <div
+                role="alert"
+                data-testid="group-code-error"
+                className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800"
+              >
+                {codeLookupError}
+              </div>
+            )}
+            <button
+              type="submit"
+              disabled={lookingUpCode}
+              data-testid="group-code-lookup-btn"
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[color:var(--cta-primary)] px-4 py-3 text-sm font-semibold text-[var(--text-on-cta)] shadow-level1 transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {lookingUpCode ? t('groupHold.findingRooms') : t('groupHold.viewGroupRooms')}
+            </button>
+          </form>
+        </div>
       </div>
     );
   }
@@ -347,20 +321,22 @@ const GroupHoldBookingPage: React.FC = () => {
     return (
       <div
         data-testid="group-hold-ended"
-        style={{
-          maxWidth: 640,
-          margin: '0 auto',
-          padding: '40px 16px',
-          textAlign: 'center',
-          boxSizing: 'border-box',
-        }}
+        className="mx-auto max-w-xl px-4 py-6 sm:py-10"
       >
-        <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 8 }}>
-          {t('groupHold.linkEndedTitle')}
-        </h1>
-        <p style={{ color: '#64748b', fontSize: 15 }}>
-          {t('groupHold.contactHostForRoom')}
-        </p>
+        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 sm:p-6 shadow-level1 text-center">
+          <h1 className="text-2xl font-bold text-text-primary mb-2">
+            {t('groupHold.linkEndedTitle')}
+          </h1>
+          <p className="text-sm sm:text-base text-text-secondary mb-5">
+            {t('groupHold.contactHostForRoom')}
+          </p>
+          <Link
+            to="/"
+            className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl bg-[color:var(--cta-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--text-on-cta)] transition hover:opacity-90"
+          >
+            {t('favorites.backToHome')}
+          </Link>
+        </div>
       </div>
     );
   }
@@ -374,39 +350,35 @@ const GroupHoldBookingPage: React.FC = () => {
     return (
       <div
         data-testid="group-hold-ended"
-        style={{
-          maxWidth: 640,
-          margin: '0 auto',
-          padding: '40px 16px',
-          textAlign: 'center',
-          boxSizing: 'border-box',
-        }}
+        className="mx-auto max-w-xl px-4 py-6 sm:py-10"
       >
-        <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 8 }}>
-          {t('groupHold.linkEndedTitle')}
-        </h1>
-        <p style={{ color: '#64748b', fontSize: 15, marginBottom: 16 }}>
-          {t('groupHold.holdNoLongerActive', { groupName: group.groupName })}
-        </p>
-        {hostWaHref && (
-          <a
-            href={hostWaHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="group-hold-whatsapp-host"
-            style={{
-              display: 'inline-block',
-              padding: '10px 18px',
-              borderRadius: 10,
-              backgroundColor: '#15803d',
-              color: '#ffffff',
-              fontWeight: 600,
-              textDecoration: 'none',
-            }}
-          >
-            {t('groupHold.messageHostWhatsapp')}
-          </a>
-        )}
+        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 sm:p-6 shadow-level1 text-center">
+          <h1 className="text-2xl font-bold text-text-primary mb-2">
+            {t('groupHold.linkEndedTitle')}
+          </h1>
+          <p className="text-sm sm:text-base text-text-secondary mb-5">
+            {t('groupHold.holdNoLongerActive', { groupName: group.groupName })}
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            {hostWaHref && (
+              <a
+                href={hostWaHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="group-hold-whatsapp-host"
+                className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl bg-[#15803d] px-5 py-2.5 text-sm font-semibold text-white no-underline"
+              >
+                {t('groupHold.messageHostWhatsapp')}
+              </a>
+            )}
+            <Link
+              to="/"
+              className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl border border-border-subtle bg-bg-surface px-5 py-2.5 text-sm font-semibold text-text-primary hover:bg-bg-muted"
+            >
+              {t('favorites.backToHome')}
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }
@@ -415,39 +387,35 @@ const GroupHoldBookingPage: React.FC = () => {
     return (
       <div
         data-testid="group-hold-all-booked"
-        style={{
-          maxWidth: 640,
-          margin: '0 auto',
-          padding: '40px 16px',
-          textAlign: 'center',
-          boxSizing: 'border-box',
-        }}
+        className="mx-auto max-w-xl px-4 py-6 sm:py-10"
       >
-        <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 8 }}>
-          {t('groupHold.allRoomsBookedTitle')}
-        </h1>
-        <p style={{ color: '#64748b', fontSize: 15, marginBottom: 16 }}>
-          {t('groupHold.everyRoomClaimed', { groupName: group.groupName })}
-        </p>
-        {hostWaHref && (
-          <a
-            href={hostWaHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="group-hold-whatsapp-host"
-            style={{
-              display: 'inline-block',
-              padding: '10px 18px',
-              borderRadius: 10,
-              backgroundColor: '#15803d',
-              color: '#ffffff',
-              fontWeight: 600,
-              textDecoration: 'none',
-            }}
-          >
-            {t('groupHold.messageHostWhatsapp')}
-          </a>
-        )}
+        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 sm:p-6 shadow-level1 text-center">
+          <h1 className="text-2xl font-bold text-text-primary mb-2">
+            {t('groupHold.allRoomsBookedTitle')}
+          </h1>
+          <p className="text-sm sm:text-base text-text-secondary mb-5">
+            {t('groupHold.everyRoomClaimed', { groupName: group.groupName })}
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            {hostWaHref && (
+              <a
+                href={hostWaHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="group-hold-whatsapp-host"
+                className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl bg-[#15803d] px-5 py-2.5 text-sm font-semibold text-white no-underline"
+              >
+                {t('groupHold.messageHostWhatsapp')}
+              </a>
+            )}
+            <Link
+              to="/"
+              className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl border border-border-subtle bg-bg-surface px-5 py-2.5 text-sm font-semibold text-text-primary hover:bg-bg-muted"
+            >
+              {t('favorites.backToHome')}
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }
@@ -631,8 +599,8 @@ const GroupHoldBookingPage: React.FC = () => {
           )}
 
           <form onSubmit={handleClaimAndPay} noValidate data-testid="group-claim-form">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, fontWeight: 600 }}>
+            <div className="flex flex-col gap-3">
+              <label className="flex flex-col gap-1 text-sm font-semibold text-text-primary">
                 <span>{t('groupHold.yourFullName')}</span>
                 <input
                   type="text"
@@ -640,18 +608,11 @@ const GroupHoldBookingPage: React.FC = () => {
                   value={guestName}
                   onChange={(e) => setGuestName(e.target.value)}
                   placeholder={t('groupHold.enterGuestNamePlaceholder')}
-                  style={{
-                    width: '100%',
-                    padding: '10px 12px',
-                    borderRadius: 8,
-                    border: '1px solid #cbd5e1',
-                    fontSize: 14,
-                    boxSizing: 'border-box',
-                  }}
+                  className="min-h-[44px] w-full rounded-xl border border-border-subtle bg-bg-surface px-3 py-2 text-base sm:text-sm text-text-primary placeholder:text-text-muted focus:border-brand-primary focus:outline-none"
                 />
               </label>
 
-              <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, fontWeight: 600 }}>
+              <label className="flex flex-col gap-1 text-sm font-semibold text-text-primary">
                 <span>{t('groupHold.whatsappOrMobile')}</span>
                 <input
                   type="tel"
@@ -659,18 +620,11 @@ const GroupHoldBookingPage: React.FC = () => {
                   value={guestPhone}
                   onChange={(e) => setGuestPhone(e.target.value)}
                   placeholder={t('quickPay.mobilePlaceholder')}
-                  style={{
-                    width: '100%',
-                    padding: '10px 12px',
-                    borderRadius: 8,
-                    border: '1px solid #cbd5e1',
-                    fontSize: 14,
-                    boxSizing: 'border-box',
-                  }}
+                  className="min-h-[44px] w-full rounded-xl border border-border-subtle bg-bg-surface px-3 py-2 text-base sm:text-sm text-text-primary placeholder:text-text-muted focus:border-brand-primary focus:outline-none"
                 />
               </label>
 
-              <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, fontWeight: 600 }}>
+              <label className="flex flex-col gap-1 text-sm font-semibold text-text-primary">
                 <span>{t('groupHold.emailOptional')}</span>
                 <input
                   type="email"
@@ -678,14 +632,7 @@ const GroupHoldBookingPage: React.FC = () => {
                   value={guestEmail}
                   onChange={(e) => setGuestEmail(e.target.value)}
                   placeholder={t('yourBooking.directPassEmailPlaceholder')}
-                  style={{
-                    width: '100%',
-                    padding: '10px 12px',
-                    borderRadius: 8,
-                    border: '1px solid #cbd5e1',
-                    fontSize: 14,
-                    boxSizing: 'border-box',
-                  }}
+                  className="min-h-[44px] w-full rounded-xl border border-border-subtle bg-bg-surface px-3 py-2 text-base sm:text-sm text-text-primary placeholder:text-text-muted focus:border-brand-primary focus:outline-none"
                 />
               </label>
 
@@ -693,18 +640,7 @@ const GroupHoldBookingPage: React.FC = () => {
                 type="submit"
                 disabled={claiming || !selectedRoom}
                 data-testid="group-claim-submit"
-                style={{
-                  width: '100%',
-                  minHeight: 44,
-                  padding: '12px 16px',
-                  borderRadius: 10,
-                  border: 'none',
-                  backgroundColor: '#b8472f',
-                  color: '#ffffff',
-                  fontSize: 15,
-                  fontWeight: 700,
-                  cursor: claiming ? 'not-allowed' : 'pointer',
-                }}
+                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[color:var(--cta-primary)] px-4 py-3 text-sm font-bold text-[var(--text-on-cta)] shadow-level1 transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {claiming
                   ? t('groupHold.holdingYourRoom')

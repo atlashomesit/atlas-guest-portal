@@ -65,65 +65,75 @@ export default function MarketplaceHostProfilePage() {
 
   if (error) {
     return (
-      <main className="container mx-auto px-4 py-8 max-w-3xl" data-testid="host-profile-missing">
-        <p className="text-text-secondary">{t('sweep.hostProfileNotFound')}</p>
-        <Link to="/" className="text-brand-primary underline">
-          {t('sweep.backToStays')}
-        </Link>
-      </main>
+      <div className="container mx-auto px-4 py-6 sm:py-10 max-w-xl" data-testid="host-profile-missing">
+        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 sm:p-6 shadow-level1 space-y-4">
+          <h1 className="text-xl font-semibold text-text-primary">{t('sweep.hostProfileNotFound')}</h1>
+          <Link
+            to="/"
+            className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl bg-[color:var(--cta-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--text-on-cta)] transition hover:opacity-90"
+          >
+            {t('sweep.backToStays')}
+          </Link>
+        </div>
+      </div>
     );
   }
 
   if (!profile) {
     return (
-      <main className="container mx-auto px-4 py-8 max-w-3xl" data-testid="host-profile-loading">
-        <p className="text-text-muted">{t('sweep.loadingHostProfile')}</p>
-      </main>
+      <div className="container mx-auto px-4 py-6 sm:py-10 max-w-xl" data-testid="host-profile-loading">
+        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 sm:p-6 shadow-level1">
+          <h1 className="text-xl font-semibold text-text-primary">{t('sweep.loadingHostProfile')}</h1>
+          <p role="status" className="mt-2 text-sm text-text-muted">{t('common.loading')}</p>
+        </div>
+      </div>
     );
   }
 
   return (
-    <main className="container mx-auto px-4 py-8 max-w-3xl" data-testid="host-profile-page">
-      <Link to="/" className="text-sm text-brand-primary mb-4 inline-block">
+    <div className="container mx-auto px-4 py-6 pb-10 sm:py-8 max-w-3xl" data-testid="host-profile-page">
+      <Link to="/" className="inline-flex min-h-[44px] items-center text-sm font-medium text-brand-primary underline underline-offset-2 mb-3">
         {t('sweep.allStays')}
       </Link>
-      <h1 className="text-2xl font-semibold text-text-primary">{profile.displayName}</h1>
-      {(profile.isGuestReadyHost || profile.engagementBadge) && (
-        <div className="mt-2">
-          <GuestReadyHostBadge earned={profile.isGuestReadyHost} badge={profile.engagementBadge} />
-        </div>
-      )}
-      {profile.hostIdentityVerified && (
-        <p className="text-sm text-emerald-700 mt-1" data-testid="host-kyc-verified">
-          {t('sweep.identityVerified')}
-        </p>
-      )}
-      {profile.hostingSinceYear && (
-        <p className="text-sm text-text-muted mt-1">{t('sweep.hostingSince', { hostingSinceYear: profile.hostingSinceYear })}</p>
-      )}
-      {profile.spokenLanguages.length > 0 && (
-        <p className="text-sm text-text-secondary mt-2">Languages: {profile.spokenLanguages.join(", ")}</p>
-      )}
-      {profile.averageRating != null && profile.reviewCount > 0 && (
-        <p className="text-sm font-medium mt-2">{t('sweep.guestReviews', { toFixed: profile.averageRating.toFixed(1), reviewCount: profile.reviewCount })}</p>
-      )}
-      {profile.bio?.trim() && <p className="text-sm text-text-secondary mt-4 whitespace-pre-wrap">{profile.bio}</p>}
-      <section className="mt-8">
-        <h2 className="text-lg font-semibold mb-3">{t('sweep.staysByThisHost')}</h2>
+      <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 sm:p-6 shadow-level1">
+        <h1 className="text-2xl font-semibold text-text-primary break-words">{profile.displayName}</h1>
+        {(profile.isGuestReadyHost || profile.engagementBadge) && (
+          <div className="mt-2">
+            <GuestReadyHostBadge earned={profile.isGuestReadyHost} badge={profile.engagementBadge} />
+          </div>
+        )}
+        {profile.hostIdentityVerified && (
+          <p className="text-sm text-emerald-700 mt-1" data-testid="host-kyc-verified">
+            {t('sweep.identityVerified')}
+          </p>
+        )}
+        {profile.hostingSinceYear && (
+          <p className="text-sm text-text-muted mt-1">{t('sweep.hostingSince', { hostingSinceYear: profile.hostingSinceYear })}</p>
+        )}
+        {profile.spokenLanguages.length > 0 && (
+          <p className="text-sm text-text-secondary mt-2">Languages: {profile.spokenLanguages.join(", ")}</p>
+        )}
+        {profile.averageRating != null && profile.reviewCount > 0 && (
+          <p className="text-sm font-medium mt-2">{t('sweep.guestReviews', { toFixed: profile.averageRating.toFixed(1), reviewCount: profile.reviewCount })}</p>
+        )}
+        {profile.bio?.trim() && <p className="text-sm text-text-secondary mt-4 whitespace-pre-wrap break-words">{profile.bio}</p>}
+      </div>
+      <section className="mt-6 sm:mt-8">
+        <h2 className="text-lg font-semibold mb-3 text-text-primary">{t('sweep.staysByThisHost')}</h2>
         <ul className="space-y-3">
           {profile.listings.map((l) => {
             // Same address as the search cards; "/homes/{id}" alone is a legacy route that finds nothing.
             const path = buildHomeUnitPath(getPropertySlug({ property_name: l.title ?? "" }), l.id);
             const href = `${path}?tenant=${encodeURIComponent(l.tenantSlug ?? profile.slug)}&brand=atlastays`;
             return (
-              <li key={l.id} className="rounded-xl border border-border-subtle p-4">
+              <li key={l.id} className="rounded-2xl border border-border-subtle bg-bg-surface p-4 shadow-level1">
                 {l.coverImageUrl && (
                   <img src={l.coverImageUrl} alt="" loading="lazy" className="mb-3 aspect-video w-full rounded-lg object-cover" />
                 )}
-                <Link to={href} className="font-medium text-text-primary">
+                <Link to={href} className="inline-flex min-h-[44px] w-full items-center font-semibold text-text-primary hover:underline">
                   {l.title ?? `Listing ${l.id}`}
                 </Link>
-                <p className="text-sm text-text-muted mt-1">
+                <p className="text-sm text-text-muted mt-0.5">
                   {[l.city, l.maxGuests ? `Up to ${l.maxGuests} guests` : null].filter(Boolean).join(" · ")}
                 </p>
                 <VerifiedLocationBadge verified={l.isLocationVerified} />
@@ -132,6 +142,6 @@ export default function MarketplaceHostProfilePage() {
           })}
         </ul>
       </section>
-    </main>
+    </div>
   );
 }

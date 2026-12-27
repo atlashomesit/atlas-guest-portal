@@ -435,16 +435,16 @@ export default function CommunicationPreferences() {
   return (
     <>
     <SEO title={t('sweep.communicationPreferences', { brandName })} description={`Manage how ${brandName} contacts you about bookings and offers.`} />
-    <div className="max-w-xl mx-auto px-4 py-12">
+    <div className="max-w-xl mx-auto px-4 py-6 sm:py-12">
       <div className="rounded-2xl border border-border-subtle bg-bg-surface shadow-level1 p-5 space-y-4">
         <h1 className="text-xl font-bold text-text-primary">{t('sweep.communicationPreferences2')}</h1>
         <p className="text-text-secondary text-sm leading-relaxed">
           {t('sweep.openTheSecureLinkFromYour')}{' '}
-          <Link to="/my-bookings" className="text-brand-primary underline underline-offset-2">
+          <Link to="/my-bookings" className="inline-flex items-center min-h-[44px] text-brand-primary underline underline-offset-2">
             {t('nav.myBookings')}
           </Link>
           ,{' '}
-          <Link to="/favorites" className="text-brand-primary underline underline-offset-2">
+          <Link to="/favorites" className="inline-flex items-center min-h-[44px] text-brand-primary underline underline-offset-2">
             {t('favorites.savedHomesHeading')}
           </Link>
           , {t('sweep.orYourBookingConfirmationAfterYou')}
@@ -455,12 +455,15 @@ export default function CommunicationPreferences() {
             href={getWhatsAppLink()}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-brand-primary underline underline-offset-2"
+            className="inline-flex items-center min-h-[44px] whitespace-nowrap text-brand-primary underline underline-offset-2"
           >
             {formatDisplayNumber()}
           </a>{' '}
           {t('confirmation.orEmail')}{' '}
-          <a href={`mailto:${getContactEmail()}`} className="text-brand-primary underline underline-offset-2">
+          <a
+            href={`mailto:${getContactEmail()}`}
+            className="inline-flex items-center min-h-[44px] break-all text-brand-primary underline underline-offset-2"
+          >
             {getContactEmail()}
           </a>
           .
