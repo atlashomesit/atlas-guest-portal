@@ -1193,13 +1193,14 @@ export default function QrMenuPage() {
         onClick={recheckRoomLock}
         style={{
           marginTop: "8px",
-          backgroundColor: "#fff",
+          backgroundColor: "var(--bg-surface, #fff)",
           border: "1px solid #d97706",
           color: "#92400e",
-          borderRadius: "6px",
-          padding: "5px 10px",
+          borderRadius: "8px",
+          minHeight: "44px",
+          padding: "10px 14px",
           fontWeight: 700,
-          fontSize: "12px",
+          fontSize: "13px",
           cursor: "pointer",
         }}
         data-testid="pos-qr-room-lock-recheck"
@@ -1302,7 +1303,7 @@ export default function QrMenuPage() {
       </header>
 
       {/* Main Container */}
-      <main style={{ maxWidth: "680px", margin: "0 auto", padding: "16px" }}>
+      <div style={{ maxWidth: "680px", margin: "0 auto", padding: "16px" }}>
         {/* POS-201: One-tap guest menu language switcher (393px horizontal pills) */}
         <div style={{ marginBottom: "12px" }}>
           <QrMenuLanguageSwitcher value={locale} onChange={handleLocaleChange} />
@@ -1375,10 +1376,11 @@ export default function QrMenuPage() {
               onChange={(e) => { setVerificationCode(e.target.value); setVerificationError(null); }}
               style={{
                 width: "100%",
-                padding: "8px 12px",
-                borderRadius: "6px",
-                border: "1px solid #cbd5e1",
-                fontSize: "14px",
+                minHeight: "44px",
+                padding: "10px 12px",
+                borderRadius: "8px",
+                border: "1px solid var(--border-input, #cbd5e1)",
+                fontSize: "16px",
                 fontWeight: 600,
                 boxSizing: "border-box",
               }}
@@ -1611,12 +1613,13 @@ export default function QrMenuPage() {
               onClick={() => { setActiveOrder(null); rememberOrderInUrl(null); }}
               style={{
                 width: "100%",
-                padding: "10px",
-                borderRadius: "8px",
-                border: "1px solid #cbd5e1",
-                backgroundColor: "#fff",
+                minHeight: "44px",
+                padding: "10px 14px",
+                borderRadius: "10px",
+                border: "1px solid var(--border-subtle, #cbd5e1)",
+                backgroundColor: "var(--bg-surface, #fff)",
                 fontWeight: 600,
-                fontSize: "13px",
+                fontSize: "14px",
                 cursor: "pointer",
               }}
             >
@@ -1758,8 +1761,9 @@ export default function QrMenuPage() {
           <button
             onClick={() => setSelectedCategory("ALL")}
             style={{
-              padding: "8px 14px",
-              borderRadius: "20px",
+              minHeight: "44px",
+              padding: "10px 14px",
+              borderRadius: "22px",
               border: "1px solid",
               borderColor: selectedCategory === "ALL" ? "#9e402a" : "#d8c7b8",
               backgroundColor: selectedCategory === "ALL" ? "#9e402a" : "#fff",
@@ -1767,6 +1771,10 @@ export default function QrMenuPage() {
               fontSize: "13px",
               fontWeight: 700,
               whiteSpace: "nowrap",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0,
               cursor: "pointer",
             }}
           >
@@ -1777,8 +1785,9 @@ export default function QrMenuPage() {
               key={c.categoryKey}
               onClick={() => setSelectedCategory(c.categoryKey)}
               style={{
-                padding: "8px 14px",
-                borderRadius: "20px",
+                minHeight: "44px",
+                padding: "10px 14px",
+                borderRadius: "22px",
                 border: "1px solid",
                 borderColor: selectedCategory === c.categoryKey ? "#9e402a" : "#d8c7b8",
                 backgroundColor: selectedCategory === c.categoryKey ? "#9e402a" : "#fff",
@@ -1786,13 +1795,17 @@ export default function QrMenuPage() {
                 fontSize: "13px",
                 fontWeight: 700,
                 whiteSpace: "nowrap",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                flexShrink: 0,
                 cursor: "pointer",
               }}
             >
-              {c.categoryKey === "FNB" && <Utensils size={14} style={{ display: "inline", marginRight: "4px" }} />}
-              {c.categoryKey === "EXPERIENCE" && <Sparkles size={14} style={{ display: "inline", marginRight: "4px" }} />}
-              {c.categoryKey === "TRANSPORT" && <Car size={14} style={{ display: "inline", marginRight: "4px" }} />}
-              {c.categoryKey === "RETAIL" && <ShoppingBag size={14} style={{ display: "inline", marginRight: "4px" }} />}
+              {c.categoryKey === "FNB" && <Utensils size={14} aria-hidden="true" />}
+              {c.categoryKey === "EXPERIENCE" && <Sparkles size={14} aria-hidden="true" />}
+              {c.categoryKey === "TRANSPORT" && <Car size={14} aria-hidden="true" />}
+              {c.categoryKey === "RETAIL" && <ShoppingBag size={14} aria-hidden="true" />}
               {c.title.split("(")[0].trim()}
             </button>
           ))}
@@ -1816,14 +1829,19 @@ export default function QrMenuPage() {
                   onClick={() => setDietaryFilter(chip.key)}
                   data-testid={`qr-dietary-chip-${chip.key}`}
                   style={{
-                    padding: "6px 12px",
-                    borderRadius: "16px",
+                    minHeight: "44px",
+                    minWidth: "44px",
+                    padding: "8px 14px",
+                    borderRadius: "22px",
                     border: "1px solid",
                     borderColor: active ? "#16a34a" : "#d8c7b8",
                     backgroundColor: active ? "#16a34a" : "#fff",
                     color: active ? "#fff" : "#4a3e39",
-                    fontSize: "12px",
+                    fontSize: "13px",
                     fontWeight: 700,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
                     cursor: "pointer",
                   }}
                 >
@@ -1940,7 +1958,7 @@ export default function QrMenuPage() {
                         }}
                         data-testid={`menu-item-${item.id}`}
                       >
-                        <div style={{ flex: 1, paddingRight: "16px" }}>
+                        <div style={{ flex: 1, minWidth: 0, paddingRight: "12px" }}>
                           <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "4px" }}>
                             {dietaryMarkColor(item.dietary) && (
                               <span
@@ -2072,37 +2090,44 @@ export default function QrMenuPage() {
                         )}
 
                         {/* Add / Quantity selector */}
-                        <div>
+                        <div style={{ flexShrink: 0 }}>
                           {inCartQty > 0 && !hasModifiers ? (
                             <div
                               style={{
                                 display: "inline-flex",
                                 alignItems: "center",
-                                gap: "8px",
+                                gap: "2px",
                                 backgroundColor: "#9e402a",
                                 color: "#fff",
-                                borderRadius: "8px",
-                                padding: "4px 8px",
+                                borderRadius: "10px",
+                                padding: 0,
+                                overflow: "hidden",
                               }}
                             >
                               <button
+                                type="button"
                                 onClick={() => handleAdjustQty(String(item.id), -1)}
                                 style={{
                                   background: "none",
                                   border: "none",
                                   color: "#fff",
                                   cursor: "pointer",
-                                  padding: "2px",
-                                  display: "flex",
+                                  minWidth: "44px",
+                                  minHeight: "44px",
+                                  padding: 0,
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
                                 }}
                                 data-testid={`cart-dec-${item.id}`}
                               >
                                 <Minus size={16} />
                               </button>
-                              <span style={{ fontWeight: 700, minWidth: "16px", textAlign: "center" }}>
+                              <span style={{ fontWeight: 700, minWidth: "20px", textAlign: "center", fontSize: "14px" }}>
                                 {inCartQty}
                               </span>
                               <button
+                                type="button"
                                 onClick={() => handleAdjustQty(String(item.id), 1)}
                                 disabled={atPortionCap}
                                 style={{
@@ -2111,8 +2136,12 @@ export default function QrMenuPage() {
                                   color: "#fff",
                                   cursor: atPortionCap ? "not-allowed" : "pointer",
                                   opacity: atPortionCap ? 0.45 : 1,
-                                  padding: "2px",
-                                  display: "flex",
+                                  minWidth: "44px",
+                                  minHeight: "44px",
+                                  padding: 0,
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
                                 }}
                                 data-testid={`cart-inc-${item.id}`}
                               >
@@ -2122,16 +2151,22 @@ export default function QrMenuPage() {
                           ) : (
                             <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "4px" }}>
                               <button
+                                type="button"
                                 onClick={() => handleAddToCart(item)}
                                 disabled={(hasModifiers && !orderable) || blockedBySchedule || isPortionExhausted}
                                 style={{
                                   backgroundColor: "#fff",
                                   border: `1.5px solid ${blockedBySchedule || isPortionExhausted ? "#9ca3af" : "#9e402a"}`,
                                   color: blockedBySchedule || isPortionExhausted ? "#6b7280" : "#9e402a",
-                                  padding: "6px 14px",
-                                  borderRadius: "8px",
+                                  minHeight: "44px",
+                                  minWidth: "76px",
+                                  padding: "10px 14px",
+                                  borderRadius: "10px",
                                   fontWeight: 700,
                                   fontSize: "13px",
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
                                   cursor:
                                     (hasModifiers && !orderable) || blockedBySchedule || isPortionExhausted
                                       ? "not-allowed"
@@ -2229,11 +2264,13 @@ export default function QrMenuPage() {
               right: 0,
               backgroundColor: "#fff",
               borderTop: "2px solid #ebd9c8",
-              padding: "16px 20px",
+              padding: "16px 16px max(16px, env(safe-area-inset-bottom)) 16px",
               boxShadow: "0 -6px 25px rgba(0,0,0,0.12)",
               zIndex: 99,
-              maxHeight: "80vh",
+              maxHeight: "82vh",
               overflowY: "auto",
+              overflowX: "hidden",
+              boxSizing: "border-box",
             }}
             data-testid="pos-qr-cart-drawer"
           >
@@ -2264,25 +2301,49 @@ export default function QrMenuPage() {
                         <div style={{ fontSize: "11px", color: "#786a63", marginTop: "1px" }}>{describeModifiers(line.modifiers)}</div>
                       )}
                     </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
                       <button
                         type="button"
                         aria-label={t("r5.qrMenu.removeOne", { name: localizedCartItem.name })}
                         onClick={() => handleAdjustQty(line.key, -1)}
-                        style={{ background: "none", border: "1px solid #d8c7b8", borderRadius: "6px", cursor: "pointer", padding: "2px", display: "flex", color: "#4a3e39" }}
+                        style={{
+                          background: "none",
+                          border: "1px solid #d8c7b8",
+                          borderRadius: "8px",
+                          cursor: "pointer",
+                          minWidth: "44px",
+                          minHeight: "44px",
+                          padding: 0,
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          color: "#4a3e39",
+                        }}
                         data-testid={`line-dec-${line.key}`}
                       >
-                        <Minus size={14} />
+                        <Minus size={16} />
                       </button>
-                      <span style={{ fontWeight: 700, minWidth: "14px", textAlign: "center", fontSize: "13px" }}>{line.qty}</span>
+                      <span style={{ fontWeight: 700, minWidth: "18px", textAlign: "center", fontSize: "14px" }}>{line.qty}</span>
                       <button
                         type="button"
                         aria-label={t("r5.qrMenu.addOneMore", { name: localizedCartItem.name })}
                         onClick={() => handleAdjustQty(line.key, 1)}
-                        style={{ background: "none", border: "1px solid #d8c7b8", borderRadius: "6px", cursor: "pointer", padding: "2px", display: "flex", color: "#4a3e39" }}
+                        style={{
+                          background: "none",
+                          border: "1px solid #d8c7b8",
+                          borderRadius: "8px",
+                          cursor: "pointer",
+                          minWidth: "44px",
+                          minHeight: "44px",
+                          padding: 0,
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          color: "#4a3e39",
+                        }}
                         data-testid={`line-inc-${line.key}`}
                       >
-                        <Plus size={14} />
+                        <Plus size={16} />
                       </button>
                       <span style={{ fontSize: "13px", fontWeight: 700, minWidth: "52px", textAlign: "right" }}>
                         ₹{formatRupees(Math.round(line.unitPrice * 100) * line.qty / 100)}
@@ -2313,6 +2374,7 @@ export default function QrMenuPage() {
                         aria-pressed={takeaway === option.value}
                         onClick={() => setTakeaway(option.value)}
                         style={{
+                          minHeight: "44px",
                           padding: "10px 8px",
                           borderRadius: "10px",
                           border: "1.5px solid",
@@ -2320,7 +2382,7 @@ export default function QrMenuPage() {
                           backgroundColor: takeaway === option.value ? "#fff5f2" : "#fff",
                           color: takeaway === option.value ? "#9e402a" : "#475569",
                           fontWeight: 700,
-                          fontSize: "12px",
+                          fontSize: "13px",
                           cursor: "pointer",
                         }}
                         data-testid={option.testId}
@@ -2464,10 +2526,11 @@ export default function QrMenuPage() {
                     onChange={(e) => { setVerificationCode(e.target.value); setVerificationError(null); }}
                     style={{
                       width: "100%",
-                      padding: "8px 12px",
-                      borderRadius: "6px",
-                      border: "1px solid #cbd5e1",
-                      fontSize: "14px",
+                      minHeight: "44px",
+                      padding: "10px 12px",
+                      borderRadius: "8px",
+                      border: "1px solid var(--border-input, #cbd5e1)",
+                      fontSize: "16px",
                       fontWeight: 600,
                       boxSizing: "border-box",
                     }}
@@ -2481,7 +2544,7 @@ export default function QrMenuPage() {
                       <label htmlFor="pos-qr-bed" style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px" }}>{t("qrMenu.bedToCharge")}</label>
                       <select id="pos-qr-bed" data-testid="pos-qr-bed-select" required value={selectedBed}
                         onChange={(e) => { setSelectedBed(e.target.value); setVerificationError(null); }}
-                        style={{ width: "100%", minHeight: "44px", padding: "8px", borderRadius: "6px", border: "1px solid #cbd5e1", backgroundColor: "#fff", fontSize: "14px" }}>
+                        style={{ width: "100%", minHeight: "44px", padding: "10px 12px", borderRadius: "8px", border: "1px solid var(--border-input, #cbd5e1)", backgroundColor: "var(--bg-surface, #fff)", fontSize: "16px" }}>
                         <option value="">{t("qrMenu.chooseBedOption")}</option>
                         {verifiedRoom.bedOptions.map((bed) => <option key={bed} value={bed}>{bed}</option>)}
                       </select>
@@ -2492,7 +2555,7 @@ export default function QrMenuPage() {
 
               {/* Walk-in / Contact Details */}
               {settlementMethod !== "POST_TO_ROOM" && (
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginBottom: "12px" }}>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
                   <input
                     type="text"
                     placeholder={takeawayActive ? t('contactUs.namePlaceholder') : t('sweep.yourNameOptional')}
@@ -2500,25 +2563,32 @@ export default function QrMenuPage() {
                     value={guestName}
                     onChange={(e) => setGuestName(e.target.value)}
                     style={{
-                      padding: "8px 12px",
-                      borderRadius: "6px",
-                      border: "1px solid #cbd5e1",
-                      fontSize: "13px",
+                      width: "100%",
+                      minWidth: 0,
+                      minHeight: "44px",
+                      padding: "10px 12px",
+                      borderRadius: "8px",
+                      border: "1px solid var(--border-input, #cbd5e1)",
+                      fontSize: "16px",
                       boxSizing: "border-box",
                     }}
                     data-testid="pos-qr-guest-name"
                   />
                   <input
                     type="tel"
+                    inputMode="tel"
                     placeholder={takeawayActive ? t('sweep.mobileNumber2') : t('sweep.mobileNumberOptional')}
                     aria-required={takeawayActive}
                     value={guestPhone}
                     onChange={(e) => setGuestPhone(e.target.value)}
                     style={{
-                      padding: "8px 12px",
-                      borderRadius: "6px",
-                      border: "1px solid #cbd5e1",
-                      fontSize: "13px",
+                      width: "100%",
+                      minWidth: 0,
+                      minHeight: "44px",
+                      padding: "10px 12px",
+                      borderRadius: "8px",
+                      border: "1px solid var(--border-input, #cbd5e1)",
+                      fontSize: "16px",
                       boxSizing: "border-box",
                     }}
                     data-testid="pos-qr-guest-phone"
@@ -2543,10 +2613,11 @@ export default function QrMenuPage() {
                     onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
                     style={{
                       width: "100%",
-                      padding: "8px 12px",
-                      borderRadius: "6px",
-                      border: "1px solid #cbd5e1",
-                      fontSize: "13px",
+                      minHeight: "44px",
+                      padding: "10px 12px",
+                      borderRadius: "8px",
+                      border: "1px solid var(--border-input, #cbd5e1)",
+                      fontSize: "16px",
                       boxSizing: "border-box",
                       textTransform: "uppercase",
                     }}
@@ -2569,13 +2640,14 @@ export default function QrMenuPage() {
                   onChange={(e) => setFulfillAt(e.target.value as FulfillAtMode)}
                   style={{
                     width: "100%",
-                    padding: "8px 12px",
-                    borderRadius: "6px",
-                    border: "1px solid #cbd5e1",
-                    fontSize: "13px",
+                    minHeight: "44px",
+                    padding: "10px 12px",
+                    borderRadius: "8px",
+                    border: "1px solid var(--border-input, #cbd5e1)",
+                    fontSize: "16px",
                     marginBottom: "8px",
                     boxSizing: "border-box",
-                    backgroundColor: "#fff",
+                    backgroundColor: "var(--bg-surface, #fff)",
                   }}
                   data-testid="pos-qr-fulfill-at"
                 >
@@ -2594,10 +2666,11 @@ export default function QrMenuPage() {
                     onChange={(e) => setCustomFulfillTime(e.target.value)}
                     style={{
                       width: "100%",
-                      padding: "8px 12px",
-                      borderRadius: "6px",
-                      border: "1px solid #cbd5e1",
-                      fontSize: "13px",
+                      minHeight: "44px",
+                      padding: "10px 12px",
+                      borderRadius: "8px",
+                      border: "1px solid var(--border-input, #cbd5e1)",
+                      fontSize: "16px",
                       marginBottom: "8px",
                       boxSizing: "border-box",
                     }}
@@ -2612,23 +2685,25 @@ export default function QrMenuPage() {
                   onChange={(e) => setOrderNotes(e.target.value)}
                   style={{
                     width: "100%",
-                    padding: "8px 12px",
-                    borderRadius: "6px",
-                    border: "1px solid #cbd5e1",
-                    fontSize: "13px",
+                    minHeight: "44px",
+                    padding: "10px 12px",
+                    borderRadius: "8px",
+                    border: "1px solid var(--border-input, #cbd5e1)",
+                    fontSize: "16px",
                     marginBottom: "8px",
                     boxSizing: "border-box",
                   }}
                   data-testid="pos-qr-notes-input"
                 />
 
-                <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", color: "#475569" }}>
+                <label style={{ display: "flex", alignItems: "center", gap: "10px", minHeight: "44px", fontSize: "13px", color: "#475569", cursor: "pointer" }}>
                   <input
                     type="checkbox"
                     checked={whatsAppUpdates}
                     onChange={(e) => setWhatsAppUpdates(e.target.checked)}
+                    style={{ width: "18px", height: "18px", flexShrink: 0 }}
                   />
-                  {t("qrMenu.receiveWhatsappUpdates")}
+                  <span>{t("qrMenu.receiveWhatsappUpdates")}</span>
                 </label>
               </div>
 
@@ -2714,9 +2789,10 @@ export default function QrMenuPage() {
                 }
                 style={{
                   width: "100%",
+                  minHeight: "48px",
                   backgroundColor: isOrderingPaused ? "#9ca3af" : "#9e402a",
                   color: "#fff",
-                  padding: "12px",
+                  padding: "12px 16px",
                   borderRadius: "10px",
                   border: "none",
                   fontWeight: 800,
@@ -2745,7 +2821,7 @@ export default function QrMenuPage() {
             </div>
           </form>
         )}
-      </main>
+      </div>
     </div>
   );
 }

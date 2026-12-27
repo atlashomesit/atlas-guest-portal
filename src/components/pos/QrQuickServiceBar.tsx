@@ -53,14 +53,14 @@ export const QrQuickServiceBar: React.FC<QrQuickServiceBarProps> = ({
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2" data-testid="qr-quick-service-bar">
-      <div className="text-xs font-semibold text-slate-700">{t('guestWaveFeatures.needQuickAssistance')}</div>
+    <div className="rounded-2xl border border-border-subtle bg-bg-surface p-3.5 shadow-sm space-y-2.5" data-testid="qr-quick-service-bar">
+      <div className="text-xs font-semibold text-text-secondary">{t('guestWaveFeatures.needQuickAssistance')}</div>
       <div className="grid grid-cols-3 gap-2">
         <button
           type="button"
           disabled={busy}
           onClick={() => void sendCall('CallServer', t('guestWaveFeatures.callServer'))}
-          className="rounded-lg border border-slate-300 bg-slate-50 px-2 py-2 text-xs font-medium text-slate-900"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-border-subtle bg-bg-subtle px-2 py-2 text-center text-xs font-semibold leading-tight text-text-primary transition-colors hover:bg-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 disabled:opacity-50"
         >
           {t('guestWaveFeatures.callServer')}
         </button>
@@ -68,7 +68,7 @@ export const QrQuickServiceBar: React.FC<QrQuickServiceBarProps> = ({
           type="button"
           disabled={busy}
           onClick={() => void sendCall('AskForWater', t('guestWaveFeatures.askForWater'))}
-          className="rounded-lg border border-slate-300 bg-slate-50 px-2 py-2 text-xs font-medium text-slate-900"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-border-subtle bg-bg-subtle px-2 py-2 text-center text-xs font-semibold leading-tight text-text-primary transition-colors hover:bg-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 disabled:opacity-50"
         >
           {t('guestWaveFeatures.askForWater')}
         </button>
@@ -76,7 +76,7 @@ export const QrQuickServiceBar: React.FC<QrQuickServiceBarProps> = ({
           type="button"
           disabled={busy}
           onClick={() => void sendCall('RequestBill', t('guestWaveFeatures.requestBill'))}
-          className="rounded-lg border border-slate-300 bg-slate-50 px-2 py-2 text-xs font-medium text-slate-900"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-border-subtle bg-bg-subtle px-2 py-2 text-center text-xs font-semibold leading-tight text-text-primary transition-colors hover:bg-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 disabled:opacity-50"
         >
           {t('guestWaveFeatures.requestBill')}
         </button>
