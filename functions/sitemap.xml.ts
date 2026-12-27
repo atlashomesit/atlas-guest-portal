@@ -295,14 +295,38 @@ export async function resolveSitemapTenantSlug(
   return { tenantSlug, allowAtlasHomesFallback };
 }
 
+const VALID_HOSTNAME_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/;
+
+/**
+ * GUEST-203: Sanitize a Host / X-Forwarded-Host header value against host-header injection.
+ * Takes the first comma-separated entry, strips an optional valid `:port`, and enforces a
+ * strict RFC 1123 hostname (rejecting slashes, `@`, query/fragment chars, angle brackets, etc.).
+ */
+export function sanitizeSitemapHost(raw: string | null | undefined): string {
+  const first = (raw ?? "").split(",")[0]?.trim().toLowerCase() ?? "";
+  if (!first || /\s|[/?#@\\<>"'`]/.test(first)) return "";
+  const colonIdx = first.indexOf(":");
+  let hostname = first;
+  if (colonIdx !== -1) {
+    const portPart = first.slice(colonIdx + 1);
+    if (!/^\d{1,5}$/.test(portPart)) return "";
+    hostname = first.slice(0, colonIdx);
+  }
+  if (!hostname || hostname.length > 253 || !VALID_HOSTNAME_RE.test(hostname)) {
+    return "";
+  }
+  return hostname;
+}
+
 export const onRequestGet = async ({ request, env }: { request: Request; env?: Env }) => {
   const url = new URL(request.url);
-  const origin = url.origin;
   const runtimeEnv = env ?? {};
   const apiBase = (runtimeEnv.ATLAS_API_BASE_URL ?? "").trim().replace(/\/+$/, "");
   const envTenantKey = (runtimeEnv.ATLAS_TENANT_KEY ?? "").trim();
 
-  // TASK-7170 + TASK-7207: trust X-Forwarded-Host only with Worker proxy provenance.
+  // TASK-7170 + TASK-7207 + GUEST-203: trust X-Forwarded-Host / Host only with Worker proxy provenance,
+  // sanitize strictly against host-header injection, and derive the sitemap <loc> origin from the
+  // resolved public host (`https://${host}`) rather than the proxied `*.pages.dev` url.origin.
   const isWorkerProxiedOrigin = url.hostname.toLowerCase().endsWith(".pages.dev");
   const configuredSecret = (runtimeEnv.ATLAS_WORKER_PROXY_SECRET ?? "").trim();
   const presentedSecret = (request.headers.get("x-atlas-worker-proxy") ?? "").trim();
@@ -311,10 +335,18 @@ export const onRequestGet = async ({ request, env }: { request: Request; env?: E
     configuredSecret.length > 0 &&
     presentedSecret.length > 0 &&
     constantTimeEqual(presentedSecret, configuredSecret);
+  const headerHost = sanitizeSitemapHost(request.headers.get("host"));
   const forwardedHost = proxyProvenanceOk
-    ? (request.headers.get("x-forwarded-host") ?? "").trim().toLowerCase()
+    ? sanitizeSitemapHost(request.headers.get("x-forwarded-host")) ||
+      (headerHost && !headerHost.endsWith(".pages.dev") ? headerHost : "")
     : "";
-  const host = forwardedHost || url.hostname.toLowerCase();
+  const urlHost = sanitizeSitemapHost(url.hostname) || url.hostname.toLowerCase();
+  const host = forwardedHost || urlHost;
+  const origin = forwardedHost
+    ? `https://${forwardedHost}`
+    : url.protocol === "http:"
+      ? url.origin
+      : `https://${host}`;
 
   const { tenantSlug, allowAtlasHomesFallback } = await resolveSitemapTenantSlug(
     host,

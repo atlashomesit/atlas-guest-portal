@@ -982,7 +982,8 @@
     "acrossIndiaCheckout": "সারা ভারতে {{brand}} - একই নিরাপদ চেকআউট.",
     "referralShareDesc": "আপনার কোড শেয়ার করুন এবং আপনার বন্ধুরা তাদের প্রথম {{brand}} বুকিংয়ে {{amount}} ছাড় পাবে.",
     "orWord": "অথবা",
-    "mapsApproxHint": "আনুমানিক এলাকা - সঠিক অবস্থানের জন্য হোস্টকে জিজ্ঞাসা করুন"
+    "mapsApproxHint": "আনুমানিক এলাকা - সঠিক অবস্থানের জন্য হোস্টকে জিজ্ঞাসা করুন",
+    "mapsApproxPinNotSet": "আনুমানিক এলাকা - হোস্ট সঠিক পিন সেট করেননি"
   },
   "marketplace": {
     "title": "অ্যাটলাসস্টেজ মার্কেটপ্লেস",
@@ -2499,7 +2500,7 @@
     "viewFullHouseRulesDocument": "সম্পূর্ণ বাড়ির নিয়মাবলির নথি দেখুন",
     "yourHostWillBeNotifiedAs": "আপনি গ্রহণ করার সাথে সাথেই আপনার হোস্টকে জানানো হবে এবং তিনি শীঘ্রই আপনার বুকিং নিশ্চিত করবেন.",
     "thisLobbyTabletNeedsAProperty": "অতিথিরা চেক-ইন করার আগে এই লবি ট্যাবলেটে সেটিংস থেকে একটি প্রপার্টি কিয়স্ক কী প্রয়োজন.",
-    "pleaseEnterYourBookingReferenceE": "অনুগ্রহ করে আপনার বুকিং রেফারেন্স লিখুন - যেমন এটিএল-১২৩৪.",
+    "pleaseEnterYourBookingReferenceE": "অনুগ্রহ করে আপনার বুকিং রেফারেন্স লিখুন - যেমন বিকে-১২৩৪.",
     "pleaseEnterYourLastName": "অনুগ্রহ করে আপনার পদবি লিখুন.",
     "bookingNotFoundForThisProperty": "এই প্রপার্টির জন্য বুকিং পাওয়া যায়নি. অনুগ্রহ করে আপনার রেফারেন্স, পদবি বা কিয়স্ক কী যাচাই করুন.",
     "unableToFindReservationPleaseContact": "রিজার্ভেশন খুঁজে পাওয়া যায়নি. অনুগ্রহ করে ফ্রন্ট ডেস্ক কর্মীদের সাথে যোগাযোগ করুন.",
@@ -3961,7 +3962,7 @@
     "egLonavala": "যেমন লোনাভালা",
     "egPincode": "যেমন ৪১০৪০১",
     "egWeddingCode": "যেমন ওয়েডিং২৬",
-    "egBookingCodeShort": "যেমন এটিএল-৯৪৮১",
+    "egBookingCodeShort": "যেমন বিকে-৯৪৮১",
     "egLastNameSharma": "যেমন শর্মা",
     "egPromoSummer": "যেমন সামার২৫",
     "checkingEllipsis": "যাচাই করা হচ্ছে…",
@@ -3977,7 +3978,7 @@
     "amountLower": "{{amount}} কম",
     "amountHigher": "{{amount}} বেশি",
     "rupeeAnyPlaceholder": "টাকা যেকোনো",
-    "egBookingRefLong": "যেমন এটিএল২০২৬-০০১২৩৪",
+    "egBookingRefLong": "যেমন বিকে২০২৬-০০১২৩৪",
     "egGuestCountTwo": "যেমন ২",
     "egPhoneUkIn": "যেমন ৯৮৭৬৫ ৪৩২১০ অথবা আন্তর্জাতিক নম্বর",
     "whatsappRequiredForArrivalDetails": "হোয়াটসঅ্যাপে আপনার ওয়াই-ফাই বিবরণ, আগমনের দিকনির্দেশনা এবং দরজার পাসকী পেতে আবশ্যক.",
@@ -3989,7 +3990,8 @@
     "whyDirectBulletHost": "চেক-ইন সময়, বিশেষ অনুরোধ এবং স্থানীয় পরামর্শের জন্য হোস্টের সাথে সরাসরি যোগাযোগ.",
     "whyDirectBulletPolicy": "স্পষ্ট বাতিলকরণ নীতি এবং এই ওয়েবসাইটেই তাৎক্ষণিক নিশ্চিতকরণ.",
     "netAnchorDirectBadge": "হোস্টের কাছে সরাসরি বুক করুন - কোনো বুকিং সাইট ফি নেই",
-    "netAnchorMarketplaceBadge": "হোস্টের কাছে সরাসরি বুক করুন - কোনো বুকিং সাইট ফি নেই"
+    "netAnchorMarketplaceBadge": "হোস্টের কাছে সরাসরি বুক করুন - কোনো বুকিং সাইট ফি নেই",
+    "grievanceOfficerNoEmail": "অভিযোগ কর্মকর্তা - {{grievanceName}}"
   },
   "customCheckoutFields": {
     "heading": "অতিরিক্ত বিবরণ",
@@ -4068,7 +4070,8 @@
     "cityPlaceholder": "শহর লিখুন",
     "stateLabel": "রাজ্য বা কেন্দ্রশাসিত অঞ্চল",
     "selectStatePlaceholder": "রাজ্য নির্বাচন করুন",
-    "pinAutoFilledHint": "পিন থেকে {{city}}, {{state}} স্বয়ংক্রিয়ভাবে পূরণ হয়েছে. প্রয়োজনে বদলাতে পারেন."
+    "pinAutoFilledHint": "পিন থেকে {{city}}, {{state}} স্বয়ংক্রিয়ভাবে পূরণ হয়েছে. প্রয়োজনে বদলাতে পারেন.",
+    "getEmailUpdatesAndReceipts": "ইমেল আপডেট ও রসিদ পান"
   },
   "w4d3": {
     "hostelEventsTitle": "হোস্টেল সামাজিক অনুষ্ঠান",

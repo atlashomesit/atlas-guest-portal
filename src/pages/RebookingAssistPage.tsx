@@ -194,7 +194,7 @@ const RebookingAssistPage: React.FC = () => {
         });
       } else {
         const resolvedRef =
-          body?.newBookingRef || (body?.newBookingId ? `ATL-${body.newBookingId}` : undefined);
+          body?.newBookingRef || (body?.newBookingId ? `BK-${body.newBookingId}` : undefined);
         const balanceDifference =
           typeof body?.balanceDifference === 'number' && body.balanceDifference > 0
             ? body.balanceDifference

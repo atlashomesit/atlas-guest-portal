@@ -982,7 +982,8 @@
     "acrossIndiaCheckout": "{{brand}} across India — same secure checkout.",
     "referralShareDesc": "Share your code and your friends get {{amount}} off their first {{brand}} booking.",
     "orWord": "or",
-    "mapsApproxHint": "Approximate area — ask host for exact pin"
+    "mapsApproxHint": "Approximate area — ask host for exact pin",
+    "mapsApproxPinNotSet": "Approximate area — exact pin not set by host"
   },
   "marketplace": {
     "title": "Atlastays Marketplace",
@@ -2499,7 +2500,7 @@
     "viewFullHouseRulesDocument": "View full house rules document",
     "yourHostWillBeNotifiedAs": "Your host will be notified as soon as you accept, and will confirm your booking shortly after.",
     "thisLobbyTabletNeedsAProperty": "This lobby tablet needs a property kiosk key from Settings before guests can check in.",
-    "pleaseEnterYourBookingReferenceE": "Please enter your Booking Reference (e.g. ATL-1234).",
+    "pleaseEnterYourBookingReferenceE": "Please enter your Booking Reference (e.g. BK-1234).",
     "pleaseEnterYourLastName": "Please enter your Last Name.",
     "bookingNotFoundForThisProperty": "Booking not found for this property. Please verify your reference, last name, or kiosk key.",
     "unableToFindReservationPleaseContact": "Unable to find reservation. Please contact front desk staff.",
@@ -3960,7 +3961,7 @@
     "egLonavala": "e.g. Lonavala",
     "egPincode": "e.g. 410401",
     "egWeddingCode": "e.g. WEDDING26",
-    "egBookingCodeShort": "e.g. ATL-9481",
+    "egBookingCodeShort": "e.g. BK-9481",
     "egLastNameSharma": "e.g. Sharma",
     "egPromoSummer": "e.g. SUMMER25",
     "checkingEllipsis": "Checking…",
@@ -3976,7 +3977,7 @@
     "amountLower": "{{amount}} lower",
     "amountHigher": "{{amount}} higher",
     "rupeeAnyPlaceholder": "₹ Any",
-    "egBookingRefLong": "e.g. ATL2026-001234",
+    "egBookingRefLong": "e.g. BK2026-001234",
     "egGuestCountTwo": "e.g. 2",
     "egPhoneUkIn": "e.g. 98765 43210 or +44 7911 123456",
     "whatsappRequiredForArrivalDetails": "Required to receive your Wi-Fi details, arrival directions and door passkey on WhatsApp.",
@@ -3989,7 +3990,8 @@
     "whyDirectBulletHost": "Direct host communication for check-in timing, special requests, and local tips.",
     "whyDirectBulletPolicy": "Clear cancellation policy and instant confirmation directly on this website.",
     "netAnchorDirectBadge": "Book direct with the host · No booking-site fee",
-    "netAnchorMarketplaceBadge": "Book direct with the host · No booking-site fee"
+    "netAnchorMarketplaceBadge": "Book direct with the host · No booking-site fee",
+    "grievanceOfficerNoEmail": "Grievance Officer: {{grievanceName}}"
   },
   "customCheckoutFields": {
     "heading": "추가 정보",
@@ -4068,7 +4070,8 @@
     "cityPlaceholder": "Enter city",
     "stateLabel": "State / UT",
     "selectStatePlaceholder": "Select state",
-    "pinAutoFilledHint": "Auto-filled {{city}}, {{state}} from PIN. You can edit if needed."
+    "pinAutoFilledHint": "Auto-filled {{city}}, {{state}} from PIN. You can edit if needed.",
+    "getEmailUpdatesAndReceipts": "Get email updates & receipts"
   },
   "w4d3": {
     "hostelEventsTitle": "In-house social events",

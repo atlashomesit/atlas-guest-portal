@@ -15,7 +15,7 @@
  */
 
 import { formatCurrency } from "../../utils/formatting";
-import { buildGoogleMapsHref } from "../../utils/mapsUrl";
+import { resolveGoogleMapsLink } from "../../utils/mapsUrl";
 
 export interface StayGuidePrintArgs {
   bookingId: number;
@@ -227,19 +227,22 @@ export function buildStayGuideHtml(args: StayGuidePrintArgs): string {
       </div>`
     : "";
 
-  const mapsHref = buildGoogleMapsHref({
+  const mapsLink = resolveGoogleMapsLink({
     googleMapsUrl: args.googleMapsUrl,
     latitude: args.propertyLatitude,
     longitude: args.propertyLongitude,
     propertyName: args.propertyName,
     propertyAddress: args.propertyAddress,
   });
+  const mapsHref = mapsLink.href;
+  const isApproxMapsPin = mapsLink.precision === "approx";
   const directionsBlock = (args.propertyAddress || mapsHref)
     ? `<div class="section">
         <h2>Directions</h2>
         <div class="row">
           ${args.propertyAddress ? `<span class="value">${esc(args.propertyAddress)}</span>` : ""}
-          ${mapsHref ? `<a href="${esc(mapsHref)}" target="_blank" rel="noopener noreferrer" class="muted" style="margin-top:4px;display:inline-block;">Open in Google Maps →</a>` : ""}
+          ${mapsHref ? `<a href="${esc(mapsHref)}" target="_blank" rel="noopener noreferrer" data-maps-precision="${esc(mapsLink.precision)}" class="muted" style="margin-top:4px;display:inline-block;">Open in Google Maps →</a>` : ""}
+          ${isApproxMapsPin ? `<span class="muted" data-testid="stay-guide-maps-approx-hint" style="margin-top:2px;display:block;">Approximate area — exact pin not set by host</span>` : ""}
         </div>
         ${args.nearbyLandmarks?.length ? `<h3>Nearby</h3><ul>${args.nearbyLandmarks.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}
       </div>`

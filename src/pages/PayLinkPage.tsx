@@ -30,6 +30,7 @@ import { brandButtonStyle } from '../utils/brandButtonStyle';
 import { toSafeHttpsUrl, toSafeRedirectUrl } from '../utils/safeUrl';
 import { useTranslation } from '@/hooks/useTranslation';
 import { guestErrorText } from '@/utils/serverReason';
+import { useRegisterGuestStayMeta } from '@/contexts/GuestStayContext';
 
 export { brandButtonStyle };
 
@@ -92,6 +93,13 @@ export default function PayLinkPage() {
   const navigate = useNavigate();
 
   const [summary, setSummary] = useState<PayLinkSummary | null>(null);
+  useRegisterGuestStayMeta(
+    summary
+      ? {
+          hostBrandName: summary.hostName?.trim() || summary.propertyName?.trim() || null,
+        }
+      : null,
+  );
   const [loadError, setLoadError] = useState<string | null>(null);
   /** A 5xx or network failure on load is worth one more try from the guest; a bad link (404) is not. */
   const [loadErrorTransient, setLoadErrorTransient] = useState(false);

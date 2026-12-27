@@ -174,6 +174,8 @@ export interface TenantLegalContactPack {
   contactPhone?: string;
   /** GUEST-008: Owner / escalation contact phone. */
   ownerPhone?: string;
+  /** STAY-008-FE: Optional host-designated DPDP Grievance Officer name. */
+  grievanceOfficerName?: string;
   registeredAddress?: string;
   city?: string;
   state?: string;
@@ -216,6 +218,7 @@ export function parseLegalContactPack(data: Record<string, unknown>): TenantLega
     contactEmail: typeof pack.contactEmail === 'string' ? pack.contactEmail : undefined,
     contactPhone: typeof pack.contactPhone === 'string' ? pack.contactPhone : undefined,
     ownerPhone: typeof pack.ownerPhone === 'string' ? pack.ownerPhone : undefined,
+    grievanceOfficerName: typeof pack.grievanceOfficerName === 'string' ? pack.grievanceOfficerName : undefined,
     registeredAddress: typeof pack.registeredAddress === 'string' ? pack.registeredAddress : undefined,
     city: typeof pack.city === 'string' ? pack.city : undefined,
     state: typeof pack.state === 'string' ? pack.state : undefined,

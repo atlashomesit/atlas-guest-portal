@@ -7,6 +7,7 @@ import { scanGuestIdImage } from "../components/idscan/idScanApi";
 import { checkStaticImageQuality } from "../components/idscan/imageQualityCheck";
 import { useTranslation } from '@/hooks/useTranslation';
 import { guestErrorText } from "@/utils/serverReason";
+import { useRegisterGuestStayMeta } from "@/contexts/GuestStayContext";
 
 const KIOSK_KEY_STORAGE = "atlas_kiosk_key";
 
@@ -78,6 +79,14 @@ export default function KioskCheckIn() {
   const [refInput, setRefInput] = useState(routeRef || "");
   const [lastNameInput, setLastNameInput] = useState("");
   const [details, setDetails] = useState<KioskBookingDetails | null>(null);
+  useRegisterGuestStayMeta(
+    details
+      ? {
+          hostBrandName: details.listingName?.trim() || null,
+          hostPhone: details.emergencyContactPhone?.trim() || null,
+        }
+      : null,
+  );
   const [completion, setCompletion] = useState<KioskCompleteResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

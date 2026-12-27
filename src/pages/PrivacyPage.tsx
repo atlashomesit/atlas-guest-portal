@@ -1,4 +1,5 @@
 import { useMemo, useState, type MouseEvent } from "react";
+import { useLocation } from "react-router-dom";
 import "./PrivacyPage.css";
 import LegalLayout from "../components/legal/LegalLayout";
 import LegalSearch from "../components/legal/LegalSearch";
@@ -10,28 +11,39 @@ import { buildWaLink, defaultPrefill } from "../utils/whatsapp";
 import { resetCookieConsent } from "../utils/cookieConsent";
 import { MARKETPLACE_BRAND_BASELINE, getSiteBrandName, isMarketplaceSite } from "../tenant/displayBrand";
 import { getTenantContext } from "../tenant/tenantContext";
+import { readStoredGuestStayMeta, useGuestStayMeta } from "../contexts/GuestStayContext";
 import { buildApiUrl, getApiHeaders } from "../api/client";
 import { useTranslation } from '@/hooks/useTranslation';
 import { guestErrorText, serverReason } from "@/utils/serverReason";
 
 /**
- * RA-006 §3.5: substitute the baseline notice's marketplace brand / "atlashomestays.com" /
- * "privacy@atlashomestays.com" tokens with the active tenant's legal pack values.
+ * RA-006 §3.5 / STAY-008-FE: substitute the baseline notice's marketplace brand / contact /
+ * grievance-officer tokens with the active host or tenant's legal pack values.
  * The atlas marketplace tenant keeps the canonical baseline so apex visitors still see Atlas copy.
  */
 const legalizeText = (
   source: string,
-  pack: { legalName: string; contactEmail: string; shareDomain: string },
+  pack: {
+    legalName: string;
+    contactEmail: string;
+    shareDomain: string;
+    grievanceName: string;
+    grievancePhone: string;
+  },
 ): string =>
   source
     .replaceAll(MARKETPLACE_BRAND_BASELINE, pack.legalName)
-    .replace(/privacy@atlashomestays\.com/g, pack.contactEmail)
-    .replace(/privacy@atlastays\.com/g, pack.contactEmail)
+    .replaceAll(privacyMetadata.grievanceOfficer.name, pack.grievanceName)
+    .replaceAll(privacyMetadata.grievanceOfficer.phone, pack.grievancePhone || pack.legalName)
+    .replace(/privacy@atlashomestays\.com/g, pack.contactEmail || pack.legalName)
+    .replace(/privacy@atlastays\.com/g, pack.contactEmail || pack.legalName)
     .replace(/atlashomestays\.com/g, pack.shareDomain)
     .replace(/atlastays\.com/g, pack.shareDomain);
 
 const PrivacyPage = () => {
   const { t } = useTranslation();
+  const location = useLocation();
+  const activeStayMeta = useGuestStayMeta();
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [revoked, setRevoked] = useState(false);
@@ -54,25 +66,81 @@ const PrivacyPage = () => {
   // even if it were, getSiteBrandName()'s own fallback is the identical "Atlastays" baseline.
   const tenant = getTenantContext();
   const pack = useMemo(() => {
-    // GUEST-204: atlastays.com names itself and its own privacy address, whatever host the link names.
-    const lp = isMarketplaceSite() ? undefined : tenant?.legalContactPack;
+    const params = new URLSearchParams(location.search);
+    const stayHostParam = params.get("stayHost")?.trim() || "";
+    const stayFlag = params.get("stay") === "1";
+    const storedStay = readStoredGuestStayMeta();
+    const isStayPrivacyVisit = Boolean(
+      stayHostParam || stayFlag || activeStayMeta?.hostBrandName || storedStay?.isStayContext,
+    );
+    const isMarketplace = isMarketplaceSite();
+    const isPlatformAtlasTenant =
+      !tenant ||
+      tenant.isMarketplaceRoot === true ||
+      tenant.slug?.trim().toLowerCase() === "atlas" ||
+      tenant.id === 1 ||
+      tenant.guestCommsBrandingMode === "Platform";
+
+    if (isStayPrivacyVisit) {
+      const lp = !isMarketplace ? tenant?.legalContactPack : undefined;
+      const legalName =
+        stayHostParam ||
+        activeStayMeta?.hostBrandName?.trim() ||
+        storedStay?.hostBrandName?.trim() ||
+        (!isMarketplace && !isPlatformAtlasTenant ? (lp?.legalName?.trim() || getSiteBrandName()) : "") ||
+        "Your host";
+      const contactEmail =
+        activeStayMeta?.hostEmail?.trim() ||
+        storedStay?.hostEmail?.trim() ||
+        lp?.contactEmail?.trim() ||
+        "";
+      const grievanceName =
+        activeStayMeta?.grievanceOfficerName?.trim() ||
+        storedStay?.grievanceOfficerName?.trim() ||
+        lp?.grievanceOfficerName?.trim() ||
+        `${legalName} Privacy Officer`;
+      const grievancePhone =
+        activeStayMeta?.hostPhone?.trim() ||
+        storedStay?.hostPhone?.trim() ||
+        lp?.contactPhone?.trim() ||
+        "";
+      return {
+        isHostScoped: true,
+        legalName,
+        contactEmail,
+        shareDomain: `${legalName.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'yourhost'}.com`,
+        grievanceName,
+        grievancePhone,
+      };
+    }
+
+    // GUEST-204: atlastays.com names itself and its own privacy address on marketplace browsing routes.
+    const lp = isMarketplace ? undefined : tenant?.legalContactPack;
     const legalName = lp?.legalName?.trim() || getSiteBrandName();
+    const isNonAtlasHost = !isMarketplace && !isPlatformAtlasTenant;
     return {
+      isHostScoped: isNonAtlasHost,
       legalName,
-      contactEmail: lp?.contactEmail?.trim() || privacyMetadata.grievanceOfficer.email,
-      shareDomain: `${legalName.toLowerCase().replace(/[^a-z0-9]+/g, '')}.com`,
-      grievanceName: privacyMetadata.grievanceOfficer.name, // not yet on the server pack
-      grievancePhone: lp?.contactPhone?.trim() || privacyMetadata.grievanceOfficer.phone,
+      contactEmail: lp?.contactEmail?.trim() || (isNonAtlasHost ? "" : privacyMetadata.grievanceOfficer.email),
+      shareDomain: `${legalName.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'site'}.com`,
+      grievanceName:
+        lp?.grievanceOfficerName?.trim() ||
+        (isNonAtlasHost ? `${legalName} Privacy Officer` : privacyMetadata.grievanceOfficer.name),
+      grievancePhone: lp?.contactPhone?.trim() || (isNonAtlasHost ? "" : privacyMetadata.grievanceOfficer.phone),
     };
-  }, [tenant]);
+  }, [tenant, location.search, activeStayMeta]);
   const legalize = (s: string) => legalizeText(s, pack);
   const tenantTitle = `Privacy Notice | ${pack.legalName}`;
 
   const whatsappLink = useMemo(() => {
     const href = typeof window !== "undefined" ? window.location.href : "";
     const prefill = defaultPrefill({ href, context: "Privacy", brandName: pack.legalName });
-    return buildWaLink({ phoneE164: CONTACT.business.whatsapp, text: prefill });
-  }, [pack.legalName]);
+    const phoneDigits = pack.isHostScoped
+      ? pack.grievancePhone.replace(/\D/g, "")
+      : CONTACT.business.whatsapp;
+    if (!phoneDigits) return "";
+    return buildWaLink({ phoneE164: phoneDigits, text: prefill });
+  }, [pack.isHostScoped, pack.grievancePhone, pack.legalName]);
 
   const filteredSections = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -170,7 +238,11 @@ const PrivacyPage = () => {
               <LegalSearch value={search} onChange={setSearch} placeholder={t('sweep.searchPrivacyNotice')} />
               <div className="bg-[color:color-mix(in_srgb,var(--accent-soft)_65%,var(--bg-surface))] text-text-primary border border-border-subtle rounded-xl p-4 text-sm">
                 <p className="font-semibold">{t('sweep.dataFiduciary', { legalName: pack.legalName })}</p>
-                <p>{t('sweep.grievanceOfficer', { grievanceName: pack.grievanceName, contactEmail: pack.contactEmail })}</p>
+                <p>
+                  {pack.contactEmail
+                    ? t('sweep.grievanceOfficer', { grievanceName: pack.grievanceName, contactEmail: pack.contactEmail })
+                    : t('sweep.grievanceOfficerNoEmail', { grievanceName: pack.grievanceName })}
+                </p>
               </div>
             </div>
           </div>
@@ -226,10 +298,14 @@ const PrivacyPage = () => {
               <h3 className="text-lg font-semibold text-text-primary">{t('sweep.grievanceContact')}</h3>
               <p className="text-text-primary text-sm leading-relaxed">
                 {t('sweep.questionsOrComplaintsAboutPersonalData')}{" "}
-                <a className="text-primary font-semibold underline" href={`mailto:${pack.contactEmail}`}>
-                  {pack.contactEmail}
-                </a>{" "}
-                (phone / WhatsApp: {pack.grievancePhone}). {t('sweep.weAcknowledgeGrievancesPromptlyAndWork')}{" "}
+                {pack.contactEmail ? (
+                  <a className="text-primary font-semibold underline" href={`mailto:${pack.contactEmail}`}>
+                    {pack.contactEmail}
+                  </a>
+                ) : (
+                  <span className="font-semibold">{pack.grievanceName}</span>
+                )}
+                {pack.grievancePhone ? ` (${pack.grievancePhone})` : ""}. {t('sweep.weAcknowledgeGrievancesPromptlyAndWork')}{" "}
                 <a className="text-primary font-semibold underline" href="#grievance-redressal">
                   {t('sweep.grievanceOfficerAndHowToComplain')}
                 </a>
@@ -377,22 +453,26 @@ const PrivacyPage = () => {
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-3">
-                  <a
-                    href={`mailto:${pack.contactEmail}`}
-                    aria-label={t('sweep.emailGrievanceOfficer', { legalName: pack.legalName, contactEmail: pack.contactEmail })}
-                    className="inline-flex min-h-11 items-center gap-2 px-4 py-3 bg-bg-surface text-primary font-semibold rounded-xl shadow-level1 hover:shadow-level2"
-                  >
-                    {t('sweep.emailGrievanceOfficer2')}
-                  </a>
-                  <a
-                    href={whatsappLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={t('sweep.messageOnWhatsappContact', { legalName: pack.legalName })}
-                    className="inline-flex min-h-11 items-center gap-2 px-4 py-3 bg-bg-surface text-primary font-semibold rounded-xl shadow-level1 hover:shadow-level2"
-                  >
-                    {t('propertyDetails.messageOnWhatsapp')}
-                  </a>
+                  {pack.contactEmail && (
+                    <a
+                      href={`mailto:${pack.contactEmail}`}
+                      aria-label={t('sweep.emailGrievanceOfficer', { legalName: pack.legalName, contactEmail: pack.contactEmail })}
+                      className="inline-flex min-h-11 items-center gap-2 px-4 py-3 bg-bg-surface text-primary font-semibold rounded-xl shadow-level1 hover:shadow-level2"
+                    >
+                      {t('sweep.emailGrievanceOfficer2')}
+                    </a>
+                  )}
+                  {whatsappLink && (
+                    <a
+                      href={whatsappLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={t('sweep.messageOnWhatsappContact', { legalName: pack.legalName })}
+                      className="inline-flex min-h-11 items-center gap-2 px-4 py-3 bg-bg-surface text-primary font-semibold rounded-xl shadow-level1 hover:shadow-level2"
+                    >
+                      {t('propertyDetails.messageOnWhatsapp')}
+                    </a>
+                  )}
                 </div>
               </div>
             </div>

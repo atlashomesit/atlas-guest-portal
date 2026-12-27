@@ -18,6 +18,8 @@ import {
 import { parseStructuredHouseRules } from "../utils/houseRules";
 import { getPoweredBySlug } from "../tenant/poweredByAtlas";
 import { useIsGuestLinkPage } from "@/utils/guestLinkPage";
+import { useRegisterGuestStayMeta } from "@/contexts/GuestStayContext";
+import { resolveGoogleMapsLink } from "../utils/mapsUrl";
 import { useTranslation, type TranslationParams } from "../i18n";
 
 /**
@@ -51,6 +53,13 @@ function Stay({
   t: (key: string, params?: TranslationParams) => string;
   formatDate: (date: string, options?: Intl.DateTimeFormatOptions) => string;
 }) {
+  const mapsLink = resolveGoogleMapsLink({
+    googleMapsUrl: data.directionsUrl ?? data.googleMapsUrl,
+    latitude: data.propertyLatitude,
+    longitude: data.propertyLongitude,
+    propertyName: data.homeName,
+    propertyAddress: data.propertyAddress,
+  });
   return (
     <div data-testid="your-booking-stay">
       <div className="flex items-start justify-between gap-3">
@@ -119,16 +128,34 @@ function Stay({
           </a>
         </div>
       ) : null}
-      {data.directionsUrl ? (
-        <a
-          data-testid="your-booking-directions"
-          href={data.directionsUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl border border-border-subtle bg-bg-surface px-4 py-2 text-sm font-semibold text-brand transition-colors hover:bg-bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
+      {mapsLink.href ? (
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <a
+            data-testid="your-booking-directions"
+            data-maps-precision={mapsLink.precision}
+            href={mapsLink.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-border-subtle bg-bg-surface px-4 py-2 text-sm font-semibold text-brand transition-colors hover:bg-bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
+          >
+            {t("guidebook.directions")}
+          </a>
+          {mapsLink.precision === "approx" ? (
+            <span
+              data-testid="your-booking-maps-approx-hint"
+              className="text-xs text-text-muted"
+            >
+              {t("confirmation.mapsApproxPinNotSet")}
+            </span>
+          ) : null}
+        </div>
+      ) : mapsLink.precision === "approx" ? (
+        <p
+          data-testid="your-booking-maps-approx-hint"
+          className="mt-3 text-xs text-text-muted"
         >
-          {t("guidebook.directions")}
-        </a>
+          {t("confirmation.mapsApproxPinNotSet")}
+        </p>
       ) : null}
     </div>
   );
@@ -165,6 +192,14 @@ export default function YourBookingPage() {
 
   const data = result?.kind === "ok" ? result.data : null;
   const chips = data?.otherRules ? parseStructuredHouseRules(data.otherRules.json) : [];
+  useRegisterGuestStayMeta(
+    data
+      ? {
+          hostBrandName: data.brand?.trim() || data.homeName?.trim() || null,
+          hostPhone: data.supportPhone?.trim() || null,
+        }
+      : null,
+  );
 
   return (
     <div className="min-h-screen bg-bg-page px-4 py-8">

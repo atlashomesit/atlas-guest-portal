@@ -3,7 +3,8 @@ import { useParams } from "react-router-dom";
 import { api } from "../api/client";
 import SEO from "../components/SEO";
 import { useTranslation } from '@/hooks/useTranslation';
-import { buildGoogleMapsHref } from "../utils/mapsUrl";
+import { useRegisterGuestStayMeta } from "@/contexts/GuestStayContext";
+import { resolveGoogleMapsLink } from "../utils/mapsUrl";
 
 function formatStayDate(value?: string | null): string {
   if (!value) return "—";
@@ -44,6 +45,14 @@ export const TripSummarySharePage: React.FC = () => {
   const [summary, setSummary] = useState<PublicTripSummaryDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  useRegisterGuestStayMeta(
+    summary
+      ? {
+          hostBrandName: summary.tenantBrand?.trim() || summary.propertyName?.trim() || null,
+          hostPhone: summary.hostPhone?.trim() || null,
+        }
+      : null,
+  );
 
   useEffect(() => {
     if (!shareToken) {
@@ -100,13 +109,15 @@ export const TripSummarySharePage: React.FC = () => {
     );
   }
 
-  const mapsUrl = buildGoogleMapsHref({
+  const mapsLink = resolveGoogleMapsLink({
     googleMapsUrl: summary.googleMapsUrl,
     latitude: summary.propertyLatitude,
     longitude: summary.propertyLongitude,
     propertyName: summary.propertyAddress ? summary.propertyName : null,
     propertyAddress: summary.propertyAddress,
   });
+  const mapsUrl = mapsLink.href;
+  const isApproxMapsPin = mapsLink.precision === "approx";
 
   return (
     <div className="min-h-screen bg-bg-page">
@@ -174,6 +185,7 @@ export const TripSummarySharePage: React.FC = () => {
               target="_blank"
               rel="noopener noreferrer"
               data-testid="trip-summary-maps-btn"
+              data-maps-precision={mapsLink.precision}
               className="min-h-[44px] flex-1 inline-flex items-center justify-center rounded-xl bg-brand-primary px-4 py-2.5 text-sm font-semibold text-white hover:opacity-95 transition text-center"
             >
               {t('confirmation.openInGoogleMaps')}
@@ -189,6 +201,14 @@ export const TripSummarySharePage: React.FC = () => {
             </a>
           )}
         </div>
+        {isApproxMapsPin && (mapsUrl || summary.propertyAddress) && (
+          <p
+            data-testid="trip-summary-maps-approx-hint"
+            className="mt-2 text-xs text-text-muted"
+          >
+            {t("confirmation.mapsApproxPinNotSet")}
+          </p>
+        )}
       </div>
     </main>
     </div>

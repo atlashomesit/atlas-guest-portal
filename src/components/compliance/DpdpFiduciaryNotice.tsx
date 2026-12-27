@@ -5,7 +5,8 @@
  */
 import { translate } from "@/i18n/i18n";
 import { resolvePrivacyHref } from "@/config/navigation";
-import { isMarketplaceMode } from "@/tenant/tenantResolver";
+import { isMarketplaceHostname, isMarketplaceMode } from "@/tenant/tenantResolver";
+import { isGuestStayRoutePath } from "@/utils/guestLinkPage";
 
 export interface DpdpFiduciaryNoticeProps {
   hostName?: string | null;
@@ -28,11 +29,20 @@ export default function DpdpFiduciaryNotice({
   className = "",
 }: DpdpFiduciaryNoticeProps) {
   const fiduciary = sanitizeFiduciaryName(hostName);
+  const pathname = typeof window !== "undefined" ? window.location.pathname : "";
   const search = typeof window !== "undefined" ? window.location.search : "";
-  const privacyHref = resolvePrivacyHref("/privacy", {
-    marketplace: search.includes("brand=atlastays") || isMarketplaceMode(),
+  const isStayRoute = isGuestStayRoutePath(pathname);
+  const isMarketplaceContext = search.includes("brand=atlastays") || isMarketplaceMode() || isMarketplaceHostname();
+  const basePrivacyHref = resolvePrivacyHref("/privacy", {
+    marketplace: !isStayRoute && isMarketplaceContext,
     search,
   });
+  const privacyHref =
+    isStayRoute && isMarketplaceContext
+      ? fiduciary !== "your host"
+        ? `/privacy?stayHost=${encodeURIComponent(fiduciary)}`
+        : "/privacy?stay=1"
+      : basePrivacyHref;
 
   return (
     <p

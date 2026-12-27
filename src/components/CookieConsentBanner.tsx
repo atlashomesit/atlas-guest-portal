@@ -10,6 +10,8 @@ import { getTenantContext } from "../tenant/tenantContext";
 import { getGuestDataProcessingEntityName } from "../tenant/displayBrand";
 import { getTenantOverrides } from "../tenant/tenantOverrides"; // TASK-1877
 import { isMarketplaceHostname, isMarketplaceMode } from "../tenant/tenantResolver";
+import { useGuestStayMeta, writeStoredGuestStayMeta } from "../contexts/GuestStayContext";
+import { isGuestStayRoutePath } from "../utils/guestLinkPage";
 import { COOKIE_BAR_OFFSET_VAR, STICKY_BAR_OFFSET_VAR } from "./property/propertyHelpEvents";
 import { useTranslation } from '@/hooks/useTranslation'; // GUEST-065 / GUEST-152
 
@@ -87,6 +89,10 @@ const TenantNoticeText = ({ text, privacyUrl, privacyLinkLabel }: { text: string
 const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
   const { t } = useTranslation();
   const location = useLocation();
+  const stayMeta = useGuestStayMeta();
+  const isGuestStayRoute = isGuestStayRoutePath(location.pathname);
+  const stayHostParam = new URLSearchParams(location.search).get("stayHost")?.trim() || "";
+  const resolvedStayHostBrand = stayMeta?.hostBrandName?.trim() || stayHostParam;
   const isCheckoutRoute =
     location.pathname.includes("/checkout") ||
     /\/book\/[^/]+\/[^/]+\/details\/?$/i.test(location.pathname);
@@ -148,6 +154,15 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
     };
   }, [inline, visible]);
 
+  useEffect(() => {
+    if (!isGuestStayRoute) return;
+    if (resolvedStayHostBrand) {
+      writeStoredGuestStayMeta({ ...stayMeta, hostBrandName: resolvedStayHostBrand }, true);
+    } else {
+      writeStoredGuestStayMeta(stayMeta, true);
+    }
+  }, [isGuestStayRoute, resolvedStayHostBrand, stayMeta]);
+
   if (!visible) return null;
   const onAccept = () => setRecord(setCookieConsent("accepted"));
   const onReject = () => setRecord(setCookieConsent("rejected"));
@@ -159,12 +174,6 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
   const tenantCtx = getTenantContext();
   const tenantOverrides = getTenantOverrides(tenantCtx?.slug);
   const isAtlastaysMarketplace = isMarketplaceMode() || isMarketplaceHostname();
-  // TASK-10300077 / TASK-10300081: All 13 guest post-booking/token routes belong to the individual host,
-  // never the Atlastays marketplace — keep the DPDP Data Fiduciary & privacy notice scoped to the host/stay.
-  const isGuestStayRoute =
-    /^\/(booking|check-?in|your-booking|pay|pre-arrival|stay-extension|house-rules|review|guide|trip-summary|kiosk|lobby)\b/i.test(
-      location.pathname,
-    );
   const isDefaultOrMarketplaceTenant =
     Boolean(tenantCtx?.isMarketplaceRoot) ||
     tenantCtx?.slug?.trim().toLowerCase() === "atlas" ||
@@ -188,13 +197,15 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
   const isUnscopedPlatformBrand =
     rawEntityName.toLowerCase() === "atlastays" ||
     /^atlas\s+(homes|homestays)$/i.test(rawEntityName);
-  // Active tenant brand name on direct non-default host websites,
+  // Active stay host brand (on shared atlastays.com stay links) or direct non-default host website,
   // "Atlastays" on the Atlastays marketplace discovery surface (never on guest stay routes),
   // and safe fallback to "This site" otherwise.
   const entityName = isGuestStayRoute
-    ? isResolvedHostTenant && hasExplicitTenantBrand && rawEntityName && !isUnscopedPlatformBrand
-      ? rawEntityName
-      : "This site"
+    ? resolvedStayHostBrand
+      ? resolvedStayHostBrand
+      : isResolvedHostTenant && hasExplicitTenantBrand && rawEntityName && !isUnscopedPlatformBrand
+        ? rawEntityName
+        : "This site"
     : rawEntityName && (isAtlastaysMarketplace || hasExplicitTenantBrand || rawEntityName !== "Atlastays")
       ? rawEntityName
       : "This site";
@@ -213,10 +224,14 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
     isGuestStayRoute && isMarketplacePrivacyHref
       ? "/privacy"
       : (configuredPrivacyUrl || "/privacy");
-  const privacyUrl = resolvePrivacyHref(rawPrivacyUrl, {
+  const basePrivacyUrl = resolvePrivacyHref(rawPrivacyUrl, {
     marketplace: !isGuestStayRoute && (location.search.includes("brand=atlastays") || isMarketplaceMode()),
     search: location.search,
   });
+  const privacyUrl =
+    isGuestStayRoute && resolvedStayHostBrand
+      ? `${basePrivacyUrl}${basePrivacyUrl.includes("?") ? "&" : "?"}stayHost=${encodeURIComponent(resolvedStayHostBrand)}`
+      : basePrivacyUrl;
   const privacyLinkLabel = cookieBannerConfig?.privacyLinkLabel ?? "privacy notice";
 
   // GUEST-048: on a phone the full notice (title + 6 lines + two stacked-looking buttons) filled ~40% of the screen and

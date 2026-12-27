@@ -30,6 +30,8 @@ import CompanionIdCheckIn from "../components/booking/CompanionIdCheckIn"; // GU
 import { toSafeHttpsUrl } from "../utils/safeUrl";
 import { serverReason } from "@/utils/serverReason";
 import { useIsGuestLinkPage } from "@/utils/guestLinkPage";
+import { useRegisterGuestStayMeta } from "@/contexts/GuestStayContext";
+import { resolveGoogleMapsLink } from "../utils/mapsUrl";
 
 interface CheckinDetails {
   /** BNB-009: lets the page reach the booking-link-token guest endpoints (meal preferences). */
@@ -40,6 +42,9 @@ interface CheckinDetails {
   propertyBrandName?: string | null;
   hostFiduciaryName?: string | null;
   propertyAddress: string;
+  googleMapsUrl?: string | null;
+  propertyLatitude?: number | null;
+  propertyLongitude?: number | null;
   checkinDate: string;
   checkoutDate: string;
   checkinTime: string;
@@ -1631,6 +1636,18 @@ function SelfCheckInBooking() {
   const brandName = isGuestLinkPage
     ? details?.hostFiduciaryName || details?.propertyBrandName || details?.listingName || ""
     : tenantBrandName;
+  useRegisterGuestStayMeta(
+    details
+      ? {
+          hostBrandName:
+            details.hostFiduciaryName?.trim() ||
+            details.propertyBrandName?.trim() ||
+            details.listingName?.trim() ||
+            null,
+          hostPhone: details.emergencyContactPhone?.trim() || null,
+        }
+      : null,
+  );
 
   return (
     <div className="min-h-screen bg-bg-page px-4 py-10">
@@ -1753,8 +1770,42 @@ function SelfCheckInBooking() {
             ) : null}
             <h1 className="text-2xl font-bold text-text-primary mb-1">{details.listingName}</h1>
             {details.propertyAddress && (
-              <p className="text-text-secondary text-sm mb-4">{details.propertyAddress}</p>
+              <p className="text-text-secondary text-sm mb-2">{details.propertyAddress}</p>
             )}
+            {(() => {
+              const checkinMaps = resolveGoogleMapsLink({
+                googleMapsUrl: details.googleMapsUrl,
+                latitude: details.propertyLatitude,
+                longitude: details.propertyLongitude,
+                propertyName: details.listingName,
+                propertyAddress: details.propertyAddress,
+              });
+              if (!checkinMaps.href && checkinMaps.precision !== "approx") return null;
+              return (
+                <div className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1">
+                  {checkinMaps.href ? (
+                    <a
+                      href={checkinMaps.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="checkin-open-maps"
+                      data-maps-precision={checkinMaps.precision}
+                      className="text-sm font-medium text-brand-primary underline underline-offset-2"
+                    >
+                      {t("confirmation.openInGoogleMaps")}
+                    </a>
+                  ) : null}
+                  {checkinMaps.precision === "approx" ? (
+                    <span
+                      data-testid="checkin-maps-approx-hint"
+                      className="text-xs text-text-muted"
+                    >
+                      {t("confirmation.mapsApproxPinNotSet")}
+                    </span>
+                  ) : null}
+                </div>
+              );
+            })()}
 
             <div className="grid grid-cols-2 gap-3 mb-5 text-sm">
               <InfoRow label={t("searchPage.checkIn")} value={`${details.checkinDate} at ${details.checkinTime}`} />

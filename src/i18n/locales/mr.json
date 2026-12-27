@@ -982,7 +982,8 @@
     "acrossIndiaCheckout": "संपूर्ण भारतात {{brand}} - तेच सुरक्षित चेकआउट.",
     "referralShareDesc": "तुमचा कोड शेअर करा आणि तुमच्या मित्रांना त्यांच्या पहिल्या {{brand}} बुकिंगवर {{amount}} सूट मिळेल.",
     "orWord": "किंवा",
-    "mapsApproxHint": "अंदाजे परिसर - अचूक स्थानासाठी यजमानांना विचारा"
+    "mapsApproxHint": "अंदाजे परिसर - अचूक स्थानासाठी यजमानांना विचारा",
+    "mapsApproxPinNotSet": "अंदाजे परिसर - यजमानांनी अचूक स्थान सेट केलेले नाही"
   },
   "marketplace": {
     "title": "अॅटलसस्टेज मार्केटप्लेस",
@@ -2499,7 +2500,7 @@
     "viewFullHouseRulesDocument": "पूर्ण घराचे नियम दस्तऐवज पहा",
     "yourHostWillBeNotifiedAs": "तुम्ही स्वीकारताच तुमच्या यजमानाला कळवले जाईल आणि ते लवकरच तुमच्या बुकिंगची पुष्टी करतील.",
     "thisLobbyTabletNeedsAProperty": "पाहुणे चेक-इन करण्यापूर्वी या लॉबी टॅबलेटला सेटिंग्जमधून मालमत्ता किओस्क की आवश्यक आहे.",
-    "pleaseEnterYourBookingReferenceE": "कृपया तुमचा बुकिंग संदर्भ क्रमांक टाका - उदा. एटीएल-१२३४.",
+    "pleaseEnterYourBookingReferenceE": "कृपया तुमचा बुकिंग संदर्भ क्रमांक टाका - उदा. बीके-१२३४.",
     "pleaseEnterYourLastName": "कृपया तुमचे आडनाव टाका.",
     "bookingNotFoundForThisProperty": "या मालमत्तेसाठी बुकिंग सापडले नाही. कृपया तुमचा संदर्भ क्रमांक, आडनाव किंवा किओस्क की तपासा.",
     "unableToFindReservationPleaseContact": "आरक्षण सापडले नाही. कृपया फ्रंट डेस्क कर्मचाऱ्यांशी संपर्क साधा.",
@@ -3961,7 +3962,7 @@
     "egLonavala": "उदा. लोणावळा",
     "egPincode": "उदा. ४१०४०१",
     "egWeddingCode": "उदा. वेडिंग२६",
-    "egBookingCodeShort": "उदा. एटीएल-९४८१",
+    "egBookingCodeShort": "उदा. बीके-९४८१",
     "egLastNameSharma": "उदा. शर्मा",
     "egPromoSummer": "उदा. समर२५",
     "checkingEllipsis": "तपासत आहे…",
@@ -3977,7 +3978,7 @@
     "amountLower": "{{amount}} कमी",
     "amountHigher": "{{amount}} अधिक",
     "rupeeAnyPlaceholder": "रुपये कोणतेही",
-    "egBookingRefLong": "उदा. एटीएल२०२६-००१२३४",
+    "egBookingRefLong": "उदा. बीके२०२६-००१२३४",
     "egGuestCountTwo": "उदा. २",
     "egPhoneUkIn": "उदा. ९८७६५ ४३२१० किंवा ४४ ७९११ १२३४५६",
     "whatsappRequiredForArrivalDetails": "व्हॉट्सअ‍ॅपवर तुमचे वाय-फाय तपशील, आगमन दिशानिर्देश आणि दरवाजा पासकी मिळवण्यासाठी आवश्यक.",
@@ -3989,7 +3990,8 @@
     "whyDirectBulletHost": "चेक-इन वेळ, विशेष विनंत्या आणि स्थानिक माहितीसाठी यजमानांशी थेट संवाद.",
     "whyDirectBulletPolicy": "स्पष्ट रद्द करण्याचे धोरण आणि या वेबसाइटवर त्वरित पुष्टी.",
     "netAnchorDirectBadge": "होस्टकडे थेट बुक करा - बुकिंग साइटचे कोणतेही शुल्क नाही",
-    "netAnchorMarketplaceBadge": "होस्टकडे थेट बुक करा - बुकिंग साइटचे कोणतेही शुल्क नाही"
+    "netAnchorMarketplaceBadge": "होस्टकडे थेट बुक करा - बुकिंग साइटचे कोणतेही शुल्क नाही",
+    "grievanceOfficerNoEmail": "तक्रार अधिकारी - {{grievanceName}}"
   },
   "customCheckoutFields": {
     "heading": "अतिरिक्त तपशील",
@@ -4068,7 +4070,8 @@
     "cityPlaceholder": "शहर प्रविष्ट करा",
     "stateLabel": "राज्य किंवा केंद्रशासित प्रदेश",
     "selectStatePlaceholder": "राज्य निवडा",
-    "pinAutoFilledHint": "पिनवरून {{city}}, {{state}} आपोआप भरले गेले. गरज असल्यास बदलू शकता."
+    "pinAutoFilledHint": "पिनवरून {{city}}, {{state}} आपोआप भरले गेले. गरज असल्यास बदलू शकता.",
+    "getEmailUpdatesAndReceipts": "ईमेल अपडेट्स आणि पावती मिळवा"
   },
   "w4d3": {
     "hostelEventsTitle": "वसतिगृह सामाजिक उपक्रम",

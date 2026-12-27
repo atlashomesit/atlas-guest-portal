@@ -982,7 +982,8 @@
     "acrossIndiaCheckout": "భారతదేశం అంతటా {{brand}} - అదే సురక్షిత చెక్అవుట్.",
     "referralShareDesc": "మీ కోడ్‌ను షేర్ చేయండి, మీ స్నేహితులకు వారి మొదటి {{brand}} బుకింగ్‌పై {{amount}} తగ్గింపు లభిస్తుంది.",
     "orWord": "లేదా",
-    "mapsApproxHint": "అంచనా ప్రాంతం - ఖచ్చితమైన స్థానం కోసం హోస్ట్‌ను అడగండి"
+    "mapsApproxHint": "అంచనా ప్రాంతం - ఖచ్చితమైన స్థానం కోసం హోస్ట్‌ను అడగండి",
+    "mapsApproxPinNotSet": "అంచనా ప్రాంతం - హోస్ట్ ఖచ్చితమైన పిన్ సెట్ చేయలేదు"
   },
   "marketplace": {
     "title": "అట్లాస్‌స్టేస్ మార్కెట్‌ప్లేస్",
@@ -2499,7 +2500,7 @@
     "viewFullHouseRulesDocument": "పూర్తి ఇంటి నియమాల పత్రాన్ని చూడండి",
     "yourHostWillBeNotifiedAs": "మీరు అంగీకరించిన వెంటనే మీ హోస్ట్‌కు తెలియజేయబడుతుంది మరియు ఆ తర్వాత త్వరలోనే వారు మీ బుకింగ్‌ను నిర్ధారిస్తారు.",
     "thisLobbyTabletNeedsAProperty": "అతిథులు చెక్-ఇన్ చేయడానికి ముందు ఈ లాబీ టాబ్లెట్‌కు సెట్టింగ్‌ల నుండి ఆస్తి కియోస్క్ కీ అవసరం.",
-    "pleaseEnterYourBookingReferenceE": "దయచేసి మీ బుకింగ్ రిఫరెన్స్‌ను నమోదు చేయండి - ఉదాహరణకు ఏటీఎల్-౧౨౩౪.",
+    "pleaseEnterYourBookingReferenceE": "దయచేసి మీ బుకింగ్ రిఫరెన్స్‌ను నమోదు చేయండి - ఉదాహరణకు బికె-౧౨౩౪.",
     "pleaseEnterYourLastName": "దయచేసి మీ ఇంటిపేరును నమోదు చేయండి.",
     "bookingNotFoundForThisProperty": "ఈ ఆస్తికి బుకింగ్ కనుగొనబడలేదు. దయచేసి మీ రిఫరెన్స్, ఇంటిపేరు లేదా కియోస్క్ కీని తనిఖీ చేయండి.",
     "unableToFindReservationPleaseContact": "రిజర్వేషన్ కనుగొనడం సాధ్యం కాలేదు. దయచేసి ఫ్రంట్ డెస్క్ సిబ్బందిని సంప్రదించండి.",
@@ -3961,7 +3962,7 @@
     "egLonavala": "ఉదాహరణకు లోనావాలా",
     "egPincode": "ఉదాహరణకు ౪౧౦౪౦౧",
     "egWeddingCode": "ఉదాహరణకు వెడ్డింగ్౨౬",
-    "egBookingCodeShort": "ఉదాహరణకు ఏటీఎల్-౯౪౮౧",
+    "egBookingCodeShort": "ఉదాహరణకు బికె-౯౪౮౧",
     "egLastNameSharma": "ఉదాహరణకు శర్మ",
     "egPromoSummer": "ఉదాహరణకు సమ్మర్౨౫",
     "checkingEllipsis": "తనిఖీ చేస్తోంది…",
@@ -3977,7 +3978,7 @@
     "amountLower": "{{amount}} తక్కువ",
     "amountHigher": "{{amount}} ఎక్కువ",
     "rupeeAnyPlaceholder": "రూ. ఏదైనా",
-    "egBookingRefLong": "ఉదాహరణకు ఏటీఎల్౨౦౨౬-౦౦౧౨౩౪",
+    "egBookingRefLong": "ఉదాహరణకు బికె౨౦౨౬-౦౦౧౨౩౪",
     "egGuestCountTwo": "ఉదాహరణకు ౨",
     "egPhoneUkIn": "ఉదాహరణకు ౯౮౭౬౫ ౪౩౨౧౦ లేదా అంతర్జాతీయ నంబర్",
     "whatsappRequiredForArrivalDetails": "వాట్సాప్‌లో మీ వై-ఫై వివరాలు, రాక దిశలు మరియు డోర్ పాస్‌కీ పొందడానికి తప్పనిసరి.",
@@ -3989,7 +3990,8 @@
     "whyDirectBulletHost": "చెక్-ఇన్ సమయం, ప్రత్యేక అభ్యర్థనలు మరియు స్థానిక సూచనల కోసం హోస్ట్‌తో నేరుగా సంప్రదింపు.",
     "whyDirectBulletPolicy": "స్పష్టమైన రద్దు విధానం మరియు ఈ వెబ్‌సైట్‌లోనే తక్షణ నిర్ధారణ.",
     "netAnchorDirectBadge": "హోస్ట్‌తో నేరుగా బుక్ చేయండి - బుకింగ్ సైట్ రుసుము లేదు",
-    "netAnchorMarketplaceBadge": "హోస్ట్‌తో నేరుగా బుక్ చేయండి - బుకింగ్ సైట్ రుసుము లేదు"
+    "netAnchorMarketplaceBadge": "హోస్ట్‌తో నేరుగా బుక్ చేయండి - బుకింగ్ సైట్ రుసుము లేదు",
+    "grievanceOfficerNoEmail": "ఫిర్యాదుల అధికారి - {{grievanceName}}"
   },
   "customCheckoutFields": {
     "heading": "అదనపు వివరాలు",
@@ -4068,7 +4070,8 @@
     "cityPlaceholder": "నగరాన్ని నమోదు చేయండి",
     "stateLabel": "రాష్ట్రం లేదా కేంద్రపాలిత ప్రాంతం",
     "selectStatePlaceholder": "రాష్ట్రాన్ని ఎంచుకోండి",
-    "pinAutoFilledHint": "పిన్ నుండి {{city}}, {{state}} స్వయంచాలకంగా పూరించబడింది. అవసరమైతే మార్చవచ్చు."
+    "pinAutoFilledHint": "పిన్ నుండి {{city}}, {{state}} స్వయంచాలకంగా పూరించబడింది. అవసరమైతే మార్చవచ్చు.",
+    "getEmailUpdatesAndReceipts": "ఇమెయిల్ అప్‌డేట్‌లు & రసీదులు పొందండి"
   },
   "w4d3": {
     "hostelEventsTitle": "హాస్టల్ సామాజిక కార్యక్రమాలు",
