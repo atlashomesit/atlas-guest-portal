@@ -142,7 +142,8 @@
     "upToChildrenWithinGuests": "Up to {{maxChildren}} within {{maxGuests}} guests",
     "viewPrivateRooms": "View private rooms",
     "wholeDormJustYourGroup": "The whole dorm, just your group",
-    "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm."
+    "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm.",
+    "multiRoomChildrenNote": "어린이와 함께 여러 객실을 동시에 예약하는 기능은 아직 지원되지 않습니다. 어린이 요금이 정확히 적용되도록 각 객실을 개별적으로 예약해 주세요."
   },
   "checkout": {
     "messageTheHost": "호스트에게 메시지 보내기",
@@ -323,7 +324,8 @@
     "familyHomestayPolicyHeading": "A quick note from our small family-run homestay before you pay",
     "familyHomestayPolicyBody": "Unlike large hotel chains with hundreds of rooms, small independent homestays have only a few suites and rely on full occupancy. Once confirmed, strict no-refund bookings cannot be refunded — including for flight cancellations, weather or natural calamities, or personal and family emergencies.",
     "familyHomestayPolicyPromiseLabel": "Our fair promise:",
-    "familyHomestayPolicyPromiseBody": "If your plans change, let us know as early as possible — we will immediately reopen your dates and refund whatever amount we recover if another guest books those nights (minus payment gateway fees). We warmly recommend travel insurance for unexpected changes."
+    "familyHomestayPolicyPromiseBody": "If your plans change, let us know as early as possible — we will immediately reopen your dates and refund whatever amount we recover if another guest books those nights (minus payment gateway fees). We warmly recommend travel insurance for unexpected changes.",
+    "multiRoomCodesNote": "프로모션 코드, 추천 코드 및 기프트 상품권은 단일 객실 예약에만 적용됩니다."
   },
   "stayPage": {
     "arrivalHub": "숙박 및 도착 허브",
@@ -2031,6 +2033,7 @@
       "contactInvalid": "Please enter your own personal mobile number and email address (not a masked travel-site placeholder).",
       "emailInvalid": "That email address doesn't look right. Please enter your own email, for example name@example.com.",
       "checkinSaveFailed": "Could not save your check-in. Please try again.",
+      "extraGuestCharge": "Extra guest charge {{amount}}, payable at the property once your host confirms.",
       "seoTitle": "Self check-in | {{brand}}",
       "otaPhoneOrEmail": "Please enter your WhatsApp mobile number or personal email address.",
       "otaPhoneInvalid": "Please enter a valid WhatsApp mobile number, including country code for numbers outside India.",
@@ -3982,8 +3985,8 @@
     "whyDirectBulletPricing": "Transparent direct pricing from {{brandName}} with no third-party OTA commission markups.",
     "whyDirectBulletHost": "Direct host communication for check-in timing, special requests, and local tips.",
     "whyDirectBulletPolicy": "Clear cancellation policy and instant confirmation directly on this website.",
-    "netAnchorDirectBadge": "Book Direct · 0% OTA Commission · Lowest Price Guaranteed",
-    "netAnchorMarketplaceBadge": "Lower than OTAs · No hidden booking fees"
+    "netAnchorDirectBadge": "Book direct with the host · No booking-site fee",
+    "netAnchorMarketplaceBadge": "Book direct with the host · No booking-site fee"
   },
   "customCheckoutFields": {
     "heading": "추가 정보",
@@ -4279,7 +4282,7 @@
     "customerCare": "고객센터",
     "complaintsOfficer": "불만 처리 책임자",
     "rankingTitle": "숙소 정렬 기준",
-    "rankingBody": "여러 요소를 섞은 것이며 엄격한 순서는 아닙니다. 가장 큰 비중은 숙소 정보에 요금, 사진, 주소가 있는지이고, 그다음은 별 네 개 이상 게스트 후기의 평균(그보다 낮은 후기는 제외), 그다음은 최근 숙박이 얼마나 최근에 시작되었는지이며 아직 확정 상태인 예약만 셉니다. 게스트가 한두 명이면 대규모 단체 숙소는 뒤에 표시됩니다.",
+    "rankingBody": "여러 요소를 섞은 것이며 엄격한 순서는 아닙니다. 가장 큰 비중은 숙소 정보에 요금, 사진, 주소가 있는지이고, 그다음은 최근 숙박이 얼마나 최근에 시작되었는지입니다. 별 네 개 이상 게스트 평점은 작은 차이만 만듭니다(그보다 낮은 평점은 제외하며, 세 개 미만인 숙소는 5점 만점에 4점으로 계산). Atlas 설정을 더 많이 마치고, Atlas를 더 많이 사용하며, 온라인 직접 예약을 받는 호스트도 조금 올라갑니다. 게스트가 한두 명이면 대규모 단체 숙소는 뒤에 표시됩니다. 특정 객실과 연결할 수 없는 후기는 순서에 영향을 주지 않습니다.",
     "rankingPaid": "일부 호스트는 더 높은 수수료를 내며, 그러면 이 순서에서 숙소가 올라갑니다.",
     "sellerTitle": "판매자 정보",
     "seller": "판매자",
@@ -4320,5 +4323,37 @@
     "incompleteTitle": "This link is not complete",
     "incompleteBody": "Open the full link from your message. If it still does not open, contact your host.",
     "notFoundBody": "Check that you opened the full link from your message, or contact your host."
+  },
+  "guestCounts": {
+    "addOneMoreRoom": "객실 하나 더 추가",
+    "guestPriceOne": "게스트 {{count}}명, {{price}}",
+    "guestPriceMany": "게스트 {{count}}명, {{price}}",
+    "bedPriceOne": "침대 {{count}}개, {{price}}",
+    "bedPriceMany": "침대 {{count}}개, {{price}}",
+    "gettingPrice": "요금을 불러오는 중…",
+    "priceNotAvailable": "지금은 요금을 확인할 수 없습니다",
+    "onlyBedsFree": "이 날짜에 이용 가능한 침대가 {{count}}개만 남았습니다.",
+    "onlyOneBedFree": "이 날짜에 이용 가능한 침대가 1개만 남았습니다.",
+    "moreThanAddRoomOrMessage": "{{count}}명을 초과하는 경우 객실을 하나 더 예약하거나 호스트에게 메시지를 보내세요.",
+    "moreThanMessage": "{{count}}명을 초과하는 경우 호스트에게 메시지를 보내세요.",
+    "moreThanAddRoom": "{{count}}명을 초과하는 경우 객실을 하나 더 예약하세요.",
+    "takesUpTo": "이 숙소는 최대 {{count}}명까지 숙박할 수 있습니다.",
+    "bookAnotherRoom": "다른 객실 예약",
+    "messageTheHost": "호스트에게 메시지 보내기",
+    "searchNoRoomTwoOrMessage": "{{count}}명이 함께 머물 수 있는 단일 객실이 없습니다. 객실 2개를 예약하거나 호스트에게 메시지를 보내세요.",
+    "searchNoRoomTwo": "{{count}}명이 함께 머물 수 있는 단일 객실이 없습니다. 객실 2개를 예약하세요.",
+    "searchNoRoomMessage": "{{count}}명이 함께 머물 수 있는 단일 객실이 없습니다. 호스트에게 메시지를 보내세요.",
+    "searchNoRoom": "{{count}}명이 함께 머물 수 있는 단일 객실이 없습니다.",
+    "marketplaceOnePlace": "{{count}}명이 머물 한 곳을 찾고 계신가요? 인원을 줄여 여러 객실을 예약해 보세요.",
+    "addOnLeftForDates": "선택한 날짜에 {{count}}개 남음",
+    "addOnNoneForDates": "선택한 날짜에 이용 불가",
+    "upToGuests": "최대 {{count}}명",
+    "upToOneGuest": "최대 {{count}}명",
+    "extraGuestFeeLine": "추가 인원 요금 (추가 {{count}}명)",
+    "extraGuestFeeLineOne": "추가 인원 요금 (추가 {{count}}명)",
+    "extraGuestFeePlain": "추가 인원 요금",
+    "forDatesExtraGuests": "선택한 날짜 요금 중 {{amount}}은 추가 인원({{count}}명) 요금입니다",
+    "oneInfant": "유아 {{count}}명 - 최대 인원에 포함되지 않음",
+    "manyInfants": "유아 {{count}}명 - 최대 인원에 포함되지 않음"
   }
 }

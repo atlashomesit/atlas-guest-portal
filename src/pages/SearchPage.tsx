@@ -71,7 +71,7 @@ import {
 } from "../utils/amenityCodes";
 import { estimateStayNights, formatEstTotalInclGst } from "../utils/guestPriceEstimate";
 import { isHostelDormType } from "../utils/dormListing";
-import { CONTACT, formatDisplayNumber, getTelLink } from "../config/contact";
+import { CONTACT, formatDisplayNumber, getTelLink, getWhatsAppLink, hasHostContact } from "../config/contact";
 import { getPropertyDesignImage } from "../config/branding";
 import { dedupeLocationCity, MOBILE_393_CLASSNAMES } from "../utils/mobileLayoutPolish";
 import "./search-page.css";
@@ -104,6 +104,7 @@ type NormalizedListing = {
   location: string;
   pricePerNight: number;
   maxGuests: number;
+  propertyId?: number | string | null;
   imageUrl: string;
   amenities: { amenities_icon?: string }[];
   canonicalPath: string;
@@ -233,6 +234,7 @@ function apiToNormalized(listings: PublicListing[]): NormalizedListing[] {
         location: dedupeLocationCity(unitAddress),
         pricePerNight: l.baseNightlyRate ?? 0,
         maxGuests: l.maxGuests,
+        propertyId: l.propertyId ?? null,
         imageUrl:
           filterGuestImageUrls(l.photoUrls ?? [])[0] ??
           sanitizeGuestImageUrl(l.coverPhotoUrl) ??
@@ -397,6 +399,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
   const [apiListings, setApiListings] = useState<NormalizedListing[] | null>(null);
   // TASK-1867: track real API errors separately; null apiListings on 0-listing response is not an error
   const [apiError, setApiError] = useState(false);
+  const [paidPlacementOn, setPaidPlacementOn] = useState(false);
   const [loadingTimeoutReached, setLoadingTimeoutReached] = useState(false);
   const [imageSearchOpen, setImageSearchOpen] = useState(false);
   const [compareIds, setCompareIds] = useState<number[]>([]);
@@ -480,7 +483,8 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
         headers: { Accept: "application/json" },
       });
       if (!res.ok) throw new Error("marketplace listings failed");
-      const data = (await res.json()) as { items?: MarketplaceApiItem[] };
+      const data = (await res.json()) as { items?: MarketplaceApiItem[]; paidPlacementOn?: boolean };
+      setPaidPlacementOn(data.paidPlacementOn === true);
       const enriched = await enrichMarketplaceCoverItems(data.items ?? []);
       setApiListings(marketplaceToNormalized(enriched));
     } catch {
@@ -926,6 +930,28 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     tonightAvailableIds,
     tonightProbeLoading,
   ]);
+
+  /** GCP-027: an empty search for a party no single room takes says what to do next (no host is named on atlastays.com). */
+  const partyTooBigLine = useMemo(() => {
+    if (!guests) return null;
+    if (isMarketplaceSearch) return guests >= 2 ? t("guestCounts.marketplaceOnePlace", { count: guests }) : null;
+    if (listings.length === 0 || listings.some((l) => l.maxGuests >= guests)) return null;
+    const byProperty = new Map<string, number[]>();
+    for (const l of listings) {
+      if (l.propertyId == null) continue;
+      const key = String(l.propertyId);
+      byProperty.set(key, [...(byProperty.get(key) ?? []), l.maxGuests]);
+    }
+    const twoRooms = [...byProperty.values()].some((caps) => {
+      const [first = 0, second = 0] = [...caps].sort((a, b) => b - a);
+      return second > 0 && first + second >= guests;
+    });
+    const canMessage = hasHostContact();
+    const key = twoRooms
+      ? canMessage ? "guestCounts.searchNoRoomTwoOrMessage" : "guestCounts.searchNoRoomTwo"
+      : canMessage ? "guestCounts.searchNoRoomMessage" : "guestCounts.searchNoRoom";
+    return t(key, { count: guests });
+  }, [guests, isMarketplaceSearch, listings, t]);
 
   /** TASK-1451 / TASK-2572 / TASK-4092: cheapest 3 available listings — excludes date-unavailable homes. */
   const emptyStateSuggestions = useMemo(() => {
@@ -1766,12 +1792,11 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
           </div>
         </div>
 
-        {/* GUEST-200: the ranking explained beside "Recommended". Matches RankingScoreService and sizedForPartyFirst. The site cannot
-            read the boost setting; a home flagged isBoosted proves it is on. */}
+        {/* GUEST-200/208: the ranking explained beside "Recommended". Matches RankingScoreService and sizedForPartyFirst. */}
         {isMarketplaceSearch && sortBy === "recommended" && (
           <p className="text-xs text-text-muted" data-testid="search-ranking-explained">
             <strong>{t("marketplaceLegal.rankingTitle")}:</strong> {t("marketplaceLegal.rankingBody")}
-            {sortedUnits.some((u) => u.isBoosted) && <> {t("marketplaceLegal.rankingPaid")}</>}
+            {paidPlacementOn && <> {t("marketplaceLegal.rankingPaid")}</>}
           </p>
         )}
 
@@ -1871,7 +1896,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                     />
                   ) : (
                     <img
-                      src="/images/atlas-homestays-static-map.svg"
+                      src="/images/static-map-preview.svg"
                       alt=""
                       className="h-28 w-auto max-w-full object-contain opacity-90"
                       loading="lazy"
@@ -1883,6 +1908,19 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                 </div>
               )}
               <h2 className="text-xl font-bold text-text-primary sm:text-2xl">{isMarketplaceSearch ? `No ${unitNoun.marketingPlural} match your filters` : t("searchPage.noStaysAvailable")}</h2>
+              {partyTooBigLine && (
+                <p className="mx-auto mt-3 max-w-lg font-medium text-text-primary" data-testid="search-party-too-big">
+                  {partyTooBigLine}
+                  {!isMarketplaceSearch && hasHostContact() && getWhatsAppLink() && (
+                    <>
+                      {" "}
+                      <a href={getWhatsAppLink()} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                        {t("guestCounts.messageTheHost")}
+                      </a>
+                    </>
+                  )}
+                </p>
+              )}
               <p className="mx-auto mt-3 max-w-lg text-text-muted">
                 {t("searchPage.tryAdjustingFilters")}
               </p>

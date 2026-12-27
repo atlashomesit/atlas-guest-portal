@@ -441,6 +441,10 @@ export function DateGuestPicker({
           <option key={n} value={n}>{n} {t('bookingWidget.guest')}{n === 1 ? '' : 's'}</option>
         ))}
       </select>
+      {/* GCP-077: the limit is written beside the count. */}
+      <p className="-mt-2 mb-3 text-xs text-text-muted" data-testid="embed-guest-limit">
+        {t(effectiveMaxGuests === 1 ? 'guestCounts.upToOneGuest' : 'guestCounts.upToGuests', { count: effectiveMaxGuests })}
+      </p>
 
       <button
         type="button"
@@ -850,6 +854,15 @@ function GuestDetailsForm({
             <span>{nights === 1 ? t('sweep.roomFareNightOne', { count: nights }) : t('sweep.roomFareNightMany', { count: nights })}</span>
             <span>{formatCurrency(netChargeableRoomFare(pricing))}</span>
           </div>
+          {/* GCP-032: said under the room fare, which already holds this amount. */}
+          {(pricing.extraGuestPortion ?? 0) > 0 && pricing.includedGuests != null && (
+            <div className="text-xs text-text-muted" data-testid="embed-extra-guest-part">
+              {t('guestCounts.forDatesExtraGuests', {
+                amount: formatCurrency(pricing.extraGuestPortion!),
+                count: Math.max(1, guests - pricing.includedGuests),
+              })}
+            </div>
+          )}
           {pricing.convenienceFeeAmount > 0 && (
             <div className="flex justify-between text-text-secondary">
               <span>{t('sweep.convenienceFee')}</span>

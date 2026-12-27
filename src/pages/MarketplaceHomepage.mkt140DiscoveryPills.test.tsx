@@ -63,6 +63,13 @@ const NO_DISCOUNT_LISTING = {
 
 let requestedUrls: URL[] = [];
 
+async function settleUntil(predicate: () => boolean, maxTicks = 10): Promise<void> {
+  for (let i = 0; i < maxTicks; i += 1) {
+    if (predicate()) return;
+    await settle();
+  }
+}
+
 function stubApi() {
   requestedUrls = [];
   vi.stubGlobal(
@@ -152,11 +159,13 @@ describe('MKT-140: Available tonight and Monthly stays (28+ nights) discovery pi
     expect(tonightPill).toHaveAttribute('aria-pressed', 'false');
     expect(tonightPill.className).toContain('min-h-[44px]');
 
+    const expectedTonight = getTonightDateRange();
     fireEvent.click(tonightPill);
-    await settle();
+    await settleUntil(
+      () => requestedUrls.filter((u) => u.pathname === '/marketplace/listings').at(-1)?.searchParams.get('checkIn') === expectedTonight.checkIn,
+    );
     await settle();
 
-    const expectedTonight = getTonightDateRange();
     expect(tonightPill).toHaveAttribute('aria-pressed', 'true');
     const lastListingCall = requestedUrls.filter((u) => u.pathname === '/marketplace/listings').at(-1);
     expect(lastListingCall?.searchParams.get('checkIn')).toBe(expectedTonight.checkIn);
@@ -181,11 +190,13 @@ describe('MKT-140: Available tonight and Monthly stays (28+ nights) discovery pi
     expect(monthlyPill).toHaveTextContent('Monthly stays (28+ nights)');
     expect(monthlyPill).toHaveAttribute('aria-pressed', 'false');
 
+    const expectedMonthly = getMonthlyStayDateRange();
     fireEvent.click(monthlyPill);
-    await settle();
+    await settleUntil(
+      () => requestedUrls.filter((u) => u.pathname === '/marketplace/listings').at(-1)?.searchParams.get('checkIn') === expectedMonthly.checkIn,
+    );
     await settle();
 
-    const expectedMonthly = getMonthlyStayDateRange();
     expect(monthlyPill).toHaveAttribute('aria-pressed', 'true');
     const lastListingCall = requestedUrls.filter((u) => u.pathname === '/marketplace/listings').at(-1);
     expect(lastListingCall?.searchParams.get('checkIn')).toBe(expectedMonthly.checkIn);

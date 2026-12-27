@@ -18,6 +18,10 @@ const BANNED_PATTERNS = [
   // Brand names
   /atlas\s*homestays/i,
   /atlashomestays/i,
+  // TASK-10300052: Host-impersonation copy that must not leak onto white-label sites
+  /choosing\s+atlas/i,
+  /\batlas\s+homes\b/i,
+  /book\s+with\s+atlas/i,
   // Platform phone numbers — match with/without +91 prefix, spaces or dashes
   /(\+?91[\s-]?)?7032493290/,
   /(\+?91[\s-]?)?7416261981/,

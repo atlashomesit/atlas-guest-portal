@@ -142,7 +142,8 @@
     "upToChildrenWithinGuests": "Up to {{maxChildren}} within {{maxGuests}} guests",
     "viewPrivateRooms": "View private rooms",
     "wholeDormJustYourGroup": "The whole dorm, just your group",
-    "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm."
+    "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm.",
+    "multiRoomChildrenNote": "携带儿童时暂不支持同时预订多间客房 — 请分别预订每间客房，以确保准确适用儿童价格。"
   },
   "checkout": {
     "messageTheHost": "给房东发消息",
@@ -323,7 +324,8 @@
     "familyHomestayPolicyHeading": "A quick note from our small family-run homestay before you pay",
     "familyHomestayPolicyBody": "Unlike large hotel chains with hundreds of rooms, small independent homestays have only a few suites and rely on full occupancy. Once confirmed, strict no-refund bookings cannot be refunded — including for flight cancellations, weather or natural calamities, or personal and family emergencies.",
     "familyHomestayPolicyPromiseLabel": "Our fair promise:",
-    "familyHomestayPolicyPromiseBody": "If your plans change, let us know as early as possible — we will immediately reopen your dates and refund whatever amount we recover if another guest books those nights (minus payment gateway fees). We warmly recommend travel insurance for unexpected changes."
+    "familyHomestayPolicyPromiseBody": "If your plans change, let us know as early as possible — we will immediately reopen your dates and refund whatever amount we recover if another guest books those nights (minus payment gateway fees). We warmly recommend travel insurance for unexpected changes.",
+    "multiRoomCodesNote": "优惠码、推荐码和礼品券仅适用于单间客房预订。"
   },
   "stayPage": {
     "arrivalHub": "您的入住与行程中心",
@@ -2031,6 +2033,7 @@
       "contactInvalid": "Please enter your own personal mobile number and email address (not a masked travel-site placeholder).",
       "emailInvalid": "That email address doesn't look right. Please enter your own email, for example name@example.com.",
       "checkinSaveFailed": "Could not save your check-in. Please try again.",
+      "extraGuestCharge": "Extra guest charge {{amount}}, payable at the property once your host confirms.",
       "seoTitle": "Self check-in | {{brand}}",
       "otaPhoneOrEmail": "Please enter your WhatsApp mobile number or personal email address.",
       "otaPhoneInvalid": "Please enter a valid WhatsApp mobile number, including country code for numbers outside India.",
@@ -3982,8 +3985,8 @@
     "whyDirectBulletPricing": "Transparent direct pricing from {{brandName}} with no third-party OTA commission markups.",
     "whyDirectBulletHost": "Direct host communication for check-in timing, special requests, and local tips.",
     "whyDirectBulletPolicy": "Clear cancellation policy and instant confirmation directly on this website.",
-    "netAnchorDirectBadge": "Book Direct · 0% OTA Commission · Lowest Price Guaranteed",
-    "netAnchorMarketplaceBadge": "Lower than OTAs · No hidden booking fees"
+    "netAnchorDirectBadge": "Book direct with the host · No booking-site fee",
+    "netAnchorMarketplaceBadge": "Book direct with the host · No booking-site fee"
   },
   "customCheckoutFields": {
     "heading": "附加信息",
@@ -4279,7 +4282,7 @@
     "customerCare": "客户服务",
     "complaintsOfficer": "投诉处理负责人",
     "rankingTitle": "房源排序方式",
-    "rankingBody": "这是多项因素的组合，并非严格顺序。权重最高的是房源是否有价格、照片和地址，其次是四星及以上房客评价的平均分（低于四星的不计入），再次是最近一次入住开始的时间远近，且只计算仍标记为已确认的订单。一到两位房客时，大型团体房源排在其他房源之后。",
+    "rankingBody": "这是多项因素的组合，并非严格顺序。权重最高的是房源是否有价格、照片和地址；其次是最近一次入住开始的时间远近。四星及以上的房客评分只带来很小的差别（低于四星的不计入，少于三条的房源按 5 分中的 4 分计算）。完成了更多 Atlas 设置、更多使用 Atlas 并获得在线直接预订的房东也会略微靠前。一到两位房客时，大型团体房源排在其他房源之后。无法对应到某一间客房的评价不影响排序。",
     "rankingPaid": "部分房东支付更高的佣金，这会使其房源在此顺序中靠前。",
     "sellerTitle": "卖家信息",
     "seller": "卖家",
@@ -4320,5 +4323,37 @@
     "incompleteTitle": "This link is not complete",
     "incompleteBody": "Open the full link from your message. If it still does not open, contact your host.",
     "notFoundBody": "Check that you opened the full link from your message, or contact your host."
+  },
+  "guestCounts": {
+    "addOneMoreRoom": "再添加一间房",
+    "guestPriceOne": "{{count}}位房客，{{price}}",
+    "guestPriceMany": "{{count}}位房客，{{price}}",
+    "bedPriceOne": "{{count}}张床位，{{price}}",
+    "bedPriceMany": "{{count}}张床位，{{price}}",
+    "gettingPrice": "正在获取价格…",
+    "priceNotAvailable": "暂无法获取价格",
+    "onlyBedsFree": "所选日期仅剩{{count}}张可用床位。",
+    "onlyOneBedFree": "所选日期仅剩1张可用床位。",
+    "moreThanAddRoomOrMessage": "超过{{count}}位房客时，请再预订一间房或联系房东。",
+    "moreThanMessage": "超过{{count}}位房客时，请联系房东。",
+    "moreThanAddRoom": "超过{{count}}位房客时，请再预订一间房。",
+    "takesUpTo": "此房源最多可入住{{count}}位房客。",
+    "bookAnotherRoom": "再预订一间房",
+    "messageTheHost": "联系房东",
+    "searchNoRoomTwoOrMessage": "这里没有单间可容纳{{count}}位房客。请预订两间房或联系房东。",
+    "searchNoRoomTwo": "这里没有单间可容纳{{count}}位房客。请预订两间房。",
+    "searchNoRoomMessage": "这里没有单间可容纳{{count}}位房客。请联系房东。",
+    "searchNoRoom": "这里没有单间可容纳{{count}}位房客。",
+    "marketplaceOnePlace": "想为{{count}}位房客找一处房源？试试减少人数并预订多间房。",
+    "addOnLeftForDates": "您的日期仅剩{{count}}件",
+    "addOnNoneForDates": "您的日期暂不可用",
+    "upToGuests": "最多{{count}}位房客",
+    "upToOneGuest": "最多{{count}}位房客",
+    "extraGuestFeeLine": "额外房客费（额外{{count}}位）",
+    "extraGuestFeeLineOne": "额外房客费（额外{{count}}位）",
+    "extraGuestFeePlain": "额外房客费",
+    "forDatesExtraGuests": "在您的入住日期内，总价中有{{amount}}为额外房客费用（{{count}}位）",
+    "oneInfant": "{{count}}名婴幼儿 - 不计入房客人数上限",
+    "manyInfants": "{{count}}名婴幼儿 - 不计入房客人数上限"
   }
 }

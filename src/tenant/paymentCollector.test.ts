@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(__dirname, '../..');
-const OLD_PHRASE = /no middlem[ae]n|pay(s|ing)? (the |your )?host,? directly|zero platform booking fees/i;
+const OLD_PHRASE = /no middlem[ae]n|pay(s|ing)? (the |your )?host,? directly|zero (platform )?booking fees/i;
 
 /** Files that hold an old phrase today, each with how it stays off an ATLASTAYS home. */
 const ALLOWED: Record<string, string> = {

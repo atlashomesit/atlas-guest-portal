@@ -298,7 +298,10 @@ describe('TASK-8103: script/glyph coverage — endonyms and translated strings u
         if (value !== enValue) {
           realTranslationCount += 1;
           // Strip {{param}} interpolation tokens before checking native script block.
-          const stripped = value.replace(/\{\{[a-zA-Z0-9_]+\}\}/g, '');
+          // The ranking line has to name Atlas and give its figures (GUEST-208); nothing else in it may leave the script. '।' is also Bengali's full stop.
+          const stripped = value
+            .replace(/\{\{[a-zA-Z0-9_]+\}\}/g, '')
+            .replace(key === 'marketplaceLegal.rankingBody' ? /\bAtlas\b|[0-9();।]/g : /(?!)/, '');
           expect(stripped, `${lang}:${key} = "${value}" is not in the ${lang} script block`).toMatch(
             SCRIPT_RANGES[lang],
           );
@@ -365,6 +368,31 @@ describe('TASK-8103: script/glyph coverage — endonyms and translated strings u
       numSpy.mockRestore();
     }
   });
+});
+
+describe('GCP-090: guestCounts strings are localized in all 17 non-English locales and preserve interpolation tokens', () => {
+  const NON_EN_LOCALES = ALL_LOCALES.filter((lang): lang is Exclude<Language, 'en'> => lang !== 'en');
+  const GUEST_COUNT_KEYS = Object.keys(
+    (enLocale as unknown as { guestCounts: Record<string, string> }).guestCounts,
+  ).map((k) => `guestCounts.${k}`);
+
+  it.each(NON_EN_LOCALES)(
+    'translates every guestCounts key in %s without repeating English and keeps all {{tokens}} intact',
+    (lang) => {
+      expect(GUEST_COUNT_KEYS.length).toBeGreaterThanOrEqual(28);
+      for (const key of GUEST_COUNT_KEYS) {
+        const enVal = getEnglishValue(key);
+        const localized = translate(key, lang);
+        expect(localized, `${lang}:${key} must not be empty`).toBeTruthy();
+        expect(localized, `${lang}:${key} must not leak raw key`).not.toBe(key);
+        expect(localized, `${lang}:${key} must not repeat English "${enVal}"`).not.toBe(enVal);
+
+        const enTokens = [...enVal.matchAll(/\{\{([a-zA-Z0-9_]+)\}\}/g)].map((m) => m[1]).sort();
+        const trTokens = [...localized.matchAll(/\{\{([a-zA-Z0-9_]+)\}\}/g)].map((m) => m[1]).sort();
+        expect(trTokens, `${lang}:${key} interpolation token mismatch`).toEqual(enTokens);
+      }
+    },
+  );
 });
 
 function getEnglishValue(key: string): string {

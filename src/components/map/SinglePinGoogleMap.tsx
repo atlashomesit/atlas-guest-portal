@@ -47,7 +47,7 @@ export default function SinglePinGoogleMap({
   }, []);
 
   const staticMapUrl = useMemo(() => {
-    if (!apiKey) return "/images/atlas-homestays-static-map.svg";
+    if (!apiKey) return "/images/static-map-preview.svg";
     return `https://maps.googleapis.com/maps/api/staticmap?center=${lat},${lng}&zoom=${zoom}&size=800x420&scale=2&markers=color:red%7C${lat},${lng}&key=${apiKey}`;
   }, [apiKey, lat, lng, zoom]);
 

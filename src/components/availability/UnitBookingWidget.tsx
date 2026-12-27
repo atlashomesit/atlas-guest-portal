@@ -64,7 +64,11 @@ import FomoBar from '@/components/FomoBar';
 import BookDirectPerks from '@/components/trust/BookDirectPerks';
 import { useTranslation } from '@/i18n';
 import ParentChildCrossSellBanner, { isParentListing, type ChildRoomPreview } from '../cluster/ParentChildCrossSellBanner';
-import MultiRoomDrawer from './MultiRoomDrawer';
+import MultiRoomDrawer, { getRoomFreeCapacity } from './MultiRoomDrawer';
+import { PartyTooBigNote } from './PartyTooBigNote';
+import { getWhatsAppLink, hasHostContact } from '@/config/contact';
+import { splitDormBeds, splitPartyAcrossRooms } from '@/utils/splitParty';
+import { useMultiRoomQuotes, type RoomQuoteRequest } from './useMultiRoomQuotes';
 import { createMultiRoomOrder, fetchMultiRoomOptions, type MultiRoomOption, type MultiRoomOptionsResponse } from '@/api/multiRoomClient';
 import { fetchClusterChildrenAvailability, type ClusterChildrenAvailability } from '@/api/clusterChildrenClient';
 import { fetchSisterAvailability, type SisterSpillover } from '@/api/sisterAvailabilityClient';
@@ -122,6 +126,8 @@ export interface UnitBookingWidgetProps {
   coverPhotoUrl?: string;
   /** Maximum guests for this listing. Defaults to 16 if not provided. */
   maxGuests?: number;
+  /** GCP-079 (F4): When true, infants count toward this room's maximum guest limit (off by default). */
+  infantsCountTowardGuestLimit?: boolean;
   /** Optional host WhatsApp/phone for payment-failure support CTA. */
   hostPhone?: string | null;
   /** TASK-2612: Property route slug — used for navigate to /book/:propertySlug/:unitSlug/details */
@@ -333,6 +339,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   timezoneId,
   coverPhotoUrl,
   maxGuests = 16,
+  infantsCountTowardGuestLimit = false,
   hostPhone,
   propertySlug,
   unitSlug,
@@ -766,6 +773,20 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   const effectiveMaxGuests = maxGuests;
   // HSL-011: a HostelDorm sells BEDS. The type comes from the listing API only (never the listing name).
   const isDorm = isHostelDormType(accommodationType);
+  // GCP-079 (F4): When host opted in per room, infants count toward maxGuests (never priced).
+  const urlInfantsInitial = useMemo(() => {
+    if (typeof window === 'undefined') return 0;
+    const params = new URLSearchParams(window.location.search);
+    return Math.max(0, Math.min(5, Math.floor(Number(params.get('infants')) || 0)));
+  }, []);
+  const activeInfants = Math.max(0, Number(booking.infants ?? urlInfantsInitial) || 0);
+  const countedInfants = !isDorm && infantsCountTowardGuestLimit ? activeInfants : 0;
+  const maxNonInfantGuests = Math.max(1, effectiveMaxGuests - countedInfants);
+  const infantsExceedLimit =
+    !isDorm &&
+    infantsCountTowardGuestLimit &&
+    effectiveMaxGuests >= 1 &&
+    guests + countedInfants > effectiveMaxGuests;
   const capacityMismatch = useMemo(
     () =>
       !isDorm
@@ -1239,20 +1260,21 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
 
   useEffect(() => {
     const g = booking.guests;
-    if (typeof g === 'number' && g >= 1 && g <= effectiveMaxGuests) {
+    const cap = isDorm ? effectiveMaxGuests : maxNonInfantGuests;
+    if (typeof g === 'number' && g >= 1 && g <= cap) {
       setGuests(g);
       setGuestsOverLimit(null);
-    } else if (typeof g === 'number' && g > effectiveMaxGuests && effectiveMaxGuests >= 1) {
-      // GUEST-060: a guest count above this home's maximum used to be dropped silently and the page showed the
-      // default 2 adults. Say so, and keep the most the home allows instead of a smaller number.
-      setGuests(effectiveMaxGuests);
+    } else if (typeof g === 'number' && g > cap && cap >= 1) {
+      // GUEST-060 / GCP-079: clamp to room capacity (including counted infants when enabled) and report the original count.
+      setGuests(cap);
       setGuestsOverLimit(g);
     }
-  }, [booking.guests, effectiveMaxGuests]);
+  }, [booking.guests, effectiveMaxGuests, isDorm, maxNonInfantGuests]);
 
   useEffect(() => {
-    setGuests((current) => Math.min(effectiveMaxGuests, Math.max(1, current)));
-  }, [effectiveMaxGuests]);
+    const cap = isDorm ? effectiveMaxGuests : maxNonInfantGuests;
+    setGuests((current) => Math.min(cap, Math.max(1, current)));
+  }, [effectiveMaxGuests, isDorm, maxNonInfantGuests]);
 
   // Bumped after an availability conflict (409) to force a fresh calendar fetch.
   const [availabilityRefreshNonce, setAvailabilityRefreshNonce] = useState(0);
@@ -1653,6 +1675,32 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   }, [booking.childAges]);
   const activeChildAgesKey = activeChildAges.join(',');
 
+  // GCP-021: search passes children as a count (?children=1) with no ages. Show them as children and let the guest pick each age
+  // (each starts where the "+" button starts it), instead of counting them as adults.
+  const childrenFromSearchApplied = useRef(false);
+  // GCP-028: the infants picked in search travel with the stay to checkout. They are outside the guest count and change nothing here.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has('infants') && !params.has('guests')) return;
+    updateBooking({ infants: Math.max(0, Math.min(5, Math.floor(Number(params.get('infants')) || 0))) });
+  }, [updateBooking]);
+  useEffect(() => {
+    if (childrenFromSearchApplied.current) return;
+    childrenFromSearchApplied.current = true;
+    if (isDorm || effectiveMaxGuests <= 1) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('childAges')) return;
+    const asked = Math.floor(Number(params.get('children')));
+    if (!Number.isFinite(asked) || asked < 1) return;
+    const count = Math.min(asked, 6, effectiveMaxGuests - 1);
+    const party = Math.max(Math.floor(Number(params.get('guests')) || 0), (Math.floor(Number(params.get('adults')) || 0) || 1) + asked);
+    const total = Math.min(effectiveMaxGuests, Math.max(count + 1, party));
+    // Ages the guest already picked on this site are kept.
+    syncChildAges(Array.from({ length: count }, (_, i) => activeChildAges[i] ?? 6));
+    setGuests(total);
+    updateBooking({ guests: total });
+  }, [isDorm, effectiveMaxGuests, activeChildAges, syncChildAges, updateBooking]);
+
   const quoteKey = gstRangeStartIso && gstRangeEndIso
     ? `${gstRangeStartIso}|${gstRangeEndIso}|${selectedRatePlanId ?? ''}|${guests}|${activeChildAgesKey}`
     : null;
@@ -1813,7 +1861,8 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   useEffect(() => {
     setSelectedExtraRooms([]);
     setSelectedParentChildRooms([]);
-    if ((!multiRoomTenantAllow && !dormOverBeds) || !gstRangeStartIso || !gstRangeEndIso) {
+    // GCP-022: a dorm also needs the hostel's other dorms, to know how many beds the hostel has free for these dates.
+    if ((!multiRoomTenantAllow && !isDorm) || !gstRangeStartIso || !gstRangeEndIso) {
       setMultiRoomOptions(null);
       return;
     }
@@ -1832,7 +1881,23 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
         if (!ac.signal.aborted) setMultiRoomLoading(false);
       });
     return () => ac.abort();
-  }, [multiRoomTenantAllow, dormOverBeds, listingId, gstRangeStartIso, gstRangeEndIso, verifiedTenantSlug]);
+  }, [multiRoomTenantAllow, isDorm, listingId, gstRangeStartIso, gstRangeEndIso, verifiedTenantSlug]);
+
+  // GCP-022: "+" stops at the beds the hostel has free: this dorm's, plus the other dorms one order may hold. While those numbers are
+  // loading or cannot be read, the cap stays as it was (never under 12, so a group can ask for a split: GCP-022, 5 Dec group split).
+  const dormUsualStop = Math.max(dormMaxBeds, 12);
+  const dormFreeInHostel =
+    isDorm && dormBedsLeft != null && !multiRoomLoading && multiRoomOptions != null
+      ? dormBedsLeft +
+        (multiRoomOptions.enabled ? multiRoomOptions.rooms : [])
+          .filter((room) => (room.accommodationType ?? '').toLowerCase() === 'hosteldorm')
+          .map(getRoomFreeCapacity)
+          .sort((a, b) => b - a)
+          .slice(0, Math.max(0, (multiRoomOptions.maxRoomsPerBooking ?? 4) - 1))
+          .reduce((sum, beds) => sum + beds, 0)
+      : null;
+  const dormStop = dormFreeInHostel == null ? dormUsualStop : Math.max(1, Math.min(dormUsualStop, dormFreeInHostel));
+  const dormStoppedByFreeBeds = dormFreeInHostel != null && dormFreeInHostel < dormUsualStop && guests >= dormStop;
 
   const isCheckInAllowed = (date: Date) => {
   // `date` is a CALENDAR-basis cell from AtlasBookingCalendar — key it through the same
@@ -2543,6 +2608,8 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
   // Keep the navigation shortcut tied to the authoritative form eligibility.
   const reserveDisabled =
     isSubmitting ||
+    // GCP-079 (F4): infants alone (plus the required guest) exceed room maxGuests when switch is ON.
+    infantsExceedLimit ||
     // GUEST-199: nobody to message and no online payment.
     messageHostUnreachable ||
     // TASK-1040051: no quote exists for this stay, so there is nothing to reserve at.
@@ -2643,10 +2710,119 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
 
   // v2 date display uses split check-in/check-out cells (see lv-date-cell blocks below).
 
+  // GCP-053: the party that several rooms share. A link or a search asking for more than this home takes is held at the home's limit on
+  // the stepper (GUEST-060), but with a second room it is the number that gets shared out.
+  const partySize = isDorm ? guests : Math.max(guests, guestsOverLimit ?? 0);
+  /** Guests (dorm: beds) for each room of a several-rooms booking; null when the picked rooms cannot hold the party. */
+  const shareRooms = useCallback(
+    (extraRooms: MultiRoomOption[], party: number = partySize): { anchor: number | null; extras: number[] } | null => {
+      const extraCaps = extraRooms.map(getRoomFreeCapacity);
+      const anchorBeds = dormOverBeds && dormBedsLeft != null ? dormBedsLeft : guests;
+      if (isDorm) {
+        // GCP-088: Dorms keep the bed split; when booking child rooms directly (no anchor room),
+        // anchor holds 0 beds so the full party is distributed across the picked child dorms.
+        const anchor = isParentOfCluster ? null : anchorBeds;
+        if (anchor === null && extraCaps.reduce((sum, cap) => sum + Math.floor(cap), 0) < party) {
+          return null;
+        }
+        const heldByAnchor = anchor === null ? 0 : (dormOverBeds ? anchor : party);
+        return { anchor, extras: splitDormBeds(party, heldByAnchor, extraCaps) };
+      }
+      const caps = isParentOfCluster ? extraCaps : [effectiveMaxGuests, ...extraCaps];
+      const shares = splitPartyAcrossRooms(party, caps);
+      if (!shares) return null;
+      return isParentOfCluster ? { anchor: null, extras: shares } : { anchor: shares[0], extras: shares.slice(1) };
+    },
+    [isDorm, dormOverBeds, dormBedsLeft, guests, partySize, effectiveMaxGuests, isParentOfCluster],
+  );
+
+  // GCP-080: multi-room checkout does not yet apply child prices accurately, so do not offer it when children are present.
+  const hasChildrenInParty = activeChildAges.length > 0 || (booking.children ?? 0) > 0;
+  useEffect(() => {
+    if (hasChildrenInParty && multiRoomOpen) {
+      setMultiRoomOpen(false);
+    }
+  }, [hasChildrenInParty, multiRoomOpen]);
+
+  // GCP-027 / GCP-079: at the room's limit (or asked for more) the guest is told what to do next. Dorms sell beds (GCP-022).
+  const atGuestLimit = !isDorm && effectiveMaxGuests >= 1 && guests + countedInfants >= effectiveMaxGuests;
+  const [otherRoomId, setOtherRoomId] = useState<number | null>(null);
+  useEffect(() => {
+    if (!atGuestLimit) return undefined;
+    const ctrl = new AbortController();
+    fetchPublicListings(ctrl.signal)
+      .then((listings) => {
+        const other = listings.find((l) => Number(l.propertyId) === Number(propertyId) && String(l.id) !== String(listingId));
+        setOtherRoomId(other ? other.id : null);
+      })
+      .catch(() => setOtherRoomId(null));
+    return () => ctrl.abort();
+  }, [atGuestLimit, propertyId, listingId]);
+
+  // GCP-052: the several-rooms panel prices every room for the guests who would sleep in it.
+  const [dormBunkRates, setDormBunkRates] = useState<Record<number, number>>({});
+  const wantsBunkRates = multiRoomOpen && isDorm && bunkPreference === 'lower';
+  useEffect(() => {
+    if (!wantsBunkRates) return undefined;
+    const ctrl = new AbortController();
+    fetchPublicListings(ctrl.signal)
+      .then((listings) => {
+        setDormBunkRates(
+          Object.fromEntries(
+            listings
+              .filter((l) => l.allowGuestBunkSelection && (l.lowerBunkSurchargePerNight ?? 0) > 0)
+              .map((l) => [l.id, l.lowerBunkSurchargePerNight as number]),
+          ),
+        );
+      })
+      .catch(() => setDormBunkRates({}));
+    return () => ctrl.abort();
+  }, [wantsBunkRates]);
+
+  /** Shares for a set of rooms; a set too small for the party is shown filled to its limit. */
+  const previewShares = (extraRooms: MultiRoomOption[]) => {
+    const limit = (isParentOfCluster ? 0 : effectiveMaxGuests) + extraRooms.reduce((sum, r) => sum + getRoomFreeCapacity(r), 0);
+    return shareRooms(extraRooms) ?? shareRooms(extraRooms, Math.min(partySize, limit));
+  };
+  const anchorListingIdNum = Number(listingId);
+  const multiRoomQuoteRequests: RoomQuoteRequest[] = [];
+  let anchorShare = dormOverBeds && dormBedsLeft != null ? dormBedsLeft : guests;
+  if (multiRoomOpen && multiRoomOptions?.enabled && !isParentOfCluster && anchorListingIdNum > 0) {
+    const picked = previewShares(selectedExtraRooms);
+    anchorShare = picked?.anchor ?? anchorShare;
+    const bunkFee = (ratePerNight: number | null | undefined, beds: number) =>
+      wantsBunkRates && ratePerNight != null && ratePerNight > 0 ? Math.round(ratePerNight * beds * priceDetails.nights * 100) / 100 : 0;
+    multiRoomQuoteRequests.push({
+      listingId: anchorListingIdNum,
+      guests: anchorShare,
+      listingRatePlanId: selectedRatePlanId,
+      includeBreakfast: Boolean(includeBreakfast),
+      surcharge: bunkFee(allowGuestBunkSelection === false ? 0 : lowerBunkSurchargePerNight, anchorShare),
+    });
+    for (const room of multiRoomOptions.rooms) {
+      if (getRoomFreeCapacity(room) <= 0) continue;
+      const index = selectedExtraRooms.findIndex((r) => r.listingId === room.listingId);
+      const share = index >= 0 ? picked?.extras[index] : previewShares([...selectedExtraRooms, room])?.extras[selectedExtraRooms.length];
+      if (!share) continue;
+      const isDormOption = (room.accommodationType ?? '').toLowerCase() === 'hosteldorm';
+      multiRoomQuoteRequests.push({
+        listingId: room.listingId,
+        guests: share,
+        surcharge: isDormOption ? bunkFee(dormBunkRates[room.listingId], share) : 0,
+      });
+    }
+  }
+  const multiRoomLines = useMultiRoomQuotes(multiRoomQuoteRequests, gstRangeStartIso, gstRangeEndIso, verifiedTenantSlug);
+
   const handleBookMultiRoomTogether = useCallback(async (extraRooms: MultiRoomOption[]) => {
     if (!dateRange.startDate || !dateRange.endDate || extraRooms.length === 0 || multiRoomSubmitting) return;
     const idNum = Number(listingId);
     if (!Number.isFinite(idNum) || idNum <= 0) return;
+    const shares = shareRooms(extraRooms);
+    if (!shares) {
+      setFormError(t('guestCounts.addOneMoreRoom'));
+      return;
+    }
     setMultiRoomSubmitting(true);
     setFormError(null);
     try {
@@ -2656,8 +2832,6 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       const tenantFromUrl = typeof window !== 'undefined' ? new URLSearchParams(currentSearch).get('tenant') : null;
       const holdTenantSlug = verifiedTenantSlug || tenantFromUrl || getApiHeaders(verifiedTenantSlug)['X-Tenant-Slug'] || null;
 
-      const anchorEffectiveGuests = dormOverBeds && dormBedsLeft != null ? dormBedsLeft : guests;
-      let remainingGroupGuests = dormOverBeds ? Math.max(0, guests - (isParentOfCluster ? 0 : anchorEffectiveGuests)) : 0;
       const normalizedBunkPref: 'Lower' | 'Upper' | undefined =
         isDorm && bunkPreference === 'lower'
           ? 'Lower'
@@ -2669,32 +2843,18 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           ? []
           : [{
               listingId: idNum,
-              guests: anchorEffectiveGuests,
+              guests: shares.anchor ?? guests,
               includeBreakfast: Boolean(includeBreakfast),
               hasPets: false,
               listingRatePlanId: selectedRatePlanId,
               ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
               ...(isFlexibleDorm ? { dormGenderKind } : {}),
             }]),
-        ...extraRooms.map((r) => {
-          const cap = typeof r.availableBeds === 'number' && Number.isFinite(r.availableBeds)
-            ? Math.max(1, Math.floor(r.availableBeds))
-            : (r.maxGuests || 2);
-          if (dormOverBeds) {
-            const take = Math.max(1, Math.min(cap, remainingGroupGuests || cap));
-            remainingGroupGuests = Math.max(0, remainingGroupGuests - take);
-            return {
-              listingId: r.listingId,
-              guests: take,
-              ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
-            };
-          }
-          return {
-            listingId: r.listingId,
-            guests: Math.min(cap, guests || 2),
-            ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
-          };
-        }),
+        ...extraRooms.map((r, i) => ({
+          listingId: r.listingId,
+          guests: shares.extras[i],
+          ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
+        })),
       ];
       const originHost = getCurrentOriginHost();
       const orderResp = await createMultiRoomOrder(
@@ -2750,7 +2910,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     } finally {
       setMultiRoomSubmitting(false);
     }
-  }, [dateRange, multiRoomSubmitting, listingId, verifiedTenantSlug, isParentOfCluster, guests, includeBreakfast, selectedRatePlanId, updateBooking, propertySlug, unitSlug, navigate]);
+  }, [dateRange, multiRoomSubmitting, listingId, verifiedTenantSlug, isParentOfCluster, guests, includeBreakfast, selectedRatePlanId, updateBooking, propertySlug, unitSlug, navigate, shareRooms, isDorm, bunkPreference, isFlexibleDorm, dormGenderKind]);
 
   // TASK-2612: handleReserve replaces the old handleSubmit.
   // FOUNDER RULED 2026-10-19: Reserve no longer calls the API or starts a hold. It stores the stay draft in context and
@@ -2949,6 +3109,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         holdTenantSlug,
         holdListingId: numericListingId,
         holdListingName: listingName ?? null,
+        holdInfantsCountTowardGuestLimit: infantsCountTowardGuestLimit,
         holdListingCoverPhotoUrl: displayCoverUrl ?? null,
         // AGT-005, REV-059, AGT-1116 & AGT-1122: preserve exact attribution src values (ai_receptionist, instagram_link) over marketplace origin.
         holdBookingChannel: resolvedHoldBookingChannel,
@@ -2979,8 +3140,11 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           ...(serverGstMatchesSelection && serverPriceBreakdown?.petFee && serverPriceBreakdown.petFee > 0
             ? { petFee: Math.round(serverPriceBreakdown.petFee) }
             : {}),
-          ...(serverGstMatchesSelection && serverPriceBreakdown?.extraGuestFee && serverPriceBreakdown.extraGuestFee > 0
-            ? { extraGuestFee: Math.round(serverPriceBreakdown.extraGuestFee) }
+          ...(serverGstMatchesSelection && serverPriceBreakdown?.extraGuestPortion && serverPriceBreakdown.extraGuestPortion > 0
+            ? { extraGuestPortion: Math.round(serverPriceBreakdown.extraGuestPortion) }
+            : {}),
+          ...((serverGstMatchesSelection ? serverPriceBreakdown?.includedGuests : null) ?? includedGuests
+            ? { includedGuests: (serverGstMatchesSelection ? serverPriceBreakdown?.includedGuests : null) ?? includedGuests ?? undefined }
             : {}),
           ...(serverGstMatchesSelection && serverPriceBreakdown?.childChargeAmount && serverPriceBreakdown.childChargeAmount > 0
             ? { childChargeAmount: Math.round(serverPriceBreakdown.childChargeAmount) }
@@ -3069,12 +3233,17 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
 
       // TASK-102017: carry ?tenant=<slug> (and any search params) to the details route so
       // getApiHeaders() resolves the same tenant at Pay and on page refreshes.
-      let navSearch = currentSearch;
-      if (!tenantFromUrl && holdTenantSlug && isMarketplaceMode() && holdTenantSlug !== 'atlas') {
-        const sp = new URLSearchParams(currentSearch);
-        sp.set('tenant', holdTenantSlug);
-        navSearch = `?${sp.toString()}`;
+      // Sync guests in the carried query string so GuestDetailsPage's URL hydration never
+      // overwrites the guest's updated selection with a stale ?guests= param from the room URL.
+      const navParams = new URLSearchParams(currentSearch);
+      if (navParams.has('guests')) {
+        navParams.set('guests', String(guests));
       }
+      if (!tenantFromUrl && holdTenantSlug && isMarketplaceMode() && holdTenantSlug !== 'atlas') {
+        navParams.set('tenant', holdTenantSlug);
+      }
+      const navQs = navParams.toString();
+      const navSearch = navQs ? `?${navQs}` : '';
       navigate(`/book/${targetSlug}/${targetUnit}/details${navSearch}`);
     } catch (error: unknown) {
       console.error('[UnitBookingWidget] Reserve error:', error);
@@ -3424,11 +3593,43 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                     ? `${Math.max(1, guests - activeChildAges.length)} ${Math.max(1, guests - activeChildAges.length) === 1 ? 'adult' : 'adults'}, ${activeChildAges.length} ${activeChildAges.length === 1 ? 'child' : 'children'}`
                     : `${guests} ${guests === 1 ? t('bookingWidget.guest') : t('searchPage.guests').toLowerCase()}`}
               </span>
-              {guests >= effectiveMaxGuests && (
+              {dormStoppedByFreeBeds && (
+                <small
+                  role="status"
+                  data-testid="dorm-bed-cap-reason"
+                  style={{ display: 'block', fontSize: '10px', color: 'var(--text-muted, #6b5a55)', marginTop: 2 }}
+                >
+                  {t(dormStop === 1 ? 'guestCounts.onlyOneBedFree' : 'guestCounts.onlyBedsFree', { count: dormStop })}
+                </small>
+              )}
+              {isDorm && guests >= effectiveMaxGuests && !dormStoppedByFreeBeds && (
                 <small style={{ display: 'block', fontSize: '10px', color: 'var(--text-muted, #6b5a55)', marginTop: 2 }}>
-                  {isDorm
-                    ? `Maximum ${effectiveMaxGuests} bed${effectiveMaxGuests === 1 ? '' : 's'} per booking`
-                    : `Maximum ${effectiveMaxGuests} guest${effectiveMaxGuests === 1 ? '' : 's'} for this home`}
+                  {`Maximum ${effectiveMaxGuests} bed${effectiveMaxGuests === 1 ? '' : 's'} per booking`}
+                </small>
+              )}
+              {/* GCP-077: the limit is written beside the count from the start, not only once the guest reaches it. */}
+              {!isDorm && (
+                <small data-testid="bw-guest-limit" style={{ display: 'block', fontSize: '10px', color: 'var(--text-muted, #6b5a55)', marginTop: 2 }}>
+                  {t(effectiveMaxGuests === 1 ? 'guestCounts.upToOneGuest' : 'guestCounts.upToGuests', { count: effectiveMaxGuests })}
+                </small>
+              )}
+              {!isDorm && infantsCountTowardGuestLimit && (
+                <small
+                  data-testid="bw-infants-limit-note"
+                  style={{ display: 'block', fontSize: '10px', color: 'var(--text-muted, #6b5a55)', marginTop: 2 }}
+                >
+                  {activeInfants > 0
+                    ? `Infants count toward this room's guest limit (${activeInfants} ${activeInfants === 1 ? 'infant' : 'infants'} counted; infants stay free).`
+                    : "Infants count toward this room's guest limit (infants stay free)."}
+                </small>
+              )}
+              {infantsExceedLimit && (
+                <small
+                  role="alert"
+                  data-testid="bw-infants-over-limit"
+                  style={{ display: 'block', fontSize: '10px', color: 'var(--support-error, #b91c1c)', marginTop: 2 }}
+                >
+                  {`This room allows up to ${effectiveMaxGuests} ${effectiveMaxGuests === 1 ? 'guest' : 'guests'} including infants (${guests} + ${countedInfants} ${countedInfants === 1 ? 'infant' : 'infants'} exceeds the limit).`}
                 </small>
               )}
               {guestsOverLimit != null && guestsOverLimit > effectiveMaxGuests && (
@@ -3450,9 +3651,40 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                   {includedGuestsLine}
                 </small>
               )}
+              {/* GCP-077: once the dates are priced, how much of the price is for guests beyond those included (the server's figure). */}
+              {!isDorm && serverGstMatchesSelection && serverPriceBreakdown?.includedGuests != null && (serverPriceBreakdown.extraGuestPortion ?? 0) > 0 && (
+                <small
+                  data-testid="bw-extra-guests-for-dates"
+                  style={{ display: 'block', fontSize: '10px', color: 'var(--text-muted, #6b5a55)', marginTop: 2 }}
+                >
+                  {t('guestCounts.forDatesExtraGuests', {
+                    amount: displayPrice(Math.round(serverPriceBreakdown.extraGuestPortion!)),
+                    count: Math.max(1, guests - serverPriceBreakdown.includedGuests),
+                  })}
+                </small>
+              )}
             </div>
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ color: 'var(--text-muted, #6b5a55)', flexShrink: 0 }}><polyline points="6 9 12 15 18 9" /></svg>
           </button>
+          {atGuestLimit && (
+            <PartyTooBigNote
+              maxGuests={effectiveMaxGuests}
+              onAddRoom={
+                !messageHost && multiRoomOptions?.enabled && multiRoomOptions.rooms.length > 0 && !datesUnavailable && !isParentOfCluster
+                  ? () => setMultiRoomOpen(true)
+                  : undefined
+              }
+              otherRoomHref={otherRoomId != null && propertySlug ? `/homes/${propertySlug}/${otherRoomId}${typeof window !== 'undefined' ? window.location.search : ''}` : null}
+              // On atlastays.com the number on the site is not this host's.
+              messageHref={
+                messageHost?.whatsappDigits
+                  ? `https://wa.me/${messageHost.whatsappDigits}`
+                  : !isMarketplaceMode() && !isMarketplaceHostname() && hasHostContact()
+                    ? getWhatsAppLink()
+                    : null
+              }
+            />
+          )}
           {guestsOpen && (
             <div className="bw-guests-pop" role="group" aria-label={isDorm ? t('r5.unit.bedCount') : t('r5.unit.guestCount')}>
               <div className="bw-guest-row">
@@ -3483,15 +3715,15 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                     type="button"
                     className="bw-counter-btn"
                     aria-label={isDorm ? t('r5.unit.increaseBeds') : t('r5.unit.increaseGuests')}
-                    disabled={guests >= (isDorm ? Math.max(dormMaxBeds, 12) : effectiveMaxGuests)}
-                    onClick={() => { setGuestsOverLimit(null); setGuests((current) => Math.min(isDorm ? Math.max(dormMaxBeds, 12) : effectiveMaxGuests, current + 1)); }}
+                    disabled={guests >= (isDorm ? dormStop : maxNonInfantGuests)}
+                    onClick={() => { setGuestsOverLimit(null); setGuests((current) => Math.min(isDorm ? dormStop : maxNonInfantGuests, current + 1)); }}
                   >+</button>
                 </div>
               </div>
               {/* MRP-106: Visible Children stepper (0..6) & per-child age dropdowns (0-17) respecting maxGuests */}
-              {!isDorm && effectiveMaxGuests > 1 && (() => {
-                const maxChildrenAllowed = Math.min(6, Math.max(0, effectiveMaxGuests - 1));
-                const canAddChild = activeChildAges.length < maxChildrenAllowed && guests < effectiveMaxGuests;
+              {!isDorm && maxNonInfantGuests > 1 && (() => {
+                const maxChildrenAllowed = Math.min(6, Math.max(0, maxNonInfantGuests - 1));
+                const canAddChild = activeChildAges.length < maxChildrenAllowed && guests < maxNonInfantGuests;
                 const freeMax = selectedRatePlan?.childFreeMaxAge;
                 const paidMax = selectedRatePlan?.childPaidMaxAge;
                 const childRate = selectedRatePlan?.childNightlyRate;
@@ -3550,7 +3782,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                             if (!canAddChild) return;
                             const nextAges = [...activeChildAges, 6];
                             syncChildAges(nextAges);
-                            setGuests((current) => Math.min(effectiveMaxGuests, current + 1));
+                            setGuests((current) => Math.min(maxNonInfantGuests, current + 1));
                           }}
                         >+</button>
                       </div>
@@ -4305,8 +4537,11 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
               // Founder ruling 2026-10-21: show the standard rate × nights, then the direct-booking discount as
               // its own line — instead of a nightly rate that already had the discount netted in silently.
               const standardStay = mayShowStruckPrice() && directDiscountAmount > 0 && serverPriceBreakdown ? serverPriceBreakdown.baseAmount : null;
-              const nightlyShown = standardStay != null && priceDetails.nights > 0
-                ? Math.round(standardStay / priceDetails.nights)
+              // GCP-032: the server's extra-guest part is inside the room figure; it gets its own line and comes out of this one.
+              const extraPart = serverGstMatchesSelection ? Math.round(serverPriceBreakdown?.extraGuestPortion ?? 0) : 0;
+              const roomShown = Math.round(standardStay ?? breakdownPrice) - extraPart;
+              const nightlyShown = priceDetails.nights > 0 && (standardStay != null || extraPart > 0)
+                ? Math.round(roomShown / priceDetails.nights)
                 : perNightForDisplay;
               return (
                 <>
@@ -4318,13 +4553,32 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                           serverPriceBreakdown.priceLine
                         : priceDetails.nights > 0 && nightlyShown > 0
                           ? // GUEST-192: never print "rate × nights" that does not multiply out to the amount beside it.
-                            Math.round(nightlyShown * priceDetails.nights) !== Math.round(standardStay ?? breakdownPrice)
+                            Math.round(nightlyShown * priceDetails.nights) !== roomShown
                             ? `${priceDetails.nights} ${priceDetails.nights === 1 ? 'night' : 'nights'}`
                             : `${displayPrice(nightlyShown)} × ${priceDetails.nights} ${priceDetails.nights === 1 ? 'night' : 'nights'}`
                           : 'Accommodation'}
                     </span>
-                    <span className="lv-num">{displayPrice(standardStay ?? breakdownPrice)}</span>
+                    <span className="lv-num">{displayPrice(extraPart > 0 ? roomShown : standardStay ?? breakdownPrice)}</span>
                   </div>
+                  {extraPart > 0 && (() => {
+                    const effectiveIncluded = serverPriceBreakdown?.includedGuests ?? includedGuests;
+                    const extraGuestCount =
+                      effectiveIncluded != null && effectiveIncluded > 0 && guests > effectiveIncluded
+                        ? guests - effectiveIncluded
+                        : null;
+                    const extraGuestLabel =
+                      extraGuestCount == null
+                        ? t('guestCounts.extraGuestFeePlain')
+                        : extraGuestCount === 1
+                          ? t('guestCounts.extraGuestFeeLineOne', { count: 1 })
+                          : t('guestCounts.extraGuestFeeLine', { count: extraGuestCount });
+                    return (
+                      <div className="lv-price-row" data-testid="bw-bd-extra-guest-row">
+                        <span>{extraGuestLabel}</span>
+                        <span className="lv-num">{displayPrice(extraPart)}</span>
+                      </div>
+                    );
+                  })()}
                   {standardStay != null && (
                     <div className="lv-price-row" data-testid="bw-bd-direct-discount" data-sign="negative">
                       <span style={{ color: '#157046' }}>{t('bookingWidget.directBookingDiscount', { percent: directDiscountPercent })}</span>
@@ -4697,28 +4951,40 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
 
       {!messageHost && multiRoomOptions?.enabled && multiRoomOptions.rooms.length > 0 && !datesUnavailable && !isParentOfCluster && (
         <div className="mt-2.5">
-          <button
-            type="button"
-            onClick={() => setMultiRoomOpen(true)}
-            data-testid="multi-room-open-btn"
-            className="w-full min-h-[44px] rounded-xl border border-border-default bg-bg-surface px-3 py-2 text-xs font-semibold text-text-primary hover:bg-bg-muted transition"
-          >
-            {selectedExtraRooms.length > 0
-              ? `Need more space? ${1 + selectedExtraRooms.length} rooms selected`
-              : 'Need more space? Add another room'}
-          </button>
+          {hasChildrenInParty ? (
+            <p
+              data-testid="multi-room-children-note"
+              className="rounded-xl border border-border-default bg-bg-muted/60 px-3 py-2 text-xs text-text-secondary"
+            >
+              {t('bookingWidget.multiRoomChildrenNote')}
+            </p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setMultiRoomOpen(true)}
+              data-testid="multi-room-open-btn"
+              className="w-full min-h-[44px] rounded-xl border border-border-default bg-bg-surface px-3 py-2 text-xs font-semibold text-text-primary hover:bg-bg-muted transition"
+            >
+              {selectedExtraRooms.length > 0
+                ? `Need more space? ${1 + selectedExtraRooms.length} rooms selected`
+                : 'Need more space? Add another room'}
+            </button>
+          )}
         </div>
       )}
 
-      {((multiRoomOptions?.enabled && multiRoomOptions.rooms.length > 0 && !datesUnavailable && !isParentOfCluster) ||
-        (dormOverBeds && multiRoomOpen)) && (
+      {!hasChildrenInParty &&
+        ((multiRoomOptions?.enabled && multiRoomOptions.rooms.length > 0 && !datesUnavailable && !isParentOfCluster) ||
+          (dormOverBeds && multiRoomOpen)) && (
         <MultiRoomDrawer
           open={multiRoomOpen}
           onClose={() => setMultiRoomOpen(false)}
           anchorListingName={listingName || 'Primary room'}
-          anchorGuests={dormOverBeds && dormBedsLeft != null ? dormBedsLeft : guests}
+          anchorGuests={anchorShare}
           totalGroupGuests={dormOverBeds ? guests : undefined}
           anchorTotal={finalTotal}
+          anchorLine={multiRoomLines[anchorListingIdNum]}
+          roomLines={multiRoomLines}
           options={multiRoomOptions}
           loading={multiRoomLoading}
           selectedExtraRooms={selectedExtraRooms}
@@ -4731,6 +4997,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           }}
           onBookTogether={() => void handleBookMultiRoomTogether(selectedExtraRooms)}
           submitting={multiRoomSubmitting}
+          partyTooBig={!dormOverBeds && shareRooms(selectedExtraRooms) == null}
         />
       )}
 
@@ -4748,7 +5015,10 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             guests={guests}
             propertySlug={propertySlug}
             onSelectChildRoom={(room: ChildRoomPreview) => room.href && navigate(room.href)}
-            multiRoomEnabled={multiRoomTenantAllow}
+            multiRoomEnabled={multiRoomTenantAllow && !hasChildrenInParty}
+            partyTooBig={
+              shareRooms(selectedParentChildRooms.map((r) => ({ listingId: Number(r.id), name: r.name, maxGuests: r.maxGuests ?? 2, nightlyRate: 0, totalStayAmount: 0 }))) == null
+            }
             selectedRoomIds={selectedParentChildRooms.map((r) => Number(r.id))}
             onToggleRoom={(room) => {
               setSelectedParentChildRooms((prev) =>

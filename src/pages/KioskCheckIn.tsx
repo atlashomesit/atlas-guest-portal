@@ -27,6 +27,9 @@ interface KioskBookingDetails {
   wifiPassword?: string;
   houseRulesText?: string;
   emergencyContactPhone?: string;
+  /** GCP-050: extra-guest charge pending host approval; null = nothing to pay. */
+  extraGuestChargeInr?: number | null;
+  extraGuestsPendingApproval?: number | null;
 }
 
 interface KioskCompleteResponse {
@@ -37,6 +40,8 @@ interface KioskCompleteResponse {
   bunkLabel?: string | null;
   doorCode?: string | null;
   accessBlockedReason?: string | null;
+  extraGuestChargeInr?: number | null;
+  extraGuestsPendingApproval?: number | null;
 }
 
 type KioskStep = "welcome" | "lookup" | "id-scan" | "house-rules" | "pass";
@@ -444,6 +449,8 @@ export default function KioskCheckIn() {
   const blockedReason = !accessReleased
     ? (completion?.accessBlockedReason || details?.doorCodeLockedReason || "Complete pre-arrival check-in with the front desk to unlock your bunk and door code.")
     : null;
+  const extraGuestChargeInr = completion?.extraGuestChargeInr ?? details?.extraGuestChargeInr ?? null;
+  const extraGuestsPendingApproval = completion?.extraGuestsPendingApproval ?? details?.extraGuestsPendingApproval ?? null;
 
   return (
     <div className="min-h-screen bg-slate-900 text-white flex flex-col font-sans select-none" data-testid="kiosk-container">
@@ -791,6 +798,18 @@ export default function KioskCheckIn() {
               {isTrulyCheckedIn ? "You Are Checked In!" : "Check-in details received, the desk will confirm"}
             </h2>
             <p className="text-slate-400 text-sm mb-6">{t('sweep.welcome')} {details.guestName || "Guest"}. {t('sweep.enjoyYourStay')}</p>
+
+            {Number(extraGuestChargeInr) > 0 && (
+              <p
+                data-testid="checkin-extra-guest-charge"
+                data-extra-guests-pending={extraGuestsPendingApproval ?? undefined}
+                className="w-full mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm font-semibold text-amber-200 text-left"
+              >
+                {t("r5.selfCheckIn.extraGuestCharge", {
+                  amount: `₹${Number(extraGuestChargeInr).toLocaleString("en-IN")}`,
+                })}
+              </p>
+            )}
 
             <div className="w-full bg-slate-900/90 p-5 rounded-2xl border border-slate-700/80 mb-4 text-left space-y-3">
               <div>

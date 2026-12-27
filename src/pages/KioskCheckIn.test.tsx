@@ -312,4 +312,58 @@ describe("KioskCheckIn Component", () => {
     expect(screen.getByTestId("kiosk-pass-screen")).toBeInTheDocument();
     expect(screen.getByTestId("kiosk-pass-heading")).toHaveTextContent("You Are Checked In!");
   });
+
+  test("GCP-050: shows extra-guest charge line on the kiosk done screen when complete returns extraGuestChargeInr", async () => {
+    (global.fetch as Mock).mockImplementation(async (input: RequestInfo | URL) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.includes("/damage-waiver/sign")) return jsonResponse({ ok: true }, 200);
+      if (url.includes("/accept-house-rules")) return jsonResponse({ ok: true }, 200);
+      if (url.includes("/complete")) {
+        return jsonResponse(
+          {
+            message: "Check-in complete.",
+            checkedIn: true,
+            accessReleased: true,
+            doorCode: "782190",
+            extraGuestChargeInr: 1500,
+            extraGuestsPendingApproval: 1,
+          },
+          200,
+        );
+      }
+      return jsonResponse({ ...sampleDetails, extraGuestChargeInr: 1500, extraGuestsPendingApproval: 1 }, 200);
+    });
+
+    const mockCtx = {
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      stroke: vi.fn(),
+      clearRect: vi.fn(),
+      drawImage: vi.fn(),
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(mockCtx as never);
+    Object.defineProperty(HTMLCanvasElement.prototype, "setPointerCapture", {
+      value: vi.fn(),
+      writable: true,
+      configurable: true,
+    });
+
+    renderKioskAt("/kiosk/ATL-9988");
+    fireEvent.change(screen.getByTestId("kiosk-lastname-input"), { target: { value: "Patel" } });
+    fireEvent.click(screen.getByTestId("kiosk-lookup-submit"));
+    await settle();
+
+    fireEvent.click(screen.getByTestId("kiosk-id-skip-btn"));
+    const canvas = screen.getByTestId("kiosk-signature-pad");
+    fireEvent.pointerDown(canvas, { clientX: 20, clientY: 30, pointerId: 1 });
+    fireEvent.pointerMove(canvas, { clientX: 50, clientY: 60, pointerId: 1 });
+    fireEvent.pointerUp(canvas);
+    fireEvent.click(screen.getByTestId("kiosk-rules-confirm-btn"));
+    await settle();
+
+    const chargeLine = screen.getByTestId("checkin-extra-guest-charge");
+    expect(chargeLine).toHaveTextContent("₹1,500");
+    expect(chargeLine).toHaveTextContent(/Extra guest charge/i);
+  });
 });

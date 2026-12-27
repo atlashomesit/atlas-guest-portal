@@ -64,7 +64,7 @@ const pickUnitSlugSource = (property: PropertyLike): string => {
 };
 
 export const getPropertySlug = (property: PropertyLike): string => {
-  const source = pickPropertySlugSource(property) || "atlas homes";
+  const source = pickPropertySlugSource(property);
   const slug = slugify(source);
   return slug || "atlas-homes";
 };

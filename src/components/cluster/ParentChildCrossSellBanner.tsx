@@ -28,6 +28,8 @@ export interface ParentChildCrossSellBannerProps {
   selectedRoomIds?: number[];
   onToggleRoom?: (room: ChildRoomPreview) => void;
   onBookSelectedTogether?: () => void;
+  /** GCP-053: the picked rooms cannot hold the party. */
+  partyTooBig?: boolean;
   /** HSL-029: When true, render hostel dorm wording instead of whole-villa wording. */
   isHostelWholeRoom?: boolean;
   className?: string;
@@ -88,6 +90,7 @@ export const ParentChildCrossSellBanner: React.FC<ParentChildCrossSellBannerProp
   selectedRoomIds = [],
   onToggleRoom,
   onBookSelectedTogether,
+  partyTooBig = false,
   isHostelWholeRoom = false,
   className = '',
 }) => {
@@ -216,13 +219,19 @@ export const ParentChildCrossSellBanner: React.FC<ParentChildCrossSellBannerProp
           {combinationHint}
         </p>
       )}
+      {multiRoomEnabled && selectedRoomIds.length >= 2 && onBookSelectedTogether && partyTooBig && (
+        <p className="text-xs font-semibold text-indigo-900" role="status" data-testid="cluster-party-too-big">
+          {t('guestCounts.addOneMoreRoom')}
+        </p>
+      )}
       {multiRoomEnabled && selectedRoomIds.length >= 2 && onBookSelectedTogether && (
         <div className="pt-1 flex justify-end">
           <button
             type="button"
             onClick={onBookSelectedTogether}
+            disabled={partyTooBig}
             data-testid="cluster-book-rooms-together"
-            className="min-h-[44px] rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition"
+            className="min-h-[44px] rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 transition"
           >{t('sweep.bookTheseRoomsTogether', { length: selectedRoomIds.length })}</button>
         </div>
       )}

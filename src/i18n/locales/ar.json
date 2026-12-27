@@ -142,7 +142,8 @@
     "upToChildrenWithinGuests": "Up to {{maxChildren}} within {{maxGuests}} guests",
     "viewPrivateRooms": "View private rooms",
     "wholeDormJustYourGroup": "The whole dorm, just your group",
-    "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm."
+    "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm.",
+    "multiRoomChildrenNote": "حجز عدة غرف معاً غير متاح مع الأطفال بعد — يرجى حجز كل غرفة بشكل منفصل لتطبيق أسعار الأطفال بدقة."
   },
   "checkout": {
     "messageTheHost": "راسل المضيف",
@@ -323,7 +324,8 @@
     "familyHomestayPolicyHeading": "A quick note from our small family-run homestay before you pay",
     "familyHomestayPolicyBody": "Unlike large hotel chains with hundreds of rooms, small independent homestays have only a few suites and rely on full occupancy. Once confirmed, strict no-refund bookings cannot be refunded — including for flight cancellations, weather or natural calamities, or personal and family emergencies.",
     "familyHomestayPolicyPromiseLabel": "Our fair promise:",
-    "familyHomestayPolicyPromiseBody": "If your plans change, let us know as early as possible — we will immediately reopen your dates and refund whatever amount we recover if another guest books those nights (minus payment gateway fees). We warmly recommend travel insurance for unexpected changes."
+    "familyHomestayPolicyPromiseBody": "If your plans change, let us know as early as possible — we will immediately reopen your dates and refund whatever amount we recover if another guest books those nights (minus payment gateway fees). We warmly recommend travel insurance for unexpected changes.",
+    "multiRoomCodesNote": "تنطبق رموز الخصم ورموز الإحالة وشهادات الهدايا على حجوزات الغرفة الواحدة فقط."
   },
   "stayPage": {
     "arrivalHub": "مركز إقامتك ووصولك",
@@ -2031,6 +2033,7 @@
       "contactInvalid": "Please enter your own personal mobile number and email address (not a masked travel-site placeholder).",
       "emailInvalid": "That email address doesn't look right. Please enter your own email, for example name@example.com.",
       "checkinSaveFailed": "Could not save your check-in. Please try again.",
+      "extraGuestCharge": "Extra guest charge {{amount}}, payable at the property once your host confirms.",
       "seoTitle": "Self check-in | {{brand}}",
       "otaPhoneOrEmail": "Please enter your WhatsApp mobile number or personal email address.",
       "otaPhoneInvalid": "Please enter a valid WhatsApp mobile number, including country code for numbers outside India.",
@@ -3982,8 +3985,8 @@
     "whyDirectBulletPricing": "Transparent direct pricing from {{brandName}} with no third-party OTA commission markups.",
     "whyDirectBulletHost": "Direct host communication for check-in timing, special requests, and local tips.",
     "whyDirectBulletPolicy": "Clear cancellation policy and instant confirmation directly on this website.",
-    "netAnchorDirectBadge": "Book Direct · 0% OTA Commission · Lowest Price Guaranteed",
-    "netAnchorMarketplaceBadge": "Lower than OTAs · No hidden booking fees"
+    "netAnchorDirectBadge": "Book direct with the host · No booking-site fee",
+    "netAnchorMarketplaceBadge": "Book direct with the host · No booking-site fee"
   },
   "customCheckoutFields": {
     "heading": "تفاصيل إضافية",
@@ -4279,7 +4282,7 @@
     "customerCare": "خدمة العملاء",
     "complaintsOfficer": "مسؤول الشكاوى",
     "rankingTitle": "كيف نرتّب المنازل",
-    "rankingBody": "هذا مزيج من عدة عوامل وليس ترتيباً صارماً. الأكثر وزناً هو ما إذا كان الإعلان يحتوي على سعر وصورة وعنوان، ثم متوسط تقييمات الضيوف من أربع نجوم فأكثر، ولا تُحتسب التقييمات الأقل، ثم مدى حداثة بدء آخر إقامة، مع احتساب الحجوزات التي لا تزال مسجلة كمؤكدة فقط. عند وجود ضيف أو ضيفين تظهر منازل المجموعات الكبيرة بعد غيرها.",
+    "rankingBody": "هذا مزيج من عدة عوامل وليس ترتيباً صارماً. الأكثر وزناً هو ما إذا كان الإعلان يحتوي على سعر وصورة وعنوان؛ ثم مدى حداثة بدء آخر إقامة. أما تقييمات الضيوف من أربع نجوم فأكثر فلا تُحدث إلا فرقاً صغيراً (لا تُحتسب التقييمات الأقل، والمنزل الذي لديه أقل من ثلاثة منها يُحتسب له 4 من 5). كما ينال دفعة صغيرة المضيفون الذين أكملوا قدراً أكبر من إعداد Atlas ويستخدمون Atlas أكثر ويحصلون على حجوزات مباشرة عبر الإنترنت. وعند وجود ضيف أو ضيفين تظهر منازل المجموعات الكبيرة بعد غيرها. التقييمات التي لا يمكننا ربطها بغرفة محددة لا تؤثر في الترتيب.",
     "rankingPaid": "يدفع بعض المضيفين عمولة أعلى، وهذا يرفع منازلهم في هذا الترتيب.",
     "sellerTitle": "عن البائع",
     "seller": "البائع",
@@ -4320,5 +4323,37 @@
     "incompleteTitle": "This link is not complete",
     "incompleteBody": "Open the full link from your message. If it still does not open, contact your host.",
     "notFoundBody": "Check that you opened the full link from your message, or contact your host."
+  },
+  "guestCounts": {
+    "addOneMoreRoom": "أضف غرفة أخرى",
+    "guestPriceOne": "{{count}} ضيف، {{price}}",
+    "guestPriceMany": "{{count}} ضيوف، {{price}}",
+    "bedPriceOne": "{{count}} سرير، {{price}}",
+    "bedPriceMany": "{{count}} أسرّة، {{price}}",
+    "gettingPrice": "جارٍ جلب السعر…",
+    "priceNotAvailable": "السعر غير متاح الآن",
+    "onlyBedsFree": "يتوفر {{count}} أسرّة فقط لهذه التواريخ.",
+    "onlyOneBedFree": "يتوفر سرير واحد فقط لهذه التواريخ.",
+    "moreThanAddRoomOrMessage": "لأكثر من {{count}} ضيوف، احجز غرفة أخرى أو راسل المضيف.",
+    "moreThanMessage": "لأكثر من {{count}} ضيوف، راسل المضيف.",
+    "moreThanAddRoom": "لأكثر من {{count}} ضيوف، احجز غرفة أخرى.",
+    "takesUpTo": "يتسع هذا المنزل لما يصل إلى {{count}} ضيوف.",
+    "bookAnotherRoom": "احجز غرفة أخرى",
+    "messageTheHost": "راسل المضيف",
+    "searchNoRoomTwoOrMessage": "لا توجد غرفة واحدة هنا تتسع لـ {{count}} ضيوف. احجز غرفتين أو راسل المضيف.",
+    "searchNoRoomTwo": "لا توجد غرفة واحدة هنا تتسع لـ {{count}} ضيوف. احجز غرفتين.",
+    "searchNoRoomMessage": "لا توجد غرفة واحدة هنا تتسع لـ {{count}} ضيوف. راسل المضيف.",
+    "searchNoRoom": "لا توجد غرفة واحدة هنا تتسع لـ {{count}} ضيوف.",
+    "marketplaceOnePlace": "هل تبحث عن مكان واحد لـ {{count}} ضيوف؟ جرّب عدداً أقل من الضيوف واحجز أكثر من غرفة.",
+    "addOnLeftForDates": "متبقي {{count}} لتواريخك",
+    "addOnNoneForDates": "غير متاح لتواريخك",
+    "upToGuests": "حتى {{count}} ضيوف",
+    "upToOneGuest": "حتى {{count}} ضيف",
+    "extraGuestFeeLine": "رسوم الضيوف الإضافيين ({{count}} ضيوف إضافيين)",
+    "extraGuestFeeLineOne": "رسوم الضيف الإضافي ({{count}} ضيف إضافي)",
+    "extraGuestFeePlain": "رسوم الضيف الإضافي",
+    "forDatesExtraGuests": "لتواريخك، {{amount}} من السعر مقابل الضيوف الإضافيين ({{count}})",
+    "oneInfant": "{{count}} رضيع - لا يُحتسب ضمن الحد الأقصى للضيوف",
+    "manyInfants": "{{count}} رُضّع - لا يُحتسبون ضمن الحد الأقصى للضيوف"
   }
 }

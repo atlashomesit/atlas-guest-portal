@@ -142,7 +142,8 @@
     "upToChildrenWithinGuests": "Up to {{maxChildren}} within {{maxGuests}} guests",
     "viewPrivateRooms": "View private rooms",
     "wholeDormJustYourGroup": "The whole dorm, just your group",
-    "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm."
+    "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm.",
+    "multiRoomChildrenNote": "お子様連れでの複数室の同時予約はまだご利用いただけません。お子様料金を正確に適用するため、1室ずつご予約ください。"
   },
   "checkout": {
     "messageTheHost": "ホストにメッセージを送る",
@@ -323,7 +324,8 @@
     "familyHomestayPolicyHeading": "A quick note from our small family-run homestay before you pay",
     "familyHomestayPolicyBody": "Unlike large hotel chains with hundreds of rooms, small independent homestays have only a few suites and rely on full occupancy. Once confirmed, strict no-refund bookings cannot be refunded — including for flight cancellations, weather or natural calamities, or personal and family emergencies.",
     "familyHomestayPolicyPromiseLabel": "Our fair promise:",
-    "familyHomestayPolicyPromiseBody": "If your plans change, let us know as early as possible — we will immediately reopen your dates and refund whatever amount we recover if another guest books those nights (minus payment gateway fees). We warmly recommend travel insurance for unexpected changes."
+    "familyHomestayPolicyPromiseBody": "If your plans change, let us know as early as possible — we will immediately reopen your dates and refund whatever amount we recover if another guest books those nights (minus payment gateway fees). We warmly recommend travel insurance for unexpected changes.",
+    "multiRoomCodesNote": "プロモコード、紹介コード、ギフト券は1室のご予約にのみ適用されます。"
   },
   "stayPage": {
     "arrivalHub": "滞在・到着ハブ",
@@ -2031,6 +2033,7 @@
       "contactInvalid": "Please enter your own personal mobile number and email address (not a masked travel-site placeholder).",
       "emailInvalid": "That email address doesn't look right. Please enter your own email, for example name@example.com.",
       "checkinSaveFailed": "Could not save your check-in. Please try again.",
+      "extraGuestCharge": "Extra guest charge {{amount}}, payable at the property once your host confirms.",
       "seoTitle": "Self check-in | {{brand}}",
       "otaPhoneOrEmail": "Please enter your WhatsApp mobile number or personal email address.",
       "otaPhoneInvalid": "Please enter a valid WhatsApp mobile number, including country code for numbers outside India.",
@@ -3982,8 +3985,8 @@
     "whyDirectBulletPricing": "Transparent direct pricing from {{brandName}} with no third-party OTA commission markups.",
     "whyDirectBulletHost": "Direct host communication for check-in timing, special requests, and local tips.",
     "whyDirectBulletPolicy": "Clear cancellation policy and instant confirmation directly on this website.",
-    "netAnchorDirectBadge": "Book Direct · 0% OTA Commission · Lowest Price Guaranteed",
-    "netAnchorMarketplaceBadge": "Lower than OTAs · No hidden booking fees"
+    "netAnchorDirectBadge": "Book direct with the host · No booking-site fee",
+    "netAnchorMarketplaceBadge": "Book direct with the host · No booking-site fee"
   },
   "customCheckoutFields": {
     "heading": "追加情報",
@@ -4279,7 +4282,7 @@
     "customerCare": "カスタマーサポート",
     "complaintsOfficer": "苦情担当者",
     "rankingTitle": "物件の表示順について",
-    "rankingBody": "これは複数の要素を組み合わせたもので、厳密な順序ではありません。最も重視するのは掲載に料金、写真、住所があるかどうか、次に星四つ以上のゲストレビューの平均（それより低いものは数えません）、次に直近の滞在がどれだけ最近始まったかで、現在も確定済みとなっている予約だけを数えます。お一人または二名の場合、大人数向けの宿は他の後に表示されます。",
+    "rankingBody": "これは複数の要素を組み合わせたもので、厳密な順序ではありません。最も重視するのは掲載に料金、写真、住所があるかどうかで、次に直近の滞在がどれだけ最近始まったかです。星四つ以上のゲスト評価による違いはわずかです（それより低いものは数えません。3件未満の宿は5点中4点として扱います）。Atlasの設定をより多く完了し、Atlasをよく利用し、オンラインで直接予約を受けているホストも少し上がります。お一人または二名の場合、大人数向けの宿は他の後に表示されます。どの部屋のものか特定できないレビューは、順序に影響しません。",
     "rankingPaid": "一部のホストはより高い手数料を支払っており、その宿はこの順序で上がります。",
     "sellerTitle": "販売者について",
     "seller": "販売者",
@@ -4320,5 +4323,37 @@
     "incompleteTitle": "This link is not complete",
     "incompleteBody": "Open the full link from your message. If it still does not open, contact your host.",
     "notFoundBody": "Check that you opened the full link from your message, or contact your host."
+  },
+  "guestCounts": {
+    "addOneMoreRoom": "もう1部屋追加",
+    "guestPriceOne": "{{count}}名、{{price}}",
+    "guestPriceMany": "{{count}}名、{{price}}",
+    "bedPriceOne": "ベッド{{count}}台、{{price}}",
+    "bedPriceMany": "ベッド{{count}}台、{{price}}",
+    "gettingPrice": "料金を取得中…",
+    "priceNotAvailable": "現在料金を取得できません",
+    "onlyBedsFree": "この日程で空いているベッドは残り{{count}}台です。",
+    "onlyOneBedFree": "この日程で空いているベッドは残り1台です。",
+    "moreThanAddRoomOrMessage": "{{count}}名を超える場合は、別の部屋を予約するかホストにメッセージを送ってください。",
+    "moreThanMessage": "{{count}}名を超える場合は、ホストにメッセージを送ってください。",
+    "moreThanAddRoom": "{{count}}名を超える場合は、別の部屋を予約してください。",
+    "takesUpTo": "この宿泊先の定員は最大{{count}}名です。",
+    "bookAnotherRoom": "別の部屋を予約",
+    "messageTheHost": "ホストにメッセージを送る",
+    "searchNoRoomTwoOrMessage": "{{count}}名で宿泊できる1部屋はありません。2部屋予約するかホストにメッセージを送ってください。",
+    "searchNoRoomTwo": "{{count}}名で宿泊できる1部屋はありません。2部屋予約してください。",
+    "searchNoRoomMessage": "{{count}}名で宿泊できる1部屋はありません。ホストにメッセージを送ってください。",
+    "searchNoRoom": "{{count}}名で宿泊できる1部屋はありません。",
+    "marketplaceOnePlace": "{{count}}名で泊まれる1軒をお探しですか？人数を減らして複数のお部屋を予約してみてください。",
+    "addOnLeftForDates": "ご希望の日程で残り{{count}}件",
+    "addOnNoneForDates": "ご希望の日程では利用できません",
+    "upToGuests": "最大{{count}}名",
+    "upToOneGuest": "最大{{count}}名",
+    "extraGuestFeeLine": "追加ゲスト料金（追加{{count}}名）",
+    "extraGuestFeeLineOne": "追加ゲスト料金（追加{{count}}名）",
+    "extraGuestFeePlain": "追加ゲスト料金",
+    "forDatesExtraGuests": "ご希望の日程では、料金のうち{{amount}}が追加ゲスト分（{{count}}名）です",
+    "oneInfant": "乳幼児{{count}}名 - 定員には含まれません",
+    "manyInfants": "乳幼児{{count}}名 - 定員には含まれません"
   }
 }

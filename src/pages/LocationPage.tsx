@@ -15,7 +15,7 @@ import { collectListingCities, formatCityList } from "../utils/listingCities";
 import { useTranslation } from '@/hooks/useTranslation';
 
 const MAP_SCRIPT_ID = "atlas-homestays-google-maps-script";
-const FALLBACK_STATIC_MAP_URL = "/images/atlas-homestays-static-map.svg";
+const FALLBACK_STATIC_MAP_URL = "/images/static-map-preview.svg";
 
 type MapStatus = "loading" | "ready" | "failed";
 

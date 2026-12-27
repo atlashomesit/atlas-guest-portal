@@ -25,8 +25,10 @@ export type BookingPriceBreakdown = {
   ratePlanMandatoryFeeLabel?: string | null;
   /** TASK-10299273: itemized pet fee included in finalAmount when guest brings a pet. */
   petFee?: number;
-  /** GUEST-049: itemized extra guest fee included in finalAmount. */
-  extraGuestFee?: number;
+  /** GCP-032: the part of baseAmount that is for guests beyond the number included. */
+  extraGuestPortion?: number;
+  /** GCP-090: number of guests included in the base rate before extra-guest charges apply. */
+  includedGuests?: number;
   /** GUEST-049: itemized weekend rate differential included in finalAmount. */
   weekendRateAdjustmentAmount?: number;
   /** DYN-005 / TASK-1040117: genuine pre-promotion nightly rate from server PriceBreakdownDto. */
@@ -117,6 +119,8 @@ type BookingState = {
   /** HSL-109: whether host enabled guest bunk selection and optional per-bed per-night lower-bunk surcharge (INR). */
   holdAllowGuestBunkSelection?: boolean | null;
   holdLowerBunkSurchargePerNight?: number | null;
+  /** GCP-079 (F4): whether infants count toward this room's maximum guest limit (session-only). */
+  holdInfantsCountTowardGuestLimit?: boolean | null;
   /** HSL-063: guest bunk position preference ('any' | 'lower' | 'upper') for hostel dorm bookings. */
   bunkPreference?: 'any' | 'lower' | 'upper';
   /** HSL-117: selected dorm gender kind ('Mixed' | 'FemaleOnly') on flexible dorms (session-only). */

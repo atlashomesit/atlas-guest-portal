@@ -406,6 +406,7 @@ interface Property {
     // photoCount from API is intentionally not used for display; all counts derive from galleryUrls.length
     maxGuests?: number;
     maxCapacity?: number;
+    infantsCountTowardGuestLimit?: boolean | null;
     /** G3-002: from API listing when available */
     checkInTime?: string | null;
     checkOutTime?: string | null;
@@ -3657,6 +3658,7 @@ useEffect(() => {
                         timezoneId={data.timezoneId}
                         coverPhotoUrl={primaryImage}
                         maxGuests={data.maxGuests}
+                        infantsCountTowardGuestLimit={Boolean(data.infantsCountTowardGuestLimit)}
                         propertySlug={propertySlug}
                         unitSlug={unitSlugParam}
                         // TASK-102485: tell the widget the listing lookup FAILED (vs still

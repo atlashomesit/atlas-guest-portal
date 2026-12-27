@@ -3841,6 +3841,11 @@ export default function MarketplaceHomepage() {
           <p className="mx-auto mt-1.5 max-w-md text-sm text-text-muted">
             {t('marketplace.noMatchSub')}
           </p>
+          {(cardStay.guests ?? 0) >= 2 && (
+            <p className="mx-auto mt-1.5 max-w-md text-sm font-medium text-text-primary" data-testid="marketplace-party-too-big">
+              {t('guestCounts.marketplaceOnePlace', { count: cardStay.guests ?? 0 })}
+            </p>
+          )}
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
             {searchParams.get('checkIn') && searchParams.get('checkOut') && parseFlexDays(searchParams.get('flexDays')) < 3 && (
               <button
