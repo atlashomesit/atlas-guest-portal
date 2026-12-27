@@ -4372,6 +4372,12 @@
     "adultsOnlyNoChildren": "Adults only, no children allowed",
     "maxAdultsExceededError": "This room holds fewer adults than selected. Please reduce the number of adults.",
     "maxChildrenExceededError": "This room holds fewer children than selected. Please reduce the number of children.",
-    "searchNoRoomForAdultsChildren": "No single room here matches this mix of adults and children. Try adjusting your guest counts."
+    "searchNoRoomForAdultsChildren": "No single room here matches this mix of adults and children. Try adjusting your guest counts.",
+    "cotAvailableFree": "Baby cot available (free)",
+    "cotAvailableWithFee": "Baby cot available (+{{fee}})",
+    "cotFreeCountOne": "{{count}} free for your dates",
+    "cotFreeCountMany": "{{count}} free for your dates",
+    "cotNoneFreeForDates": "No baby cots free for these dates",
+    "requestBabyCot": "Request a baby cot"
   }
 }

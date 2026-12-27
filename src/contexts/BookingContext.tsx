@@ -124,6 +124,10 @@ type BookingState = {
   holdMaxChildren?: number | null;
   /** GCP-079 (F4): whether infants count toward this room's maximum guest limit (session-only). */
   holdInfantsCountTowardGuestLimit?: boolean | null;
+  /** NEW-GCP-117: baby cot availability & guest checkout request state (session-only). */
+  holdCotAvailable?: boolean | null;
+  holdCotOptionalFeeInr?: number | null;
+  cotRequested?: boolean;
   /** HSL-063: guest bunk position preference ('any' | 'lower' | 'upper') for hostel dorm bookings. */
   bunkPreference?: 'any' | 'lower' | 'upper';
   /** HSL-117: selected dorm gender kind ('Mixed' | 'FemaleOnly') on flexible dorms (session-only). */

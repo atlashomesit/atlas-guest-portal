@@ -92,7 +92,7 @@ import BookDirectPerks from '@/components/trust/BookDirectPerks';
 import DirectBookingTrustCallout from '@/components/booking/DirectBookingTrustCallout';
 import CancellationMilestoneTimeline from '@/components/booking/CancellationMilestoneTimeline';
 import PricingTierDisplay from '@/components/pricing/PricingTierDisplay';
-import { fetchListingById } from '@/api/listingClient';
+import { fetchListingById, fetchListingCotAvailability, type PublicCotAvailability } from '@/api/listingClient';
 import { useListingPhotosFromApi } from '@/contexts/ListingPhotosContext';
 import { fetchGuestPriceBreakdown } from '@/api/pricingClient';
 import { fetchListingCheckoutInfo, type ListingCheckoutInfo } from '@/api/checkoutInfoClient';
@@ -307,6 +307,10 @@ type CheckoutHoldCache = {
   /** NEW-GCP-114: per-room adult & child ceilings preserved across reload. */
   holdMaxAdults?: number | null;
   holdMaxChildren?: number | null;
+  /** NEW-GCP-117: baby cot availability & checkout request state preserved across reload. */
+  holdCotAvailable?: boolean | null;
+  holdCotOptionalFeeInr?: number | null;
+  cotRequested?: boolean;
   /** TASK-1039977 / PAY-006: refundable security deposit amount configured on listing. */
   holdSecurityDepositAmount?: number | null;
   /** TASK-1040087: marketplace booking origin channel preserved across refreshes. */
@@ -542,6 +546,9 @@ const GuestDetailsPage: React.FC = () => {
         bunkPreference: cached?.bunkPreference ?? booking.bunkPreference ?? 'any',
         holdMaxAdults: cached?.holdMaxAdults ?? booking.holdMaxAdults ?? null,
         holdMaxChildren: cached?.holdMaxChildren ?? booking.holdMaxChildren ?? null,
+        holdCotAvailable: cached?.holdCotAvailable ?? booking.holdCotAvailable ?? null,
+        holdCotOptionalFeeInr: cached?.holdCotOptionalFeeInr ?? booking.holdCotOptionalFeeInr ?? null,
+        cotRequested: cached?.cotRequested ?? booking.cotRequested ?? false,
         holdSecurityDepositAmount: cached?.holdSecurityDepositAmount ?? booking.holdSecurityDepositAmount ?? null,
         holdBookingChannel: (urlParams.isAiReceptionistSrc ? 'ai_receptionist' : urlParams.isInstagramLinkSrc ? 'instagram_link' : urlParams.isMarketplaceBrand ? 'marketplace' : null) ?? cached?.holdBookingChannel ?? booking.holdBookingChannel ?? null,
         holdPackage: booking.holdPackage ?? null,
@@ -586,6 +593,9 @@ const GuestDetailsPage: React.FC = () => {
           bunkPreference: cached.bunkPreference ?? booking.bunkPreference ?? 'any',
           holdMaxAdults: cached.holdMaxAdults ?? booking.holdMaxAdults ?? null,
           holdMaxChildren: cached.holdMaxChildren ?? booking.holdMaxChildren ?? null,
+          holdCotAvailable: cached.holdCotAvailable ?? booking.holdCotAvailable ?? null,
+          holdCotOptionalFeeInr: cached.holdCotOptionalFeeInr ?? booking.holdCotOptionalFeeInr ?? null,
+          cotRequested: cached.cotRequested ?? booking.cotRequested ?? false,
           ...restoreDayEvent(booking, cached),
           holdSecurityDepositAmount: cached.holdSecurityDepositAmount ?? booking.holdSecurityDepositAmount ?? null,
           holdBookingChannel: cached.holdBookingChannel ?? booking.holdBookingChannel ?? null,
@@ -1188,6 +1198,9 @@ const GuestDetailsPage: React.FC = () => {
       bunkPreference: booking.bunkPreference ?? 'any',
       holdMaxAdults: booking.holdMaxAdults ?? listingMaxAdults ?? null,
       holdMaxChildren: booking.holdMaxChildren ?? listingMaxChildren ?? null,
+      holdCotAvailable: booking.holdCotAvailable ?? null,
+      holdCotOptionalFeeInr: booking.holdCotOptionalFeeInr ?? null,
+      cotRequested: Boolean(booking.cotRequested),
       holdSecurityDepositAmount: booking.holdSecurityDepositAmount ?? null,
       holdBookingChannel: isAiReceptionistCheckout ? 'ai_receptionist' : isInstagramLinkCheckout ? 'instagram_link' : isMarketplaceCheckout ? 'marketplace' : (booking.holdBookingChannel ?? null),
       checkIn: booking.checkIn ?? null,
@@ -1204,7 +1217,7 @@ const GuestDetailsPage: React.FC = () => {
     holdId, holdToken, holdExpiresAt, holdListingId, priceBreakdown, booking.checkIn, booking.checkOut,
     booking.guests, booking.holdPropertySlug, booking.holdUnitSlug, booking.holdTenantSlug,
     booking.holdListingName, rawCheckoutCoverPhotoUrl, booking.holdCancellationTier, booking.holdCancellationWindowHours, booking.holdRefundFreeUntilUtc,
-    booking.holdGraceHours, booking.holdDormGenderPolicy, booking.dormGenderKind, booking.holdDormMinAge, booking.holdAllowGuestBunkSelection, booking.holdLowerBunkSurchargePerNight, booking.bunkPreference, booking.holdMaxAdults, booking.holdMaxChildren, listingMaxAdults, listingMaxChildren, booking.holdSecurityDepositAmount,
+    booking.holdGraceHours, booking.holdDormGenderPolicy, booking.dormGenderKind, booking.holdDormMinAge, booking.holdAllowGuestBunkSelection, booking.holdLowerBunkSurchargePerNight, booking.bunkPreference, booking.holdMaxAdults, booking.holdMaxChildren, listingMaxAdults, listingMaxChildren, booking.holdCotAvailable, booking.holdCotOptionalFeeInr, booking.cotRequested, booking.holdSecurityDepositAmount,
     booking.holdBookingChannel, isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout,
     booking.listingRatePlanId, booking.ratePlanName, propertySlug, unitSlug, effectiveTenantSlug,
     booking.dayEventListingId, booking.dayEventVisitors, booking.dayEventTermsAccepted, booking.dayEventSurchargeInr,
@@ -1386,6 +1399,32 @@ const GuestDetailsPage: React.FC = () => {
     effectiveTenantSlug,
     updateBooking,
   ]);
+
+  const [cotAvailability, setCotAvailability] = useState<PublicCotAvailability | null>(null);
+  const [cotRequested, setCotRequested] = useState<boolean>(() => Boolean(booking.cotRequested));
+
+  useEffect(() => {
+    const id = holdListingId != null ? Number(holdListingId) : NaN;
+    if (!Number.isFinite(id) || id <= 0) return;
+    const ac = new AbortController();
+    const checkInIso = booking.checkIn ? toCalendarISO(getIstCalendarDate(new Date(booking.checkIn))) : null;
+    const checkOutIso = booking.checkOut ? toCalendarISO(getIstCalendarDate(new Date(booking.checkOut))) : null;
+    void fetchListingCotAvailability(id, checkInIso, checkOutIso, effectiveTenantSlug, ac.signal).then((result) => {
+      if (ac.signal.aborted || !result) return;
+      setCotAvailability(result);
+      if (!result.cotAvailable || result.freeForDates <= 0) {
+        setCotRequested(false);
+        updateBooking({ cotRequested: false });
+      }
+    });
+    return () => ac.abort();
+  }, [holdListingId, effectiveTenantSlug, booking.checkIn, booking.checkOut, updateBooking]);
+
+  const showCotSection = Boolean(
+    cotAvailability?.cotAvailable === true || (booking.holdCotAvailable === true && cotAvailability === null),
+  );
+  const cotSoldOut = cotAvailability !== null && cotAvailability.freeForDates <= 0;
+  const effectiveCotFeeInr = cotAvailability ? cotAvailability.optionalFeeInr : (booking.holdCotOptionalFeeInr ?? null);
 
   useEffect(() => {
     const id = holdListingId != null ? Number(holdListingId) : NaN;
@@ -2415,6 +2454,7 @@ const GuestDetailsPage: React.FC = () => {
           ...(Array.isArray(booking.childAges) && booking.childAges.length > 0 ? { childAges: booking.childAges } : {}),
           // GCP-028: stored for the host; changes no price and no limit.
           ...(infantsCount > 0 ? { infants: infantsCount } : {}),
+          ...(!cotSoldOut && cotRequested ? { cotRequested: true } : {}),
           ...(includeBreakfast ? { includeBreakfast: true } : {}),
           ...(bringingPet ? { pets: 1, hasPets: true } : {}),
           ...(booking.listingRatePlanId != null ? { listingRatePlanId: booking.listingRatePlanId } : {}),
@@ -2470,7 +2510,7 @@ const GuestDetailsPage: React.FC = () => {
     };
     updateBooking({ holdId: Number(newHoldId), holdToken: token, holdExpiresAt: expiresIso });
     return { holdId: Number(newHoldId), holdToken: token, holdExpiresAt: expiresIso };
-  }, [holdListingId, booking.checkIn, booking.checkOut, booking.guests, booking.listingRatePlanId, resolvedBunkPreference, booking.dormGenderKind, includeBreakfast, bringingPet, isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout, effectiveTenantSlug, updateBooking, dayEventDraft, canIssueGstInvoice]);
+  }, [holdListingId, booking.checkIn, booking.checkOut, booking.guests, booking.listingRatePlanId, resolvedBunkPreference, booking.dormGenderKind, includeBreakfast, bringingPet, cotRequested, cotSoldOut, isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout, effectiveTenantSlug, updateBooking, dayEventDraft, canIssueGstInvoice]);
 
   // ── PAY-010: UPI_QR / UPI_DEEPLINK checkout ──────────────────────────────────
   const [upiCheckout, setUpiCheckout] = useState<{
@@ -2694,6 +2734,7 @@ const GuestDetailsPage: React.FC = () => {
           ...(infantsCount > 0 ? { infants: infantsCount } : {}),
           ...(childrenCount > 0 ? { children: childrenCount } : {}),
           ...(Array.isArray(booking.childAges) && booking.childAges.length > 0 ? { childAges: booking.childAges } : {}),
+          ...(!cotSoldOut && cotRequested ? { cotRequested: true } : {}),
           ...(includeBreakfast ? { includeBreakfast: true } : {}),
           ...(bringingPet ? { pets: 1, hasPets: true } : {}),
           ...(booking.listingRatePlanId != null ? { listingRatePlanId: booking.listingRatePlanId } : {}),
@@ -3691,7 +3732,7 @@ const GuestDetailsPage: React.FC = () => {
       holdListingId, updateBooking, navigate, booking.checkIn, booking.checkOut, booking.listingRatePlanId, resolvedBunkPreference, booking.dormGenderKind,
       isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout, displayTotal,
       checkInDisplay, checkOutDisplay, brandName, effectiveTenantSlug,
-      appliedPromoCode, appliedReferralCode, bringingPet, includeBreakfast, selectedPaymentPlan,
+      appliedPromoCode, appliedReferralCode, bringingPet, includeBreakfast, cotRequested, cotSoldOut, selectedPaymentPlan,
       isMultiRoomCheckout, booking.holdGroupReference, booking.holdMultiRoomSelections,
       promoDiscountAmount, referralDiscountAmount, phoneVerificationToken, currency,
       appliedGiftCert, isZeroBalanceGiftCert, netPayableAfterGiftCert,
@@ -4761,6 +4802,56 @@ const GuestDetailsPage: React.FC = () => {
                         );
                       })}
                     </div>
+                  </div>
+                )}
+
+                {/* NEW-GCP-117: Baby cot availability & request checkbox */}
+                {showCotSection && (
+                  <div
+                    className="gd-card"
+                    style={{ padding: '12px 14px', marginBottom: 14 }}
+                    data-testid="gd-cot-section"
+                  >
+                    <p
+                      data-testid="gd-cot-availability"
+                      style={{
+                        margin: 0,
+                        fontSize: 13,
+                        fontWeight: 600,
+                        color: cotSoldOut ? 'var(--support-error, #b91c1c)' : 'var(--gd-ink)',
+                      }}
+                    >
+                      {cotSoldOut
+                        ? t('guestCounts.cotNoneFreeForDates')
+                        : effectiveCotFeeInr != null && effectiveCotFeeInr > 0
+                          ? t('guestCounts.cotAvailableWithFee', { fee: displayPrice(effectiveCotFeeInr) })
+                          : t('guestCounts.cotAvailableFree')}
+                    </p>
+                    <label
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 10,
+                        marginTop: 8,
+                        minHeight: 44,
+                        fontSize: 13,
+                        cursor: cotSoldOut ? 'not-allowed' : 'pointer',
+                        opacity: cotSoldOut ? 0.6 : 1,
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        data-testid="gd-cot-request-checkbox"
+                        disabled={cotSoldOut}
+                        checked={!cotSoldOut && cotRequested}
+                        onChange={(e) => {
+                          const next = e.target.checked;
+                          setCotRequested(next);
+                          updateBooking({ cotRequested: next });
+                        }}
+                      />
+                      <span>{t('guestCounts.requestBabyCot')}</span>
+                    </label>
                   </div>
                 )}
 

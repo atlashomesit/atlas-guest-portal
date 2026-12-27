@@ -4372,6 +4372,12 @@
     "adultsOnlyNoChildren": "للبالغين فقط، غير مسموح بالأطفال",
     "maxAdultsExceededError": "تتسع هذه الغرفة لعدد أقل من البالغين المختارين. يرجى تقليل عدد البالغين.",
     "maxChildrenExceededError": "تتسع هذه الغرفة لعدد أقل من الأطفال المختارين. يرجى تقليل عدد الأطفال.",
-    "searchNoRoomForAdultsChildren": "لا توجد غرفة واحدة تناسب هذا العدد من البالغين والأطفال. جرب تعديل عدد الضيوف."
+    "searchNoRoomForAdultsChildren": "لا توجد غرفة واحدة تناسب هذا العدد من البالغين والأطفال. جرب تعديل عدد الضيوف.",
+    "cotAvailableFree": "سرير أطفال متاح مجاناً",
+    "cotAvailableWithFee": "سرير أطفال متاح (+{{fee}})",
+    "cotFreeCountOne": "متاح {{count}} لتواريخك",
+    "cotFreeCountMany": "متاح {{count}} لتواريخك",
+    "cotNoneFreeForDates": "لا توجد أسرّة أطفال متاحة لهذه التواريخ",
+    "requestBabyCot": "طلب سرير أطفال"
   }
 }

@@ -4372,6 +4372,12 @@
     "adultsOnlyNoChildren": "Solo adultos, no se permiten niños",
     "maxAdultsExceededError": "Esta habitación admite menos adultos de los seleccionados. Reduce el número de adultos.",
     "maxChildrenExceededError": "Esta habitación admite menos niños de los seleccionados. Reduce el número de niños.",
-    "searchNoRoomForAdultsChildren": "Ninguna habitación individual admite esta combinación de adultos y niños. Prueba ajustando la cantidad de huéspedes."
+    "searchNoRoomForAdultsChildren": "Ninguna habitación individual admite esta combinación de adultos y niños. Prueba ajustando la cantidad de huéspedes.",
+    "cotAvailableFree": "Cuna disponible (gratis)",
+    "cotAvailableWithFee": "Cuna disponible (+{{fee}})",
+    "cotFreeCountOne": "{{count}} disponible para tus fechas",
+    "cotFreeCountMany": "{{count}} disponibles para tus fechas",
+    "cotNoneFreeForDates": "No hay cunas disponibles para estas fechas",
+    "requestBabyCot": "Solicitar una cuna"
   }
 }

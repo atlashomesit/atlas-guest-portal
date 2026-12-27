@@ -4372,6 +4372,12 @@
     "adultsOnlyNoChildren": "仅限成人，不允许携带儿童",
     "maxAdultsExceededError": "此房间可容纳的成人数少于所选人数，请减少成人数量。",
     "maxChildrenExceededError": "此房间可容纳的儿童数少于所选人数，请减少儿童数量。",
-    "searchNoRoomForAdultsChildren": "没有单个房间符合此成人和儿童人数组合，请尝试调整入住人数。"
+    "searchNoRoomForAdultsChildren": "没有单个房间符合此成人和儿童人数组合，请尝试调整入住人数。",
+    "cotAvailableFree": "提供婴儿床（免费）",
+    "cotAvailableWithFee": "提供婴儿床（+{{fee}}）",
+    "cotFreeCountOne": "您的日期还有{{count}}张可用",
+    "cotFreeCountMany": "您的日期还有{{count}}张可用",
+    "cotNoneFreeForDates": "所选日期暂无可用婴儿床",
+    "requestBabyCot": "申请婴儿床"
   }
 }

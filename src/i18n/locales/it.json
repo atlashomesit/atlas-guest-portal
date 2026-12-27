@@ -4372,6 +4372,12 @@
     "adultsOnlyNoChildren": "Solo adulti, bambini non ammessi",
     "maxAdultsExceededError": "Questa camera ospita meno adulti rispetto a quelli selezionati. Riduci il numero di adulti.",
     "maxChildrenExceededError": "Questa camera ospita meno bambini rispetto a quelli selezionati. Riduci il numero di bambini.",
-    "searchNoRoomForAdultsChildren": "Nessuna camera singola corrisponde a questa combinazione di adulti e bambini. Prova a modificare il numero di ospiti."
+    "searchNoRoomForAdultsChildren": "Nessuna camera singola corrisponde a questa combinazione di adulti e bambini. Prova a modificare il numero di ospiti.",
+    "cotAvailableFree": "Culla disponibile (gratuita)",
+    "cotAvailableWithFee": "Culla disponibile (+{{fee}})",
+    "cotFreeCountOne": "{{count}} disponibile per le tue date",
+    "cotFreeCountMany": "{{count}} disponibili per le tue date",
+    "cotNoneFreeForDates": "Nessuna culla disponibile per queste date",
+    "requestBabyCot": "Richiedi una culla"
   }
 }

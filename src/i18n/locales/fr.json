@@ -4372,6 +4372,12 @@
     "adultsOnlyNoChildren": "Adultes uniquement, enfants non admis",
     "maxAdultsExceededError": "Cette chambre accueille moins d adultes que sélectionné. Veuillez réduire le nombre d adultes.",
     "maxChildrenExceededError": "Cette chambre accueille moins d enfants que sélectionné. Veuillez réduire le nombre d enfants.",
-    "searchNoRoomForAdultsChildren": "Aucune chambre individuelle ne correspond à ce nombre d adultes et d enfants. Essayez d ajuster le nombre de voyageurs."
+    "searchNoRoomForAdultsChildren": "Aucune chambre individuelle ne correspond à ce nombre d adultes et d enfants. Essayez d ajuster le nombre de voyageurs.",
+    "cotAvailableFree": "Lit bébé disponible (gratuit)",
+    "cotAvailableWithFee": "Lit bébé disponible (+{{fee}})",
+    "cotFreeCountOne": "{{count}} disponible pour vos dates",
+    "cotFreeCountMany": "{{count}} disponibles pour vos dates",
+    "cotNoneFreeForDates": "Aucun lit bébé disponible pour ces dates",
+    "requestBabyCot": "Demander un lit bébé"
   }
 }

@@ -4372,6 +4372,12 @@
     "adultsOnlyNoChildren": "Somente adultos, crianças não permitidas",
     "maxAdultsExceededError": "Este quarto comporta menos adultos do que o selecionado. Reduza o número de adultos.",
     "maxChildrenExceededError": "Este quarto comporta menos crianças do que o selecionado. Reduza o número de crianças.",
-    "searchNoRoomForAdultsChildren": "Nenhum quarto individual comporta essa combinação de adultos e crianças. Tente ajustar o número de hóspedes."
+    "searchNoRoomForAdultsChildren": "Nenhum quarto individual comporta essa combinação de adultos e crianças. Tente ajustar o número de hóspedes.",
+    "cotAvailableFree": "Berço disponível (grátis)",
+    "cotAvailableWithFee": "Berço disponível (+{{fee}})",
+    "cotFreeCountOne": "{{count}} disponível para suas datas",
+    "cotFreeCountMany": "{{count}} disponíveis para suas datas",
+    "cotNoneFreeForDates": "Nenhum berço disponível para estas datas",
+    "requestBabyCot": "Solicitar um berço"
   }
 }

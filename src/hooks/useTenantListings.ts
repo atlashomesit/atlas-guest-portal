@@ -82,6 +82,10 @@ export type TenantPropertyRecord = {
   maxChildren?: number | null;
   /** GCP-079 (F4): When true, infants count toward this room's maximum guest limit (off by default). */
   infantsCountTowardGuestLimit?: boolean;
+  /** NEW-GCP-117: Baby cot/crib availability from PublicListingDto. */
+  cotAvailable?: boolean;
+  cotTotalOwned?: number;
+  cotOptionalFeeInr?: number | null;
   lowerBunkSurchargePerNight?: number | null;
   /** HSL-117: night-by-night flexible Mixed / Female-Only dorm mode enabled. */
   flexibleGenderEnabled?: boolean;
@@ -208,6 +212,9 @@ export const mapDtoToProperty = (dto: PublicListing): TenantPropertyRecord => {
     dormGenderPolicy: dto.dormGenderPolicy ?? null,
     allowGuestBunkSelection: dto.allowGuestBunkSelection ?? false,
     infantsCountTowardGuestLimit: dto.infantsCountTowardGuestLimit ?? false,
+    cotAvailable: dto.cotAvailable ?? false,
+    cotTotalOwned: dto.cotTotalOwned ?? 0,
+    cotOptionalFeeInr: dto.cotOptionalFeeInr ?? null,
     lowerBunkSurchargePerNight: dto.lowerBunkSurchargePerNight ?? null,
     flexibleGenderEnabled: dto.flexibleGenderEnabled ?? false,
     clusterRole: dto.clusterRole ?? null,
