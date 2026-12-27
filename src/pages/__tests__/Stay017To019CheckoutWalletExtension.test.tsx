@@ -344,5 +344,46 @@ describe("STAY-017-FE, STAY-018-FE, STAY-019-FE: Self-Checkout TZ, White-Label W
     fireEvent.change(screen.getByTestId("extend-stay-date-input"), { target: { value: "2099-08-05" } });
     await settle();
     expect(screen.queryByTestId("extend-stay-card")).not.toBeInTheDocument();
+
+    // Auto-hide cleanly on HTTP 503 PAYMENT_PROVIDER_NOT_CONFIGURED from /extend-order
+    cleanup();
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/extend-quote")) {
+        return jsonResponse({
+          available: true,
+          unavailableReason: null,
+          extraNights: 2,
+          extraTotalAmount: 5000,
+          extraTotalInr: 5000,
+          currentCheckoutDate: "2099-08-03",
+          requestedCheckoutDate: "2099-08-05",
+        });
+      }
+      if (url.includes("/extend-order")) {
+        return jsonResponse({ error: "PAYMENT_PROVIDER_NOT_CONFIGURED" }, 503);
+      }
+      return jsonResponse({});
+    });
+    const onUnavailable503 = vi.fn();
+    render(
+      <StayExtensionCard
+        bookingId={1903}
+        token="tok-1903"
+        currentCheckoutDateIso="2099-08-03"
+        currentCheckoutDisplay="3 Aug 2099"
+        currency="INR"
+        guestName="Meera"
+        propertyName="Fort Kochi Villa"
+        onUnavailable={onUnavailable503}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("extend-stay-trigger"));
+    fireEvent.change(screen.getByTestId("extend-stay-date-input"), { target: { value: "2099-08-05" } });
+    await settle();
+    fireEvent.click(screen.getByTestId("extend-stay-pay-btn"));
+    await settle();
+    expect(onUnavailable503).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("extend-stay-card")).not.toBeInTheDocument();
   });
 });

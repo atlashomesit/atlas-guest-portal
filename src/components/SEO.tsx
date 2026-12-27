@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { getTenantContext } from "../tenant/tenantContext";
+import { isGuestLink, isGuestStayRoutePath } from "../utils/guestLinkPage";
 
 // Default OG/Twitter preview image shipped in index.html. Used as the fallback when a route
 // renders <SEO> without an `image` on Platform/marketplace hosts only.
@@ -8,8 +9,16 @@ import { getTenantContext } from "../tenant/tenantContext";
 // without exporting isNeutralBrandingMode keep working.
 export const DEFAULT_OG_IMAGE = "/og-image.png";
 
+function isOnGuestStayRoute(): boolean {
+  if (typeof window === "undefined") return false;
+  const pathname = window.location.pathname || "";
+  const search = window.location.search || "";
+  return isGuestStayRoutePath(pathname) || isGuestLink(pathname, search);
+}
+
 function resolveOgImageFallback(explicit?: string): string {
   if (explicit) return explicit;
+  if (isOnGuestStayRoute()) return "";
   const ctx = getTenantContext();
   const isWhiteLabel = Boolean(ctx?.legalContactPack?.isCustomDomain);
   const isNeutral = ctx?.guestCommsBrandingMode === "Neutral";
@@ -128,6 +137,12 @@ const SEO = ({
       }
     } else if (existingSiteName) {
       existingSiteName.remove();
+    }
+
+    // STAY-001: Keep apple-mobile-web-app-title aligned with host siteName and wipe marketplace baseline on stay routes.
+    if (trimmedSiteName || isOnGuestStayRoute()) {
+      const appleAppTitle = ensureMeta("apple-mobile-web-app-title");
+      appleAppTitle.content = trimmedSiteName || title || "Stay";
     }
 
     const resolvedTwitterCard = twitterCard ?? (image ? "summary_large_image" : "summary");

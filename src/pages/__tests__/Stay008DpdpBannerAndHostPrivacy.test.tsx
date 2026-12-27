@@ -5,6 +5,10 @@ import App from "../../App";
 import CookieConsentBanner from "../../components/CookieConsentBanner";
 import DpdpFiduciaryNotice from "../../components/compliance/DpdpFiduciaryNotice";
 import PrivacyPage from "../PrivacyPage";
+import PreArrivalFormPage from "../PreArrivalFormPage";
+import StayExtensionPage from "../StayExtensionPage";
+import LobbyCheckinLinkPage from "../LobbyCheckinLinkPage";
+import ReviewSubmitPage from "../ReviewSubmitPage";
 import {
   clearStoredGuestStayMeta,
   GuestStayProvider,
@@ -202,5 +206,128 @@ describe("STAY-008-FE: DPDP cookie banner & host-branded privacy notice across a
     expect(href).not.toContain("brand=atlastays");
     expect(href).toContain("/privacy");
     expect(href).toContain("stayHost=Coorg");
+  });
+
+  it("includes /trip-summary/:shareToken and stay-scoped /privacy in isGuestLink and suppresses marketplace chrome in App", async () => {
+    expect(isGuestLink("/trip-summary/share-tok-123", "")).toBe(true);
+    expect(isGuestLink("/privacy", "?stayHost=Destiny%20Leisure")).toBe(true);
+    expect(isGuestLink("/privacy", "?stay=1")).toBe(true);
+    expect(isGuestLink("/privacy", "")).toBe(false);
+
+    setMarketplaceMode(true);
+    _setTenantContextForTests({
+      slug: "atlas",
+      name: "Atlastays",
+      brandName: "Atlastays",
+      isMarketplaceRoot: true,
+    } as TenantInfo);
+
+    window.history.pushState({}, "", "/privacy?stayHost=Destiny%20Leisure");
+    render(<App />);
+    await settle();
+    await settle();
+
+    expect(document.getElementById("navbar_container")).toBeNull();
+    expect(screen.queryByTestId("support-widget-trigger")).toBeNull();
+    expect(screen.getByTestId("guest-link-footer")).toBeInTheDocument();
+  });
+
+  it("PreArrivalFormPage, StayExtensionPage, LobbyCheckinLinkPage, and ReviewSubmitPage register host brand into GuestStayContext for CookieConsentBanner", async () => {
+    setMarketplaceMode(true);
+    _setTenantContextForTests({
+      slug: "atlas",
+      name: "Atlastays",
+      brandName: "Atlastays",
+      isMarketplaceRoot: true,
+    } as TenantInfo);
+
+    const cases: Array<{
+      name: string;
+      initialEntry: string;
+      routePath: string;
+      element: React.ReactElement;
+      payload: Record<string, unknown>;
+      expectedBrand: string;
+    }> = [
+      {
+        name: "PreArrivalFormPage",
+        initialEntry: "/pre-arrival?bookingId=91&token=tok-pa",
+        routePath: "/pre-arrival",
+        element: <PreArrivalFormPage />,
+        payload: { bookingId: 91, propertyName: "Malabar Estates", listingName: "Spice Villa" },
+        expectedBrand: "Malabar Estates",
+      },
+      {
+        name: "StayExtensionPage",
+        initialEntry: "/stay-extension/ext-tok-92",
+        routePath: "/stay-extension/:token",
+        element: <StayExtensionPage />,
+        payload: {
+          bookingId: 92,
+          propertyName: "Coorg Mist Retreat",
+          listingName: "Estate Cottage",
+          side: "after",
+          extraNightDate: "2099-09-05",
+          newCheckInDate: "2099-09-03",
+          newCheckOutDate: "2099-09-06",
+          standardRateInr: 4000,
+          discountedRateInr: 3600,
+          gstAmountInr: 0,
+          totalOfferInr: 3600,
+          discountPercent: 10,
+          savingsInr: 400,
+          available: true,
+        },
+        expectedBrand: "Coorg Mist Retreat",
+      },
+      {
+        name: "LobbyCheckinLinkPage",
+        initialEntry: "/lobby/lobby-tok-93",
+        routePath: "/lobby/:token",
+        element: <LobbyCheckinLinkPage />,
+        payload: { propertyName: "Zostel Heritage", available: true, frontDeskLine: "+919876543210" },
+        expectedBrand: "Zostel Heritage",
+      },
+      {
+        name: "ReviewSubmitPage",
+        initialEntry: "/review/94?t=rev-tok-94",
+        routePath: "/review/:bookingId",
+        element: <ReviewSubmitPage />,
+        payload: {
+          bookingId: 94,
+          guestName: "Rohan",
+          propertyName: "Sahyadri Retreats",
+          listingName: "Pool Suite",
+          listingId: 901,
+          checkedOut: true,
+          alreadyReviewed: false,
+          checkoutDate: "2026-12-20",
+        },
+        expectedBrand: "Sahyadri Retreats",
+      },
+    ];
+
+    for (const c of cases) {
+      resetCookieConsent();
+      clearStoredGuestStayMeta();
+      vi.mocked(global.fetch).mockImplementation(async () =>
+        new Response(JSON.stringify(c.payload), { status: 200, headers: { "content-type": "application/json" } }),
+      );
+      render(
+        <GuestStayProvider>
+          <MemoryRouter initialEntries={[c.initialEntry]}>
+            <Routes>
+              <Route path={c.routePath} element={c.element} />
+            </Routes>
+            <CookieConsentBanner />
+          </MemoryRouter>
+        </GuestStayProvider>,
+      );
+      await settle();
+      const compact = screen.getByTestId("cookie-consent-compact-copy").textContent ?? "";
+      expect(compact, c.name).toContain(`${c.expectedBrand} uses cookies`);
+      expect(compact, c.name).not.toMatch(/Atlastays|This site/i);
+      cleanup();
+    }
   });
 });

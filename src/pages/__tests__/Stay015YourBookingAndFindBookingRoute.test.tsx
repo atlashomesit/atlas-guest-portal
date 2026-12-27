@@ -62,13 +62,18 @@ describe("STAY-015-FE: /your-booking lookup route & neutral /find-booking chrome
     const banner = screen.getByTestId("cookie-consent-banner");
     expect(banner.textContent).not.toMatch(/Atlastays/i);
 
-    // Submits lookup cleanly to POST /api/public/bookings/resend-link
+    // Submits lookup cleanly to POST /api/public/bookings/resend-link with phoneOrEmail contract
     fireEvent.change(screen.getByTestId("find-booking-ref-input"), { target: { value: "BK-502" } });
     fireEvent.change(screen.getByTestId("find-booking-contact-input"), { target: { value: "guest@example.com" } });
     fireEvent.click(screen.getByTestId("find-booking-submit"));
     await settle();
 
     expect(screen.getByTestId("find-booking-success")).toBeInTheDocument();
+    const resendCall = vi.mocked(global.fetch).mock.calls.find(([url]) => String(url).includes("/resend-link"));
+    expect(resendCall).toBeTruthy();
+    const sentPayload = JSON.parse(String(resendCall![1]?.body ?? "{}")) as Record<string, unknown>;
+    expect(sentPayload.bookingRef).toBe("BK-502");
+    expect(sentPayload.phoneOrEmail).toBe("guest@example.com");
   });
 
   it("renders /find-booking on atlastays.com without marketplace navbar, footer, or Atlastays cookie banner", async () => {

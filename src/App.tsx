@@ -8,7 +8,7 @@ import Navbar from "./components/commonComponents/navbar/Navbar"
 import Footer from "./components/commonComponents/footer/Footer"
 import GuestLinkFooter from "./components/commonComponents/footer/GuestLinkFooter"
 import { GuestLinkPageContext, isGuestLink, isGuestStayRoutePath } from "./utils/guestLinkPage"
-import { clearStoredGuestStayMeta, GuestStayProvider } from "./contexts/GuestStayContext"
+import { clearStoredGuestStayMeta, GuestStayProvider, readStoredGuestStayMeta } from "./contexts/GuestStayContext"
 import { isMarketplaceSite } from "./tenant/displayBrand"
 import ScrollToTop from "./ScrollTop"
 import ErrorBoundary from "./components/ErrorBoundary"
@@ -293,8 +293,16 @@ function AppWrapper() {
 
   // A tab opened from a message link keeps the guest's booking pages free of atlastays.com selling. Read once: the same
   // address reached from inside the site (after checkout, My bookings) keeps the normal site around it.
-  const [openedFromGuestLink] = useState(() => isGuestLink(location.pathname, location.search));
-  const isGuestLinkPage = openedFromGuestLink && isGuestLink(location.pathname, location.search) && isMarketplaceSite();
+  // STAY-008: stay-scoped /privacy visits (query param or stored stay context) stay free of marketplace chrome too.
+  const isPrivacyRoute = location.pathname === '/privacy' || location.pathname === '/privacy-policy';
+  const hasStoredStayPrivacy = isPrivacyRoute && Boolean(readStoredGuestStayMeta()?.isStayContext);
+  const [openedFromGuestLink] = useState(
+    () => isGuestLink(location.pathname, location.search) || hasStoredStayPrivacy,
+  );
+  const isGuestLinkPage =
+    (openedFromGuestLink || hasStoredStayPrivacy) &&
+    (isGuestLink(location.pathname, location.search) || hasStoredStayPrivacy) &&
+    isMarketplaceSite();
   // index.html's own title sells the marketplace; the page's title replaces this once the booking is on screen.
   useEffect(() => {
     if (isGuestLinkPage) document.title = t('guestLink.documentTitle');

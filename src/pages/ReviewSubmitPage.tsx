@@ -9,6 +9,7 @@ import { messageFromApiResponse } from "../utils/serverErrorFromResponse";
 import { getTenantBrandName } from "../tenant/displayBrand";
 import { resolveReviewLinkParams } from "./reviewLinkParams";
 import CustomReviewQuestions, { type CustomAnswer, type CustomQuestion } from "../components/CustomReviewQuestions";
+import { useRegisterGuestStayMeta } from "@/contexts/GuestStayContext";
 import { useTranslation } from "@/hooks/useTranslation";
 
 interface ReviewEligibility {
@@ -137,6 +138,11 @@ export default function ReviewSubmitPage() {
   const [missingCode, setMissingCode] = useState(false);
 
   const [eligibility, setEligibility] = useState<ReviewEligibility | null>(null);
+  useRegisterGuestStayMeta(
+    eligibility
+      ? { hostBrandName: eligibility.propertyName?.trim() || eligibility.listingName?.trim() || null }
+      : null,
+  );
   const [funnelConfig, setFunnelConfig] = useState<ReviewFunnelConfig | null>(null);
   const [funnelLoaded, setFunnelLoaded] = useState(false);
   const [loading, setLoading] = useState(true);

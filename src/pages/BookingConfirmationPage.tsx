@@ -329,6 +329,8 @@ interface BookingSummary {
   hasIdDocument?: boolean;
   hasArrivalTime?: boolean;
   houseRulesPending?: boolean;
+  /** STAY-020: true only when a registration/house-rules signature actually exists on the server. */
+  hasRegistrationSignature?: boolean;
   /** GUEST-005: server owns the near-checkout timing policy; absent means hidden. */
   checkoutBriefingVisible?: boolean;
   hoursUntilCheckin?: number;
@@ -1438,9 +1440,12 @@ export default function BookingConfirmationPage() {
     return <CompanionArrivalHub bookingId={bookingId} companionToken={companionToken} />;
   }
 
+  const earlyStaySiteName = brandName && !/atlas/i.test(brandName) ? brandName : t("guestLink.documentTitle");
+
   if (loading) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
+        <SEO title={t("guestLink.documentTitle")} siteName={earlyStaySiteName} noindex />
         <div className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 border-3 border-border-subtle border-t-brand-primary rounded-full animate-spin" />
           <p className="text-sm text-text-secondary">{t("yourBooking.loading")}</p>
@@ -1475,6 +1480,7 @@ export default function BookingConfirmationPage() {
       };
       return (
         <div className="min-h-[60vh] flex items-center justify-center px-4">
+          <SEO title={t("guestLink.documentTitle")} siteName={earlyStaySiteName} noindex />
           <div className="max-w-md text-center space-y-4">
             <div className="text-4xl">🔍</div>
             <h1 className="text-xl font-bold text-text-primary">{t("confirmation.bookingNotFound")}</h1>
@@ -1497,6 +1503,7 @@ export default function BookingConfirmationPage() {
     const incomplete = loadFailure === "incompleteLink";
     return (
       <div className="min-h-[60vh] flex items-center justify-center px-4">
+        <SEO title={t("guestLink.documentTitle")} siteName={earlyStaySiteName} noindex />
         <div role="alert" data-testid="booking-load-problem" className="max-w-md text-center space-y-4">
           <h1 className="text-xl font-bold text-text-primary">{t(incomplete ? 'guestLink.incompleteTitle' : 'guestLink.loadFailedTitle')}</h1>
           <p className="text-sm text-text-secondary">{t(incomplete ? 'guestLink.incompleteBody' : 'guestLink.loadFailedBody')}</p>
@@ -1608,7 +1615,7 @@ export default function BookingConfirmationPage() {
       ? buildApiUrl(`/api/public/bookings/${resolvedBookingId}/guidebook/pdf?t=${encodeURIComponent(token)}`)
       : "";
   const proformaPdfUrl =
-    resolvedBookingId && token && !companionToken && booking.hasProformaInvoice !== false
+    resolvedBookingId && token && !companionToken && booking.hasProformaInvoice === true
       ? buildApiUrl(`/api/public/bookings/${resolvedBookingId}/proforma.pdf?t=${encodeURIComponent(token)}`)
       : "";
   const hasPosOrdersForDocs =
@@ -1666,15 +1673,15 @@ export default function BookingConfirmationPage() {
   const googleCalendarUrl = calendarEventArgs ? buildGoogleCalendarUrl(buildBookingCalendarEvent(calendarEventArgs)) : "";
   function downloadCalendar() {
     if (!booking || !calendarEventArgs) return;
-    const uid = `atlas-booking-${booking.bookingId}@atlashomestays.com`; // eslint-disable-line atlas-brand/no-atlas-string-leak -- iCal UID domain, not user-visible
-    const tenantName = brandName;
+    const uid = `stay-booking-${booking.bookingId}@stay-booking.local`;
+    const tenantName = brandName || booking.propertyName || t("guestLink.documentTitle");
     const ics = buildBookingIcsContent({ ...calendarEventArgs, uid, prodName: tenantName });
 
     const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `atlas-booking-${booking.bookingId}.ics`;
+    a.download = `stay-booking-${booking.bookingId}.ics`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -2732,7 +2739,7 @@ export default function BookingConfirmationPage() {
                         : t("confirmation.downloadSplitBillPdf", { slot: String(slot.slotIndex) })}
                     </a>
                   ))}
-                  {booking.houseRulesPending === false && registrationPdfBookingRef && token && !companionToken && (
+                  {booking.hasRegistrationSignature === true && registrationPdfBookingRef && token && !companionToken && (
                     <SignedRegistrationPdfButton
                       isSigned
                       bookingRef={registrationPdfBookingRef}
@@ -3383,7 +3390,7 @@ export default function BookingConfirmationPage() {
             hasSmartLock={Boolean(booking.hasSmartLock)}
             isActiveStay={booking.status === "CheckedIn" || Boolean(effectiveDoorCode)}
             doorLabel={booking.doorCodeLabel ?? undefined}
-            isRegistrationSigned={booking.houseRulesPending === false}
+            isRegistrationSigned={booking.hasRegistrationSignature === true}
             canEditB2bGst={booking.canEditB2bGst === true}
             canIssueGstInvoice={supportsGstInvoice}
           />

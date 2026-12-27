@@ -119,6 +119,7 @@ describe("STAY-003-FE & STAY-004-FE: Guidebook PDF & tokenized guest documents",
 
   it("STAY-004-FE: renders Bill of Supply (never GST Tax Invoice) for GSTIN-less host, plus POS receipt & Sleeper Split Bill PDFs when present", async () => {
     mockConfirmationFetch({
+      hasProformaInvoice: true,
       canIssueGstInvoice: false,
       canEditB2bGst: false,
       hasGstInvoice: false,
@@ -155,7 +156,7 @@ describe("STAY-003-FE & STAY-004-FE: Guidebook PDF & tokenized guest documents",
     expect(split2.textContent ?? "").toContain("Rohan");
   });
 
-  it("STAY-004-FE: hides POS receipt & split bill links when none exist and uses Proforma Invoice label when canIssueGstInvoice is true", async () => {
+  it("STAY-004-FE: hides Proforma button when hasProformaInvoice is false or absent, and shows Proforma Invoice label when true + canIssueGstInvoice", async () => {
     mockConfirmationFetch({
       canIssueGstInvoice: true,
       canEditB2bGst: true,
@@ -163,6 +164,27 @@ describe("STAY-003-FE & STAY-004-FE: Guidebook PDF & tokenized guest documents",
       splitFolioSlots: [],
     });
 
+    const { unmount } = render(
+      <MemoryRouter initialEntries={["/booking/50304?t=tok-docs-no-pf"]}>
+        <Routes>
+          <Route path="/booking/:bookingId" element={<BookingConfirmationPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await settle();
+
+    expect(screen.queryByTestId("download-proforma-pdf-btn")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("download-pos-receipt-pdf-btn")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("download-split-bill-pdf-btn-1")).not.toBeInTheDocument();
+    unmount();
+
+    mockConfirmationFetch({
+      hasProformaInvoice: true,
+      canIssueGstInvoice: true,
+      canEditB2bGst: true,
+      posOrderCount: 0,
+      splitFolioSlots: [],
+    });
     render(
       <MemoryRouter initialEntries={["/booking/50304?t=tok-docs-gst"]}>
         <Routes>
@@ -174,7 +196,5 @@ describe("STAY-003-FE & STAY-004-FE: Guidebook PDF & tokenized guest documents",
 
     const proformaBtn = screen.getByTestId("download-proforma-pdf-btn");
     expect(proformaBtn.textContent ?? "").toMatch(/Proforma Invoice/i);
-    expect(screen.queryByTestId("download-pos-receipt-pdf-btn")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("download-split-bill-pdf-btn-1")).not.toBeInTheDocument();
   });
 });
