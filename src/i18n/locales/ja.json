@@ -4362,5 +4362,16 @@
     "forDatesExtraGuests": "ご希望の日程では、料金のうち{{amount}}が追加ゲスト分（{{count}}名）です",
     "oneInfant": "乳幼児{{count}}名 - 定員には含まれません",
     "manyInfants": "乳幼児{{count}}名 - 定員には含まれません"
+  },
+  "guestReadyHost": {
+    "defaultLabel": "受け入れ準備万端のホスト",
+    "defaultDescription": "確認済みの施設設定、オンライン決済対応、迅速なホスト連絡体制。",
+    "badgeAriaLabel": "{{label}}の詳細",
+    "modalTitle": "確認済みの予約受け入れ体制",
+    "closeDetails": "詳細を閉じる",
+    "checkSetup": "充実した施設情報、アクセス案内、確認済みの宿泊料金",
+    "checkCheckout": "直接予約向けの即時オンライン決済チェックアウト対応",
+    "checkResponsiveness": "ゲストのメッセージやレビューへの安定した迅速対応",
+    "gotIt": "了解しました"
   }
 }

@@ -4362,5 +4362,16 @@
     "forDatesExtraGuests": "在您的入住日期内，总价中有{{amount}}为额外房客费用（{{count}}位）",
     "oneInfant": "{{count}}名婴幼儿 - 不计入房客人数上限",
     "manyInfants": "{{count}}名婴幼儿 - 不计入房客人数上限"
+  },
+  "guestReadyHost": {
+    "defaultLabel": "已做好迎客准备的房东",
+    "defaultDescription": "已核验房源信息、支持在线结账且房东沟通积极及时。",
+    "badgeAriaLabel": "{{label}}详情",
+    "modalTitle": "已核验的预订就绪状态",
+    "closeDetails": "关闭详情",
+    "checkSetup": "完整的房源信息、路线指引及已核验的每晚房价",
+    "checkCheckout": "已为直接预订配置即时在线支付结账",
+    "checkResponsiveness": "持续及时回复住客消息与评价",
+    "gotIt": "知道了"
   }
 }

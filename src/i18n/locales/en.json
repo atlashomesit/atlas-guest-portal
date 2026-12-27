@@ -4362,5 +4362,16 @@
     "forDatesExtraGuests": "For your dates, {{amount}} of the price is for extra guests ({{count}})",
     "oneInfant": "{{count}} infant - does not count toward the guest limit",
     "manyInfants": "{{count}} infants - do not count toward the guest limit"
+  },
+  "guestReadyHost": {
+    "defaultLabel": "Guest-Ready Host",
+    "defaultDescription": "Verified property setup, online checkout ready, and active host communication.",
+    "badgeAriaLabel": "{{label}} details",
+    "modalTitle": "Verified booking readiness",
+    "closeDetails": "Close details",
+    "checkSetup": "Complete property details, directions, and verified nightly rates",
+    "checkCheckout": "Instant online payment checkout configured for direct bookings",
+    "checkResponsiveness": "Consistent responsiveness to guest messages and reviews",
+    "gotIt": "Got it"
   }
 }

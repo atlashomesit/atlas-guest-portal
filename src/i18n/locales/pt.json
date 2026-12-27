@@ -4362,5 +4362,16 @@
     "forDatesExtraGuests": "Para as suas datas, {{amount}} do preço refere-se a hóspedes extras ({{count}})",
     "oneInfant": "{{count}} bebê - não conta no limite de hóspedes",
     "manyInfants": "{{count}} bebês - não contam no limite de hóspedes"
+  },
+  "guestReadyHost": {
+    "defaultLabel": "Anfitrião pronto para hóspedes",
+    "defaultDescription": "Configuração verificada da propriedade, pagamento online pronto e comunicação ativa do anfitrião.",
+    "badgeAriaLabel": "Detalhes de {{label}}",
+    "modalTitle": "Prontidão de reserva verificada",
+    "closeDetails": "Fechar detalhes",
+    "checkSetup": "Detalhes completos da propriedade, direções e diárias verificadas",
+    "checkCheckout": "Pagamento online instantâneo configurado para reservas diretas",
+    "checkResponsiveness": "Respostas consistentes a mensagens e avaliações de hóspedes",
+    "gotIt": "Entendi"
   }
 }

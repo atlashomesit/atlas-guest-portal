@@ -4362,5 +4362,16 @@
     "forDatesExtraGuests": "Für Ihre Daten entfallen {{amount}} des Preises auf zusätzliche Gäste ({{count}})",
     "oneInfant": "{{count}} Kleinkind – zählt nicht zum Gästelimit",
     "manyInfants": "{{count}} Kleinkinder – zählen nicht zum Gästelimit"
+  },
+  "guestReadyHost": {
+    "defaultLabel": "Gastbereiter Gastgeber",
+    "defaultDescription": "Geprüfte Unterkunftsangaben, Online-Zahlung bereit und aktive Gastgeber-Kommunikation.",
+    "badgeAriaLabel": "Details zu {{label}}",
+    "modalTitle": "Geprüfte Buchungsbereitschaft",
+    "closeDetails": "Details schließen",
+    "checkSetup": "Vollständige Unterkunftsdetails, Wegbeschreibung und geprüfte Nachtpreise",
+    "checkCheckout": "Sofortige Online-Zahlung für Direktbuchungen eingerichtet",
+    "checkResponsiveness": "Zuverlässige Antworten auf Gästenachrichten und Bewertungen",
+    "gotIt": "Verstanden"
   }
 }

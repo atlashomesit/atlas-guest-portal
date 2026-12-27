@@ -4362,5 +4362,16 @@
     "forDatesExtraGuests": "Per le tue date, {{amount}} del prezzo è per gli ospiti extra ({{count}})",
     "oneInfant": "{{count}} neonato - non conta nel limite di ospiti",
     "manyInfants": "{{count}} neonati - non contano nel limite di ospiti"
+  },
+  "guestReadyHost": {
+    "defaultLabel": "Host pronto ad accogliere",
+    "defaultDescription": "Struttura verificata, pagamento online attivo e comunicazione costante dell’host.",
+    "badgeAriaLabel": "Dettagli {{label}}",
+    "modalTitle": "Prontezza di prenotazione verificata",
+    "closeDetails": "Chiudi dettagli",
+    "checkSetup": "Dettagli completi della struttura, indicazioni e tariffe per notte verificate",
+    "checkCheckout": "Pagamento online immediato configurato per le prenotazioni dirette",
+    "checkResponsiveness": "Risposta costante ai messaggi e alle recensioni degli ospiti",
+    "gotIt": "Ho capito"
   }
 }

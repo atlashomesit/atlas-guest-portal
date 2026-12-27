@@ -4362,5 +4362,16 @@
     "forDatesExtraGuests": "선택한 날짜 요금 중 {{amount}}은 추가 인원({{count}}명) 요금입니다",
     "oneInfant": "유아 {{count}}명 - 최대 인원에 포함되지 않음",
     "manyInfants": "유아 {{count}}명 - 최대 인원에 포함되지 않음"
+  },
+  "guestReadyHost": {
+    "defaultLabel": "게스트 맞이 준비 완료 호스트",
+    "defaultDescription": "검증된 숙소 설정, 온라인 결제 준비 완료 및 활발한 호스트 소통.",
+    "badgeAriaLabel": "{{label}} 세부정보",
+    "modalTitle": "검증된 예약 준비 상태",
+    "closeDetails": "세부정보 닫기",
+    "checkSetup": "완전한 숙소 정보, 오시는 길 및 검증된 1박 요금",
+    "checkCheckout": "직접 예약을 위한 즉시 온라인 결제 체크아웃 구성 완료",
+    "checkResponsiveness": "게스트 메시지와 리뷰에 대한 꾸준한 응답",
+    "gotIt": "확인"
   }
 }
