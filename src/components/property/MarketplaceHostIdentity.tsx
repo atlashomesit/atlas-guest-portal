@@ -5,6 +5,7 @@ import VerifiedLocationBadge from '@/components/marketplace/VerifiedLocationBadg
 import { buildApiUrl } from '@/api/client';
 import { isMarketplaceMode } from '@/tenant/tenantResolver';
 import HostIdentityLabel from './HostIdentityLabel';
+import GuestReadyHostBadge, { type HostReadinessBadgeDto } from './GuestReadyHostBadge';
 import { TopHostBadge, type TopHostStatsDto } from '@/components/marketplace/TopHostBadge';
 import { useTranslation } from '@/hooks/useTranslation';
 
@@ -33,6 +34,8 @@ function IdentityRead({ listingId, hostSlug }: { listingId: number; hostSlug?: s
     topHost: boolean;
     topHostStats: TopHostStatsDto | null;
     locationVerified: boolean;
+    isGuestReadyHost: boolean;
+    engagementBadge: HostReadinessBadgeDto | null;
   } | null>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -45,6 +48,8 @@ function IdentityRead({ listingId, hostSlug }: { listingId: number; hostSlug?: s
           topHost?: unknown;
           topHostStats?: TopHostStatsDto | null;
           isLocationVerified?: unknown;
+          isGuestReadyHost?: unknown;
+          engagementBadge?: HostReadinessBadgeDto | null;
         }>;
       })
       .then(data => {
@@ -55,6 +60,8 @@ function IdentityRead({ listingId, hostSlug }: { listingId: number; hostSlug?: s
             topHost: data.listingId === listingId && data.topHost === true,
             topHostStats: data.topHostStats ?? null,
             locationVerified: data.listingId === listingId && data.isLocationVerified === true,
+            isGuestReadyHost: data.listingId === listingId && data.isGuestReadyHost === true,
+            engagementBadge: data.listingId === listingId ? (data.engagementBadge ?? null) : null,
           });
         }
       })
@@ -65,6 +72,7 @@ function IdentityRead({ listingId, hostSlug }: { listingId: number; hostSlug?: s
   return (
     <div className="flex flex-col gap-2">
       {isSame && result?.topHost && <TopHostBadge stats={result.topHostStats} />}
+      {isSame && result?.isGuestReadyHost && <GuestReadyHostBadge earned badge={result.engagementBadge} />}
       <HostIdentityLabel marketplace verified={isSame && result?.verified === true} explain />
       <VerifiedLocationBadge verified={isSame && result?.locationVerified === true} />
       <div className="flex flex-wrap items-center gap-x-4">

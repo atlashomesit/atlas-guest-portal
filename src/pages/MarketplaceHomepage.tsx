@@ -47,6 +47,7 @@ import {
   type CompareStayItem,
 } from '@/components/marketplace/CompareStaysDrawer';
 import { TopHostBadge, type TopHostStatsDto } from '@/components/marketplace/TopHostBadge';
+import GuestReadyHostBadge, { type HostReadinessBadgeDto } from '@/components/property/GuestReadyHostBadge';
 import SplitStayPairCard from '@/components/marketplace/SplitStayPairCard';
 import {
   buildClientSplitStayPairs,
@@ -213,6 +214,9 @@ type MarketplaceItem = {
   // MKT-047: Top host badge + criteria stats
   topHost?: boolean;
   topHostStats?: TopHostStatsDto | null;
+  // HENG-015: Guest-Ready Host engagement badge
+  isGuestReadyHost?: boolean;
+  engagementBadge?: HostReadinessBadgeDto | null;
   // MKT-058 / MKT-059 / MKT-075: flexible & shifted date search match fields
   matchedCheckIn?: string | null;
   matchedCheckOut?: string | null;
@@ -3329,6 +3333,13 @@ export default function MarketplaceHomepage() {
                       featureBadges.push({
                         id: 'top-host',
                         node: <TopHostBadge stats={item.topHostStats} compact />,
+                      });
+                    }
+
+                    if (item.isGuestReadyHost === true) {
+                      featureBadges.push({
+                        id: 'guest-ready-host',
+                        node: <GuestReadyHostBadge earned badge={item.engagementBadge} compact />,
                       });
                     }
 

@@ -1,4 +1,5 @@
 import MarketplaceHostIdentity from '@/components/property/MarketplaceHostIdentity';
+import GuestReadyHostBadge, { type HostReadinessBadgeDto } from '@/components/property/GuestReadyHostBadge';
 import { SleepingArrangementsSection, type BedroomConfigEntry } from '../../listing/SleepingArrangementsSection';
 import './Homepage_PropertyDetails.css';
 import RatingDistribution from '../../property/RatingDistribution';
@@ -470,6 +471,9 @@ interface Property {
     /** CLU-135: structured photo metadata with roomTag / roomBedSummary / sortOrder for PhotoTourSection. */
     photos?: PublicListingPhoto[];
     photoTour?: PhotoTourSpace[] | null;
+    /** HENG-015: server-backed guest-visible host readiness badge (white-label safe). */
+    isGuestReadyHost?: boolean;
+    engagementBadge?: HostReadinessBadgeDto | null;
 }
 
 function coerceProperty(item: Partial<Property> & { id?: number | string }): Property {
@@ -1125,6 +1129,10 @@ const PropertyDetails = () => {
                     if (wholeName !== (prev.wholeRoomName ?? null)) updates.wholeRoomName = wholeName;
                     if (wholeRate !== (prev.wholeRoomNightlyRate ?? null)) updates.wholeRoomNightlyRate = wholeRate;
                     if (wholeParent !== Boolean(prev.isHostelWholeRoomParent)) updates.isHostelWholeRoomParent = wholeParent;
+                    const rawGuestReady = d.isGuestReadyHost === true;
+                    const rawBadge = d.engagementBadge && typeof d.engagementBadge === 'object' ? (d.engagementBadge as HostReadinessBadgeDto) : null;
+                    if (rawGuestReady !== Boolean(prev.isGuestReadyHost)) updates.isGuestReadyHost = rawGuestReady;
+                    if (rawBadge && !prev.engagementBadge) updates.engagementBadge = rawBadge;
                     const prevGallery = filterGuestImageUrls(prev.property_img ?? []);
                     if (hydratedImages.length > prevGallery.length) {
                         updates.property_img = hydratedImages;
@@ -2831,6 +2839,11 @@ useEffect(() => {
                 {/* Host strip + trust panel */}
                 <section className="pp-section" style={{ paddingTop: 28 }} aria-label={t('propertyDetails.aboutHostAria')}>
                   <MarketplaceHostIdentity marketplace={isMarketplaceSurface} listingId={resolvedListingId} hostSlug={tenantSlugFromUrl} />
+                  {!isMarketplaceSurface && data.isGuestReadyHost && (
+                    <div className="mb-2">
+                      <GuestReadyHostBadge earned badge={data.engagementBadge} />
+                    </div>
+                  )}
                   <div className="pp-host">
                     <div className="pp-host-avatar" aria-hidden="true">{ppHostInitial}</div>
                     <div>
