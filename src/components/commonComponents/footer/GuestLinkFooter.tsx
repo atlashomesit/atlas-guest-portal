@@ -10,6 +10,7 @@ function buildHostWhatsAppHref(rawPhone?: string | null): string {
   if (!rawPhone) return "";
   const digits = rawPhone.replace(/\D/g, "");
   if (digits.length === 10) return `https://wa.me/91${digits}`;
+  if (digits.length === 11 && digits.startsWith("0")) return `https://wa.me/91${digits.slice(1)}`;
   if (digits.length >= 11 && digits.length <= 15) return `https://wa.me/${digits}`;
   return "";
 }
