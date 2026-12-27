@@ -1,27 +1,62 @@
 import { useEffect, useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 import "./Terms.css";
 import LegalLayout from "../components/legal/LegalLayout";
 import SectionNav from "../components/legal/SectionNav";
 import SEO from "../components/SEO";
 import { paymentDataSharingNote, termsMetadata, termsSections } from "../content/legal/terms";
+import { readStoredGuestStayMeta, useGuestStayMeta } from "../contexts/GuestStayContext";
 import { getSiteBrandName, MARKETPLACE_BRAND_BASELINE } from "../tenant/displayBrand";
 import { useTranslation } from '@/hooks/useTranslation';
 
 const Terms = () => {
   const { t } = useTranslation();
-  const brandName = getSiteBrandName();
+  const location = useLocation();
+  const activeStayMeta = useGuestStayMeta();
+  const { brandName, isStayTermsVisit } = useMemo(() => {
+    const params = new URLSearchParams(location.search ?? "");
+    const stayHostParam = params.get("stayHost")?.trim() || "";
+    const stayFlag = params.get("stay") === "1";
+    const storedStay = readStoredGuestStayMeta();
+    const inStayContext = Boolean(
+      stayHostParam || stayFlag || activeStayMeta?.hostBrandName || storedStay?.isStayContext,
+    );
+    if (inStayContext) {
+      const hostBrand =
+        stayHostParam ||
+        activeStayMeta?.hostBrandName?.trim() ||
+        storedStay?.hostBrandName?.trim() ||
+        "Your host";
+      return { brandName: hostBrand, isStayTermsVisit: true };
+    }
+    return { brandName: getSiteBrandName(), isStayTermsVisit: false };
+  }, [location.search, activeStayMeta]);
+
+  const rewriteBrandCopy = useMemo(() => {
+    const safeDomain = `${brandName.toLowerCase().replace(/[^a-z0-9]+/g, "") || "yourhost"}.com`;
+    return (text: string) => {
+      let out = text.replaceAll(MARKETPLACE_BRAND_BASELINE, brandName);
+      if (isStayTermsVisit) {
+        out = out
+          .replace(/atlashomestays\.com/gi, safeDomain)
+          .replace(/atlastays\.com/gi, safeDomain);
+      }
+      return out;
+    };
+  }, [brandName, isStayTermsVisit]);
+
   const localizedSections = useMemo(
     () =>
       termsSections.map((section) => ({
         ...section,
-        body: section.body?.map((p) => p.replaceAll(MARKETPLACE_BRAND_BASELINE, brandName)),
-        bullets: section.bullets?.map((p) => p.replaceAll(MARKETPLACE_BRAND_BASELINE, brandName)),
+        body: section.body?.map(rewriteBrandCopy),
+        bullets: section.bullets?.map(rewriteBrandCopy),
       })),
-    [brandName],
+    [rewriteBrandCopy],
   );
   const localizedPaymentNote = useMemo(
-    () => paymentDataSharingNote.replaceAll(MARKETPLACE_BRAND_BASELINE, brandName),
-    [brandName],
+    () => rewriteBrandCopy(paymentDataSharingNote),
+    [rewriteBrandCopy],
   );
 
   const [open, setOpen] = useState<Set<string>>(new Set(termsSections.map((section) => section.id)));
@@ -53,19 +88,21 @@ const Terms = () => {
 
   const printPage = () => window.print();
 
-  const pageTitle = `Terms of Service | ${brandName}`;
+  const pageTitle = `${t('sweep.termsOfService')} | ${brandName}`;
+  const headingTitle = isStayTermsVisit ? `${brandName} — ${t('sweep.termsOfService')}` : t('sweep.termsOfService');
 
   return (
     <LegalLayout
       current="terms"
       className="terms-page"
-      title={t('sweep.termsOfService')}
+      title={headingTitle}
       description="The definitive legal contract governing bookings, payments, conduct, and liabilities."
       lastUpdated={termsMetadata.lastUpdated}
     >
       <SEO
         title={pageTitle}
         description={`Review ${brandName} Terms of Service with booking rules, cancellations, conduct, and liability guidance.`}
+        siteName={brandName}
         url="/terms"
       />
 

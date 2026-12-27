@@ -31,9 +31,11 @@ export default function GuestLinkFooter() {
     ? (getTenantContext()?.whatsappBookingPhone || getTenantContext()?.legalContactPack?.contactPhone || "")
     : "";
   const whatsapp = buildHostWhatsAppHref(stayMeta?.hostPhone) || buildHostWhatsAppHref(directTenantPhone);
-  const privacyTo = stayMeta?.hostBrandName?.trim()
-    ? `/privacy?stayHost=${encodeURIComponent(stayMeta.hostBrandName.trim())}`
-    : "/privacy?stay=1";
+  const stayQuery = stayMeta?.hostBrandName?.trim()
+    ? `?stayHost=${encodeURIComponent(stayMeta.hostBrandName.trim())}`
+    : "?stay=1";
+  const privacyTo = `/privacy${stayQuery}`;
+  const termsTo = `/terms${stayQuery}`;
 
   return (
     <footer data-testid="guest-link-footer" className="flex flex-wrap justify-center gap-2 px-4 pb-24 pt-4 text-sm text-text-muted">
@@ -43,7 +45,7 @@ export default function GuestLinkFooter() {
         </a>
       )}
       <Link to={privacyTo} className={LINK_CLASS}>{t("footer.privacy")}</Link>
-      <Link to="/terms" className={LINK_CLASS}>{t("footer.terms")}</Link>
+      <Link to={termsTo} className={LINK_CLASS}>{t("footer.terms")}</Link>
     </footer>
   );
 }
