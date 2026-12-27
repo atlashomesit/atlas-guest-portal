@@ -47,6 +47,8 @@ export interface StayGuidePrintArgs {
   totalAmount?: number;
   /** Optional GST invoice number — shown on the receipt when present. */
   gstInvoiceNumber?: string | null;
+  /** TASK-10300080: True only when the booking's host is GST-registered and can issue GST invoices. */
+  canEditB2bGst?: boolean;
   /** House rules / checkout checklist from the host guidebook. */
   guidebookCheckoutChecklistText?: string | null;
   /** House-rules body text from the listing. */
@@ -111,8 +113,9 @@ export function buildReceiptHtml(args: StayGuidePrintArgs): string {
   // type predicate), so it does not narrow `args.totalAmount` here — add an explicit `typeof`
   // check so TS can see `total` is a `number`, same runtime behavior as before.
   const total = typeof args.totalAmount === "number" && Number.isFinite(args.totalAmount) ? args.totalAmount : 0;
+  const hasGstInvoicing = Boolean(args.gstInvoiceNumber?.trim() || args.canEditB2bGst);
   const totalLine = `<div class="row">
-      <span class="label">Total paid (incl. GST)</span>
+      <span class="label">${hasGstInvoicing ? "Total paid (incl. GST)" : "Total paid"}</span>
       <span class="value" style="font-weight:700;font-size:16px;">${esc(formatCurrency(total, { currency }))}</span>
     </div>`;
   const invoiceLine = args.gstInvoiceNumber
@@ -176,7 +179,7 @@ export function buildReceiptHtml(args: StayGuidePrintArgs): string {
   <h2>Payment</h2>
   ${invoiceLine}
   ${totalLine}
-  <p class="muted" style="margin-top:8px;">Accommodation is billed under SAC 9963 (hotel and similar accommodation services) as applicable for Indian GST.</p>
+  ${hasGstInvoicing ? `<p class="muted" style="margin-top:8px;">Accommodation is billed under SAC 9963 (hotel and similar accommodation services) as applicable for Indian GST.</p>` : ""}
 </div>
 
 <div class="section">
@@ -190,7 +193,7 @@ ${printBtnHtml()}
 
 <div class="footer">
   Generated ${esc(new Date().toLocaleString("en-IN"))} · ${esc(args.brandName)} ·
-  Keep this receipt for your records. GST invoicing follows the booking payment status.
+  ${hasGstInvoicing ? "Keep this receipt for your records. GST invoicing follows the booking payment status." : "Keep this receipt for your records."}
 </div>
 </body>
 </html>`;

@@ -657,7 +657,9 @@
     "waiverAlreadySigned": "মকুব চুক্তি ইতিমধ্যেই স্বাক্ষরিত হয়েছে.",
     "yourContactDetails": "আপনার যোগাযোগের বিবরণ",
     "youreCheckedIn": "আপনার চেক-ইন সম্পন্ন হয়েছে!",
-    "yourRooms": "আপনার ঘরগুলি"
+    "yourRooms": "আপনার ঘরগুলি",
+    "optionalEmailForReceipt": "ঐচ্ছিক - আপনার বুকিং রসিদ পাঠাতে আপনার ব্যক্তিগত ইমেল যোগ করুন.",
+    "optionalEmailForGstInvoice": "ঐচ্ছিক - আপনার জিএসটি চালান পাঠাতে আপনার ব্যক্তিগত ইমেল যোগ করুন."
   },
   "footer": {
     "aboutUs": "আমাদের সম্পর্কে",
@@ -4172,7 +4174,8 @@
     "clientBillingNoReceipts": "এখনও কোনো পেমেন্ট রসিদ নেই.",
     "clientBillingInvalidTitle": "বিলিং পোর্টাল লিংক উপলব্ধ নয়",
     "clientBillingInvalidBody": "এই লিংকটি অবৈধ, মেয়াদোত্তীর্ণ বা বাতিল. নতুন লিংকের জন্য প্রপার্টি টিমকে বলুন.",
-    "clientBillingLoading": "বিলিং পোর্টাল লোড হচ্ছে..."
+    "clientBillingLoading": "বিলিং পোর্টাল লোড হচ্ছে...",
+    "guidebookWifiUnlockHint": "ওয়াই-ফাই বিবরণ চেক-ইনের দিন আপনার ব্যক্তিগত বুকিং লিঙ্কে খুলবে."
   },
   "ratePlans": {
     "highlightsAriaLabel": "রেট প্ল্যানের সুবিধা",

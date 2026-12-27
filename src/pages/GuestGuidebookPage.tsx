@@ -124,6 +124,8 @@ export default function GuestGuidebookPage() {
 
   const pins = Array.isArray(guide.localPins) ? guide.localPins : [];
   const qaItems = Array.isArray(guide.publishedQa) ? guide.publishedQa : [];
+  const wifiNetwork = (guide.wifiNetwork ?? '').trim();
+  const wifiPassphrase = (guide.wifiPassword ?? '').trim();
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 sm:py-10 space-y-4" data-testid="guest-guidebook-page">
@@ -138,33 +140,35 @@ export default function GuestGuidebookPage() {
         {guide.propertyAddress && <p className="mt-1 text-xs text-text-muted">{guide.propertyAddress}</p>}
       </header>
 
-      {(guide.wifiNetwork || guide.wifiPassword) && (
-        <section className="rounded-2xl border border-border-subtle bg-bg-surface p-5 shadow-level1 space-y-2" data-testid="guidebook-wifi-card">
-          <h2 className="text-base font-semibold text-text-primary">{t('w4d3.guidebookWifi')}</h2>
-          {guide.wifiNetwork && (
+      <section className="rounded-2xl border border-border-subtle bg-bg-surface p-5 shadow-level1 space-y-2" data-testid="guidebook-wifi-card">
+        <h2 className="text-base font-semibold text-text-primary">{t('w4d3.guidebookWifi')}</h2>
+        {wifiNetwork && (
+          <p className="text-sm text-text-primary">
+            <span className="text-text-secondary">{t('w4d3.guidebookWifiNetwork')}: </span>
+            <strong>{wifiNetwork}</strong>
+          </p>
+        )}
+        {wifiPassphrase ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-text-primary">
-              <span className="text-text-secondary">{t('w4d3.guidebookWifiNetwork')}: </span>
-              <strong>{guide.wifiNetwork}</strong>
+              <span className="text-text-secondary">{t('w4d3.guidebookWifiPassword')}: </span>
+              <strong className="font-mono">{wifiPassphrase}</strong>
             </p>
-          )}
-          {guide.wifiPassword && (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-text-primary">
-                <span className="text-text-secondary">{t('w4d3.guidebookWifiPassword')}: </span>
-                <strong className="font-mono">{guide.wifiPassword}</strong>
-              </p>
-              <button
-                type="button"
-                onClick={() => void handleCopyPassword(guide.wifiPassword!)}
-                data-testid="guidebook-copy-wifi-btn"
-                className="min-h-[40px] rounded-lg border border-brand-primary px-3 py-1.5 text-xs font-semibold text-brand-primary"
-              >
-                {copiedWifi ? t('w4d3.guidebookCopied') : t('w4d3.guidebookCopy')}
-              </button>
-            </div>
-          )}
-        </section>
-      )}
+            <button
+              type="button"
+              onClick={() => void handleCopyPassword(wifiPassphrase)}
+              data-testid="guidebook-copy-wifi-btn"
+              className="min-h-[40px] rounded-lg border border-brand-primary px-3 py-1.5 text-xs font-semibold text-brand-primary"
+            >
+              {copiedWifi ? t('w4d3.guidebookCopied') : t('w4d3.guidebookCopy')}
+            </button>
+          </div>
+        ) : (
+          <p className="text-sm text-text-secondary" data-testid="guidebook-wifi-unlock-hint">
+            {t('w4d3.guidebookWifiUnlockHint')}
+          </p>
+        )}
+      </section>
 
       {(guide.checkInTime || guide.checkOutTime) && (
         <section className="rounded-2xl border border-border-subtle bg-bg-surface p-5 shadow-level1">

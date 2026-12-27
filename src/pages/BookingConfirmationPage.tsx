@@ -1560,6 +1560,7 @@ export default function BookingConfirmationPage() {
       currency: booking.currency,
       totalAmount: booking.totalAmount,
       gstInvoiceNumber: booking.gstInvoiceNumber ?? null,
+      canEditB2bGst: booking.canEditB2bGst,
     };
     openPrintableHtml(buildReceiptHtml(args));
   }

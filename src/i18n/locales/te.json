@@ -657,7 +657,9 @@
     "waiverAlreadySigned": "మినహాయింపు ఒప్పందంపై ఇప్పటికే సంతకం చేయబడింది.",
     "yourContactDetails": "మీ సంప్రదింపు వివరాలు",
     "youreCheckedIn": "మీ చెక్-ఇన్ పూర్తయింది!",
-    "yourRooms": "మీ గదులు"
+    "yourRooms": "మీ గదులు",
+    "optionalEmailForReceipt": "ఐచ్ఛికం - మీ బుకింగ్ రసీదు పంపడానికి మీ వ్యక్తిగత ఇమెయిల్ జోడించండి.",
+    "optionalEmailForGstInvoice": "ఐచ్ఛికం - మీ జీఎస్టీ ఇన్‌వాయిస్ పంపడానికి మీ వ్యక్తిగత ఇమెయిల్ జోడించండి."
   },
   "footer": {
     "aboutUs": "మా గురించి",
@@ -4172,7 +4174,8 @@
     "clientBillingNoReceipts": "ఇంకా చెల్లింపు రసీదులు నమోదు కాలేదు.",
     "clientBillingInvalidTitle": "బిల్లింగ్ పోర్టల్ లింక్ అందుబాటులో లేదు",
     "clientBillingInvalidBody": "ఈ లింక్ చెల్లనిది, గడువు ముగిసింది లేదా రద్దు చేయబడింది. కొత్త లింక్ కోసం ప్రాపర్టీ బృందాన్ని అడగండి.",
-    "clientBillingLoading": "బిల్లింగ్ పోర్టల్ లోడ్ అవుతోంది..."
+    "clientBillingLoading": "బిల్లింగ్ పోర్టల్ లోడ్ అవుతోంది...",
+    "guidebookWifiUnlockHint": "వై-ఫై వివరాలు చెక్-ఇన్ రోజున మీ వ్యక్తిగత బుకింగ్ లింక్‌లో అందుబాటులో ఉంటాయి."
   },
   "ratePlans": {
     "highlightsAriaLabel": "రేట్ ప్లాన్ ప్రయోజనాలు",

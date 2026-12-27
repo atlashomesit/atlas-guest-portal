@@ -43,7 +43,11 @@ import {
   toGuestPhoneE164,
   toRazorpayContactDigits,
 } from '@/utils/guestPhoneDial';
-import { getTenantContext } from '@/tenant/tenantContext';
+import {
+  canTenantIssueGstInvoice,
+  getCachedListingTenantContext,
+  getTenantContext,
+} from '@/tenant/tenantContext';
 import { getTenantOverrides } from '@/tenant/tenantOverrides';
 import {
   hasOnlinePaymentRail,
@@ -938,6 +942,16 @@ const GuestDetailsPage: React.FC = () => {
   // failed-payment fallback, both come from the LISTING OWNER (checkout-info) — never from the site's tenant, which on
   // the atlastays.com marketplace is the platform, and never Atlas's own number.
   const [checkoutInfo, setCheckoutInfo] = useState<ListingCheckoutInfo | null>(null);
+  // TASK-10300080: Gate B2B GST checkout fields strictly on host GST registration (CGST Act §32).
+  // Defaults fail-closed to false so GSTIN-less hosts never show B2B GST fields at checkout.
+  const canIssueGstInvoice =
+    typeof checkoutInfo?.canIssueGstInvoice === 'boolean'
+      ? checkoutInfo.canIssueGstInvoice
+      : canTenantIssueGstInvoice(
+          isMarketplaceMode()
+            ? (effectiveTenantSlug ? getCachedListingTenantContext(effectiveTenantSlug) : null)
+            : getTenantContext(),
+        );
   /** PAY-1130: Host-configured custom checkout fields (max 3: text, number, dropdown). */
   const [customCheckoutFields, setCustomCheckoutFields] = useState<CustomCheckoutFieldDef[]>([]);
   const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({});
@@ -2379,7 +2393,7 @@ const GuestDetailsPage: React.FC = () => {
               : {}),
           ...(booking.dormGenderKind ? { dormGenderKind: booking.dormGenderKind } : {}),
           ...dayEventDraft,
-          ...(gstInvoiceEnabled && companyName.trim() && guestGstin.trim()
+          ...(canIssueGstInvoice && gstInvoiceEnabled && companyName.trim() && guestGstin.trim()
             ? { companyName: companyName.trim(), guestGstin: normalizeGstin(guestGstin) }
             : {}),
           ...(bookingForSomeoneElse && stayingGuestName.trim() && stayingGuestPhone.trim()
@@ -2423,7 +2437,7 @@ const GuestDetailsPage: React.FC = () => {
     };
     updateBooking({ holdId: Number(newHoldId), holdToken: token, holdExpiresAt: expiresIso });
     return { holdId: Number(newHoldId), holdToken: token, holdExpiresAt: expiresIso };
-  }, [holdListingId, booking.checkIn, booking.checkOut, booking.guests, booking.listingRatePlanId, resolvedBunkPreference, booking.dormGenderKind, includeBreakfast, bringingPet, isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout, effectiveTenantSlug, updateBooking, dayEventDraft]);
+  }, [holdListingId, booking.checkIn, booking.checkOut, booking.guests, booking.listingRatePlanId, resolvedBunkPreference, booking.dormGenderKind, includeBreakfast, bringingPet, isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout, effectiveTenantSlug, updateBooking, dayEventDraft, canIssueGstInvoice]);
 
   // ── PAY-010: UPI_QR / UPI_DEEPLINK checkout ──────────────────────────────────
   const [upiCheckout, setUpiCheckout] = useState<{
@@ -2543,8 +2557,8 @@ const GuestDetailsPage: React.FC = () => {
         return;
       }
 
-      // GUEST-084: Validate company name & GSTIN if B2B GST invoice toggle is on.
-      if (gstInvoiceEnabled) {
+      // GUEST-084 / TASK-10300080: Validate company name & GSTIN only when host can issue GST invoices and toggle is on.
+      if (canIssueGstInvoice && gstInvoiceEnabled) {
         const gstErrs = validateCompanyGstInput({ companyName, guestGstin });
         setCompanyNameError(gstErrs.companyNameError);
         setGstinError(gstErrs.gstinError);
@@ -2656,7 +2670,7 @@ const GuestDetailsPage: React.FC = () => {
               : {}),
           ...(booking.dormGenderKind ? { dormGenderKind: booking.dormGenderKind } : {}),
           ...dayEventDraft,
-          ...(gstInvoiceEnabled && companyName.trim() && guestGstin.trim()
+          ...(canIssueGstInvoice && gstInvoiceEnabled && companyName.trim() && guestGstin.trim()
             ? { companyName: companyName.trim(), guestGstin: normalizeGstin(guestGstin) }
             : {}),
           ...(bookingForSomeoneElse && stayingGuestName.trim() && stayingGuestPhone.trim()
@@ -3645,7 +3659,7 @@ const GuestDetailsPage: React.FC = () => {
       promoDiscountAmount, referralDiscountAmount, phoneVerificationToken, currency,
       appliedGiftCert, isZeroBalanceGiftCert, netPayableAfterGiftCert,
       offSessionMandateEnabled, offSessionMandateOptIn,
-      customCheckoutFields, customFieldValues, t,
+      customCheckoutFields, customFieldValues, canIssueGstInvoice, t,
     ],
   );
 
@@ -4781,29 +4795,31 @@ const GuestDetailsPage: React.FC = () => {
               emailError={stayingGuestErrors.emailError}
             />
 
-            {/* GUEST-084: Optional B2B GST invoice company name & GSTIN */}
-            <CompanyGstFields
-              enabled={gstInvoiceEnabled}
-              onToggle={(next) => {
-                setGstInvoiceEnabled(next);
-                if (!next) {
-                  setCompanyNameError(undefined);
-                  setGstinError(undefined);
-                }
-              }}
-              companyName={companyName}
-              onCompanyNameChange={(val) => {
-                setCompanyName(val);
-                if (companyNameError) setCompanyNameError(undefined);
-              }}
-              guestGstin={guestGstin}
-              onGuestGstinChange={(val) => {
-                setGuestGstin(val);
-                if (gstinError) setGstinError(undefined);
-              }}
-              companyNameError={companyNameError}
-              gstinError={gstinError}
-            />
+            {/* GUEST-084 / TASK-10300080: Optional B2B GST invoice company name & GSTIN (GST-registered hosts only) */}
+            {canIssueGstInvoice && (
+              <CompanyGstFields
+                enabled={gstInvoiceEnabled}
+                onToggle={(next) => {
+                  setGstInvoiceEnabled(next);
+                  if (!next) {
+                    setCompanyNameError(undefined);
+                    setGstinError(undefined);
+                  }
+                }}
+                companyName={companyName}
+                onCompanyNameChange={(val) => {
+                  setCompanyName(val);
+                  if (companyNameError) setCompanyNameError(undefined);
+                }}
+                guestGstin={guestGstin}
+                onGuestGstinChange={(val) => {
+                  setGuestGstin(val);
+                  if (gstinError) setGstinError(undefined);
+                }}
+                companyNameError={companyNameError}
+                gstinError={gstinError}
+              />
+            )}
 
             {/* GUEST-179: Optional Indian 6-digit PIN auto-fill for billing city & canonical state */}
             <div className="mb-4">

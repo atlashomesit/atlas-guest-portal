@@ -657,7 +657,9 @@
     "waiverAlreadySigned": "ಮನ್ನಾ ಒಪ್ಪಂದಕ್ಕೆ ಈಗಾಗಲೇ ಸಹಿ ಹಾಕಲಾಗಿದೆ.",
     "yourContactDetails": "ನಿಮ್ಮ ಸಂಪರ್ಕ ವಿವರಗಳು",
     "youreCheckedIn": "ನಿಮ್ಮ ಚೆಕ್-ಇನ್ ಪೂರ್ಣಗೊಂಡಿದೆ!",
-    "yourRooms": "ನಿಮ್ಮ ಕೋಣೆಗಳು"
+    "yourRooms": "ನಿಮ್ಮ ಕೋಣೆಗಳು",
+    "optionalEmailForReceipt": "ಐಚ್ಛಿಕ - ನಿಮ್ಮ ಬುಕಿಂಗ್ ರಸೀದಿ ಕಳುಹಿಸಲು ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಇಮೇಲ್ ಸೇರಿಸಿ.",
+    "optionalEmailForGstInvoice": "ಐಚ್ಛಿಕ - ನಿಮ್ಮ ಜಿಎಸ್‌ಟಿ ಬಿಲ್ ಕಳುಹಿಸಲು ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಇಮೇಲ್ ಸೇರಿಸಿ."
   },
   "footer": {
     "aboutUs": "ನಮ್ಮ ಬಗ್ಗೆ",
@@ -4172,7 +4174,8 @@
     "clientBillingNoReceipts": "ಇನ್ನೂ ಪಾವತಿ ರಸೀದಿಗಳಿಲ್ಲ.",
     "clientBillingInvalidTitle": "ಬಿಲ್ಲಿಂಗ್ ಪೋರ್ಟಲ್ ಲಿಂಕ್ ಲಭ್ಯವಿಲ್ಲ",
     "clientBillingInvalidBody": "ಈ ಲಿಂಕ್ ಅಮಾನ್ಯ, ಅವಧಿ ಮೀರಿದೆ ಅಥವಾ ರದ್ದಾಗಿದೆ. ಹೊಸ ಲಿಂಕ್‌ಗಾಗಿ ಆಸ್ತಿ ತಂಡವನ್ನು ಕೇಳಿ.",
-    "clientBillingLoading": "ಬಿಲ್ಲಿಂಗ್ ಪೋರ್ಟಲ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ..."
+    "clientBillingLoading": "ಬಿಲ್ಲಿಂಗ್ ಪೋರ್ಟಲ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...",
+    "guidebookWifiUnlockHint": "ವೈ-ಫೈ ವಿವರಗಳು ಚೆಕ್-ಇನ್ ದಿನದಂದು ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಬುಕಿಂಗ್ ಲಿಂಕ್‌ನಲ್ಲಿ ತೆರೆಯುತ್ತವೆ."
   },
   "ratePlans": {
     "highlightsAriaLabel": "ದರ ಯೋಜನೆಯ ಪ್ರಯೋಜನಗಳು",

@@ -657,7 +657,9 @@
     "waiverAlreadySigned": "छूट समझौता पहले ही हस्ताक्षरित है।",
     "yourContactDetails": "आपका संपर्क विवरण",
     "youreCheckedIn": "आपका चेक-इन पूरा हो गया!",
-    "yourRooms": "आपके कमरे"
+    "yourRooms": "आपके कमरे",
+    "optionalEmailForReceipt": "वैकल्पिक - अपना व्यक्तिगत ईमेल जोड़ें ताकि हम आपकी बुकिंग रसीद भेज सकें।",
+    "optionalEmailForGstInvoice": "वैकल्पिक - अपना व्यक्तिगत ईमेल जोड़ें ताकि हम आपका जीएसटी बिल भेज सकें।"
   },
   "footer": {
     "aboutUs": "हमारे बारे में",
@@ -4172,7 +4174,8 @@
     "clientBillingNoReceipts": "अभी तक कोई भुगतान रसीद दर्ज नहीं है.",
     "clientBillingInvalidTitle": "बिलिंग पोर्टल लिंक उपलब्ध नहीं",
     "clientBillingInvalidBody": "यह लिंक अमान्य, समाप्त या रद्द हो चुका है. कृपया संपत्ति टीम से नया लिंक मांगें.",
-    "clientBillingLoading": "बिलिंग पोर्टल लोड हो रहा है..."
+    "clientBillingLoading": "बिलिंग पोर्टल लोड हो रहा है...",
+    "guidebookWifiUnlockHint": "वाई-फाई विवरण चेक-इन के दिन आपके व्यक्तिगत बुकिंग लिंक में खुलते हैं।"
   },
   "ratePlans": {
     "highlightsAriaLabel": "रेट प्लान के लाभ",

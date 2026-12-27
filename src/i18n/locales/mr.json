@@ -657,7 +657,9 @@
     "waiverAlreadySigned": "माफी करारावर आधीच स्वाक्षरी झाली आहे.",
     "yourContactDetails": "तुमचा संपर्क तपशील",
     "youreCheckedIn": "तुमचे चेक-इन पूर्ण झाले!",
-    "yourRooms": "तुमच्या खोल्या"
+    "yourRooms": "तुमच्या खोल्या",
+    "optionalEmailForReceipt": "ऐच्छिक - तुमचा वैयक्तिक ईमेल जोडा जेणेकरून आम्ही तुमची बुकिंग पावती पाठवू शकू.",
+    "optionalEmailForGstInvoice": "ऐच्छिक - तुमचा वैयक्तिक ईमेल जोडा जेणेकरून आम्ही तुमचे जीएसटी बिल पाठवू शकू."
   },
   "footer": {
     "aboutUs": "आमच्याबद्दल",
@@ -4172,7 +4174,8 @@
     "clientBillingNoReceipts": "अजून कोणतीही पेमेंट पावती नाही.",
     "clientBillingInvalidTitle": "बिलिंग पोर्टल लिंक उपलब्ध नाही",
     "clientBillingInvalidBody": "ही लिंक अवैध, कालबाह्य किंवा रद्द झाली आहे. नवीन लिंकसाठी मालमत्ता टीमशी संपर्क साधा.",
-    "clientBillingLoading": "बिलिंग पोर्टल लोड होत आहे..."
+    "clientBillingLoading": "बिलिंग पोर्टल लोड होत आहे...",
+    "guidebookWifiUnlockHint": "वाय-फाय तपशील चेक-इनच्या दिवशी तुमच्या वैयक्तिक बुकिंग लिंकमध्ये उघडतात."
   },
   "ratePlans": {
     "highlightsAriaLabel": "रेट प्लॅनचे फायदे",

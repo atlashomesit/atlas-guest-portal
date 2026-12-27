@@ -657,7 +657,9 @@
     "waiverAlreadySigned": "Waiver already signed.",
     "yourContactDetails": "Your contact details",
     "youreCheckedIn": "You're checked in!",
-    "yourRooms": "Your rooms"
+    "yourRooms": "Your rooms",
+    "optionalEmailForReceipt": "Optional — add your personal email so we can send your booking receipt.",
+    "optionalEmailForGstInvoice": "Optional — add your personal email so we can send your GST invoice."
   },
   "footer": {
     "aboutUs": "About us",
@@ -4172,7 +4174,8 @@
     "clientBillingNoReceipts": "No payment receipts recorded yet.",
     "clientBillingInvalidTitle": "Billing portal link unavailable",
     "clientBillingInvalidBody": "This link is invalid, expired, or revoked. Please ask the property team for a new link.",
-    "clientBillingLoading": "Loading billing portal..."
+    "clientBillingLoading": "Loading billing portal...",
+    "guidebookWifiUnlockHint": "Wi-Fi credentials unlock on check-in day in your personal booking link."
   },
   "ratePlans": {
     "highlightsAriaLabel": "Rate plan benefits",

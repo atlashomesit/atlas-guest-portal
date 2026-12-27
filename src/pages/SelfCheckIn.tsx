@@ -5,6 +5,7 @@ import LateArrivalPanel, { type LateArrivalInfo } from "../components/booking/La
 import SEO from "../components/SEO";
 import ArrivalDetailsEditor, { type ArrivalDetailsDraft } from "../components/ArrivalDetailsEditor";
 import { getTenantBrandName } from "../tenant/displayBrand";
+import { canTenantIssueGstInvoice, getTenantContext } from "../tenant/tenantContext";
 import PoweredByAtlasLink from "../components/PoweredByAtlasLink";
 import { getPoweredBySlug } from "../tenant/poweredByAtlas";
 import GuestGuidebook from "../components/GuestGuidebook"; // TASK-4510
@@ -109,6 +110,9 @@ interface CheckinDetails {
   requiresSelfie?: boolean;
   skipIdForVerifiedRepeatGuest?: boolean;
   verificationRuleReason?: string | null;
+  /** TASK-10300080: True only when the booking's host is GST-registered and can issue GST tax invoices. */
+  canIssueGstInvoice?: boolean;
+  canEditB2bGst?: boolean;
 }
 
 /**
@@ -1854,7 +1858,15 @@ function SelfCheckInBooking() {
                 />
                 <p id="checkin-contact-email-help" className="text-xs text-text-secondary mb-1">
                   {details.isOtaBooking !== true && details.guestHasUsableEmail === false
-                    ? "Optional — add your personal email so we can send your GST invoice."
+                    ? (
+                        typeof details.canIssueGstInvoice === "boolean"
+                          ? details.canIssueGstInvoice
+                          : typeof details.canEditB2bGst === "boolean"
+                            ? details.canEditB2bGst
+                            : canTenantIssueGstInvoice(getTenantContext())
+                      )
+                      ? t("selfCheckIn.optionalEmailForGstInvoice")
+                      : t("selfCheckIn.optionalEmailForReceipt")
                     : t("selfCheckIn.usedToSendInvoice")}
                 </p>
                 {contactEmailError && (
