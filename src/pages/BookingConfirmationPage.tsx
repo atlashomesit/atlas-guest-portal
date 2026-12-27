@@ -59,7 +59,12 @@ import { PostBookingExtras } from "../components/booking/PostBookingExtras";
 import { LuggageRequestCard } from "../components/booking/LuggageRequestCard";
 import { PrivateGuestCheckInLinksCard, type PrivateCheckInGuestLink } from "../components/booking/PrivateGuestCheckInLinksCard";
 import { RegisterExtraGuestCard } from "../components/booking/RegisterExtraGuestCard";
-import { DeviceTrustOtpPrompt, GuestPortalWave20Section } from "../components/booking/GuestPortalWave20Cards";
+import {
+  DeviceTrustOtpPrompt,
+  GuestPortalWave20Section,
+  SignedRegistrationPdfButton,
+} from "../components/booking/GuestPortalWave20Cards";
+import { WalletStayPassCard } from "../components/booking/WalletStayPassCard"; // GUEST-092 / STAY-018-FE
 import { ArrivalEtaLiveCard, SpecialRequestsEditorCard } from "../components/booking/GuestPortalWave21Cards";
 import { LostItemReportCard, type LostItemReport } from "../components/booking/LostItemReportCard"; // GUEST-093
 import { TripSummaryShareCard } from "../components/booking/TripSummaryShareCard"; // GUEST-098
@@ -289,6 +294,22 @@ interface BookingSummary {
   gstLocked?: boolean;
   /** TASK-10300077: True when the host is GST-registered and guests may submit B2B GSTIN details. */
   canEditB2bGst?: boolean;
+  /** STAY-004 / STAY-007: Booking-level GST invoice eligibility (host GSTIN + non-OTA prepaid). */
+  canIssueGstInvoice?: boolean;
+  /** STAY-004: Guest document availability metadata (proforma, POS orders, hostel split folio slots). */
+  hasProformaInvoice?: boolean;
+  posOrderCount?: number;
+  hasPosOrders?: boolean;
+  posOrders?: Array<{ id: number; orderNumber?: string | null }> | null;
+  splitFolioSlots?: Array<{ slotIndex: number; sleeperName?: string | null; bedLabel?: string | null }> | null;
+  bedsBooked?: number | null;
+  /** STAY-013: Persisted opaque privacy-safe trip-summary share token. */
+  tripSummaryShareToken?: string | null;
+  /** STAY-017: Property IANA/Windows timezone ID & server departure-day flag for self-checkout. */
+  propertyTimezoneId?: string | null;
+  isDepartureDay?: boolean;
+  /** STAY-019: Server flag indicating whether self-service stay extension is eligible. */
+  canExtendStay?: boolean;
   /** TASK-10300077: Host business brand name for white-label stay display. */
   hostBrandName?: string | null;
   /** TASK-10300076: Host-configured Google Maps share/pin URL (preferred over raw address search). */
@@ -1078,13 +1099,18 @@ export default function BookingConfirmationPage() {
           ...b,
           googleMapsUrl: b.googleMapsUrl ?? null,
           canEditB2bGst: b.canEditB2bGst,
+          canIssueGstInvoice: b.canIssueGstInvoice,
           hostBrandName: b.hostBrandName ?? null,
+          tripSummaryShareToken: b.tripSummaryShareToken ?? null,
+          coTravellers: b.coTravellers ?? null,
         };
         setBooking(normalized);
         setIsOfflineCachedCopy(false);
         setLoadFailure(null);
         try {
-          if (isInactiveStayCacheStatus(normalized.status)) {
+          const resolvedCheckoutIso =
+            normalized.checkoutDateIso ?? summaryDisplayDateToIso(normalized.checkoutDate);
+          if (isInactiveStayCacheStatus(normalized.status) || isCheckoutDateInPast(resolvedCheckoutIso)) {
             localStorage.removeItem(scopedCacheKey);
             localStorage.removeItem(legacyCacheKey);
           } else {
@@ -1116,6 +1142,10 @@ export default function BookingConfirmationPage() {
               totalAmount: normalized.totalAmount,
               hasGstInvoice: normalized.hasGstInvoice,
               canEditB2bGst: normalized.canEditB2bGst,
+              canIssueGstInvoice: normalized.canIssueGstInvoice,
+              propertyTimezoneId: normalized.propertyTimezoneId ?? null,
+              tripSummaryShareToken: normalized.tripSummaryShareToken ?? null,
+              coTravellers: normalized.coTravellers ?? null,
               companyName: normalized.companyName ?? null,
               guestGstin: normalized.guestGstin ?? null,
               gstLocked: normalized.gstLocked,
@@ -1557,12 +1587,59 @@ export default function BookingConfirmationPage() {
     );
   const canExtendStay =
     !isCancelled &&
+    !isOfflineCachedCopy &&
+    !companionToken &&
     !!token &&
     (normalizedBookingStatus === "confirmed" ||
       normalizedBookingStatus === "checkedin" ||
       normalizedBookingStatus === "checked_in") &&
     isDirectBooking &&
-    booking.onlinePaymentEnabled !== false;
+    booking.onlinePaymentEnabled !== false &&
+    booking.canExtendStay !== false;
+
+  // STAY-003 / STAY-004 / STAY-020: Tokenized guest PDF document endpoints
+  const resolvedBookingId = booking.bookingId ?? bookingId;
+  const supportsGstInvoice =
+    typeof booking.canIssueGstInvoice === "boolean"
+      ? booking.canIssueGstInvoice
+      : booking.canEditB2bGst === true || Boolean(booking.hasGstInvoice);
+  const guidebookPdfUrl =
+    resolvedBookingId && token
+      ? buildApiUrl(`/api/public/bookings/${resolvedBookingId}/guidebook/pdf?t=${encodeURIComponent(token)}`)
+      : "";
+  const proformaPdfUrl =
+    resolvedBookingId && token && !companionToken && booking.hasProformaInvoice !== false
+      ? buildApiUrl(`/api/public/bookings/${resolvedBookingId}/proforma.pdf?t=${encodeURIComponent(token)}`)
+      : "";
+  const hasPosOrdersForDocs =
+    (booking.posOrderCount ?? 0) > 0 ||
+    booking.hasPosOrders === true ||
+    (Array.isArray(booking.posOrders) && booking.posOrders.length > 0) ||
+    (Array.isArray(booking.expressCheckoutItems) &&
+      booking.expressCheckoutItems.some(
+        (item) => Boolean(item.category) && item.category.toLowerCase() !== "room",
+      ));
+  const posReceiptPdfUrl =
+    resolvedBookingId && token && !companionToken && hasPosOrdersForDocs
+      ? buildApiUrl(`/api/public/bookings/${resolvedBookingId}/pos-receipt.pdf?t=${encodeURIComponent(token)}`)
+      : "";
+  const splitBillSlots: Array<{ slotIndex: number; label: string | null }> =
+    resolvedBookingId && token && !companionToken
+      ? Array.isArray(booking.splitFolioSlots) && booking.splitFolioSlots.length > 0
+        ? booking.splitFolioSlots
+            .filter((s) => Number.isInteger(s.slotIndex) && s.slotIndex >= 1)
+            .map((s) => ({
+              slotIndex: s.slotIndex,
+              label: s.sleeperName?.trim() || s.bedLabel?.trim() || null,
+            }))
+        : booking.isDormBooking && (booking.bedsBooked ?? 0) > 1
+          ? Array.from({ length: Math.min(20, booking.bedsBooked ?? 0) }, (_, idx) => ({
+              slotIndex: idx + 1,
+              label: null,
+            }))
+          : []
+      : [];
+  const registrationPdfBookingRef = effectiveBookingRef || deviceTrustBookingRef;
   const isCancellationRequestRow = (r: ModRequestSummary) => r.isCancellation === true || /^CANCELLATION_REQUEST/.test(r.note ?? "");
   // GUEST-075: only a date or guest change counts as a "change request"; a cancellation request is its own thing.
   const hasPendingModRequest = modRequests.some((r) => r.status === "Pending" && !isCancellationRequestRow(r));
@@ -2425,6 +2502,18 @@ export default function BookingConfirmationPage() {
               >
                 🖨️ {t("confirmation.printStayGuide")}
               </button>
+              {guidebookPdfUrl && (
+                <a
+                  href={guidebookPdfUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  download={`stay-guide-${resolvedBookingId}.pdf`}
+                  data-testid="download-guidebook-pdf-btn"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3 hover:bg-brand-primary/5 transition-colors"
+                >
+                  📘 {t("confirmation.downloadGuidebookPdf")}
+                </a>
+              )}
             </div>
           </section>
         )}
@@ -2460,6 +2549,26 @@ export default function BookingConfirmationPage() {
         )}
 
         {!isCancelled && token && bookingId && <ArrivalPassCard bookingId={bookingId} linkToken={token} />}
+
+        {/* STAY-018-FE: White-label Apple Wallet (.pkpass) & Google Wallet / Offline Boarding Pass */}
+        {!isCancelled && resolvedBookingId && token && !companionToken && (
+          <WalletStayPassCard
+            bookingId={resolvedBookingId}
+            token={token}
+            bookingCode={effectiveBookingRef || `BK-${resolvedBookingId}`}
+            hostBrandName={booking.hostBrandName?.trim() || booking.propertyName || brandName}
+            propertyName={booking.propertyName}
+            checkInDate={booking.checkinDateIso ?? booking.checkinDate}
+            checkOutDate={booking.checkoutDateIso ?? booking.checkoutDate}
+            guestName={booking.guestName}
+            address={booking.propertyAddress}
+            googleMapsUrl={booking.googleMapsUrl}
+            propertyLatitude={booking.propertyLatitude}
+            propertyLongitude={booking.propertyLongitude}
+            hostPhone={hasRealHostPhone ? hostPhone : null}
+            doorCode={effectiveDoorCode || null}
+          />
+        )}
 
         {/* TASK-1476: QR check-in code — guests can scan on arrival to confirm identity
             TASK-4437: only show QR once the rotating qrToken is available; show loading state until then */}
@@ -2552,30 +2661,87 @@ export default function BookingConfirmationPage() {
               </div>
             )}
             {voucherUrl && (
-              <div className={`space-y-2 ${booking.hasGstInvoice && pdfUrl ? "pt-4 border-t border-border-subtle" : ""}`}>
+              <div className={`space-y-3 ${booking.hasGstInvoice && pdfUrl ? "pt-4 border-t border-border-subtle" : ""}`}>
                 <p className="text-xs text-text-secondary leading-relaxed">
                   {t("confirmation.voucherNote")}
                 </p>
-                <a
-                  href={voucherUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-testid="download-voucher-btn"
-                  className="inline-flex items-center justify-center rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3.5 hover:bg-brand-primary/5 transition-colors"
-                >
-                  {t("confirmation.downloadVoucher")}
-                </a>
-                {receiptUrl && (
+                <div className="flex flex-wrap gap-2">
                   <a
-                    href={receiptUrl}
+                    href={voucherUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    data-testid="download-payment-receipt-btn"
-                    className="flex items-center justify-center rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3.5 hover:bg-brand-primary/5 transition-colors"
+                    data-testid="download-voucher-btn"
+                    className="inline-flex items-center justify-center rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3.5 hover:bg-brand-primary/5 transition-colors"
                   >
-                    {t("confirmation.downloadReceiptPdf")}
+                    {t("confirmation.downloadVoucher")}
                   </a>
-                )}
+                  {receiptUrl && (
+                    <a
+                      href={receiptUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="download-payment-receipt-btn"
+                      className="inline-flex items-center justify-center rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3.5 hover:bg-brand-primary/5 transition-colors"
+                    >
+                      {t("confirmation.downloadReceiptPdf")}
+                    </a>
+                  )}
+                  {proformaPdfUrl && (
+                    <a
+                      href={proformaPdfUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      download={`proforma-${resolvedBookingId}.pdf`}
+                      data-testid="download-proforma-pdf-btn"
+                      className="inline-flex items-center justify-center rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3.5 hover:bg-brand-primary/5 transition-colors"
+                    >
+                      {supportsGstInvoice
+                        ? t("confirmation.downloadProformaInvoicePdf")
+                        : t("confirmation.downloadBillOfSupplyPdf")}
+                    </a>
+                  )}
+                  {posReceiptPdfUrl && (
+                    <a
+                      href={posReceiptPdfUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      download={`pos-receipt-${resolvedBookingId}.pdf`}
+                      data-testid="download-pos-receipt-pdf-btn"
+                      className="inline-flex items-center justify-center rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3.5 hover:bg-brand-primary/5 transition-colors"
+                    >
+                      {t("confirmation.downloadPosReceiptPdf")}
+                    </a>
+                  )}
+                  {splitBillSlots.map((slot) => (
+                    <a
+                      key={slot.slotIndex}
+                      href={buildApiUrl(
+                        `/api/public/bookings/${resolvedBookingId}/split-folio/${slot.slotIndex}/bill.pdf?t=${encodeURIComponent(token!)}`,
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      download={`sleeper-bill-${resolvedBookingId}-slot-${slot.slotIndex}.pdf`}
+                      data-testid={`download-split-bill-pdf-btn-${slot.slotIndex}`}
+                      className="inline-flex items-center justify-center rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3.5 hover:bg-brand-primary/5 transition-colors"
+                    >
+                      {slot.label
+                        ? t("confirmation.downloadSplitBillNamedPdf", {
+                            slot: String(slot.slotIndex),
+                            name: slot.label,
+                          })
+                        : t("confirmation.downloadSplitBillPdf", { slot: String(slot.slotIndex) })}
+                    </a>
+                  ))}
+                  {booking.houseRulesPending === false && registrationPdfBookingRef && token && !companionToken && (
+                    <SignedRegistrationPdfButton
+                      isSigned
+                      bookingRef={registrationPdfBookingRef}
+                      token={token}
+                      testId="download-registration-agreement-pdf-btn"
+                      className="inline-flex items-center justify-center rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3.5 hover:bg-brand-primary/5 transition-colors"
+                    />
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -2781,13 +2947,15 @@ export default function BookingConfirmationPage() {
           />
         )}
 
-        {/* GUEST-087 / GUEST-105: Departure-day "I have checked out" self-checkout card with balance settlement & cleaner notification */}
+        {/* GUEST-087 / GUEST-105 / STAY-017-FE: Departure-day "I have checked out" self-checkout card using property-local timezone */}
         {!isCancelled && (
           <SelfCheckoutCard
             bookingId={booking.bookingId ?? bookingId}
             token={token}
             status={booking.status}
             checkoutDateIso={booking.checkoutDateIso ?? summaryDisplayDateToIso(booking.checkoutDate)}
+            propertyTimezoneId={booking.propertyTimezoneId}
+            isDepartureDay={booking.isDepartureDay}
             guidebookCheckoutChecklistText={booking.guidebookCheckoutChecklistText}
             guestReportedCheckoutAtUtc={booking.guestReportedCheckoutAtUtc}
             balanceDue={booking.balanceDue ?? 0}
@@ -2828,13 +2996,13 @@ export default function BookingConfirmationPage() {
           />
         )}
 
-        {/* GUEST-098: Privacy-safe read-only trip summary share link (hides codes & prices) */}
+        {/* GUEST-098 / STAY-013-FE: Privacy-safe read-only trip summary share link (hides codes & prices) */}
         {!isCancelled && !searchParams.get("ct") && (
           <TripSummaryShareCard
             bookingId={booking.bookingId ?? bookingId}
             token={token}
             propertyName={booking.propertyName}
-            initialShareToken={(booking as { tripSummaryShareToken?: string | null }).tripSummaryShareToken ?? null}
+            initialShareToken={booking.tripSummaryShareToken ?? null}
           />
         )}
 
@@ -3217,7 +3385,7 @@ export default function BookingConfirmationPage() {
             doorLabel={booking.doorCodeLabel ?? undefined}
             isRegistrationSigned={booking.houseRulesPending === false}
             canEditB2bGst={booking.canEditB2bGst === true}
-            canIssueGstInvoice={booking.canEditB2bGst === true || Boolean(booking.hasGstInvoice)}
+            canIssueGstInvoice={supportsGstInvoice}
           />
         )}
 

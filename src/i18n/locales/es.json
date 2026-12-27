@@ -375,7 +375,8 @@
     "copied": "Copied",
     "copy": "Copy",
     "loadError": "Could not load arrival details.",
-    "bookingNumber": "Booking #{{id}}"
+    "bookingNumber": "Booking #{{id}}",
+    "linkActive": "Enlace activo"
   },
   "serviceRequests": {
     "title": "Need something during your stay?",
@@ -664,7 +665,8 @@
     "youreCheckedIn": "You're checked in!",
     "yourRooms": "Your rooms",
     "optionalEmailForReceipt": "Optional — add your personal email so we can send your booking receipt.",
-    "optionalEmailForGstInvoice": "Optional — add your personal email so we can send your GST invoice."
+    "optionalEmailForGstInvoice": "Optional — add your personal email so we can send your GST invoice.",
+    "usedToSendStayUpdates": "Se usa para enviar la confirmación de tu reserva y novedades de tu estancia."
   },
   "footer": {
     "aboutUs": "About us",
@@ -988,7 +990,13 @@
     "referralShareDesc": "Share your code and your friends get {{amount}} off their first {{brand}} booking.",
     "orWord": "or",
     "mapsApproxHint": "Approximate area — ask host for exact pin",
-    "mapsApproxPinNotSet": "Approximate area — exact pin not set by host"
+    "mapsApproxPinNotSet": "Approximate area — exact pin not set by host",
+    "downloadGuidebookPdf": "Descargar guía en PDF",
+    "downloadProformaInvoicePdf": "Descargar factura proforma (PDF)",
+    "downloadBillOfSupplyPdf": "Descargar nota de suministro (PDF)",
+    "downloadPosReceiptPdf": "Descargar recibo de TPV (PDF)",
+    "downloadSplitBillPdf": "Descargar factura dividida {{slot}} (PDF)",
+    "downloadSplitBillNamedPdf": "Descargar factura dividida {{slot}} - {{name}} (PDF)"
   },
   "marketplace": {
     "title": "Atlastays Marketplace",
@@ -4384,5 +4392,11 @@
     "cotFreeCountMany": "{{count}} disponibles para tus fechas",
     "cotNoneFreeForDates": "No hay cunas disponibles para estas fechas",
     "requestBabyCot": "Solicitar una cuna"
+  },
+  "walletPass": {
+    "preparingPass": "Preparando pase…",
+    "offlinePassTitle": "Pase de estancia sin conexión",
+    "downloadOfflineJson": "Descargar pase sin conexión",
+    "loadError": "No se pudo cargar tu pase de estancia ahora. Guardamos una copia sin conexión abajo."
   }
 }

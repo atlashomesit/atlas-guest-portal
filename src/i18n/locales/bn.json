@@ -375,7 +375,8 @@
     "copied": "কপি হয়েছে",
     "copy": "কপি করুন",
     "loadError": "আগমন বিবরণ লোড করা যায়নি.",
-    "bookingNumber": "বুকিং {{id}}"
+    "bookingNumber": "বুকিং {{id}}",
+    "linkActive": "লিংক সক্রিয়"
   },
   "serviceRequests": {
     "title": "থাকার সময় কিছু প্রয়োজন?",
@@ -664,7 +665,8 @@
     "youreCheckedIn": "আপনার চেক-ইন সম্পন্ন হয়েছে!",
     "yourRooms": "আপনার ঘরগুলি",
     "optionalEmailForReceipt": "ঐচ্ছিক - আপনার বুকিং রসিদ পাঠাতে আপনার ব্যক্তিগত ইমেল যোগ করুন.",
-    "optionalEmailForGstInvoice": "ঐচ্ছিক - আপনার জিএসটি চালান পাঠাতে আপনার ব্যক্তিগত ইমেল যোগ করুন."
+    "optionalEmailForGstInvoice": "ঐচ্ছিক - আপনার জিএসটি চালান পাঠাতে আপনার ব্যক্তিগত ইমেল যোগ করুন.",
+    "usedToSendStayUpdates": "আপনার বুকিং নিশ্চিতকরণ এবং থাকার আপডেট পাঠাতে ব্যবহৃত হয়."
   },
   "footer": {
     "aboutUs": "আমাদের সম্পর্কে",
@@ -988,7 +990,13 @@
     "referralShareDesc": "আপনার কোড শেয়ার করুন এবং আপনার বন্ধুরা তাদের প্রথম {{brand}} বুকিংয়ে {{amount}} ছাড় পাবে.",
     "orWord": "অথবা",
     "mapsApproxHint": "আনুমানিক এলাকা - সঠিক অবস্থানের জন্য হোস্টকে জিজ্ঞাসা করুন",
-    "mapsApproxPinNotSet": "আনুমানিক এলাকা - হোস্ট সঠিক পিন সেট করেননি"
+    "mapsApproxPinNotSet": "আনুমানিক এলাকা - হোস্ট সঠিক পিন সেট করেননি",
+    "downloadGuidebookPdf": "গাইডবুক ডাউনলোড করুন",
+    "downloadProformaInvoicePdf": "প্রফর্মা চালান ডাউনলোড করুন",
+    "downloadBillOfSupplyPdf": "বিল অফ সাপ্লাই ডাউনলোড করুন",
+    "downloadPosReceiptPdf": "পিওএস রসিদ ডাউনলোড করুন",
+    "downloadSplitBillPdf": "স্প্লিট বিল {{slot}} ডাউনলোড করুন",
+    "downloadSplitBillNamedPdf": "স্প্লিট বিল {{slot}} - {{name}} ডাউনলোড করুন"
   },
   "marketplace": {
     "title": "অ্যাটলাসস্টেজ মার্কেটপ্লেস",
@@ -4384,5 +4392,11 @@
     "cotFreeCountMany": "আপনার তারিখের জন্য {{count}}টি খালি আছে",
     "cotNoneFreeForDates": "এই তারিখগুলির জন্য কোনো বেবি কট খালি নেই",
     "requestBabyCot": "একটি বেবি কটের অনুরোধ করুন"
+  },
+  "walletPass": {
+    "preparingPass": "পাস তৈরি হচ্ছে…",
+    "offlinePassTitle": "অফলাইন থাকার বোর্ডিং পাস",
+    "downloadOfflineJson": "অফলাইন পাস ডাউনলোড করুন",
+    "loadError": "এই মুহূর্তে আপনার থাকার পাস লোড করা যায়নি. নিচে একটি অফলাইন কপি সংরক্ষিত হয়েছে."
   }
 }

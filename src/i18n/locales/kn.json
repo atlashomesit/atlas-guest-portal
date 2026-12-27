@@ -375,7 +375,8 @@
     "copied": "ನಕಲಿಸಲಾಗಿದೆ",
     "copy": "ನಕಲಿಸಿ",
     "loadError": "ಆಗಮನ ವಿವರಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.",
-    "bookingNumber": "ಬುಕಿಂಗ್ {{id}}"
+    "bookingNumber": "ಬುಕಿಂಗ್ {{id}}",
+    "linkActive": "ಲಿಂಕ್ ಸಕ್ರಿಯವಾಗಿದೆ"
   },
   "serviceRequests": {
     "title": "ವಾಸದ ಸಮಯದಲ್ಲಿ ಏನಾದರೂ ಬೇಕೇ?",
@@ -664,7 +665,8 @@
     "youreCheckedIn": "ನಿಮ್ಮ ಚೆಕ್-ಇನ್ ಪೂರ್ಣಗೊಂಡಿದೆ!",
     "yourRooms": "ನಿಮ್ಮ ಕೋಣೆಗಳು",
     "optionalEmailForReceipt": "ಐಚ್ಛಿಕ - ನಿಮ್ಮ ಬುಕಿಂಗ್ ರಸೀದಿ ಕಳುಹಿಸಲು ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಇಮೇಲ್ ಸೇರಿಸಿ.",
-    "optionalEmailForGstInvoice": "ಐಚ್ಛಿಕ - ನಿಮ್ಮ ಜಿಎಸ್‌ಟಿ ಬಿಲ್ ಕಳುಹಿಸಲು ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಇಮೇಲ್ ಸೇರಿಸಿ."
+    "optionalEmailForGstInvoice": "ಐಚ್ಛಿಕ - ನಿಮ್ಮ ಜಿಎಸ್‌ಟಿ ಬಿಲ್ ಕಳುಹಿಸಲು ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಇಮೇಲ್ ಸೇರಿಸಿ.",
+    "usedToSendStayUpdates": "ನಿಮ್ಮ ಬುಕಿಂಗ್ ದೃಢೀಕರಣ ಮತ್ತು ವಾಸ್ತವ್ಯದ ನವೀಕರಣಗಳನ್ನು ಕಳುಹಿಸಲು ಬಳಸಲಾಗುತ್ತದೆ."
   },
   "footer": {
     "aboutUs": "ನಮ್ಮ ಬಗ್ಗೆ",
@@ -988,7 +990,13 @@
     "referralShareDesc": "ನಿಮ್ಮ ಕೋಡ್ ಹಂಚಿಕೊಳ್ಳಿ, ನಿಮ್ಮ ಸ್ನೇಹಿತರಿಗೆ ಅವರ ಮೊದಲ {{brand}} ಬುಕಿಂಗ್‌ನಲ್ಲಿ {{amount}} ರಿಯಾಯಿತಿ ಸಿಗುತ್ತದೆ.",
     "orWord": "ಅಥವಾ",
     "mapsApproxHint": "ಅಂದಾಜು ಪ್ರದೇಶ - ನಿಖರವಾದ ಸ್ಥಳಕ್ಕಾಗಿ ಆತಿಥೇಯರನ್ನು ಕೇಳಿ",
-    "mapsApproxPinNotSet": "ಅಂದಾಜು ಪ್ರದೇಶ - ಆತಿಥೇಯರು ನಿಖರವಾದ ಪಿನ್ ಹೊಂದಿಸಿಲ್ಲ"
+    "mapsApproxPinNotSet": "ಅಂದಾಜು ಪ್ರದೇಶ - ಆತಿಥೇಯರು ನಿಖರವಾದ ಪಿನ್ ಹೊಂದಿಸಿಲ್ಲ",
+    "downloadGuidebookPdf": "ಮಾರ್ಗದರ್ಶಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
+    "downloadProformaInvoicePdf": "ಪ್ರೊಫಾರ್ಮಾ ಇನ್‌ವಾಯ್ಸ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
+    "downloadBillOfSupplyPdf": "ಬಿಲ್ ಆಫ್ ಸಪ್ಲೈ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
+    "downloadPosReceiptPdf": "ಪಿಒಎಸ್ ರಸೀದಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
+    "downloadSplitBillPdf": "ಸ್ಪ್ಲಿಟ್ ಬಿಲ್ {{slot}} ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
+    "downloadSplitBillNamedPdf": "ಸ್ಪ್ಲಿಟ್ ಬಿಲ್ {{slot}} - {{name}} ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ"
   },
   "marketplace": {
     "title": "ಅಟ್ಲಾಸ್‌ಸ್ಟೇಸ್ ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್",
@@ -4384,5 +4392,11 @@
     "cotFreeCountMany": "ನಿಮ್ಮ ದಿನಾಂಕಗಳಿಗೆ {{count}} ಲಭ್ಯವಿವೆ",
     "cotNoneFreeForDates": "ಈ ದಿನಾಂಕಗಳಿಗೆ ಯಾವುದೇ ಬೇಬಿ ಕಾಟ್ ಲಭ್ಯವಿಲ್ಲ",
     "requestBabyCot": "ಬೇಬಿ ಕಾಟ್ ವಿನಂತಿಸಿ"
+  },
+  "walletPass": {
+    "preparingPass": "ಪಾಸ್ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…",
+    "offlinePassTitle": "ಆಫ್‌ಲೈನ್ ವಾಸ್ತವ್ಯ ಬೋರ್ಡಿಂಗ್ ಪಾಸ್",
+    "downloadOfflineJson": "ಆಫ್‌ಲೈನ್ ಪಾಸ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
+    "loadError": "ಈಗ ನಿಮ್ಮ ವಾಸ್ತವ್ಯ ಪಾಸ್ ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಕೆಳಗೆ ಆಫ್‌ಲೈನ್ ಪ್ರತಿಯನ್ನು ಉಳಿಸಲಾಗಿದೆ."
   }
 }

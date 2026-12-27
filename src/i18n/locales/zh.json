@@ -375,7 +375,8 @@
     "copied": "Copied",
     "copy": "Copy",
     "loadError": "Could not load arrival details.",
-    "bookingNumber": "Booking #{{id}}"
+    "bookingNumber": "Booking #{{id}}",
+    "linkActive": "链接有效"
   },
   "serviceRequests": {
     "title": "Need something during your stay?",
@@ -664,7 +665,8 @@
     "youreCheckedIn": "You're checked in!",
     "yourRooms": "Your rooms",
     "optionalEmailForReceipt": "Optional — add your personal email so we can send your booking receipt.",
-    "optionalEmailForGstInvoice": "Optional — add your personal email so we can send your GST invoice."
+    "optionalEmailForGstInvoice": "Optional — add your personal email so we can send your GST invoice.",
+    "usedToSendStayUpdates": "用于发送您的预订确认函和入住动态。"
   },
   "footer": {
     "aboutUs": "About us",
@@ -988,7 +990,13 @@
     "referralShareDesc": "Share your code and your friends get {{amount}} off their first {{brand}} booking.",
     "orWord": "or",
     "mapsApproxHint": "Approximate area — ask host for exact pin",
-    "mapsApproxPinNotSet": "Approximate area — exact pin not set by host"
+    "mapsApproxPinNotSet": "Approximate area — exact pin not set by host",
+    "downloadGuidebookPdf": "下载入住指南 PDF",
+    "downloadProformaInvoicePdf": "下载形式发票 (PDF)",
+    "downloadBillOfSupplyPdf": "下载供应单据 (PDF)",
+    "downloadPosReceiptPdf": "下载 POS 收据 (PDF)",
+    "downloadSplitBillPdf": "下载分摊账单 {{slot}} (PDF)",
+    "downloadSplitBillNamedPdf": "下载分摊账单 {{slot}} - {{name}} (PDF)"
   },
   "marketplace": {
     "title": "Atlastays Marketplace",
@@ -4384,5 +4392,11 @@
     "cotFreeCountMany": "您的日期还有{{count}}张可用",
     "cotNoneFreeForDates": "所选日期暂无可用婴儿床",
     "requestBabyCot": "申请婴儿床"
+  },
+  "walletPass": {
+    "preparingPass": "正在准备通行证…",
+    "offlinePassTitle": "离线入住通行证",
+    "downloadOfflineJson": "下载离线通行证",
+    "loadError": "目前无法加载您的入住通行证，已在下方保存离线副本。"
   }
 }

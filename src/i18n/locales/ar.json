@@ -375,7 +375,8 @@
     "copied": "Copied",
     "copy": "Copy",
     "loadError": "Could not load arrival details.",
-    "bookingNumber": "Booking #{{id}}"
+    "bookingNumber": "Booking #{{id}}",
+    "linkActive": "الرابط نشط"
   },
   "serviceRequests": {
     "title": "Need something during your stay?",
@@ -664,7 +665,8 @@
     "youreCheckedIn": "You're checked in!",
     "yourRooms": "Your rooms",
     "optionalEmailForReceipt": "Optional — add your personal email so we can send your booking receipt.",
-    "optionalEmailForGstInvoice": "Optional — add your personal email so we can send your GST invoice."
+    "optionalEmailForGstInvoice": "Optional — add your personal email so we can send your GST invoice.",
+    "usedToSendStayUpdates": "يُستخدم لإرسال تأكيد الحجز وتحديثات إقامتك."
   },
   "footer": {
     "aboutUs": "About us",
@@ -988,7 +990,13 @@
     "referralShareDesc": "Share your code and your friends get {{amount}} off their first {{brand}} booking.",
     "orWord": "or",
     "mapsApproxHint": "Approximate area — ask host for exact pin",
-    "mapsApproxPinNotSet": "Approximate area — exact pin not set by host"
+    "mapsApproxPinNotSet": "Approximate area — exact pin not set by host",
+    "downloadGuidebookPdf": "تنزيل دليل الإقامة PDF",
+    "downloadProformaInvoicePdf": "تنزيل الفاتورة المبدئية (PDF)",
+    "downloadBillOfSupplyPdf": "تنزيل فاتورة التوريد (PDF)",
+    "downloadPosReceiptPdf": "تنزيل إيصال نقطة البيع (PDF)",
+    "downloadSplitBillPdf": "تنزيل الفاتورة المقسمة {{slot}} (PDF)",
+    "downloadSplitBillNamedPdf": "تنزيل الفاتورة المقسمة {{slot}} - {{name}} (PDF)"
   },
   "marketplace": {
     "title": "Atlastays Marketplace",
@@ -4384,5 +4392,11 @@
     "cotFreeCountMany": "متاح {{count}} لتواريخك",
     "cotNoneFreeForDates": "لا توجد أسرّة أطفال متاحة لهذه التواريخ",
     "requestBabyCot": "طلب سرير أطفال"
+  },
+  "walletPass": {
+    "preparingPass": "جارٍ تجهيز البطاقة…",
+    "offlinePassTitle": "بطاقة الإقامة دون اتصال",
+    "downloadOfflineJson": "تنزيل البطاقة دون اتصال",
+    "loadError": "تعذر تحميل بطاقة إقامتك الآن. تم حفظ نسخة دون اتصال أدناه."
   }
 }

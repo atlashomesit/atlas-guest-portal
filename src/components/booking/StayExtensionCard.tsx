@@ -1,32 +1,43 @@
 import React, { useEffect, useRef, useState } from "react";
-import { buildApiUrl } from "../../api/client";
+import { buildApiUrl, getApiHeaders } from "../../api/client";
 import { formatCurrency } from "../../utils/formatting";
 import { toSafeHttpsUrl } from "../../utils/safeUrl";
 import { useTranslation } from '@/hooks/useTranslation';
 import { serverReason } from "@/utils/serverReason";
+import { loadRazorpayCheckout } from "../qrmenu/payNow";
 
 export interface ExtendQuoteResponse {
   available: boolean;
   extraNights?: number;
   extraTotalAmount?: number;
+  extraTotalInr?: number;
   totalDifference?: number;
   subtotal?: number;
   taxAmount?: number;
   currency?: string;
-  unavailableReason?: string;
+  currentCheckoutDate?: string;
+  requestedCheckoutDate?: string;
+  unavailableReason?: string | null;
+  reason?: string | null;
   message?: string;
 }
 
 export interface ExtendOrderResponse {
   orderId?: string;
+  razorpayOrderId?: string;
   keyId?: string;
+  razorpayKeyId?: string;
   amountPaise?: number;
+  amountInr?: number;
+  extraTotalAmount?: number;
   amount?: number;
   currency?: string;
   upiDeeplink?: string;
   paymentUrl?: string;
   extended?: boolean;
+  checkoutDate?: string;
   newCheckoutDate?: string;
+  totalAmount?: number;
   newTotalAmount?: number;
   message?: string;
 }
@@ -41,6 +52,7 @@ interface StayExtensionCardProps {
   guestPhone?: string;
   propertyName: string;
   onExtended?: (newCheckoutDateIso: string, newTotalAmount?: number) => void;
+  onUnavailable?: () => void;
 }
 
 function addDaysIso(isoDate: string, days: number): string {
@@ -63,8 +75,10 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
   guestPhone,
   propertyName,
   onExtended,
+  onUnavailable,
 }) => {
   const { t } = useTranslation();
+  const [hiddenUnavailable, setHiddenUnavailable] = useState(false);
   const [open, setOpen] = useState(false);
   const [newCheckoutDate, setNewCheckoutDate] = useState("");
   const [quoteLoading, setQuoteLoading] = useState(false);
@@ -114,13 +128,12 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
         buildApiUrl(
           `/api/public/bookings/${bookingId}/extend-quote?newCheckoutDate=${encodeURIComponent(nextDate)}&t=${encodeURIComponent(token)}`
         ),
-        { signal: controller.signal }
+        { signal: controller.signal, headers: getApiHeaders() }
       );
       if (seq !== quoteSeqRef.current) return;
       if (res.status === 404 || res.status === 501) {
-        setQuoteError(
-          t('sweep.instantOnlineExtensionIsNotAvailable')
-        );
+        setHiddenUnavailable(true);
+        onUnavailable?.();
         return;
       }
       const data = (await res.json().catch(() => null)) as ExtendQuoteResponse | null;
@@ -130,6 +143,7 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
           available: false,
           unavailableReason:
             data?.unavailableReason ||
+            data?.reason ||
             serverReason(data) ||
             "Those extra nights are not available on this unit. Try an earlier checkout date or message your host.",
         });
@@ -151,7 +165,7 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
     }
   }
 
-  const extraAmount = quote?.extraTotalAmount ?? quote?.totalDifference ?? 0;
+  const extraAmount = quote?.extraTotalAmount ?? quote?.extraTotalInr ?? quote?.totalDifference ?? 0;
   const quoteCurrency = quote?.currency || currency || "INR";
 
   async function handlePayToExtend() {
@@ -165,10 +179,15 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
         buildApiUrl(`/api/public/bookings/${bookingId}/extend-order?t=${encodeURIComponent(token)}`),
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { ...getApiHeaders(), "Content-Type": "application/json" },
           body: JSON.stringify({ newCheckoutDate }),
         }
       );
+      if (res.status === 404 || res.status === 501) {
+        setHiddenUnavailable(true);
+        onUnavailable?.();
+        return;
+      }
       const data = (await res.json().catch(() => null)) as ExtendOrderResponse | null;
       if (!res.ok || !data) {
         setPayError(serverReason(data) ?? t('sweep.couldNotStartExtensionPaymentPlease'));
@@ -176,19 +195,32 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
       }
 
       if (data.extended) {
-        setExtendedMessage(t('sweep.yourStayHasBeenExtendedTo', { newCheckoutDate }));
-        onExtended?.(newCheckoutDate, data.newTotalAmount);
+        const confirmedCheckout = data.checkoutDate || data.newCheckoutDate || newCheckoutDate;
+        const confirmedTotal = typeof data.totalAmount === "number" ? data.totalAmount : data.newTotalAmount;
+        setExtendedMessage(t('sweep.yourStayHasBeenExtendedTo', { newCheckoutDate: confirmedCheckout }));
+        onExtended?.(confirmedCheckout, confirmedTotal);
         return;
       }
 
-      const RazorpayCtor = (window as unknown as { Razorpay?: new (opts: Record<string, unknown>) => { open: () => void } })
-        .Razorpay;
+      const rzpOrderId = data.orderId || data.razorpayOrderId;
+      const rzpKeyId = data.keyId || data.razorpayKeyId;
+      let RazorpayCtor = (
+        window as unknown as { Razorpay?: new (opts: Record<string, unknown>) => { open: () => void } }
+      ).Razorpay;
+      if (!RazorpayCtor && rzpOrderId && rzpKeyId) {
+        await loadRazorpayCheckout().catch(() => {});
+        RazorpayCtor = (
+          window as unknown as { Razorpay?: new (opts: Record<string, unknown>) => { open: () => void } }
+        ).Razorpay;
+      }
 
-      if (RazorpayCtor && data.orderId && data.keyId) {
+      if (RazorpayCtor && rzpOrderId && rzpKeyId) {
+        const amountPaise =
+          data.amountPaise ?? Math.round((data.extraTotalAmount ?? data.amountInr ?? extraAmount) * 100);
         const rzp = new RazorpayCtor({
-          key: data.keyId,
-          order_id: data.orderId,
-          amount: data.amountPaise ?? Math.round(extraAmount * 100),
+          key: rzpKeyId,
+          order_id: rzpOrderId,
+          amount: amountPaise,
           currency: data.currency || quoteCurrency,
           name: propertyName,
           description: t('sweep.extendStayTo', { newCheckoutDate }),
@@ -203,19 +235,28 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
                 buildApiUrl(`/api/public/bookings/${bookingId}/extend-verify?t=${encodeURIComponent(token)}`),
                 {
                   method: "POST",
-                  headers: { "Content-Type": "application/json" },
+                  headers: { ...getApiHeaders(), "Content-Type": "application/json" },
                   body: JSON.stringify({
                     newCheckoutDate,
-                    razorpayOrderId: response.razorpay_order_id,
+                    razorpayOrderId: response.razorpay_order_id || rzpOrderId,
                     razorpayPaymentId: response.razorpay_payment_id,
                     razorpaySignature: response.razorpay_signature,
                   }),
                 }
               );
               if (verifyRes.ok) {
-                const verified = (await verifyRes.json().catch(() => null)) as { newTotalAmount?: number } | null;
-                setExtendedMessage(t('sweep.paymentConfirmedYourStayIsNow', { newCheckoutDate }));
-                onExtended?.(newCheckoutDate, verified?.newTotalAmount);
+                const verified = (await verifyRes.json().catch(() => null)) as {
+                  checkoutDate?: string;
+                  totalAmount?: number;
+                  newTotalAmount?: number;
+                } | null;
+                const confirmedCheckout = verified?.checkoutDate || newCheckoutDate;
+                const confirmedTotal =
+                  typeof verified?.totalAmount === "number"
+                    ? verified.totalAmount
+                    : verified?.newTotalAmount;
+                setExtendedMessage(t('sweep.paymentConfirmedYourStayIsNow', { newCheckoutDate: confirmedCheckout }));
+                onExtended?.(confirmedCheckout, confirmedTotal);
               } else {
                 setPayError(t('sweep.paymentReceivedWeAreConfirmingYour'));
               }
@@ -250,6 +291,8 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
       setPaying(false);
     }
   }
+
+  if (hiddenUnavailable) return null;
 
   return (
     <div className="pt-3" data-testid="extend-stay-card">

@@ -511,18 +511,41 @@ export const EmailOptInAndReceiptForwardCard: React.FC<{
   );
 };
 
-/** GUEST-165: Downloadable signed digital Guest Registration Card & Rental Agreement PDF */
+/** GUEST-165 / STAY-020-FE: Downloadable signed digital Guest Registration Card & Rental Agreement PDF */
 export const SignedRegistrationPdfButton: React.FC<{
   isSigned: boolean;
-  pdfUrl: string;
-}> = ({ isSigned, pdfUrl }) => {
+  pdfUrl?: string;
+  bookingRef?: string | null;
+  token?: string | null;
+  testId?: string;
+  className?: string;
+}> = ({ isSigned, pdfUrl, bookingRef, token, testId = 'signed-registration-pdf-btn', className }) => {
   const { t } = useTranslation();
   if (!isSigned) return null;
+
+  const trimmedToken = token?.trim() ?? '';
+  let resolvedHref = pdfUrl?.trim() ?? '';
+  if (!resolvedHref && bookingRef?.trim()) {
+    const encodedRef = encodeURIComponent(bookingRef.trim());
+    const qs = trimmedToken ? `?t=${encodeURIComponent(trimmedToken)}` : '';
+    resolvedHref = buildApiUrl(`/api/public/bookings/${encodedRef}/registration-agreement.pdf${qs}`);
+  } else if (resolvedHref && trimmedToken && !/[?&]t=/.test(resolvedHref)) {
+    resolvedHref = `${resolvedHref}${resolvedHref.includes('?') ? '&' : '?'}t=${encodeURIComponent(trimmedToken)}`;
+  }
+
+  if (!resolvedHref) return null;
+
   return (
     <a
-      href={pdfUrl}
+      href={resolvedHref}
+      target="_blank"
+      rel="noopener noreferrer"
       download
-      className="inline-flex items-center rounded border px-3 py-1.5 text-xs font-medium"
+      data-testid={testId}
+      className={
+        className ??
+        'inline-flex min-h-[40px] items-center justify-center rounded-lg border border-border-subtle bg-bg-surface px-3 py-1.5 text-xs font-medium text-text-primary hover:border-brand-primary transition-colors'
+      }
     >
       {t('guestWaveFeatures.downloadSignedRegistrationPdf')}
     </a>
@@ -754,7 +777,12 @@ export const GuestPortalWave20Section: React.FC<{
               onSaveEmail={handleSaveEmail}
               onForwardReceipt={handleForwardReceipt}
             />
-            <SignedRegistrationPdfButton isSigned={isRegistrationSigned} pdfUrl={registrationPdfUrl} />
+            <SignedRegistrationPdfButton
+              isSigned={isRegistrationSigned}
+              pdfUrl={registrationPdfUrl}
+              token={bookingToken}
+              testId="wave20-signed-registration-pdf-btn"
+            />
             {feedback && (
               <p role="status" className="text-xs text-text-secondary">
                 {feedback}

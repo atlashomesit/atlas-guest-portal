@@ -30,15 +30,17 @@ const legalizeText = (
     grievanceName: string;
     grievancePhone: string;
   },
-): string =>
-  source
+): string => {
+  const emptyContactFallback = "your host via your booking confirmation";
+  return source
     .replaceAll(MARKETPLACE_BRAND_BASELINE, pack.legalName)
     .replaceAll(privacyMetadata.grievanceOfficer.name, pack.grievanceName)
-    .replaceAll(privacyMetadata.grievanceOfficer.phone, pack.grievancePhone || pack.legalName)
-    .replace(/privacy@atlashomestays\.com/g, pack.contactEmail || pack.legalName)
-    .replace(/privacy@atlastays\.com/g, pack.contactEmail || pack.legalName)
+    .replaceAll(privacyMetadata.grievanceOfficer.phone, pack.grievancePhone || emptyContactFallback)
+    .replace(/privacy@atlashomestays\.com/g, pack.contactEmail || emptyContactFallback)
+    .replace(/privacy@atlastays\.com/g, pack.contactEmail || emptyContactFallback)
     .replace(/atlashomestays\.com/g, pack.shareDomain)
     .replace(/atlastays\.com/g, pack.shareDomain);
+};
 
 const PrivacyPage = () => {
   const { t } = useTranslation();

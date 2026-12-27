@@ -375,7 +375,8 @@
     "copied": "कॉपी झाले",
     "copy": "कॉपी करा",
     "loadError": "आगमन तपशील लोड होऊ शकले नाहीत.",
-    "bookingNumber": "बुकिंग {{id}}"
+    "bookingNumber": "बुकिंग {{id}}",
+    "linkActive": "लिंक सक्रिय आहे"
   },
   "serviceRequests": {
     "title": "मुक्कामादरम्यान काही हवे आहे का?",
@@ -664,7 +665,8 @@
     "youreCheckedIn": "तुमचे चेक-इन पूर्ण झाले!",
     "yourRooms": "तुमच्या खोल्या",
     "optionalEmailForReceipt": "ऐच्छिक - तुमचा वैयक्तिक ईमेल जोडा जेणेकरून आम्ही तुमची बुकिंग पावती पाठवू शकू.",
-    "optionalEmailForGstInvoice": "ऐच्छिक - तुमचा वैयक्तिक ईमेल जोडा जेणेकरून आम्ही तुमचे जीएसटी बिल पाठवू शकू."
+    "optionalEmailForGstInvoice": "ऐच्छिक - तुमचा वैयक्तिक ईमेल जोडा जेणेकरून आम्ही तुमचे जीएसटी बिल पाठवू शकू.",
+    "usedToSendStayUpdates": "तुमची बुकिंग पुष्टी आणि मुक्काम अद्यतने पाठवण्यासाठी वापरले जाते."
   },
   "footer": {
     "aboutUs": "आमच्याबद्दल",
@@ -988,7 +990,13 @@
     "referralShareDesc": "तुमचा कोड शेअर करा आणि तुमच्या मित्रांना त्यांच्या पहिल्या {{brand}} बुकिंगवर {{amount}} सूट मिळेल.",
     "orWord": "किंवा",
     "mapsApproxHint": "अंदाजे परिसर - अचूक स्थानासाठी यजमानांना विचारा",
-    "mapsApproxPinNotSet": "अंदाजे परिसर - यजमानांनी अचूक स्थान सेट केलेले नाही"
+    "mapsApproxPinNotSet": "अंदाजे परिसर - यजमानांनी अचूक स्थान सेट केलेले नाही",
+    "downloadGuidebookPdf": "मार्गदर्शिका डाउनलोड करा",
+    "downloadProformaInvoicePdf": "प्रोफॉर्मा पावती डाउनलोड करा",
+    "downloadBillOfSupplyPdf": "बिल ऑफ सप्लाय डाउनलोड करा",
+    "downloadPosReceiptPdf": "पीओएस पावती डाउनलोड करा",
+    "downloadSplitBillPdf": "स्प्लिट बिल {{slot}} डाउनलोड करा",
+    "downloadSplitBillNamedPdf": "स्प्लिट बिल {{slot}} - {{name}} डाउनलोड करा"
   },
   "marketplace": {
     "title": "अॅटलसस्टेज मार्केटप्लेस",
@@ -4384,5 +4392,11 @@
     "cotFreeCountMany": "तुमच्या तारखांसाठी {{count}} उपलब्ध",
     "cotNoneFreeForDates": "या तारखांसाठी कोणताही बेबी कॉट उपलब्ध नाही",
     "requestBabyCot": "बेबी कॉटची विनंती करा"
+  },
+  "walletPass": {
+    "preparingPass": "पास तयार होत आहे…",
+    "offlinePassTitle": "ऑफलाइन मुक्काम बोर्डिंग पास",
+    "downloadOfflineJson": "ऑफलाइन पास डाउनलोड करा",
+    "loadError": "सध्या तुमचा मुक्काम पास लोड होऊ शकला नाही. खाली ऑफलाइन प्रत जतन केली आहे."
   }
 }

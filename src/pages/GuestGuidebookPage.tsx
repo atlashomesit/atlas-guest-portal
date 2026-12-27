@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import SEO from '@/components/SEO';
 import { useTranslation } from '@/i18n';
@@ -48,6 +48,16 @@ interface PublicRoomGuidebookPayload {
 export default function GuestGuidebookPage() {
   const { t } = useTranslation();
   const { tenantSlug = '', listingId = '' } = useParams<{ tenantSlug: string; listingId: string }>();
+  const [searchParams] = useSearchParams();
+  const rawBookingId = searchParams.get('bookingId')?.trim() ?? '';
+  const bookingIdForPdf = /^\d+$/.test(rawBookingId) && Number(rawBookingId) > 0 ? rawBookingId : '';
+  const bookingTokenForPdf = searchParams.get('t')?.trim() ?? '';
+  const guidebookPdfUrl =
+    bookingIdForPdf && bookingTokenForPdf
+      ? buildApiUrl(
+          `/api/public/bookings/${bookingIdForPdf}/guidebook/pdf?t=${encodeURIComponent(bookingTokenForPdf)}`,
+        )
+      : '';
   const [guide, setGuide] = useState<PublicRoomGuidebookPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -178,6 +188,20 @@ export default function GuestGuidebookPage() {
                 {t('confirmation.mapsApproxPinNotSet')}
               </span>
             )}
+          </div>
+        )}
+        {guidebookPdfUrl && (
+          <div className="mt-3">
+            <a
+              href={guidebookPdfUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              download={`stay-guide-${bookingIdForPdf}.pdf`}
+              data-testid="guidebook-download-pdf-btn"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-brand-primary px-3.5 py-2 text-xs font-semibold text-brand-primary hover:bg-brand-primary/5 transition-colors"
+            >
+              {t('confirmation.downloadGuidebookPdf')}
+            </a>
           </div>
         )}
       </header>
