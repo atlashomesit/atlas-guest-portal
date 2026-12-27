@@ -209,4 +209,25 @@ describe('GCP-022 - a guest cannot pick more dorm beds than the hostel has free'
     expect(plus).toBeDisabled();
     expect(screen.queryByTestId('dorm-bed-cap-reason')).toBeNull();
   });
+
+  it('R11-P22 Row 8: dorm respects infantsCountTowardGuestLimit and blocks when beds + infants > maxGuests', async () => {
+    mocks.booking.guests = 3;
+    (mocks.booking as { infants?: number }).infants = 2;
+    mocks.fetchMultiRoomOptions.mockResolvedValue(options([], false));
+    await renderWidget(
+      {
+        accommodationType: 'HostelDorm',
+        dormBedCount: 4,
+        maxGuests: 4,
+        infantsCountTowardGuestLimit: true,
+      } as DormProps & { maxGuests?: number; infantsCountTowardGuestLimit?: boolean },
+      [4, 4],
+    );
+    // Clamped to 4 - 2 infants = 2 beds and '+' stops at 2!
+    const { plus, count } = await pressPlusUntilItStops();
+    expect(count).toBe('2');
+    expect(plus).toBeDisabled();
+    expect(screen.getByTestId('bw-infants-limit-note')).toHaveTextContent(/2 infants counted/i);
+    delete (mocks.booking as { infants?: number }).infants;
+  });
 });
