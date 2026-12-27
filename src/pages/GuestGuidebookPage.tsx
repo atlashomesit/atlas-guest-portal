@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import SEO from '@/components/SEO';
 import { useTranslation } from '@/i18n';
+import { resolveGoogleMapsLink } from '@/utils/mapsUrl';
 
 interface GuidebookPin {
   id?: string;
@@ -25,7 +26,11 @@ interface PublicRoomGuidebookPayload {
   listingId: number;
   roomName: string;
   propertyName: string;
+  hostBrandName?: string | null;
   propertyAddress?: string | null;
+  googleMapsUrl?: string | null;
+  propertyLatitude?: number | null;
+  propertyLongitude?: number | null;
   hostContactPhone?: string | null;
   checkInTime?: string | null;
   checkOutTime?: string | null;
@@ -126,6 +131,13 @@ export default function GuestGuidebookPage() {
   const qaItems = Array.isArray(guide.publishedQa) ? guide.publishedQa : [];
   const wifiNetwork = (guide.wifiNetwork ?? '').trim();
   const wifiPassphrase = (guide.wifiPassword ?? '').trim();
+  const mapsLink = resolveGoogleMapsLink({
+    googleMapsUrl: guide.googleMapsUrl,
+    latitude: guide.propertyLatitude,
+    longitude: guide.propertyLongitude,
+    propertyName: guide.propertyName,
+    propertyAddress: guide.propertyAddress,
+  });
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 sm:py-10 space-y-4" data-testid="guest-guidebook-page">
@@ -138,6 +150,27 @@ export default function GuestGuidebookPage() {
         </h1>
         <p className="mt-0.5 text-sm font-medium text-text-secondary">{guide.propertyName}</p>
         {guide.propertyAddress && <p className="mt-1 text-xs text-text-muted">{guide.propertyAddress}</p>}
+        {(mapsLink.href || mapsLink.precision === 'approx') && (
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+            {mapsLink.href && (
+              <a
+                href={mapsLink.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="guidebook-open-maps"
+                data-maps-precision={mapsLink.precision}
+                className="text-sm font-medium text-brand-primary underline underline-offset-2"
+              >
+                {t('confirmation.openInGoogleMaps')}
+              </a>
+            )}
+            {mapsLink.precision === 'approx' && (
+              <span data-testid="guidebook-maps-approx-hint" className="text-xs text-text-muted">
+                {t('confirmation.mapsApproxPinNotSet')}
+              </span>
+            )}
+          </div>
+        )}
       </header>
 
       <section className="rounded-2xl border border-border-subtle bg-bg-surface p-5 shadow-level1 space-y-2" data-testid="guidebook-wifi-card">

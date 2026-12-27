@@ -982,7 +982,8 @@
     "acrossIndiaCheckout": "{{brand}} across India — same secure checkout.",
     "referralShareDesc": "Share your code and your friends get {{amount}} off their first {{brand}} booking.",
     "orWord": "or",
-    "mapsApproxHint": "Approximate area — ask host for exact pin"
+    "mapsApproxHint": "Approximate area — ask host for exact pin",
+    "mapsApproxPinNotSet": "Approximate area — exact pin not set by host"
   },
   "marketplace": {
     "title": "Atlastays Marketplace",
