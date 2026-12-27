@@ -166,8 +166,18 @@ export type PublicListing = {
   checkOutTime?: string | null;
   status?: string;
   maxGuests: number;
+  /** NEW-GCP-113/114: Optional per-room maximum adults (null = no separate cap beyond maxGuests). */
+  maxAdults?: number | null;
+  /** NEW-GCP-113/114: Optional per-room maximum children (0 = adults-only; null = no separate cap). */
+  maxChildren?: number | null;
   /** GCP-079 (F4): When true, infants count toward this room's maximum guest limit (off by default). */
   infantsCountTowardGuestLimit?: boolean;
+  /** NEW-GCP-117: True when the property owns at least one baby cot/crib pool item. */
+  cotAvailable?: boolean;
+  /** NEW-GCP-117: Total baby cots/cribs owned by the property (0 when none configured). */
+  cotTotalOwned?: number;
+  /** NEW-GCP-117: Optional baby cot fee in INR (0 = free, null = no cot configured). */
+  cotOptionalFeeInr?: number | null;
   baseNightlyRate?: number | null;
   currency?: string;
   coverPhotoUrl?: string | null;
@@ -325,7 +335,32 @@ function normalizePublicListing(payload: Record<string, unknown>): PublicListing
         : undefined,
     status: typeof payload.status === 'string' ? payload.status : undefined,
     maxGuests: Number.isFinite(maxGuests) ? maxGuests : 0,
+    maxAdults: (() => {
+      const raw = payload.maxAdults ?? payload.MaxAdults;
+      if (raw == null || raw === '') return null;
+      const n = Number(raw);
+      return Number.isFinite(n) && n >= 1 ? Math.floor(n) : null;
+    })(),
+    maxChildren: (() => {
+      const raw = payload.maxChildren ?? payload.MaxChildren;
+      if (raw == null || raw === '') return null;
+      const n = Number(raw);
+      return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+    })(),
     infantsCountTowardGuestLimit: Boolean(payload.infantsCountTowardGuestLimit ?? payload.InfantsCountTowardGuestLimit),
+    cotAvailable: Boolean(payload.cotAvailable ?? payload.CotAvailable),
+    cotTotalOwned: (() => {
+      const raw = payload.cotTotalOwned ?? payload.CotTotalOwned;
+      if (raw == null || raw === '') return 0;
+      const n = Number(raw);
+      return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+    })(),
+    cotOptionalFeeInr: (() => {
+      const raw = payload.cotOptionalFeeInr ?? payload.CotOptionalFeeInr;
+      if (raw == null || raw === '') return null;
+      const n = Number(raw);
+      return Number.isFinite(n) && n >= 0 ? n : null;
+    })(),
     baseNightlyRate:
       rawRate == null || rawRate === '' ? null : Number(rawRate),
     currency: typeof payload.currency === 'string' ? payload.currency : undefined,
@@ -784,6 +819,51 @@ export const fetchListingById = async (
 
   return normalized;
 };
+
+/** NEW-GCP-117: Date-scoped public baby cot/crib availability from GET /api/listings/{listingId}/cot-availability. */
+export interface PublicCotAvailability {
+  cotAvailable: boolean;
+  totalOwned: number;
+  freeForDates: number;
+  optionalFeeInr: number | null;
+}
+
+export async function fetchListingCotAvailability(
+  listingId: number | string,
+  checkIn?: string | null,
+  checkOut?: string | null,
+  tenantSlug?: string | null,
+  signal?: AbortSignal,
+): Promise<PublicCotAvailability | null> {
+  const numericId = Number(listingId);
+  if (!Number.isFinite(numericId) || numericId <= 0) return null;
+  const params = new URLSearchParams();
+  if (checkIn && /^\d{4}-\d{2}-\d{2}$/.test(checkIn)) params.set('checkIn', checkIn);
+  if (checkOut && /^\d{4}-\d{2}-\d{2}$/.test(checkOut)) params.set('checkOut', checkOut);
+  const qs = params.toString() ? `?${params.toString()}` : '';
+  try {
+    const res = await fetch(buildApiUrl(`/api/listings/${numericId}/cot-availability${qs}`), {
+      signal,
+      headers: { Accept: 'application/json', ...getApiHeaders(tenantSlug) },
+    });
+    if (!res.ok) return null;
+    const raw = (await res.json()) as Record<string, unknown> | null;
+    if (!raw || typeof raw !== 'object') return null;
+    const cotAvailable = Boolean(raw.cotAvailable ?? raw.CotAvailable);
+    const rawOwned = Number(raw.totalOwned ?? raw.TotalOwned ?? 0);
+    const rawFree = Number(raw.freeForDates ?? raw.FreeForDates ?? 0);
+    const rawFee = raw.optionalFeeInr ?? raw.OptionalFeeInr;
+    const fee = rawFee == null || rawFee === '' ? null : Number(rawFee);
+    return {
+      cotAvailable,
+      totalOwned: Number.isFinite(rawOwned) && rawOwned >= 0 ? Math.floor(rawOwned) : 0,
+      freeForDates: Number.isFinite(rawFree) && rawFree >= 0 ? Math.floor(rawFree) : 0,
+      optionalFeeInr: fee != null && Number.isFinite(fee) && fee >= 0 ? fee : null,
+    };
+  } catch {
+    return null;
+  }
+}
 
 /** TASK-7824: similar-listings GET with the same in-flight cache as listing detail. */
 export async function fetchSimilarListings(

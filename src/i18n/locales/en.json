@@ -417,7 +417,12 @@
     "addExtra": "Add extra",
     "addedToStay": "Added to your stay",
     "couldNotAddNow": "Could not add this extra right now.",
-    "couldNotAdd": "Could not add extra."
+    "couldNotAdd": "Could not add extra.",
+    "onlyLeftForDates": "Only {{count}} left for your dates",
+    "soldOutForDates": "Sold out for your dates",
+    "notEnoughForDates": "Not enough left for your stay dates. Please choose a smaller quantity.",
+    "decreaseQuantity": "Decrease {{name}} quantity",
+    "increaseQuantity": "Increase {{name}} quantity"
   },
   "selfCheckout": {
     "title": "Heading out today?",
@@ -4369,7 +4374,24 @@
     "extraGuestFeePlain": "Extra guest fee",
     "forDatesExtraGuests": "For your dates, {{amount}} of the price is for extra guests ({{count}})",
     "oneInfant": "{{count}} infant - does not count toward the guest limit",
-    "manyInfants": "{{count}} infants - do not count toward the guest limit"
+    "manyInfants": "{{count}} infants - do not count toward the guest limit",
+    "maxAdultsAndChildren": "Max {{adults}} adults, {{children}} children",
+    "maxAdultsAndOneChild": "Max {{adults}} adults, {{children}} child",
+    "maxAdultsOnly": "Max {{adults}} adults",
+    "maxOneAdultOnly": "Max {{adults}} adult",
+    "maxChildrenOnly": "Max {{children}} children",
+    "maxOneChildOnly": "Max {{children}} child",
+    "maxAdultsNoChildren": "Max {{adults}} adults, adults-only",
+    "adultsOnlyNoChildren": "Adults only, no children allowed",
+    "maxAdultsExceededError": "This room holds fewer adults than selected. Please reduce the number of adults.",
+    "maxChildrenExceededError": "This room holds fewer children than selected. Please reduce the number of children.",
+    "searchNoRoomForAdultsChildren": "No single room here matches this mix of adults and children. Try adjusting your guest counts.",
+    "cotAvailableFree": "Baby cot available (free)",
+    "cotAvailableWithFee": "Baby cot available (+{{fee}})",
+    "cotFreeCountOne": "{{count}} free for your dates",
+    "cotFreeCountMany": "{{count}} free for your dates",
+    "cotNoneFreeForDates": "No baby cots free for these dates",
+    "requestBabyCot": "Request a baby cot"
   },
   "walletPass": {
     "preparingPass": "Preparing pass…",

@@ -504,6 +504,10 @@ interface ListingAddOnPublic {
   price: number;
   priceType: string;
   category?: string | null;
+  /** NEW-GCP-118: Date-scoped remaining stock returned by GET /listings/{id}/add-ons?checkIn&checkOut. */
+  maxQuantity?: number | null;
+  availableForDates?: number | null;
+  maxPerNight?: number | null;
 }
 
 interface BookingPaymentStatusResponse {
@@ -1190,9 +1194,15 @@ export default function BookingConfirmationPage() {
           .then((r) => r.ok ? r.json() : Promise.resolve([]))
           .then((data: unknown) => { if (Array.isArray(data)) setModRequests(data); })
           .catch(() => {});
-        // TASK-1376: fetch listing add-ons for post-payment upsell (best-effort, non-blocking)
+        // TASK-1376 / NEW-GCP-118: fetch date-scoped listing add-ons for post-payment upsell (best-effort, non-blocking)
         if (b.listingId != null && b.listingId > 0) {
-          fetch(buildApiUrl(`/listings/${b.listingId}/add-ons`), {
+          const checkInIso = b.checkinDateIso || (b.checkinDate ? summaryDisplayDateToIso(b.checkinDate) : "");
+          const checkOutIso = b.checkoutDateIso || (b.checkoutDate ? summaryDisplayDateToIso(b.checkoutDate) : "");
+          const dateQs =
+            /^\d{4}-\d{2}-\d{2}$/.test(checkInIso) && /^\d{4}-\d{2}-\d{2}$/.test(checkOutIso)
+              ? `?checkIn=${encodeURIComponent(checkInIso)}&checkOut=${encodeURIComponent(checkOutIso)}`
+              : "";
+          fetch(buildApiUrl(`/listings/${b.listingId}/add-ons${dateQs}`), {
             headers: { Accept: "application/json", ...getApiHeaders() },
           })
             .then((r) => r.ok ? r.json() : Promise.resolve([]))
@@ -3313,6 +3323,23 @@ export default function BookingConfirmationPage() {
               nights={booking.nights}
               guests={booking.guestsPlanned}
               whatsappDigits={hasWhatsAppContact ? cleanWaPhoneDigits(whatsappDigits) : null}
+              onStockConflict={() => {
+                if (booking.listingId == null || booking.listingId <= 0) return;
+                const checkInIso = booking.checkinDateIso || (booking.checkinDate ? summaryDisplayDateToIso(booking.checkinDate) : "");
+                const checkOutIso = booking.checkoutDateIso || (booking.checkoutDate ? summaryDisplayDateToIso(booking.checkoutDate) : "");
+                const dateQs =
+                  /^\d{4}-\d{2}-\d{2}$/.test(checkInIso) && /^\d{4}-\d{2}-\d{2}$/.test(checkOutIso)
+                    ? `?checkIn=${encodeURIComponent(checkInIso)}&checkOut=${encodeURIComponent(checkOutIso)}`
+                    : "";
+                fetch(buildApiUrl(`/listings/${booking.listingId}/add-ons${dateQs}`), {
+                  headers: { Accept: "application/json", ...getApiHeaders() },
+                })
+                  .then((r) => (r.ok ? r.json() : Promise.resolve(null)))
+                  .then((data: unknown) => {
+                    if (Array.isArray(data)) setAddOns(data as ListingAddOnPublic[]);
+                  })
+                  .catch(() => {});
+              }}
             />
           ) : null;
         })()}

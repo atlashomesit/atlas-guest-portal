@@ -417,7 +417,12 @@
     "addExtra": "Add extra",
     "addedToStay": "Added to your stay",
     "couldNotAddNow": "Could not add this extra right now.",
-    "couldNotAdd": "Could not add extra."
+    "couldNotAdd": "Could not add extra.",
+    "onlyLeftForDates": "선택한 날짜에 {{count}}개 남음",
+    "soldOutForDates": "선택한 날짜에 매진됨",
+    "notEnoughForDates": "숙박 날짜에 남은 수량이 부족합니다. 수량을 줄여 주세요.",
+    "decreaseQuantity": "{{name}} 수량 줄이기",
+    "increaseQuantity": "{{name}} 수량 늘리기"
   },
   "selfCheckout": {
     "title": "Heading out today?",
@@ -4369,7 +4374,24 @@
     "extraGuestFeePlain": "추가 인원 요금",
     "forDatesExtraGuests": "선택한 날짜 요금 중 {{amount}}은 추가 인원({{count}}명) 요금입니다",
     "oneInfant": "유아 {{count}}명 - 최대 인원에 포함되지 않음",
-    "manyInfants": "유아 {{count}}명 - 최대 인원에 포함되지 않음"
+    "manyInfants": "유아 {{count}}명 - 최대 인원에 포함되지 않음",
+    "maxAdultsAndChildren": "성인 최대 {{adults}}명, 어린이 최대 {{children}}명",
+    "maxAdultsAndOneChild": "성인 최대 {{adults}}명, 어린이 {{children}}명까지",
+    "maxAdultsOnly": "성인 최대 {{adults}}명",
+    "maxOneAdultOnly": "성인 {{adults}}명까지",
+    "maxChildrenOnly": "어린이 최대 {{children}}명",
+    "maxOneChildOnly": "어린이 {{children}}명까지",
+    "maxAdultsNoChildren": "성인 최대 {{adults}}명, 성인 전용",
+    "adultsOnlyNoChildren": "성인 전용, 어린이 투숙 불가",
+    "maxAdultsExceededError": "이 객실은 선택한 인원보다 적은 성인만 투숙할 수 있습니다. 성인 인원을 줄여 주세요.",
+    "maxChildrenExceededError": "이 객실은 선택한 인원보다 적은 어린이만 투숙할 수 있습니다. 어린이 인원을 줄여 주세요.",
+    "searchNoRoomForAdultsChildren": "이 성인 및 어린이 인원 구성에 맞는 단일 객실이 없습니다. 인원을 조정해 보세요.",
+    "cotAvailableFree": "유아용 침대 이용 가능 (무료)",
+    "cotAvailableWithFee": "유아용 침대 이용 가능 (+{{fee}})",
+    "cotFreeCountOne": "선택한 날짜에 {{count}}개 이용 가능",
+    "cotFreeCountMany": "선택한 날짜에 {{count}}개 이용 가능",
+    "cotNoneFreeForDates": "선택한 날짜에 이용 가능한 유아용 침대가 없습니다",
+    "requestBabyCot": "유아용 침대 요청"
   },
   "walletPass": {
     "preparingPass": "패스 준비 중…",

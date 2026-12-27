@@ -417,7 +417,12 @@
     "addExtra": "Add extra",
     "addedToStay": "Added to your stay",
     "couldNotAddNow": "Could not add this extra right now.",
-    "couldNotAdd": "Could not add extra."
+    "couldNotAdd": "Could not add extra.",
+    "onlyLeftForDates": "تبقى {{count}} فقط لتواريخك",
+    "soldOutForDates": "غير متوفر لتواريخك",
+    "notEnoughForDates": "لا تتوفر كمية كافية لتواريخ إقامتك. يرجى اختيار كمية أقل.",
+    "decreaseQuantity": "تقليل كمية {{name}}",
+    "increaseQuantity": "زيادة كمية {{name}}"
   },
   "selfCheckout": {
     "title": "Heading out today?",
@@ -4369,7 +4374,24 @@
     "extraGuestFeePlain": "رسوم الضيف الإضافي",
     "forDatesExtraGuests": "لتواريخك، {{amount}} من السعر مقابل الضيوف الإضافيين ({{count}})",
     "oneInfant": "{{count}} رضيع - لا يُحتسب ضمن الحد الأقصى للضيوف",
-    "manyInfants": "{{count}} رُضّع - لا يُحتسبون ضمن الحد الأقصى للضيوف"
+    "manyInfants": "{{count}} رُضّع - لا يُحتسبون ضمن الحد الأقصى للضيوف",
+    "maxAdultsAndChildren": "الحد الأقصى {{adults}} بالغين، {{children}} أطفال",
+    "maxAdultsAndOneChild": "الحد الأقصى {{adults}} بالغين، {{children}} طفل",
+    "maxAdultsOnly": "الحد الأقصى {{adults}} بالغين",
+    "maxOneAdultOnly": "الحد الأقصى {{adults}} بالغ",
+    "maxChildrenOnly": "الحد الأقصى {{children}} أطفال",
+    "maxOneChildOnly": "الحد الأقصى {{children}} طفل",
+    "maxAdultsNoChildren": "الحد الأقصى {{adults}} بالغين، للبالغين فقط",
+    "adultsOnlyNoChildren": "للبالغين فقط، غير مسموح بالأطفال",
+    "maxAdultsExceededError": "تتسع هذه الغرفة لعدد أقل من البالغين المختارين. يرجى تقليل عدد البالغين.",
+    "maxChildrenExceededError": "تتسع هذه الغرفة لعدد أقل من الأطفال المختارين. يرجى تقليل عدد الأطفال.",
+    "searchNoRoomForAdultsChildren": "لا توجد غرفة واحدة تناسب هذا العدد من البالغين والأطفال. جرب تعديل عدد الضيوف.",
+    "cotAvailableFree": "سرير أطفال متاح مجاناً",
+    "cotAvailableWithFee": "سرير أطفال متاح (+{{fee}})",
+    "cotFreeCountOne": "متاح {{count}} لتواريخك",
+    "cotFreeCountMany": "متاح {{count}} لتواريخك",
+    "cotNoneFreeForDates": "لا توجد أسرّة أطفال متاحة لهذه التواريخ",
+    "requestBabyCot": "طلب سرير أطفال"
   },
   "walletPass": {
     "preparingPass": "جارٍ تجهيز البطاقة…",

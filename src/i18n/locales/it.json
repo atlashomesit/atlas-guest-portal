@@ -417,7 +417,12 @@
     "addExtra": "Add extra",
     "addedToStay": "Added to your stay",
     "couldNotAddNow": "Could not add this extra right now.",
-    "couldNotAdd": "Could not add extra."
+    "couldNotAdd": "Could not add extra.",
+    "onlyLeftForDates": "Solo {{count}} rimasti per le tue date",
+    "soldOutForDates": "Esaurito per le tue date",
+    "notEnoughForDates": "Disponibilità insufficiente per le tue date. Scegli una quantità inferiore.",
+    "decreaseQuantity": "Riduci quantità di {{name}}",
+    "increaseQuantity": "Aumenta quantità di {{name}}"
   },
   "selfCheckout": {
     "title": "Heading out today?",
@@ -4369,7 +4374,24 @@
     "extraGuestFeePlain": "Supplemento ospite extra",
     "forDatesExtraGuests": "Per le tue date, {{amount}} del prezzo è per gli ospiti extra ({{count}})",
     "oneInfant": "{{count}} neonato - non conta nel limite di ospiti",
-    "manyInfants": "{{count}} neonati - non contano nel limite di ospiti"
+    "manyInfants": "{{count}} neonati - non contano nel limite di ospiti",
+    "maxAdultsAndChildren": "Max {{adults}} adulti, {{children}} bambini",
+    "maxAdultsAndOneChild": "Max {{adults}} adulti, {{children}} bambino",
+    "maxAdultsOnly": "Max {{adults}} adulti",
+    "maxOneAdultOnly": "Max {{adults}} adulto",
+    "maxChildrenOnly": "Max {{children}} bambini",
+    "maxOneChildOnly": "Max {{children}} bambino",
+    "maxAdultsNoChildren": "Max {{adults}} adulti, solo adulti",
+    "adultsOnlyNoChildren": "Solo adulti, bambini non ammessi",
+    "maxAdultsExceededError": "Questa camera ospita meno adulti rispetto a quelli selezionati. Riduci il numero di adulti.",
+    "maxChildrenExceededError": "Questa camera ospita meno bambini rispetto a quelli selezionati. Riduci il numero di bambini.",
+    "searchNoRoomForAdultsChildren": "Nessuna camera singola corrisponde a questa combinazione di adulti e bambini. Prova a modificare il numero di ospiti.",
+    "cotAvailableFree": "Culla disponibile (gratuita)",
+    "cotAvailableWithFee": "Culla disponibile (+{{fee}})",
+    "cotFreeCountOne": "{{count}} disponibile per le tue date",
+    "cotFreeCountMany": "{{count}} disponibili per le tue date",
+    "cotNoneFreeForDates": "Nessuna culla disponibile per queste date",
+    "requestBabyCot": "Richiedi una culla"
   },
   "walletPass": {
     "preparingPass": "Preparazione pass…",

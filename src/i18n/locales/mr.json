@@ -417,7 +417,12 @@
     "addExtra": "अतिरिक्त जोडा",
     "addedToStay": "तुमच्या मुक्कामात जोडले",
     "couldNotAddNow": "आत्ता ही अतिरिक्त सेवा जोडता आली नाही.",
-    "couldNotAdd": "अतिरिक्त सेवा जोडता आली नाही."
+    "couldNotAdd": "अतिरिक्त सेवा जोडता आली नाही.",
+    "onlyLeftForDates": "तुमच्या तारखांसाठी फक्त {{count}} शिल्लक आहेत",
+    "soldOutForDates": "तुमच्या तारखांसाठी उपलब्ध नाही",
+    "notEnoughForDates": "तुमच्या मुक्कामाच्या तारखांसाठी पुरेसे शिल्लक नाहीत. कृपया कमी संख्या निवडा.",
+    "decreaseQuantity": "{{name}} ची संख्या कमी करा",
+    "increaseQuantity": "{{name}} ची संख्या वाढवा"
   },
   "selfCheckout": {
     "title": "आज चेक-आउट करत आहात का?",
@@ -4369,7 +4374,24 @@
     "extraGuestFeePlain": "अतिरिक्त पाहुणे शुल्क",
     "forDatesExtraGuests": "तुमच्या तारखांसाठी, किमतीपैकी {{amount}} अतिरिक्त पाहुण्यांसाठी आहे - {{count}}",
     "oneInfant": "{{count}} बाळ - पाहुण्यांच्या मर्यादेत मोजले जात नाही",
-    "manyInfants": "{{count}} बाळे - पाहुण्यांच्या मर्यादेत मोजली जात नाहीत"
+    "manyInfants": "{{count}} बाळे - पाहुण्यांच्या मर्यादेत मोजली जात नाहीत",
+    "maxAdultsAndChildren": "कमाल {{adults}} प्रौढ, {{children}} मुले",
+    "maxAdultsAndOneChild": "कमाल {{adults}} प्रौढ, {{children}} मूल",
+    "maxAdultsOnly": "कमाल {{adults}} प्रौढ",
+    "maxOneAdultOnly": "कमाल {{adults}} प्रौढ व्यक्ती",
+    "maxChildrenOnly": "कमाल {{children}} मुले",
+    "maxOneChildOnly": "कमाल {{children}} मूल",
+    "maxAdultsNoChildren": "कमाल {{adults}} प्रौढ, फक्त प्रौढांसाठी",
+    "adultsOnlyNoChildren": "फक्त प्रौढांसाठी, मुलांना परवानगी नाही",
+    "maxAdultsExceededError": "या खोलीत निवडलेल्या प्रौढांपेक्षा कमी प्रौढ राहू शकतात. कृपया प्रौढांची संख्या कमी करा.",
+    "maxChildrenExceededError": "या खोलीत निवडलेल्या मुलांपेक्षा कमी मुले राहू शकतात. कृपया मुलांची संख्या कमी करा.",
+    "searchNoRoomForAdultsChildren": "प्रौढ आणि मुलांच्या या संख्येसाठी येथे कोणतीही एक खोली उपलब्ध नाही. कृपया पाहुण्यांची संख्या बदला.",
+    "cotAvailableFree": "बेबी कॉट उपलब्ध आहे, मोफत",
+    "cotAvailableWithFee": "बेबी कॉट उपलब्ध आहे, अतिरिक्त शुल्क {{fee}}",
+    "cotFreeCountOne": "तुमच्या तारखांसाठी {{count}} उपलब्ध",
+    "cotFreeCountMany": "तुमच्या तारखांसाठी {{count}} उपलब्ध",
+    "cotNoneFreeForDates": "या तारखांसाठी कोणताही बेबी कॉट उपलब्ध नाही",
+    "requestBabyCot": "बेबी कॉटची विनंती करा"
   },
   "walletPass": {
     "preparingPass": "पास तयार होत आहे…",
