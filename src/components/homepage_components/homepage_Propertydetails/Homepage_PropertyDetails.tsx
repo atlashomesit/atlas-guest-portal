@@ -1,5 +1,5 @@
 import MarketplaceHostIdentity from '@/components/property/MarketplaceHostIdentity';
-import GuestReadyHostBadge, { type HostReadinessBadgeDto } from '@/components/property/GuestReadyHostBadge';
+import GuestReadyHostBadge, { mergeHydratedGuestReadyBadge, type HostReadinessBadgeDto } from '@/components/property/GuestReadyHostBadge';
 import { SleepingArrangementsSection, type BedroomConfigEntry } from '../../listing/SleepingArrangementsSection';
 import './Homepage_PropertyDetails.css';
 import RatingDistribution from '../../property/RatingDistribution';
@@ -1139,10 +1139,7 @@ const PropertyDetails = () => {
                     if (wholeName !== (prev.wholeRoomName ?? null)) updates.wholeRoomName = wholeName;
                     if (wholeRate !== (prev.wholeRoomNightlyRate ?? null)) updates.wholeRoomNightlyRate = wholeRate;
                     if (wholeParent !== Boolean(prev.isHostelWholeRoomParent)) updates.isHostelWholeRoomParent = wholeParent;
-                    const rawGuestReady = d.isGuestReadyHost === true;
-                    const rawBadge = d.engagementBadge && typeof d.engagementBadge === 'object' ? (d.engagementBadge as HostReadinessBadgeDto) : null;
-                    if (rawGuestReady !== Boolean(prev.isGuestReadyHost)) updates.isGuestReadyHost = rawGuestReady;
-                    if (rawBadge && !prev.engagementBadge) updates.engagementBadge = rawBadge;
+                    Object.assign(updates, mergeHydratedGuestReadyBadge(prev, d));
                     const prevGallery = filterGuestImageUrls(prev.property_img ?? []);
                     if (hydratedImages.length > prevGallery.length) {
                         updates.property_img = hydratedImages;

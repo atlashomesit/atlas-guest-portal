@@ -4398,5 +4398,16 @@
     "offlinePassTitle": "Pass soggiorno offline",
     "downloadOfflineJson": "Scarica pass offline",
     "loadError": "Impossibile caricare il pass al momento. Una copia offline è salvata qui sotto."
+  },
+  "guestReadyHost": {
+    "defaultLabel": "Host pronto ad accogliere",
+    "defaultDescription": "Struttura verificata, pagamento online attivo e comunicazione costante dell’host.",
+    "badgeAriaLabel": "Dettagli {{label}}",
+    "modalTitle": "Prontezza di prenotazione verificata",
+    "closeDetails": "Chiudi dettagli",
+    "checkSetup": "Dettagli completi della struttura, indicazioni e tariffe per notte verificate",
+    "checkCheckout": "Pagamento online immediato configurato per le prenotazioni dirette",
+    "checkResponsiveness": "Risposta costante ai messaggi e alle recensioni degli ospiti",
+    "gotIt": "Ho capito"
   }
 }

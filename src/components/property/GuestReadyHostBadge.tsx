@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface HostReadinessBadgeDto {
   code?: string;
@@ -6,15 +7,40 @@ export interface HostReadinessBadgeDto {
   description?: string;
 }
 
+/**
+ * HENG-012-FIX: Merge hydrated listing-detail badge fields without letting an omitted
+ * (`undefined`) `isGuestReadyHost` from GET /listings/{id} clobber an already-loaded `true` badge.
+ */
+export function mergeHydratedGuestReadyBadge(
+  prev: { isGuestReadyHost?: boolean; engagementBadge?: HostReadinessBadgeDto | null },
+  detail: { isGuestReadyHost?: unknown; engagementBadge?: unknown },
+): { isGuestReadyHost?: boolean; engagementBadge?: HostReadinessBadgeDto | null } {
+  const updates: { isGuestReadyHost?: boolean; engagementBadge?: HostReadinessBadgeDto | null } = {};
+  const rawBadge =
+    detail.engagementBadge && typeof detail.engagementBadge === 'object'
+      ? (detail.engagementBadge as HostReadinessBadgeDto)
+      : null;
+
+  if (typeof detail.isGuestReadyHost === 'boolean') {
+    if (detail.isGuestReadyHost !== Boolean(prev.isGuestReadyHost)) {
+      updates.isGuestReadyHost = detail.isGuestReadyHost;
+    }
+  } else if (rawBadge && !prev.isGuestReadyHost) {
+    updates.isGuestReadyHost = true;
+  }
+
+  if (rawBadge && !prev.engagementBadge) {
+    updates.engagementBadge = rawBadge;
+  }
+
+  return updates;
+}
+
 export interface GuestReadyHostBadgeProps {
   earned?: boolean;
   badge?: HostReadinessBadgeDto | null;
   compact?: boolean;
 }
-
-const DEFAULT_LABEL = 'Guest-Ready Host';
-const DEFAULT_DESCRIPTION =
-  'Verified property setup, online checkout ready, and active host communication.';
 
 /**
  * HENG-015 (Row 12): White-label-safe guest-visible host readiness badge.
@@ -25,6 +51,7 @@ export const GuestReadyHostBadge: React.FC<GuestReadyHostBadgeProps> = ({
   badge,
   compact = false,
 }) => {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -38,8 +65,8 @@ export const GuestReadyHostBadge: React.FC<GuestReadyHostBadgeProps> = ({
 
   if (!earned && !badge) return null;
 
-  const label = badge?.label?.trim() || DEFAULT_LABEL;
-  const description = badge?.description?.trim() || DEFAULT_DESCRIPTION;
+  const label = badge?.label?.trim() || t('guestReadyHost.defaultLabel');
+  const description = badge?.description?.trim() || t('guestReadyHost.defaultDescription');
 
   return (
     <>
@@ -54,7 +81,7 @@ export const GuestReadyHostBadge: React.FC<GuestReadyHostBadgeProps> = ({
         className={`inline-flex items-center gap-1 self-start rounded-full border border-emerald-300 bg-emerald-50 font-semibold text-emerald-900 hover:bg-emerald-100 transition-colors ${
           compact ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-xs min-h-[36px]'
         }`}
-        aria-label={`${label} details`}
+        aria-label={t('guestReadyHost.badgeAriaLabel', { label })}
       >
         <span aria-hidden="true">✓</span>
         <span>{label}</span>
@@ -83,12 +110,12 @@ export const GuestReadyHostBadge: React.FC<GuestReadyHostBadgeProps> = ({
                   <span aria-hidden="true">✓</span> {label}
                 </p>
                 <h3 id="guest-ready-host-modal-title" className="text-lg font-bold text-gray-900">
-                  Verified booking readiness
+                  {t('guestReadyHost.modalTitle')}
                 </h3>
               </div>
               <button
                 type="button"
-                aria-label="Close details"
+                aria-label={t('guestReadyHost.closeDetails')}
                 onClick={() => setOpen(false)}
                 className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full border border-gray-200 text-gray-600 hover:bg-gray-100"
               >
@@ -99,9 +126,9 @@ export const GuestReadyHostBadge: React.FC<GuestReadyHostBadgeProps> = ({
             <p className="mt-2 text-sm text-gray-700">{description}</p>
 
             <ul className="mt-3 space-y-1.5 text-sm text-gray-800">
-              <li>Complete property details, directions, and verified nightly rates</li>
-              <li>Instant online payment checkout configured for direct bookings</li>
-              <li>Consistent responsiveness to guest messages and reviews</li>
+              <li>{t('guestReadyHost.checkSetup')}</li>
+              <li>{t('guestReadyHost.checkCheckout')}</li>
+              <li>{t('guestReadyHost.checkResponsiveness')}</li>
             </ul>
 
             <div className="mt-4">
@@ -110,7 +137,7 @@ export const GuestReadyHostBadge: React.FC<GuestReadyHostBadgeProps> = ({
                 onClick={() => setOpen(false)}
                 className="w-full min-h-[44px] rounded-xl bg-black text-white text-sm font-semibold hover:bg-neutral-800"
               >
-                Got it
+                {t('guestReadyHost.gotIt')}
               </button>
             </div>
           </div>

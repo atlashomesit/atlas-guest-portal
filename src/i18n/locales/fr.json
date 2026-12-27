@@ -4398,5 +4398,16 @@
     "offlinePassTitle": "Pass de séjour hors ligne",
     "downloadOfflineJson": "Télécharger le pass hors ligne",
     "loadError": "Impossible de charger votre pass pour le moment. Une copie hors ligne est affichée ci-dessous."
+  },
+  "guestReadyHost": {
+    "defaultLabel": "Hôte prêt à accueillir",
+    "defaultDescription": "Logement vérifié, paiement en ligne prêt et communication active de l’hôte.",
+    "badgeAriaLabel": "Détails : {{label}}",
+    "modalTitle": "Préparation de réservation vérifiée",
+    "closeDetails": "Fermer les détails",
+    "checkSetup": "Informations complètes sur le logement, itinéraire et tarifs par nuit vérifiés",
+    "checkCheckout": "Paiement en ligne instantané configuré pour les réservations directes",
+    "checkResponsiveness": "Réactivité constante aux messages et avis des voyageurs",
+    "gotIt": "Compris"
   }
 }

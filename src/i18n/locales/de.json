@@ -4398,5 +4398,16 @@
     "offlinePassTitle": "Offline-Aufenthaltspass",
     "downloadOfflineJson": "Offline-Pass herunterladen",
     "loadError": "Ihr Aufenthaltspass konnte derzeit nicht geladen werden. Unten wurde eine Offline-Kopie gespeichert."
+  },
+  "guestReadyHost": {
+    "defaultLabel": "Gastbereiter Gastgeber",
+    "defaultDescription": "Geprüfte Unterkunftsangaben, Online-Zahlung bereit und aktive Gastgeber-Kommunikation.",
+    "badgeAriaLabel": "Details zu {{label}}",
+    "modalTitle": "Geprüfte Buchungsbereitschaft",
+    "closeDetails": "Details schließen",
+    "checkSetup": "Vollständige Unterkunftsdetails, Wegbeschreibung und geprüfte Nachtpreise",
+    "checkCheckout": "Sofortige Online-Zahlung für Direktbuchungen eingerichtet",
+    "checkResponsiveness": "Zuverlässige Antworten auf Gästenachrichten und Bewertungen",
+    "gotIt": "Verstanden"
   }
 }

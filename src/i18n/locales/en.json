@@ -4398,5 +4398,16 @@
     "offlinePassTitle": "Offline Stay Boarding Pass",
     "downloadOfflineJson": "Download offline pass",
     "loadError": "Could not load your stay pass right now. Saved an offline copy below."
+  },
+  "guestReadyHost": {
+    "defaultLabel": "Guest-Ready Host",
+    "defaultDescription": "Verified property setup, online checkout ready, and active host communication.",
+    "badgeAriaLabel": "{{label}} details",
+    "modalTitle": "Verified booking readiness",
+    "closeDetails": "Close details",
+    "checkSetup": "Complete property details, directions, and verified nightly rates",
+    "checkCheckout": "Instant online payment checkout configured for direct bookings",
+    "checkResponsiveness": "Consistent responsiveness to guest messages and reviews",
+    "gotIt": "Got it"
   }
 }

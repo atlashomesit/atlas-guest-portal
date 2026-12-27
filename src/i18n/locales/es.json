@@ -4398,5 +4398,16 @@
     "offlinePassTitle": "Pase de estancia sin conexión",
     "downloadOfflineJson": "Descargar pase sin conexión",
     "loadError": "No se pudo cargar tu pase de estancia ahora. Guardamos una copia sin conexión abajo."
+  },
+  "guestReadyHost": {
+    "defaultLabel": "Anfitrión listo para huéspedes",
+    "defaultDescription": "Configuración verificada del alojamiento, pago en línea listo y comunicación activa del anfitrión.",
+    "badgeAriaLabel": "Detalles de {{label}}",
+    "modalTitle": "Disponibilidad de reserva verificada",
+    "closeDetails": "Cerrar detalles",
+    "checkSetup": "Detalles completos del alojamiento, indicaciones y tarifas por noche verificadas",
+    "checkCheckout": "Pago en línea instantáneo configurado para reservas directas",
+    "checkResponsiveness": "Respuesta constante a mensajes y reseñas de huéspedes",
+    "gotIt": "Entendido"
   }
 }

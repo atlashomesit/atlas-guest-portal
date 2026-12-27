@@ -4398,5 +4398,16 @@
     "offlinePassTitle": "离线入住通行证",
     "downloadOfflineJson": "下载离线通行证",
     "loadError": "目前无法加载您的入住通行证，已在下方保存离线副本。"
+  },
+  "guestReadyHost": {
+    "defaultLabel": "已做好迎客准备的房东",
+    "defaultDescription": "已核验房源信息、支持在线结账且房东沟通积极及时。",
+    "badgeAriaLabel": "{{label}}详情",
+    "modalTitle": "已核验的预订就绪状态",
+    "closeDetails": "关闭详情",
+    "checkSetup": "完整的房源信息、路线指引及已核验的每晚房价",
+    "checkCheckout": "已为直接预订配置即时在线支付结账",
+    "checkResponsiveness": "持续及时回复住客消息与评价",
+    "gotIt": "知道了"
   }
 }
