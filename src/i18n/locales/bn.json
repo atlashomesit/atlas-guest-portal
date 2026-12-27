@@ -3990,7 +3990,8 @@
     "whyDirectBulletHost": "চেক-ইন সময়, বিশেষ অনুরোধ এবং স্থানীয় পরামর্শের জন্য হোস্টের সাথে সরাসরি যোগাযোগ.",
     "whyDirectBulletPolicy": "স্পষ্ট বাতিলকরণ নীতি এবং এই ওয়েবসাইটেই তাৎক্ষণিক নিশ্চিতকরণ.",
     "netAnchorDirectBadge": "হোস্টের কাছে সরাসরি বুক করুন - কোনো বুকিং সাইট ফি নেই",
-    "netAnchorMarketplaceBadge": "হোস্টের কাছে সরাসরি বুক করুন - কোনো বুকিং সাইট ফি নেই"
+    "netAnchorMarketplaceBadge": "হোস্টের কাছে সরাসরি বুক করুন - কোনো বুকিং সাইট ফি নেই",
+    "grievanceOfficerNoEmail": "অভিযোগ কর্মকর্তা - {{grievanceName}}"
   },
   "customCheckoutFields": {
     "heading": "অতিরিক্ত বিবরণ",

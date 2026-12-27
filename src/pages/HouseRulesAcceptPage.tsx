@@ -3,6 +3,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 import { buildApiUrl, getApiHeaders } from "../api/client";
 import SEO from "../components/SEO";
 import { useTranslation } from '@/hooks/useTranslation';
+import { useRegisterGuestStayMeta } from "@/contexts/GuestStayContext";
 
 interface HouseRulesData {
   bookingRef: string;
@@ -33,6 +34,13 @@ export default function HouseRulesAcceptPage() {
   const token = (searchParams.get("t") ?? searchParams.get("token") ?? "").trim();
 
   const [data, setData] = useState<HouseRulesData | null>(null);
+  useRegisterGuestStayMeta(
+    data
+      ? {
+          hostBrandName: data.listingName?.trim() || null,
+        }
+      : null,
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);

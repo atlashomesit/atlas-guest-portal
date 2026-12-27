@@ -3990,7 +3990,8 @@
     "whyDirectBulletHost": "చెక్-ఇన్ సమయం, ప్రత్యేక అభ్యర్థనలు మరియు స్థానిక సూచనల కోసం హోస్ట్‌తో నేరుగా సంప్రదింపు.",
     "whyDirectBulletPolicy": "స్పష్టమైన రద్దు విధానం మరియు ఈ వెబ్‌సైట్‌లోనే తక్షణ నిర్ధారణ.",
     "netAnchorDirectBadge": "హోస్ట్‌తో నేరుగా బుక్ చేయండి - బుకింగ్ సైట్ రుసుము లేదు",
-    "netAnchorMarketplaceBadge": "హోస్ట్‌తో నేరుగా బుక్ చేయండి - బుకింగ్ సైట్ రుసుము లేదు"
+    "netAnchorMarketplaceBadge": "హోస్ట్‌తో నేరుగా బుక్ చేయండి - బుకింగ్ సైట్ రుసుము లేదు",
+    "grievanceOfficerNoEmail": "ఫిర్యాదుల అధికారి - {{grievanceName}}"
   },
   "customCheckoutFields": {
     "heading": "అదనపు వివరాలు",

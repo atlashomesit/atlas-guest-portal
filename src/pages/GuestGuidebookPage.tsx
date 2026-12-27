@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import SEO from '@/components/SEO';
 import { useTranslation } from '@/i18n';
+import { useRegisterGuestStayMeta } from '@/contexts/GuestStayContext';
 import { resolveGoogleMapsLink } from '@/utils/mapsUrl';
 
 interface GuidebookPin {
@@ -51,6 +52,14 @@ export default function GuestGuidebookPage() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [copiedWifi, setCopiedWifi] = useState(false);
+  useRegisterGuestStayMeta(
+    guide
+      ? {
+          hostBrandName: guide.hostBrandName?.trim() || guide.propertyName?.trim() || null,
+          hostPhone: guide.hostContactPhone?.trim() || null,
+        }
+      : null,
+  );
 
   useEffect(() => {
     const slug = tenantSlug.trim();

@@ -18,6 +18,7 @@ import {
 import { parseStructuredHouseRules } from "../utils/houseRules";
 import { getPoweredBySlug } from "../tenant/poweredByAtlas";
 import { useIsGuestLinkPage } from "@/utils/guestLinkPage";
+import { useRegisterGuestStayMeta } from "@/contexts/GuestStayContext";
 import { resolveGoogleMapsLink } from "../utils/mapsUrl";
 import { useTranslation, type TranslationParams } from "../i18n";
 
@@ -191,6 +192,14 @@ export default function YourBookingPage() {
 
   const data = result?.kind === "ok" ? result.data : null;
   const chips = data?.otherRules ? parseStructuredHouseRules(data.otherRules.json) : [];
+  useRegisterGuestStayMeta(
+    data
+      ? {
+          hostBrandName: data.brand?.trim() || data.homeName?.trim() || null,
+          hostPhone: data.supportPhone?.trim() || null,
+        }
+      : null,
+  );
 
   return (
     <div className="min-h-screen bg-bg-page px-4 py-8">

@@ -30,6 +30,7 @@ import CompanionIdCheckIn from "../components/booking/CompanionIdCheckIn"; // GU
 import { toSafeHttpsUrl } from "../utils/safeUrl";
 import { serverReason } from "@/utils/serverReason";
 import { useIsGuestLinkPage } from "@/utils/guestLinkPage";
+import { useRegisterGuestStayMeta } from "@/contexts/GuestStayContext";
 import { resolveGoogleMapsLink } from "../utils/mapsUrl";
 
 interface CheckinDetails {
@@ -1635,6 +1636,18 @@ function SelfCheckInBooking() {
   const brandName = isGuestLinkPage
     ? details?.hostFiduciaryName || details?.propertyBrandName || details?.listingName || ""
     : tenantBrandName;
+  useRegisterGuestStayMeta(
+    details
+      ? {
+          hostBrandName:
+            details.hostFiduciaryName?.trim() ||
+            details.propertyBrandName?.trim() ||
+            details.listingName?.trim() ||
+            null,
+          hostPhone: details.emergencyContactPhone?.trim() || null,
+        }
+      : null,
+  );
 
   return (
     <div className="min-h-screen bg-bg-page px-4 py-10">

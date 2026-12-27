@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { api } from "../api/client";
 import SEO from "../components/SEO";
 import { useTranslation } from '@/hooks/useTranslation';
+import { useRegisterGuestStayMeta } from "@/contexts/GuestStayContext";
 import { resolveGoogleMapsLink } from "../utils/mapsUrl";
 
 function formatStayDate(value?: string | null): string {
@@ -44,6 +45,14 @@ export const TripSummarySharePage: React.FC = () => {
   const [summary, setSummary] = useState<PublicTripSummaryDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  useRegisterGuestStayMeta(
+    summary
+      ? {
+          hostBrandName: summary.tenantBrand?.trim() || summary.propertyName?.trim() || null,
+          hostPhone: summary.hostPhone?.trim() || null,
+        }
+      : null,
+  );
 
   useEffect(() => {
     if (!shareToken) {

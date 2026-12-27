@@ -7,8 +7,8 @@ import './App.css'
 import Navbar from "./components/commonComponents/navbar/Navbar"
 import Footer from "./components/commonComponents/footer/Footer"
 import GuestLinkFooter from "./components/commonComponents/footer/GuestLinkFooter"
-import { GuestLinkPageContext, isGuestLink } from "./utils/guestLinkPage"
-import { GuestStayProvider } from "./contexts/GuestStayContext"
+import { GuestLinkPageContext, isGuestLink, isGuestStayRoutePath } from "./utils/guestLinkPage"
+import { clearStoredGuestStayMeta, GuestStayProvider } from "./contexts/GuestStayContext"
 import { isMarketplaceSite } from "./tenant/displayBrand"
 import ScrollToTop from "./ScrollTop"
 import ErrorBoundary from "./components/ErrorBoundary"
@@ -308,7 +308,7 @@ function AppWrapper() {
   const isReviewQrRoute = Boolean(matchPath('/rate/:tenantSlug/:code', location.pathname));
   // MKTG-119: mobile link-in-bio hub — standalone page with no navbar, footer, support widget or cookie banner.
   const isLinkInBioRoute = Boolean(matchPath('/links', location.pathname) || matchPath('/links/:tenantSlug', location.pathname));
-  // KIOSK: Standalone touchscreen lobby terminal — hide navbar, footer, support widget and cookie banner.
+  // KIOSK: Standalone touchscreen lobby terminal — hide navbar, footer, and support widget (keep DPDP CookieConsentBanner mounted).
   const isKioskRoute = Boolean(matchPath('/kiosk/:bookingRef', location.pathname)) || Boolean(matchPath('/kiosk', location.pathname));
   // PAY-078: Standalone copy-paste Quick-Pay checkout page.
   const isQuickPayRoute = Boolean(matchPath('/quick-pay/:packageCode', location.pathname));
@@ -370,6 +370,15 @@ function AppWrapper() {
       track('site_visit', undefined, { tenantSlug: getTenantContext()?.slug ?? null });
     }
   }, [location.pathname, isEmbedRoute, isQrMenuRoute, isReviewQrRoute, isKioskRoute]);
+
+  // STAY-008-FE: clear stay privacy handoff when navigating to ordinary marketplace/site pages (not stay or legal routes).
+  useEffect(() => {
+    const p = location.pathname.toLowerCase();
+    const isLegalPage = p === '/privacy' || p === '/privacy-policy' || p === '/terms' || p === '/terms-and-conditions';
+    if (!isGuestStayRoutePath(location.pathname) && !isLegalPage) {
+      clearStoredGuestStayMeta();
+    }
+  }, [location.pathname]);
 
   // PERF-164: Quietly prefetch booking-funnel lazy chunks during browser idle time on non-embed pages.
   useEffect(() => {
@@ -581,7 +590,7 @@ function AppWrapper() {
       {!shouldHideFooter && <Suspense fallback={null}><TalkToUsVoiceWidget hideLauncher={isCheckoutConsentRoute} /></Suspense>}
       {!shouldHideFooter && <Footer />}
       {isGuestLinkPage && <GuestLinkFooter />}
-      {(!shouldHideFooter || isGuestLinkPage) && !inlineHomeConsent && !isInlineConsentRoute && <Suspense fallback={null}><CookieConsentBanner /></Suspense>}
+      {(!shouldHideFooter || isGuestLinkPage || isKioskRoute) && !inlineHomeConsent && !isInlineConsentRoute && <Suspense fallback={null}><CookieConsentBanner /></Suspense>}
       <ToastContainer position="top-right" newestOnTop pauseOnFocusLoss={false} />
     </GuestLinkPageContext.Provider>
   );
