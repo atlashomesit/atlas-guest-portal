@@ -3854,7 +3854,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
               {/* MRP-106 / NEW-GCP-114 / R11-P22 Row 8: Visible Children stepper (0..effectiveMaxChildren) & per-child age dropdowns (0-17) respecting maxGuests & maxChildren */}
               {(!isDorm || showDormChildren) && !isAdultsOnlyRoom && maxNonInfantGuests > 1 && effectiveMaxChildren > 0 && (() => {
                 const maxChildrenAllowed = effectiveMaxChildren;
-                const childCapTotal = isDorm ? dormStop : maxNonInfantGuests;
+                const childCapTotal = isDorm ? Math.min(maxNonInfantGuests, dormStopBase) : maxNonInfantGuests;
                 const canAddChild = activeChildAges.length < maxChildrenAllowed && guests < childCapTotal;
                 const freeMax = selectedRatePlan?.childFreeMaxAge;
                 const paidMax = selectedRatePlan?.childPaidMaxAge;

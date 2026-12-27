@@ -258,4 +258,60 @@ describe('GCP-022 - a guest cannot pick more dorm beds than the hostel has free'
     delete (mocks.booking as { childAges?: number[] }).childAges;
     delete (mocks.booking as { children?: number }).children;
   });
+
+  it('R11-P26 Row 8 delta: dorm with maxAdults=2 keeps Children + enabled at guests=2 and caps at maxNonInfantGuests when dormStopBase > maxGuests', async () => {
+    mocks.booking.guests = 2;
+    mocks.updateBooking.mockImplementation((patch: Record<string, unknown>) => {
+      Object.assign(mocks.booking, patch);
+    });
+    // Multi-dorm hostel reports 12 free beds across sister dorms (dormStopBase=12 > maxGuests=6),
+    // while maxAdults=2 caps adults at 2 — Children + must stay enabled up to maxChildren=2 and never exceed maxNonInfantGuests.
+    mocks.fetchMultiRoomOptions.mockResolvedValue(options([dorm(10, 6), dorm(11, 6)], true));
+    await renderWidget(
+      {
+        accommodationType: 'HostelDorm',
+        dormBedCount: 6,
+        maxGuests: 6,
+        maxAdults: 2,
+        maxChildren: 2,
+      } as DormProps & { maxGuests?: number; maxAdults?: number; maxChildren?: number },
+      [6, 6],
+    );
+    fireEvent.click(document.getElementById('unit-booking-guests')!);
+    const incChildren = screen.getByTestId('bw-children-increase');
+    // At 2 adults (at maxAdults=2), Children + MUST stay enabled!
+    expect(incChildren).not.toBeDisabled();
+    fireEvent.click(incChildren);
+    expect(screen.getByTestId('bw-children-count')).toHaveTextContent('1');
+    expect(incChildren).not.toBeDisabled();
+    fireEvent.click(incChildren);
+    expect(screen.getByTestId('bw-children-count')).toHaveTextContent('2');
+    expect(incChildren).toBeDisabled();
+
+    // Also verify maxNonInfantGuests cap when dormStopBase (12) > maxGuests (3) with maxChildren=3:
+    cleanup();
+    delete (mocks.booking as { childAges?: number[] }).childAges;
+    delete (mocks.booking as { children?: number }).children;
+    mocks.booking.guests = 2;
+    await renderWidget(
+      {
+        accommodationType: 'HostelDorm',
+        dormBedCount: 3,
+        maxGuests: 3,
+        maxAdults: 2,
+        maxChildren: 3,
+      } as DormProps & { maxGuests?: number; maxAdults?: number; maxChildren?: number },
+      [3, 3],
+    );
+    fireEvent.click(document.getElementById('unit-booking-guests')!);
+    const incChildrenSmall = screen.getByTestId('bw-children-increase');
+    // 2 adults + 1 child = 3 (maxNonInfantGuests=3, even though dormStopBase=12) -> + stops after 1 child!
+    expect(incChildrenSmall).not.toBeDisabled();
+    fireEvent.click(incChildrenSmall);
+    expect(screen.getByTestId('bw-children-count')).toHaveTextContent('1');
+    expect(incChildrenSmall).toBeDisabled();
+
+    delete (mocks.booking as { childAges?: number[] }).childAges;
+    delete (mocks.booking as { children?: number }).children;
+  });
 });
