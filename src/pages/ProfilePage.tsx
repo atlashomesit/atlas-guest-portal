@@ -259,7 +259,7 @@ export default function ProfilePage() {
   return (
     <>
       <SEO title={t('sweep.myProfile', { getTenantBrandName: getTenantBrandName() })} description={`Update your contact information for ${getTenantBrandName()} bookings.`} />
-      <div className="max-w-lg mx-auto px-4 sm:px-6 py-10 space-y-6">
+      <div className="max-w-lg mx-auto px-4 sm:px-6 py-6 sm:py-10 pb-28 sm:pb-16 space-y-6">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight text-text-primary">{t('sweep.myProfile2')}</h1>
           <p className="text-sm text-text-secondary">{t('sweep.updateYourContactDetailsBelow')}</p>
@@ -320,7 +320,7 @@ export default function ProfilePage() {
               onChange={(e) => setName(e.target.value)}
               required
               maxLength={100}
-              className="w-full rounded-xl border border-border-subtle bg-bg-surface px-4 py-3 text-base text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary"
+              className="w-full min-h-[44px] rounded-xl border border-border-subtle bg-bg-surface px-4 py-3 text-base text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary"
             />
           </div>
 
@@ -334,7 +334,7 @@ export default function ProfilePage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               maxLength={200}
-              className="w-full rounded-xl border border-border-subtle bg-bg-surface px-4 py-3 text-base text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary"
+              className="w-full min-h-[44px] rounded-xl border border-border-subtle bg-bg-surface px-4 py-3 text-base text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary"
             />
           </div>
 
@@ -350,7 +350,7 @@ export default function ProfilePage() {
               aria-invalid={Boolean(phoneError)}
               aria-describedby={phoneError ? "profile-phone-error" : undefined}
               placeholder={t('sweep.phoneExampleIntl')}
-              className={`w-full rounded-xl border bg-bg-surface px-4 py-3 text-base text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary ${phoneError ? "border-red-400" : "border-border-subtle"}`}
+              className={`w-full min-h-[44px] rounded-xl border bg-bg-surface px-4 py-3 text-base text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary ${phoneError ? "border-red-400" : "border-border-subtle"}`}
             />
             {phoneError && <p id="profile-phone-error" className="text-xs text-red-600" role="alert">{phoneError}</p>}
           </div>
@@ -376,7 +376,7 @@ export default function ProfilePage() {
                 aria-describedby={companyNameError ? "profile-company-name-error" : undefined}
                 placeholder={t('sweep.eGAcmeTravelsPvtLtd')}
                 data-testid="profile-company-name-input"
-                className={`w-full rounded-xl border bg-bg-surface px-4 py-3 text-base text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary ${companyNameError ? "border-red-400" : "border-border-subtle"}`}
+                className={`w-full min-h-[44px] rounded-xl border bg-bg-surface px-4 py-3 text-base text-text-primary placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary ${companyNameError ? "border-red-400" : "border-border-subtle"}`}
               />
               {companyNameError && <p id="profile-company-name-error" className="text-xs text-red-600" role="alert">{companyNameError}</p>}
             </div>
@@ -395,7 +395,7 @@ export default function ProfilePage() {
                 aria-describedby={gstinError ? "profile-gstin-error" : undefined}
                 placeholder={t('sweep.egGstin')}
                 data-testid="profile-gstin-input"
-                className={`w-full rounded-xl border bg-bg-surface px-4 py-3 text-base text-text-primary uppercase placeholder:normal-case placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary ${gstinError ? "border-red-400" : "border-border-subtle"}`}
+                className={`w-full min-h-[44px] rounded-xl border bg-bg-surface px-4 py-3 text-base text-text-primary uppercase placeholder:normal-case placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/30 focus-visible:border-brand-primary ${gstinError ? "border-red-400" : "border-border-subtle"}`}
               />
               {gstinError && <p id="profile-gstin-error" className="text-xs text-red-600" role="alert">{gstinError}</p>}
             </div>
@@ -404,7 +404,7 @@ export default function ProfilePage() {
           <button
             type="submit"
             disabled={saving}
-            className="w-full min-h-[48px] rounded-xl bg-brand-primary hover:bg-brand-primary/90 text-white font-semibold py-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50 focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed"
+            className="w-full min-h-[48px] rounded-xl bg-[color:var(--cta-primary)] hover:opacity-95 text-[var(--text-on-cta)] font-semibold py-3 text-base transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50 focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {saving ? t('sweep.savingEllipsis') : t('sweep.saveChangesBtn')}
           </button>
@@ -415,7 +415,7 @@ export default function ProfilePage() {
           <div className="text-center pt-1">
             <Link
               to={`/booking/${bookingId}?t=${encodeURIComponent(token)}`}
-              className="inline-flex min-h-[44px] items-center text-sm text-text-muted underline underline-offset-2 hover:text-text-primary"
+              className="inline-flex min-h-[44px] items-center px-3 text-sm text-text-muted underline underline-offset-2 hover:text-text-primary"
             >
               {t('sweep.backToBooking')}
             </Link>
