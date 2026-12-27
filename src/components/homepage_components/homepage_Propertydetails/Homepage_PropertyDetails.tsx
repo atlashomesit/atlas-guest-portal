@@ -503,6 +503,7 @@ function coerceProperty(item: Partial<Property> & { id?: number | string }): Pro
         maxGuests: item.maxGuests,
         maxAdults: item.maxAdults ?? null,
         maxChildren: item.maxChildren ?? null,
+        infantsCountTowardGuestLimit: item.infantsCountTowardGuestLimit ?? null,
         cotAvailable: item.cotAvailable ?? false,
         cotTotalOwned: item.cotTotalOwned ?? 0,
         cotOptionalFeeInr: item.cotOptionalFeeInr ?? null,
@@ -1123,6 +1124,10 @@ const PropertyDetails = () => {
                     if (mg != null && mg > (typeof prev.maxGuests === 'number' ? prev.maxGuests : 0)) {
                         updates.maxGuests = mg;
                     }
+                    const rawInfantsLimit = d.infantsCountTowardGuestLimit ?? d.InfantsCountTowardGuestLimit;
+                    if (typeof rawInfantsLimit === 'boolean' && rawInfantsLimit !== Boolean(prev.infantsCountTowardGuestLimit)) {
+                        updates.infantsCountTowardGuestLimit = rawInfantsLimit;
+                    }
                     if (phone !== null && !prev.hostPhone) {
                         updates.hostPhone = phone;
                     }
@@ -1679,6 +1684,11 @@ const PropertyDetails = () => {
                             const n = Number(raw);
                             return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
                         })(),
+                        infantsCountTowardGuestLimit: Boolean(
+                            (apiListing as Record<string, unknown>).infantsCountTowardGuestLimit
+                            ?? (apiListing as Record<string, unknown>).InfantsCountTowardGuestLimit
+                            ?? pub.infantsCountTowardGuestLimit,
+                        ),
                         cotAvailable: Boolean((apiListing as Record<string, unknown>).cotAvailable ?? (apiListing as Record<string, unknown>).CotAvailable ?? pub.cotAvailable),
                         cotTotalOwned: (() => {
                             const raw = (apiListing as Record<string, unknown>).cotTotalOwned ?? (apiListing as Record<string, unknown>).CotTotalOwned ?? pub.cotTotalOwned;
