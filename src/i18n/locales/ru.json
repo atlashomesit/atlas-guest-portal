@@ -375,7 +375,8 @@
     "copied": "Copied",
     "copy": "Copy",
     "loadError": "Could not load arrival details.",
-    "bookingNumber": "Booking #{{id}}"
+    "bookingNumber": "Booking #{{id}}",
+    "linkActive": "Ссылка активна"
   },
   "serviceRequests": {
     "title": "Need something during your stay?",
@@ -659,7 +660,8 @@
     "youreCheckedIn": "You're checked in!",
     "yourRooms": "Your rooms",
     "optionalEmailForReceipt": "Optional — add your personal email so we can send your booking receipt.",
-    "optionalEmailForGstInvoice": "Optional — add your personal email so we can send your GST invoice."
+    "optionalEmailForGstInvoice": "Optional — add your personal email so we can send your GST invoice.",
+    "usedToSendStayUpdates": "Используется для отправки подтверждения бронирования и обновлений по проживанию."
   },
   "footer": {
     "aboutUs": "About us",
@@ -983,7 +985,13 @@
     "referralShareDesc": "Share your code and your friends get {{amount}} off their first {{brand}} booking.",
     "orWord": "or",
     "mapsApproxHint": "Approximate area — ask host for exact pin",
-    "mapsApproxPinNotSet": "Approximate area — exact pin not set by host"
+    "mapsApproxPinNotSet": "Approximate area — exact pin not set by host",
+    "downloadGuidebookPdf": "Скачать путеводитель PDF",
+    "downloadProformaInvoicePdf": "Скачать предварительный счёт (PDF)",
+    "downloadBillOfSupplyPdf": "Скачать акт оказания услуг (PDF)",
+    "downloadPosReceiptPdf": "Скачать чек POS (PDF)",
+    "downloadSplitBillPdf": "Скачать раздельный счёт {{slot}} (PDF)",
+    "downloadSplitBillNamedPdf": "Скачать раздельный счёт {{slot}} - {{name}} (PDF)"
   },
   "marketplace": {
     "title": "Atlastays Marketplace",
@@ -4362,5 +4370,11 @@
     "forDatesExtraGuests": "На ваши даты {{amount}} от стоимости приходится на дополнительных гостей ({{count}})",
     "oneInfant": "{{count}} младенец — не учитывается в лимите гостей",
     "manyInfants": "{{count}} младенцев — не учитываются в лимите гостей"
+  },
+  "walletPass": {
+    "preparingPass": "Подготовка пропуска…",
+    "offlinePassTitle": "Офлайн-пропуск на проживание",
+    "downloadOfflineJson": "Скачать офлайн-пропуск",
+    "loadError": "Не удалось загрузить пропуск сейчас. Ниже сохранена офлайн-копия."
   }
 }

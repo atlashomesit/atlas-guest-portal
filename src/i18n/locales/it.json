@@ -375,7 +375,8 @@
     "copied": "Copied",
     "copy": "Copy",
     "loadError": "Could not load arrival details.",
-    "bookingNumber": "Booking #{{id}}"
+    "bookingNumber": "Booking #{{id}}",
+    "linkActive": "Link attivo"
   },
   "serviceRequests": {
     "title": "Need something during your stay?",
@@ -659,7 +660,8 @@
     "youreCheckedIn": "You're checked in!",
     "yourRooms": "Your rooms",
     "optionalEmailForReceipt": "Optional — add your personal email so we can send your booking receipt.",
-    "optionalEmailForGstInvoice": "Optional — add your personal email so we can send your GST invoice."
+    "optionalEmailForGstInvoice": "Optional — add your personal email so we can send your GST invoice.",
+    "usedToSendStayUpdates": "Utilizzato per inviare la conferma della prenotazione e gli aggiornamenti sul soggiorno."
   },
   "footer": {
     "aboutUs": "About us",
@@ -983,7 +985,13 @@
     "referralShareDesc": "Share your code and your friends get {{amount}} off their first {{brand}} booking.",
     "orWord": "or",
     "mapsApproxHint": "Approximate area — ask host for exact pin",
-    "mapsApproxPinNotSet": "Approximate area — exact pin not set by host"
+    "mapsApproxPinNotSet": "Approximate area — exact pin not set by host",
+    "downloadGuidebookPdf": "Scarica guida in PDF",
+    "downloadProformaInvoicePdf": "Scarica fattura proforma (PDF)",
+    "downloadBillOfSupplyPdf": "Scarica ricevuta di fornitura (PDF)",
+    "downloadPosReceiptPdf": "Scarica ricevuta POS (PDF)",
+    "downloadSplitBillPdf": "Scarica conto diviso {{slot}} (PDF)",
+    "downloadSplitBillNamedPdf": "Scarica conto diviso {{slot}} - {{name}} (PDF)"
   },
   "marketplace": {
     "title": "Atlastays Marketplace",
@@ -4362,5 +4370,11 @@
     "forDatesExtraGuests": "Per le tue date, {{amount}} del prezzo è per gli ospiti extra ({{count}})",
     "oneInfant": "{{count}} neonato - non conta nel limite di ospiti",
     "manyInfants": "{{count}} neonati - non contano nel limite di ospiti"
+  },
+  "walletPass": {
+    "preparingPass": "Preparazione pass…",
+    "offlinePassTitle": "Pass soggiorno offline",
+    "downloadOfflineJson": "Scarica pass offline",
+    "loadError": "Impossibile caricare il pass al momento. Una copia offline è salvata qui sotto."
   }
 }

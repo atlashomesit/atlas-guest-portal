@@ -375,7 +375,8 @@
     "copied": "Copied",
     "copy": "Copy",
     "loadError": "Could not load arrival details.",
-    "bookingNumber": "Booking #{{id}}"
+    "bookingNumber": "Booking #{{id}}",
+    "linkActive": "링크 활성"
   },
   "serviceRequests": {
     "title": "Need something during your stay?",
@@ -659,7 +660,8 @@
     "youreCheckedIn": "You're checked in!",
     "yourRooms": "Your rooms",
     "optionalEmailForReceipt": "Optional — add your personal email so we can send your booking receipt.",
-    "optionalEmailForGstInvoice": "Optional — add your personal email so we can send your GST invoice."
+    "optionalEmailForGstInvoice": "Optional — add your personal email so we can send your GST invoice.",
+    "usedToSendStayUpdates": "예약 확인서 및 투숙 안내를 보내는 데 사용됩니다."
   },
   "footer": {
     "aboutUs": "About us",
@@ -983,7 +985,13 @@
     "referralShareDesc": "Share your code and your friends get {{amount}} off their first {{brand}} booking.",
     "orWord": "or",
     "mapsApproxHint": "Approximate area — ask host for exact pin",
-    "mapsApproxPinNotSet": "Approximate area — exact pin not set by host"
+    "mapsApproxPinNotSet": "Approximate area — exact pin not set by host",
+    "downloadGuidebookPdf": "가이드북 PDF 다운로드",
+    "downloadProformaInvoicePdf": "견적 송장 다운로드 (PDF)",
+    "downloadBillOfSupplyPdf": "공급 명세서 다운로드 (PDF)",
+    "downloadPosReceiptPdf": "POS 영수증 다운로드 (PDF)",
+    "downloadSplitBillPdf": "분할 청구서 {{slot}} 다운로드 (PDF)",
+    "downloadSplitBillNamedPdf": "분할 청구서 {{slot}} - {{name}} 다운로드 (PDF)"
   },
   "marketplace": {
     "title": "Atlastays Marketplace",
@@ -4362,5 +4370,11 @@
     "forDatesExtraGuests": "선택한 날짜 요금 중 {{amount}}은 추가 인원({{count}}명) 요금입니다",
     "oneInfant": "유아 {{count}}명 - 최대 인원에 포함되지 않음",
     "manyInfants": "유아 {{count}}명 - 최대 인원에 포함되지 않음"
+  },
+  "walletPass": {
+    "preparingPass": "패스 준비 중…",
+    "offlinePassTitle": "오프라인 투숙 탑승 패스",
+    "downloadOfflineJson": "오프라인 패스 다운로드",
+    "loadError": "지금은 투숙 패스를 불러올 수 없습니다. 아래에 오프라인 사본을 저장했습니다."
   }
 }
