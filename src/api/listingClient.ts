@@ -204,6 +204,9 @@ export type PublicListing = {
   photosVerifiedAt?: string | null;
   /** TASK-1727: True when the tenant has a registered GSTIN — shown as trust badge on listing cards. */
   isGstRegistered?: boolean;
+  /** HENG-015 (Row 12): Server-backed guest-visible host readiness badge (white-label safe). */
+  isGuestReadyHost?: boolean;
+  engagementBadge?: { code?: string; label?: string; description?: string } | null;
   /** TASK-1360: ISO date string of most recent checkout within 30 days, or null. */
   lastBookedAt?: string | null;
   /** TASK-1457: Property coordinates from API (null when unset). */
@@ -362,6 +365,11 @@ function normalizePublicListing(payload: Record<string, unknown>): PublicListing
     lastMinuteDiscountPercent:
       payload.lastMinuteDiscountPercent != null ? Number(payload.lastMinuteDiscountPercent) : null,
     isGstRegistered: Boolean(payload.isGstRegistered), // TASK-1727
+    isGuestReadyHost: Boolean(payload.isGuestReadyHost), // HENG-015
+    engagementBadge:
+      payload.engagementBadge && typeof payload.engagementBadge === 'object'
+        ? (payload.engagementBadge as { code?: string; label?: string; description?: string })
+        : null,
     lastBookedAt: typeof payload.lastBookedAt === 'string' ? payload.lastBookedAt : null, // TASK-1360
     latitude: Number.isFinite(latitude) ? latitude : null,
     longitude: Number.isFinite(longitude) ? longitude : null,

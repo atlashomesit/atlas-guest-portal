@@ -1,4 +1,5 @@
 import HostIdentityLabel from '@/components/property/HostIdentityLabel';
+import GuestReadyHostBadge, { type HostReadinessBadgeDto } from '@/components/property/GuestReadyHostBadge';
 import HostelDormBadge, { isHostelDorm } from '../hostel/HostelDormBadge';
 import { useTenantProcessingFee } from "../../hooks/useTenantProcessingFee";
 import { feePercent } from "../../utils/paymentFeeCopy";
@@ -77,6 +78,9 @@ type ListingCardProps = {
   lastMinuteDiscountPercent?: number | null;
   /** TASK-4312: whether the listing owner is GST-registered. */
   isGstRegistered?: boolean;
+  /** HENG-015: server-backed guest-visible readiness badge (white-label safe). */
+  isGuestReadyHost?: boolean;
+  engagementBadge?: HostReadinessBadgeDto | null;
   /** MKT-042: per-listing payment fee flags for cross-tenant marketplace cards. */
   chargesOnlinePaymentFee?: boolean;
   /** GUEST-199: atlastays.com only, no pay claim and no fee on this card. */
@@ -136,6 +140,8 @@ const ListingCard: React.FC<ListingCardProps> = ({
   paidOnAtlastays = false,
   lastMinuteDiscountPercent,
   isGstRegistered = true, // TASK-4312: default to true for backward compat
+  isGuestReadyHost = false,
+  engagementBadge = null,
   chargesOnlinePaymentFee,
   messageHostOnly,
   convenienceFeePercent,
@@ -363,6 +369,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
         </div>
 
         <HostIdentityLabel marketplace={marketplace} verified={hostIdentityVerified} />
+        <GuestReadyHostBadge earned={isGuestReadyHost} badge={engagementBadge} compact />
 
         <HostelDormBadge accommodationType={accommodationType} genderPolicy={dormGenderPolicy} dormMinAge={dormMinAge} />
 
