@@ -532,6 +532,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
           onClick={() => setIsOpen(true)}
           data-testid="guest-faq-trigger"
           aria-label={t('sweep.faqsViewFrequentlyAskedQuestions')}
+          title={t('footer.navFaqs')}
           style={{
             bottom: 'calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0px)) + var(--pp-sticky-bar-offset, 0px) + var(--atlas-cookie-bar-h, 0px) + 20px)',
           }}
@@ -548,7 +549,7 @@ export default function GuestAssistant({ listingId, tenantSlug, tenantId }: Gues
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--cta-primary)_12%,transparent)] text-accent-primary">
             <HelpCircle size={16} aria-hidden="true" />
           </span>
-          <span className="hidden sm:block">{t('footer.navFaqs')}</span>
+          <span className="guest-faq-trigger-label hidden sm:block">{t('footer.navFaqs')}</span>
         </button>
       )}
 

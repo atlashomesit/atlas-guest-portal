@@ -111,6 +111,7 @@ import SkeletonCard from '../../apartments/SkeletonCard';
 import { getTodayBreakdownFromListing } from '@/api/pricingClient';
 import PropertyMobileStickyBar from '@/components/property/PropertyMobileStickyBar';
 import ListingWhatsAppFloat, { buildListingWhatsAppUrl } from '@/components/property/ListingWhatsAppFloat';
+import { resolvePropertyAmenityLabel } from '@/utils/amenityCodes';
 import AskHostThreadDrawer from '@/components/marketplace/AskHostThreadDrawer'; // TASK-102116
 import { PropertyNearbyLandmarks, type NearbyLandmarkItem } from '@/components/property/PropertyNearbyLandmarks'; // MKT-098
 import { PropertySafetyAndLanguages, type SafetyDisclosures } from '@/components/property/PropertySafetyAndLanguages'; // MKT-099, MKT-100
@@ -1888,9 +1889,7 @@ useEffect(() => {
         return <MdOutlineDone />;
     };
 
-    const formatAmenityName = (name: string) => {
-        return name.charAt(0).toUpperCase() + name.slice(1);
-    };
+    const formatAmenityName = (name: string) => resolvePropertyAmenityLabel(name, amenityMaster);
 
     const ppApiReviews = listingReviewsFromApi;
     const ppMergedReviews = useMemo(() => {
@@ -2260,8 +2259,8 @@ useEffect(() => {
 
     // Derive amenity labels for display
     const ppAmenityLabels: string[] = data.amenityCodes && data.amenityCodes.length > 0
-        ? data.amenityCodes.map((code) => amenityMaster.get(code.toLowerCase()) ?? formatAmenityName(code))
-        : (data.property_amenities || []).map((a) => a.amenities_icon ? formatAmenityName(a.amenities_icon) : 'Amenity');
+        ? data.amenityCodes.map((code) => resolvePropertyAmenityLabel(code, amenityMaster))
+        : (data.property_amenities || []).map((a) => a.amenities_icon ? resolvePropertyAmenityLabel(a.amenities_icon, amenityMaster) : 'Amenity');
 
     /** TASK-102112: pill counts + the filtered/sorted review set (instant, client-side). */
     const ppReviewFilterCounts = {
@@ -2326,7 +2325,10 @@ useEffect(() => {
             HI-FI PROPERTY PAGE — pp-* design system
             All logic preserved; only layout/styling changed.
            ===================================================================== */}
-        <div className={`pp-root${galleryUrls.length === 1 ? " pp-single-photo" : ""}${galleryUrls.length === 2 ? " pp-two-photo" : ""}${galleryUrls.length > 0 ? " pp-book-beside" : ""}`}>
+        <div
+          className={`pp-root${galleryUrls.length === 1 ? " pp-single-photo" : ""}${galleryUrls.length === 2 ? " pp-two-photo" : ""}${galleryUrls.length > 0 ? " pp-book-beside" : ""}`}
+          style={{ scrollPaddingBottom: 'calc(var(--pp-sticky-bar-offset, 0px) + var(--atlas-cookie-bar-h, 0px) + 16px)' }}
+        >
           <div className="pp-shell">
 
             {/* ---- Breadcrumbs & Back to Results ---- */}
@@ -2495,6 +2497,17 @@ useEffect(() => {
                 >
                   {fav ? `♥ ${t('propertyDetails.saved')}` : `♡ ${t('propertyDetails.save')}`}
                 </button>
+                {/* MKT-068: On-site pre-booking Q&A placed inline beside Share/Save so it never piles over hero photos or mobile house rules */}
+                {(isMarketplaceMode() || isMarketplaceHostname() || (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('brand')?.toLowerCase() === 'atlastays')) && (
+                  <button
+                    type="button"
+                    data-testid="ask-host-button"
+                    onClick={() => setAskHostOpen(true)}
+                    className="pp-btn pp-btn-secondary pp-btn-sm"
+                  >
+                    {t('propertyDetails.askTheHost')}
+                  </button>
+                )}
               </div>
             </div>
 
@@ -3019,7 +3032,7 @@ useEffect(() => {
                   <div className="pp-amenities">
                     {ppAmenityCodes
                       ? ppAmenityCodes.slice(0, 8).map((code) => {
-                          const label = amenityMaster.get(code.toLowerCase()) ?? formatAmenityName(code);
+                          const label = resolvePropertyAmenityLabel(code, amenityMaster);
                           return (
                             <div key={code} className="pp-amenity">
                               <span style={{ fontSize: 18, color: 'var(--brand-accent, #f08c71)', flexShrink: 0 }} aria-hidden="true">
@@ -3930,7 +3943,7 @@ useEffect(() => {
                           <h4 className="text-lg font-medium text-text-primary mb-4">{cat}</h4>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6" role="list">
                             {codes.map((code) => {
-                              const label = amenityMaster.get(code.toLowerCase()) ?? formatAmenityName(code);
+                              const label = resolvePropertyAmenityLabel(code, amenityMaster);
                               return (
                                 <div key={code} className="flex items-center gap-3 sm:gap-4" role="listitem">
                                   <span className="text-xl sm:text-2xl text-text-primary" aria-hidden="true">
@@ -3989,30 +4002,19 @@ useEffect(() => {
           listingId={resolvedListingId ?? data.listingId ?? null}
         />
 
-        {/* MKT-068: On-site pre-booking Q&A message thread without leaving atlastays.com */}
+        {/* MKT-068: On-site pre-booking Q&A drawer (opened from inline Ask the host button in header actions) */}
         {(isMarketplaceMode() || isMarketplaceHostname() || (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('brand')?.toLowerCase() === 'atlastays')) && (
-          <>
-            <button
-              type="button"
-              data-testid="ask-host-button"
-              onClick={() => setAskHostOpen(true)}
-              style={{ bottom: 'calc(var(--pp-sticky-bar-offset, 64px) + var(--atlas-cookie-bar-h, 0px) + env(safe-area-inset-bottom, 0px) + 12px)' }}
-              className="fixed left-4 z-40 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-neutral-900 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-900 shadow-lg hover:bg-neutral-50 sm:bottom-6"
-            >
-              {t('propertyDetails.askTheHost')}
-            </button>
-            <AskHostThreadDrawer
-              open={askHostOpen}
-              onClose={() => setAskHostOpen(false)}
-              listingId={resolvedListingId ?? data.listingId ?? data.id ?? 0}
-              listingTitle={getListingDisplayName(data.id ?? data.listingId, data.property_name) || 'This property'}
-              hostName={data.hostName || ppBrandName || 'the host'}
-              tenantSlug={effectiveTenantCtx?.slug ?? tenantSlugFromUrl ?? undefined}
-              checkIn={typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('checkIn') : null}
-              checkOut={typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('checkOut') : null}
-              guests={typeof window !== 'undefined' ? Number(new URLSearchParams(window.location.search).get('guests')) || null : null}
-            />
-          </>
+          <AskHostThreadDrawer
+            open={askHostOpen}
+            onClose={() => setAskHostOpen(false)}
+            listingId={resolvedListingId ?? data.listingId ?? data.id ?? 0}
+            listingTitle={getListingDisplayName(data.id ?? data.listingId, data.property_name) || 'This property'}
+            hostName={data.hostName || ppBrandName || 'the host'}
+            tenantSlug={effectiveTenantCtx?.slug ?? tenantSlugFromUrl ?? undefined}
+            checkIn={typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('checkIn') : null}
+            checkOut={typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('checkOut') : null}
+            guests={typeof window !== 'undefined' ? Number(new URLSearchParams(window.location.search).get('guests')) || null : null}
+          />
         )}
         </>
     );

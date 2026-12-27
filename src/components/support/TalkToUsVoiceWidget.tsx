@@ -561,6 +561,8 @@ export default function TalkToUsVoiceWidget({ listingId, hideLauncher = false }:
         <button
           type="button"
           className="atlas-voice-pill"
+          aria-label={t('sweep.talkToUs')}
+          title={t('sweep.talkToUs')}
           onClick={() => setOpen(true)}
           style={{ minHeight: 44, minWidth: 44, padding: "0 18px", borderRadius: 999, border: "none", background: "#0f172a", color: "#fff", fontWeight: 600, cursor: "pointer" }}
         >

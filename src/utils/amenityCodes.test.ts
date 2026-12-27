@@ -4,6 +4,7 @@ import {
   formatAmenityName,
   normalizeAmenityToken,
   resolveAmenityLabel,
+  resolvePropertyAmenityLabel,
 } from "./amenityCodes";
 
 describe("amenityCodeMatchesCategory (TASK-5195)", () => {
@@ -42,5 +43,24 @@ describe("amenityCodeMatchesCategory (TASK-5195)", () => {
     expect(formatAmenityName("private_patio")).toBe("Private Patio");
     expect(resolveAmenityLabel("kitchen_full")).toBe("Full Kitchen");
     expect(resolveAmenityLabel("self_checkin")).toBe("Self check-in");
+  });
+
+  it("never flashes raw snake_case amenity tokens during hydration or master fallback", () => {
+    const emptyMaster = new Map<string, string>();
+    expect(resolvePropertyAmenityLabel("ceiling_fan", emptyMaster)).toBe("Ceiling Fan");
+    expect(resolvePropertyAmenityLabel("kitchen_full", emptyMaster)).toBe("Full Kitchen");
+    expect(resolvePropertyAmenityLabel("hot_water", emptyMaster)).toBe("Hot Water");
+    expect(resolvePropertyAmenityLabel("power_backup", emptyMaster)).toBe("Power Backup");
+    expect(resolvePropertyAmenityLabel("workspace_dedicated", emptyMaster)).toBe("Dedicated Workspace");
+    expect(resolvePropertyAmenityLabel("dishes_utensils", emptyMaster)).toBe("Dishes & Utensils");
+    expect(resolvePropertyAmenityLabel("self_checkin", emptyMaster)).toBe("Self check-in");
+
+    // Clean master label wins when available
+    const populatedMaster = new Map<string, string>([
+      ["ceiling_fan", "Ceiling fan"],
+      ["kitchen_full", "Kitchen_full"], // raw snake_case in master is still sanitized
+    ]);
+    expect(resolvePropertyAmenityLabel("ceiling_fan", populatedMaster)).toBe("Ceiling fan");
+    expect(resolvePropertyAmenityLabel("kitchen_full", populatedMaster)).toBe("Full Kitchen");
   });
 });
