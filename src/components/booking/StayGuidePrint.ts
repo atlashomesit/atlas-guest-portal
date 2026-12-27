@@ -15,6 +15,7 @@
  */
 
 import { formatCurrency } from "../../utils/formatting";
+import { buildGoogleMapsHref } from "../../utils/mapsUrl";
 
 export interface StayGuidePrintArgs {
   bookingId: number;
@@ -25,6 +26,9 @@ export interface StayGuidePrintArgs {
   checkoutDate: string;
   nights: number;
   propertyAddress: string;
+  googleMapsUrl?: string | null;
+  propertyLatitude?: number | null;
+  propertyLongitude?: number | null;
   propertyPhone: string;
   checkInTime?: string;
   checkOutTime?: string;
@@ -220,12 +224,19 @@ export function buildStayGuideHtml(args: StayGuidePrintArgs): string {
       </div>`
     : "";
 
-  const directionsBlock = args.propertyAddress
+  const mapsHref = buildGoogleMapsHref({
+    googleMapsUrl: args.googleMapsUrl,
+    latitude: args.propertyLatitude,
+    longitude: args.propertyLongitude,
+    propertyName: args.propertyName,
+    propertyAddress: args.propertyAddress,
+  });
+  const directionsBlock = (args.propertyAddress || mapsHref)
     ? `<div class="section">
         <h2>Directions</h2>
         <div class="row">
-          <span class="value">${esc(args.propertyAddress)}</span>
-          <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(args.propertyAddress)}" target="_blank" rel="noopener noreferrer" class="muted" style="margin-top:4px;display:inline-block;">Open in Google Maps →</a>
+          ${args.propertyAddress ? `<span class="value">${esc(args.propertyAddress)}</span>` : ""}
+          ${mapsHref ? `<a href="${esc(mapsHref)}" target="_blank" rel="noopener noreferrer" class="muted" style="margin-top:4px;display:inline-block;">Open in Google Maps →</a>` : ""}
         </div>
         ${args.nearbyLandmarks?.length ? `<h3>Nearby</h3><ul>${args.nearbyLandmarks.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}
       </div>`
