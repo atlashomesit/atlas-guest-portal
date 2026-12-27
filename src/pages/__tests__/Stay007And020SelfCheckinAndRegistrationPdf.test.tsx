@@ -399,4 +399,65 @@ describe("STAY-007-FE & STAY-020-FE: SelfCheckIn GST gating & Signed Registratio
     await settle();
     expect(screen.getByTestId("checkin-signed-registration-pdf-btn")).toBeInTheDocument();
   });
+
+  it("STAY-020-FE: ref+lastName check-in with NO ?t= in URL uses server-issued registrationPdfToken to show SignedRegistrationPdfButton", async () => {
+    fetchMock().mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/upgrade-offers")) return jsonResponse([]);
+      if (url.includes("/damage-waiver")) return jsonResponse({ required: false, signed: false });
+      if (url.includes("/complete")) {
+        return jsonResponse({
+          message: "Check-in complete.",
+          registrationPdfToken: "tok-issued-on-complete",
+        });
+      }
+      return jsonResponse({
+        bookingId: 2023,
+        bookingRef: "BK-2023",
+        listingName: "Lotus Villa",
+        propertyBrandName: "Lotus Hospitality",
+        hostFiduciaryName: "Lotus Hospitality",
+        propertyAddress: "Goa",
+        checkinDate: "2099-06-01",
+        checkoutDate: "2099-06-03",
+        checkinTime: "14:00",
+        checkoutTime: "11:00",
+        checkinInstructions: "",
+        wifiName: "",
+        wifiPassword: "",
+        houseRulesText: "Respect quiet hours.",
+        emergencyContactPhone: "",
+        doorCode: "",
+        idUploadRequired: false,
+        houseRulesSignedAt: "2099-05-30T10:00:00Z",
+        isCompleted: true,
+        hasRegistrationSignature: true,
+        registrationPdfToken: "tok-from-ref-auth",
+        guestCount: 2,
+        guestName: "Rohan Verma",
+        guestHasDeliverablePhone: true,
+        guestHasUsableEmail: true,
+        canIssueGstInvoice: false,
+      });
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/check-in/BK-2023"]}>
+        <Routes>
+          <Route path="/check-in/:bookingRef" element={<SelfCheckIn />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await settle();
+
+    // Authenticate with last name (no ?t= token in URL)
+    const lastNameInput = screen.getByLabelText(/last name/i) as HTMLInputElement;
+    fireEvent.change(lastNameInput, { target: { value: "Verma" } });
+    fireEvent.click(screen.getByRole("button", { name: /continue/i }));
+    await settle();
+
+    const regBtn = screen.getByTestId("checkin-signed-registration-pdf-btn");
+    expect(regBtn).toBeInTheDocument();
+    expect(regBtn.getAttribute("href")).toContain("/api/public/bookings/BK-2023/registration-agreement.pdf?t=tok-from-ref-auth");
+  });
 });
