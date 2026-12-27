@@ -233,4 +233,78 @@ describe('NEW-GCP-114 - UnitBookingWidget & GuestTypeSelector maxAdults / maxChi
       ),
     ).toBe('This room is adults-only and does not allow children.');
   });
+
+  it('R11-P22 Row 8: allows >6 children on a 10-guest villa without any hardcoded 6-child cap', async () => {
+    window.history.replaceState({}, '', '/unit?checkIn=2027-07-10&checkOut=2027-07-12&guests=1');
+
+    render(
+      <MemoryRouter>
+        <BookingProvider>
+          <UnitBookingWidget
+            listingId={12}
+            propertyId={3}
+            listingName="10-Guest Pool Villa"
+            propertySlug="p"
+            unitSlug="u"
+            maxGuests={10}
+            maxChildren={8}
+          />
+        </BookingProvider>
+      </MemoryRouter>,
+    );
+    await settle();
+    await settle();
+
+    fireEvent.click(screen.getByRole('button', { name: /guests/i }));
+    // Drop default 2 adults to 1 adult so we can add 8 children (total = 9 <= 10)
+    fireEvent.click(screen.getByRole('button', { name: /decrease guests/i }));
+    const incChildren = screen.getByTestId('bw-children-increase');
+    for (let i = 0; i < 8; i += 1) {
+      expect(incChildren).not.toBeDisabled();
+      fireEvent.click(incChildren);
+    }
+    expect(screen.getByTestId('bw-children-count')).toHaveTextContent('8');
+    expect(incChildren).toBeDisabled();
+  });
+
+  it('R11-P22 Row 8: enforces maxAdults, maxChildren, and infantsCountTowardGuestLimit on HostelDorm listings', async () => {
+    window.history.replaceState({}, '', '/unit?checkIn=2027-07-10&checkOut=2027-07-12&guests=2&infants=2');
+
+    render(
+      <MemoryRouter>
+        <BookingProvider>
+          <UnitBookingWidget
+            listingId={13}
+            propertyId={3}
+            listingName="Family Bunk Dorm"
+            propertySlug="p"
+            unitSlug="u"
+            accommodationType="HostelDorm"
+            dormBedCount={6}
+            maxGuests={6}
+            maxAdults={3}
+            maxChildren={0}
+            infantsCountTowardGuestLimit={true}
+          />
+        </BookingProvider>
+      </MemoryRouter>,
+    );
+    await settle();
+    await settle();
+
+    // Limit label and infants-counted note are visible on dorms too
+    expect(screen.getByTestId('bw-adults-children-limit')).toHaveTextContent(/Max 3 adults/i);
+    expect(screen.getByTestId('bw-infants-limit-note')).toHaveTextContent(/2 infants counted/i);
+
+    fireEvent.click(screen.getByRole('button', { name: /2 beds/i }));
+    // Adults-only (maxChildren=0) shows note and no child stepper
+    expect(screen.getByTestId('bw-adults-only-note')).toHaveTextContent(/adults only/i);
+    expect(screen.queryByTestId('bw-children-increase')).toBeNull();
+
+    // Beds/adults '+' stops at maxAdults=3 (and cannot exceed 6 - 2 infants = 4 either)
+    const incBeds = screen.getByRole('button', { name: /increase beds/i });
+    fireEvent.click(incBeds);
+    expect(document.querySelector('.bw-counter-val')).toHaveTextContent('3');
+    expect(incBeds).toBeDisabled();
+  });
 });
