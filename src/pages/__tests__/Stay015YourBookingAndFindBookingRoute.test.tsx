@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import App from "../../App";
 import { resetCookieConsent } from "../../utils/cookieConsent";
 import { _resetTenantContextForTests, _setTenantContextForTests, type TenantInfo } from "../../tenant/tenantContext";
-import { _resetTenantResolutionForTests, setMarketplaceMode } from "../../tenant/tenantResolver";
+import { _resetTenantResolutionForTests, setDomainResolvedSlug, setMarketplaceMode } from "../../tenant/tenantResolver";
 import { settle } from "../../test/settle";
 
 describe("STAY-015-FE: /your-booking lookup route & neutral /find-booking chrome", () => {
@@ -71,9 +71,43 @@ describe("STAY-015-FE: /your-booking lookup route & neutral /find-booking chrome
     expect(screen.getByTestId("find-booking-success")).toBeInTheDocument();
     const resendCall = vi.mocked(global.fetch).mock.calls.find(([url]) => String(url).includes("/resend-link"));
     expect(resendCall).toBeTruthy();
+    const sentHeaders = (resendCall![1]?.headers ?? {}) as Record<string, string>;
+    expect(sentHeaders["X-Tenant-Slug"]).toBeUndefined();
     const sentPayload = JSON.parse(String(resendCall![1]?.body ?? "{}")) as Record<string, unknown>;
     expect(sentPayload.bookingRef).toBe("BK-502");
     expect(sentPayload.phoneOrEmail).toBe("guest@example.com");
+  });
+
+  it("sends host X-Tenant-Slug on POST /api/public/bookings/resend-link when FindBookingPage is opened on a host custom domain", async () => {
+    setMarketplaceMode(false);
+    setDomainResolvedSlug("sunset-villa");
+    _setTenantContextForTests({
+      id: 229,
+      slug: "sunset-villa",
+      name: "Sunset Villa",
+      brandName: "Sunset Villa",
+      isMarketplaceRoot: false,
+    } as TenantInfo);
+
+    vi.mocked(global.fetch).mockResolvedValue(
+      new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "content-type": "application/json" } }),
+    );
+
+    window.history.pushState({}, "", "/your-booking");
+    render(<App />);
+    await settle();
+    await settle();
+
+    fireEvent.change(screen.getByTestId("find-booking-ref-input"), { target: { value: "BK-901" } });
+    fireEvent.change(screen.getByTestId("find-booking-contact-input"), { target: { value: "guest@sunset.example" } });
+    fireEvent.click(screen.getByTestId("find-booking-submit"));
+    await settle();
+
+    expect(screen.getByTestId("find-booking-success")).toBeInTheDocument();
+    const resendCall = vi.mocked(global.fetch).mock.calls.find(([url]) => String(url).includes("/resend-link"));
+    expect(resendCall).toBeTruthy();
+    const sentHeaders = (resendCall![1]?.headers ?? {}) as Record<string, string>;
+    expect(sentHeaders["X-Tenant-Slug"]).toBe("sunset-villa");
   });
 
   it("renders /find-booking on atlastays.com without marketplace navbar, footer, or Atlastays cookie banner", async () => {
