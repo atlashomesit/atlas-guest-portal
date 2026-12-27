@@ -416,7 +416,12 @@
     "addExtra": "Add extra",
     "addedToStay": "Added to your stay",
     "couldNotAddNow": "Could not add this extra right now.",
-    "couldNotAdd": "Could not add extra."
+    "couldNotAdd": "Could not add extra.",
+    "onlyLeftForDates": "ご希望の日程で残り{{count}}点",
+    "soldOutForDates": "ご希望の日程では在庫切れです",
+    "notEnoughForDates": "ご宿泊日程の在庫が不足しています。数量を減らして再度お試しください。",
+    "decreaseQuantity": "{{name}}の数量を減らす",
+    "increaseQuantity": "{{name}}の数量を増やす"
   },
   "selfCheckout": {
     "title": "Heading out today?",
@@ -4361,6 +4366,23 @@
     "extraGuestFeePlain": "追加ゲスト料金",
     "forDatesExtraGuests": "ご希望の日程では、料金のうち{{amount}}が追加ゲスト分（{{count}}名）です",
     "oneInfant": "乳幼児{{count}}名 - 定員には含まれません",
-    "manyInfants": "乳幼児{{count}}名 - 定員には含まれません"
+    "manyInfants": "乳幼児{{count}}名 - 定員には含まれません",
+    "maxAdultsAndChildren": "大人最大{{adults}}名、子ども最大{{children}}名",
+    "maxAdultsAndOneChild": "大人最大{{adults}}名、子ども{{children}}名まで",
+    "maxAdultsOnly": "大人最大{{adults}}名",
+    "maxOneAdultOnly": "大人{{adults}}名まで",
+    "maxChildrenOnly": "子ども最大{{children}}名",
+    "maxOneChildOnly": "子ども{{children}}名まで",
+    "maxAdultsNoChildren": "大人最大{{adults}}名、大人のみ",
+    "adultsOnlyNoChildren": "大人のみ利用可能、子ども不可",
+    "maxAdultsExceededError": "このお部屋は選択された人数より少ない大人のみ宿泊可能です。大人の人数を減らしてください。",
+    "maxChildrenExceededError": "このお部屋は選択された人数より少ない子どものみ宿泊可能です。子どもの人数を減らしてください。",
+    "searchNoRoomForAdultsChildren": "この大人と子どもの組み合わせに合う単一の部屋が見つかりません。人数を調整してください。",
+    "cotAvailableFree": "ベビーベッド利用可能（無料）",
+    "cotAvailableWithFee": "ベビーベッド利用可能（+{{fee}}）",
+    "cotFreeCountOne": "ご希望の日程で残り{{count}}台",
+    "cotFreeCountMany": "ご希望の日程で残り{{count}}台",
+    "cotNoneFreeForDates": "この日程で利用可能なベビーベッドはありません",
+    "requestBabyCot": "ベビーベッドをリクエストする"
   }
 }

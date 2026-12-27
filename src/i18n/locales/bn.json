@@ -416,7 +416,12 @@
     "addExtra": "অতিরিক্ত যোগ করুন",
     "addedToStay": "আপনার থাকার সাথে যোগ করা হয়েছে",
     "couldNotAddNow": "এই মুহূর্তে এই অতিরিক্ত পরিষেবা যোগ করা যায়নি.",
-    "couldNotAdd": "অতিরিক্ত পরিষেবা যোগ করা যায়নি."
+    "couldNotAdd": "অতিরিক্ত পরিষেবা যোগ করা যায়নি.",
+    "onlyLeftForDates": "আপনার তারিখের জন্য মাত্র {{count}}টি বাকি আছে",
+    "soldOutForDates": "আপনার তারিখের জন্য শেষ হয়ে গেছে",
+    "notEnoughForDates": "আপনার থাকার তারিখগুলির জন্য পর্যাপ্ত অবশিষ্ট নেই. অনুগ্রহ করে কম সংখ্যা বেছে নিন.",
+    "decreaseQuantity": "{{name}} এর সংখ্যা কমান",
+    "increaseQuantity": "{{name}} এর সংখ্যা বাড়ান"
   },
   "selfCheckout": {
     "title": "আজ কি চেক-আউট করছেন?",
@@ -4361,6 +4366,23 @@
     "extraGuestFeePlain": "অতিরিক্ত অতিথি ফি",
     "forDatesExtraGuests": "আপনার তারিখের জন্য, দামের {{amount}} অতিরিক্ত অতিথিদের জন্য - {{count}}",
     "oneInfant": "{{count}} জন শিশু - অতিথি সীমায় গণনা করা হয় না",
-    "manyInfants": "{{count}} জন শিশু - অতিথি সীমায় গণনা করা হয় না"
+    "manyInfants": "{{count}} জন শিশু - অতিথি সীমায় গণনা করা হয় না",
+    "maxAdultsAndChildren": "সর্বোচ্চ {{adults}} প্রাপ্তবয়স্ক, {{children}} শিশু",
+    "maxAdultsAndOneChild": "সর্বোচ্চ {{adults}} প্রাপ্তবয়স্ক, {{children}} জন শিশু",
+    "maxAdultsOnly": "সর্বোচ্চ {{adults}} প্রাপ্তবয়স্ক",
+    "maxOneAdultOnly": "সর্বোচ্চ {{adults}} জন প্রাপ্তবয়স্ক",
+    "maxChildrenOnly": "সর্বোচ্চ {{children}} শিশু",
+    "maxOneChildOnly": "সর্বোচ্চ {{children}} জন শিশু",
+    "maxAdultsNoChildren": "সর্বোচ্চ {{adults}} প্রাপ্তবয়স্ক, শুধুমাত্র প্রাপ্তবয়স্কদের জন্য",
+    "adultsOnlyNoChildren": "শুধুমাত্র প্রাপ্তবয়স্কদের জন্য, শিশুদের অনুমতি নেই",
+    "maxAdultsExceededError": "এই ঘরে নির্বাচিত প্রাপ্তবয়স্কদের চেয়ে কম জন থাকতে পারেন. অনুগ্রহ করে প্রাপ্তবয়স্কদের সংখ্যা কমান.",
+    "maxChildrenExceededError": "এই ঘরে নির্বাচিত শিশুদের চেয়ে কম শিশু থাকতে পারে. অনুগ্রহ করে শিশুদের সংখ্যা কমান.",
+    "searchNoRoomForAdultsChildren": "প্রাপ্তবয়স্ক ও শিশুর এই সংখ্যার জন্য এখানে কোনো একটি ঘর নেই. অনুগ্রহ করে অতিথির সংখ্যা পরিবর্তন করুন.",
+    "cotAvailableFree": "বেবি কট উপলব্ধ, বিনামূল্যে",
+    "cotAvailableWithFee": "বেবি কট উপলব্ধ, অতিরিক্ত চার্জ {{fee}}",
+    "cotFreeCountOne": "আপনার তারিখের জন্য {{count}}টি খালি আছে",
+    "cotFreeCountMany": "আপনার তারিখের জন্য {{count}}টি খালি আছে",
+    "cotNoneFreeForDates": "এই তারিখগুলির জন্য কোনো বেবি কট খালি নেই",
+    "requestBabyCot": "একটি বেবি কটের অনুরোধ করুন"
   }
 }
