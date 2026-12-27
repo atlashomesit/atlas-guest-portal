@@ -1,6 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Users, ChevronDown, Minus, Plus, Info } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
+import {
+  formatAdultsChildrenLimitLabel,
+  parseOptionalNonNegativeInt,
+  parseOptionalPositiveInt,
+} from '@/utils/guestLimits';
 
 export interface GuestCounts {
   adults: number;
@@ -13,6 +18,10 @@ interface GuestTypeSelectorProps {
   value: GuestCounts;
   onChange: (counts: GuestCounts) => void;
   maxCapacity?: number;
+  /** NEW-GCP-114: Optional per-room adult ceiling (null/undefined = bounded only by maxCapacity). */
+  maxAdults?: number | null;
+  /** NEW-GCP-114: Optional per-room child ceiling (0 = adults-only). */
+  maxChildren?: number | null;
   isOpen: boolean;
   onToggle: () => void;
   onClose: () => void;
@@ -126,12 +135,27 @@ export const GuestTypeSelector: React.FC<GuestTypeSelectorProps> = ({
   value,
   onChange,
   maxCapacity = 20,
+  maxAdults = null,
+  maxChildren = null,
   isOpen,
   onToggle,
   onClose,
 }) => {
   const { t } = useTranslation();
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const normalizedMaxAdults = parseOptionalPositiveInt(maxAdults);
+  const normalizedMaxChildren = parseOptionalNonNegativeInt(maxChildren);
+  const effectiveMaxAdults = normalizedMaxAdults !== null ? Math.min(maxCapacity, normalizedMaxAdults) : maxCapacity;
+  const effectiveMaxChildren =
+    normalizedMaxChildren !== null
+      ? Math.min(Math.max(0, maxCapacity - 1), normalizedMaxChildren)
+      : Math.max(0, maxCapacity - 1);
+  const adultsChildrenLimitLabel = formatAdultsChildrenLimitLabel(
+    normalizedMaxAdults !== null ? effectiveMaxAdults : null,
+    normalizedMaxChildren !== null ? effectiveMaxChildren : null,
+    t,
+  );
 
   // Calculate total occupancy (adults + children, excluding infants)
   const totalOccupancy = value.adults + value.children;
@@ -177,14 +201,15 @@ export const GuestTypeSelector: React.FC<GuestTypeSelectorProps> = ({
   }, [isOpen, onClose]);
 
   const handleAdultsChange = (n: number) => {
-    const newAdults = Math.max(1, Math.min(maxCapacity, n));
-    const newChildren = Math.min(value.children, maxCapacity - newAdults);
+    const newAdults = Math.max(1, Math.min(effectiveMaxAdults, n));
+    const maxChildrenLeft = Math.min(effectiveMaxChildren, Math.max(0, maxCapacity - newAdults));
+    const newChildren = Math.min(value.children, maxChildrenLeft);
     onChange({ ...value, adults: newAdults, children: newChildren });
   };
 
   const handleChildrenChange = (n: number) => {
-    const maxChildren = maxCapacity - value.adults;
-    const newChildren = Math.max(0, Math.min(maxChildren, n));
+    const maxChildrenLeft = Math.min(effectiveMaxChildren, Math.max(0, maxCapacity - value.adults));
+    const newChildren = Math.max(0, Math.min(maxChildrenLeft, n));
     onChange({ ...value, children: newChildren });
   };
 
@@ -230,24 +255,32 @@ export const GuestTypeSelector: React.FC<GuestTypeSelectorProps> = ({
           className="absolute top-full left-0 mt-2 w-[min(22rem,calc(100vw-2rem))] bg-[var(--bg-surface)] rounded-xl shadow-[var(--shadow-level-3)] border border-[var(--border-subtle)] p-5 z-[80] pointer-events-auto"
         >
           <div className="flex flex-col">
+            {adultsChildrenLimitLabel && (
+              <p
+                data-testid="guest-selector-adults-children-limit"
+                className="mb-2 text-[12px] font-medium text-[var(--text-muted)]"
+              >
+                {adultsChildrenLimitLabel}
+              </p>
+            )}
             <GuestTypeRow
               label={t('sweep.adults')}
               sublabel="Ages 13+"
               value={value.adults}
               min={1}
-              max={maxCapacity}
+              max={effectiveMaxAdults}
               onChange={handleAdultsChange}
               disabled={false}
             />
             
             <GuestTypeRow
               label={t('bookingWidget.children')}
-              sublabel="Ages 2-12"
-              value={value.children}
+              sublabel={effectiveMaxChildren === 0 ? t('guestCounts.adultsOnlyNoChildren') : 'Ages 2-12'}
+              value={effectiveMaxChildren === 0 ? 0 : value.children}
               min={0}
-              max={maxCapacity - value.adults}
+              max={Math.min(effectiveMaxChildren, Math.max(0, maxCapacity - value.adults))}
               onChange={handleChildrenChange}
-              disabled={isAtCapacity}
+              disabled={isAtCapacity || effectiveMaxChildren === 0}
             />
             
             <GuestTypeRow

@@ -32,6 +32,7 @@ import { serverReason } from "@/utils/serverReason";
 import { useIsGuestLinkPage } from "@/utils/guestLinkPage";
 import { useRegisterGuestStayMeta } from "@/contexts/GuestStayContext";
 import { resolveGoogleMapsLink } from "../utils/mapsUrl";
+import { SignedRegistrationPdfButton } from "../components/booking/GuestPortalWave20Cards";
 
 interface CheckinDetails {
   /** BNB-009: lets the page reach the booking-link-token guest endpoints (meal preferences). */
@@ -1908,17 +1909,24 @@ function SelfCheckInBooking() {
                   className="w-full rounded-lg border border-border-subtle bg-white px-4 py-2.5 text-sm mb-1 focus:outline-none focus:ring-2 focus:ring-brand-primary"
                 />
                 <p id="checkin-contact-email-help" className="text-xs text-text-secondary mb-1">
-                  {details.isOtaBooking !== true && details.guestHasUsableEmail === false
-                    ? (
-                        typeof details.canIssueGstInvoice === "boolean"
+                  {(() => {
+                    const canIssueGst =
+                      details.isOtaBooking === true
+                        ? false
+                        : typeof details.canIssueGstInvoice === "boolean"
                           ? details.canIssueGstInvoice
                           : typeof details.canEditB2bGst === "boolean"
                             ? details.canEditB2bGst
-                            : canTenantIssueGstInvoice(getTenantContext())
-                      )
-                      ? t("selfCheckIn.optionalEmailForGstInvoice")
-                      : t("selfCheckIn.optionalEmailForReceipt")
-                    : t("selfCheckIn.usedToSendInvoice")}
+                            : canTenantIssueGstInvoice(getTenantContext());
+                    if (details.guestHasUsableEmail === false) {
+                      return canIssueGst
+                        ? t("selfCheckIn.optionalEmailForGstInvoice")
+                        : t("selfCheckIn.optionalEmailForReceipt");
+                    }
+                    return canIssueGst
+                      ? t("selfCheckIn.usedToSendInvoice")
+                      : t("selfCheckIn.usedToSendStayUpdates");
+                  })()}
                 </p>
                 {contactEmailError && (
                   <p id="checkin-contact-email-error" role="alert" className="text-xs text-red-700 mb-2">{contactEmailError}</p>
@@ -3311,6 +3319,19 @@ function SelfCheckInBooking() {
                 hostBrandName={details.hostFiduciaryName || details.propertyBrandName || details.listingName}
               />
             </div>
+
+            {/* STAY-020-FE: Downloadable signed registration & rental agreement PDF once check-in completes */}
+            {(details.bookingRef || bookingRef || urlRef) && token && (
+              <div className="mb-6 flex justify-center">
+                <SignedRegistrationPdfButton
+                  isSigned={Boolean(rulesAccepted || details.houseRulesSignedAt || details.isCompleted || step === "done")}
+                  bookingRef={(details.bookingRef || bookingRef || urlRef || "").trim()}
+                  token={token}
+                  testId="checkin-signed-registration-pdf-btn"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-brand-primary bg-bg-page px-5 py-2.5 text-sm font-semibold text-brand-primary hover:bg-brand-primary/5 transition"
+                />
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center justify-center gap-3">
               <button

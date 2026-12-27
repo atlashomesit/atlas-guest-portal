@@ -90,8 +90,12 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
   const { t } = useTranslation();
   const location = useLocation();
   const stayMeta = useGuestStayMeta();
-  const isGuestStayRoute = isGuestStayRoutePath(location.pathname);
-  const stayHostParam = new URLSearchParams(location.search).get("stayHost")?.trim() || "";
+  const bannerSearchParams = new URLSearchParams(location.search);
+  const stayHostParam = bannerSearchParams.get("stayHost")?.trim() || "";
+  const isStayPrivacyRoute =
+    /^\/privacy(-policy)?\/?$/i.test(location.pathname) &&
+    (Boolean(stayHostParam) || bannerSearchParams.get("stay") === "1");
+  const isGuestStayRoute = isGuestStayRoutePath(location.pathname) || isStayPrivacyRoute;
   const resolvedStayHostBrand = stayMeta?.hostBrandName?.trim() || stayHostParam;
   const isCheckoutRoute =
     location.pathname.includes("/checkout") ||
@@ -228,10 +232,11 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
     marketplace: !isGuestStayRoute && (location.search.includes("brand=atlastays") || isMarketplaceMode()),
     search: location.search,
   });
-  const privacyUrl =
-    isGuestStayRoute && resolvedStayHostBrand
+  const privacyUrl = isGuestStayRoute
+    ? resolvedStayHostBrand
       ? `${basePrivacyUrl}${basePrivacyUrl.includes("?") ? "&" : "?"}stayHost=${encodeURIComponent(resolvedStayHostBrand)}`
-      : basePrivacyUrl;
+      : `${basePrivacyUrl}${basePrivacyUrl.includes("?") ? "&" : "?"}stay=1`
+    : basePrivacyUrl;
   const privacyLinkLabel = cookieBannerConfig?.privacyLinkLabel ?? "privacy notice";
 
   // GUEST-048: on a phone the full notice (title + 6 lines + two stacked-looking buttons) filled ~40% of the screen and

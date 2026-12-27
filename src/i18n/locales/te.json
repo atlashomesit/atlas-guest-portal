@@ -375,7 +375,8 @@
     "copied": "కాపీ చేయబడింది",
     "copy": "కాపీ చేయండి",
     "loadError": "రాక వివరాలను లోడ్ చేయలేకపోయాము.",
-    "bookingNumber": "బుకింగ్ {{id}}"
+    "bookingNumber": "బుకింగ్ {{id}}",
+    "linkActive": "లింక్ సక్రియంగా ఉంది"
   },
   "serviceRequests": {
     "title": "బస సమయంలో ఏదైనా కావాలా?",
@@ -416,7 +417,12 @@
     "addExtra": "అదనపు జోడించండి",
     "addedToStay": "మీ బసకు జోడించబడింది",
     "couldNotAddNow": "ప్రస్తుతం ఈ అదనపు సేవను జోడించలేకపోయాము.",
-    "couldNotAdd": "అదనపు సేవను జోడించలేకపోయాము."
+    "couldNotAdd": "అదనపు సేవను జోడించలేకపోయాము.",
+    "onlyLeftForDates": "మీ తేదీలకు కేవలం {{count}} మాత్రమే మిగిలి ఉన్నాయి",
+    "soldOutForDates": "మీ తేదీలకు అందుబాటులో లేదు",
+    "notEnoughForDates": "మీ బస తేదీలకు తగినన్ని అందుబాటులో లేవు. దయచేసి తక్కువ సంఖ్యను ఎంచుకోండి.",
+    "decreaseQuantity": "{{name}} సంఖ్యను తగ్గించండి",
+    "increaseQuantity": "{{name}} సంఖ్యను పెంచండి"
   },
   "selfCheckout": {
     "title": "ఈరోజు చెక్-అవుట్ చేస్తున్నారా?",
@@ -659,7 +665,8 @@
     "youreCheckedIn": "మీ చెక్-ఇన్ పూర్తయింది!",
     "yourRooms": "మీ గదులు",
     "optionalEmailForReceipt": "ఐచ్ఛికం - మీ బుకింగ్ రసీదు పంపడానికి మీ వ్యక్తిగత ఇమెయిల్ జోడించండి.",
-    "optionalEmailForGstInvoice": "ఐచ్ఛికం - మీ జీఎస్టీ ఇన్‌వాయిస్ పంపడానికి మీ వ్యక్తిగత ఇమెయిల్ జోడించండి."
+    "optionalEmailForGstInvoice": "ఐచ్ఛికం - మీ జీఎస్టీ ఇన్‌వాయిస్ పంపడానికి మీ వ్యక్తిగత ఇమెయిల్ జోడించండి.",
+    "usedToSendStayUpdates": "మీ బుకింగ్ నిర్ధారణ మరియు బస అప్‌డేట్‌లను పంపడానికి ఉపయోగించబడుతుంది."
   },
   "footer": {
     "aboutUs": "మా గురించి",
@@ -983,7 +990,13 @@
     "referralShareDesc": "మీ కోడ్‌ను షేర్ చేయండి, మీ స్నేహితులకు వారి మొదటి {{brand}} బుకింగ్‌పై {{amount}} తగ్గింపు లభిస్తుంది.",
     "orWord": "లేదా",
     "mapsApproxHint": "అంచనా ప్రాంతం - ఖచ్చితమైన స్థానం కోసం హోస్ట్‌ను అడగండి",
-    "mapsApproxPinNotSet": "అంచనా ప్రాంతం - హోస్ట్ ఖచ్చితమైన పిన్ సెట్ చేయలేదు"
+    "mapsApproxPinNotSet": "అంచనా ప్రాంతం - హోస్ట్ ఖచ్చితమైన పిన్ సెట్ చేయలేదు",
+    "downloadGuidebookPdf": "గైడ్‌బుక్ డౌన్‌లోడ్ చేయండి",
+    "downloadProformaInvoicePdf": "ప్రోఫార్మా ఇన్‌వాయిస్ డౌన్‌లోడ్ చేయండి",
+    "downloadBillOfSupplyPdf": "బిల్ ఆఫ్ సప్లై డౌన్‌లోడ్ చేయండి",
+    "downloadPosReceiptPdf": "పిఒఎస్ రసీదు డౌన్‌లోడ్ చేయండి",
+    "downloadSplitBillPdf": "స్ప్లిట్ బిల్ {{slot}} డౌన్‌లోడ్ చేయండి",
+    "downloadSplitBillNamedPdf": "స్ప్లిట్ బిల్ {{slot}} - {{name}} డౌన్‌లోడ్ చేయండి"
   },
   "marketplace": {
     "title": "అట్లాస్‌స్టేస్ మార్కెట్‌ప్లేస్",
@@ -4361,7 +4374,30 @@
     "extraGuestFeePlain": "అదనపు అతిథి రుసుము",
     "forDatesExtraGuests": "మీ తేదీలకు, ధరలో {{amount}} అదనపు అతిథుల కోసం - {{count}}",
     "oneInfant": "{{count}} శిశువు - అతిథి పరిమితిలో లెక్కించబడదు",
-    "manyInfants": "{{count}} శిశువులు - అతిథి పరిమితిలో లెక్కించబడరు"
+    "manyInfants": "{{count}} శిశువులు - అతిథి పరిమితిలో లెక్కించబడరు",
+    "maxAdultsAndChildren": "గరిష్టంగా {{adults}} పెద్దలు, {{children}} పిల్లలు",
+    "maxAdultsAndOneChild": "గరిష్టంగా {{adults}} పెద్దలు, {{children}} పిల్లవాడు",
+    "maxAdultsOnly": "గరిష్టంగా {{adults}} పెద్దలు",
+    "maxOneAdultOnly": "గరిష్టంగా {{adults}} పెద్దవారు",
+    "maxChildrenOnly": "గరిష్టంగా {{children}} పిల్లలు",
+    "maxOneChildOnly": "గరిష్టంగా {{children}} పిల్లవాడు",
+    "maxAdultsNoChildren": "గరిష్టంగా {{adults}} పెద్దలు, పెద్దలకు మాత్రమే",
+    "adultsOnlyNoChildren": "పెద్దలకు మాత్రమే, పిల్లలకు అనుమతి లేదు",
+    "maxAdultsExceededError": "ఈ గదిలో ఎంచుకున్న పెద్దల కంటే తక్కువ మంది మాత్రమే ఉండగలరు. దయచేసి పెద్దల సంఖ్యను తగ్గించండి.",
+    "maxChildrenExceededError": "ఈ గదిలో ఎంచుకున్న పిల్లల కంటే తక్కువ మంది మాత్రమే ఉండగలరు. దయచేసి పిల్లల సంఖ్యను తగ్గించండి.",
+    "searchNoRoomForAdultsChildren": "పెద్దలు మరియు పిల్లల ఈ సంఖ్యకు సరిపోయే ఒకే గది ఇక్కడ లేదు. దయచేసి అతిథుల సంఖ్యను మార్చండి.",
+    "cotAvailableFree": "బేబీ కాట్ అందుబాటులో ఉంది, ఉచితం",
+    "cotAvailableWithFee": "బేబీ కాట్ అందుబాటులో ఉంది, అదనపు రుసుము {{fee}}",
+    "cotFreeCountOne": "మీ తేదీలకు {{count}} ఖాళీగా ఉంది",
+    "cotFreeCountMany": "మీ తేదీలకు {{count}} ఖాళీగా ఉన్నాయి",
+    "cotNoneFreeForDates": "ఈ తేదీలకు బేబీ కాట్ అందుబాటులో లేదు",
+    "requestBabyCot": "బేబీ కాట్ అభ్యర్థించండి"
+  },
+  "walletPass": {
+    "preparingPass": "పాస్ సిద్ధం అవుతోంది…",
+    "offlinePassTitle": "ఆఫ్‌లైన్ బస బోర్డింగ్ పాస్",
+    "downloadOfflineJson": "ఆఫ్‌లైన్ పాస్ డౌన్‌లోడ్ చేయండి",
+    "loadError": "ప్రస్తుతం మీ బస పాస్ లోడ్ కాలేదు. క్రింద ఆఫ్‌లైన్ కాపీ సేవ్ చేయబడింది."
   },
   "guestReadyHost": {
     "defaultLabel": "అతిథులకు సిద్ధమైన హోస్ట్",

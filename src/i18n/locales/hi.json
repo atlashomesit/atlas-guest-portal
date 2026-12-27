@@ -375,7 +375,8 @@
     "copied": "कॉपी हो गया",
     "copy": "कॉपी करें",
     "loadError": "आगमन विवरण लोड नहीं हो सका।",
-    "bookingNumber": "बुकिंग {{id}}"
+    "bookingNumber": "बुकिंग {{id}}",
+    "linkActive": "लिंक सक्रिय है"
   },
   "serviceRequests": {
     "title": "ठहरने के दौरान कुछ चाहिए?",
@@ -416,7 +417,12 @@
     "addExtra": "अतिरिक्त जोड़ें",
     "addedToStay": "आपके प्रवास में जोड़ा गया",
     "couldNotAddNow": "अभी यह अतिरिक्त सेवा नहीं जोड़ी जा सकी।",
-    "couldNotAdd": "अतिरिक्त सेवा नहीं जोड़ी जा सकी।"
+    "couldNotAdd": "अतिरिक्त सेवा नहीं जोड़ी जा सकी।",
+    "onlyLeftForDates": "आपकी तारीखों के लिए केवल {{count}} बचे हैं",
+    "soldOutForDates": "आपकी तारीखों के लिए उपलब्ध नहीं है",
+    "notEnoughForDates": "आपकी तारीखों के लिए पर्याप्त उपलब्धता नहीं है. कृपया कम संख्या चुनें.",
+    "decreaseQuantity": "{{name}} की संख्या कम करें",
+    "increaseQuantity": "{{name}} की संख्या बढ़ाएं"
   },
   "selfCheckout": {
     "title": "क्या आप आज चेक-आउट कर रहे हैं?",
@@ -659,7 +665,8 @@
     "youreCheckedIn": "आपका चेक-इन पूरा हो गया!",
     "yourRooms": "आपके कमरे",
     "optionalEmailForReceipt": "वैकल्पिक - अपना व्यक्तिगत ईमेल जोड़ें ताकि हम आपकी बुकिंग रसीद भेज सकें।",
-    "optionalEmailForGstInvoice": "वैकल्पिक - अपना व्यक्तिगत ईमेल जोड़ें ताकि हम आपका जीएसटी बिल भेज सकें।"
+    "optionalEmailForGstInvoice": "वैकल्पिक - अपना व्यक्तिगत ईमेल जोड़ें ताकि हम आपका जीएसटी बिल भेज सकें।",
+    "usedToSendStayUpdates": "आपकी बुकिंग पुष्टि और प्रवास अपडेट भेजने के लिए उपयोग किया जाता है।"
   },
   "footer": {
     "aboutUs": "हमारे बारे में",
@@ -983,7 +990,13 @@
     "referralShareDesc": "अपना कोड साझा करें और आपके दोस्तों को उनकी पहली {{brand}} बुकिंग पर {{amount}} की छूट मिलेगी।",
     "orWord": "या",
     "mapsApproxHint": "अनुमानित क्षेत्र - सटीक स्थान के लिए मेज़बान से पूछें",
-    "mapsApproxPinNotSet": "अनुमानित क्षेत्र - मेज़बान द्वारा सटीक स्थान सेट नहीं किया गया"
+    "mapsApproxPinNotSet": "अनुमानित क्षेत्र - मेज़बान द्वारा सटीक स्थान सेट नहीं किया गया",
+    "downloadGuidebookPdf": "गाइडबुक डाउनलोड करें",
+    "downloadProformaInvoicePdf": "प्रोफ़ॉर्मा चालान डाउनलोड करें",
+    "downloadBillOfSupplyPdf": "बिल ऑफ़ सप्लाई डाउनलोड करें",
+    "downloadPosReceiptPdf": "पीओएस रसीद डाउनलोड करें",
+    "downloadSplitBillPdf": "स्प्लिट बिल {{slot}} डाउनलोड करें",
+    "downloadSplitBillNamedPdf": "स्प्लिट बिल {{slot}} - {{name}} डाउनलोड करें"
   },
   "marketplace": {
     "title": "एटलसस्टेज़ मार्केटप्लेस",
@@ -4361,7 +4374,30 @@
     "extraGuestFeePlain": "अतिरिक्त मेहमान शुल्क",
     "forDatesExtraGuests": "आपकी तारीखों के लिए, कीमत में से {{amount}} अतिरिक्त मेहमानों के लिए है - {{count}}",
     "oneInfant": "{{count}} शिशु - मेहमान सीमा में नहीं गिना जाता",
-    "manyInfants": "{{count}} शिशु - मेहमान सीमा में नहीं गिने जाते"
+    "manyInfants": "{{count}} शिशु - मेहमान सीमा में नहीं गिने जाते",
+    "maxAdultsAndChildren": "अधिकतम {{adults}} वयस्क, {{children}} बच्चे",
+    "maxAdultsAndOneChild": "अधिकतम {{adults}} वयस्क, {{children}} बच्चा",
+    "maxAdultsOnly": "अधिकतम {{adults}} वयस्क",
+    "maxOneAdultOnly": "अधिकतम {{adults}} वयस्क",
+    "maxChildrenOnly": "अधिकतम {{children}} बच्चे",
+    "maxOneChildOnly": "अधिकतम {{children}} बच्चा",
+    "maxAdultsNoChildren": "अधिकतम {{adults}} वयस्क, केवल वयस्क",
+    "adultsOnlyNoChildren": "केवल वयस्क, बच्चों की अनुमति नहीं है",
+    "maxAdultsExceededError": "इस कमरे में चुने गए वयस्कों से कम वयस्क रह सकते हैं. कृपया वयस्कों की संख्या कम करें.",
+    "maxChildrenExceededError": "इस कमरे में चुने गए बच्चों से कम बच्चे रह सकते हैं. कृपया बच्चों की संख्या कम करें.",
+    "searchNoRoomForAdultsChildren": "यहां कोई एक कमरा वयस्कों और बच्चों के इस संयोजन के लिए उपलब्ध नहीं है. कृपया अतिथियों की संख्या बदलें.",
+    "cotAvailableFree": "बेबी कॉट उपलब्ध है, निःशुल्क",
+    "cotAvailableWithFee": "बेबी कॉट उपलब्ध है, अतिरिक्त शुल्क {{fee}}",
+    "cotFreeCountOne": "आपकी तारीखों के लिए {{count}} उपलब्ध",
+    "cotFreeCountMany": "आपकी तारीखों के लिए {{count}} उपलब्ध",
+    "cotNoneFreeForDates": "इन तारीखों के लिए कोई बेबी कॉट उपलब्ध नहीं है",
+    "requestBabyCot": "बेबी कॉट का अनुरोध करें"
+  },
+  "walletPass": {
+    "preparingPass": "पास तैयार हो रहा है…",
+    "offlinePassTitle": "ऑफ़लाइन प्रवास बोर्डिंग पास",
+    "downloadOfflineJson": "ऑफ़लाइन पास डाउनलोड करें",
+    "loadError": "अभी आपका प्रवास पास लोड नहीं हो सका। नीचे एक ऑफ़लाइन प्रति सहेजी गई है।"
   },
   "guestReadyHost": {
     "defaultLabel": "मेहमानों के लिए तैयार मेज़बान",

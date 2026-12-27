@@ -375,7 +375,8 @@
     "copied": "Copied",
     "copy": "Copy",
     "loadError": "Could not load arrival details.",
-    "bookingNumber": "Booking #{{id}}"
+    "bookingNumber": "Booking #{{id}}",
+    "linkActive": "链接有效"
   },
   "serviceRequests": {
     "title": "Need something during your stay?",
@@ -416,7 +417,12 @@
     "addExtra": "Add extra",
     "addedToStay": "Added to your stay",
     "couldNotAddNow": "Could not add this extra right now.",
-    "couldNotAdd": "Could not add extra."
+    "couldNotAdd": "Could not add extra.",
+    "onlyLeftForDates": "您的日期仅剩 {{count}} 件",
+    "soldOutForDates": "您的日期已售罄",
+    "notEnoughForDates": "您所选入住日期的库存不足，请减少数量后重试。",
+    "decreaseQuantity": "减少{{name}}数量",
+    "increaseQuantity": "增加{{name}}数量"
   },
   "selfCheckout": {
     "title": "Heading out today?",
@@ -659,7 +665,8 @@
     "youreCheckedIn": "You're checked in!",
     "yourRooms": "Your rooms",
     "optionalEmailForReceipt": "Optional — add your personal email so we can send your booking receipt.",
-    "optionalEmailForGstInvoice": "Optional — add your personal email so we can send your GST invoice."
+    "optionalEmailForGstInvoice": "Optional — add your personal email so we can send your GST invoice.",
+    "usedToSendStayUpdates": "用于发送您的预订确认函和入住动态。"
   },
   "footer": {
     "aboutUs": "About us",
@@ -983,7 +990,13 @@
     "referralShareDesc": "Share your code and your friends get {{amount}} off their first {{brand}} booking.",
     "orWord": "or",
     "mapsApproxHint": "Approximate area — ask host for exact pin",
-    "mapsApproxPinNotSet": "Approximate area — exact pin not set by host"
+    "mapsApproxPinNotSet": "Approximate area — exact pin not set by host",
+    "downloadGuidebookPdf": "下载入住指南 PDF",
+    "downloadProformaInvoicePdf": "下载形式发票 (PDF)",
+    "downloadBillOfSupplyPdf": "下载供应单据 (PDF)",
+    "downloadPosReceiptPdf": "下载 POS 收据 (PDF)",
+    "downloadSplitBillPdf": "下载分摊账单 {{slot}} (PDF)",
+    "downloadSplitBillNamedPdf": "下载分摊账单 {{slot}} - {{name}} (PDF)"
   },
   "marketplace": {
     "title": "Atlastays Marketplace",
@@ -4361,7 +4374,30 @@
     "extraGuestFeePlain": "额外房客费",
     "forDatesExtraGuests": "在您的入住日期内，总价中有{{amount}}为额外房客费用（{{count}}位）",
     "oneInfant": "{{count}}名婴幼儿 - 不计入房客人数上限",
-    "manyInfants": "{{count}}名婴幼儿 - 不计入房客人数上限"
+    "manyInfants": "{{count}}名婴幼儿 - 不计入房客人数上限",
+    "maxAdultsAndChildren": "最多{{adults}}位成人，{{children}}位儿童",
+    "maxAdultsAndOneChild": "最多{{adults}}位成人，{{children}}名儿童",
+    "maxAdultsOnly": "最多{{adults}}位成人",
+    "maxOneAdultOnly": "最多{{adults}}名成人",
+    "maxChildrenOnly": "最多{{children}}位儿童",
+    "maxOneChildOnly": "最多{{children}}名儿童",
+    "maxAdultsNoChildren": "最多{{adults}}位成人，仅限成人",
+    "adultsOnlyNoChildren": "仅限成人，不允许携带儿童",
+    "maxAdultsExceededError": "此房间可容纳的成人数少于所选人数，请减少成人数量。",
+    "maxChildrenExceededError": "此房间可容纳的儿童数少于所选人数，请减少儿童数量。",
+    "searchNoRoomForAdultsChildren": "没有单个房间符合此成人和儿童人数组合，请尝试调整入住人数。",
+    "cotAvailableFree": "提供婴儿床（免费）",
+    "cotAvailableWithFee": "提供婴儿床（+{{fee}}）",
+    "cotFreeCountOne": "您的日期还有{{count}}张可用",
+    "cotFreeCountMany": "您的日期还有{{count}}张可用",
+    "cotNoneFreeForDates": "所选日期暂无可用婴儿床",
+    "requestBabyCot": "申请婴儿床"
+  },
+  "walletPass": {
+    "preparingPass": "正在准备通行证…",
+    "offlinePassTitle": "离线入住通行证",
+    "downloadOfflineJson": "下载离线通行证",
+    "loadError": "目前无法加载您的入住通行证，已在下方保存离线副本。"
   },
   "guestReadyHost": {
     "defaultLabel": "已做好迎客准备的房东",

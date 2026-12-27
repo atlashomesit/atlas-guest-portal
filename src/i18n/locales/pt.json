@@ -375,7 +375,8 @@
     "copied": "Copied",
     "copy": "Copy",
     "loadError": "Could not load arrival details.",
-    "bookingNumber": "Booking #{{id}}"
+    "bookingNumber": "Booking #{{id}}",
+    "linkActive": "Link ativo"
   },
   "serviceRequests": {
     "title": "Need something during your stay?",
@@ -416,7 +417,12 @@
     "addExtra": "Add extra",
     "addedToStay": "Added to your stay",
     "couldNotAddNow": "Could not add this extra right now.",
-    "couldNotAdd": "Could not add extra."
+    "couldNotAdd": "Could not add extra.",
+    "onlyLeftForDates": "Restam apenas {{count}} para suas datas",
+    "soldOutForDates": "Esgotado para suas datas",
+    "notEnoughForDates": "Não há unidades suficientes para suas datas. Escolha uma quantidade menor.",
+    "decreaseQuantity": "Diminuir quantidade de {{name}}",
+    "increaseQuantity": "Aumentar quantidade de {{name}}"
   },
   "selfCheckout": {
     "title": "Heading out today?",
@@ -659,7 +665,8 @@
     "youreCheckedIn": "You're checked in!",
     "yourRooms": "Your rooms",
     "optionalEmailForReceipt": "Optional — add your personal email so we can send your booking receipt.",
-    "optionalEmailForGstInvoice": "Optional — add your personal email so we can send your GST invoice."
+    "optionalEmailForGstInvoice": "Optional — add your personal email so we can send your GST invoice.",
+    "usedToSendStayUpdates": "Usado para enviar a confirmação da reserva e atualizações da estadia."
   },
   "footer": {
     "aboutUs": "About us",
@@ -983,7 +990,13 @@
     "referralShareDesc": "Share your code and your friends get {{amount}} off their first {{brand}} booking.",
     "orWord": "or",
     "mapsApproxHint": "Approximate area — ask host for exact pin",
-    "mapsApproxPinNotSet": "Approximate area — exact pin not set by host"
+    "mapsApproxPinNotSet": "Approximate area — exact pin not set by host",
+    "downloadGuidebookPdf": "Baixar guia em PDF",
+    "downloadProformaInvoicePdf": "Baixar fatura proforma (PDF)",
+    "downloadBillOfSupplyPdf": "Baixar comprovante de fornecimento (PDF)",
+    "downloadPosReceiptPdf": "Baixar recibo POS (PDF)",
+    "downloadSplitBillPdf": "Baixar conta dividida {{slot}} (PDF)",
+    "downloadSplitBillNamedPdf": "Baixar conta dividida {{slot}} - {{name}} (PDF)"
   },
   "marketplace": {
     "title": "Atlastays Marketplace",
@@ -4361,7 +4374,30 @@
     "extraGuestFeePlain": "Taxa de hóspede extra",
     "forDatesExtraGuests": "Para as suas datas, {{amount}} do preço refere-se a hóspedes extras ({{count}})",
     "oneInfant": "{{count}} bebê - não conta no limite de hóspedes",
-    "manyInfants": "{{count}} bebês - não contam no limite de hóspedes"
+    "manyInfants": "{{count}} bebês - não contam no limite de hóspedes",
+    "maxAdultsAndChildren": "Máx. {{adults}} adultos, {{children}} crianças",
+    "maxAdultsAndOneChild": "Máx. {{adults}} adultos, {{children}} criança",
+    "maxAdultsOnly": "Máx. {{adults}} adultos",
+    "maxOneAdultOnly": "Máx. {{adults}} adulto",
+    "maxChildrenOnly": "Máx. {{children}} crianças",
+    "maxOneChildOnly": "Máx. {{children}} criança",
+    "maxAdultsNoChildren": "Máx. {{adults}} adultos, somente adultos",
+    "adultsOnlyNoChildren": "Somente adultos, crianças não permitidas",
+    "maxAdultsExceededError": "Este quarto comporta menos adultos do que o selecionado. Reduza o número de adultos.",
+    "maxChildrenExceededError": "Este quarto comporta menos crianças do que o selecionado. Reduza o número de crianças.",
+    "searchNoRoomForAdultsChildren": "Nenhum quarto individual comporta essa combinação de adultos e crianças. Tente ajustar o número de hóspedes.",
+    "cotAvailableFree": "Berço disponível (grátis)",
+    "cotAvailableWithFee": "Berço disponível (+{{fee}})",
+    "cotFreeCountOne": "{{count}} disponível para suas datas",
+    "cotFreeCountMany": "{{count}} disponíveis para suas datas",
+    "cotNoneFreeForDates": "Nenhum berço disponível para estas datas",
+    "requestBabyCot": "Solicitar um berço"
+  },
+  "walletPass": {
+    "preparingPass": "Preparando passe…",
+    "offlinePassTitle": "Passe de estadia offline",
+    "downloadOfflineJson": "Baixar passe offline",
+    "loadError": "Não foi possível carregar seu passe agora. Salvamos uma cópia offline abaixo."
   },
   "guestReadyHost": {
     "defaultLabel": "Anfitrião pronto para hóspedes",
