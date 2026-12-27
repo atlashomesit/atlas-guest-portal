@@ -73,7 +73,7 @@ function PropertyContactLink({ propertyId, propertyName }: { propertyId: number;
   const whatsapp = (tenant?.whatsappBookingPhone ?? '').replace(/\D/g, '');
   const phone = (tenant?.legalContactPack?.contactPhone ?? '').replace(/[^\d+]/g, '');
   const email = tenant?.legalContactPack?.contactEmail?.trim();
-  const className = 'rounded-lg border border-indigo-600 px-3.5 py-2 text-xs font-semibold text-indigo-700';
+  const className = 'inline-flex items-center justify-center min-h-[44px] sm:min-h-[36px] rounded-full border border-cta-primary px-4 py-2 text-xs font-semibold text-cta-primary hover:bg-bg-muted transition-colors';
   const testId = `chain-property-contact-${propertyId}`;
   const href = whatsapp
     ? `https://wa.me/${whatsapp.length === 10 ? `91${whatsapp}` : whatsapp}?text=${encodeURIComponent(`Hi, what is the price at ${propertyName}?`)}`
@@ -211,32 +211,32 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
 
       <form
         onSubmit={handleSubmit}
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm"
+        className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3 rounded-2xl border border-border-subtle bg-bg-surface p-3 sm:p-4 shadow-sm"
         data-testid="chain-search-form"
       >
-        <label className="flex flex-col gap-1 text-xs font-semibold text-neutral-700">
+        <label className="flex flex-col gap-1 text-xs font-semibold text-text-primary min-w-0">
           <span>{t('searchPage.checkIn')}</span>
           <input
             type="date"
             value={checkIn}
             onChange={(e) => setCheckIn(e.target.value)}
-            className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900"
+            className="min-h-[44px] w-full rounded-lg border border-border-subtle px-2.5 sm:px-3 py-2 text-base sm:text-sm text-text-primary bg-bg-surface"
             data-testid="chain-search-checkin"
           />
         </label>
 
-        <label className="flex flex-col gap-1 text-xs font-semibold text-neutral-700">
+        <label className="flex flex-col gap-1 text-xs font-semibold text-text-primary min-w-0">
           <span>{t('searchPage.checkOut')}</span>
           <input
             type="date"
             value={checkOut}
             onChange={(e) => setCheckOut(e.target.value)}
-            className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900"
+            className="min-h-[44px] w-full rounded-lg border border-border-subtle px-2.5 sm:px-3 py-2 text-base sm:text-sm text-text-primary bg-bg-surface"
             data-testid="chain-search-checkout"
           />
         </label>
 
-        <label className="flex flex-col gap-1 text-xs font-semibold text-neutral-700">
+        <label className="flex flex-col gap-1 text-xs font-semibold text-text-primary min-w-0">
           <span>{t('searchPage.guests')}</span>
           <input
             type="number"
@@ -245,17 +245,17 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
             value={guests}
             onChange={(e) => setGuests(toEditableInt(e.target.value))}
             onBlur={() => setGuests((prev) => Math.min(20, clampMin(prev, 1)))}
-            className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900"
+            className="min-h-[44px] w-full rounded-lg border border-border-subtle px-3 py-2 text-base sm:text-sm text-text-primary bg-bg-surface"
             data-testid="chain-search-guests"
           />
         </label>
 
-        <label className="flex flex-col gap-1 text-xs font-semibold text-neutral-700">
+        <label className="flex flex-col gap-1 text-xs font-semibold text-text-primary min-w-0">
           <span>{t('sweep.city')}</span>
           <select
             value={selectedCity}
             onChange={(e) => setSelectedCity(e.target.value)}
-            className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 bg-white"
+            className="min-h-[44px] w-full rounded-lg border border-border-subtle px-3 py-2 text-base sm:text-sm text-text-primary bg-bg-surface"
             data-testid="chain-search-city-select"
           >
             <option value="">{t('sweep.allCities')}</option>
@@ -267,10 +267,10 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
           </select>
         </label>
 
-        <div className="flex items-end">
+        <div className="col-span-2 lg:col-span-1 flex items-end">
           <button
             type="submit"
-            className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 transition-colors"
+            className="min-h-[44px] w-full rounded-full bg-cta-primary px-4 py-2.5 text-sm font-semibold text-[var(--text-on-cta)] hover:opacity-95 transition-opacity"
             data-testid="chain-search-submit"
           >
             {t('searchPage.search')}
@@ -284,10 +284,10 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
             type="button"
             onClick={() => setSelectedCity('')}
             aria-pressed={selectedCity === ''}
-            className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+            className={`min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
               selectedCity === ''
-                ? 'bg-indigo-600 text-white border-indigo-600'
-                : 'bg-neutral-50 text-neutral-700 border-neutral-200 hover:bg-neutral-100'
+                ? 'bg-cta-primary text-[var(--text-on-cta)] border-cta-primary'
+                : 'bg-bg-surface text-text-primary border-border-subtle hover:bg-bg-muted'
             }`}
             data-testid="chain-city-chip-all"
           >
@@ -301,10 +301,10 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
                 type="button"
                 onClick={() => setSelectedCity(city)}
                 aria-pressed={active}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                className={`min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
                   active
-                    ? 'bg-indigo-600 text-white border-indigo-600'
-                    : 'bg-neutral-50 text-neutral-700 border-neutral-200 hover:bg-neutral-100'
+                    ? 'bg-cta-primary text-[var(--text-on-cta)] border-cta-primary'
+                    : 'bg-bg-surface text-text-primary border-border-subtle hover:bg-bg-muted'
                 }`}
                 data-testid={`chain-city-chip-${city.toLowerCase().replace(/\s+/g, '-')}`}
               >
@@ -413,7 +413,7 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
                     {isAvailable ? (
                       <Link
                         to={href}
-                        className="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition-colors"
+                        className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[36px] rounded-full bg-cta-primary px-4 py-2 text-xs font-semibold text-[var(--text-on-cta)] hover:opacity-95 transition-opacity"
                         data-testid={`chain-property-cta-${property.propertyId}`}
                       >
                         {t('sweep.viewRooms')}

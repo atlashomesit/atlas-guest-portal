@@ -1806,7 +1806,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               type="button"
               aria-pressed={!mapView}
               onClick={() => updateParam("view", "")}
-              className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+              className={`min-h-[44px] sm:min-h-[36px] rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
                 !mapView ? "bg-cta-primary text-[var(--text-on-cta)]" : "text-text-primary hover:bg-bg-muted"
               }`}
               data-testid="search-view-list"
@@ -1817,7 +1817,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               type="button"
               aria-pressed={mapView}
               onClick={() => updateParam("view", "map")}
-              className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+              className={`min-h-[44px] sm:min-h-[36px] rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
                 mapView ? "bg-cta-primary text-[var(--text-on-cta)]" : "text-text-primary hover:bg-bg-muted"
               }`}
               data-testid="search-view-map"
