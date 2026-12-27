@@ -4069,7 +4069,8 @@
     "cityPlaceholder": "शहर प्रविष्ट करा",
     "stateLabel": "राज्य किंवा केंद्रशासित प्रदेश",
     "selectStatePlaceholder": "राज्य निवडा",
-    "pinAutoFilledHint": "पिनवरून {{city}}, {{state}} आपोआप भरले गेले. गरज असल्यास बदलू शकता."
+    "pinAutoFilledHint": "पिनवरून {{city}}, {{state}} आपोआप भरले गेले. गरज असल्यास बदलू शकता.",
+    "getEmailUpdatesAndReceipts": "ईमेल अपडेट्स आणि पावती मिळवा"
   },
   "w4d3": {
     "hostelEventsTitle": "वसतिगृह सामाजिक उपक्रम",

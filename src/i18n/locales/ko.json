@@ -4069,7 +4069,8 @@
     "cityPlaceholder": "Enter city",
     "stateLabel": "State / UT",
     "selectStatePlaceholder": "Select state",
-    "pinAutoFilledHint": "Auto-filled {{city}}, {{state}} from PIN. You can edit if needed."
+    "pinAutoFilledHint": "Auto-filled {{city}}, {{state}} from PIN. You can edit if needed.",
+    "getEmailUpdatesAndReceipts": "Get email updates & receipts"
   },
   "w4d3": {
     "hostelEventsTitle": "In-house social events",

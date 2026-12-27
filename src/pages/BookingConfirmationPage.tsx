@@ -3145,6 +3145,8 @@ export default function BookingConfirmationPage() {
             isActiveStay={booking.status === "CheckedIn" || Boolean(effectiveDoorCode)}
             doorLabel={booking.doorCodeLabel ?? undefined}
             isRegistrationSigned={booking.houseRulesPending === false}
+            canEditB2bGst={booking.canEditB2bGst === true}
+            canIssueGstInvoice={booking.canEditB2bGst === true || Boolean(booking.hasGstInvoice)}
           />
         )}
 

@@ -197,4 +197,59 @@ describe('Stage 3 Wave 3 Guest Portal & Marketplace Cards (GUEST-161..165, GUEST
     );
     expect(visible.map((q) => q.id)).toEqual(['q3']);
   });
+
+  it('STAY-007-FE: shows "Get email updates & receipts" and sends documentType="receipt" when host has no GSTIN or stay is OTA-prepaid', async () => {
+    let forwardedBody: Record<string, unknown> | null = null;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes('/arrival-condition-photos')) {
+        return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
+      }
+      if (url.includes('/forward-receipt')) {
+        forwardedBody = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+        return new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } });
+      }
+      return new Response('{}', { status: 200 });
+    });
+
+    render(<GuestPortalWave20Section bookingRef="BK-101" bookingToken="tok-101" canEditB2bGst={false} />);
+    fireEvent.click(screen.getByTestId('toggle-guest-wave20-tools'));
+    await settle();
+
+    expect(screen.getByText('Get email updates & receipts')).toBeTruthy();
+    expect(screen.queryByText('Get email updates & invoices')).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Company accounts email'), { target: { value: 'finance@example.com' } });
+    fireEvent.click(screen.getByText('Forward receipt'));
+    await settle();
+
+    expect(forwardedBody).toEqual({ recipientEmail: 'finance@example.com', documentType: 'receipt' });
+  });
+
+  it('STAY-007-FE: shows "Get email updates & invoices" and sends documentType="gst_invoice" when canIssueGstInvoice is true', async () => {
+    let forwardedBody: Record<string, unknown> | null = null;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes('/arrival-condition-photos')) {
+        return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
+      }
+      if (url.includes('/forward-receipt')) {
+        forwardedBody = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+        return new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } });
+      }
+      return new Response('{}', { status: 200 });
+    });
+
+    render(<GuestPortalWave20Section bookingRef="BK-102" bookingToken="tok-102" canIssueGstInvoice={true} />);
+    fireEvent.click(screen.getByTestId('toggle-guest-wave20-tools'));
+    await settle();
+
+    expect(screen.getByText('Get email updates & invoices')).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Company accounts email'), { target: { value: 'tax@example.com' } });
+    fireEvent.click(screen.getByText('Forward receipt'));
+    await settle();
+
+    expect(forwardedBody).toEqual({ recipientEmail: 'tax@example.com', documentType: 'gst_invoice' });
+  });
 });

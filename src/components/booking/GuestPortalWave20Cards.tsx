@@ -451,17 +451,24 @@ export const ArrivalConditionPhotosCard: React.FC<{
 
 /** GUEST-164: Post-booking email opt-in & forward receipt/GST invoice to company accounts */
 export const EmailOptInAndReceiptForwardCard: React.FC<{
+  canEditB2bGst?: boolean;
+  canIssueGstInvoice?: boolean;
   onSaveEmail: (email: string) => void;
   onForwardReceipt: (accountsEmail: string) => void;
-}> = ({ onSaveEmail, onForwardReceipt }) => {
+}> = ({ canEditB2bGst, canIssueGstInvoice, onSaveEmail, onForwardReceipt }) => {
   const { t } = useTranslation();
   const [guestEmail, setGuestEmail] = useState('');
   const [accountsEmail, setAccountsEmail] = useState('');
+  const supportsGstInvoice = Boolean(canIssueGstInvoice ?? canEditB2bGst);
 
   return (
     <section aria-label={t('guestWaveFeatures.emailUpdatesAndForwarding')} className="rounded-lg border p-3 space-y-3">
       <div className="space-y-1">
-        <div className="text-xs font-semibold">{t('guestWaveFeatures.getEmailUpdatesAndInvoices')}</div>
+        <div className="text-xs font-semibold">
+          {supportsGstInvoice
+            ? t('guestWaveFeatures.getEmailUpdatesAndInvoices')
+            : t('guestWaveFeatures.getEmailUpdatesAndReceipts')}
+        </div>
         <div className="flex gap-2">
           <input
             aria-label={t('guestWaveFeatures.yourEmail')}
@@ -533,6 +540,8 @@ export const GuestPortalWave20Section: React.FC<{
   isActiveStay?: boolean;
   doorLabel?: string;
   isRegistrationSigned?: boolean;
+  canEditB2bGst?: boolean;
+  canIssueGstInvoice?: boolean;
 }> = ({
   bookingRef,
   bookingToken,
@@ -540,8 +549,11 @@ export const GuestPortalWave20Section: React.FC<{
   isActiveStay = false,
   doorLabel,
   isRegistrationSigned = false,
+  canEditB2bGst,
+  canIssueGstInvoice,
 }) => {
   const { t } = useTranslation();
+  const supportsGstInvoice = Boolean(canIssueGstInvoice ?? canEditB2bGst);
   const [expanded, setExpanded] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [arrivalPhotos, setArrivalPhotos] = useState<ArrivalConditionPhotoItem[]>([]);
@@ -684,7 +696,10 @@ export const GuestPortalWave20Section: React.FC<{
       {
         method: 'POST',
         headers: authHeaders,
-        body: JSON.stringify({ recipientEmail, documentType: 'gst_invoice' }),
+        body: JSON.stringify({
+          recipientEmail,
+          documentType: supportsGstInvoice ? 'gst_invoice' : 'receipt',
+        }),
       },
     )
       .then((res) => {
@@ -734,6 +749,8 @@ export const GuestPortalWave20Section: React.FC<{
               onUpload={handleArrivalPhotoUpload}
             />
             <EmailOptInAndReceiptForwardCard
+              canEditB2bGst={canEditB2bGst}
+              canIssueGstInvoice={supportsGstInvoice}
               onSaveEmail={handleSaveEmail}
               onForwardReceipt={handleForwardReceipt}
             />

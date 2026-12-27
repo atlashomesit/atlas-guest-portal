@@ -4069,7 +4069,8 @@
     "cityPlaceholder": "నగరాన్ని నమోదు చేయండి",
     "stateLabel": "రాష్ట్రం లేదా కేంద్రపాలిత ప్రాంతం",
     "selectStatePlaceholder": "రాష్ట్రాన్ని ఎంచుకోండి",
-    "pinAutoFilledHint": "పిన్ నుండి {{city}}, {{state}} స్వయంచాలకంగా పూరించబడింది. అవసరమైతే మార్చవచ్చు."
+    "pinAutoFilledHint": "పిన్ నుండి {{city}}, {{state}} స్వయంచాలకంగా పూరించబడింది. అవసరమైతే మార్చవచ్చు.",
+    "getEmailUpdatesAndReceipts": "ఇమెయిల్ అప్‌డేట్‌లు & రసీదులు పొందండి"
   },
   "w4d3": {
     "hostelEventsTitle": "హాస్టల్ సామాజిక కార్యక్రమాలు",

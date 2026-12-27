@@ -4069,7 +4069,8 @@
     "cityPlaceholder": "শহর লিখুন",
     "stateLabel": "রাজ্য বা কেন্দ্রশাসিত অঞ্চল",
     "selectStatePlaceholder": "রাজ্য নির্বাচন করুন",
-    "pinAutoFilledHint": "পিন থেকে {{city}}, {{state}} স্বয়ংক্রিয়ভাবে পূরণ হয়েছে. প্রয়োজনে বদলাতে পারেন."
+    "pinAutoFilledHint": "পিন থেকে {{city}}, {{state}} স্বয়ংক্রিয়ভাবে পূরণ হয়েছে. প্রয়োজনে বদলাতে পারেন.",
+    "getEmailUpdatesAndReceipts": "ইমেল আপডেট ও রসিদ পান"
   },
   "w4d3": {
     "hostelEventsTitle": "হোস্টেল সামাজিক অনুষ্ঠান",

@@ -4069,7 +4069,8 @@
     "cityPlaceholder": "शहर दर्ज करें",
     "stateLabel": "राज्य या केंद्र शासित प्रदेश",
     "selectStatePlaceholder": "राज्य चुनें",
-    "pinAutoFilledHint": "पिन से {{city}}, {{state}} अपने आप भरा गया। जरूरत हो तो बदल सकते हैं।"
+    "pinAutoFilledHint": "पिन से {{city}}, {{state}} अपने आप भरा गया। जरूरत हो तो बदल सकते हैं।",
+    "getEmailUpdatesAndReceipts": "ईमेल अपडेट और रसीदें प्राप्त करें"
   },
   "w4d3": {
     "hostelEventsTitle": "हॉस्टल सामाजिक कार्यक्रम",

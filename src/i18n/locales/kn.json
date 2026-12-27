@@ -4069,7 +4069,8 @@
     "cityPlaceholder": "ನಗರ ನಮೂದಿಸಿ",
     "stateLabel": "ರಾಜ್ಯ ಅಥವಾ ಕೇಂದ್ರಾಡಳಿತ ಪ್ರದೇಶ",
     "selectStatePlaceholder": "ರಾಜ್ಯ ಆಯ್ಕೆಮಾಡಿ",
-    "pinAutoFilledHint": "ಪಿನ್ ಕೋಡ್‌ನಿಂದ {{city}}, {{state}} ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಭರ್ತಿಯಾಗಿದೆ. ಅಗತ್ಯವಿದ್ದರೆ ಬದಲಾಯಿಸಬಹುದು."
+    "pinAutoFilledHint": "ಪಿನ್ ಕೋಡ್‌ನಿಂದ {{city}}, {{state}} ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಭರ್ತಿಯಾಗಿದೆ. ಅಗತ್ಯವಿದ್ದರೆ ಬದಲಾಯಿಸಬಹುದು.",
+    "getEmailUpdatesAndReceipts": "ಇಮೇಲ್ ನವೀಕರಣಗಳು ಮತ್ತು ರಸೀದಿಗಳನ್ನು ಪಡೆಯಿರಿ"
   },
   "w4d3": {
     "hostelEventsTitle": "ಹಾಸ್ಟೆಲ್ ಸಾಮಾಜಿಕ ಕಾರ್ಯಕ್ರಮಗಳು",
