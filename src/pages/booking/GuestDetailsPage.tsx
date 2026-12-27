@@ -1302,8 +1302,9 @@ const GuestDetailsPage: React.FC = () => {
       ? booking.checkOut
       : toCalendarISO(getIstCalendarDate(new Date(booking.checkOut)));
     const guestsCount = booking.guests ?? 2;
+    const infantsForQuote = Math.max(0, Number(booking.infants ?? urlParams.infants ?? 0) || 0);
     const ratePlanId = booking.listingRatePlanId ?? null;
-    const quoteKey = `${listingIdNum}|${checkInDate}|${checkOutDate}|${guestsCount}|${ratePlanId ?? ''}|${effectiveTenantSlug ?? ''}`;
+    const quoteKey = `${listingIdNum}|${checkInDate}|${checkOutDate}|${guestsCount}|${infantsForQuote}|${ratePlanId ?? ''}|${effectiveTenantSlug ?? ''}`;
 
     if (priceBreakdown != null && hydratedQuoteKeyRef.current === null) {
       hydratedQuoteKeyRef.current = quoteKey;
@@ -1327,7 +1328,10 @@ const GuestDetailsPage: React.FC = () => {
       booking.pets ?? null,
       Array.isArray(booking.childAges) && booking.childAges.length > 0 ? booking.childAges : null,
       // GUEST-193: the checkout quote is always fresh; the short cache is for browsing only.
-      { bypassCache: true },
+      {
+        bypassCache: true,
+        ...(infantsForQuote > 0 ? { infants: infantsForQuote } : {}),
+      },
     )
       .then((quote) => {
         if (ac.signal.aborted || !quote) return;
@@ -1394,6 +1398,8 @@ const GuestDetailsPage: React.FC = () => {
     booking.checkIn,
     booking.checkOut,
     booking.guests,
+    booking.infants,
+    urlParams.infants,
     booking.listingRatePlanId,
     priceBreakdown,
     effectiveTenantSlug,
