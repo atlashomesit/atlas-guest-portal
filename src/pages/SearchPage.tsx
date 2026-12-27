@@ -109,6 +109,8 @@ type NormalizedListing = {
   /** NEW-GCP-114: optional per-room adult & child ceilings (maxChildren === 0 = adults-only). */
   maxAdults?: number | null;
   maxChildren?: number | null;
+  /** R11-P26 Row 8: whether infants count toward the room's maxGuests capacity ceiling. */
+  infantsCountTowardGuestLimit?: boolean;
   propertyId?: number | string | null;
   imageUrl: string;
   amenities: { amenities_icon?: string }[];
@@ -244,6 +246,7 @@ function apiToNormalized(listings: PublicListing[]): NormalizedListing[] {
         maxGuests: l.maxGuests,
         maxAdults: l.maxAdults ?? null,
         maxChildren: l.maxChildren ?? null,
+        infantsCountTowardGuestLimit: l.infantsCountTowardGuestLimit === true,
         propertyId: l.propertyId ?? null,
         imageUrl:
           filterGuestImageUrls(l.photoUrls ?? [])[0] ??
@@ -296,6 +299,7 @@ type MarketplaceApiItem = {
   maxGuests: number;
   maxAdults?: number | null;
   maxChildren?: number | null;
+  infantsCountTowardGuestLimit?: boolean;
   coverImageUrl?: string;
   rating?: number | null;
   reviewCount?: number | null;
@@ -326,6 +330,7 @@ function marketplaceToNormalized(items: MarketplaceApiItem[]): NormalizedListing
     maxGuests: item.maxGuests,
     maxAdults: item.maxAdults ?? null,
     maxChildren: item.maxChildren ?? null,
+    infantsCountTowardGuestLimit: item.infantsCountTowardGuestLimit === true,
     imageUrl: sanitizeGuestImageUrl(item.coverImageUrl) ?? getPropertyDesignImage(item.id),
     amenities: [],
     canonicalPath,
@@ -472,6 +477,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
   const guestsParam = searchParams.get("guests");
   const adultsParam = searchParams.get("adults");
   const childrenParam = searchParams.get("children");
+  const infantsParam = searchParams.get("infants");
   const destinationParam = searchParams.get("destination") ?? searchParams.get("city") ?? searchParams.get("location");
   const availableNowParam = searchParams.get("availableNow");
 
@@ -498,8 +504,10 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       if (guestTotal > 0) p.set("guests", String(guestTotal));
       const adultsCountParam = Math.floor(Number(adultsParam) || 0);
       const childrenCountParam = Math.floor(Number(childrenParam) || 0);
+      const infantsCountParam = Math.floor(Number(infantsParam) || 0);
       if (adultsCountParam > 0) p.set("adults", String(adultsCountParam));
       if (childrenCountParam > 0) p.set("children", String(childrenCountParam));
+      if (infantsCountParam > 0) p.set("infants", String(infantsCountParam));
       p.set("page", "1");
       p.set("pageSize", "100");
       const res = await fetch(buildApiUrl(`/marketplace/listings?${p.toString()}`), {
@@ -517,7 +525,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
         setApiListings([]);
       }
     }
-  }, [adultsParam, availableNowParam, checkInParam, checkOutParam, childrenParam, destinationParam, guestsParam]);
+  }, [adultsParam, availableNowParam, checkInParam, checkOutParam, childrenParam, destinationParam, guestsParam, infantsParam]);
 
   const loadFromApi = useCallback(async (signal: AbortSignal) => {
     setApiError(false);
@@ -590,6 +598,10 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     const n = Math.floor(Number(childrenParam) || 0);
     return n > 0 ? Math.min(n, MAX_GUESTS_FILTER) : null;
   }, [childrenParam]);
+  const searchedInfants = useMemo(() => {
+    const n = Math.floor(Number(infantsParam) || 0);
+    return n > 0 ? Math.min(n, MAX_GUESTS_FILTER) : null;
+  }, [infantsParam]);
   const minPrice = useMemo(() => Number(minPriceParam) || null, [minPriceParam]);
   const maxPrice = useMemo(() => Number(maxPriceParam) || null, [maxPriceParam]);
   const remoteWork = useMemo(() => remoteWorkParam === "true", [remoteWorkParam]);
@@ -897,7 +909,9 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
         const haystack = `${unit.location} ${unit.title}`.toLowerCase();
         if (!haystack.includes(dest)) return false;
       }
-      if (guests && guests > unit.maxGuests) return false;
+      const countedInfants = unit.infantsCountTowardGuestLimit && searchedInfants != null ? searchedInfants : 0;
+      const effectiveGuestsForLimit = (guests ?? (countedInfants > 0 ? 1 : 0)) + countedInfants;
+      if (effectiveGuestsForLimit > 0 && effectiveGuestsForLimit > unit.maxGuests) return false;
       if (searchedAdults != null && unit.maxAdults != null && searchedAdults > unit.maxAdults) return false;
       if (searchedChildren != null && unit.maxChildren != null && searchedChildren > unit.maxChildren) return false;
       // TASK-1865 / TASK-1040101: exclude listings confirmed unavailable for selected dates on single-tenant search
@@ -962,6 +976,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     remoteWork,
     searchedAdults,
     searchedChildren,
+    searchedInfants,
     selectedAmenities,
     tonightAvailableIds,
     tonightProbeLoading,
@@ -1316,6 +1331,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     remoteWork,
     searchedAdults,
     searchedChildren,
+    searchedInfants,
     selectedAmenities,
     setSearchParams,
     t,

@@ -230,4 +230,88 @@ describe('GCP-022 - a guest cannot pick more dorm beds than the hostel has free'
     expect(screen.getByTestId('bw-infants-limit-note')).toHaveTextContent(/2 infants counted/i);
     delete (mocks.booking as { infants?: number }).infants;
   });
+
+  it('R11-P26 Row 8: dorm optional children + button stops at free beds (dormStop) when free beds < maxGuests', async () => {
+    mocks.booking.guests = 1;
+    mocks.updateBooking.mockImplementation((patch: Record<string, unknown>) => {
+      Object.assign(mocks.booking, patch);
+    });
+    mocks.fetchMultiRoomOptions.mockResolvedValue(options([], false));
+    await renderWidget(
+      {
+        accommodationType: 'HostelDorm',
+        dormBedCount: 6,
+        maxGuests: 6,
+        maxChildren: 4,
+      } as DormProps & { maxGuests?: number; maxChildren?: number },
+      [2, 2],
+    );
+    // Open the beds popover
+    fireEvent.click(document.getElementById('unit-booking-guests')!);
+    const incChildren = screen.getByTestId('bw-children-increase');
+    // 1 bed currently used, dormStop = 2 free beds -> can add 1 child (total = 2 beds), then disabled!
+    expect(incChildren).not.toBeDisabled();
+    fireEvent.click(incChildren);
+    expect(mocks.updateBooking).toHaveBeenCalledWith(expect.objectContaining({ childAges: [6], children: 1 }));
+    expect(screen.getByTestId('bw-children-count')).toHaveTextContent('1');
+    expect(incChildren).toBeDisabled();
+    delete (mocks.booking as { childAges?: number[] }).childAges;
+    delete (mocks.booking as { children?: number }).children;
+  });
+
+  it('R11-P26 Row 8 delta: dorm with maxAdults=2 keeps Children + enabled at guests=2 and caps at maxNonInfantGuests when dormStopBase > maxGuests', async () => {
+    mocks.booking.guests = 2;
+    mocks.updateBooking.mockImplementation((patch: Record<string, unknown>) => {
+      Object.assign(mocks.booking, patch);
+    });
+    // Multi-dorm hostel reports 12 free beds across sister dorms (dormStopBase=12 > maxGuests=6),
+    // while maxAdults=2 caps adults at 2 — Children + must stay enabled up to maxChildren=2 and never exceed maxNonInfantGuests.
+    mocks.fetchMultiRoomOptions.mockResolvedValue(options([dorm(10, 6), dorm(11, 6)], true));
+    await renderWidget(
+      {
+        accommodationType: 'HostelDorm',
+        dormBedCount: 6,
+        maxGuests: 6,
+        maxAdults: 2,
+        maxChildren: 2,
+      } as DormProps & { maxGuests?: number; maxAdults?: number; maxChildren?: number },
+      [6, 6],
+    );
+    fireEvent.click(document.getElementById('unit-booking-guests')!);
+    const incChildren = screen.getByTestId('bw-children-increase');
+    // At 2 adults (at maxAdults=2), Children + MUST stay enabled!
+    expect(incChildren).not.toBeDisabled();
+    fireEvent.click(incChildren);
+    expect(screen.getByTestId('bw-children-count')).toHaveTextContent('1');
+    expect(incChildren).not.toBeDisabled();
+    fireEvent.click(incChildren);
+    expect(screen.getByTestId('bw-children-count')).toHaveTextContent('2');
+    expect(incChildren).toBeDisabled();
+
+    // Also verify maxNonInfantGuests cap when dormStopBase (12) > maxGuests (3) with maxChildren=3:
+    cleanup();
+    delete (mocks.booking as { childAges?: number[] }).childAges;
+    delete (mocks.booking as { children?: number }).children;
+    mocks.booking.guests = 2;
+    await renderWidget(
+      {
+        accommodationType: 'HostelDorm',
+        dormBedCount: 3,
+        maxGuests: 3,
+        maxAdults: 2,
+        maxChildren: 3,
+      } as DormProps & { maxGuests?: number; maxAdults?: number; maxChildren?: number },
+      [3, 3],
+    );
+    fireEvent.click(document.getElementById('unit-booking-guests')!);
+    const incChildrenSmall = screen.getByTestId('bw-children-increase');
+    // 2 adults + 1 child = 3 (maxNonInfantGuests=3, even though dormStopBase=12) -> + stops after 1 child!
+    expect(incChildrenSmall).not.toBeDisabled();
+    fireEvent.click(incChildrenSmall);
+    expect(screen.getByTestId('bw-children-count')).toHaveTextContent('1');
+    expect(incChildrenSmall).toBeDisabled();
+
+    delete (mocks.booking as { childAges?: number[] }).childAges;
+    delete (mocks.booking as { children?: number }).children;
+  });
 });
