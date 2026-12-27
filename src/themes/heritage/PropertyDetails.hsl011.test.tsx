@@ -124,4 +124,19 @@ describe('Heritage PropertyDetails - HSL-011 dorm facts reach the booking widget
     expect(mockUnitBookingWidget).toHaveBeenLastCalledWith(expect.objectContaining({ messageHost: messageHost.value }));
     messageHost.value = null;
   });
+
+  it('R11-P14 Row 8: forwards infantsCountTowardGuestLimit and >16 maxGuests to UnitBookingWidget', async () => {
+    mockFetchListingById.mockResolvedValue({
+      id: 601,
+      propertyName: 'Bunk House',
+      maxGuests: 24,
+      infantsCountTowardGuestLimit: true,
+    });
+    render(renderPage());
+    await settle();
+    await settle();
+    expect(mockUnitBookingWidget).toHaveBeenLastCalledWith(
+      expect.objectContaining({ maxGuests: 24, infantsCountTowardGuestLimit: true }),
+    );
+  });
 });
