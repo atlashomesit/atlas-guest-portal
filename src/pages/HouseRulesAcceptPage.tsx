@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { buildApiUrl, getApiHeaders } from "../api/client";
 import SEO from "../components/SEO";
 import { useTranslation } from '@/hooks/useTranslation';
@@ -148,28 +148,43 @@ export default function HouseRulesAcceptPage() {
     if (showAcceptedConfirmation) acceptedConfirmationRef.current?.focus();
   }, [showAcceptedConfirmation]);
 
+  const showStandaloneHeading = loading || !data;
+
   return (
-    <div className="min-h-screen bg-bg-page px-4 py-10">
+    <div className="bg-bg-page px-4 py-6 sm:py-10">
       <SEO title={t('sweep.houseRules')} robots="noindex, nofollow" />
       <div className="mx-auto max-w-lg">
-        <p className="text-center text-sm font-semibold uppercase tracking-widest text-text-muted mb-6">
+        <p className="text-center text-sm font-semibold uppercase tracking-widest text-text-muted mb-4 sm:mb-6">
           {t('sweep.confirmYourStay')}
         </p>
 
-        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1">
+        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 sm:p-6 shadow-level1">
+          {showStandaloneHeading && (
+            <h1 className="text-2xl font-bold text-text-primary mb-4">{t('sweep.houseRules')}</h1>
+          )}
+
           {loading && <p role="status" className="text-text-secondary text-sm">{t('yourBooking.loading')}</p>}
 
           {!loading && error && (
-            <p role="alert" className="rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 mb-6">
+            <p role="alert" className="rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 mb-4">
               {error}
             </p>
           )}
 
           {!loading && !data && canRetryLoad && (
             <button type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}
-              className="w-full min-h-11 rounded-lg bg-cta-primary text-white font-semibold py-3 text-sm">
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-cta-primary px-4 py-3 text-sm font-semibold text-[var(--text-on-cta)]">
               {t('yourBooking.tryAgain')}
             </button>
+          )}
+
+          {!loading && !data && !canRetryLoad && (
+            <Link
+              to="/"
+              className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl bg-[color:var(--cta-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--text-on-cta)] transition hover:opacity-90"
+            >
+              {t('favorites.backToHome')}
+            </Link>
           )}
 
           {/* TASK-10174: this used to be gated on `!error` too, so a FAILED accept attempt
@@ -225,7 +240,7 @@ export default function HouseRulesAcceptPage() {
                       href={data.houseRulesPdfUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="block text-sm text-brand underline mb-6"
+                      className="inline-flex min-h-[44px] items-center text-sm font-medium text-brand-primary underline underline-offset-2 mb-4"
                     >
                       {t('sweep.viewFullHouseRulesDocument')}
                     </a>
@@ -235,7 +250,7 @@ export default function HouseRulesAcceptPage() {
                     data-testid="house-rules-accept"
                     onClick={handleAccept}
                     disabled={accepting}
-                    className="w-full min-h-11 rounded-lg bg-cta-primary text-white font-semibold py-3 text-sm disabled:opacity-60"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-cta-primary px-4 py-3 text-sm font-semibold text-[var(--text-on-cta)] disabled:opacity-60"
                   >
                     {accepting ? "Submitting…" : "I Accept the House Rules"}
                   </button>
