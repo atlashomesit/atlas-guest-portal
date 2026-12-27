@@ -418,9 +418,16 @@ export default function PayLinkPage() {
     }
   }, [upi, navigate, t]);
 
+  const payLinkSiteName =
+    summary?.hostBrandName?.trim() ||
+    summary?.hostName?.trim() ||
+    summary?.propertyName?.trim() ||
+    'Your host';
+  const payLinkSeoTitle = summary ? `${t('payLink.seoTitle')} | ${payLinkSiteName}` : t('payLink.seoTitle');
+
   return (
     <main className="mx-auto max-w-lg px-4 py-8 sm:py-10" data-testid="pay-link-page">
-      <SEO title={t('payLink.seoTitle')} description={t('payLink.seoDesc')} robots="noindex, nofollow" />
+      <SEO title={payLinkSeoTitle} description={t('payLink.seoDesc')} siteName={payLinkSiteName} robots="noindex, nofollow" />
       {!summary && !loadError && (
         <div
           className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1"
@@ -547,6 +554,9 @@ export default function PayLinkPage() {
             )}
 
             {(() => {
+              // STAY-016: Never render room-stay payment progress on OTA-prepaid bookings (protects host net payout)
+              // or on fixed-price add-on/early-checkin/late-checkout upsell links (avoids 100%-paid room progress mismatch).
+              if (summary.isOtaPrepaid || summary.isAddOnUpsell || Boolean(summary.upgradeTitle)) return null;
               const paidSoFarInr =
                 typeof summary.amountPaidInr === 'number'
                   ? summary.amountPaidInr

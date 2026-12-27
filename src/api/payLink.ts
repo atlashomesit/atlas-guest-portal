@@ -62,6 +62,10 @@ export interface PayLinkSummary {
   customFieldsScopeKey?: string | null;
   /** PAY-1139: verified-only post-payment redirect URL (returned only when alreadyPaid). */
   postPaymentRedirectUrl?: string | null;
+  /** STAY-016: true when room stay is OTA-prepaid so UI never surfaces room payout progress. */
+  isOtaPrepaid?: boolean;
+  /** STAY-016: optional resolved host brand name for white-label SEO title/siteName. */
+  hostBrandName?: string | null;
 }
 
 export interface PayLinkOrder {
