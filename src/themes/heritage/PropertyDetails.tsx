@@ -523,6 +523,8 @@ function coerceProperty(item: Partial<Property> & { id?: number | string }): Pro
         flexibleGenderEnabled: item.flexibleGenderEnabled,
         clusterRole: item.clusterRole ?? null,
         clusterId: item.clusterId ?? null,
+        isGuestReadyHost: item.isGuestReadyHost,
+        engagementBadge: item.engagementBadge ?? null,
     };
 }
 
@@ -1254,7 +1256,7 @@ const PropertyDetails = () => {
 
         if (foundByListingId) {
             if (urlPropertySlugMatches(foundByListingId)) {
-                setData(coerceProperty({
+                const nextProp = coerceProperty({
                     ...foundByListingId,
                     property_neighborhoods: Array.isArray(foundByListingId.property_neighborhoods)
                         ? foundByListingId.property_neighborhoods
@@ -1263,7 +1265,16 @@ const PropertyDetails = () => {
                     maxGuests:
                         resolveStaticMaxGuests(foundByListingId as unknown as Record<string, unknown>) ??
                         foundByListingId.maxGuests,
-                }));
+                });
+                setData((prev) => {
+                    const same = prev != null && Number(prev.listingId ?? prev.id ?? NaN) === Number(nextProp.listingId ?? nextProp.id ?? NaN);
+                    if (!same || !prev) return nextProp;
+                    return {
+                        ...nextProp,
+                        isGuestReadyHost: nextProp.isGuestReadyHost === true || prev.isGuestReadyHost === true ? true : nextProp.isGuestReadyHost,
+                        engagementBadge: nextProp.engagementBadge ?? prev.engagementBadge ?? null,
+                    };
+                });
                 return;
             }
             // TASK-7448 / whitelabel E2E: bundled catalog listingId 1–7 can collide with real
@@ -1288,7 +1299,7 @@ const PropertyDetails = () => {
         });
 
         if (foundByUnitSlug) {
-            setData(coerceProperty({
+            const nextProp = coerceProperty({
                 ...foundByUnitSlug,
                 property_neighborhoods: Array.isArray(foundByUnitSlug.property_neighborhoods)
                     ? foundByUnitSlug.property_neighborhoods
@@ -1297,7 +1308,16 @@ const PropertyDetails = () => {
                 maxGuests:
                     resolveStaticMaxGuests(foundByUnitSlug as unknown as Record<string, unknown>) ??
                     foundByUnitSlug.maxGuests,
-            }));
+            });
+            setData((prev) => {
+                const same = prev != null && Number(prev.listingId ?? prev.id ?? NaN) === Number(nextProp.listingId ?? nextProp.id ?? NaN);
+                if (!same || !prev) return nextProp;
+                return {
+                    ...nextProp,
+                    isGuestReadyHost: nextProp.isGuestReadyHost === true || prev.isGuestReadyHost === true ? true : nextProp.isGuestReadyHost,
+                    engagementBadge: nextProp.engagementBadge ?? prev.engagementBadge ?? null,
+                };
+            });
             return;
         }
 
@@ -1550,12 +1570,27 @@ const PropertyDetails = () => {
                         })(),
                         // CLU-011: cluster role/id, API payload only.
                         ...readClusterListingFields(apiListing as Record<string, unknown>),
+                        // HENG-012: preserve Guest-Ready Host badge on cold direct-fetch hydration.
+                        isGuestReadyHost: (apiListing as Record<string, unknown>).isGuestReadyHost === true,
+                        engagementBadge: (() => {
+                            const raw = (apiListing as Record<string, unknown>).engagementBadge;
+                            return raw && typeof raw === 'object' ? (raw as HostReadinessBadgeDto) : null;
+                        })(),
                     };
                     const images = filterGuestImageUrls(
                         photoUrlsList.length > 0 ? photoUrlsList : (coverUrl ? [coverUrl] : []),
                     );
                     if (cancelled) return;
-                    setData({ ...mapped, property_img: images });
+                    setData((prev) => {
+                        const nextProp = { ...mapped, property_img: images };
+                        const same = prev != null && Number(prev.listingId ?? prev.id ?? NaN) === Number(nextProp.listingId ?? nextProp.id ?? NaN);
+                        if (!same || !prev) return nextProp;
+                        return {
+                            ...nextProp,
+                            isGuestReadyHost: nextProp.isGuestReadyHost === true || prev.isGuestReadyHost === true ? true : nextProp.isGuestReadyHost,
+                            engagementBadge: nextProp.engagementBadge ?? prev.engagementBadge ?? null,
+                        };
+                    });
                 })
                 .catch(() => {
                     // TASK-7195: the fetch failed — we do NOT know the listing is absent.
