@@ -501,7 +501,7 @@ export default function AirbnbSearchBar({
         </button>
       )}
       <div
-        className={`${showMobileCompactPill ? 'hidden md:flex' : 'flex'} flex-col overflow-hidden rounded-3xl border border-border bg-bg-surface shadow-[0_2px_16px_rgba(0,0,0,0.12)] md:flex-row md:items-stretch md:rounded-full`}
+        className={`${showMobileCompactPill ? 'hidden md:flex' : 'flex'} flex-col overflow-visible rounded-3xl border border-border bg-bg-surface shadow-[0_2px_16px_rgba(0,0,0,0.12)] md:flex-row md:items-stretch md:rounded-full`}
       >
         {/* Where */}
         <div
@@ -625,9 +625,9 @@ export default function AirbnbSearchBar({
               }
             }}
             afterCalendar={
-              <div className="mt-3 flex flex-col gap-3 border-t border-border pt-3" data-testid="date-picker-mode-footer">
+              <div className="mt-2 flex flex-col gap-2 border-t border-border pt-2 md:flex-row md:items-center md:justify-between md:gap-3" data-testid="date-picker-mode-footer">
                 {/* MKT-059: ±1 / ±2 / ±3 day flexibility chips */}
-                <div className="flex flex-wrap items-center justify-center gap-2" role="group" aria-label={t('sweep.dateFlexibility')} data-testid="flex-days-chips">
+                <div className="flex flex-wrap items-center justify-center gap-1.5 md:justify-start" role="group" aria-label={t('sweep.dateFlexibility')} data-testid="flex-days-chips">
                   {[
                     { value: 0, label: t('sweep.exactDates') },
                     { value: 1, label: '±1 day' },
@@ -642,7 +642,7 @@ export default function AirbnbSearchBar({
                         data-testid={`flex-days-${chip.value}`}
                         aria-pressed={active}
                         onClick={() => setFlexDays(chip.value)}
-                        className={`min-h-[36px] rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                        className={`min-h-[36px] md:min-h-[32px] rounded-full border px-2.5 py-1 text-xs font-semibold transition ${
                           active
                             ? 'border-black bg-black text-white'
                             : 'border-border bg-bg-surface text-text-primary hover:border-text-primary'
@@ -653,14 +653,14 @@ export default function AirbnbSearchBar({
                     );
                   })}
                 </div>
-                <div className="inline-flex self-center rounded-full bg-bg-muted p-1" role="tablist" aria-label={t('sweep.dateSearchMode')}>
+                <div className="inline-flex shrink-0 self-center rounded-full bg-bg-muted p-0.5 md:self-auto" role="tablist" aria-label={t('sweep.dateSearchMode')}>
                   <button
                     type="button"
                     role="tab"
                     aria-selected={dateMode === 'dates'}
                     data-testid="date-mode-exact-tab"
                     onClick={() => setDateMode('dates')}
-                    className="min-h-[36px] rounded-full bg-bg-surface px-4 py-1.5 text-xs font-semibold text-text-primary shadow-sm"
+                    className="min-h-[36px] md:min-h-[30px] rounded-full bg-bg-surface px-3.5 py-1 text-xs font-semibold text-text-primary shadow-sm"
                   >
                     {t('checkout.chooseDates')}
                   </button>
@@ -673,7 +673,7 @@ export default function AirbnbSearchBar({
                       setDateMode('flexible');
                       setDateError(null);
                     }}
-                    className="min-h-[36px] rounded-full px-4 py-1.5 text-xs font-semibold text-text-muted hover:text-text-primary"
+                    className="min-h-[36px] md:min-h-[30px] rounded-full px-3.5 py-1 text-xs font-semibold text-text-muted hover:text-text-primary"
                   >
                     {t('sweep.iMFlexible')}
                   </button>

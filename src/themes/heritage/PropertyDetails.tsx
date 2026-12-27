@@ -61,6 +61,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { FeaturedReviewBadge } from '@/components/reviews/PublicReviewsSection'; // REV-166
 import { getStandardStayTimes } from '@/content/faqHighlights';
 import { formatCurrency } from '@/utils/formatting';
+import { resolvePropertyAmenityLabel } from '@/utils/amenityCodes';
 import { dedupeLocationCity } from '@/utils/mobileLayoutPolish';
 import { describeIncludedGuests, pickIncludedGuestFacts, readIncludedGuestFields, type IncludedGuestFields } from '@/utils/includedGuests';
 import {
@@ -1640,9 +1641,7 @@ useEffect(() => {
         return <MdOutlineDone />;
     };
 
-    const formatAmenityName = (name: string) => {
-        return name.charAt(0).toUpperCase() + name.slice(1);
-    };
+    const formatAmenityName = (name: string) => resolvePropertyAmenityLabel(name, amenityMaster);
 
     const ppApiReviews = listingReviewsFromApi;
     const ppMergedReviews = useMemo(() => {
@@ -1969,8 +1968,8 @@ useEffect(() => {
 
     // Derive amenity labels for display
     const ppAmenityLabels: string[] = data.amenityCodes && data.amenityCodes.length > 0
-        ? data.amenityCodes.map((code) => amenityMaster.get(code.toLowerCase()) ?? formatAmenityName(code))
-        : (data.property_amenities || []).map((a) => a.amenities_icon ? formatAmenityName(a.amenities_icon) : 'Amenity');
+        ? data.amenityCodes.map((code) => resolvePropertyAmenityLabel(code, amenityMaster))
+        : (data.property_amenities || []).map((a) => a.amenities_icon ? resolvePropertyAmenityLabel(a.amenities_icon, amenityMaster) : 'Amenity');
 
     /** TASK-102112: pill counts + the filtered/sorted review set (instant, client-side). */
     const ppReviewFilterCounts = {
@@ -2613,7 +2612,7 @@ useEffect(() => {
                   <div className="pp-amenities">
                     {ppAmenityCodes
                       ? ppAmenityCodes.slice(0, 8).map((code) => {
-                          const label = amenityMaster.get(code.toLowerCase()) ?? formatAmenityName(code);
+                          const label = resolvePropertyAmenityLabel(code, amenityMaster);
                           return (
                             <div key={code} className="pp-amenity">
                               <span style={{ fontSize: 18, color: '#475569', flexShrink: 0 }} aria-hidden="true">
@@ -3447,7 +3446,7 @@ useEffect(() => {
                           <h4 className="text-lg font-medium text-text-primary mb-4">{cat}</h4>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6" role="list">
                             {codes.map((code) => {
-                              const label = amenityMaster.get(code.toLowerCase()) ?? formatAmenityName(code);
+                              const label = resolvePropertyAmenityLabel(code, amenityMaster);
                               return (
                                 <div key={code} className="flex items-center gap-3 sm:gap-4" role="listitem">
                                   <span className="text-xl sm:text-2xl text-text-primary" aria-hidden="true">

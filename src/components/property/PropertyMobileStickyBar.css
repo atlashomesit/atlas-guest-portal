@@ -39,11 +39,118 @@
   .pp-m-chat-menu-item small { display: block; margin-top: 1px; font-size: 12px; line-height: 1.3; color: #5f4b46; }
 }
 
-/* TOP10-2026-10-27-01-A: from 1024px the booking card sits in the right column, so the
-   Chat with us launcher moves to the bottom-left (as in the approved mockup) instead of
-   covering the CHECK-OUT field. The host WhatsApp bubble keeps its own spot above it. */
-@media (min-width: 1024px) {
-  body[data-pp-sticky-chat] [data-testid="support-widget-trigger"] { right: auto !important; left: 20px; }
+/* Desktop listing detail (>=768px): keep the hero photo 100% unobstructed by docking all
+   floating help buttons in one calm, compact vertical rail in the far-right outer margin
+   (48x48px circles at right: 12px on 768-1599px so they clear both the hero photo on the left
+   and the booking card on 1280x800 & 1366x768; full labeled pills return on >=1600px wide screens). */
+@media (min-width: 768px) {
+  body[data-pp-sticky-chat] [data-testid="support-widget-trigger"],
+  body[data-pp-sticky-chat] [data-testid="guest-faq-trigger"],
+  body[data-pp-sticky-chat] button[aria-label*="frequently asked questions"],
+  body[data-pp-sticky-chat] [data-testid="listing-whatsapp-float"],
+  body[data-pp-sticky-chat] [data-testid="guest-voice-widget"] {
+    left: auto !important;
+    right: 12px !important;
+  }
+  body[data-pp-sticky-chat] [data-testid="guest-voice-widget"]:not(:has([role="dialog"])) {
+    z-index: var(--z-floating, 30) !important;
+  }
+  body[data-pp-sticky-chat] [data-testid="support-widget-trigger"] {
+    bottom: calc(20px + var(--atlas-cookie-bar-h, 0px) + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  body[data-pp-sticky-chat] [data-testid="guest-faq-trigger"],
+  body[data-pp-sticky-chat] button[aria-label*="frequently asked questions"] {
+    bottom: calc(78px + var(--atlas-cookie-bar-h, 0px) + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  body[data-pp-sticky-chat] [data-testid="listing-whatsapp-float"] {
+    bottom: calc(136px + var(--atlas-cookie-bar-h, 0px) + env(safe-area-inset-bottom, 0px)) !important;
+    width: 48px !important;
+    height: 48px !important;
+  }
+  body[data-pp-sticky-chat] [data-testid="guest-voice-widget"]:not(:has([role="dialog"])) {
+    bottom: calc(194px + var(--atlas-cookie-bar-h, 0px) + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  body[data-pp-sticky-chat][data-pp-near-footer] [data-testid="support-widget-trigger"],
+  body[data-pp-sticky-chat][data-pp-near-footer] [data-testid="guest-faq-trigger"],
+  body[data-pp-sticky-chat][data-pp-near-footer] button[aria-label*="frequently asked questions"],
+  body[data-pp-sticky-chat][data-pp-near-footer] [data-testid="listing-whatsapp-float"],
+  body[data-pp-sticky-chat][data-pp-near-footer] [data-testid="guest-voice-widget"]:not(:has([role="dialog"])) {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+/* On 768px-1599px (laptops 1280x800 & 1366x768 where outer gutter is 78-121px), render each
+   docked trigger as a crisp 48x48 circular icon so zero pixels overlap the hero photo or booking card. */
+@media (min-width: 768px) and (max-width: 1599px) {
+  body[data-pp-sticky-chat] [data-testid="support-widget-trigger"],
+  body[data-pp-sticky-chat] [data-testid="guest-faq-trigger"] {
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    justify-content: center !important;
+  }
+  body[data-pp-sticky-chat] [data-testid="support-widget-trigger"] .support-widget-trigger-copy,
+  body[data-pp-sticky-chat] [data-testid="guest-faq-trigger"] .guest-faq-trigger-label {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+  }
+  body[data-pp-sticky-chat] [data-testid="guest-voice-widget"] .atlas-voice-pill {
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
+    padding: 0 !important;
+    font-size: 0 !important;
+    line-height: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+  }
+  body[data-pp-sticky-chat] [data-testid="guest-voice-widget"] .atlas-voice-pill::before {
+    content: "";
+    display: block;
+    width: 20px;
+    height: 20px;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z'/%3E%3Cpath d='M19 10v2a7 7 0 0 1-14 0v-2'/%3E%3Cline x1='12' x2='12' y1='19' y2='22'/%3E%3C/svg%3E");
+  }
+}
+
+/* Wide desktops (>=1600px) have >=238px outer gutters on both sides, so labeled pills fit comfortably clear of the booking card. */
+@media (min-width: 1600px) {
+  body[data-pp-sticky-chat] [data-testid="support-widget-trigger"],
+  body[data-pp-sticky-chat] [data-testid="guest-faq-trigger"],
+  body[data-pp-sticky-chat] button[aria-label*="frequently asked questions"],
+  body[data-pp-sticky-chat] [data-testid="listing-whatsapp-float"],
+  body[data-pp-sticky-chat] [data-testid="guest-voice-widget"] {
+    right: 20px !important;
+  }
+  body[data-pp-sticky-chat] [data-testid="guest-faq-trigger"],
+  body[data-pp-sticky-chat] button[aria-label*="frequently asked questions"] {
+    bottom: calc(92px + var(--atlas-cookie-bar-h, 0px) + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  body[data-pp-sticky-chat] [data-testid="listing-whatsapp-float"] {
+    bottom: calc(156px + var(--atlas-cookie-bar-h, 0px) + env(safe-area-inset-bottom, 0px)) !important;
+    width: 52px !important;
+    height: 52px !important;
+  }
+  body[data-pp-sticky-chat] [data-testid="guest-voice-widget"]:not(:has([role="dialog"])) {
+    bottom: calc(220px + var(--atlas-cookie-bar-h, 0px) + env(safe-area-inset-bottom, 0px)) !important;
+  }
 }
 
 /* TOP10-2026-10-27-01-C / UX-GP-B1: one frosted translucent bar on phone with tabular-nums price, Chat, Reserve.
@@ -79,22 +186,7 @@
   .pp-m-sticky .pp-m-sticky-cta { padding: 0 10px; font-size: 13px; }
 }
 
-/* At 1024px+ the three floaters stack in the left gutter, none over another or over the
-   booking card: Chat with us lowest, FAQ above it, host WhatsApp above that. Near the footer
-   the stack steps aside (it cannot fit above a footer this tall), so it never covers footer
-   links; the attribute is set from the page's scroll position by PropertyMobileStickyBar. */
-@media (min-width: 1024px) {
-  body[data-pp-sticky-chat] [data-testid="support-widget-trigger"] { bottom: calc(84px + var(--atlas-cookie-bar-h, 0px) + env(safe-area-inset-bottom, 0px)) !important; }
-  body[data-pp-sticky-chat] [data-testid="guest-faq-trigger"],
-  body[data-pp-sticky-chat] button[aria-label*="frequently asked questions"] { bottom: calc(156px + var(--atlas-cookie-bar-h, 0px) + env(safe-area-inset-bottom, 0px)) !important; }
-  body[data-pp-sticky-chat] [data-testid="listing-whatsapp-float"] { bottom: calc(212px + var(--atlas-cookie-bar-h, 0px) + env(safe-area-inset-bottom, 0px)) !important; }
-  body[data-pp-sticky-chat][data-pp-near-footer] [data-testid="support-widget-trigger"],
-  body[data-pp-sticky-chat][data-pp-near-footer] [data-testid="guest-faq-trigger"],
-  body[data-pp-sticky-chat][data-pp-near-footer] button[aria-label*="frequently asked questions"],
-  body[data-pp-sticky-chat][data-pp-near-footer] [data-testid="listing-whatsapp-float"] {
-    visibility: hidden; pointer-events: none;
-  }
-}
+
 
 .pp-m-sticky-skeleton {
   position: relative;

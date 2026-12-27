@@ -43,11 +43,12 @@ const SupportWidgetTrigger = ({
         : undefined
     }
     aria-label={SUPPORT_DRAWER_COPY.trigger.ariaLabel}
+    title={SUPPORT_DRAWER_COPY.trigger.label}
   >
     <span className="flex h-7 w-7 md:h-9 md:w-9 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--cta-primary)_12%,transparent)] text-base md:text-lg text-accent-primary">
       <FiMessageCircle aria-hidden="true" />
     </span>
-    <span className="flex flex-col leading-tight text-left">
+    <span className="support-widget-trigger-copy flex flex-col leading-tight text-left">
       <span className="text-xs md:text-sm font-semibold whitespace-nowrap">{SUPPORT_DRAWER_COPY.trigger.label}</span>{" "}
       <span className="sr-only md:not-sr-only text-[11px] text-text-muted">{SUPPORT_DRAWER_COPY.trigger.helper}</span>
     </span>
