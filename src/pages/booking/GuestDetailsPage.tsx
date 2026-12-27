@@ -5255,9 +5255,12 @@ const GuestDetailsPage: React.FC = () => {
                   aria-invalid={Boolean(consentError)} aria-describedby={consentError ? 'gd-consent-error' : undefined}
                   data-testid="guest-booking-consent" />
                 <div className="gd-consent-body">
-                  <label htmlFor="gd-consent">{t('checkout.dpdpConsentPrefix')} <b>{consentEntityName}</b> {t('checkout.dpdpConsentSuffix')}</label>{' '}
-                  <Link to="/privacy" className="gd-consent-link">{t('footer.privacyPolicyTitle')}</Link>{' '}&amp;{' '}
-                  <Link to="/terms" className="gd-consent-link">{t('checkout.guestTerms')}</Link>.
+                  <label htmlFor="gd-consent">{t('checkout.dpdpConsentPrefix')} <b>{consentEntityName}</b> {t('checkout.dpdpConsentSuffix')}</label>
+                  <span className="gd-consent-links">
+                    <Link to="/privacy" className="gd-consent-link">{t('footer.privacyPolicyTitle')}</Link>
+                    <span aria-hidden="true">&amp;</span>
+                    <Link to="/terms" className="gd-consent-link">{t('checkout.guestTerms')}</Link>
+                  </span>
                   <span className="gd-consent-tag">{t('checkout.requiredDpdpTag')}</span>
                 </div>
               </div>
@@ -6996,7 +6999,17 @@ const gdStyles = `
 }
 .gd-consent-body { font-size: 13px; color: var(--gd-ink-soft); line-height: 1.5; }
 .gd-consent-body b { color: var(--gd-ink); font-weight: 600; }
-.gd-consent-link { color: var(--gd-accent-text); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.gd-consent-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin-top: 2px; }
+.gd-consent-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 2px;
+  color: var(--gd-accent-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .gd-consent-tag {
   display: inline-flex;
   align-items: center;
@@ -7005,7 +7018,7 @@ const gdStyles = `
   color: var(--gd-accent-text);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  margin-left: 6px;
+  margin-top: 2px;
 }
 
 /* Aside (desktop sticky) */

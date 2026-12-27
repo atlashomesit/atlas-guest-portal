@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CheckCircle2, Clock, DoorOpen } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Clock, DoorOpen, Search } from 'lucide-react';
 import { getTenantContext } from "../tenant/tenantContext";
 import { getTenantListingAddress, getTenantOverrides } from "../tenant/tenantOverrides";
 import { useLocation, useParams, useSearchParams, Link } from "react-router-dom";
@@ -1478,11 +1478,13 @@ export default function BookingConfirmationPage() {
         message: t('guestLink.notFoundBody'),
       };
       return (
-        <div className="min-h-[60vh] flex items-center justify-center px-4">
+        <div className="mx-auto max-w-lg px-4 py-10 sm:py-16">
           <SEO title={t("guestLink.documentTitle")} siteName={earlyStaySiteName} noindex />
-          <div className="max-w-md text-center space-y-4">
-            <div className="text-4xl">🔍</div>
-            <h1 className="text-xl font-bold text-text-primary">{t("confirmation.bookingNotFound")}</h1>
+          <div className="rounded-2xl border border-border-subtle bg-bg-surface shadow-level1 p-6 sm:p-8 text-center space-y-4">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-bg-muted text-cta-primary" aria-hidden="true">
+              <Search className="h-6 w-6" />
+            </div>
+            <h1 className="text-xl sm:text-2xl font-bold text-text-primary">{t("confirmation.bookingNotFound")}</h1>
             <ErrorDisplay
               error={{
                 ...computedErrorPayload,
@@ -1494,24 +1496,38 @@ export default function BookingConfirmationPage() {
               }}
               onActionClick={handleRecoveryActionClick}
             />
-            {!isGuestLinkPage && <Link to="/" className="inline-block mt-2 text-sm text-brand-primary underline underline-offset-2">{t("myBookings.returnHomepage")}</Link>}
+            {!isGuestLinkPage && (
+              <Link
+                to="/"
+                className="inline-flex min-h-[44px] items-center justify-center px-4 py-2 text-sm font-semibold text-brand-primary underline underline-offset-2"
+              >
+                {t("myBookings.returnHomepage")}
+              </Link>
+            )}
           </div>
         </div>
       );
     }
     const incomplete = loadFailure === "incompleteLink";
     return (
-      <div className="min-h-[60vh] flex items-center justify-center px-4">
+      <div className="mx-auto max-w-lg px-4 py-10 sm:py-16">
         <SEO title={t("guestLink.documentTitle")} siteName={earlyStaySiteName} noindex />
-        <div role="alert" data-testid="booking-load-problem" className="max-w-md text-center space-y-4">
-          <h1 className="text-xl font-bold text-text-primary">{t(incomplete ? 'guestLink.incompleteTitle' : 'guestLink.loadFailedTitle')}</h1>
-          <p className="text-sm text-text-secondary">{t(incomplete ? 'guestLink.incompleteBody' : 'guestLink.loadFailedBody')}</p>
+        <div
+          role="alert"
+          data-testid="booking-load-problem"
+          className="rounded-2xl border border-border-subtle bg-bg-surface shadow-level1 p-6 sm:p-8 text-center space-y-4"
+        >
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-bg-muted text-cta-primary" aria-hidden="true">
+            <AlertCircle className="h-6 w-6" />
+          </div>
+          <h1 className="text-xl sm:text-2xl font-bold text-text-primary">{t(incomplete ? 'guestLink.incompleteTitle' : 'guestLink.loadFailedTitle')}</h1>
+          <p className="text-sm text-text-secondary leading-relaxed">{t(incomplete ? 'guestLink.incompleteBody' : 'guestLink.loadFailedBody')}</p>
           {!incomplete && (
             <button
               type="button"
               onClick={retryLoad}
               data-testid="booking-load-retry"
-              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-primary px-5 py-3 text-sm font-medium text-white hover:opacity-90"
+              className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-full bg-[color:var(--cta-primary)] px-6 py-3 text-sm font-semibold text-[var(--text-on-cta)] shadow-level1 hover:opacity-90 transition-opacity"
             >
               {t("yourBooking.tryAgain")}
             </button>
