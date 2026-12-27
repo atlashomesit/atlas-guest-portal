@@ -5,6 +5,11 @@ import { forgetSavedDayEvent } from '@/utils/savedDayEvent';
 import { addDays, differenceInCalendarDays, format, startOfMonth } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { getNetworkErrorMessage } from './unitBookingPaymentOrderErrors';
+import {
+  formatAdultsChildrenLimitLabel,
+  parseOptionalNonNegativeInt,
+  parseOptionalPositiveInt,
+} from '@/utils/guestLimits';
 import { ReserveWhatsAppHandoff } from './ReserveWhatsAppHandoff';
 import { buildReserveWhatsAppUrl } from './reserveHandoffLink';
 import { Button } from '@/components/ui/Button';
@@ -126,6 +131,10 @@ export interface UnitBookingWidgetProps {
   coverPhotoUrl?: string;
   /** Maximum guests for this listing. Defaults to 16 if not provided. */
   maxGuests?: number;
+  /** NEW-GCP-114: Optional per-room adult ceiling (null/undefined = bounded only by maxGuests). */
+  maxAdults?: number | null;
+  /** NEW-GCP-114: Optional per-room child ceiling (0 = adults-only; null/undefined = bounded by maxGuests). */
+  maxChildren?: number | null;
   /** GCP-079 (F4): When true, infants count toward this room's maximum guest limit (off by default). */
   infantsCountTowardGuestLimit?: boolean;
   /** Optional host WhatsApp/phone for payment-failure support CTA. */
@@ -339,6 +348,8 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   timezoneId,
   coverPhotoUrl,
   maxGuests = 16,
+  maxAdults = null,
+  maxChildren = null,
   infantsCountTowardGuestLimit = false,
   hostPhone,
   propertySlug,
@@ -782,6 +793,23 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   const activeInfants = Math.max(0, Number(booking.infants ?? urlInfantsInitial) || 0);
   const countedInfants = !isDorm && infantsCountTowardGuestLimit ? activeInfants : 0;
   const maxNonInfantGuests = Math.max(1, effectiveMaxGuests - countedInfants);
+  // NEW-GCP-114: Per-room adult & child caps (0 maxChildren = adults-only).
+  const normalizedMaxAdults = !isDorm ? parseOptionalPositiveInt(maxAdults) : null;
+  const normalizedMaxChildren = !isDorm ? parseOptionalNonNegativeInt(maxChildren) : null;
+  const effectiveMaxAdults =
+    normalizedMaxAdults !== null ? Math.min(maxNonInfantGuests, normalizedMaxAdults) : maxNonInfantGuests;
+  const effectiveMaxChildren =
+    normalizedMaxChildren !== null
+      ? Math.min(6, Math.max(0, Math.min(maxNonInfantGuests - 1, normalizedMaxChildren)))
+      : Math.min(6, Math.max(0, maxNonInfantGuests - 1));
+  const isAdultsOnlyRoom = !isDorm && normalizedMaxChildren === 0;
+  const adultsChildrenLimitLabel = !isDorm
+    ? formatAdultsChildrenLimitLabel(
+        normalizedMaxAdults !== null ? Math.min(effectiveMaxGuests, normalizedMaxAdults) : null,
+        normalizedMaxChildren !== null ? Math.min(effectiveMaxGuests, normalizedMaxChildren) : null,
+        t,
+      )
+    : null;
   const infantsExceedLimit =
     !isDorm &&
     infantsCountTowardGuestLimit &&
@@ -1692,14 +1720,37 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
     if (params.get('childAges')) return;
     const asked = Math.floor(Number(params.get('children')));
     if (!Number.isFinite(asked) || asked < 1) return;
-    const count = Math.min(asked, 6, effectiveMaxGuests - 1);
-    const party = Math.max(Math.floor(Number(params.get('guests')) || 0), (Math.floor(Number(params.get('adults')) || 0) || 1) + asked);
-    const total = Math.min(effectiveMaxGuests, Math.max(count + 1, party));
+    if (isAdultsOnlyRoom || effectiveMaxChildren <= 0) {
+      if (activeChildAges.length > 0) syncChildAges([]);
+      return;
+    }
+    const count = Math.min(asked, effectiveMaxChildren);
+    const askedAdults = Math.floor(Number(params.get('adults')) || 0);
+    const boundedAdults = Math.min(effectiveMaxAdults, Math.max(1, askedAdults || 1));
+    const party = Math.max(Math.floor(Number(params.get('guests')) || 0), boundedAdults + count);
+    const maxTotalForSplit = Math.min(effectiveMaxGuests, effectiveMaxAdults + count);
+    const total = Math.min(maxTotalForSplit, Math.max(count + 1, party));
     // Ages the guest already picked on this site are kept.
     syncChildAges(Array.from({ length: count }, (_, i) => activeChildAges[i] ?? 6));
     setGuests(total);
     updateBooking({ guests: total });
-  }, [isDorm, effectiveMaxGuests, activeChildAges, syncChildAges, updateBooking]);
+  }, [isDorm, effectiveMaxGuests, effectiveMaxAdults, effectiveMaxChildren, isAdultsOnlyRoom, activeChildAges, syncChildAges, updateBooking]);
+
+  // NEW-GCP-114: Keep child ages and adult count clamped whenever maxAdults/maxChildren tighten after hydration.
+  useEffect(() => {
+    if (isDorm) return;
+    if (activeChildAges.length > effectiveMaxChildren) {
+      const trimmed = activeChildAges.slice(0, effectiveMaxChildren);
+      syncChildAges(trimmed);
+      setGuests((current) => Math.max(1, Math.min(maxNonInfantGuests, current - (activeChildAges.length - trimmed.length))));
+    }
+  }, [isDorm, activeChildAges, effectiveMaxChildren, maxNonInfantGuests, syncChildAges]);
+
+  useEffect(() => {
+    if (isDorm || normalizedMaxAdults === null) return;
+    const maxAllowedTotal = Math.min(maxNonInfantGuests, effectiveMaxAdults + activeChildAges.length);
+    setGuests((current) => (current > maxAllowedTotal ? Math.max(1, maxAllowedTotal) : current));
+  }, [isDorm, normalizedMaxAdults, effectiveMaxAdults, activeChildAges.length, maxNonInfantGuests]);
 
   const quoteKey = gstRangeStartIso && gstRangeEndIso
     ? `${gstRangeStartIso}|${gstRangeEndIso}|${selectedRatePlanId ?? ''}|${guests}|${activeChildAgesKey}`
@@ -3109,6 +3160,8 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         holdTenantSlug,
         holdListingId: numericListingId,
         holdListingName: listingName ?? null,
+        holdMaxAdults: normalizedMaxAdults,
+        holdMaxChildren: normalizedMaxChildren,
         holdInfantsCountTowardGuestLimit: infantsCountTowardGuestLimit,
         holdListingCoverPhotoUrl: displayCoverUrl ?? null,
         // AGT-005, REV-059, AGT-1116 & AGT-1122: preserve exact attribution src values (ai_receptionist, instagram_link) over marketplace origin.
@@ -3613,6 +3666,14 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                   {t(effectiveMaxGuests === 1 ? 'guestCounts.upToOneGuest' : 'guestCounts.upToGuests', { count: effectiveMaxGuests })}
                 </small>
               )}
+              {!isDorm && adultsChildrenLimitLabel && (
+                <small
+                  data-testid="bw-adults-children-limit"
+                  style={{ display: 'block', fontSize: '10px', color: 'var(--text-muted, #6b5a55)', marginTop: 2 }}
+                >
+                  {adultsChildrenLimitLabel}
+                </small>
+              )}
               {!isDorm && infantsCountTowardGuestLimit && (
                 <small
                   data-testid="bw-infants-limit-note"
@@ -3715,14 +3776,40 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                     type="button"
                     className="bw-counter-btn"
                     aria-label={isDorm ? t('r5.unit.increaseBeds') : t('r5.unit.increaseGuests')}
-                    disabled={guests >= (isDorm ? dormStop : maxNonInfantGuests)}
-                    onClick={() => { setGuestsOverLimit(null); setGuests((current) => Math.min(isDorm ? dormStop : maxNonInfantGuests, current + 1)); }}
+                    disabled={
+                      isDorm
+                        ? guests >= dormStop
+                        : guests >= maxNonInfantGuests || Math.max(1, guests - activeChildAges.length) >= effectiveMaxAdults
+                    }
+                    onClick={() => {
+                      setGuestsOverLimit(null);
+                      const maxTotal = isDorm
+                        ? dormStop
+                        : Math.min(maxNonInfantGuests, effectiveMaxAdults + activeChildAges.length);
+                      setGuests((current) => Math.min(maxTotal, current + 1));
+                    }}
                   >+</button>
                 </div>
               </div>
-              {/* MRP-106: Visible Children stepper (0..6) & per-child age dropdowns (0-17) respecting maxGuests */}
-              {!isDorm && maxNonInfantGuests > 1 && (() => {
-                const maxChildrenAllowed = Math.min(6, Math.max(0, maxNonInfantGuests - 1));
+              {/* NEW-GCP-114: Adults-only notice when host configured maxChildren === 0 */}
+              {!isDorm && isAdultsOnlyRoom && (
+                <div
+                  data-testid="bw-adults-only-note"
+                  role="note"
+                  style={{
+                    marginTop: 10,
+                    paddingTop: 10,
+                    borderTop: '1px solid var(--border-subtle, #e7dfd8)',
+                    fontSize: 12,
+                    color: 'var(--text-muted, #6b5a55)',
+                  }}
+                >
+                  {t('guestCounts.adultsOnlyNoChildren')}
+                </div>
+              )}
+              {/* MRP-106 / NEW-GCP-114: Visible Children stepper (0..effectiveMaxChildren) & per-child age dropdowns (0-17) respecting maxGuests & maxChildren */}
+              {!isDorm && !isAdultsOnlyRoom && maxNonInfantGuests > 1 && effectiveMaxChildren > 0 && (() => {
+                const maxChildrenAllowed = effectiveMaxChildren;
                 const canAddChild = activeChildAges.length < maxChildrenAllowed && guests < maxNonInfantGuests;
                 const freeMax = selectedRatePlan?.childFreeMaxAge;
                 const paidMax = selectedRatePlan?.childPaidMaxAge;

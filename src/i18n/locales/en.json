@@ -4361,6 +4361,17 @@
     "extraGuestFeePlain": "Extra guest fee",
     "forDatesExtraGuests": "For your dates, {{amount}} of the price is for extra guests ({{count}})",
     "oneInfant": "{{count}} infant - does not count toward the guest limit",
-    "manyInfants": "{{count}} infants - do not count toward the guest limit"
+    "manyInfants": "{{count}} infants - do not count toward the guest limit",
+    "maxAdultsAndChildren": "Max {{adults}} adults, {{children}} children",
+    "maxAdultsAndOneChild": "Max {{adults}} adults, {{children}} child",
+    "maxAdultsOnly": "Max {{adults}} adults",
+    "maxOneAdultOnly": "Max {{adults}} adult",
+    "maxChildrenOnly": "Max {{children}} children",
+    "maxOneChildOnly": "Max {{children}} child",
+    "maxAdultsNoChildren": "Max {{adults}} adults, adults-only",
+    "adultsOnlyNoChildren": "Adults only, no children allowed",
+    "maxAdultsExceededError": "This room holds fewer adults than selected. Please reduce the number of adults.",
+    "maxChildrenExceededError": "This room holds fewer children than selected. Please reduce the number of children.",
+    "searchNoRoomForAdultsChildren": "No single room here matches this mix of adults and children. Try adjusting your guest counts."
   }
 }

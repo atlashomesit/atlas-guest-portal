@@ -4361,6 +4361,17 @@
     "extraGuestFeePlain": "추가 인원 요금",
     "forDatesExtraGuests": "선택한 날짜 요금 중 {{amount}}은 추가 인원({{count}}명) 요금입니다",
     "oneInfant": "유아 {{count}}명 - 최대 인원에 포함되지 않음",
-    "manyInfants": "유아 {{count}}명 - 최대 인원에 포함되지 않음"
+    "manyInfants": "유아 {{count}}명 - 최대 인원에 포함되지 않음",
+    "maxAdultsAndChildren": "성인 최대 {{adults}}명, 어린이 최대 {{children}}명",
+    "maxAdultsAndOneChild": "성인 최대 {{adults}}명, 어린이 {{children}}명까지",
+    "maxAdultsOnly": "성인 최대 {{adults}}명",
+    "maxOneAdultOnly": "성인 {{adults}}명까지",
+    "maxChildrenOnly": "어린이 최대 {{children}}명",
+    "maxOneChildOnly": "어린이 {{children}}명까지",
+    "maxAdultsNoChildren": "성인 최대 {{adults}}명, 성인 전용",
+    "adultsOnlyNoChildren": "성인 전용, 어린이 투숙 불가",
+    "maxAdultsExceededError": "이 객실은 선택한 인원보다 적은 성인만 투숙할 수 있습니다. 성인 인원을 줄여 주세요.",
+    "maxChildrenExceededError": "이 객실은 선택한 인원보다 적은 어린이만 투숙할 수 있습니다. 어린이 인원을 줄여 주세요.",
+    "searchNoRoomForAdultsChildren": "이 성인 및 어린이 인원 구성에 맞는 단일 객실이 없습니다. 인원을 조정해 보세요."
   }
 }

@@ -407,6 +407,8 @@ interface Property {
     timezoneId?: string;
     // photoCount from API is intentionally not used for display; all counts derive from galleryUrls.length
     maxGuests?: number;
+    maxAdults?: number | null;
+    maxChildren?: number | null;
     maxCapacity?: number;
     infantsCountTowardGuestLimit?: boolean | null;
     /** G3-002: from API listing when available */
@@ -496,6 +498,8 @@ function coerceProperty(item: Partial<Property> & { id?: number | string }): Pro
         property_price: item.property_price ?? 0,
         timezoneId: item.timezoneId,
         maxGuests: item.maxGuests,
+        maxAdults: item.maxAdults ?? null,
+        maxChildren: item.maxChildren ?? null,
         maxCapacity: item.maxCapacity,
         checkInTime: item.checkInTime,
         checkOutTime: item.checkOutTime,
@@ -1652,6 +1656,18 @@ const PropertyDetails = () => {
                         property_price: Number(apiListing.baseNightlyRate ?? (apiListing as Record<string, unknown>).property_price) || 0,
                         timezoneId: (apiListing as Record<string, unknown>).timezoneId as string | undefined,
                         maxGuests: parseMaxGuestsFromPayload(apiListing as Record<string, unknown>),
+                        maxAdults: (() => {
+                            const raw = (apiListing as Record<string, unknown>).maxAdults ?? (apiListing as Record<string, unknown>).MaxAdults ?? pub.maxAdults;
+                            if (raw == null || raw === '') return null;
+                            const n = Number(raw);
+                            return Number.isFinite(n) && n >= 1 ? Math.floor(n) : null;
+                        })(),
+                        maxChildren: (() => {
+                            const raw = (apiListing as Record<string, unknown>).maxChildren ?? (apiListing as Record<string, unknown>).MaxChildren ?? pub.maxChildren;
+                            if (raw == null || raw === '') return null;
+                            const n = Number(raw);
+                            return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+                        })(),
                         checkInTime: pub.checkInTime?.trim() || (typeof (apiListing as Record<string, unknown>).checkInTime === 'string' ? ((apiListing as Record<string, unknown>).checkInTime as string).trim() : undefined) || (typeof (apiListing as Record<string, unknown>).CheckInTime === 'string' ? ((apiListing as Record<string, unknown>).CheckInTime as string).trim() : undefined) || undefined,
                         checkOutTime: pub.checkOutTime?.trim() || (typeof (apiListing as Record<string, unknown>).checkOutTime === 'string' ? ((apiListing as Record<string, unknown>).checkOutTime as string).trim() : undefined) || (typeof (apiListing as Record<string, unknown>).CheckOutTime === 'string' ? ((apiListing as Record<string, unknown>).CheckOutTime as string).trim() : undefined) || undefined,
                         unitPolicy: (() => {
@@ -3685,6 +3701,8 @@ useEffect(() => {
                         timezoneId={data.timezoneId}
                         coverPhotoUrl={primaryImage}
                         maxGuests={data.maxGuests}
+                        maxAdults={data.maxAdults ?? null}
+                        maxChildren={data.maxChildren ?? null}
                         infantsCountTowardGuestLimit={Boolean(data.infantsCountTowardGuestLimit)}
                         propertySlug={propertySlug}
                         unitSlug={unitSlugParam}

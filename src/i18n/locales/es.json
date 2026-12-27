@@ -4361,6 +4361,17 @@
     "extraGuestFeePlain": "Cargo por huésped adicional",
     "forDatesExtraGuests": "Para tus fechas, {{amount}} del precio corresponde a huéspedes adicionales ({{count}})",
     "oneInfant": "{{count}} bebé: no cuenta para el límite de huéspedes",
-    "manyInfants": "{{count}} bebés: no cuentan para el límite de huéspedes"
+    "manyInfants": "{{count}} bebés: no cuentan para el límite de huéspedes",
+    "maxAdultsAndChildren": "Máx. {{adults}} adultos, {{children}} niños",
+    "maxAdultsAndOneChild": "Máx. {{adults}} adultos, {{children}} niño",
+    "maxAdultsOnly": "Máx. {{adults}} adultos",
+    "maxOneAdultOnly": "Máx. {{adults}} adulto",
+    "maxChildrenOnly": "Máx. {{children}} niños",
+    "maxOneChildOnly": "Máx. {{children}} niño",
+    "maxAdultsNoChildren": "Máx. {{adults}} adultos, solo adultos",
+    "adultsOnlyNoChildren": "Solo adultos, no se permiten niños",
+    "maxAdultsExceededError": "Esta habitación admite menos adultos de los seleccionados. Reduce el número de adultos.",
+    "maxChildrenExceededError": "Esta habitación admite menos niños de los seleccionados. Reduce el número de niños.",
+    "searchNoRoomForAdultsChildren": "Ninguna habitación individual admite esta combinación de adultos y niños. Prueba ajustando la cantidad de huéspedes."
   }
 }

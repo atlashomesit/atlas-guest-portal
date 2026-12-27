@@ -166,6 +166,10 @@ export type PublicListing = {
   checkOutTime?: string | null;
   status?: string;
   maxGuests: number;
+  /** NEW-GCP-113/114: Optional per-room maximum adults (null = no separate cap beyond maxGuests). */
+  maxAdults?: number | null;
+  /** NEW-GCP-113/114: Optional per-room maximum children (0 = adults-only; null = no separate cap). */
+  maxChildren?: number | null;
   /** GCP-079 (F4): When true, infants count toward this room's maximum guest limit (off by default). */
   infantsCountTowardGuestLimit?: boolean;
   baseNightlyRate?: number | null;
@@ -325,6 +329,18 @@ function normalizePublicListing(payload: Record<string, unknown>): PublicListing
         : undefined,
     status: typeof payload.status === 'string' ? payload.status : undefined,
     maxGuests: Number.isFinite(maxGuests) ? maxGuests : 0,
+    maxAdults: (() => {
+      const raw = payload.maxAdults ?? payload.MaxAdults;
+      if (raw == null || raw === '') return null;
+      const n = Number(raw);
+      return Number.isFinite(n) && n >= 1 ? Math.floor(n) : null;
+    })(),
+    maxChildren: (() => {
+      const raw = payload.maxChildren ?? payload.MaxChildren;
+      if (raw == null || raw === '') return null;
+      const n = Number(raw);
+      return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+    })(),
     infantsCountTowardGuestLimit: Boolean(payload.infantsCountTowardGuestLimit ?? payload.InfantsCountTowardGuestLimit),
     baseNightlyRate:
       rawRate == null || rawRate === '' ? null : Number(rawRate),

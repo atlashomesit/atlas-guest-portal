@@ -4361,6 +4361,17 @@
     "extraGuestFeePlain": "অতিরিক্ত অতিথি ফি",
     "forDatesExtraGuests": "আপনার তারিখের জন্য, দামের {{amount}} অতিরিক্ত অতিথিদের জন্য - {{count}}",
     "oneInfant": "{{count}} জন শিশু - অতিথি সীমায় গণনা করা হয় না",
-    "manyInfants": "{{count}} জন শিশু - অতিথি সীমায় গণনা করা হয় না"
+    "manyInfants": "{{count}} জন শিশু - অতিথি সীমায় গণনা করা হয় না",
+    "maxAdultsAndChildren": "সর্বোচ্চ {{adults}} প্রাপ্তবয়স্ক, {{children}} শিশু",
+    "maxAdultsAndOneChild": "সর্বোচ্চ {{adults}} প্রাপ্তবয়স্ক, {{children}} জন শিশু",
+    "maxAdultsOnly": "সর্বোচ্চ {{adults}} প্রাপ্তবয়স্ক",
+    "maxOneAdultOnly": "সর্বোচ্চ {{adults}} জন প্রাপ্তবয়স্ক",
+    "maxChildrenOnly": "সর্বোচ্চ {{children}} শিশু",
+    "maxOneChildOnly": "সর্বোচ্চ {{children}} জন শিশু",
+    "maxAdultsNoChildren": "সর্বোচ্চ {{adults}} প্রাপ্তবয়স্ক, শুধুমাত্র প্রাপ্তবয়স্কদের জন্য",
+    "adultsOnlyNoChildren": "শুধুমাত্র প্রাপ্তবয়স্কদের জন্য, শিশুদের অনুমতি নেই",
+    "maxAdultsExceededError": "এই ঘরে নির্বাচিত প্রাপ্তবয়স্কদের চেয়ে কম জন থাকতে পারেন. অনুগ্রহ করে প্রাপ্তবয়স্কদের সংখ্যা কমান.",
+    "maxChildrenExceededError": "এই ঘরে নির্বাচিত শিশুদের চেয়ে কম শিশু থাকতে পারে. অনুগ্রহ করে শিশুদের সংখ্যা কমান.",
+    "searchNoRoomForAdultsChildren": "প্রাপ্তবয়স্ক ও শিশুর এই সংখ্যার জন্য এখানে কোনো একটি ঘর নেই. অনুগ্রহ করে অতিথির সংখ্যা পরিবর্তন করুন."
   }
 }

@@ -4361,6 +4361,17 @@
     "extraGuestFeePlain": "Supplemento ospite extra",
     "forDatesExtraGuests": "Per le tue date, {{amount}} del prezzo è per gli ospiti extra ({{count}})",
     "oneInfant": "{{count}} neonato - non conta nel limite di ospiti",
-    "manyInfants": "{{count}} neonati - non contano nel limite di ospiti"
+    "manyInfants": "{{count}} neonati - non contano nel limite di ospiti",
+    "maxAdultsAndChildren": "Max {{adults}} adulti, {{children}} bambini",
+    "maxAdultsAndOneChild": "Max {{adults}} adulti, {{children}} bambino",
+    "maxAdultsOnly": "Max {{adults}} adulti",
+    "maxOneAdultOnly": "Max {{adults}} adulto",
+    "maxChildrenOnly": "Max {{children}} bambini",
+    "maxOneChildOnly": "Max {{children}} bambino",
+    "maxAdultsNoChildren": "Max {{adults}} adulti, solo adulti",
+    "adultsOnlyNoChildren": "Solo adulti, bambini non ammessi",
+    "maxAdultsExceededError": "Questa camera ospita meno adulti rispetto a quelli selezionati. Riduci il numero di adulti.",
+    "maxChildrenExceededError": "Questa camera ospita meno bambini rispetto a quelli selezionati. Riduci il numero di bambini.",
+    "searchNoRoomForAdultsChildren": "Nessuna camera singola corrisponde a questa combinazione di adulti e bambini. Prova a modificare il numero di ospiti."
   }
 }

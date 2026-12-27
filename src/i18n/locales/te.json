@@ -4361,6 +4361,17 @@
     "extraGuestFeePlain": "అదనపు అతిథి రుసుము",
     "forDatesExtraGuests": "మీ తేదీలకు, ధరలో {{amount}} అదనపు అతిథుల కోసం - {{count}}",
     "oneInfant": "{{count}} శిశువు - అతిథి పరిమితిలో లెక్కించబడదు",
-    "manyInfants": "{{count}} శిశువులు - అతిథి పరిమితిలో లెక్కించబడరు"
+    "manyInfants": "{{count}} శిశువులు - అతిథి పరిమితిలో లెక్కించబడరు",
+    "maxAdultsAndChildren": "గరిష్టంగా {{adults}} పెద్దలు, {{children}} పిల్లలు",
+    "maxAdultsAndOneChild": "గరిష్టంగా {{adults}} పెద్దలు, {{children}} పిల్లవాడు",
+    "maxAdultsOnly": "గరిష్టంగా {{adults}} పెద్దలు",
+    "maxOneAdultOnly": "గరిష్టంగా {{adults}} పెద్దవారు",
+    "maxChildrenOnly": "గరిష్టంగా {{children}} పిల్లలు",
+    "maxOneChildOnly": "గరిష్టంగా {{children}} పిల్లవాడు",
+    "maxAdultsNoChildren": "గరిష్టంగా {{adults}} పెద్దలు, పెద్దలకు మాత్రమే",
+    "adultsOnlyNoChildren": "పెద్దలకు మాత్రమే, పిల్లలకు అనుమతి లేదు",
+    "maxAdultsExceededError": "ఈ గదిలో ఎంచుకున్న పెద్దల కంటే తక్కువ మంది మాత్రమే ఉండగలరు. దయచేసి పెద్దల సంఖ్యను తగ్గించండి.",
+    "maxChildrenExceededError": "ఈ గదిలో ఎంచుకున్న పిల్లల కంటే తక్కువ మంది మాత్రమే ఉండగలరు. దయచేసి పిల్లల సంఖ్యను తగ్గించండి.",
+    "searchNoRoomForAdultsChildren": "పెద్దలు మరియు పిల్లల ఈ సంఖ్యకు సరిపోయే ఒకే గది ఇక్కడ లేదు. దయచేసి అతిథుల సంఖ్యను మార్చండి."
   }
 }

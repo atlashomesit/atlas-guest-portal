@@ -4361,6 +4361,17 @@
     "extraGuestFeePlain": "Frais de voyageur supplémentaire",
     "forDatesExtraGuests": "Pour vos dates, {{amount}} du prix correspond aux voyageurs supplémentaires ({{count}})",
     "oneInfant": "{{count}} bébé – non compté dans la limite de voyageurs",
-    "manyInfants": "{{count}} bébés – non comptés dans la limite de voyageurs"
+    "manyInfants": "{{count}} bébés – non comptés dans la limite de voyageurs",
+    "maxAdultsAndChildren": "Max. {{adults}} adultes, {{children}} enfants",
+    "maxAdultsAndOneChild": "Max. {{adults}} adultes, {{children}} enfant",
+    "maxAdultsOnly": "Max. {{adults}} adultes",
+    "maxOneAdultOnly": "Max. {{adults}} adulte",
+    "maxChildrenOnly": "Max. {{children}} enfants",
+    "maxOneChildOnly": "Max. {{children}} enfant",
+    "maxAdultsNoChildren": "Max. {{adults}} adultes, adultes uniquement",
+    "adultsOnlyNoChildren": "Adultes uniquement, enfants non admis",
+    "maxAdultsExceededError": "Cette chambre accueille moins d adultes que sélectionné. Veuillez réduire le nombre d adultes.",
+    "maxChildrenExceededError": "Cette chambre accueille moins d enfants que sélectionné. Veuillez réduire le nombre d enfants.",
+    "searchNoRoomForAdultsChildren": "Aucune chambre individuelle ne correspond à ce nombre d adultes et d enfants. Essayez d ajuster le nombre de voyageurs."
   }
 }

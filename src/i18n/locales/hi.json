@@ -4361,6 +4361,17 @@
     "extraGuestFeePlain": "अतिरिक्त मेहमान शुल्क",
     "forDatesExtraGuests": "आपकी तारीखों के लिए, कीमत में से {{amount}} अतिरिक्त मेहमानों के लिए है - {{count}}",
     "oneInfant": "{{count}} शिशु - मेहमान सीमा में नहीं गिना जाता",
-    "manyInfants": "{{count}} शिशु - मेहमान सीमा में नहीं गिने जाते"
+    "manyInfants": "{{count}} शिशु - मेहमान सीमा में नहीं गिने जाते",
+    "maxAdultsAndChildren": "अधिकतम {{adults}} वयस्क, {{children}} बच्चे",
+    "maxAdultsAndOneChild": "अधिकतम {{adults}} वयस्क, {{children}} बच्चा",
+    "maxAdultsOnly": "अधिकतम {{adults}} वयस्क",
+    "maxOneAdultOnly": "अधिकतम {{adults}} वयस्क",
+    "maxChildrenOnly": "अधिकतम {{children}} बच्चे",
+    "maxOneChildOnly": "अधिकतम {{children}} बच्चा",
+    "maxAdultsNoChildren": "अधिकतम {{adults}} वयस्क, केवल वयस्क",
+    "adultsOnlyNoChildren": "केवल वयस्क, बच्चों की अनुमति नहीं है",
+    "maxAdultsExceededError": "इस कमरे में चुने गए वयस्कों से कम वयस्क रह सकते हैं. कृपया वयस्कों की संख्या कम करें.",
+    "maxChildrenExceededError": "इस कमरे में चुने गए बच्चों से कम बच्चे रह सकते हैं. कृपया बच्चों की संख्या कम करें.",
+    "searchNoRoomForAdultsChildren": "यहां कोई एक कमरा वयस्कों और बच्चों के इस संयोजन के लिए उपलब्ध नहीं है. कृपया अतिथियों की संख्या बदलें."
   }
 }

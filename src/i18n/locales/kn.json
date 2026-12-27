@@ -4361,6 +4361,17 @@
     "extraGuestFeePlain": "ಹೆಚ್ಚುವರಿ ಅತಿಥಿ ಶುಲ್ಕ",
     "forDatesExtraGuests": "ನಿಮ್ಮ ದಿನಾಂಕಗಳಿಗೆ, ಬೆಲೆಯಲ್ಲಿ {{amount}} ಹೆಚ್ಚುವರಿ ಅತಿಥಿಗಳಿಗಾಗಿ - {{count}}",
     "oneInfant": "{{count}} ಶಿಶು - ಅತಿಥಿ ಮಿತಿಯಲ್ಲಿ ಎಣಿಸಲಾಗುವುದಿಲ್ಲ",
-    "manyInfants": "{{count}} ಶಿಶುಗಳು - ಅತಿಥಿ ಮಿತಿಯಲ್ಲಿ ಎಣಿಸಲಾಗುವುದಿಲ್ಲ"
+    "manyInfants": "{{count}} ಶಿಶುಗಳು - ಅತಿಥಿ ಮಿತಿಯಲ್ಲಿ ಎಣಿಸಲಾಗುವುದಿಲ್ಲ",
+    "maxAdultsAndChildren": "ಗರಿಷ್ಠ {{adults}} ವಯಸ್ಕರು, {{children}} ಮಕ್ಕಳು",
+    "maxAdultsAndOneChild": "ಗರಿಷ್ಠ {{adults}} ವಯಸ್ಕರು, {{children}} ಮಗು",
+    "maxAdultsOnly": "ಗರಿಷ್ಠ {{adults}} ವಯಸ್ಕರು",
+    "maxOneAdultOnly": "ಗರಿಷ್ಠ {{adults}} ವಯಸ್ಕ",
+    "maxChildrenOnly": "ಗರಿಷ್ಠ {{children}} ಮಕ್ಕಳು",
+    "maxOneChildOnly": "ಗರಿಷ್ಠ {{children}} ಮಗು",
+    "maxAdultsNoChildren": "ಗರಿಷ್ಠ {{adults}} ವಯಸ್ಕರು, ವಯಸ್ಕರಿಗೆ ಮಾತ್ರ",
+    "adultsOnlyNoChildren": "ವಯಸ್ಕರಿಗೆ ಮಾತ್ರ, ಮಕ್ಕಳಿಗೆ ಅವಕಾಶವಿಲ್ಲ",
+    "maxAdultsExceededError": "ಈ ಕೋಣೆಯಲ್ಲಿ ಆಯ್ಕೆ ಮಾಡಿದ ವಯಸ್ಕರಿಗಿಂತ ಕಡಿಮೆ ಜನರು ಮಾತ್ರ ಇರಬಹುದು. ದಯವಿಟ್ಟು ವಯಸ್ಕರ ಸಂಖ್ಯೆಯನ್ನು ಕಡಿಮೆ ಮಾಡಿ.",
+    "maxChildrenExceededError": "ಈ ಕೋಣೆಯಲ್ಲಿ ಆಯ್ಕೆ ಮಾಡಿದ ಮಕ್ಕಳಿಗಿಂತ ಕಡಿಮೆ ಮಕ್ಕಳು ಮಾತ್ರ ಇರಬಹುದು. ದಯವಿಟ್ಟು ಮಕ್ಕಳ ಸಂಖ್ಯೆಯನ್ನು ಕಡಿಮೆ ಮಾಡಿ.",
+    "searchNoRoomForAdultsChildren": "ವಯಸ್ಕರು ಮತ್ತು ಮಕ್ಕಳ ಈ ಸಂಖ್ಯೆಗೆ ಹೊಂದುವ ಒಂದೇ ಕೋಣೆ ಇಲ್ಲಿ ಇಲ್ಲ. ದಯವಿಟ್ಟು ಅತಿಥಿಗಳ ಸಂಖ್ಯೆಯನ್ನು ಬದಲಾಯಿಸಿ."
   }
 }

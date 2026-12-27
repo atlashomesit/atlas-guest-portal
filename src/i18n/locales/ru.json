@@ -4361,6 +4361,17 @@
     "extraGuestFeePlain": "Доплата за дополнительных гостей",
     "forDatesExtraGuests": "На ваши даты {{amount}} от стоимости приходится на дополнительных гостей ({{count}})",
     "oneInfant": "{{count}} младенец — не учитывается в лимите гостей",
-    "manyInfants": "{{count}} младенцев — не учитываются в лимите гостей"
+    "manyInfants": "{{count}} младенцев — не учитываются в лимите гостей",
+    "maxAdultsAndChildren": "Макс. {{adults}} взрослых, {{children}} детей",
+    "maxAdultsAndOneChild": "Макс. {{adults}} взрослых, {{children}} ребёнок",
+    "maxAdultsOnly": "Макс. {{adults}} взрослых",
+    "maxOneAdultOnly": "Макс. {{adults}} взрослый",
+    "maxChildrenOnly": "Макс. {{children}} детей",
+    "maxOneChildOnly": "Макс. {{children}} ребёнок",
+    "maxAdultsNoChildren": "Макс. {{adults}} взрослых, только для взрослых",
+    "adultsOnlyNoChildren": "Только для взрослых, проживание с детьми не допускается",
+    "maxAdultsExceededError": "В этом номере помещается меньше взрослых, чем выбрано. Пожалуйста, уменьшите число взрослых.",
+    "maxChildrenExceededError": "В этом номере помещается меньше детей, чем выбрано. Пожалуйста, уменьшите число детей.",
+    "searchNoRoomForAdultsChildren": "Ни один номер не подходит для такого числа взрослых и детей. Попробуйте изменить состав гостей."
   }
 }

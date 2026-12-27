@@ -4361,6 +4361,17 @@
     "extraGuestFeePlain": "额外房客费",
     "forDatesExtraGuests": "在您的入住日期内，总价中有{{amount}}为额外房客费用（{{count}}位）",
     "oneInfant": "{{count}}名婴幼儿 - 不计入房客人数上限",
-    "manyInfants": "{{count}}名婴幼儿 - 不计入房客人数上限"
+    "manyInfants": "{{count}}名婴幼儿 - 不计入房客人数上限",
+    "maxAdultsAndChildren": "最多{{adults}}位成人，{{children}}位儿童",
+    "maxAdultsAndOneChild": "最多{{adults}}位成人，{{children}}名儿童",
+    "maxAdultsOnly": "最多{{adults}}位成人",
+    "maxOneAdultOnly": "最多{{adults}}名成人",
+    "maxChildrenOnly": "最多{{children}}位儿童",
+    "maxOneChildOnly": "最多{{children}}名儿童",
+    "maxAdultsNoChildren": "最多{{adults}}位成人，仅限成人",
+    "adultsOnlyNoChildren": "仅限成人，不允许携带儿童",
+    "maxAdultsExceededError": "此房间可容纳的成人数少于所选人数，请减少成人数量。",
+    "maxChildrenExceededError": "此房间可容纳的儿童数少于所选人数，请减少儿童数量。",
+    "searchNoRoomForAdultsChildren": "没有单个房间符合此成人和儿童人数组合，请尝试调整入住人数。"
   }
 }
