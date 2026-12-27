@@ -71,6 +71,7 @@ import {
   openPrintableHtml,
   type StayGuidePrintArgs,
 } from "../components/booking/StayGuidePrint"; // TASK-102057
+import { buildGoogleMapsHref } from "../utils/mapsUrl"; // TASK-10300076
 
 const GuestAssistant = lazy(() => import("../components/GuestAssistant")); // TASK-4415
 
@@ -285,6 +286,12 @@ interface BookingSummary {
   companyName?: string | null;
   guestGstin?: string | null;
   gstLocked?: boolean;
+  /** TASK-10300077: True when the host is GST-registered and guests may submit B2B GSTIN details. */
+  canEditB2bGst?: boolean;
+  /** TASK-10300077: Host business brand name for white-label stay display. */
+  hostBrandName?: string | null;
+  /** TASK-10300076: Host-configured Google Maps share/pin URL (preferred over raw address search). */
+  googleMapsUrl?: string | null;
   /** GUEST-086: Co-travellers with shareable arrival-hub links. */
   coTravellers?: BookingCoTraveller[] | null;
   maxGuests?: number;
@@ -330,8 +337,8 @@ interface BookingSummary {
   /** TASK-1490: ISO dates + coordinates for Open-Meteo weather widget. */
   checkinDateIso?: string;
   checkoutDateIso?: string;
-  propertyLatitude?: number;
-  propertyLongitude?: number;
+  propertyLatitude?: number | null;
+  propertyLongitude?: number | null;
   /** TASK-1254: Booking reference for self check-in flow (ExternalReservationId or ATL-{id} fallback). */
   bookingRef?: string;
   /** GUEST-053: Assigned smart-lock door code & key access on Stay Hub upon check-in completion. */
@@ -509,8 +516,10 @@ export default function BookingConfirmationPage() {
   const isGuestLinkPage = useIsGuestLinkPage();
 
   const [booking, setBooking] = useState<BookingSummary | null>(null);
-  // On a message link the guest sees their property's name where the site's brand would go.
-  const brandName = isGuestLinkPage ? booking?.propertyName?.trim() ?? "" : getTenantBrandName();
+  // On a message link the guest sees their host/property's name where the site's brand would go.
+  const brandName = isGuestLinkPage
+    ? (booking?.hostBrandName?.trim() || booking?.propertyName?.trim() || "")
+    : getTenantBrandName();
   const [addOns, setAddOns] = useState<ListingAddOnPublic[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailure, setLoadFailure] = useState<LoadFailure | null>(null);
@@ -1020,59 +1029,74 @@ export default function BookingConfirmationPage() {
         if (overrideAddr) {
           b.propertyAddress = overrideAddr;
         }
-        setBooking(b);
+        const normalized: BookingSummary = {
+          ...b,
+          googleMapsUrl: b.googleMapsUrl ?? null,
+          canEditB2bGst: b.canEditB2bGst,
+          hostBrandName: b.hostBrandName ?? null,
+        };
+        setBooking(normalized);
         setIsOfflineCachedCopy(false);
         setLoadFailure(null);
         try {
           const snapshot = {
-            bookingId: b.bookingId,
-            bookingRef: b.bookingRef,
-            listingId: b.listingId,
-            guestId: b.guestId,
-            guestName: b.guestName,
-            propertyName: b.propertyName,
-            listingName: b.listingName,
-            checkinDate: b.checkinDate,
-            checkoutDate: b.checkoutDate,
-            checkinDateIso: b.checkinDateIso,
-            checkoutDateIso: b.checkoutDateIso,
-            nights: b.nights,
-            guestsPlanned: b.guestsPlanned,
-            status: b.status,
-            propertyAddress: b.propertyAddress,
-            propertyPhone: b.propertyPhone,
-            checkinInstructions: b.checkinInstructions,
-            checkInTime: b.checkInTime,
-            checkOutTime: b.checkOutTime,
-            currency: b.currency,
-            totalAmount: b.totalAmount,
-            wifiVisible: b.wifiVisible,
-            wifiName: b.wifiName,
-            wifiPassword: b.wifiPassword,
-            doorCodeVisible: b.doorCodeVisible,
-            doorCode: b.doorCode,
-            hasSmartLock: b.hasSmartLock,
-            doorCodeLockedReason: b.doorCodeLockedReason,
-            doorCodeLabel: b.doorCodeLabel,
-            rebookingAssistToken: b.rebookingAssistToken,
-            rebookingAssistUrl: b.rebookingAssistUrl,
-            roomReadinessStatus: b.roomReadinessStatus,
-            guidebookAppliancesText: b.guidebookAppliancesText,
-            guidebookWifiTroubleshootingText: b.guidebookWifiTroubleshootingText,
-            guidebookTrashParkingText: b.guidebookTrashParkingText,
-            guidebookCheckoutChecklistText: b.guidebookCheckoutChecklistText,
-            guidebookFoodThingsTodoText: b.guidebookFoodThingsTodoText,
-            nearbyLandmarks: b.nearbyLandmarks,
+            bookingId: normalized.bookingId,
+            bookingRef: normalized.bookingRef,
+            listingId: normalized.listingId,
+            guestId: normalized.guestId,
+            guestName: normalized.guestName,
+            propertyName: normalized.propertyName,
+            listingName: normalized.listingName,
+            hostBrandName: normalized.hostBrandName,
+            checkinDate: normalized.checkinDate,
+            checkoutDate: normalized.checkoutDate,
+            checkinDateIso: normalized.checkinDateIso,
+            checkoutDateIso: normalized.checkoutDateIso,
+            nights: normalized.nights,
+            guestsPlanned: normalized.guestsPlanned,
+            status: normalized.status,
+            propertyAddress: normalized.propertyAddress,
+            googleMapsUrl: normalized.googleMapsUrl,
+            propertyLatitude: normalized.propertyLatitude ?? null,
+            propertyLongitude: normalized.propertyLongitude ?? null,
+            propertyPhone: normalized.propertyPhone,
+            checkinInstructions: normalized.checkinInstructions,
+            checkInTime: normalized.checkInTime,
+            checkOutTime: normalized.checkOutTime,
+            currency: normalized.currency,
+            totalAmount: normalized.totalAmount,
+            hasGstInvoice: normalized.hasGstInvoice,
+            canEditB2bGst: normalized.canEditB2bGst,
+            companyName: normalized.companyName ?? null,
+            guestGstin: normalized.guestGstin ?? null,
+            gstLocked: normalized.gstLocked,
+            wifiVisible: normalized.wifiVisible,
+            wifiName: normalized.wifiName,
+            wifiPassword: normalized.wifiPassword,
+            doorCodeVisible: normalized.doorCodeVisible,
+            doorCode: normalized.doorCode,
+            hasSmartLock: normalized.hasSmartLock,
+            doorCodeLockedReason: normalized.doorCodeLockedReason,
+            doorCodeLabel: normalized.doorCodeLabel,
+            rebookingAssistToken: normalized.rebookingAssistToken,
+            rebookingAssistUrl: normalized.rebookingAssistUrl,
+            roomReadinessStatus: normalized.roomReadinessStatus,
+            guidebookAppliancesText: normalized.guidebookAppliancesText,
+            guidebookWifiTroubleshootingText: normalized.guidebookWifiTroubleshootingText,
+            guidebookTrashParkingText: normalized.guidebookTrashParkingText,
+            guidebookCheckoutChecklistText: normalized.guidebookCheckoutChecklistText,
+            guidebookFoodThingsTodoText: normalized.guidebookFoodThingsTodoText,
+            nearbyLandmarks: normalized.nearbyLandmarks,
             // GUEST-144/147: nearby places and the safety card must still be there with no signal.
-            guidebookLocalAreaPins: b.guidebookLocalAreaPins,
-            safetyEmergency: b.safetyEmergency,
-            customWelcomePolicies: b.customWelcomePolicies ?? null,
-            mealPlanCode: b.mealPlanCode,
-            cancellationPolicy: b.cancellationPolicy,
-            cancellationHeadline: b.cancellationHeadline,
-            cancellationDetail: b.cancellationDetail,
-            cancellationTiers: Array.isArray(b.cancellationTiers) ? b.cancellationTiers : null,
-            includedPackage: b.includedPackage ?? null,
+            guidebookLocalAreaPins: normalized.guidebookLocalAreaPins,
+            safetyEmergency: normalized.safetyEmergency,
+            customWelcomePolicies: normalized.customWelcomePolicies ?? null,
+            mealPlanCode: normalized.mealPlanCode,
+            cancellationPolicy: normalized.cancellationPolicy,
+            cancellationHeadline: normalized.cancellationHeadline,
+            cancellationDetail: normalized.cancellationDetail,
+            cancellationTiers: Array.isArray(normalized.cancellationTiers) ? normalized.cancellationTiers : null,
+            includedPackage: normalized.includedPackage ?? null,
             savedAtUtc: new Date().toISOString(),
           };
           const serialized = JSON.stringify(snapshot);
@@ -1584,6 +1608,9 @@ export default function BookingConfirmationPage() {
       checkoutDate: booking.checkoutDate,
       nights: booking.nights,
       propertyAddress: booking.propertyAddress,
+      googleMapsUrl: booking.googleMapsUrl,
+      propertyLatitude: booking.propertyLatitude,
+      propertyLongitude: booking.propertyLongitude,
       propertyPhone: booking.propertyPhone,
       checkInTime: booking.checkInTime,
       checkOutTime: booking.checkOutTime,
@@ -1711,6 +1738,14 @@ export default function BookingConfirmationPage() {
       setCancelSubmitting(false);
     }
   }
+
+  const mapsHref = buildGoogleMapsHref({
+    googleMapsUrl: booking.googleMapsUrl,
+    latitude: booking.propertyLatitude,
+    longitude: booking.propertyLongitude,
+    propertyName: booking.propertyName,
+    propertyAddress: booking.propertyAddress,
+  });
 
   return (
     <>
@@ -2507,18 +2542,22 @@ export default function BookingConfirmationPage() {
                 ) : null}
               </div>
             )}
-            {booking.propertyAddress ? (
+            {(booking.propertyAddress || mapsHref) ? (
               <div className="space-y-1">
-                <p className="text-sm text-text-primary whitespace-pre-wrap">{booking.propertyAddress}</p>
-                <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(booking.propertyAddress)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm text-brand-primary font-medium underline underline-offset-2 w-fit inline-block"
-                  data-testid="confirmation-open-maps"
-                >
-                  {t("confirmation.openInGoogleMaps")}
-                </a>
+                {booking.propertyAddress ? (
+                  <p className="text-sm text-text-primary whitespace-pre-wrap">{booking.propertyAddress}</p>
+                ) : null}
+                {mapsHref ? (
+                  <a
+                    href={mapsHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm text-brand-primary font-medium underline underline-offset-2 w-fit inline-block"
+                    data-testid="confirmation-open-maps"
+                  >
+                    {t("confirmation.openInGoogleMaps")}
+                  </a>
+                ) : null}
               </div>
             ) : null}
             <div className="space-y-0">
@@ -2528,7 +2567,7 @@ export default function BookingConfirmationPage() {
               {booking.propertyPhone && (
                 <InfoRow label={t("confirmation.propertyContact")} value={formatCleanInternationalPhone(booking.propertyPhone)} />
               )}
-              {!booking.checkinInstructions && !booking.propertyPhone && !booking.propertyAddress && (
+              {!booking.checkinInstructions && !booking.propertyPhone && !booking.propertyAddress && !mapsHref && (
                 <p className="text-sm text-text-secondary">{t("confirmation.checkIn24hNotice")}</p>
               )}
             </div>
@@ -2582,8 +2621,8 @@ export default function BookingConfirmationPage() {
           </div>
         )}
 
-        {/* BNB-009: meal choices saved to the host with the booking-link token; shown only when the server says to ask */}
-        {!isCancelled && (
+        {/* GUEST-084 / TASK-10300077: B2B GST invoice details — shown only when host is GST-registered or invoice/GSTIN already exists */}
+        {!isCancelled && (booking.canEditB2bGst === true || Boolean(booking.hasGstInvoice) || Boolean(booking.guestGstin)) && (
           <BookingGstDetailsCard
             bookingId={booking.bookingId ?? bookingId}
             token={token}
@@ -2748,14 +2787,14 @@ export default function BookingConfirmationPage() {
             checkoutChecklist={booking.guidebookCheckoutChecklistText}
             foodThingsToDo={booking.guidebookFoodThingsTodoText}
             localAreaPins={booking.guidebookLocalAreaPins}
-            propertyLatitude={booking.propertyLatitude}
-            propertyLongitude={booking.propertyLongitude}
+            propertyLatitude={booking.propertyLatitude ?? undefined}
+            propertyLongitude={booking.propertyLongitude ?? undefined}
             bookingRef={booking.bookingRef ?? (booking.bookingId ? `ATL-${booking.bookingId}` : null)}
             token={token}
             guestHasDeliverablePhone={booking.guestHasDeliverablePhone}
             marketingWhatsAppOptIn={booking.marketingWhatsAppOptIn}
             isOtaBooking={booking.isOtaBooking}
-            hostBrandName={booking.propertyName || brandName}
+            hostBrandName={booking.hostBrandName?.trim() || booking.propertyName || brandName}
           />
         )}
 
@@ -2796,19 +2835,23 @@ export default function BookingConfirmationPage() {
                   </span>
                 </div>
               )}
-              {booking.propertyAddress ? (
+              {(booking.propertyAddress || mapsHref) ? (
                 <div className="flex flex-col gap-1.5 py-3">
                   <span className="text-xs text-text-muted uppercase tracking-wider font-medium">{pa.addressLabel}</span>
-                  <p className="text-sm text-text-primary whitespace-pre-wrap">{booking.propertyAddress}</p>
-                  <a
-                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(booking.propertyAddress)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-sm text-brand-primary font-medium underline underline-offset-2 w-fit"
-                    data-testid="pre-arrival-open-maps"
-                  >
-                    {t("confirmation.openInGoogleMaps")}
-                  </a>
+                  {booking.propertyAddress ? (
+                    <p className="text-sm text-text-primary whitespace-pre-wrap">{booking.propertyAddress}</p>
+                  ) : null}
+                  {mapsHref ? (
+                    <a
+                      href={mapsHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm text-brand-primary font-medium underline underline-offset-2 w-fit"
+                      data-testid="pre-arrival-open-maps"
+                    >
+                      {t("confirmation.openInGoogleMaps")}
+                    </a>
+                  ) : null}
                 </div>
               ) : null}
               <div className="py-3">

@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { api } from "../api/client";
 import SEO from "../components/SEO";
 import { useTranslation } from '@/hooks/useTranslation';
+import { buildGoogleMapsHref } from "../utils/mapsUrl";
 
 function formatStayDate(value?: string | null): string {
   if (!value) return "—";
@@ -28,6 +29,8 @@ export interface PublicTripSummaryDto {
   unitName?: string | null;
   propertyAddress?: string | null;
   googleMapsUrl?: string | null;
+  propertyLatitude?: number | null;
+  propertyLongitude?: number | null;
   checkinDate?: string | null;
   checkoutDate?: string | null;
   checkInTime?: string | null;
@@ -97,11 +100,13 @@ export const TripSummarySharePage: React.FC = () => {
     );
   }
 
-  const mapsUrl =
-    summary.googleMapsUrl?.trim() ||
-    (summary.propertyAddress
-      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(summary.propertyAddress)}`
-      : null);
+  const mapsUrl = buildGoogleMapsHref({
+    googleMapsUrl: summary.googleMapsUrl,
+    latitude: summary.propertyLatitude,
+    longitude: summary.propertyLongitude,
+    propertyName: summary.propertyAddress ? summary.propertyName : null,
+    propertyAddress: summary.propertyAddress,
+  });
 
   return (
     <div className="min-h-screen bg-bg-page">

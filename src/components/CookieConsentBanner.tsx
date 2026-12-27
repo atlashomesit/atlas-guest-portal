@@ -158,7 +158,14 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
   // GUEST-008: resolve per-tenant banner copy and privacy link from API context, then overrides
   const tenantCtx = getTenantContext();
   const tenantOverrides = getTenantOverrides(tenantCtx?.slug);
-  const cookieBannerConfig = tenantCtx?.cookieBanner ?? tenantOverrides.cookieBanner;
+  const isAtlastaysMarketplace = isMarketplaceMode() || isMarketplaceHostname();
+  // TASK-10300077: Guest stay/check-in token links opened on atlastays.com belong to the individual host,
+  // never the Atlastays marketplace — keep the cookie notice brand-neutral ("This site") instead of "Atlastays".
+  const isGuestStayRoute = /^\/(booking|check-?in)\b/i.test(location.pathname);
+  const cookieBannerConfig =
+    isGuestStayRoute && isAtlastaysMarketplace
+      ? undefined
+      : (tenantCtx?.cookieBanner ?? tenantOverrides.cookieBanner);
 
   const bannerTitle = cookieBannerConfig?.title ?? "Your privacy choice";
   const rawEntityName = (getGuestDataProcessingEntityName() ?? "").trim();
@@ -169,11 +176,20 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
     tenantCtx?.brandName?.trim() ||
     tenantCtx?.name?.trim()
   );
-  const isAtlastaysMarketplace = isMarketplaceMode() || isMarketplaceHostname();
-  // Active tenant brand name on direct tenant websites (e.g. "Atlas homes" on atlashomestays.com),
-  // "Atlastays" on the Atlastays marketplace surface, and safe fallback to "This site" otherwise.
-  const entityName =
-    rawEntityName && (isAtlastaysMarketplace || hasExplicitTenantBrand || rawEntityName !== "Atlastays")
+  const isFirstPartyTenantDirectSite =
+    !isAtlastaysMarketplace &&
+    (tenantCtx?.slug?.toLowerCase() === "atlas" || tenantCtx?.id === 1);
+  const isUnscopedPlatformBrand =
+    rawEntityName.toLowerCase() === "atlastays" ||
+    (/^atlas\s+homes$/i.test(rawEntityName) && !isFirstPartyTenantDirectSite);
+  // Active tenant brand name on direct tenant websites,
+  // "Atlastays" on the Atlastays marketplace surface (except guest stay/check-in routes),
+  // and safe fallback to "This site" otherwise.
+  const entityName = isGuestStayRoute
+    ? hasExplicitTenantBrand && rawEntityName && !isUnscopedPlatformBrand
+      ? rawEntityName
+      : "This site"
+    : rawEntityName && (isAtlastaysMarketplace || hasExplicitTenantBrand || rawEntityName !== "Atlastays")
       ? rawEntityName
       : "This site";
   const bannerText = cookieBannerConfig?.text ??
