@@ -61,16 +61,16 @@ export default function RecentlyViewedPage() {
   }, [items]);
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-6">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 pb-28 sm:pb-16 space-y-6">
       <SEO title={t('sweep.recentlyViewed', { brandName })} description={`Homes you viewed recently on ${brandName}.`} />
-      <div className="flex items-baseline justify-between gap-2 flex-wrap">
-        <div className="flex items-baseline gap-3 flex-wrap">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-3 flex-wrap">
           <h1 className="text-2xl font-bold text-text-primary">{t('sweep.recentlyViewed2')}</h1>
           {items.length > 0 ? (
             <button
               type="button"
               data-testid="recently-viewed-clear-history"
-              className="inline-flex min-h-11 items-center text-sm text-text-muted hover:text-text-primary underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 rounded"
+              className="inline-flex min-h-[44px] items-center px-1 text-sm text-text-muted hover:text-text-primary underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 rounded"
               onClick={() => {
                 clearRecentlyViewed();
                 setItems([]);
@@ -82,7 +82,11 @@ export default function RecentlyViewedPage() {
             </button>
           ) : null}
         </div>
-        <Link to="/" className="text-sm text-brand-primary underline underline-offset-2">
+        <Link
+          to="/"
+          data-testid="recently-viewed-back-home"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-lg px-2 -mr-2 text-sm font-medium text-brand-primary underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
+        >
           {t('favorites.backToHome')}
         </Link>
       </div>
@@ -170,14 +174,14 @@ export default function RecentlyViewedPage() {
                       )}
                     </button>
                   </div>
-                  <Link to={it.path} className="block flex-1">
-                    <div className="p-4 pb-2">
-                      <p className="font-semibold text-text-primary">{it.name ?? `Listing ${it.listingId}`}</p>
-                      <p className="text-sm text-text-secondary">{it.location ?? ""}</p>
+                  <Link to={it.path} className="block flex-1 min-w-0">
+                    <div className="p-4 pb-2 min-w-0">
+                      <p className="font-semibold text-text-primary break-words">{it.name ?? `Listing ${it.listingId}`}</p>
+                      <p className="text-sm text-text-secondary break-words">{it.location ?? ""}</p>
                       {livePricesLoading && current == null && stored != null && stored > 0 ? (
                         <div className="mt-1.5 space-y-1.5" aria-hidden>
-                          <div className="h-5 w-28 rounded bg-bg-muted animate-pulse" />
-                          <div className="h-4 w-40 rounded bg-bg-muted animate-pulse" />
+                          <div className="h-5 w-28 rounded bg-bg-muted animate-pulse motion-reduce:animate-none" />
+                          <div className="h-4 w-40 rounded bg-bg-muted animate-pulse motion-reduce:animate-none" />
                         </div>
                       ) : headlinePrice != null && headlinePrice > 0 ? (
                         <div className="mt-1 space-y-0.5">
@@ -222,7 +226,7 @@ export default function RecentlyViewedPage() {
                   <div className="mt-auto px-4 pb-4">
                     <Link
                       to={it.path}
-                      className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-primary text-white text-sm font-semibold px-4 py-2.5 hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50"
+                      className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl bg-brand-primary text-white text-sm font-semibold px-4 py-2.5 hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50"
                     >
                       {roundedDelta != null && roundedDelta < 0 ? 'Book at new lower price' : 'Book now'}
                     </Link>

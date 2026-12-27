@@ -1,17 +1,24 @@
-.terms-page { padding-top: 32px; }
-.terms-page .legal-layout-header { padding: 24px; }
+.terms-page { padding-top: 24px; padding-bottom: 96px; }
+.terms-page .legal-layout-header { padding: 20px; }
 .terms-page article { scroll-margin-top: 100px; }
-.terms-topics { border: 1px solid var(--border-subtle); background: var(--bg-surface); border-radius: 16px; padding: 0 16px; }
-.terms-topics > summary { cursor: pointer; min-height: 44px; align-content: center; font-weight: 600; }
-.terms-topics > summary:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
-.terms-topics nav { position: static; padding: 8px 0 16px; border: 0; box-shadow: none; }
+.terms-topics { border: 1px solid var(--border-subtle); background: var(--bg-surface); border-radius: 16px; padding: 0 16px; box-shadow: var(--tw-shadow); }
+.terms-topics > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; padding: 10px 0; list-style: none; }
+.terms-topics > summary::-webkit-details-marker { display: none; }
+.terms-topics > summary::after { content: "▾"; font-size: 16px; color: var(--text-muted); transition: transform 150ms ease; }
+.terms-topics[open] > summary::after { transform: rotate(180deg); }
+.terms-topics > summary:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; border-radius: 8px; }
+.terms-topics nav { position: static; padding: 4px 0 12px; border: 0; box-shadow: none; }
+@media (max-width: 1023px) {
+  .terms-topics nav a { display: flex; align-items: center; min-height: 44px; padding: 6px 0; }
+}
 @media (min-width: 1024px) {
   .terms-topics { display: contents; }
   .terms-topics nav { position: sticky; padding: 24px; border: 1px solid var(--border-subtle); box-shadow: var(--tw-shadow); }
 }
 @media (max-width: 640px) {
-  .terms-page { padding-top: 24px; }
-  .terms-page .legal-layout-header { padding: 20px; }
-  .terms-page .legal-layout-header p.text-lg { font-size: 16px; line-height: 1.55; }
+  .terms-page { padding-top: 16px; }
+  .terms-page .legal-layout-header { padding: 18px; }
+  .terms-page .legal-layout-header h1 { font-size: 26px; }
+  .terms-page .legal-layout-header p.text-lg { font-size: 15px; line-height: 1.55; }
   .terms-page .legal-layout-content > .grid { gap: 16px; }
 }

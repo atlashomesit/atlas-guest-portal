@@ -80,7 +80,7 @@ export default function ModifierPicker({ itemId, itemName, groups, onAdd, onCanc
               return (
                 <label
                   key={option.id}
-                  style={{ display: "flex", alignItems: "center", gap: "8px", padding: "6px 0", fontSize: "13px", color: "#2d2a26", cursor: "pointer" }}
+                  style={{ display: "flex", alignItems: "center", gap: "10px", minHeight: "44px", padding: "8px 0", fontSize: "14px", color: "#2d2a26", cursor: "pointer" }}
                 >
                   <input
                     type={useRadio ? "radio" : "checkbox"}
@@ -114,11 +114,12 @@ export default function ModifierPicker({ itemId, itemName, groups, onAdd, onCanc
           data-testid={`modifier-picker-add-${itemId}`}
           style={{
             flex: 1,
+            minHeight: "44px",
             backgroundColor: "#9e402a",
             color: "#fff",
             border: "none",
             borderRadius: "8px",
-            padding: "9px 12px",
+            padding: "10px 14px",
             fontWeight: 800,
             fontSize: "13px",
             cursor: "pointer",
@@ -131,11 +132,12 @@ export default function ModifierPicker({ itemId, itemName, groups, onAdd, onCanc
           onClick={onCancel}
           data-testid={`modifier-picker-cancel-${itemId}`}
           style={{
+            minHeight: "44px",
             backgroundColor: "#fff",
             color: "#4a3e39",
             border: "1px solid #cbd5e1",
             borderRadius: "8px",
-            padding: "9px 12px",
+            padding: "10px 14px",
             fontWeight: 700,
             fontSize: "13px",
             cursor: "pointer",
