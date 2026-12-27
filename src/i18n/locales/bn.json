@@ -4004,7 +4004,9 @@
     "whyDirectBulletPolicy": "স্পষ্ট বাতিলকরণ নীতি এবং এই ওয়েবসাইটেই তাৎক্ষণিক নিশ্চিতকরণ.",
     "netAnchorDirectBadge": "হোস্টের কাছে সরাসরি বুক করুন - কোনো বুকিং সাইট ফি নেই",
     "netAnchorMarketplaceBadge": "হোস্টের কাছে সরাসরি বুক করুন - কোনো বুকিং সাইট ফি নেই",
-    "grievanceOfficerNoEmail": "অভিযোগ কর্মকর্তা - {{grievanceName}}"
+    "grievanceOfficerNoEmail": "অভিযোগ কর্মকর্তা - {{grievanceName}}",
+    "extensionConflictDefaultReason": "আপনার পেমেন্ট সম্পন্ন হওয়ার সময় ওই অতিরিক্ত রাতগুলো বুক হয়ে গেছে.",
+    "extensionConflictAlert": "{{reason}} সহায়তা বা রিফান্ডের জন্য আপনার হোস্টকে জানানো হয়েছে - অনুগ্রহ করে আর পেমেন্ট করবেন না."
   },
   "customCheckoutFields": {
     "heading": "অতিরিক্ত বিবরণ",

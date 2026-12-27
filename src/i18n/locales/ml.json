@@ -4004,7 +4004,9 @@
     "whyDirectBulletPolicy": "വ്യക്തമായ റദ്ദാക്കൽ നയവും ഈ വെബ്‌സൈറ്റിൽ തന്നെ ഉടനടി സ്ഥിരീകരണവും.",
     "netAnchorDirectBadge": "ഹോസ്റ്റിൽ നിന്ന് നേരിട്ട് ബുക്ക് ചെയ്യുക - ബുക്കിംഗ് സൈറ്റ് ഫീസില്ല",
     "netAnchorMarketplaceBadge": "ഹോസ്റ്റിൽ നിന്ന് നേരിട്ട് ബുക്ക് ചെയ്യുക - ബുക്കിംഗ് സൈറ്റ് ഫീസില്ല",
-    "grievanceOfficerNoEmail": "പരാതി പരിഹാര ഓഫീസർ - {{grievanceName}}"
+    "grievanceOfficerNoEmail": "പരാതി പരിഹാര ഓഫീസർ - {{grievanceName}}",
+    "extensionConflictDefaultReason": "നിങ്ങളുടെ പേയ്‌മെന്റ് പൂർത്തിയാകുന്നതിനിടെ ആ അധിക രാത്രികൾ ബുക്ക് ചെയ്യപ്പെട്ടു.",
+    "extensionConflictAlert": "{{reason}} സഹായത്തിനോ റീഫണ്ടിനോ വേണ്ടി നിങ്ങളുടെ ഹോസ്റ്റിനെ അറിയിച്ചിട്ടുണ്ട് - ദയവായി വീണ്ടും പണമടയ്ക്കരുത്."
   },
   "customCheckoutFields": {
     "heading": "അധിക വിവരങ്ങൾ",

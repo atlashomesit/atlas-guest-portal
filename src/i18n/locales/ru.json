@@ -4004,7 +4004,9 @@
     "whyDirectBulletPolicy": "Clear cancellation policy and instant confirmation directly on this website.",
     "netAnchorDirectBadge": "Book direct with the host · No booking-site fee",
     "netAnchorMarketplaceBadge": "Book direct with the host · No booking-site fee",
-    "grievanceOfficerNoEmail": "Grievance Officer: {{grievanceName}}"
+    "grievanceOfficerNoEmail": "Grievance Officer: {{grievanceName}}",
+    "extensionConflictDefaultReason": "Эти дополнительные ночи были забронированы, пока проходила ваша оплата.",
+    "extensionConflictAlert": "{{reason}} Хозяин уведомлён, чтобы помочь вам или оформить возврат — пожалуйста, не оплачивайте повторно."
   },
   "customCheckoutFields": {
     "heading": "Дополнительные данные",

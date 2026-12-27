@@ -4004,7 +4004,9 @@
     "whyDirectBulletPolicy": "தெளிவான ரத்து கொள்கை மற்றும் இந்த இணையதளத்தில் உடனடி உறுதிப்படுத்தல்.",
     "netAnchorDirectBadge": "ஹோஸ்டிடம் நேரடியாக முன்பதிவு செய்யுங்கள் - முன்பதிவு தளக் கட்டணம் இல்லை",
     "netAnchorMarketplaceBadge": "ஹோஸ்டிடம் நேரடியாக முன்பதிவு செய்யுங்கள் - முன்பதிவு தளக் கட்டணம் இல்லை",
-    "grievanceOfficerNoEmail": "புகார் அதிகாரி - {{grievanceName}}"
+    "grievanceOfficerNoEmail": "புகார் அதிகாரி - {{grievanceName}}",
+    "extensionConflictDefaultReason": "உங்கள் கட்டணம் முடிவடையும் நேரத்தில் அந்த கூடுதல் இரவுகள் முன்பதிவு செய்யப்பட்டுவிட்டன.",
+    "extensionConflictAlert": "{{reason}} உதவி அல்லது பணத்தைத் திரும்பப் பெற உங்கள் ஹோஸ்டுக்கு தெரிவிக்கப்பட்டுள்ளது - தயவுசெய்து மீண்டும் செலுத்த வேண்டாம்."
   },
   "customCheckoutFields": {
     "heading": "கூடுதல் விவரங்கள்",

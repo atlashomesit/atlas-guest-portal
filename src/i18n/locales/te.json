@@ -4004,7 +4004,9 @@
     "whyDirectBulletPolicy": "స్పష్టమైన రద్దు విధానం మరియు ఈ వెబ్‌సైట్‌లోనే తక్షణ నిర్ధారణ.",
     "netAnchorDirectBadge": "హోస్ట్‌తో నేరుగా బుక్ చేయండి - బుకింగ్ సైట్ రుసుము లేదు",
     "netAnchorMarketplaceBadge": "హోస్ట్‌తో నేరుగా బుక్ చేయండి - బుకింగ్ సైట్ రుసుము లేదు",
-    "grievanceOfficerNoEmail": "ఫిర్యాదుల అధికారి - {{grievanceName}}"
+    "grievanceOfficerNoEmail": "ఫిర్యాదుల అధికారి - {{grievanceName}}",
+    "extensionConflictDefaultReason": "మీ చెల్లింపు పూర్తయ్యేలోపు ఆ అదనపు రాత్రులు బుక్ అయ్యాయి.",
+    "extensionConflictAlert": "{{reason}} సహాయం లేదా రిఫండ్ కోసం మీ హోస్ట్‌కు తెలియజేయబడింది - దయచేసి మళ్లీ చెల్లించవద్దు."
   },
   "customCheckoutFields": {
     "heading": "అదనపు వివరాలు",

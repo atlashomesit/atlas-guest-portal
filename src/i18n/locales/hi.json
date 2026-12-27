@@ -4004,7 +4004,9 @@
     "whyDirectBulletPolicy": "स्पष्ट रद्दीकरण नीति और इसी वेबसाइट पर तुरंत पुष्टि।",
     "netAnchorDirectBadge": "होस्ट से सीधे बुक करें - कोई बुकिंग साइट शुल्क नहीं",
     "netAnchorMarketplaceBadge": "होस्ट से सीधे बुक करें - कोई बुकिंग साइट शुल्क नहीं",
-    "grievanceOfficerNoEmail": "शिकायत अधिकारी - {{grievanceName}}"
+    "grievanceOfficerNoEmail": "शिकायत अधिकारी - {{grievanceName}}",
+    "extensionConflictDefaultReason": "आपका भुगतान पूरा होने के दौरान वे अतिरिक्त रातें बुक हो गईं।",
+    "extensionConflictAlert": "{{reason}} सहायता या रिफंड के लिए आपके होस्ट को सूचित कर दिया गया है - कृपया दोबारा भुगतान न करें।"
   },
   "customCheckoutFields": {
     "heading": "अतिरिक्त विवरण",
