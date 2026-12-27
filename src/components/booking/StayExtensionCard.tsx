@@ -3,7 +3,7 @@ import { buildApiUrl, getApiHeaders } from "../../api/client";
 import { formatCurrency } from "../../utils/formatting";
 import { toSafeHttpsUrl } from "../../utils/safeUrl";
 import { useTranslation } from '@/hooks/useTranslation';
-import { serverReason } from "@/utils/serverReason";
+import { guestSentence, serverReason } from "@/utils/serverReason";
 import { loadRazorpayCheckout } from "../qrmenu/payNow";
 
 export interface ExtendQuoteResponse {
@@ -255,10 +255,35 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
                   typeof verified?.totalAmount === "number"
                     ? verified.totalAmount
                     : verified?.newTotalAmount;
+                setPayError(null);
                 setExtendedMessage(t('sweep.paymentConfirmedYourStayIsNow', { newCheckoutDate: confirmedCheckout }));
                 onExtended?.(confirmedCheckout, confirmedTotal);
               } else {
-                setPayError(t('sweep.paymentReceivedWeAreConfirmingYour'));
+                const verifyErr = (await verifyRes.json().catch(() => null)) as {
+                  error?: string;
+                  code?: string;
+                  paymentAlreadyCaptured?: boolean;
+                  unavailableReason?: string;
+                  reason?: string;
+                  message?: string;
+                } | null;
+                const isConflict =
+                  verifyRes.status === 409 ||
+                  verifyErr?.error === "EXTENSION_CONFLICT" ||
+                  verifyErr?.code === "EXTENSION_CONFLICT" ||
+                  verifyErr?.paymentAlreadyCaptured === true;
+                setExtendedMessage(null);
+                if (isConflict) {
+                  const reasonText =
+                    guestSentence(verifyErr?.unavailableReason) ||
+                    serverReason(verifyErr) ||
+                    t('sweep.extensionConflictDefaultReason');
+                  setPayError(t('sweep.extensionConflictAlert', { reason: reasonText }));
+                } else {
+                  setPayError(
+                    serverReason(verifyErr) ?? t('sweep.paymentReceivedWeAreConfirmingYour')
+                  );
+                }
               }
             } catch {
               setPayError(t('sweep.paymentReceivedPleaseRefreshToSee'));
@@ -395,7 +420,11 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
           )}
 
           {payError && (
-            <p className="text-xs text-support-error" role="alert" data-testid="extend-stay-pay-error">
+            <p
+              className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-support-error"
+              role="alert"
+              data-testid="extend-stay-pay-error"
+            >
               {payError}
             </p>
           )}

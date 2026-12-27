@@ -3431,9 +3431,9 @@ export default function BookingConfirmationPage() {
         )}
 
         {/* GUEST-161..165 / GUEST-173: Remote smart-lock unlock, arrival condition photos, email opt-in/receipt forwarding & signed registration PDF */}
-        {!isCancelled && (deviceTrustBookingRef || effectiveBookingRef) && token && !searchParams.get("ct") && (
+        {!isCancelled && (effectiveBookingRef || deviceTrustBookingRef) && token && !searchParams.get("ct") && (
           <GuestPortalWave20Section
-            bookingRef={deviceTrustBookingRef || effectiveBookingRef}
+            bookingRef={effectiveBookingRef || deviceTrustBookingRef}
             bookingToken={token}
             hasSmartLock={Boolean(booking.hasSmartLock)}
             isActiveStay={booking.status === "CheckedIn" || Boolean(effectiveDoorCode)}

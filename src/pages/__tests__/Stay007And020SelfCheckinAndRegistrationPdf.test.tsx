@@ -307,6 +307,13 @@ describe("STAY-007-FE & STAY-020-FE: SelfCheckIn GST gating & Signed Registratio
     const regBtn = screen.getByTestId("download-registration-agreement-pdf-btn");
     expect(regBtn).toBeInTheDocument();
     expect(regBtn.getAttribute("href")).toContain("/api/public/bookings/BK-2020/registration-agreement.pdf?t=tok-reg-20");
+
+    // Stay Tools (GuestPortalWave20Section) also uses canonical bookingRef (BK-2020, NOT raw numeric 2020)
+    fireEvent.click(screen.getByTestId("toggle-guest-wave20-tools"));
+    await settle();
+    const wave20RegBtn = screen.getByTestId("wave20-signed-registration-pdf-btn");
+    expect(wave20RegBtn.getAttribute("href")).toContain("/api/public/bookings/BK-2020/registration-agreement.pdf?t=tok-reg-20");
+    expect(wave20RegBtn.getAttribute("href")).not.toContain("/api/public/bookings/2020/");
   });
 
   it("STAY-020-FE: SelfCheckIn hides dead 409 SignedRegistrationPdfButton when staff checked in (isCompleted=true, hasRegistrationSignature=false) and shows it when hasRegistrationSignature=true", async () => {

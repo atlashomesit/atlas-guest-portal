@@ -4004,7 +4004,9 @@
     "whyDirectBulletPolicy": "ಸ್ಪಷ್ಟ ರದ್ದತಿ ನೀತಿ ಮತ್ತು ಈ ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲೇ ತಕ್ಷಣದ ದೃಢೀಕರಣ.",
     "netAnchorDirectBadge": "ಹೋಸ್ಟ್ ಬಳಿ ನೇರವಾಗಿ ಬುಕ್ ಮಾಡಿ - ಬುಕಿಂಗ್ ಸೈಟ್ ಶುಲ್ಕವಿಲ್ಲ",
     "netAnchorMarketplaceBadge": "ಹೋಸ್ಟ್ ಬಳಿ ನೇರವಾಗಿ ಬುಕ್ ಮಾಡಿ - ಬುಕಿಂಗ್ ಸೈಟ್ ಶುಲ್ಕವಿಲ್ಲ",
-    "grievanceOfficerNoEmail": "ದೂರು ಅಧಿಕಾರಿ {{grievanceName}}"
+    "grievanceOfficerNoEmail": "ದೂರು ಅಧಿಕಾರಿ {{grievanceName}}",
+    "extensionConflictDefaultReason": "ನಿಮ್ಮ ಪಾವತಿ ಪೂರ್ಣಗೊಳ್ಳುವ ವೇಳೆಗೆ ಆ ಹೆಚ್ಚುವರಿ ರಾತ್ರಿಗಳು ಬುಕ್ ಆಗಿವೆ.",
+    "extensionConflictAlert": "{{reason}} ಸಹಾಯ ಅಥವಾ ಮರುಪಾವತಿಗಾಗಿ ನಿಮ್ಮ ಹೋಸ್ಟ್‌ಗೆ ತಿಳಿಸಲಾಗಿದೆ - ದಯವಿಟ್ಟು ಮತ್ತೆ ಪಾವತಿಸಬೇಡಿ."
   },
   "customCheckoutFields": {
     "heading": "ಹೆಚ್ಚುವರಿ ವಿವರಗಳು",

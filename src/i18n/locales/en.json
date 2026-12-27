@@ -4004,7 +4004,9 @@
     "whyDirectBulletPolicy": "Clear cancellation policy and instant confirmation directly on this website.",
     "netAnchorDirectBadge": "Book direct with the host · No booking-site fee",
     "netAnchorMarketplaceBadge": "Book direct with the host · No booking-site fee",
-    "grievanceOfficerNoEmail": "Grievance Officer: {{grievanceName}}"
+    "grievanceOfficerNoEmail": "Grievance Officer: {{grievanceName}}",
+    "extensionConflictDefaultReason": "Those extra nights were booked while your payment completed.",
+    "extensionConflictAlert": "{{reason}} Your host has been alerted to assist or refund you — please do not pay again."
   },
   "customCheckoutFields": {
     "heading": "Additional details",

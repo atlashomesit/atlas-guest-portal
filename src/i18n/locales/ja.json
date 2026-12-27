@@ -4004,7 +4004,9 @@
     "whyDirectBulletPolicy": "Clear cancellation policy and instant confirmation directly on this website.",
     "netAnchorDirectBadge": "Book direct with the host · No booking-site fee",
     "netAnchorMarketplaceBadge": "Book direct with the host · No booking-site fee",
-    "grievanceOfficerNoEmail": "Grievance Officer: {{grievanceName}}"
+    "grievanceOfficerNoEmail": "Grievance Officer: {{grievanceName}}",
+    "extensionConflictDefaultReason": "お支払いの完了中に該当の延泊分が予約されました。",
+    "extensionConflictAlert": "{{reason}} ホストに通知済みです。対応または返金いたしますので、再度お支払いしないでください。"
   },
   "customCheckoutFields": {
     "heading": "追加情報",
