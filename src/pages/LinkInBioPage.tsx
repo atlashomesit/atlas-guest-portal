@@ -119,46 +119,77 @@ export const LinkInBioPage: React.FC<{
   }, [apiBase, tenantSlug, initialConfig]);
 
   if (loading) {
-    return <div className="p-6 text-center text-sm text-slate-500" data-testid="link-in-bio-loading">{t('sweep.loadingLinks')}</div>;
+    return (
+      <div className="min-h-screen bg-bg-page flex items-center justify-center px-4 py-10">
+        <section
+          className="w-full max-w-md rounded-2xl border border-border-subtle bg-bg-surface p-6 sm:p-8 text-center shadow-level1"
+          data-testid="link-in-bio-loading"
+        >
+          <h1 className="text-xl font-semibold text-text-primary">{t('sweep.loadingLinks')}</h1>
+        </section>
+      </div>
+    );
   }
 
   if (error || !config) {
     return (
-      <section className="mx-auto w-full max-w-md px-4 py-10 text-center" data-testid="link-in-bio-error">
-        <p className="text-sm text-slate-600">{error ?? 'This links page could not be found.'}</p>
-      </section>
+      <div className="min-h-screen bg-bg-page flex items-center justify-center px-4 py-10">
+        <section
+          className="w-full max-w-md rounded-2xl border border-border-subtle bg-bg-surface p-6 sm:p-8 text-center shadow-level1 space-y-5"
+          data-testid="link-in-bio-error"
+        >
+          <div className="space-y-2">
+            <h1 className="text-2xl font-bold tracking-tight text-text-primary">
+              {t('reviewSubmit.linkNotFoundTitle')}
+            </h1>
+            <p className="text-sm text-text-secondary">{error ?? t('sweep.thisLinksPageCouldNotBe')}</p>
+          </div>
+          <a
+            href="/"
+            data-testid="link-in-bio-back-home"
+            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[color:var(--cta-primary)] px-4 py-3 text-sm font-semibold text-[var(--text-on-cta)] transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50 focus-visible:ring-offset-2"
+          >
+            {t('favorites.backToHome')}
+          </a>
+        </section>
+      </div>
     );
   }
 
   return (
-    <section className="mx-auto w-full max-w-md px-4 py-8" data-testid="link-in-bio-page">
-      <h1 className="mb-2 text-center text-xl font-semibold text-slate-900">{config.brandName}</h1>
-      <p className="mb-6 text-center text-sm text-slate-500">{t('sweep.directBookingOffersQuickHelp')}</p>
-      <div className="flex flex-col gap-3">
-        {config.links.filter((item) => isSafeHttpsUrl(item.url)).map((item) => {
-          const external = isExternalBioLink(item);
-          return (
-            <a
-              key={item.key}
-              href={item.url}
-              target={external ? '_blank' : undefined}
-              rel={external ? 'noopener noreferrer' : undefined}
-              onClick={() => {
-                setClickedKey(item.key);
-                void recordLinkInBioClick(apiBase, config.tenantSlug, item.key);
-              }}
-              data-testid={`link-bio-btn-${item.key}`}
-              className="flex min-h-[48px] w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-3 text-center text-base font-medium text-slate-900 shadow-sm hover:bg-slate-50"
-            >
-              {item.label}
-            </a>
-          );
-        })}
-      </div>
-      {clickedKey && (
-        <p className="mt-4 text-center text-xs text-slate-400" data-testid="link-bio-clicked">{t('sweep.opening', { clickedKey })}</p>
-      )}
-    </section>
+    <div className="min-h-screen bg-bg-page flex items-center justify-center px-4 py-10">
+      <section
+        className="w-full max-w-md rounded-2xl border border-border-subtle bg-bg-surface p-6 sm:p-8 shadow-level1"
+        data-testid="link-in-bio-page"
+      >
+        <h1 className="mb-2 text-center text-2xl font-bold tracking-tight text-text-primary">{config.brandName}</h1>
+        <p className="mb-6 text-center text-sm text-text-secondary">{t('sweep.directBookingOffersQuickHelp')}</p>
+        <div className="flex flex-col gap-3">
+          {config.links.filter((item) => isSafeHttpsUrl(item.url)).map((item) => {
+            const external = isExternalBioLink(item);
+            return (
+              <a
+                key={item.key}
+                href={item.url}
+                target={external ? '_blank' : undefined}
+                rel={external ? 'noopener noreferrer' : undefined}
+                onClick={() => {
+                  setClickedKey(item.key);
+                  void recordLinkInBioClick(apiBase, config.tenantSlug, item.key);
+                }}
+                data-testid={`link-bio-btn-${item.key}`}
+                className="flex min-h-[48px] w-full items-center justify-center rounded-xl border border-border-subtle bg-bg-surface px-4 py-3 text-center text-base font-semibold text-text-primary shadow-sm transition-colors hover:bg-bg-muted"
+              >
+                {item.label}
+              </a>
+            );
+          })}
+        </div>
+        {clickedKey && (
+          <p className="mt-4 text-center text-xs text-text-muted" data-testid="link-bio-clicked">{t('sweep.opening', { clickedKey })}</p>
+        )}
+      </section>
+    </div>
   );
 };
 
@@ -210,7 +241,7 @@ export const GuestChatFeedbackButtons: React.FC<{
         aria-label={t('sweep.helpfulReply')}
         disabled={voted !== null}
         onClick={() => void handleVote('up')}
-        className={`rounded px-2 py-0.5 border ${voted === 'up' ? 'bg-emerald-50 border-emerald-400 text-emerald-700' : 'border-slate-200'}`}
+        className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-3 py-2 border ${voted === 'up' ? 'bg-emerald-50 border-emerald-400 text-emerald-700' : 'border-slate-200'}`}
       >
         👍
       </button>
@@ -219,7 +250,7 @@ export const GuestChatFeedbackButtons: React.FC<{
         aria-label={t('sweep.unhelpfulReply')}
         disabled={voted !== null}
         onClick={() => void handleVote('down')}
-        className={`rounded px-2 py-0.5 border ${voted === 'down' ? 'bg-rose-50 border-rose-400 text-rose-700' : 'border-slate-200'}`}
+        className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-3 py-2 border ${voted === 'down' ? 'bg-rose-50 border-rose-400 text-rose-700' : 'border-slate-200'}`}
       >
         👎
       </button>

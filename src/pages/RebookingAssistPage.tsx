@@ -65,6 +65,7 @@ const RebookingAssistPage: React.FC = () => {
   const [claimingKey, setClaimingKey] = useState<string | null>(null);
   const [claimSuccess, setClaimSuccess] = useState<ClaimSuccessState | null>(null);
   const [claimError, setClaimError] = useState<string | null>(null);
+  const [brokenImageIds, setBrokenImageIds] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
     let cancelled = false;
@@ -269,13 +270,13 @@ const RebookingAssistPage: React.FC = () => {
       <section
         data-testid="rebooking-assist-page"
         data-disruption-reason={resolvedReason || 'default'}
-        className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8 space-y-6"
+        className="mx-auto max-w-5xl px-4 pt-5 pb-24 sm:px-6 sm:py-6 lg:px-8 space-y-5 sm:space-y-6"
       >
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 sm:p-6 space-y-3">
+        <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 sm:p-6 space-y-2.5 sm:space-y-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-amber-900">
             {t('rebookingAssist.eyebrow')}
           </p>
-          <h1 data-testid="rebooking-assist-heading" className="text-2xl sm:text-3xl font-bold text-text-primary">
+          <h1 data-testid="rebooking-assist-heading" className="text-xl sm:text-3xl font-bold text-text-primary">
             {headingText}
           </h1>
           <p data-testid="rebooking-assist-subtitle" className="text-sm text-text-secondary">
@@ -311,7 +312,7 @@ const RebookingAssistPage: React.FC = () => {
                 data-testid="rebooking-claim-refund"
                 disabled={Boolean(claimingKey)}
                 onClick={() => void handleClaim('refund')}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-red-300 bg-white px-4 py-2 text-xs font-semibold text-red-800 hover:bg-red-50 disabled:opacity-60"
+                className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl border border-red-300 bg-white px-4 py-2.5 text-sm font-semibold text-red-800 hover:bg-red-50 disabled:opacity-60"
               >
                 {claimingKey === 'refund'
                   ? t('rebookingAssist.processingRefund')
@@ -338,7 +339,7 @@ const RebookingAssistPage: React.FC = () => {
                 <a
                   href={claimSuccess.balancePaymentUrl}
                   data-testid="rebooking-pay-balance-cta"
-                  className="inline-flex min-h-[44px] items-center rounded-xl bg-amber-700 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-800"
+                  className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl bg-amber-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-amber-800"
                 >
                   {claimSuccess.balanceDifference && claimSuccess.balanceDifference > 0
                     ? t('rebookingAssist.payRemainingBalanceWithAmount', { amount: formatCurrency(claimSuccess.balanceDifference) })
@@ -347,7 +348,7 @@ const RebookingAssistPage: React.FC = () => {
               ) : null}
               <Link
                 to="/my-bookings"
-                className="inline-flex min-h-[44px] items-center rounded-xl bg-emerald-800 px-4 py-2 text-xs font-semibold text-white"
+                className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white"
               >
                 {t('rebookingAssist.viewMyBookings')}
               </Link>
@@ -383,7 +384,7 @@ const RebookingAssistPage: React.FC = () => {
             <p className="text-xs text-amber-900">{t('rebookingAssist.tokenInvalidBody')}</p>
             <Link
               to="/?brand=atlastays"
-              className="inline-flex min-h-[44px] items-center rounded-xl bg-black px-4 py-2 text-xs font-semibold text-white"
+              className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl bg-[color:var(--cta-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--text-on-cta)] transition-opacity hover:opacity-95"
             >
               {t('rebookingAssist.browseAllStays')}
             </Link>
@@ -399,7 +400,7 @@ const RebookingAssistPage: React.FC = () => {
             <p>{error}</p>
             <Link
               to="/?brand=atlastays"
-              className="inline-flex min-h-[44px] items-center rounded-xl bg-black px-4 py-2 text-xs font-semibold text-white"
+              className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl bg-[color:var(--cta-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--text-on-cta)] transition-opacity hover:opacity-95"
             >
               {t('rebookingAssist.browseAllStays')}
             </Link>
@@ -409,7 +410,7 @@ const RebookingAssistPage: React.FC = () => {
         {!loading && !tokenInvalid && !error && alternatives.length === 0 && (
           <div
             data-testid="rebooking-assist-empty"
-            className="rounded-2xl border border-border bg-bg-surface p-6 text-center space-y-3"
+            className="rounded-2xl border border-border-subtle bg-bg-surface p-6 text-center shadow-level1 space-y-3"
           >
             <h2 className="text-lg font-semibold text-text-primary">
               {t('rebookingAssist.emptyTitle')}
@@ -419,7 +420,7 @@ const RebookingAssistPage: React.FC = () => {
             </p>
             <Link
               to="/?brand=atlastays"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-black px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90"
+              className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl bg-[color:var(--cta-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--text-on-cta)] transition-opacity hover:opacity-95"
             >
               {t('rebookingAssist.exploreAllStays')}
             </Link>
@@ -434,17 +435,19 @@ const RebookingAssistPage: React.FC = () => {
             {alternatives.map((stay) => {
               const title = stay.name || stay.title || t('rebookingAssist.verifiedStay');
               const claimKey = `rebook:${stay.id}`;
+              const showImage = Boolean(stay.coverImageUrl) && !brokenImageIds[stay.id];
               return (
                 <article
                   key={stay.id}
                   data-testid={`rebooking-alternative-${stay.id}`}
-                  className="flex flex-col overflow-hidden rounded-2xl border border-border bg-bg-surface shadow-sm"
+                  className="flex flex-col overflow-hidden rounded-2xl border border-border-subtle bg-bg-surface shadow-level1"
                 >
                   <div className="aspect-[16/10] w-full bg-bg-muted overflow-hidden">
-                    {stay.coverImageUrl ? (
+                    {showImage ? (
                       <img
-                        src={stay.coverImageUrl}
+                        src={stay.coverImageUrl!}
                         alt={title}
+                        onError={() => setBrokenImageIds((prev) => ({ ...prev, [stay.id]: true }))}
                         className="h-full w-full object-cover"
                       />
                     ) : (
@@ -480,7 +483,7 @@ const RebookingAssistPage: React.FC = () => {
                       )}
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-border">
+                    <div className="flex flex-col gap-3 pt-3 border-t border-border-subtle sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         {(stay.nightlyRate ?? stay.pricePerNight) != null && (stay.nightlyRate ?? stay.pricePerNight)! > 0 ? (
                           <p className="text-sm font-bold text-text-primary">
@@ -491,14 +494,14 @@ const RebookingAssistPage: React.FC = () => {
                           <p className="text-xs text-text-muted">{t('rebookingAssist.checkLivePrice')}</p>
                         )}
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 w-full sm:w-auto">
                         {bookingRef && offerToken && !claimSuccess ? (
                           <button
                             type="button"
                             data-testid={`rebooking-claim-rebook-${stay.id}`}
                             disabled={Boolean(claimingKey)}
                             onClick={() => void handleClaim('rebook', stay.id)}
-                            className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-black px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60"
+                            className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl bg-[color:var(--cta-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--text-on-cta)] transition-opacity hover:opacity-95 disabled:opacity-60"
                           >
                             {claimingKey === claimKey ? t('rebookingAssist.switchingStay') : t('rebookingAssist.switchToStay')}
                           </button>
@@ -506,7 +509,7 @@ const RebookingAssistPage: React.FC = () => {
                           <Link
                             to={buildBookingLink(stay)}
                             data-testid={`rebooking-book-${stay.id}`}
-                            className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-black px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+                            className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl bg-[color:var(--cta-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--text-on-cta)] transition-opacity hover:opacity-95"
                           >
                             {t('rebookingAssist.bookAlternative')}
                           </Link>
