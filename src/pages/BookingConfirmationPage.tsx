@@ -501,6 +501,38 @@ type ApiErrorEnvelope = ApiErrorResponse & {
 /** Why there is no booking on screen. Only the API's 404 means "not found"; every other failure is ours to own. */
 type LoadFailure = "incompleteLink" | "notFound" | "unavailable";
 
+function isInactiveStayCacheStatus(status?: string | null): boolean {
+  const normalized = (status ?? "").trim().toLowerCase().replace(/[\s_-]+/g, "");
+  return (
+    normalized === "cancelled" ||
+    normalized === "canceled" ||
+    normalized === "checkedout" ||
+    normalized === "noshow"
+  );
+}
+
+function isCheckoutDateInPast(checkoutDateIso?: string | null): boolean {
+  const iso = (checkoutDateIso ?? "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+  const todayIst = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  return todayIst > iso;
+}
+
+function sanitizeOfflineCachedBooking(cached: BookingSummary): BookingSummary {
+  const resolvedCheckoutIso = cached.checkoutDateIso ?? summaryDisplayDateToIso(cached.checkoutDate);
+  if (isInactiveStayCacheStatus(cached.status) || isCheckoutDateInPast(resolvedCheckoutIso)) {
+    return {
+      ...cached,
+      wifiVisible: false,
+      wifiPassword: undefined,
+      doorCodeVisible: false,
+      doorCode: null,
+      canRevealArrivalSecrets: false,
+    };
+  }
+  return cached;
+}
+
 export default function BookingConfirmationPage() {
   const { t, language, intlLocale, formatNumber } = useTranslation();
   const location = useLocation();
@@ -1048,69 +1080,74 @@ export default function BookingConfirmationPage() {
         setIsOfflineCachedCopy(false);
         setLoadFailure(null);
         try {
-          const snapshot = {
-            bookingId: normalized.bookingId,
-            bookingRef: normalized.bookingRef,
-            listingId: normalized.listingId,
-            guestId: normalized.guestId,
-            guestName: normalized.guestName,
-            propertyName: normalized.propertyName,
-            listingName: normalized.listingName,
-            hostBrandName: normalized.hostBrandName,
-            checkinDate: normalized.checkinDate,
-            checkoutDate: normalized.checkoutDate,
-            checkinDateIso: normalized.checkinDateIso,
-            checkoutDateIso: normalized.checkoutDateIso,
-            nights: normalized.nights,
-            guestsPlanned: normalized.guestsPlanned,
-            status: normalized.status,
-            propertyAddress: normalized.propertyAddress,
-            googleMapsUrl: normalized.googleMapsUrl,
-            propertyLatitude: normalized.propertyLatitude ?? null,
-            propertyLongitude: normalized.propertyLongitude ?? null,
-            propertyPhone: normalized.propertyPhone,
-            checkinInstructions: normalized.checkinInstructions,
-            checkInTime: normalized.checkInTime,
-            checkOutTime: normalized.checkOutTime,
-            currency: normalized.currency,
-            totalAmount: normalized.totalAmount,
-            hasGstInvoice: normalized.hasGstInvoice,
-            canEditB2bGst: normalized.canEditB2bGst,
-            companyName: normalized.companyName ?? null,
-            guestGstin: normalized.guestGstin ?? null,
-            gstLocked: normalized.gstLocked,
-            wifiVisible: normalized.wifiVisible,
-            wifiName: normalized.wifiName,
-            wifiPassword: normalized.wifiPassword,
-            doorCodeVisible: normalized.doorCodeVisible,
-            doorCode: normalized.doorCode,
-            hasSmartLock: normalized.hasSmartLock,
-            doorCodeLockedReason: normalized.doorCodeLockedReason,
-            doorCodeLabel: normalized.doorCodeLabel,
-            rebookingAssistToken: normalized.rebookingAssistToken,
-            rebookingAssistUrl: normalized.rebookingAssistUrl,
-            roomReadinessStatus: normalized.roomReadinessStatus,
-            guidebookAppliancesText: normalized.guidebookAppliancesText,
-            guidebookWifiTroubleshootingText: normalized.guidebookWifiTroubleshootingText,
-            guidebookTrashParkingText: normalized.guidebookTrashParkingText,
-            guidebookCheckoutChecklistText: normalized.guidebookCheckoutChecklistText,
-            guidebookFoodThingsTodoText: normalized.guidebookFoodThingsTodoText,
-            nearbyLandmarks: normalized.nearbyLandmarks,
-            // GUEST-144/147: nearby places and the safety card must still be there with no signal.
-            guidebookLocalAreaPins: normalized.guidebookLocalAreaPins,
-            safetyEmergency: normalized.safetyEmergency,
-            customWelcomePolicies: normalized.customWelcomePolicies ?? null,
-            mealPlanCode: normalized.mealPlanCode,
-            cancellationPolicy: normalized.cancellationPolicy,
-            cancellationHeadline: normalized.cancellationHeadline,
-            cancellationDetail: normalized.cancellationDetail,
-            cancellationTiers: Array.isArray(normalized.cancellationTiers) ? normalized.cancellationTiers : null,
-            includedPackage: normalized.includedPackage ?? null,
-            savedAtUtc: new Date().toISOString(),
-          };
-          const serialized = JSON.stringify(snapshot);
-          localStorage.setItem(scopedCacheKey, serialized);
-          localStorage.setItem(legacyCacheKey, serialized);
+          if (isInactiveStayCacheStatus(normalized.status)) {
+            localStorage.removeItem(scopedCacheKey);
+            localStorage.removeItem(legacyCacheKey);
+          } else {
+            const snapshot = {
+              bookingId: normalized.bookingId,
+              bookingRef: normalized.bookingRef,
+              listingId: normalized.listingId,
+              guestId: normalized.guestId,
+              guestName: normalized.guestName,
+              propertyName: normalized.propertyName,
+              listingName: normalized.listingName,
+              hostBrandName: normalized.hostBrandName,
+              checkinDate: normalized.checkinDate,
+              checkoutDate: normalized.checkoutDate,
+              checkinDateIso: normalized.checkinDateIso,
+              checkoutDateIso: normalized.checkoutDateIso,
+              nights: normalized.nights,
+              guestsPlanned: normalized.guestsPlanned,
+              status: normalized.status,
+              propertyAddress: normalized.propertyAddress,
+              googleMapsUrl: normalized.googleMapsUrl,
+              propertyLatitude: normalized.propertyLatitude ?? null,
+              propertyLongitude: normalized.propertyLongitude ?? null,
+              propertyPhone: normalized.propertyPhone,
+              checkinInstructions: normalized.checkinInstructions,
+              checkInTime: normalized.checkInTime,
+              checkOutTime: normalized.checkOutTime,
+              currency: normalized.currency,
+              totalAmount: normalized.totalAmount,
+              hasGstInvoice: normalized.hasGstInvoice,
+              canEditB2bGst: normalized.canEditB2bGst,
+              companyName: normalized.companyName ?? null,
+              guestGstin: normalized.guestGstin ?? null,
+              gstLocked: normalized.gstLocked,
+              wifiVisible: normalized.wifiVisible,
+              wifiName: normalized.wifiName,
+              wifiPassword: normalized.wifiPassword,
+              doorCodeVisible: normalized.doorCodeVisible,
+              doorCode: normalized.doorCode,
+              hasSmartLock: normalized.hasSmartLock,
+              doorCodeLockedReason: normalized.doorCodeLockedReason,
+              doorCodeLabel: normalized.doorCodeLabel,
+              rebookingAssistToken: normalized.rebookingAssistToken,
+              rebookingAssistUrl: normalized.rebookingAssistUrl,
+              roomReadinessStatus: normalized.roomReadinessStatus,
+              guidebookAppliancesText: normalized.guidebookAppliancesText,
+              guidebookWifiTroubleshootingText: normalized.guidebookWifiTroubleshootingText,
+              guidebookTrashParkingText: normalized.guidebookTrashParkingText,
+              guidebookCheckoutChecklistText: normalized.guidebookCheckoutChecklistText,
+              guidebookFoodThingsTodoText: normalized.guidebookFoodThingsTodoText,
+              nearbyLandmarks: normalized.nearbyLandmarks,
+              // GUEST-144/147: nearby places and the safety card must still be there with no signal.
+              guidebookLocalAreaPins: normalized.guidebookLocalAreaPins,
+              safetyEmergency: normalized.safetyEmergency,
+              customWelcomePolicies: normalized.customWelcomePolicies ?? null,
+              mealPlanCode: normalized.mealPlanCode,
+              cancellationPolicy: normalized.cancellationPolicy,
+              cancellationHeadline: normalized.cancellationHeadline,
+              cancellationDetail: normalized.cancellationDetail,
+              cancellationTiers: Array.isArray(normalized.cancellationTiers) ? normalized.cancellationTiers : null,
+              includedPackage: normalized.includedPackage ?? null,
+              savedAtUtc: new Date().toISOString(),
+            };
+            const serialized = JSON.stringify(snapshot);
+            localStorage.setItem(scopedCacheKey, serialized);
+            localStorage.removeItem(legacyCacheKey);
+          }
         } catch {
           // ignore storage quota/privacy failures
         }
@@ -1137,13 +1174,20 @@ export default function BookingConfirmationPage() {
         console.error(err);
         const status = err?.httpStatus;
         const isExplicitAuthOrNotFound = status === 404 || status === 401 || status === 403;
-        if (!isExplicitAuthOrNotFound && status === undefined) {
+        if (isExplicitAuthOrNotFound) {
           try {
-            const raw = localStorage.getItem(scopedCacheKey) ?? localStorage.getItem(legacyCacheKey);
+            localStorage.removeItem(scopedCacheKey);
+            localStorage.removeItem(legacyCacheKey);
+          } catch {
+            // ignore storage errors
+          }
+        } else if (status === undefined) {
+          try {
+            const raw = localStorage.getItem(scopedCacheKey);
             if (raw) {
               const cached = JSON.parse(raw) as BookingSummary;
               if (cached && String(cached.bookingId) === String(bookingId)) {
-                setBooking(cached);
+                setBooking(sanitizeOfflineCachedBooking(cached));
                 setIsOfflineCachedCopy(true);
                 setLoadFailure(null);
                 return;
