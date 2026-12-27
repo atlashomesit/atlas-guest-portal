@@ -119,9 +119,12 @@ export const TripSummarySharePage: React.FC = () => {
   const mapsUrl = mapsLink.href;
   const isApproxMapsPin = mapsLink.precision === "approx";
 
+  const seoHeading = summary.propertyName?.trim() || summary.tenantBrand?.trim() || summary.unitName?.trim() || "";
+  const seoTitle = seoHeading ? `${seoHeading} — ${t('sweep.sharedTripSummary')}` : t('sweep.sharedTripSummary');
+
   return (
     <div className="min-h-screen bg-bg-page">
-      <SEO title={t('sweep.sharedTripSummary')} description="Privacy-safe shared stay summary." robots="noindex, nofollow" />
+      <SEO title={seoTitle} description="Privacy-safe shared stay summary." siteName={summary.tenantBrand?.trim() || summary.propertyName?.trim() || undefined} robots="noindex, nofollow" />
       <main
         data-testid="trip-summary-page"
         className="mx-auto max-w-lg px-4 py-8 sm:py-12"
@@ -132,7 +135,7 @@ export const TripSummarySharePage: React.FC = () => {
         </div>
 
         {summary.tenantBrand && (
-          <p className="mt-3 text-xs font-medium uppercase tracking-wide text-text-secondary">
+          <p data-testid="trip-summary-tenant-brand" className="mt-3 text-xs font-medium uppercase tracking-wide text-text-secondary">
             {summary.tenantBrand}
           </p>
         )}
@@ -141,7 +144,7 @@ export const TripSummarySharePage: React.FC = () => {
           {summary.propertyName || summary.unitName || "Your stay"}
         </h1>
         {summary.unitName && summary.propertyName && summary.unitName !== summary.propertyName && (
-          <p className="text-sm text-text-secondary mt-0.5">{summary.unitName}</p>
+          <p data-testid="trip-summary-unit-name" className="text-sm text-text-secondary mt-0.5">{summary.unitName}</p>
         )}
 
         <p className="mt-2 text-xs text-text-secondary">

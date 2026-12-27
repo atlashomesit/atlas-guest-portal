@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import { useTranslation } from '@/hooks/useTranslation';
 
@@ -20,6 +20,10 @@ export const TripSummaryShareCard: React.FC<TripSummaryShareCardProps> = ({
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    setShareToken(initialShareToken ?? null);
+  }, [initialShareToken]);
 
   const shareUrl =
     shareToken && typeof window !== "undefined"
