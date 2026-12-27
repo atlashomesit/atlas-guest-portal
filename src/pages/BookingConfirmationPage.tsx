@@ -1617,10 +1617,37 @@ export default function BookingConfirmationPage() {
     resolvedBookingId && token && !companionToken && booking.hasProformaInvoice === true
       ? buildApiUrl(`/api/public/bookings/${resolvedBookingId}/proforma.pdf?t=${encodeURIComponent(token)}`)
       : "";
+  const posOrderReceipts: Array<{ id: number; label: string }> = (() => {
+    if (!resolvedBookingId || !token || companionToken) return [];
+    const seen = new Set<number>();
+    const list: Array<{ id: number; label: string }> = [];
+    if (Array.isArray(booking.posOrders) && booking.posOrders.length > 0) {
+      for (const po of booking.posOrders) {
+        if (typeof po?.id === "number" && po.id > 0 && !seen.has(po.id)) {
+          seen.add(po.id);
+          list.push({ id: po.id, label: po.orderNumber?.trim() || `#${po.id}` });
+        }
+      }
+    }
+    if (Array.isArray(booking.expressCheckoutItems)) {
+      for (const item of booking.expressCheckoutItems) {
+        if (!item?.category || item.category.toLowerCase() !== "pos") continue;
+        const match = /^pos-(\d+)$/i.exec(item.id ?? "");
+        if (!match) continue;
+        const id = Number(match[1]);
+        if (Number.isInteger(id) && id > 0 && !seen.has(id)) {
+          seen.add(id);
+          const cleaned = (item.label ?? "").replace(/^Food\s*\/\s*POS\s*/i, "").trim();
+          list.push({ id, label: cleaned || `#${id}` });
+        }
+      }
+    }
+    return list;
+  })();
   const hasPosOrdersForDocs =
+    posOrderReceipts.length > 0 ||
     (booking.posOrderCount ?? 0) > 0 ||
     booking.hasPosOrders === true ||
-    (Array.isArray(booking.posOrders) && booking.posOrders.length > 0) ||
     (Array.isArray(booking.expressCheckoutItems) &&
       booking.expressCheckoutItems.some(
         (item) => Boolean(item.category) && item.category.toLowerCase() === "pos",
@@ -2706,9 +2733,31 @@ export default function BookingConfirmationPage() {
                         : t("confirmation.downloadBillOfSupplyPdf")}
                     </a>
                   )}
-                  {posReceiptPdfUrl && (
+                  {posOrderReceipts.length > 1 ? (
+                    posOrderReceipts.map((order, idx) => (
+                      <a
+                        key={order.id}
+                        href={buildApiUrl(
+                          `/api/public/bookings/${resolvedBookingId}/pos-receipt.pdf?t=${encodeURIComponent(token!)}&orderId=${order.id}`,
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        download={`pos-receipt-${resolvedBookingId}-${order.id}.pdf`}
+                        data-testid={idx === 0 ? "download-pos-receipt-pdf-btn" : `download-pos-receipt-pdf-btn-${order.id}`}
+                        className="inline-flex items-center justify-center rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3.5 hover:bg-brand-primary/5 transition-colors"
+                      >
+                        {`${t("confirmation.downloadPosReceiptPdf")} (${order.label})`}
+                      </a>
+                    ))
+                  ) : posReceiptPdfUrl ? (
                     <a
-                      href={posReceiptPdfUrl}
+                      href={
+                        posOrderReceipts.length === 1
+                          ? buildApiUrl(
+                              `/api/public/bookings/${resolvedBookingId}/pos-receipt.pdf?t=${encodeURIComponent(token!)}&orderId=${posOrderReceipts[0].id}`,
+                            )
+                          : posReceiptPdfUrl
+                      }
                       target="_blank"
                       rel="noopener noreferrer"
                       download={`pos-receipt-${resolvedBookingId}.pdf`}
@@ -2717,7 +2766,7 @@ export default function BookingConfirmationPage() {
                     >
                       {t("confirmation.downloadPosReceiptPdf")}
                     </a>
-                  )}
+                  ) : null}
                   {splitBillSlots.map((slot) => (
                     <a
                       key={slot.slotIndex}
