@@ -14,6 +14,7 @@ import { logUserAction, reportError } from "../lib/monitoring";
 import { useTranslation } from '@/hooks/useTranslation';
 import { translate } from '@/i18n/i18n';
 import { guestErrorText } from "@/utils/serverReason";
+import "./BecomeHost.css";
 
 const PROPERTY_TYPES = [
   "Apartment",
@@ -89,8 +90,8 @@ const styles = {
   page: {
     minHeight: "100vh",
     background: "var(--gradient-hero, linear-gradient(145deg, #fde0c8 0%, #f5c8b0 18%, #f0c0c0 35%, #e8c8e0 52%, #d8c0e8 72%, #ccc0ee 100%))",
-    paddingTop: 40,
-    paddingBottom: 60,
+    paddingTop: 24,
+    paddingBottom: 48,
   } as React.CSSProperties,
   container: {
     maxWidth: 620,
@@ -99,50 +100,32 @@ const styles = {
   } as React.CSSProperties,
   header: {
     textAlign: "center" as const,
-    marginBottom: 32,
+    marginBottom: 24,
   } as React.CSSProperties,
-  stepper: {
-    display: "flex",
-    justifyContent: "center",
-    gap: 8,
-    marginBottom: 32,
-  } as React.CSSProperties,
-  stepDot: (_active: boolean, _completed: boolean): React.CSSProperties => ({
-    display: "flex",
-    alignItems: "center",
-    gap: 6,
-  }),
   dot: (active: boolean, completed: boolean): React.CSSProperties => ({
     width: 32,
     height: 32,
+    flexShrink: 0,
     borderRadius: "50%",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
     fontWeight: 700,
     fontSize: 14,
-    color: active || completed ? "#fff" : "var(--text-muted, #475569)",
+    color: active || completed ? "#fff" : "var(--text-muted, #6b4a48)",
     background: active
-      ? "var(--cta-primary, #2563eb)"
+      ? "var(--cta-primary, #c04528)"
       : completed
         ? "#157046"
         : "#f0e6dc",
     transition: "all 0.3s ease",
   }),
-  stepLine: (completed: boolean): React.CSSProperties => ({
-    width: 40,
-    height: 3,
-    borderRadius: 2,
-    background: completed ? "#157046" : "#f0e6dc",
-    alignSelf: "center",
-    transition: "background 0.3s ease",
-  }),
   stepLabel: (active: boolean): React.CSSProperties => ({
     fontSize: 12,
     fontWeight: active ? 600 : 400,
-    color: active ? "var(--text-primary, #1e293b)" : "var(--text-muted, #475569)",
+    color: active ? "var(--text-primary, #3b1f1e)" : "var(--text-muted, #6b4a48)",
     textAlign: "center",
-    marginTop: 4,
+    lineHeight: 1.25,
   }),
   fieldGroup: {
     marginBottom: 16,
@@ -151,17 +134,18 @@ const styles = {
     display: "block",
     fontSize: 14,
     fontWeight: 600,
-    color: "var(--text-primary, #1e293b)",
+    color: "var(--text-primary, #3b1f1e)",
     marginBottom: 4,
   } as React.CSSProperties,
   buttonRow: {
     display: "flex",
+    flexWrap: "wrap" as const,
     gap: 12,
     marginTop: 24,
   } as React.CSSProperties,
   prefillBox: {
-    background: "var(--bg-muted, #f1f5f9)",
-    border: "1px dashed var(--cta-primary, #2563eb)",
+    background: "var(--bg-muted, #fde0c8)",
+    border: "1px dashed var(--cta-primary, #c04528)",
     borderRadius: 12,
     padding: 16,
     marginTop: 16,
@@ -175,7 +159,7 @@ const styles = {
   } as React.CSSProperties,
   successBox: {
     textAlign: "center" as const,
-    padding: "40px 20px",
+    padding: "32px 16px",
   } as React.CSSProperties,
   successIcon: {
     width: 64,
@@ -189,30 +173,38 @@ const styles = {
     fontSize: 32,
   } as React.CSSProperties,
   adminLink: {
-    display: "inline-block",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 48,
     marginTop: 16,
     padding: "12px 24px",
-    background: "var(--cta-primary, #2563eb)",
-    color: "#fff",
-    borderRadius: 8,
+    background: "var(--cta-primary, #c04528)",
+    color: "var(--text-on-cta, #fff)",
+    borderRadius: 9999,
     fontWeight: 600,
     textDecoration: "none",
     transition: "opacity 0.2s",
   } as React.CSSProperties,
   hint: {
     fontSize: 14,
-    color: "var(--text-muted, #475569)",
+    color: "var(--text-muted, #6b4a48)",
     marginTop: 4,
   } as React.CSSProperties,
 };
 
 function StepIndicator({ current }: { current: number }) {
   return (
-    <div style={styles.stepper}>
+    <div className="become-host-stepper">
       {stepLabels.map((label, i) => (
         <React.Fragment key={label}>
-          {i > 0 && <div style={styles.stepLine(i <= current)} />}
-          <div style={styles.stepDot(i === current, i < current)}>
+          {i > 0 && (
+            <div
+              className="become-host-step-line"
+              style={{ background: i <= current ? "#157046" : "#f0e6dc" }}
+            />
+          )}
+          <div className="become-host-step">
             <div style={styles.dot(i === current, i < current)}>
               {i < current ? "✓" : i + 1}
             </div>
@@ -517,8 +509,8 @@ const BecomeHost = () => {
               <div className="mt-4">
                 <Link
                   to="/"
-                  className="text-sm"
-                  style={{ color: "var(--cta-primary, #2563eb)" }}
+                  className="inline-flex items-center justify-center min-h-[44px] px-3 text-sm font-medium"
+                  style={{ color: "var(--brand-primary-dark, #9e351d)" }}
                 >
                   {t('selfCheckIn.backToHomepage')}
                 </Link>
@@ -533,36 +525,36 @@ const BecomeHost = () => {
   return (
     <section style={styles.page} data-testid="become-host-page">
       {/* ── Hero Section ── */}
-      <div className="max-w-3xl mx-auto px-4 text-center mb-10">
+      <div className="max-w-3xl mx-auto px-4 text-center mb-8 sm:mb-10">
         <h1
-          className="text-4xl sm:text-5xl font-extrabold tracking-tight leading-tight"
-          style={{ color: "var(--text-primary, #1e293b)" }}
+          className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight"
+          style={{ color: "var(--text-primary, #3b1f1e)" }}
         >
           {t('sweep.turnYourPropertyIntoA')}{" "}
-          <span style={{ color: "var(--cta-primary, #2563eb)" }}>{t('sweep.thrivingHomestay')}</span>
+          <span style={{ color: "var(--cta-primary, #c04528)" }}>{t('sweep.thrivingHomestay')}</span>
         </h1>
         <p
-          className="mt-4 text-lg"
-          style={{ color: "var(--text-muted, #6b5a55)", maxWidth: 560, margin: "16px auto 0" }}
+          className="mt-3 sm:mt-4 text-base sm:text-lg"
+          style={{ color: "var(--text-muted, #6b4a48)", maxWidth: 560, margin: "12px auto 0" }}
         >{t('sweep.givesYouTheToolsToManage', { pmsLabel })}</p>
         <a
           href="#host-signup-form"
-          className="inline-block mt-6 px-8 py-3 rounded-xl text-white font-semibold text-lg shadow-lg hover:shadow-xl transition-all"
-          style={{ background: "var(--cta-primary, #2563eb)" }}
+          className="inline-flex items-center justify-center min-h-[48px] mt-5 sm:mt-6 px-7 sm:px-8 py-3 rounded-full text-[var(--text-on-cta,#fff)] font-semibold text-base sm:text-lg shadow-lg hover:shadow-xl transition-all"
+          style={{ background: "var(--cta-primary, #c04528)" }}
         >
           {t('sweep.startYourDayFreeTrial')}
         </a>
-        <div className="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="mt-6 sm:mt-10 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
           {HERO_BADGES.map((b) => (
             <div
               key={b.label}
               className="flex flex-col items-center gap-1 p-3 rounded-xl"
-              style={{ background: "rgba(255,255,255,0.7)" }}
+              style={{ background: "rgba(255,255,255,0.78)" }}
             >
               <span className="text-2xl">{b.icon}</span>
               <span
-                className="text-sm font-medium"
-                style={{ color: "var(--text-primary, #1e293b)" }}
+                className="text-xs sm:text-sm font-medium"
+                style={{ color: "var(--text-primary, #3b1f1e)" }}
               >
                 {b.label}
               </span>
@@ -577,40 +569,40 @@ const BecomeHost = () => {
           sourced numbers or from the host's own inputs. BecomeHost.test.tsx guards this. */}
 
       {/* ── Comparison Table: Self-managed vs Atlas Managed ── */}
-      <div className="max-w-2xl mx-auto px-4 mb-12">
+      <div className="max-w-2xl mx-auto px-4 mb-10 sm:mb-12">
         <div
           className="rounded-2xl overflow-hidden"
           style={{
-            background: "rgba(255,255,255,0.85)",
-            boxShadow: "0 1px 3px rgba(0,0,0,0.08)",
+            background: "rgba(255,255,255,0.88)",
+            boxShadow: "0 1px 3px rgba(59,31,30,0.08)",
           }}
         >
-          <div className="p-6 pb-2 text-center">
+          <div className="p-4 sm:p-6 pb-2 text-center">
             <h2
-              className="text-2xl font-bold"
-              style={{ color: "var(--text-primary, #1e293b)" }}
+              className="text-xl sm:text-2xl font-bold"
+              style={{ color: "var(--text-primary, #3b1f1e)" }}
             >{t('sweep.diyVsSoftware', { pmsLabel })}</h2>
-            <p className="text-sm mt-1" style={{ color: "var(--text-muted, #6b5a55)" }}>{t('sweep.seeWhatYouGetWithSoftware', { pmsLabel })}</p>
+            <p className="text-sm mt-1" style={{ color: "var(--text-muted, #6b4a48)" }}>{t('sweep.seeWhatYouGetWithSoftware', { pmsLabel })}</p>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-xs sm:text-sm">
               <thead>
                 <tr style={{ borderBottom: "2px solid var(--border-strong, #e5cfc0)" }}>
                   <th
-                    className="text-left p-3 pl-6 font-semibold"
-                    style={{ color: "var(--text-muted, #6b5a55)" }}
+                    className="text-left px-2.5 py-2.5 sm:px-5 sm:py-3 font-semibold"
+                    style={{ color: "var(--text-muted, #6b4a48)" }}
                   >
                     {t('sweep.feature')}
                   </th>
                   <th
-                    className="p-3 text-center font-semibold"
-                    style={{ color: "var(--text-muted, #475569)" }}
+                    className="px-2 py-2.5 sm:px-4 sm:py-3 text-center font-semibold"
+                    style={{ color: "var(--text-muted, #6b4a48)" }}
                   >
                     {t('sweep.selfManaged')}
                   </th>
                   <th
-                    className="p-3 pr-6 text-center font-semibold"
-                    style={{ color: "var(--cta-primary, #2563eb)" }}
+                    className="px-2.5 py-2.5 sm:px-5 sm:py-3 text-left sm:text-center font-semibold"
+                    style={{ color: "var(--brand-primary-dark, #9e351d)" }}
                   >
                     {pmsLabel}
                   </th>
@@ -628,19 +620,19 @@ const BecomeHost = () => {
                     }}
                   >
                     <td
-                      className="p-3 pl-6 font-medium"
-                      style={{ color: "var(--text-primary, #1e293b)" }}
+                      className="px-2.5 py-2.5 sm:px-5 sm:py-3 font-medium break-words"
+                      style={{ color: "var(--text-primary, #3b1f1e)" }}
                     >
                       {row.feature}
                     </td>
                     <td
-                      className="p-3 text-center"
-                      style={{ color: "var(--text-muted, #475569)" }}
+                      className="px-2 py-2.5 sm:px-4 sm:py-3 text-center break-words"
+                      style={{ color: "var(--text-muted, #6b4a48)" }}
                     >
                       {row.self}
                     </td>
                     <td
-                      className="p-3 pr-6 text-center font-semibold"
+                      className="px-2.5 py-2.5 sm:px-5 sm:py-3 text-left sm:text-center font-semibold break-words"
                       style={{ color: "#157046" }}
                     >
                       ✓ {row.atlas}
@@ -808,13 +800,7 @@ const BecomeHost = () => {
                   ))}
                 </Input>
               </div>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
-                  gap: 12,
-                }}
-              >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div style={styles.fieldGroup}>
                   <label htmlFor="city" style={styles.label}>
                     {t('sweep.city')}
@@ -967,44 +953,37 @@ const BecomeHost = () => {
               />
 
               <Typography variant="h3">{t('checkout.confirmYourDetails')}</Typography>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
-                  gap: "8px 24px",
-                  fontSize: 14,
-                }}
-              >
-                <div>
-                  <span style={{ color: "var(--text-muted, #6b5a55)" }}>{t('contactUs.nameLabel')}</span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 text-sm">
+                <div className="min-w-0 break-words">
+                  <span style={{ color: "var(--text-muted, #6b4a48)" }}>{t('contactUs.nameLabel')}</span>
                   <p style={{ fontWeight: 600 }}>{contact.displayName}</p>
                 </div>
-                <div>
-                  <span style={{ color: "var(--text-muted, #6b5a55)" }}>{t('checkout.email')}</span>
+                <div className="min-w-0 break-words">
+                  <span style={{ color: "var(--text-muted, #6b4a48)" }}>{t('checkout.email')}</span>
                   <p style={{ fontWeight: 600 }}>{contact.email}</p>
                 </div>
-                <div>
-                  <span style={{ color: "var(--text-muted, #6b5a55)" }}>{t('checkout.phone')}</span>
+                <div className="min-w-0 break-words">
+                  <span style={{ color: "var(--text-muted, #6b4a48)" }}>{t('checkout.phone')}</span>
                   <p style={{ fontWeight: 600 }}>{contact.phone}</p>
                 </div>
-                <div>
-                  <span style={{ color: "var(--text-muted, #6b5a55)" }}>{t('sweep.type')}</span>
+                <div className="min-w-0 break-words">
+                  <span style={{ color: "var(--text-muted, #6b4a48)" }}>{t('sweep.type')}</span>
                   <p style={{ fontWeight: 600 }}>{property.propertyType}</p>
                 </div>
-                <div>
-                  <span style={{ color: "var(--text-muted, #6b5a55)" }}>{t('sweep.city')}</span>
+                <div className="min-w-0 break-words">
+                  <span style={{ color: "var(--text-muted, #6b4a48)" }}>{t('sweep.city')}</span>
                   <p style={{ fontWeight: 600 }}>{property.city}</p>
                 </div>
-                <div>
-                  <span style={{ color: "var(--text-muted, #6b5a55)" }}>{t('sweep.pincode')}</span>
+                <div className="min-w-0 break-words">
+                  <span style={{ color: "var(--text-muted, #6b4a48)" }}>{t('sweep.pincode')}</span>
                   <p style={{ fontWeight: 600 }}>{property.pincode}</p>
                 </div>
-                <div style={{ gridColumn: "1 / -1" }}>
-                  <span style={{ color: "var(--text-muted, #6b5a55)" }}>{t('sweep.address')}</span>
+                <div className="sm:col-span-2 min-w-0 break-words">
+                  <span style={{ color: "var(--text-muted, #6b4a48)" }}>{t('sweep.address')}</span>
                   <p style={{ fontWeight: 600 }}>{property.address}</p>
                 </div>
-                <div>
-                  <span style={{ color: "var(--text-muted, #6b5a55)" }}>{t('searchPage.rooms')}</span>
+                <div className="min-w-0 break-words">
+                  <span style={{ color: "var(--text-muted, #6b4a48)" }}>{t('searchPage.rooms')}</span>
                   <p style={{ fontWeight: 600 }}>{property.roomCount}</p>
                 </div>
               </div>
@@ -1042,12 +1021,13 @@ const BecomeHost = () => {
         <Typography
           variant="muted"
           className="text-center mt-4"
-          style={{ fontSize: 12 }}
+          style={{ fontSize: 14 }}
         >
           {t('sweep.alreadyAHost')}{" "}
           <a
             href={getAdminPortalLoginUrl()}
-            style={{ color: "var(--cta-primary, #2563eb)", fontWeight: 600 }}
+            className="inline-flex items-center min-h-[44px] px-1 underline-offset-4 hover:underline"
+            style={{ color: "var(--brand-primary-dark, #9e351d)", fontWeight: 600 }}
           >
             {t('sweep.signInToTheAdminPortal')}
           </a>

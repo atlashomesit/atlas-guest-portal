@@ -113,31 +113,32 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
 
   if (!activeCode || expired) {
     return (
-      <main
+      <section
         data-testid="pos-cfd-pair-screen"
         style={{
-          minHeight: "100vh",
+          minHeight: "min(520px, calc(100dvh - 180px))",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          padding: 20,
-          background: "#0f172a",
-          color: "#f8fafc",
-          fontFamily: "system-ui, -apple-system, sans-serif",
+          padding: "28px 16px 48px",
+          background: "var(--gradient-section, linear-gradient(180deg, #fefcf9 0%, #fde0c8 100%))",
+          color: "var(--text-primary, #3b1f1e)",
+          boxSizing: "border-box",
         }}
       >
         <div
           style={{
             width: "100%",
-            maxWidth: 380,
-            background: "#1e293b",
-            borderRadius: 16,
+            maxWidth: 400,
+            background: "var(--bg-surface, #ffffff)",
+            border: "1px solid var(--border-subtle, rgba(59, 31, 30, 0.12))",
+            borderRadius: 20,
             padding: 24,
-            boxShadow: "0 12px 32px rgba(0,0,0,0.35)",
+            boxShadow: "var(--shadow-level-2, 0 4px 28px rgba(59, 31, 30, 0.08))",
           }}
         >
-          <h1 style={{ margin: "0 0 8px", fontSize: 22, fontWeight: 700 }}>{t('sweep.customerDisplay')}</h1>
-          <p style={{ margin: "0 0 16px", fontSize: 14, color: "#cbd5e1" }}>
+          <h1 style={{ margin: "0 0 8px", fontSize: 24, fontWeight: 700, color: "var(--text-primary, #3b1f1e)" }}>{t('sweep.customerDisplay')}</h1>
+          <p style={{ margin: "0 0 18px", fontSize: 14, lineHeight: 1.5, color: "var(--text-muted, #6b4a48)" }}>
             {t('sweep.enterTheCharacterPairingCodeShown')}
           </p>
           {errorMsg && (
@@ -147,10 +148,12 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
               style={{
                 marginBottom: 14,
                 padding: "10px 12px",
-                borderRadius: 8,
-                background: "#7f1d1d",
-                color: "#fecaca",
+                borderRadius: 10,
+                background: "#fef2f2",
+                border: "1px solid #fecaca",
+                color: "#991b1b",
                 fontSize: 13,
+                fontWeight: 500,
               }}
             >
               {errorMsg}
@@ -166,11 +169,14 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
               placeholder={t('sweep.egPairingCode')}
               maxLength={12}
               style={{
+                width: "100%",
+                boxSizing: "border-box",
+                minHeight: 48,
                 padding: "12px 14px",
-                borderRadius: 10,
-                border: "1px solid #475569",
-                background: "#0f172a",
-                color: "#f8fafc",
+                borderRadius: 12,
+                border: "1.5px solid var(--border-input, var(--border-strong, rgba(59, 31, 30, 0.22)))",
+                background: "var(--bg-primary, #fefcf9)",
+                color: "var(--text-primary, #3b1f1e)",
                 fontSize: 18,
                 letterSpacing: 3,
                 textAlign: "center",
@@ -181,21 +187,24 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
               type="submit"
               data-testid="pos-cfd-pair-submit"
               style={{
-                padding: "12px 16px",
-                borderRadius: 10,
+                width: "100%",
+                minHeight: 48,
+                padding: "12px 18px",
+                borderRadius: "var(--radius-pill, 9999px)",
                 border: "none",
-                background: "#2563eb",
-                color: "#ffffff",
+                background: "var(--cta-primary, #c04528)",
+                color: "var(--text-on-cta, #ffffff)",
                 fontSize: 15,
                 fontWeight: 600,
                 cursor: "pointer",
+                boxShadow: "var(--shadow-cta, 0 6px 22px rgba(212, 114, 78, 0.35))",
               }}
             >
               {t('sweep.connectDisplay')}
             </button>
           </form>
         </div>
-      </main>
+      </section>
     );
   }
 
@@ -207,14 +216,13 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
   const upiPayload = snapshot?.upiQrPayload?.trim() || "";
 
   return (
-    <main
+    <section
       data-testid="pos-cfd-live-screen"
       style={{
-        minHeight: "100vh",
-        background: "#0f172a",
-        color: "#f8fafc",
-        fontFamily: "system-ui, -apple-system, sans-serif",
-        padding: 16,
+        minHeight: "min(560px, calc(100dvh - 160px))",
+        background: "var(--gradient-section, linear-gradient(180deg, #fefcf9 0%, #fde0c8 100%))",
+        color: "var(--text-primary, #3b1f1e)",
+        padding: "24px 16px 48px",
         boxSizing: "border-box",
       }}
     >
@@ -226,25 +234,27 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
             alignItems: "center",
             flexWrap: "wrap",
             gap: 8,
-            borderBottom: "1px solid #334155",
+            borderBottom: "1px solid var(--border-strong, rgba(59, 31, 30, 0.16))",
             paddingBottom: 12,
           }}
         >
-          <h1 data-testid="pos-cfd-brand" style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>
+          <h1 data-testid="pos-cfd-brand" style={{ margin: 0, fontSize: 22, fontWeight: 700, color: "var(--text-primary, #3b1f1e)" }}>
             {brandName}
           </h1>
-          <span style={{ fontSize: 12, color: "#94a3b8" }}>{`Paired · ${activeCode}`}</span>
+          <span style={{ fontSize: 12, fontWeight: 600, color: "var(--text-muted, #6b4a48)" }}>{`Paired · ${activeCode}`}</span>
         </header>
 
         {errorMsg && (
           <div
             role="status"
             style={{
-              padding: "8px 12px",
-              borderRadius: 8,
-              background: "#78350f",
-              color: "#fef3c7",
+              padding: "10px 12px",
+              borderRadius: 10,
+              background: "#fffbeb",
+              border: "1px solid #fcd34d",
+              color: "#92400e",
               fontSize: 13,
+              fontWeight: 500,
             }}
           >
             {errorMsg}
@@ -252,21 +262,24 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
         )}
 
         {loading ? (
-          <div data-testid="pos-cfd-loading" style={{ padding: 32, textAlign: "center", color: "#94a3b8" }}>
+          <div data-testid="pos-cfd-loading" style={{ padding: 32, textAlign: "center", color: "var(--text-muted, #6b4a48)" }}>
             {t('sweep.connectingToTill')}
           </div>
         ) : isSettled ? (
           <section
             data-testid="pos-cfd-settled"
             style={{
-              background: "#064e3b",
-              borderRadius: 16,
-              padding: 32,
+              background: "#ecfdf5",
+              border: "1px solid #6ee7b7",
+              color: "#065f46",
+              borderRadius: 20,
+              padding: 28,
               textAlign: "center",
+              boxShadow: "var(--shadow-level-1, 0 2px 12px rgba(59, 31, 30, 0.06))",
             }}
           >
-            <h2 style={{ margin: "0 0 8px", fontSize: 26, fontWeight: 700 }}>{t('sweep.paymentReceived')}</h2>
-            <p style={{ margin: 0, fontSize: 16, color: "#d1fae5" }}>
+            <h2 style={{ margin: "0 0 8px", fontSize: 26, fontWeight: 700, color: "#065f46" }}>{t('sweep.paymentReceived')}</h2>
+            <p style={{ margin: 0, fontSize: 16, color: "#047857", fontWeight: 500 }}>
               {`Thank you! Paid ${formatInr(snapshot?.netPayable)}`}
             </p>
           </section>
@@ -274,14 +287,16 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
           <section
             data-testid="pos-cfd-idle"
             style={{
-              background: "#1e293b",
-              borderRadius: 16,
-              padding: 36,
+              background: "var(--bg-surface, #ffffff)",
+              border: "1px solid var(--border-subtle, rgba(59, 31, 30, 0.12))",
+              borderRadius: 20,
+              padding: 32,
               textAlign: "center",
+              boxShadow: "var(--shadow-level-1, 0 2px 12px rgba(59, 31, 30, 0.06))",
             }}
           >
-            <h2 style={{ margin: "0 0 8px", fontSize: 24, fontWeight: 700 }}>{brandName}</h2>
-            <p style={{ margin: 0, fontSize: 15, color: "#cbd5e1" }}>
+            <h2 style={{ margin: "0 0 8px", fontSize: 24, fontWeight: 700, color: "var(--text-primary, #3b1f1e)" }}>{brandName}</h2>
+            <p style={{ margin: 0, fontSize: 15, color: "var(--text-muted, #6b4a48)" }}>
               {t('sweep.yourBillWillAppearHereAs')}
             </p>
           </section>
@@ -289,7 +304,7 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
               gap: 16,
               alignItems: "start",
             }}
@@ -297,12 +312,14 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
             <section
               data-testid="pos-cfd-bill"
               style={{
-                background: "#1e293b",
-                borderRadius: 16,
-                padding: 16,
+                background: "var(--bg-surface, #ffffff)",
+                border: "1px solid var(--border-subtle, rgba(59, 31, 30, 0.12))",
+                borderRadius: 20,
+                padding: 18,
+                boxShadow: "var(--shadow-level-1, 0 2px 12px rgba(59, 31, 30, 0.06))",
               }}
             >
-              <h2 style={{ margin: "0 0 12px", fontSize: 16, fontWeight: 600, color: "#cbd5e1" }}>{t('sweep.yourBill')}</h2>
+              <h2 style={{ margin: "0 0 12px", fontSize: 16, fontWeight: 600, color: "var(--text-muted, #6b4a48)" }}>{t('sweep.yourBill')}</h2>
               <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
                 {items.map((item, idx) => (
                   <li
@@ -312,19 +329,19 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
                       display: "flex",
                       justifyContent: "space-between",
                       gap: 12,
-                      borderBottom: "1px solid #334155",
+                      borderBottom: "1px solid var(--border-subtle, rgba(59, 31, 30, 0.10))",
                       paddingBottom: 8,
                     }}
                   >
-                    <div>
-                      <div style={{ fontWeight: 600, fontSize: 15 }}>
+                    <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                      <div style={{ fontWeight: 600, fontSize: 15, color: "var(--text-primary, #3b1f1e)" }}>
                         {`${item.qty} × ${item.name}`}
                       </div>
                       {item.modifiers && (
-                        <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 2 }}>{item.modifiers}</div>
+                        <div style={{ fontSize: 12, color: "var(--text-muted, #6b4a48)", marginTop: 2 }}>{item.modifiers}</div>
                       )}
                     </div>
-                    <div style={{ fontWeight: 600, fontSize: 15, whiteSpace: "nowrap" }}>
+                    <div style={{ fontWeight: 600, fontSize: 15, whiteSpace: "nowrap", color: "var(--text-primary, #3b1f1e)" }}>
                       {formatInr(item.lineTotal)}
                     </div>
                   </li>
@@ -332,18 +349,18 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
               </ul>
 
               <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", color: "#cbd5e1" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", color: "var(--text-muted, #6b4a48)" }}>
                   <span>{t('bookingWidget.subtotal')}</span>
                   <span>{formatInr(snapshot?.subtotal)}</span>
                 </div>
                 {(snapshot?.discount ?? 0) > 0 && (
-                  <div style={{ display: "flex", justifyContent: "space-between", color: "#86efac" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", color: "#065f46", fontWeight: 500 }}>
                     <span>{t('sweep.discount')}</span>
                     <span>{`-${formatInr(snapshot?.discount)}`}</span>
                   </div>
                 )}
                 {(snapshot?.gstAmount ?? 0) > 0 && (
-                  <div style={{ display: "flex", justifyContent: "space-between", color: "#cbd5e1" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", color: "var(--text-muted, #6b4a48)" }}>
                     <span>GST</span>
                     <span>{formatInr(snapshot?.gstAmount)}</span>
                   </div>
@@ -355,12 +372,13 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
                     justifyContent: "space-between",
                     fontSize: 20,
                     fontWeight: 700,
-                    paddingTop: 8,
-                    borderTop: "1px solid #475569",
+                    paddingTop: 10,
+                    borderTop: "1px solid var(--border-strong, rgba(59, 31, 30, 0.20))",
+                    color: "var(--text-primary, #3b1f1e)",
                   }}
                 >
                   <span>{t('sweep.totalPayable')}</span>
-                  <span>{formatInr(snapshot?.netPayable)}</span>
+                  <span style={{ color: "var(--brand-primary-dark, #9e351d)" }}>{formatInr(snapshot?.netPayable)}</span>
                 </div>
               </div>
             </section>
@@ -370,22 +388,24 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
                 data-testid="pos-cfd-qr-box"
                 style={{
                   background: "#ffffff",
-                  color: "#0f172a",
-                  borderRadius: 16,
+                  color: "var(--text-primary, #3b1f1e)",
+                  border: "1px solid var(--border-subtle, rgba(59, 31, 30, 0.12))",
+                  borderRadius: 20,
                   padding: 20,
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
                   gap: 12,
                   textAlign: "center",
+                  boxShadow: "var(--shadow-level-1, 0 2px 12px rgba(59, 31, 30, 0.06))",
                 }}
               >
                 <div style={{ fontSize: 16, fontWeight: 700 }}>{t('sweep.scanPayViaUpi')}</div>
                 <div data-testid="pos-cfd-qr-svg" style={{ padding: 8, background: "#ffffff" }}>
                   <QRCodeSVG value={upiPayload} size={200} level="M" includeMargin />
                 </div>
-                <div style={{ fontSize: 18, fontWeight: 700 }}>{formatInr(snapshot?.netPayable)}</div>
-                <div style={{ fontSize: 12, color: "#475569" }}>
+                <div style={{ fontSize: 18, fontWeight: 700, color: "var(--brand-primary-dark, #9e351d)" }}>{formatInr(snapshot?.netPayable)}</div>
+                <div style={{ fontSize: 12, color: "var(--text-muted, #6b4a48)" }}>
                   {t('sweep.useGpayPhonepePaytmOrAny')}
                 </div>
               </section>
@@ -393,6 +413,6 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
           </div>
         )}
       </div>
-    </main>
+    </section>
   );
 }
