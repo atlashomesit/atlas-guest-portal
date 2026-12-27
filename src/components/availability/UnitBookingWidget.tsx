@@ -1762,7 +1762,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   }, [isDorm, normalizedMaxAdults, effectiveMaxAdults, activeChildAges.length, maxNonInfantGuests]);
 
   const quoteKey = gstRangeStartIso && gstRangeEndIso
-    ? `${gstRangeStartIso}|${gstRangeEndIso}|${selectedRatePlanId ?? ''}|${guests}|${activeChildAgesKey}`
+    ? `${gstRangeStartIso}|${gstRangeEndIso}|${selectedRatePlanId ?? ''}|${guests}|${activeChildAgesKey}|${activeInfants}`
     : null;
 
   // TASK-4331: fetch the server's own GST slab/amount for the selected range instead of
@@ -1849,8 +1849,8 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
           // forward onto the resolved default ratePlanId so Reserve activates immediately instead
           // of stalling behind a second sequential breakdown round-trip.
           if (prev == null && nextId != null && def?.isDefault && gstRangeStartIso && gstRangeEndIso) {
-            const defaultNullKey = `${gstRangeStartIso}|${gstRangeEndIso}||${guests}|${activeChildAgesKey}`;
-            const adoptedKey = `${gstRangeStartIso}|${gstRangeEndIso}|${nextId}|${guests}|${activeChildAgesKey}`;
+            const defaultNullKey = `${gstRangeStartIso}|${gstRangeEndIso}||${guests}|${activeChildAgesKey}|${activeInfants}`;
+            const adoptedKey = `${gstRangeStartIso}|${gstRangeEndIso}|${nextId}|${guests}|${activeChildAgesKey}|${activeInfants}`;
             setServerPriceBreakdownKey((k) => (k === defaultNullKey ? adoptedKey : k));
             setQuoteSettledKey((k) => (k === defaultNullKey ? adoptedKey : k));
           }
