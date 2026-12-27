@@ -73,6 +73,8 @@ interface CheckinDetails {
    */
   checkInSubmittedAtUtc?: string | null;
   isCompleted?: boolean | null;
+  /** STAY-020: True only when a persisted registration signature or check-in submission exists (never bare staff CheckedInAtUtc). */
+  hasRegistrationSignature?: boolean | null;
   /** GCP-050: the charge for the extra guests declared at check-in, while the host has not decided; null = nothing to pay. */
   extraGuestChargeInr?: number | null;
   guestCount?: number | null;
@@ -1621,9 +1623,18 @@ function SelfCheckInBooking() {
       // GCP-050: what the extra guests cost, if the server asked the host to approve them. A missing body says nothing.
       try {
         const saved = (await res.json()) as { extraGuestChargeInr?: number | null };
-        setDetails((prev) => (prev ? { ...prev, extraGuestChargeInr: saved?.extraGuestChargeInr ?? null } : prev));
+        setDetails((prev) =>
+          prev
+            ? {
+                ...prev,
+                extraGuestChargeInr: saved?.extraGuestChargeInr ?? null,
+                hasRegistrationSignature: true,
+              }
+            : prev,
+        );
       } catch {
-        // The check-in is saved; the amount is read again when the page is next opened.
+        // The check-in is saved; mark registration signed for this session so the PDF download button is immediately usable.
+        setDetails((prev) => (prev ? { ...prev, hasRegistrationSignature: true } : prev));
       }
       setStep("done");
     } catch {
@@ -3320,11 +3331,11 @@ function SelfCheckInBooking() {
               />
             </div>
 
-            {/* STAY-020-FE: Downloadable signed registration & rental agreement PDF once check-in completes */}
+            {/* STAY-020-FE: Downloadable signed registration & rental agreement PDF strictly when signed (never bare staff isCompleted) */}
             {(details.bookingRef || bookingRef || urlRef) && token && (
               <div className="mb-6 flex justify-center">
                 <SignedRegistrationPdfButton
-                  isSigned={Boolean(rulesAccepted || details.houseRulesSignedAt || details.isCompleted || step === "done")}
+                  isSigned={Boolean(details.hasRegistrationSignature === true || rulesAccepted || details.houseRulesSignedAt)}
                   bookingRef={(details.bookingRef || bookingRef || urlRef || "").trim()}
                   token={token}
                   testId="checkin-signed-registration-pdf-btn"
