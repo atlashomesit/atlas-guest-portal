@@ -13,7 +13,7 @@
   "type": "module",
   "scripts": {
     "dev": "node --max-old-space-size=8192 node_modules/vite/bin/vite.js --host",
-    "prebuild": "node scripts/verify-lockfile-linux-ci-deps.mjs && node scripts/run-validate-legal.mjs && node tools/optimize-images.mjs && node tools/generate-sitemap.mjs",
+    "prebuild": "node scripts/verify-lockfile-linux-ci-deps.mjs && node scripts/run-validate-legal.mjs && node tools/optimize-images.mjs",
     "build": "node scripts/verify-pages-env.mjs && node scripts/verify-well-known-config-precedence.mjs && vite build && node scripts/write-version-json.mjs",
     "build:functions": "wrangler pages functions build",
     "test:version-stamp": "node scripts/write-version-json.self-test.mjs",
