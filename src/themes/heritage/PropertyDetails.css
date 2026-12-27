@@ -111,7 +111,16 @@
   font-size: 12.5px; color: #64748b;
   margin: 4px 0 14px;
 }
-.pp-crumbs a { color: #64748b; text-decoration: none; }
+.pp-crumbs a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 4px;
+  color: #64748b;
+  text-decoration: none;
+}
 .pp-crumbs a:hover { color: #c2410c; }
 .pp-crumbs .pp-sep { color: #d6c2a8; }
 

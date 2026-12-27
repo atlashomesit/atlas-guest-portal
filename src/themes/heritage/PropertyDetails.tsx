@@ -2042,6 +2042,7 @@ useEffect(() => {
                     <Link
                       to={backToResultsHref}
                       data-testid="back-to-results"
+                      className="inline-flex items-center justify-center min-w-[44px] min-h-[44px]"
                       aria-label={isMarketplaceHost && !hasSearchFilters ? "Back to all listings" : "Search results"}
                     >
                       {isMarketplaceHost && !hasSearchFilters ? "Back to all listings" : "Search results"}
@@ -2060,9 +2061,9 @@ useEffect(() => {
                   </>
                 ) : (
                   <>
-                    <Link to={isMarketplaceHost ? backToResultsHref : "/"}>Home</Link>
+                    <Link to={isMarketplaceHost ? backToResultsHref : "/"} className="inline-flex items-center justify-center min-w-[44px] min-h-[44px]">Home</Link>
                     <span className="pp-sep" aria-hidden="true">›</span>
-                    <Link to={isMarketplaceHost ? backToResultsHref : "/#our-homes"}>{isMarketplaceHost ? "All Homes" : "Stays"}</Link>
+                    <Link to={isMarketplaceHost ? backToResultsHref : "/#our-homes"} className="inline-flex items-center justify-center min-w-[44px] min-h-[44px]">{isMarketplaceHost ? "All Homes" : "Stays"}</Link>
                     <span className="pp-sep" aria-hidden="true">›</span>
                   </>
                 )}
