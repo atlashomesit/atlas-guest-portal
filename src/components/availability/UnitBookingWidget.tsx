@@ -3233,12 +3233,17 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
 
       // TASK-102017: carry ?tenant=<slug> (and any search params) to the details route so
       // getApiHeaders() resolves the same tenant at Pay and on page refreshes.
-      let navSearch = currentSearch;
-      if (!tenantFromUrl && holdTenantSlug && isMarketplaceMode() && holdTenantSlug !== 'atlas') {
-        const sp = new URLSearchParams(currentSearch);
-        sp.set('tenant', holdTenantSlug);
-        navSearch = `?${sp.toString()}`;
+      // Sync guests in the carried query string so GuestDetailsPage's URL hydration never
+      // overwrites the guest's updated selection with a stale ?guests= param from the room URL.
+      const navParams = new URLSearchParams(currentSearch);
+      if (navParams.has('guests')) {
+        navParams.set('guests', String(guests));
       }
+      if (!tenantFromUrl && holdTenantSlug && isMarketplaceMode() && holdTenantSlug !== 'atlas') {
+        navParams.set('tenant', holdTenantSlug);
+      }
+      const navQs = navParams.toString();
+      const navSearch = navQs ? `?${navQs}` : '';
       navigate(`/book/${targetSlug}/${targetUnit}/details${navSearch}`);
     } catch (error: unknown) {
       console.error('[UnitBookingWidget] Reserve error:', error);
