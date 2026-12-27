@@ -416,7 +416,12 @@
     "addExtra": "Add extra",
     "addedToStay": "Added to your stay",
     "couldNotAddNow": "Could not add this extra right now.",
-    "couldNotAdd": "Could not add extra."
+    "couldNotAdd": "Could not add extra.",
+    "onlyLeftForDates": "تبقى {{count}} فقط لتواريخك",
+    "soldOutForDates": "غير متوفر لتواريخك",
+    "notEnoughForDates": "لا تتوفر كمية كافية لتواريخ إقامتك. يرجى اختيار كمية أقل.",
+    "decreaseQuantity": "تقليل كمية {{name}}",
+    "increaseQuantity": "زيادة كمية {{name}}"
   },
   "selfCheckout": {
     "title": "Heading out today?",

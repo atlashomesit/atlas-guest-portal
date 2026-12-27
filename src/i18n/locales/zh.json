@@ -416,7 +416,12 @@
     "addExtra": "Add extra",
     "addedToStay": "Added to your stay",
     "couldNotAddNow": "Could not add this extra right now.",
-    "couldNotAdd": "Could not add extra."
+    "couldNotAdd": "Could not add extra.",
+    "onlyLeftForDates": "您的日期仅剩 {{count}} 件",
+    "soldOutForDates": "您的日期已售罄",
+    "notEnoughForDates": "您所选入住日期的库存不足，请减少数量后重试。",
+    "decreaseQuantity": "减少{{name}}数量",
+    "increaseQuantity": "增加{{name}}数量"
   },
   "selfCheckout": {
     "title": "Heading out today?",
