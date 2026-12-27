@@ -9,6 +9,7 @@ import { trackEvent } from "../../../utils/analytics";
 import { buildHomeUnitPath, getPropertySlug } from "../../../utils/navigation";
 import OptimizedImage from "../../ui/OptimizedImage";
 import HostelDormBadge, { isHostelDorm } from "../../hostel/HostelDormBadge";
+import GuestReadyHostBadge from "@/components/property/GuestReadyHostBadge";
 import { useListingPhotosFromApi } from "../../../contexts/ListingPhotosContext";
 import { useTenantListings, type TenantPropertyRecord } from "../../../hooks/useTenantListings";
 import { filterGuestImageUrls, sanitizeGuestImageUrl } from "../../../utils/guestImageUrl";
@@ -506,6 +507,12 @@ const HomePage_Locations: React.FC<HomePageLocationsProps> = ({ listings }) => {
                   <HostelDormBadge
                     accommodationType={model.property?.accommodationType}
                     genderPolicy={model.property?.dormGenderPolicy}
+                  />
+
+                  <GuestReadyHostBadge
+                    earned={model.property?.isGuestReadyHost}
+                    badge={model.property?.engagementBadge}
+                    compact
                   />
 
                   {renderAmenities(model.property)}

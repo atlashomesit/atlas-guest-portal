@@ -6,6 +6,35 @@ export interface HostReadinessBadgeDto {
   description?: string;
 }
 
+/**
+ * HENG-012-FIX: Merge hydrated listing-detail badge fields without letting an omitted
+ * (`undefined`) `isGuestReadyHost` from GET /listings/{id} clobber an already-loaded `true` badge.
+ */
+export function mergeHydratedGuestReadyBadge(
+  prev: { isGuestReadyHost?: boolean; engagementBadge?: HostReadinessBadgeDto | null },
+  detail: { isGuestReadyHost?: unknown; engagementBadge?: unknown },
+): { isGuestReadyHost?: boolean; engagementBadge?: HostReadinessBadgeDto | null } {
+  const updates: { isGuestReadyHost?: boolean; engagementBadge?: HostReadinessBadgeDto | null } = {};
+  const rawBadge =
+    detail.engagementBadge && typeof detail.engagementBadge === 'object'
+      ? (detail.engagementBadge as HostReadinessBadgeDto)
+      : null;
+
+  if (typeof detail.isGuestReadyHost === 'boolean') {
+    if (detail.isGuestReadyHost !== Boolean(prev.isGuestReadyHost)) {
+      updates.isGuestReadyHost = detail.isGuestReadyHost;
+    }
+  } else if (rawBadge && !prev.isGuestReadyHost) {
+    updates.isGuestReadyHost = true;
+  }
+
+  if (rawBadge && !prev.engagementBadge) {
+    updates.engagementBadge = rawBadge;
+  }
+
+  return updates;
+}
+
 export interface GuestReadyHostBadgeProps {
   earned?: boolean;
   badge?: HostReadinessBadgeDto | null;

@@ -41,6 +41,7 @@ import { getUnitNoun, getTenantOverrides } from "../../tenant/tenantOverrides";
 import { getTenantContext } from "../../tenant/tenantContext";
 import { useHomeCardPriceLines } from "../../hooks/useHomeCardPriceLines";
 import OptimizedImage from "../../components/ui/OptimizedImage";
+import GuestReadyHostBadge from "@/components/property/GuestReadyHostBadge";
 import { repairMojibake } from "../../utils/textUtils";
 
 const resolveCoverImage = (property: TenantPropertyRecord): string => {
@@ -113,6 +114,7 @@ const EditorialFeaturedStays = () => {
                     {String(index + 1).padStart(2, "0")}
                   </span>
                   <h3 className="editorial-chapter-title">{title}</h3>
+                  <GuestReadyHostBadge earned={property.isGuestReadyHost} badge={property.engagementBadge} compact />
                   {property.property_location && (
                     <p className="editorial-chapter-location">{property.property_location}</p>
                   )}

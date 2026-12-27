@@ -24,6 +24,7 @@ import { sanitizeGuestImageUrl, filterGuestImageUrls } from "../../utils/guestIm
 import { getUnitNoun, getTenantOverrides } from "../../tenant/tenantOverrides";
 import { getTenantContext } from "../../tenant/tenantContext";
 import OptimizedImage from "../../components/ui/OptimizedImage";
+import GuestReadyHostBadge from "@/components/property/GuestReadyHostBadge";
 
 const resolveCoverImage = (property: TenantPropertyRecord): string => {
   const filtered = filterGuestImageUrls(property.property_img ?? []);
@@ -108,6 +109,7 @@ const CoastalListingsGallery = () => {
                       {property.property_location}
                     </p>
                   )}
+                  <GuestReadyHostBadge earned={property.isGuestReadyHost} badge={property.engagementBadge} compact />
                   <div className="flex items-center justify-between mt-2">
                     {/* TASK-4908 gate fix: was bound to --cta-primary (a decorative/button
                         token, unaudited for text use) — confirmed failing AA (3.77-4.30:1)

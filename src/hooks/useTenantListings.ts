@@ -15,6 +15,7 @@ import {
 } from "@/tenant/tenantOverrides";
 import { resolveEffectiveListingAddress } from "@/utils/listingAddress";
 import type { DormGenderPolicy } from "@/utils/dormListing";
+import type { HostReadinessBadgeDto } from "@/components/property/GuestReadyHostBadge";
 import { useTranslation } from '@/hooks/useTranslation';
 import { guestErrorText } from "@/utils/serverReason";
 
@@ -88,6 +89,9 @@ export type TenantPropertyRecord = {
   isParentCluster?: boolean | null;
   /** GUEST-061: the listing's city when the public listing payload names one. */
   city?: string | null;
+  /** HENG-012-FIX / HENG-015: server-backed white-label-safe Guest-Ready Host badge. */
+  isGuestReadyHost?: boolean;
+  engagementBadge?: HostReadinessBadgeDto | null;
 };
 
 export type TenantListingsState = "idle" | "loading" | "error" | "success";
@@ -209,6 +213,8 @@ export const mapDtoToProperty = (dto: PublicListing): TenantPropertyRecord => {
     clusterId: dto.clusterId ?? null,
     isParentCluster: dto.isParentCluster ?? (dto.clusterRole ? dto.clusterRole.toUpperCase() === 'PARENT' : null),
     city: dto.city ?? null,
+    isGuestReadyHost: dto.isGuestReadyHost === true,
+    engagementBadge: dto.engagementBadge ?? null,
   };
 };
 

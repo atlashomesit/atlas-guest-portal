@@ -43,6 +43,7 @@ import { compareAtlasHomesBuildingOrder } from "../utils/atlasHomesBuildingOrder
 import { buildApiUrl, getApiHeaders } from "../api/client";
 import { useCuratedCollection } from "../utils/curatedCollection"; // BNB-104
 import { isMarketplaceMode } from "../tenant/tenantResolver";
+import GuestReadyHostBadge, { type HostReadinessBadgeDto } from "@/components/property/GuestReadyHostBadge";
 import AirbnbSearchBar from "../components/marketplace/airbnbSearch/AirbnbSearchBar";
 import { enrichMarketplaceCoverItems } from "../utils/marketplaceListingCover";
 import {
@@ -153,6 +154,9 @@ type NormalizedListing = {
   accommodationType?: string | null;
   dormGenderPolicy?: 'FemaleOnly' | 'MaleOnly' | 'Mixed' | null;
   propertyType?: string | null;
+  /** HENG-012-FIX: server-backed white-label-safe Guest-Ready Host badge. */
+  isGuestReadyHost?: boolean;
+  engagementBadge?: HostReadinessBadgeDto | null;
 };
 
 function buildStaticListings(allowedIds?: Set<number>): NormalizedListing[] {
@@ -267,6 +271,8 @@ function apiToNormalized(listings: PublicListing[]): NormalizedListing[] {
         accommodationType: l.accommodationType ?? null,
         dormGenderPolicy: l.dormGenderPolicy ?? null,
         propertyType: (l as Record<string, unknown>).propertyType as string ?? null,
+        isGuestReadyHost: l.isGuestReadyHost === true,
+        engagementBadge: l.engagementBadge ?? null,
       };
     })
     .filter((l) => l.numericId > 0);
@@ -288,6 +294,8 @@ type MarketplaceApiItem = {
   reviewCount?: number | null;
   chargesOnlinePaymentFee?: boolean;
   messageHostOnly?: boolean;
+  isGuestReadyHost?: boolean;
+  engagementBadge?: HostReadinessBadgeDto | null;
 };
 
 function marketplaceToNormalized(items: MarketplaceApiItem[]): NormalizedListing[] {
@@ -329,6 +337,8 @@ function marketplaceToNormalized(items: MarketplaceApiItem[]): NormalizedListing
     accommodationType: (item as Record<string, unknown>).accommodationType as string ?? null,
     dormGenderPolicy: (item as Record<string, unknown>).dormGenderPolicy as any ?? null,
     propertyType: (item as Record<string, unknown>).propertyType as string ?? null,
+    isGuestReadyHost: item.isGuestReadyHost === true,
+    engagementBadge: item.engagementBadge ?? null,
   };
   });
 }
@@ -2289,6 +2299,9 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                       <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">
                         {t("marketplace.verifiedPhotos")}
                       </span>
+                    )}
+                    {unit.isGuestReadyHost && (
+                      <GuestReadyHostBadge earned badge={unit.engagementBadge} compact />
                     )}
                     {unit.isGstRegistered && (
                       <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700 border border-blue-200">

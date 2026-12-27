@@ -1,5 +1,5 @@
 import MarketplaceHostIdentity from '@/components/property/MarketplaceHostIdentity';
-import GuestReadyHostBadge, { type HostReadinessBadgeDto } from '@/components/property/GuestReadyHostBadge';
+import GuestReadyHostBadge, { mergeHydratedGuestReadyBadge, type HostReadinessBadgeDto } from '@/components/property/GuestReadyHostBadge';
 import { SleepingArrangementsSection, type BedroomConfigEntry } from '../../components/listing/SleepingArrangementsSection';
 /**
  * TASK-4914 / ADR-0081 D8 — "heritage" layout theme's PropertyDetails page.
@@ -1007,10 +1007,7 @@ const PropertyDetails = () => {
                     if (wholeName !== ((prev as { wholeRoomName?: string | null }).wholeRoomName ?? null)) (updates as { wholeRoomName?: string | null }).wholeRoomName = wholeName;
                     if (wholeRate !== ((prev as { wholeRoomNightlyRate?: number | null }).wholeRoomNightlyRate ?? null)) (updates as { wholeRoomNightlyRate?: number | null }).wholeRoomNightlyRate = wholeRate;
                     if (wholeParent !== Boolean((prev as { isHostelWholeRoomParent?: boolean | null }).isHostelWholeRoomParent)) (updates as { isHostelWholeRoomParent?: boolean | null }).isHostelWholeRoomParent = wholeParent;
-                    const rawGuestReady = d.isGuestReadyHost === true;
-                    const rawBadge = d.engagementBadge && typeof d.engagementBadge === 'object' ? (d.engagementBadge as HostReadinessBadgeDto) : null;
-                    if (rawGuestReady !== Boolean(prev.isGuestReadyHost)) updates.isGuestReadyHost = rawGuestReady;
-                    if (rawBadge && !prev.engagementBadge) updates.engagementBadge = rawBadge;
+                    Object.assign(updates, mergeHydratedGuestReadyBadge(prev, d));
                     const prevGallery = filterGuestImageUrls(prev.property_img ?? []);
                     if (hydratedImages.length > prevGallery.length) {
                         updates.property_img = hydratedImages;
