@@ -42,7 +42,7 @@ export default function ComplaintContact() {
     <section
       id="complaint"
       aria-labelledby="complaint-heading"
-      className="mx-auto my-8 max-w-2xl space-y-3 rounded-2xl border border-border-subtle bg-bg-surface p-5"
+      className="mx-4 sm:mx-auto my-6 sm:my-8 max-w-2xl space-y-3 rounded-2xl border border-border-subtle bg-bg-surface p-5"
       data-testid="complaint-contact"
     >
       <h2 id="complaint-heading" className="text-xl font-bold text-text-primary">
@@ -62,11 +62,11 @@ export default function ComplaintContact() {
           <label htmlFor="complaint-description" className="block text-sm font-semibold text-text-primary">{t("contactUs.messageLabel")}</label>
           <Input as="textarea" id="complaint-description" name="description" rows={5} value={form.description} onChange={change} required maxLength={4000} />
           {error && <p role="alert" className="text-sm font-medium text-red-700">{error}</p>}
-          <Button type="submit" disabled={sending}>{t("contactUs.sendMessage")}</Button>
+          <Button type="submit" disabled={sending} className="w-full sm:w-auto min-h-[44px]">{t("contactUs.sendMessage")}</Button>
         </form>
       )}
       <p className="text-sm text-text-muted">{t("marketplaceLegal.complaintEmailUs")}</p>
-      <a className="font-semibold text-cta-primary break-all hover:underline" href={`mailto:${email}`}>
+      <a className="inline-flex min-h-[44px] items-center font-semibold text-cta-primary break-all hover:underline" href={`mailto:${email}`}>
         {email}
       </a>
     </section>
