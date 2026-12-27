@@ -9,6 +9,7 @@ import PreArrivalFormPage from "../PreArrivalFormPage";
 import StayExtensionPage from "../StayExtensionPage";
 import LobbyCheckinLinkPage from "../LobbyCheckinLinkPage";
 import ReviewSubmitPage from "../ReviewSubmitPage";
+import SecurityDepositPage from "../SecurityDepositPage";
 import {
   clearStoredGuestStayMeta,
   GuestStayProvider,
@@ -329,5 +330,132 @@ describe("STAY-008-FE: DPDP cookie banner & host-branded privacy notice across a
       expect(compact, c.name).not.toMatch(/Atlastays|This site/i);
       cleanup();
     }
+  });
+
+  it("SecurityDepositPage registers host brand and phone into GuestStayContext so CookieConsentBanner names the host", async () => {
+    setMarketplaceMode(true);
+    _setTenantContextForTests({
+      slug: "atlas",
+      name: "Atlastays",
+      brandName: "Atlastays",
+      isMarketplaceRoot: true,
+    } as TenantInfo);
+
+    vi.mocked(global.fetch).mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/summary")) {
+        return new Response(
+          JSON.stringify({
+            bookingId: 95,
+            listingId: 905,
+            guestName: "Aditi",
+            hostBrandName: "Sunset Crest Villas",
+            propertyName: "Sunset Villa Goa",
+            propertyPhone: "+919820011223",
+            listingName: "Pool Suite",
+            checkinDate: "2027-03-10",
+            checkoutDate: "2027-03-12",
+            status: "Confirmed",
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          id: 905,
+          securityDepositAmount: 5000,
+          securityDepositCollectionMethod: "online",
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    });
+
+    render(
+      <GuestStayProvider>
+        <MemoryRouter initialEntries={["/booking/95/deposit?t=dep-tok-95"]}>
+          <Routes>
+            <Route path="/booking/:bookingId/deposit" element={<SecurityDepositPage />} />
+          </Routes>
+          <CookieConsentBanner />
+        </MemoryRouter>
+      </GuestStayProvider>,
+    );
+    await settle();
+    await settle();
+
+    const compact = screen.getByTestId("cookie-consent-compact-copy").textContent ?? "";
+    expect(compact).toContain("Sunset Crest Villas uses cookies");
+    expect(compact).not.toMatch(/Atlastays|This site/i);
+
+    const privacyLink = screen.getByRole("link", { name: "privacy notice" });
+    const href = privacyLink.getAttribute("href") ?? "";
+    expect(href).toContain("/privacy");
+    expect(href).toContain("stayHost=Sunset");
+    expect(href).not.toContain("brand=atlastays");
+  });
+
+  it("CookieConsentBanner on /privacy honors stored stay context and never renders Atlastays", () => {
+    setMarketplaceMode(true);
+    _setTenantContextForTests({
+      slug: "atlas",
+      name: "Atlastays",
+      brandName: "Atlastays",
+      isMarketplaceRoot: true,
+    } as TenantInfo);
+
+    writeStoredGuestStayMeta({ hostBrandName: "Sunset Villa", hostPhone: "+919820011223" }, true);
+
+    render(
+      <GuestStayProvider>
+        <MemoryRouter initialEntries={["/privacy"]}>
+          <CookieConsentBanner />
+        </MemoryRouter>
+      </GuestStayProvider>,
+    );
+
+    const compact = screen.getByTestId("cookie-consent-compact-copy").textContent ?? "";
+    const desc = document.getElementById("cookie-consent-desc")?.textContent ?? "";
+    expect(compact).toContain("Sunset Villa uses cookies");
+    expect(desc).not.toMatch(/Atlastays/i);
+
+    cleanup();
+    resetCookieConsent();
+    writeStoredGuestStayMeta({ hostBrandName: null }, true);
+
+    render(
+      <GuestStayProvider>
+        <MemoryRouter initialEntries={["/privacy"]}>
+          <CookieConsentBanner />
+        </MemoryRouter>
+      </GuestStayProvider>,
+    );
+
+    const fallbackDesc = document.getElementById("cookie-consent-desc")?.textContent ?? "";
+    expect(fallbackDesc).toContain("This site uses");
+    expect(fallbackDesc).not.toMatch(/Atlastays/i);
+  });
+
+  it("/privacy-policy redirect preserves ?stayHost=... query string and keeps stay-scoped privacy free of Atlastays", async () => {
+    setMarketplaceMode(true);
+    _setTenantContextForTests({
+      slug: "atlas",
+      name: "Atlastays",
+      brandName: "Atlastays",
+      isMarketplaceRoot: true,
+    } as TenantInfo);
+
+    window.history.pushState({}, "", "/privacy-policy?stayHost=Sunset%20Villa");
+    const { container } = render(<App />);
+    await settle();
+    await settle();
+
+    expect(window.location.pathname).toBe("/privacy");
+    expect(window.location.search).toBe("?stayHost=Sunset%20Villa");
+    expect(document.getElementById("navbar_container")).toBeNull();
+    expect(container.textContent).toContain("Sunset Villa");
+    expect(container.textContent).not.toContain("Atlastays");
+    const banner = screen.getByTestId("cookie-consent-banner");
+    expect(banner.textContent).toContain("Sunset Villa");
+    expect(banner.textContent).not.toMatch(/Atlastays/i);
   });
 });
