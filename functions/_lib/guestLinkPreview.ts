@@ -6,5 +6,5 @@ export const GUEST_LINK_TITLE = "Your booking";
 export const GUEST_LINK_DESCRIPTION = "The details of your stay.";
 
 export function isGuestLinkPath(pathname: string): boolean {
-  return /^\/(?:booking|check-in|checkin|house-rules|your-booking|pay)\/[^/]+/.test(pathname) || /^\/pre-arrival\/?$/.test(pathname);
+  return /^\/(?:booking|check-in|checkin|house-rules|your-booking|pay|trip-summary)\/[^/]+/.test(pathname) || /^\/pre-arrival\/?$/.test(pathname);
 }

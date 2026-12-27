@@ -197,4 +197,43 @@ describe("STAY-003-FE & STAY-004-FE: Guidebook PDF & tokenized guest documents",
     const proformaBtn = screen.getByTestId("download-proforma-pdf-btn");
     expect(proformaBtn.textContent ?? "").toMatch(/Proforma Invoice/i);
   });
+
+  it("STAY-004-FE: non-POS add-ons (category 'extra') never render dead POS receipt button; only category 'pos' does", async () => {
+    mockConfirmationFetch({
+      posOrderCount: 0,
+      hasPosOrders: false,
+      expressCheckoutItems: [
+        { id: "room", label: "Room stay", amountInr: 9600, category: "room" },
+        { id: "extra-1", label: "Early check-in", amountInr: 500, category: "extra" },
+      ],
+    });
+    const first = render(
+      <MemoryRouter initialEntries={["/booking/50304?t=tok-extra-only"]}>
+        <Routes>
+          <Route path="/booking/:bookingId" element={<BookingConfirmationPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await settle();
+    expect(screen.queryByTestId("download-pos-receipt-pdf-btn")).not.toBeInTheDocument();
+    first.unmount();
+
+    mockConfirmationFetch({
+      posOrderCount: 0,
+      hasPosOrders: false,
+      expressCheckoutItems: [
+        { id: "room", label: "Room stay", amountInr: 9600, category: "room" },
+        { id: "pos-9", label: "Food / POS #POS-9", amountInr: 650, category: "pos" },
+      ],
+    });
+    render(
+      <MemoryRouter initialEntries={["/booking/50304?t=tok-pos-item"]}>
+        <Routes>
+          <Route path="/booking/:bookingId" element={<BookingConfirmationPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await settle();
+    expect(screen.getByTestId("download-pos-receipt-pdf-btn")).toBeInTheDocument();
+  });
 });

@@ -40,6 +40,7 @@ export interface PayLinkSummary {
   allowPartialPayments?: boolean;
   minPartialAmountInr?: number | null;
   totalAmountInr?: number | null;
+  amountPaidInr?: number | null;
   paidSoFarInr?: number | null;
   remainingInr?: number | null;
   /** PAY-053: per-booking Smart Collect virtual bank account details when created by host. */

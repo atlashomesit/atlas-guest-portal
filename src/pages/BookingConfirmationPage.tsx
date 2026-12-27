@@ -1,6 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, Clock, DoorOpen } from 'lucide-react';
-import { getTenantBrandName } from "../tenant/displayBrand";
 import { getTenantContext } from "../tenant/tenantContext";
 import { getTenantListingAddress, getTenantOverrides } from "../tenant/tenantOverrides";
 import { useLocation, useParams, useSearchParams, Link } from "react-router-dom";
@@ -576,10 +575,10 @@ export default function BookingConfirmationPage() {
   const isGuestLinkPage = useIsGuestLinkPage();
 
   const [booking, setBooking] = useState<BookingSummary | null>(null);
-  // On a message link the guest sees their host/property's name where the site's brand would go.
-  const brandName = isGuestLinkPage
-    ? (booking?.hostBrandName?.trim() || booking?.propertyName?.trim() || "")
-    : getTenantBrandName();
+  // STAY-001: Never fall back to getTenantBrandName() ("Atlastays") on /booking/:id even when !isGuestLinkPage
+  // on marketplace origin — stay documents (.ics, Stay Receipt, Stay Guide) and branding always belong to the host.
+  const hostHeaderBrand = booking?.hostBrandName?.trim() || booking?.propertyName?.trim() || "";
+  const brandName = hostHeaderBrand || "Your host";
   useRegisterGuestStayMeta(
     booking
       ? {
@@ -1440,7 +1439,7 @@ export default function BookingConfirmationPage() {
     return <CompanionArrivalHub bookingId={bookingId} companionToken={companionToken} />;
   }
 
-  const earlyStaySiteName = brandName && !/atlas/i.test(brandName) ? brandName : t("guestLink.documentTitle");
+  const earlyStaySiteName = hostHeaderBrand && !/atlas/i.test(hostHeaderBrand) ? hostHeaderBrand : t("guestLink.documentTitle");
 
   if (loading) {
     return (
@@ -1535,10 +1534,10 @@ export default function BookingConfirmationPage() {
     && (booking.status === 'Confirmed' || booking.status === 'CheckedIn')
     && !!checkoutInstructions;
   const hasRealHostPhone = !!booking.propertyPhone?.trim();
-  // getContactPhone() now returns "" for white-label tenants with no configured number —
-  // never build a tel: or wa.me link with an empty number (cross-tenant leak guard).
-  // On shared atlastays.com guest-link stays, never fall back to Atlas's platform contact.
-  const resolvedFallbackPhone = isGuestLinkPage ? "" : getContactPhone();
+  // getContactPhone() / getContactEmail() return Atlastays platform defaults on the shared marketplace
+  // origin — never fall back to Atlas's platform contact on /booking/:id stay pages or printable docs.
+  const suppressPlatformFallbackContact = isGuestLinkPage || Boolean(getTenantContext()?.isMarketplaceRoot);
+  const resolvedFallbackPhone = suppressPlatformFallbackContact ? "" : getContactPhone();
   const rawHostPhone = hasRealHostPhone
     ? booking.propertyPhone!.trim()
     : resolvedFallbackPhone
@@ -1549,8 +1548,8 @@ export default function BookingConfirmationPage() {
   const whatsappDigits = cleanWaPhoneDigits(hostPhone);
   // True when there is a real number to contact (either the property's own phone or the
   // tenant's configured fallback). False for white-label tenants with no number set.
-  const hasWhatsAppContact = (hasRealHostPhone || (!isGuestLinkPage && hasHostContact())) && whatsappDigits.length > 0;
-  const supportEmail = isGuestLinkPage ? "" : getContactEmail();
+  const hasWhatsAppContact = (hasRealHostPhone || (!suppressPlatformFallbackContact && hasHostContact())) && whatsappDigits.length > 0;
+  const supportEmail = suppressPlatformFallbackContact ? "" : getContactEmail();
   const rawGuestPhone =
     booking.guestPhone ||
     (typeof window !== "undefined" ? window.localStorage.getItem("atlas_guest_phone") || "" : "");
@@ -1624,7 +1623,7 @@ export default function BookingConfirmationPage() {
     (Array.isArray(booking.posOrders) && booking.posOrders.length > 0) ||
     (Array.isArray(booking.expressCheckoutItems) &&
       booking.expressCheckoutItems.some(
-        (item) => Boolean(item.category) && item.category.toLowerCase() !== "room",
+        (item) => Boolean(item.category) && item.category.toLowerCase() === "pos",
       ));
   const posReceiptPdfUrl =
     resolvedBookingId && token && !companionToken && hasPosOrdersForDocs
@@ -1674,7 +1673,7 @@ export default function BookingConfirmationPage() {
   function downloadCalendar() {
     if (!booking || !calendarEventArgs) return;
     const uid = `stay-booking-${booking.bookingId}@stay-booking.local`;
-    const tenantName = brandName || booking.propertyName || t("guestLink.documentTitle");
+    const tenantName = booking.hostBrandName?.trim() || booking.propertyName?.trim() || "Your host";
     const ics = buildBookingIcsContent({ ...calendarEventArgs, uid, prodName: tenantName });
 
     const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
@@ -1939,8 +1938,8 @@ export default function BookingConfirmationPage() {
 
         {/* Header */}
         <div className="space-y-1">
-          {isGuestLinkPage && brandName && (
-            <p data-testid="guest-link-host-name" className="text-sm font-semibold uppercase tracking-widest text-text-muted">{brandName}</p>
+          {isGuestLinkPage && hostHeaderBrand && (
+            <p data-testid="guest-link-host-name" className="text-sm font-semibold uppercase tracking-widest text-text-muted">{hostHeaderBrand}</p>
           )}
           <div className="flex items-center gap-2.5 flex-wrap">
             {awaitingApproval ? (

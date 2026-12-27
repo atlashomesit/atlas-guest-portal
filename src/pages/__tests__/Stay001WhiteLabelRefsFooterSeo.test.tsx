@@ -281,4 +281,142 @@ describe("STAY-001-FE: zero ATL- fallback refs, neutral GuestLinkFooter, and hos
     expect(help).toHaveAttribute("href", "https://wa.me/919876543210");
     expect(help.getAttribute("href")).not.toContain("7032493290");
   });
+
+  it("CompanionArrivalHub sets neutral SEO on loading, revoked (403), and error early returns (zero Atlastays)", async () => {
+    setMarketplaceMode(true);
+    window.history.replaceState({}, "", "/booking/272855?ct=comp-tok");
+
+    // 1. loading
+    vi.mocked(global.fetch).mockImplementation(() => new Promise(() => {}));
+    const loadView = render(
+      <GuestLinkPageContext.Provider value={true}>
+        <MemoryRouter initialEntries={["/booking/272855?ct=comp-tok"]}>
+          <Routes>
+            <Route path="/booking/:bookingId" element={<BookingConfirmationPage />} />
+          </Routes>
+        </MemoryRouter>
+      </GuestLinkPageContext.Provider>,
+    );
+    expect(screen.getByTestId("companion-hub-loading")).toBeInTheDocument();
+    expect(document.title).not.toMatch(/atlas/i);
+    expect(document.head.querySelector("meta[name='apple-mobile-web-app-title']")?.getAttribute("content") ?? "").not.toMatch(/atlas/i);
+    loadView.unmount();
+
+    // 2. revoked (403)
+    vi.mocked(global.fetch).mockResolvedValueOnce(jsonResponse({ error: "REVOKED" }, 403));
+    const revView = render(
+      <GuestLinkPageContext.Provider value={true}>
+        <MemoryRouter initialEntries={["/booking/272855?ct=comp-tok"]}>
+          <Routes>
+            <Route path="/booking/:bookingId" element={<BookingConfirmationPage />} />
+          </Routes>
+        </MemoryRouter>
+      </GuestLinkPageContext.Provider>,
+    );
+    await settle();
+    expect(screen.getByTestId("companion-hub-revoked")).toBeInTheDocument();
+    expect(document.title).not.toMatch(/atlas/i);
+    expect(document.head.querySelector("meta[name='apple-mobile-web-app-title']")?.getAttribute("content") ?? "").not.toMatch(/atlas/i);
+    revView.unmount();
+
+    // 3. error (500)
+    vi.mocked(global.fetch).mockResolvedValueOnce(jsonResponse({ message: "Unavailable" }, 500));
+    render(
+      <GuestLinkPageContext.Provider value={true}>
+        <MemoryRouter initialEntries={["/booking/272855?ct=comp-tok"]}>
+          <Routes>
+            <Route path="/booking/:bookingId" element={<BookingConfirmationPage />} />
+          </Routes>
+        </MemoryRouter>
+      </GuestLinkPageContext.Provider>,
+    );
+    await settle();
+    expect(screen.getByTestId("companion-hub-error")).toBeInTheDocument();
+    expect(document.title).not.toMatch(/atlas/i);
+    expect(document.head.querySelector("meta[name='apple-mobile-web-app-title']")?.getAttribute("content") ?? "").not.toMatch(/atlas/i);
+  });
+
+  it("BookingConfirmationPage never leaks Atlastays into .ics PRODID or printable Stay Receipt/Guide even when !isGuestLinkPage on marketplace origin", async () => {
+    setMarketplaceMode(true);
+    _setTenantContextForTests({
+      slug: "atlas",
+      name: "Atlastays",
+      brandName: "Atlastays",
+      isMarketplaceRoot: true,
+    } as TenantInfo);
+    window.sessionStorage.setItem("booking_272866_payment_status", "success");
+    vi.mocked(global.fetch).mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/api/guest/bookings/272866/summary")) {
+        return jsonResponse({
+          bookingId: 272866,
+          bookingRef: "BK-272866",
+          listingId: 88,
+          guestId: 4001,
+          guestName: "Rohan Sharma",
+          propertyName: "Garden Pool Villa",
+          listingName: "Garden Pool Villa",
+          hostBrandName: "Destiny Leisure",
+          checkinDate: "2027-01-10",
+          checkoutDate: "2027-01-12",
+          nights: 2,
+          status: "Confirmed",
+          propertyAddress: "Gachibowli, Hyderabad",
+          propertyPhone: "+919876543210",
+          checkinInstructions: "Gate code sent on check-in day.",
+          currency: "INR",
+          totalAmount: 12000,
+          wifiVisible: false,
+          preArrivalBriefingVisible: true,
+        });
+      }
+      if (url.includes("/modification-requests")) return jsonResponse([]);
+      if (url.includes("/add-ons")) return jsonResponse([]);
+      if (url.includes("/payment-status")) return jsonResponse({ status: "Paid" });
+      return jsonResponse({});
+    });
+
+    render(
+      <GuestLinkPageContext.Provider value={false}>
+        <MemoryRouter initialEntries={["/booking/272866?t=tok-destiny"]}>
+          <Routes>
+            <Route path="/booking/:bookingId" element={<BookingConfirmationPage />} />
+          </Routes>
+        </MemoryRouter>
+      </GuestLinkPageContext.Provider>,
+    );
+    await settle();
+
+    const createObjectURL = vi.fn(() => "blob:mock-ics-non-guestlink");
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, "createObjectURL", { value: createObjectURL, configurable: true, writable: true });
+    Object.defineProperty(URL, "revokeObjectURL", { value: revokeObjectURL, configurable: true, writable: true });
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    fireEvent.click(screen.getByTestId("confirmation-download-ics"));
+    const icsText = await (createObjectURL.mock.calls[0][0] as Blob).text();
+    expect(icsText).toContain("PRODID:-//Destiny Leisure//BookingConfirmation//EN");
+    expect(icsText).not.toMatch(/atlas/i);
+
+    const writtenHtml: string[] = [];
+    vi.spyOn(window, "open").mockReturnValue({
+      document: {
+        open: vi.fn(),
+        write: (html: string) => writtenHtml.push(html),
+        close: vi.fn(),
+        readyState: "complete",
+      },
+      addEventListener: vi.fn(),
+      focus: vi.fn(),
+      print: vi.fn(),
+    } as unknown as Window);
+
+    fireEvent.click(screen.getByTestId("download-receipt-btn"));
+    fireEvent.click(screen.getByTestId("download-stay-guide-btn"));
+    expect(writtenHtml).toHaveLength(2);
+    for (const html of writtenHtml) {
+      expect(html).toContain("Destiny Leisure");
+      expect(html).not.toMatch(/Atlastays/i);
+    }
+  });
 });

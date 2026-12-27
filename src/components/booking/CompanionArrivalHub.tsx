@@ -106,9 +106,12 @@ export const CompanionArrivalHub: React.FC<CompanionArrivalHubProps> = ({
     }
   };
 
+  const neutralTitle = t('guestLink.documentTitle');
+
   if (loading) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-10" data-testid="companion-hub-loading">
+        <SEO title={neutralTitle} siteName={neutralTitle} noindex />
         <p className="text-sm text-text-secondary">{t('common.loading')}</p>
       </div>
     );
@@ -121,6 +124,7 @@ export const CompanionArrivalHub: React.FC<CompanionArrivalHubProps> = ({
         data-testid="companion-hub-revoked"
         role="alert"
       >
+        <SEO title={neutralTitle} siteName={neutralTitle} noindex />
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 flex items-start gap-3">
           <ShieldAlert className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
           <div>
@@ -139,6 +143,7 @@ export const CompanionArrivalHub: React.FC<CompanionArrivalHubProps> = ({
   if (error || !summary) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-10" data-testid="companion-hub-error" role="alert">
+        <SEO title={neutralTitle} siteName={neutralTitle} noindex />
         <p className="text-sm text-red-600">{error || t('common.error')}</p>
       </div>
     );
@@ -160,7 +165,7 @@ export const CompanionArrivalHub: React.FC<CompanionArrivalHubProps> = ({
 
   return (
     <main className="max-w-2xl mx-auto px-4 py-6 space-y-5" data-testid="companion-arrival-hub">
-      <SEO title={seoTitle} siteName={hostBrand || summary.propertyName?.trim() || undefined} robots="noindex, nofollow" />
+      <SEO title={seoTitle} siteName={hostBrand || summary.propertyName?.trim() || neutralTitle} robots="noindex, nofollow" />
       <section className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center rounded-full bg-brand-primary/10 px-3 py-1 text-xs font-semibold text-brand-primary">

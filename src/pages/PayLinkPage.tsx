@@ -546,15 +546,24 @@ export default function PayLinkPage() {
               </p>
             )}
 
-            {((typeof summary.paidSoFarInr === 'number' && summary.paidSoFarInr > 0) ||
-              (summary.allowPartialPayments && typeof summary.totalAmountInr === 'number' && summary.totalAmountInr > 0)) && (() => {
+            {(() => {
+              const paidSoFarInr =
+                typeof summary.amountPaidInr === 'number'
+                  ? summary.amountPaidInr
+                  : typeof summary.paidSoFarInr === 'number'
+                    ? summary.paidSoFarInr
+                    : 0;
+              const showPartialProgress =
+                paidSoFarInr > 0 ||
+                (summary.allowPartialPayments && typeof summary.totalAmountInr === 'number' && summary.totalAmountInr > 0);
+              if (!showPartialProgress) return null;
               const progressPct = typeof summary.totalAmountInr === 'number' && summary.totalAmountInr > 0
-                ? Math.min(100, Math.max(0, Math.round(((summary.paidSoFarInr ?? 0) / summary.totalAmountInr) * 100)))
+                ? Math.min(100, Math.max(0, Math.round((paidSoFarInr / summary.totalAmountInr) * 100)))
                 : null;
               return (
                 <div className="mt-3 rounded-xl bg-stone-50 p-3 text-xs text-stone-700" data-testid="pay-link-partial-progress">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span>{t('payLink.paidSoFar')}: <strong className="tabular-nums text-stone-900">{formatInr(summary.paidSoFarInr ?? 0, summary.currency)}</strong></span>
+                    <span>{t('payLink.paidSoFar')}: <strong className="tabular-nums text-stone-900">{formatInr(paidSoFarInr, summary.currency)}</strong></span>
                     <span>{t('payLink.remaining')}: <strong className="tabular-nums text-stone-900">{formatInr(effectiveRemaining, summary.currency)}</strong></span>
                   </div>
                   {progressPct !== null && (

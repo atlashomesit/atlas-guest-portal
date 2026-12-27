@@ -308,4 +308,95 @@ describe("STAY-007-FE & STAY-020-FE: SelfCheckIn GST gating & Signed Registratio
     expect(regBtn).toBeInTheDocument();
     expect(regBtn.getAttribute("href")).toContain("/api/public/bookings/BK-2020/registration-agreement.pdf?t=tok-reg-20");
   });
+
+  it("STAY-020-FE: SelfCheckIn hides dead 409 SignedRegistrationPdfButton when staff checked in (isCompleted=true, hasRegistrationSignature=false) and shows it when hasRegistrationSignature=true", async () => {
+    fetchMock().mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/upgrade-offers")) return jsonResponse([]);
+      if (url.includes("/damage-waiver")) return jsonResponse({ required: false, signed: false });
+      return jsonResponse({
+        bookingId: 2021,
+        bookingRef: "BK-2021",
+        listingName: "Lotus Villa",
+        propertyBrandName: "Lotus Hospitality",
+        hostFiduciaryName: "Lotus Hospitality",
+        propertyAddress: "Goa",
+        checkinDate: "2099-06-01",
+        checkoutDate: "2099-06-03",
+        checkinTime: "14:00",
+        checkoutTime: "11:00",
+        checkinInstructions: "",
+        wifiName: "",
+        wifiPassword: "",
+        houseRulesText: "Respect quiet hours.",
+        emergencyContactPhone: "",
+        doorCode: "",
+        idUploadRequired: false,
+        houseRulesSignedAt: null,
+        checkInSubmittedAtUtc: null,
+        isCompleted: true,
+        hasRegistrationSignature: false,
+        guestCount: 2,
+        guestName: "Rohan Verma",
+        guestHasDeliverablePhone: true,
+        guestHasUsableEmail: true,
+        canIssueGstInvoice: false,
+      });
+    });
+
+    const first = render(
+      <MemoryRouter initialEntries={["/check-in/BK-2021?t=tok-staff-checkedin"]}>
+        <Routes>
+          <Route path="/check-in/:bookingRef" element={<SelfCheckIn />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await settle();
+    expect(screen.queryByTestId("checkin-signed-registration-pdf-btn")).not.toBeInTheDocument();
+    first.unmount();
+
+    fetchMock().mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/upgrade-offers")) return jsonResponse([]);
+      if (url.includes("/damage-waiver")) return jsonResponse({ required: false, signed: false });
+      return jsonResponse({
+        bookingId: 2022,
+        bookingRef: "BK-2022",
+        listingName: "Lotus Villa",
+        propertyBrandName: "Lotus Hospitality",
+        hostFiduciaryName: "Lotus Hospitality",
+        propertyAddress: "Goa",
+        checkinDate: "2099-06-01",
+        checkoutDate: "2099-06-03",
+        checkinTime: "14:00",
+        checkoutTime: "11:00",
+        checkinInstructions: "",
+        wifiName: "",
+        wifiPassword: "",
+        houseRulesText: "Respect quiet hours.",
+        emergencyContactPhone: "",
+        doorCode: "",
+        idUploadRequired: false,
+        houseRulesSignedAt: null,
+        checkInSubmittedAtUtc: "2099-05-30T10:00:00Z",
+        isCompleted: true,
+        hasRegistrationSignature: true,
+        guestCount: 2,
+        guestName: "Rohan Verma",
+        guestHasDeliverablePhone: true,
+        guestHasUsableEmail: true,
+        canIssueGstInvoice: false,
+      });
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/check-in/BK-2022?t=tok-guest-signed"]}>
+        <Routes>
+          <Route path="/check-in/:bookingRef" element={<SelfCheckIn />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await settle();
+    expect(screen.getByTestId("checkin-signed-registration-pdf-btn")).toBeInTheDocument();
+  });
 });
