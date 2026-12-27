@@ -5,6 +5,7 @@ import SEO from '../components/SEO';
 import { buildApiUrl, getApiHeaders } from '../api/client';
 import { toSafeRedirectUrl } from '../utils/safeUrl';
 import { useTranslation } from '@/hooks/useTranslation';
+import { useRegisterGuestStayMeta } from '@/contexts/GuestStayContext';
 import { guestErrorText, serverReason } from '@/utils/serverReason';
 
 interface StayExtensionOfferDto {
@@ -65,6 +66,11 @@ export default function StayExtensionPage() {
   const [loading, setLoading] = useState(true);
   const [accepting, setAccepting] = useState(false);
   const [offer, setOffer] = useState<StayExtensionOfferDto | null>(null);
+  useRegisterGuestStayMeta(
+    offer
+      ? { hostBrandName: offer.propertyName?.trim() || offer.listingName?.trim() || null }
+      : null,
+  );
   const [confirmed, setConfirmed] = useState<StayExtensionAcceptDto | null>(null);
   const [error, setError] = useState<string | null>(null);
 

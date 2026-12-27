@@ -537,4 +537,32 @@ describe('GUEST-189: Public Marketplace above-the-fold layout, single search bar
     expect(splitImgs[0].getAttribute('src')).toContain(encodeURIComponent(MUSCACHE_URL));
     expect(splitImgs[0].getAttribute('referrerpolicy')).toBe('no-referrer');
   });
+
+  it('HENG-012: keeps Guest-Ready Host badge inside the 3 visible card slots even on badge-heavy listings (never hidden in overflow)', async () => {
+    const readyHeavy = {
+      ...BADGE_HEAVY_LISTING,
+      dealLabel: '15% off',
+      topHost: true,
+      isGuestReadyHost: true,
+      engagementBadge: {
+        code: 'guest_ready_host',
+        label: 'Guest-Ready Host',
+        description: 'Verified property setup, online checkout ready, and active host communication.',
+      },
+    };
+    stubMarketplaceApi([readyHeavy, LOW_RATED_LISTING]);
+    render(
+      <MemoryRouter initialEntries={['/?brand=atlastays']}>
+        <MarketplaceHomepage />
+      </MemoryRouter>,
+    );
+    await settle();
+
+    const card = screen.getAllByTestId('marketplace-card')[0];
+    const visibleSlots = within(card).getAllByTestId('marketplace-card-visible-badge');
+    expect(visibleSlots.length).toBeLessThanOrEqual(3);
+    expect(visibleSlots.some((slot) => Boolean(within(slot).queryByTestId('guest-ready-host-badge')))).toBe(true);
+    const overflowList = within(card).getByTestId('marketplace-card-badges-overflow-list');
+    expect(within(overflowList).queryByTestId('guest-ready-host-badge')).toBeNull();
+  });
 });

@@ -138,6 +138,8 @@ type MarketplacePropertyApi = {
   listingName: string;
   latitude?: number | null;
   longitude?: number | null;
+  isGuestReadyHost?: boolean;
+  engagementBadge?: HostReadinessBadgeDto | null;
 };
 
 type MarketplaceItem = {
@@ -434,6 +436,8 @@ function mapMarketplacePropertiesToItems(rows: MarketplacePropertyApi[]): Market
       slug: getPropertySlug({ property_name: title }),
       latitude: row.latitude ?? null,
       longitude: row.longitude ?? null,
+      isGuestReadyHost: row.isGuestReadyHost === true,
+      engagementBadge: row.engagementBadge ?? null,
     });
   }
   return out;
@@ -3183,6 +3187,14 @@ export default function MarketplaceHomepage() {
 
                     const featureBadges: Array<{ id: string; node: React.ReactNode }> = [];
 
+                    // HENG-012: Place Guest-Ready Host inside MAX_VISIBLE_CARD_BADGES=3 so qualifying hosts are never hidden in overflow.
+                    if (item.isGuestReadyHost === true) {
+                      featureBadges.push({
+                        id: 'guest-ready-host',
+                        node: <GuestReadyHostBadge earned badge={item.engagementBadge} compact />,
+                      });
+                    }
+
                     if (hasSelectedStayDates && (item.openUnitsForDates === 1 || item.openUnitsForDates === 2)) {
                       featureBadges.push({
                         id: 'scarcity',
@@ -3333,13 +3345,6 @@ export default function MarketplaceHomepage() {
                       featureBadges.push({
                         id: 'top-host',
                         node: <TopHostBadge stats={item.topHostStats} compact />,
-                      });
-                    }
-
-                    if (item.isGuestReadyHost === true) {
-                      featureBadges.push({
-                        id: 'guest-ready-host',
-                        node: <GuestReadyHostBadge earned badge={item.engagementBadge} compact />,
                       });
                     }
 

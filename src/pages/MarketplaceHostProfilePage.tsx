@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { buildApiUrl } from "@/api/client";
 import { buildHomeUnitPath, getPropertySlug } from "@/utils/navigation";
 import VerifiedLocationBadge from "@/components/marketplace/VerifiedLocationBadge";
+import GuestReadyHostBadge, { type HostReadinessBadgeDto } from "@/components/property/GuestReadyHostBadge";
 import { useTranslation } from '@/hooks/useTranslation';
 
 type HostListing = {
@@ -14,6 +15,8 @@ type HostListing = {
   slug?: string;
   coverImageUrl?: string | null;
   isLocationVerified?: boolean;
+  isGuestReadyHost?: boolean;
+  engagementBadge?: HostReadinessBadgeDto | null;
 };
 
 type HostProfile = {
@@ -22,6 +25,8 @@ type HostProfile = {
   bio?: string | null;
   hostingSinceYear?: number | null;
   hostIdentityVerified: boolean;
+  isGuestReadyHost?: boolean;
+  engagementBadge?: HostReadinessBadgeDto | null;
   spokenLanguages: string[];
   averageRating?: number | null;
   reviewCount: number;
@@ -83,6 +88,11 @@ export default function MarketplaceHostProfilePage() {
         {t('sweep.allStays')}
       </Link>
       <h1 className="text-2xl font-semibold text-text-primary">{profile.displayName}</h1>
+      {(profile.isGuestReadyHost || profile.engagementBadge) && (
+        <div className="mt-2">
+          <GuestReadyHostBadge earned={profile.isGuestReadyHost} badge={profile.engagementBadge} />
+        </div>
+      )}
       {profile.hostIdentityVerified && (
         <p className="text-sm text-emerald-700 mt-1" data-testid="host-kyc-verified">
           {t('sweep.identityVerified')}

@@ -541,6 +541,8 @@ function coerceProperty(item: Partial<Property> & { id?: number | string }): Pro
         clusterRole: item.clusterRole ?? null,
         clusterId: item.clusterId ?? null,
         isParentCluster: item.isParentCluster ?? (item.clusterRole ? item.clusterRole.toUpperCase() === 'PARENT' : null),
+        isGuestReadyHost: item.isGuestReadyHost,
+        engagementBadge: item.engagementBadge ?? null,
     };
 }
 
@@ -1035,6 +1037,12 @@ const PropertyDetails = () => {
                 }
                 if ((!merged.photoTour || merged.photoTour.length === 0) && prev.photoTour && prev.photoTour.length > 0) {
                     merged.photoTour = prev.photoTour;
+                }
+                if (prev.isGuestReadyHost === true && !merged.isGuestReadyHost) {
+                    merged.isGuestReadyHost = true;
+                }
+                if (prev.engagementBadge && !merged.engagementBadge) {
+                    merged.engagementBadge = prev.engagementBadge;
                 }
             }
             return merged;
@@ -1789,6 +1797,12 @@ const PropertyDetails = () => {
                         })(),
                         // CLU-011: cluster role/id, API payload only.
                         ...readClusterListingFields(apiListing as Record<string, unknown>),
+                        // HENG-012: preserve Guest-Ready Host badge on cold direct-fetch hydration.
+                        isGuestReadyHost: (apiListing as Record<string, unknown>).isGuestReadyHost === true,
+                        engagementBadge: (() => {
+                            const raw = (apiListing as Record<string, unknown>).engagementBadge;
+                            return raw && typeof raw === 'object' ? (raw as HostReadinessBadgeDto) : null;
+                        })(),
                     };
                     const images = filterGuestImageUrls(
                         photoUrlsList.length > 0 ? photoUrlsList : (coverUrl ? [coverUrl] : []),

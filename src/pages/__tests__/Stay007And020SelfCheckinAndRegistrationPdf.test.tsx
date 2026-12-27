@@ -210,8 +210,56 @@ describe("STAY-007-FE & STAY-020-FE: SelfCheckIn GST gating & Signed Registratio
     expect(regBtn.getAttribute("href")).toContain("/api/public/bookings/BK-2020/registration-agreement.pdf?t=tok-reg-20");
   });
 
-  it("STAY-020-FE: BookingConfirmationPage exposes tokenized signed registration PDF directly in Documents after check-in completes", async () => {
+  it("STAY-020-FE: BookingConfirmationPage gates SignedRegistrationPdfButton strictly on hasRegistrationSignature === true (never bare houseRulesPending === false)", async () => {
     window.sessionStorage.setItem("booking_2020_payment_status", "success");
+    // 1. Listing without custom house rules BEFORE check-in has houseRulesPending=false but hasRegistrationSignature=false -> MUST NOT show broken 409 PDF button!
+    fetchMock().mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/api/guest/bookings/2020/summary")) {
+        return jsonResponse({
+          bookingId: 2020,
+          bookingRef: "BK-2020",
+          listingId: 80,
+          guestId: 90,
+          guestName: "Rohan",
+          propertyName: "Lotus Villa",
+          listingName: "Lotus Villa",
+          hostBrandName: "Lotus Hospitality",
+          checkinDate: "2099-06-01",
+          checkoutDate: "2099-06-03",
+          checkinDateIso: "2099-06-01",
+          checkoutDateIso: "2099-06-03",
+          nights: 2,
+          status: "Confirmed",
+          propertyAddress: "Goa",
+          propertyPhone: "",
+          checkinInstructions: "",
+          currency: "INR",
+          totalAmount: 10000,
+          wifiVisible: false,
+          houseRulesPending: false,
+          hasRegistrationSignature: false,
+          canEditB2bGst: false,
+        });
+      }
+      if (url.includes("/modification-requests")) return jsonResponse([]);
+      if (url.includes("/add-ons")) return jsonResponse([]);
+      if (url.includes("/payment-status")) return jsonResponse({ status: "Paid" });
+      return jsonResponse({});
+    });
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={["/booking/2020?t=tok-reg-20"]}>
+        <Routes>
+          <Route path="/booking/:bookingId" element={<BookingConfirmationPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await settle();
+    expect(screen.queryByTestId("download-registration-agreement-pdf-btn")).not.toBeInTheDocument();
+    unmount();
+
+    // 2. Once hasRegistrationSignature === true, SignedRegistrationPdfButton appears with tokenized URL!
     fetchMock().mockImplementation(async (input) => {
       const url = String(input);
       if (url.includes("/api/guest/bookings/2020/summary")) {
@@ -237,6 +285,7 @@ describe("STAY-007-FE & STAY-020-FE: SelfCheckIn GST gating & Signed Registratio
           totalAmount: 10000,
           wifiVisible: false,
           houseRulesPending: false,
+          hasRegistrationSignature: true,
           canEditB2bGst: false,
         });
       }

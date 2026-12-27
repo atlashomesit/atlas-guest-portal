@@ -131,7 +131,7 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
         { signal: controller.signal, headers: getApiHeaders() }
       );
       if (seq !== quoteSeqRef.current) return;
-      if (res.status === 404 || res.status === 501) {
+      if (res.status === 404 || res.status === 501 || res.status === 503) {
         setHiddenUnavailable(true);
         onUnavailable?.();
         return;
@@ -183,7 +183,7 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
           body: JSON.stringify({ newCheckoutDate }),
         }
       );
-      if (res.status === 404 || res.status === 501) {
+      if (res.status === 404 || res.status === 501 || res.status === 503) {
         setHiddenUnavailable(true);
         onUnavailable?.();
         return;

@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import SEO from '../components/SEO';
 import { buildApiUrl, getApiHeaders } from '../api/client';
 import { useTranslation } from '@/hooks/useTranslation';
+import { useRegisterGuestStayMeta } from '@/contexts/GuestStayContext';
 import { guestErrorText, serverReason } from '@/utils/serverReason';
 
 interface PreArrivalContext {
@@ -45,6 +46,11 @@ export default function PreArrivalFormPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [context, setContext] = useState<PreArrivalContext | null>(null);
+  useRegisterGuestStayMeta(
+    context
+      ? { hostBrandName: context.propertyName?.trim() || context.listingName?.trim() || null }
+      : null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 

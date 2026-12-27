@@ -36,7 +36,7 @@ export default function FindBookingPage() {
         },
         body: JSON.stringify({
           bookingRef: cleanRef,
-          contact: cleanContact,
+          phoneOrEmail: cleanContact,
         }),
       });
       if (!res.ok) {

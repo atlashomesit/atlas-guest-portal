@@ -28,7 +28,12 @@ describe("STAY-001-FE: zero ATL- fallback refs, neutral GuestLinkFooter, and hos
     window.localStorage.clear();
     window.sessionStorage.clear();
     document.title = "";
-    document.head.querySelectorAll("meta[name='description'], meta[property='og:title'], meta[property='og:site_name']").forEach((el) => el.remove());
+    document.head.querySelectorAll("meta[name='description'], meta[property='og:title'], meta[property='og:site_name'], meta[property='og:image'], meta[name='twitter:image'], meta[name='apple-mobile-web-app-title']").forEach((el) => el.remove());
+    const appleMeta = document.createElement("meta");
+    appleMeta.setAttribute("name", "apple-mobile-web-app-title");
+    appleMeta.content = "Atlastays";
+    document.head.appendChild(appleMeta);
+    window.history.replaceState({}, "", "/");
     _resetTenantContextForTests();
     _resetTenantResolutionForTests();
   });
@@ -77,6 +82,7 @@ describe("STAY-001-FE: zero ATL- fallback refs, neutral GuestLinkFooter, and hos
     });
 
     setMarketplaceMode(true);
+    window.history.replaceState({}, "", "/booking/272836?t=tok-destiny");
     render(
       <GuestLinkPageContext.Provider value={true}>
         <MemoryRouter initialEntries={["/booking/272836?t=tok-destiny"]}>
@@ -105,6 +111,62 @@ describe("STAY-001-FE: zero ATL- fallback refs, neutral GuestLinkFooter, and hos
     expect(desc).not.toMatch(/atlas/i);
     const siteName = document.head.querySelector("meta[property='og:site_name']")?.getAttribute("content") ?? "";
     expect(siteName).toBe("Destiny Leisure");
+    const appleTitle = document.head.querySelector("meta[name='apple-mobile-web-app-title']")?.getAttribute("content") ?? "";
+    expect(appleTitle).toBe("Destiny Leisure");
+    expect(document.head.querySelector("meta[property='og:image']")).toBeNull();
+    expect(document.head.querySelector("meta[name='twitter:image']")).toBeNull();
+
+    // .ics download uses neutral stay-booking UID & filename (zero Atlas leaks)
+    const createObjectURL = vi.fn(() => "blob:mock-ics-stay001");
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, "createObjectURL", { value: createObjectURL, configurable: true, writable: true });
+    Object.defineProperty(URL, "revokeObjectURL", { value: revokeObjectURL, configurable: true, writable: true });
+    let capturedDownload = "";
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      capturedDownload = this.download;
+    });
+    fireEvent.click(screen.getByTestId("confirmation-download-ics"));
+    expect(capturedDownload).toBe("stay-booking-272836.ics");
+    expect(capturedDownload).not.toMatch(/atlas/i);
+    const icsText = await (createObjectURL.mock.calls[0][0] as Blob).text();
+    expect(icsText).toContain("UID:stay-booking-272836@stay-booking.local");
+    expect(icsText).not.toMatch(/atlas/i);
+  });
+
+  it("BookingConfirmationPage sets neutral SEO on loading and error early-return screens (zero Atlastays)", async () => {
+    setMarketplaceMode(true);
+    window.history.replaceState({}, "", "/booking/272899?t=tok-err");
+    vi.mocked(global.fetch).mockImplementation(() => new Promise(() => {}));
+
+    const { unmount } = render(
+      <GuestLinkPageContext.Provider value={true}>
+        <MemoryRouter initialEntries={["/booking/272899?t=tok-err"]}>
+          <Routes>
+            <Route path="/booking/:bookingId" element={<BookingConfirmationPage />} />
+          </Routes>
+        </MemoryRouter>
+      </GuestLinkPageContext.Provider>,
+    );
+    expect(document.title).not.toMatch(/atlas/i);
+    expect(document.title.length).toBeGreaterThan(0);
+    expect(document.head.querySelector("meta[name='apple-mobile-web-app-title']")?.getAttribute("content") ?? "").not.toMatch(/atlas/i);
+    expect(document.head.querySelector("meta[property='og:image']")).toBeNull();
+    unmount();
+
+    vi.mocked(global.fetch).mockResolvedValueOnce(jsonResponse({ code: "NOT_FOUND" }, 404));
+    render(
+      <GuestLinkPageContext.Provider value={true}>
+        <MemoryRouter initialEntries={["/booking/272899?t=tok-err"]}>
+          <Routes>
+            <Route path="/booking/:bookingId" element={<BookingConfirmationPage />} />
+          </Routes>
+        </MemoryRouter>
+      </GuestLinkPageContext.Provider>,
+    );
+    await settle();
+    expect(document.title).not.toMatch(/atlas/i);
+    expect(document.head.querySelector("meta[name='apple-mobile-web-app-title']")?.getAttribute("content") ?? "").not.toMatch(/atlas/i);
+    expect(document.head.querySelector("meta[property='og:image']")).toBeNull();
   });
 
   it("RebookingAssistPage uses neutral BK- fallback ref when API omits newBookingRef", async () => {

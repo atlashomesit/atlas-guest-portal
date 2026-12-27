@@ -17,6 +17,9 @@ const GUEST_LINKS: ReadonlyArray<{ path: string; keys?: readonly string[] }> = [
   { path: "/your-booking/:token" },
   { path: "/find-booking" },
   { path: "/pay/:token" },
+  { path: "/trip-summary/:shareToken" },
+  { path: "/privacy", keys: ["stayHost", "stay"] },
+  { path: "/privacy-policy", keys: ["stayHost", "stay"] },
 ];
 
 /**
