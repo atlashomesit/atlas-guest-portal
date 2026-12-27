@@ -114,7 +114,7 @@ export const CollaborativeTripWishlistBoard: React.FC<CollaborativeTripWishlistB
           </p>
         </div>
 
-        <form onSubmit={handleCreateList} className="flex flex-wrap items-center gap-2" data-testid="create-trip-wishlist-form">
+        <form onSubmit={handleCreateList} className="flex w-full sm:w-auto flex-col sm:flex-row sm:items-center gap-2" data-testid="create-trip-wishlist-form">
           <input
             type="text"
             aria-label={t('sweep.newTripListName')}
@@ -123,12 +123,12 @@ export const CollaborativeTripWishlistBoard: React.FC<CollaborativeTripWishlistB
             onChange={(e) => setNewListTitle(e.target.value)}
             placeholder={t('sweep.eGGoaNye')}
             maxLength={80}
-            className="min-h-[44px] rounded-xl border border-border px-3 py-2 text-sm text-text-primary"
+            className="min-h-[44px] w-full sm:w-56 min-w-0 rounded-xl border border-border px-3 py-2 text-base sm:text-sm text-text-primary"
           />
           <button
             type="submit"
             data-testid="create-trip-wishlist-btn"
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-black px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
+            className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-black px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
           >
             <Plus className="h-4 w-4" aria-hidden />
             {t('sweep.newTripList')}
@@ -178,7 +178,7 @@ export const CollaborativeTripWishlistBoard: React.FC<CollaborativeTripWishlistB
                     updateTripWishlistTrip(activeWishlist.id, { checkIn: e.target.value });
                     setEpoch((n) => n + 1);
                   }}
-                  className="mt-1 min-h-[44px] rounded-xl border border-border px-3 py-1.5 text-sm"
+                  className="mt-1 min-h-[44px] rounded-xl border border-border px-3 py-1.5 text-base sm:text-sm"
                 />
               </div>
               <div>
@@ -194,7 +194,7 @@ export const CollaborativeTripWishlistBoard: React.FC<CollaborativeTripWishlistB
                     updateTripWishlistTrip(activeWishlist.id, { checkOut: e.target.value });
                     setEpoch((n) => n + 1);
                   }}
-                  className="mt-1 min-h-[44px] rounded-xl border border-border px-3 py-1.5 text-sm"
+                  className="mt-1 min-h-[44px] rounded-xl border border-border px-3 py-1.5 text-base sm:text-sm"
                 />
               </div>
               <div>
@@ -223,7 +223,7 @@ export const CollaborativeTripWishlistBoard: React.FC<CollaborativeTripWishlistB
                       setEpoch((n) => n + 1);
                     }
                   }}
-                  className="mt-1 min-h-[44px] w-20 rounded-xl border border-border px-3 py-1.5 text-sm"
+                  className="mt-1 min-h-[44px] w-20 rounded-xl border border-border px-3 py-1.5 text-base sm:text-sm"
                 />
               </div>
               <div>
@@ -237,7 +237,7 @@ export const CollaborativeTripWishlistBoard: React.FC<CollaborativeTripWishlistB
                   value={participantName}
                   onChange={(e) => setParticipantName(e.target.value)}
                   maxLength={40}
-                  className="mt-1 min-h-[44px] w-32 rounded-xl border border-border px-3 py-1.5 text-sm"
+                  className="mt-1 min-h-[44px] w-32 rounded-xl border border-border px-3 py-1.5 text-base sm:text-sm"
                 />
               </div>
             </div>
@@ -287,7 +287,7 @@ export const CollaborativeTripWishlistBoard: React.FC<CollaborativeTripWishlistB
                       <div className="min-w-0">
                         <Link
                           to={meta?.href ?? `/favorites`}
-                          className="text-sm font-semibold text-text-primary hover:underline"
+                          className="inline-flex min-h-[44px] items-center text-sm font-semibold text-text-primary hover:underline"
                         >
                           {meta?.title ?? item.title ?? `Stay #${item.listingId}`}
                         </Link>
@@ -368,7 +368,7 @@ export const CollaborativeTripWishlistBoard: React.FC<CollaborativeTripWishlistB
                           setNoteDrafts((prev) => ({ ...prev, [item.listingId]: e.target.value }))
                         }
                         placeholder={t('sweep.addANoteForYourGroup')}
-                        className="min-h-[44px] flex-1 rounded-lg border border-border px-3 py-1.5 text-xs"
+                        className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-border px-3 py-1.5 text-base sm:text-sm"
                       />
                       <button
                         type="submit"

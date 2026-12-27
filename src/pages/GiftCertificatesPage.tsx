@@ -302,36 +302,47 @@ export default function GiftCertificatesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-bg-page">
-      <main className="mx-auto max-w-lg px-4 py-8" data-testid="gift-certificates-page">
+    <div className="bg-bg-page">
+      <div className="mx-auto max-w-lg px-4 py-6 sm:py-10" data-testid="gift-certificates-page">
         <SEO title={t('giftCertificates.heading')} description={t('giftCertificates.seoDescription')} />
-        <h1 className="text-2xl font-bold text-gray-900">{t('giftCertificates.heading')}</h1>
+        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 sm:p-6 shadow-level1">
+        <h1 className="text-xl sm:text-2xl font-bold text-text-primary">{t('giftCertificates.heading')}</h1>
       {config?.tenantName && (
-        <p className="mt-1 text-sm text-gray-600">
+        <p className="mt-1 text-sm text-text-secondary">
           {t('giftCertificates.sendForPrefix')}{' '}
-          <span className="font-medium text-gray-900">{config.tenantName}</span>.
+          <span className="font-medium text-text-primary">{config.tenantName}</span>.
         </p>
       )}
 
       {loading ? (
         <div
-          className="mt-6 rounded-xl border border-gray-200 bg-gray-50 p-5 text-sm text-gray-700"
+          className="mt-5 rounded-xl border border-border-subtle bg-bg-page p-5 text-sm text-text-secondary"
           role="status"
           data-testid="gift-certificates-loading"
         >
           {t('giftCertificates.loadingOptions')}
         </div>
       ) : !config ? (
-        <div
-          className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900"
-          role="status"
-          data-testid="gift-certificates-unavailable"
-        >
-          {unavailableReason}
+        <div className="mt-5 space-y-4">
+          <div
+            className="rounded-xl border border-amber-200 bg-amber-50 p-4 sm:p-5 text-sm text-amber-900"
+            role="status"
+            data-testid="gift-certificates-unavailable"
+          >
+            {unavailableReason}
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <a
+              href="/"
+              className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl border border-border-subtle bg-bg-page px-5 py-2.5 text-sm font-semibold text-text-primary hover:bg-bg-muted transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta-primary"
+            >
+              {t('favorites.backToHome')}
+            </a>
+          </div>
         </div>
       ) : issuedCert ? (
         <section
-          className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950"
+          className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950"
           role="status"
           data-testid="gift-certificate-confirmation"
         >
@@ -340,23 +351,23 @@ export default function GiftCertificatesPage() {
             {t('giftCertificates.emailedTo', { email: issuedCert.recipientEmail })}
           </p>
           <div className="mt-4 rounded-xl border border-emerald-300 bg-white p-4 text-center">
-            <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{t('giftCertificates.certificateCode')}</p>
-            <p className="mt-1 font-mono text-xl font-bold tracking-wider text-gray-900">
+            <p className="text-xs font-medium uppercase tracking-wide text-text-muted">{t('giftCertificates.certificateCode')}</p>
+            <p className="mt-1 font-mono text-xl font-bold tracking-wider text-text-primary">
               {issuedCert.code}
             </p>
-            <p className="mt-2 text-sm text-gray-700">
+            <p className="mt-2 text-sm text-text-secondary">
               {t('giftCertificates.remainingBalance')}{' '}
               <span className="font-semibold">{formatInr(issuedCert.remainingBalance)}</span>
             </p>
             {issuedCert.expiresOn && (
-              <p className="mt-1 text-xs text-gray-500">
+              <p className="mt-1 text-xs text-text-muted">
                 {t('giftCertificates.validUntil', { date: issuedCert.expiresOn })}
               </p>
             )}
           </div>
         </section>
       ) : (
-        <form onSubmit={handleSubmit} className="mt-6 space-y-5" noValidate>
+        <form onSubmit={handleSubmit} className="mt-5 space-y-5" noValidate>
           {error && (
             <div
               className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
@@ -368,7 +379,7 @@ export default function GiftCertificatesPage() {
           )}
 
           <fieldset>
-            <legend className="text-sm font-semibold text-gray-900">{t('giftCertificates.chooseAmount')}</legend>
+            <legend className="text-sm font-semibold text-text-primary">{t('giftCertificates.chooseAmount')}</legend>
             <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {config.allowedAmounts.map((amt) => {
                 const isSelected = selectedAmount === amt;
@@ -380,10 +391,10 @@ export default function GiftCertificatesPage() {
                     data-testid={`gift-amount-${amt}`}
                     onClick={() => setSelectedAmount(amt)}
                     disabled={submitting}
-                    className={`min-h-11 rounded-xl border px-3 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 ${
+                    className={`min-h-11 rounded-xl border px-3 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta-primary focus-visible:ring-offset-2 ${
                       isSelected
-                        ? 'border-gray-900 bg-gray-900 text-white'
-                        : 'border-gray-300 bg-white text-gray-900 hover:border-gray-500'
+                        ? 'border-cta-primary bg-cta-primary text-[var(--text-on-cta)]'
+                        : 'border-border-subtle bg-bg-surface text-text-primary hover:border-text-primary'
                     }`}
                   >
                     {formatInr(amt)}
@@ -395,7 +406,7 @@ export default function GiftCertificatesPage() {
 
           <div className="space-y-4">
             <div>
-              <label htmlFor="gc-recipient-name" className="block text-sm font-medium text-gray-900">
+              <label htmlFor="gc-recipient-name" className="block text-sm font-medium text-text-primary">
                 {t('giftCertificates.recipientName')}
               </label>
               <input
@@ -406,12 +417,12 @@ export default function GiftCertificatesPage() {
                 onChange={(e) => setRecipientName(e.target.value)}
                 disabled={submitting}
                 placeholder={t('giftCertificates.recipientNamePlaceholder')}
-                className="mt-1 block min-h-11 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20"
+                className="mt-1 block min-h-[44px] w-full rounded-xl border border-border-subtle bg-bg-surface px-3 py-2 text-base sm:text-sm text-text-primary focus:border-cta-primary focus:outline-none focus:ring-2 focus:ring-cta-primary/20"
               />
             </div>
 
             <div>
-              <label htmlFor="gc-recipient-email" className="block text-sm font-medium text-gray-900">
+              <label htmlFor="gc-recipient-email" className="block text-sm font-medium text-text-primary">
                 {t('giftCertificates.recipientEmail')}
               </label>
               <input
@@ -422,12 +433,12 @@ export default function GiftCertificatesPage() {
                 onChange={(e) => setRecipientEmail(e.target.value)}
                 disabled={submitting}
                 placeholder={t('giftCertificates.recipientEmailPlaceholder')}
-                className="mt-1 block min-h-11 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20"
+                className="mt-1 block min-h-[44px] w-full rounded-xl border border-border-subtle bg-bg-surface px-3 py-2 text-base sm:text-sm text-text-primary focus:border-cta-primary focus:outline-none focus:ring-2 focus:ring-cta-primary/20"
               />
             </div>
 
             <div>
-              <label htmlFor="gc-buyer-name" className="block text-sm font-medium text-gray-900">
+              <label htmlFor="gc-buyer-name" className="block text-sm font-medium text-text-primary">
                 {t('giftCertificates.yourNameOptional')}
               </label>
               <input
@@ -437,12 +448,12 @@ export default function GiftCertificatesPage() {
                 onChange={(e) => setBuyerName(e.target.value)}
                 disabled={submitting}
                 placeholder={t('giftCertificates.buyerNamePlaceholder')}
-                className="mt-1 block min-h-11 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20"
+                className="mt-1 block min-h-[44px] w-full rounded-xl border border-border-subtle bg-bg-surface px-3 py-2 text-base sm:text-sm text-text-primary focus:border-cta-primary focus:outline-none focus:ring-2 focus:ring-cta-primary/20"
               />
             </div>
 
             <div>
-              <label htmlFor="gc-buyer-email" className="block text-sm font-medium text-gray-900">
+              <label htmlFor="gc-buyer-email" className="block text-sm font-medium text-text-primary">
                 {t('giftCertificates.yourEmailOptional')}
               </label>
               <input
@@ -452,12 +463,12 @@ export default function GiftCertificatesPage() {
                 onChange={(e) => setBuyerEmail(e.target.value)}
                 disabled={submitting}
                 placeholder={t('yourBooking.directPassEmailPlaceholder')}
-                className="mt-1 block min-h-11 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20"
+                className="mt-1 block min-h-[44px] w-full rounded-xl border border-border-subtle bg-bg-surface px-3 py-2 text-base sm:text-sm text-text-primary focus:border-cta-primary focus:outline-none focus:ring-2 focus:ring-cta-primary/20"
               />
             </div>
 
             <div>
-              <label htmlFor="gc-buyer-message" className="block text-sm font-medium text-gray-900">
+              <label htmlFor="gc-buyer-message" className="block text-sm font-medium text-text-primary">
                 {t('giftCertificates.personalMessageOptional')}
               </label>
               <textarea
@@ -467,7 +478,7 @@ export default function GiftCertificatesPage() {
                 onChange={(e) => setBuyerMessage(e.target.value)}
                 disabled={submitting}
                 placeholder={t('giftCertificates.personalMessagePlaceholder')}
-                className="mt-1 block w-full rounded-xl border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/20"
+                className="mt-1 block w-full rounded-xl border border-border-subtle bg-bg-surface px-3 py-2 text-base sm:text-sm text-text-primary focus:border-cta-primary focus:outline-none focus:ring-2 focus:ring-cta-primary/20"
               />
             </div>
           </div>
@@ -476,7 +487,7 @@ export default function GiftCertificatesPage() {
             type="submit"
             disabled={submitting || selectedAmount === null}
             data-testid="gift-pay-btn"
-            className="min-h-11 w-full rounded-xl bg-gray-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+            className="min-h-11 w-full rounded-xl bg-cta-primary px-4 py-3 text-sm font-semibold text-[var(--text-on-cta)] transition hover:bg-cta-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cta-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting
               ? t('giftCertificates.processingPayment')
@@ -486,7 +497,8 @@ export default function GiftCertificatesPage() {
           </button>
         </form>
       )}
-      </main>
+        </div>
+      </div>
     </div>
   );
 }

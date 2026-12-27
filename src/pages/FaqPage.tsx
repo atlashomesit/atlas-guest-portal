@@ -86,7 +86,7 @@ const FaqPage = () => {
         <SectionNav sections={sectionNav} collapsibleOnMobile />
 
         <div className="faq-answers space-y-6">
-          <div className="faq-search bg-bg-surface border border-border-subtle rounded-2xl p-6 shadow-level1 space-y-4">
+          <div className="faq-search bg-bg-surface border border-border-subtle rounded-2xl p-4 sm:p-6 shadow-level1 space-y-4">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <LegalSearch value={search} onChange={setSearch} placeholder={t('sweep.searchFaqs')} />
               <div className="bg-[color:color-mix(in_srgb,var(--accent-soft)_65%,var(--bg-surface))] text-text-primary border border-border-subtle rounded-xl p-4 text-sm">
@@ -102,7 +102,7 @@ const FaqPage = () => {
               <section
                 key={category}
                 id={category.toLowerCase().replace(/\s+/g, "-")}
-                className="bg-bg-surface border border-border-subtle rounded-2xl p-6 shadow-level1 space-y-4"
+                className="bg-bg-surface border border-border-subtle rounded-2xl p-4 sm:p-6 shadow-level1 space-y-4"
               >
                 <div className="space-y-1">
                   <h2 className="text-2xl font-bold text-text-primary">{category}</h2>
@@ -111,18 +111,18 @@ const FaqPage = () => {
 
                 <div className="divide-y divide-border-subtle">
                   {items.map((item) => (
-                    <details key={item.id} className="py-3 group" id={item.id} open>
-                      <summary className="flex items-center justify-between cursor-pointer">
-                        <h3 className="text-lg font-semibold text-text-primary">{item.question}</h3>
-                        <span className="text-primary-dark text-sm">{t('sweep.toggle')}</span>
+                    <details key={item.id} className="py-2 sm:py-3 group" id={item.id} open>
+                      <summary className="flex min-h-[44px] items-center justify-between gap-3 py-1 cursor-pointer">
+                        <h3 className="text-base sm:text-lg font-semibold leading-snug text-text-primary">{item.question}</h3>
+                        <span className="shrink-0 text-primary-dark text-sm font-medium">{t('sweep.toggle')}</span>
                       </summary>
-                      <div className="mt-2 space-y-2 text-text-primary">
+                      <div className="mt-2 space-y-3 text-text-primary">
                         <p>{item.answer}</p>
                         <div className="flex flex-wrap gap-2">
                           {item.linksTo.map((link) => (
                             <a
                               key={`${item.id}-${link.id}`}
-                              className="text-xs uppercase tracking-[0.2em] px-3 py-1 rounded-full bg-bg-muted text-primary-dark font-semibold"
+                              className="inline-flex min-h-[44px] items-center text-xs uppercase tracking-[0.08em] px-3.5 py-2 rounded-full bg-bg-muted text-primary-dark font-semibold leading-snug"
                               href={`/${link.type === "policy" ? "policies" : "terms"}#${link.id}`}
                             >
                               Related: {link.type === "policy" ? "Policy" : "Terms"} – {resolveTitle(link)}
@@ -137,13 +137,13 @@ const FaqPage = () => {
             ))}
 
             {grouped.length === 0 && matchingHighlights.length === 0 && (
-              <div className="bg-bg-surface border border-border-subtle rounded-2xl p-6 text-text-muted shadow-level1">
+              <div className="bg-bg-surface border border-border-subtle rounded-2xl p-5 sm:p-6 text-text-muted shadow-level1">
                 {t('sweep.noFaqsMatchYourSearchYet')}
               </div>
             )}
           </div>
 
-          <div className="bg-gradient-to-r from-primary/90 to-primary text-[var(--text-contrast)] rounded-2xl p-6 shadow-level2">
+          <div className="bg-gradient-to-r from-primary/90 to-primary text-[var(--text-contrast)] rounded-2xl p-5 sm:p-6 shadow-level2">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>
                 <h3 className="text-xl font-bold">{t('stayPage.needHelp')}</h3>
@@ -153,7 +153,7 @@ const FaqPage = () => {
                 href={whatsappLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-3 bg-bg-surface text-primary-dark font-semibold rounded-xl shadow-level1 hover:shadow-level2"
+                className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 px-4 py-3 bg-bg-surface text-primary-dark font-semibold rounded-xl shadow-level1 hover:shadow-level2"
               >
                 {t('propertyDetails.messageOnWhatsapp')}
               </a>

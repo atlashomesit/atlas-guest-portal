@@ -356,7 +356,7 @@ export default function FavoritesPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-6">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-10 space-y-4 sm:space-y-6">
       <SEO title={t('r5.favorites.seoTitle', { brand: brandName })} description={t('r5.favorites.seoDescription', { brand: brandName })} />
       {/* TASK-1299: Shared wishlist banner */}
       {sharedWishlistIds && (
@@ -365,12 +365,12 @@ export default function FavoritesPage() {
           {sharedWishlistIds.length === 1
             ? t("favorites.sharedBannerSingle", { count: sharedWishlistIds.length })
             : t("favorites.sharedBannerPlural", { count: sharedWishlistIds.length })}
-          <Link to="/favorites" className="ml-2 text-brand-primary underline underline-offset-2">{t("favorites.viewOwnWishlist")}</Link>
+          <Link to="/favorites" className="ml-2 inline-flex min-h-[44px] items-center text-brand-primary underline underline-offset-2">{t("favorites.viewOwnWishlist")}</Link>
         </div>
       )}
-      <div className="flex items-baseline justify-between gap-2 flex-wrap">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
         <h1 className="text-2xl font-bold text-text-primary">{t("favorites.savedHomesHeading")}</h1>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {/* TASK-4010 / MKT-124: Sync status indicator */}
           {syncStatus === "synced" && (
             <span
@@ -404,12 +404,12 @@ export default function FavoritesPage() {
           )}
           <Link
             to="/communication-preferences"
-            className="text-sm text-text-muted underline underline-offset-2 hover:text-text-primary"
+            className="inline-flex min-h-[44px] items-center text-sm text-text-muted underline underline-offset-2 hover:text-text-primary"
             data-testid="favorites-manage-preferences-hint"
           >
             {t("favorites.managePreferences")}
           </Link>
-          <Link to={(() => { const p = new URLSearchParams(); for (const [k, v] of new URLSearchParams(window.location.search).entries()) { if (k === "brand" || k.startsWith("utm_")) p.set(k, v); } const q = p.toString(); return q ? `/?${q}` : "/"; })()} className="text-sm text-brand-primary underline underline-offset-2">
+          <Link to={(() => { const p = new URLSearchParams(); for (const [k, v] of new URLSearchParams(window.location.search).entries()) { if (k === "brand" || k.startsWith("utm_")) p.set(k, v); } const q = p.toString(); return q ? `/?${q}` : "/"; })()} className="inline-flex min-h-[44px] items-center text-sm text-brand-primary underline underline-offset-2">
             {t("favorites.backToHome")}
           </Link>
         </div>
@@ -478,7 +478,7 @@ export default function FavoritesPage() {
           </button>
         </div>
       ) : favorites.length === 0 ? (
-        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-8 sm:p-10 text-center space-y-4 shadow-level1">
+        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 sm:p-10 text-center space-y-4 shadow-level1">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-primary/10 text-brand-primary" aria-hidden="true">
             <FaHeart className="h-5 w-5" />
           </div>
@@ -488,7 +488,7 @@ export default function FavoritesPage() {
           </div>
           <Link
             to={(() => { const p = new URLSearchParams(); for (const [k, v] of new URLSearchParams(window.location.search).entries()) { if (k === "brand" || k.startsWith("utm_")) p.set(k, v); } const q = p.toString(); const isMkt = p.get("brand") === "atlastays" || window.location.hostname.toLowerCase().includes("atlastays"); return isMkt ? (q ? `/?${q}` : "/") : (q ? `/search?${q}` : "/search"); })()}
-            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-primary text-white text-sm font-semibold px-6 py-3 hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50 focus-visible:ring-offset-2"
+            className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl bg-brand-primary text-white text-sm font-semibold px-6 py-3 hover:opacity-95 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50 focus-visible:ring-offset-2"
           >
             {t("favorites.browseBrand", { brand: brandName })}
           </Link>
