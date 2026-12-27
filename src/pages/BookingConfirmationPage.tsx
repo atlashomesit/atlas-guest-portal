@@ -4,6 +4,7 @@ import { getTenantBrandName } from "../tenant/displayBrand";
 import { getTenantContext } from "../tenant/tenantContext";
 import { getTenantListingAddress, getTenantOverrides } from "../tenant/tenantOverrides";
 import { useLocation, useParams, useSearchParams, Link } from "react-router-dom";
+import { useRegisterGuestStayMeta } from "@/contexts/GuestStayContext";
 import { QRCodeSVG } from "qrcode.react"; // TASK-1476
 import { CopyableInfoRow, WifiScanToConnect } from "@/components/stay/StayAccessCopy"; // GUEST-039
 import GuestDepositHoldCard, { type GuestDepositHold } from "@/components/stay/GuestDepositHoldCard"; // PAY-006
@@ -339,7 +340,7 @@ interface BookingSummary {
   checkoutDateIso?: string;
   propertyLatitude?: number | null;
   propertyLongitude?: number | null;
-  /** TASK-1254: Booking reference for self check-in flow (ExternalReservationId or ATL-{id} fallback). */
+  /** TASK-1254: Booking reference for self check-in flow (ExternalReservationId or neutral BK-{id} fallback). */
   bookingRef?: string;
   /** GUEST-053: Assigned smart-lock door code & key access on Stay Hub upon check-in completion. */
   doorCodeVisible?: boolean;
@@ -520,6 +521,14 @@ export default function BookingConfirmationPage() {
   const brandName = isGuestLinkPage
     ? (booking?.hostBrandName?.trim() || booking?.propertyName?.trim() || "")
     : getTenantBrandName();
+  useRegisterGuestStayMeta(
+    booking
+      ? {
+          hostBrandName: booking.hostBrandName?.trim() || booking.propertyName?.trim() || null,
+          hostPhone: booking.propertyPhone?.trim() || null,
+        }
+      : null,
+  );
   const [addOns, setAddOns] = useState<ListingAddOnPublic[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailure, setLoadFailure] = useState<LoadFailure | null>(null);
@@ -1437,7 +1446,8 @@ export default function BookingConfirmationPage() {
   const hasRealHostPhone = !!booking.propertyPhone?.trim();
   // getContactPhone() now returns "" for white-label tenants with no configured number —
   // never build a tel: or wa.me link with an empty number (cross-tenant leak guard).
-  const resolvedFallbackPhone = getContactPhone();
+  // On shared atlastays.com guest-link stays, never fall back to Atlas's platform contact.
+  const resolvedFallbackPhone = isGuestLinkPage ? "" : getContactPhone();
   const rawHostPhone = hasRealHostPhone
     ? booking.propertyPhone!.trim()
     : resolvedFallbackPhone
@@ -1448,8 +1458,8 @@ export default function BookingConfirmationPage() {
   const whatsappDigits = cleanWaPhoneDigits(hostPhone);
   // True when there is a real number to contact (either the property's own phone or the
   // tenant's configured fallback). False for white-label tenants with no number set.
-  const hasWhatsAppContact = (hasRealHostPhone || hasHostContact()) && whatsappDigits.length > 0;
-  const supportEmail = getContactEmail();
+  const hasWhatsAppContact = (hasRealHostPhone || (!isGuestLinkPage && hasHostContact())) && whatsappDigits.length > 0;
+  const supportEmail = isGuestLinkPage ? "" : getContactEmail();
   const rawGuestPhone =
     booking.guestPhone ||
     (typeof window !== "undefined" ? window.localStorage.getItem("atlas_guest_phone") || "" : "");
@@ -1478,7 +1488,7 @@ export default function BookingConfirmationPage() {
   );
   const messageHostWhatsappUrl = hasWhatsAppContact && whatsappDigits ? `https://wa.me/${whatsappDigits}?text=${messageHostWhatsappText}` : "";
   // GUEST-031/GUEST-030: canonical check-in deep-link, carries the booking token.
-  const effectiveBookingRef = booking.bookingRef || (booking.bookingId ? `ATL-${booking.bookingId}` : "");
+  const effectiveBookingRef = booking.bookingRef || (booking.bookingId ? `BK-${booking.bookingId}` : "");
   const hubCheckinPath = effectiveBookingRef && (token || booking.status === "Confirmed" || booking.status === "CheckedIn")
     ? `/check-in/${encodeURIComponent(effectiveBookingRef)}${token ? `?t=${encodeURIComponent(token)}` : ""}`
     : "";
@@ -1750,11 +1760,24 @@ export default function BookingConfirmationPage() {
   const mapsHref = mapsLink.href;
   const isApproxMapsPin = Boolean(mapsHref) && mapsLink.precision === "approx";
 
+  const seoHostBrand = booking.hostBrandName?.trim() || booking.propertyName?.trim() || brandName;
+  const seoPropertyName = booking.propertyName?.trim() || "";
+  const seoTitle =
+    booking.hostBrandName?.trim() &&
+    seoPropertyName &&
+    booking.hostBrandName.trim().toLowerCase() !== seoPropertyName.toLowerCase()
+      ? `Booking #${booking.bookingId} — ${seoPropertyName} | ${booking.hostBrandName.trim()}`
+      : `Booking #${booking.bookingId} — ${seoHostBrand || t("confirmation.yourBooking")}`;
+  const seoDescription = seoHostBrand
+    ? `Your stay with ${seoHostBrand}${seoPropertyName && seoPropertyName.toLowerCase() !== seoHostBrand.toLowerCase() ? ` at ${seoPropertyName}` : ""}: ${booking.checkinDate} to ${booking.checkoutDate}.`
+    : `Your stay: ${booking.checkinDate} to ${booking.checkoutDate}.`;
+
   return (
     <>
       <SEO
-        title={`Booking #${booking.bookingId} — ${booking.propertyName}`}
-        description={`Your stay at ${booking.propertyName}: ${booking.checkinDate} to ${booking.checkoutDate}.`}
+        title={seoTitle}
+        description={seoDescription}
+        siteName={seoHostBrand || undefined}
         robots="noindex, nofollow"
       />
       <div className="max-w-2xl mx-auto px-4 sm:px-6 py-10 space-y-6" data-testid="booking-confirmation-page">
@@ -2803,7 +2826,7 @@ export default function BookingConfirmationPage() {
             localAreaPins={booking.guidebookLocalAreaPins}
             propertyLatitude={booking.propertyLatitude ?? undefined}
             propertyLongitude={booking.propertyLongitude ?? undefined}
-            bookingRef={booking.bookingRef ?? (booking.bookingId ? `ATL-${booking.bookingId}` : null)}
+            bookingRef={effectiveBookingRef || null}
             token={token}
             guestHasDeliverablePhone={booking.guestHasDeliverablePhone}
             marketingWhatsAppOptIn={booking.marketingWhatsAppOptIn}

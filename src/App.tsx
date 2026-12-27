@@ -8,6 +8,7 @@ import Navbar from "./components/commonComponents/navbar/Navbar"
 import Footer from "./components/commonComponents/footer/Footer"
 import GuestLinkFooter from "./components/commonComponents/footer/GuestLinkFooter"
 import { GuestLinkPageContext, isGuestLink } from "./utils/guestLinkPage"
+import { GuestStayProvider } from "./contexts/GuestStayContext"
 import { isMarketplaceSite } from "./tenant/displayBrand"
 import ScrollToTop from "./ScrollTop"
 import ErrorBoundary from "./components/ErrorBoundary"
@@ -598,7 +599,7 @@ function App() {
         <BookingProvider>
           <ListingPhotosProvider>
             <Router>
-              <SupportTriggerSlotProvider><AppWrapper /></SupportTriggerSlotProvider>
+              <SupportTriggerSlotProvider><GuestStayProvider><AppWrapper /></GuestStayProvider></SupportTriggerSlotProvider>
             </Router>
           </ListingPhotosProvider>
         </BookingProvider>
