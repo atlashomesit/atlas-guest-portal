@@ -235,10 +235,10 @@ const PrivacyPage = () => {
         <SectionNav sections={sectionNav} collapsibleOnMobile nativeDisclosure toggleLabel="Browse privacy topics" />
 
         <div className="space-y-6">
-          <div className="bg-bg-surface border border-border-subtle rounded-2xl p-6 shadow-level1 space-y-4">
+          <div className="bg-bg-surface border border-border-subtle rounded-2xl p-4 sm:p-6 shadow-level1 space-y-4">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <LegalSearch value={search} onChange={setSearch} placeholder={t('sweep.searchPrivacyNotice')} />
-              <div className="bg-[color:color-mix(in_srgb,var(--accent-soft)_65%,var(--bg-surface))] text-text-primary border border-border-subtle rounded-xl p-4 text-sm">
+              <div className="bg-[color:color-mix(in_srgb,var(--accent-soft)_65%,var(--bg-surface))] text-text-primary border border-border-subtle rounded-xl p-4 text-sm break-words md:max-w-md">
                 <p className="font-semibold">{t('sweep.dataFiduciary', { legalName: pack.legalName })}</p>
                 <p>
                   {pack.contactEmail
@@ -251,7 +251,7 @@ const PrivacyPage = () => {
 
           <section
             id="dpdp-at-a-glance"
-            className="bg-bg-surface border border-border-subtle rounded-2xl p-6 shadow-level1 space-y-8"
+            className="bg-bg-surface border border-border-subtle rounded-2xl p-4 sm:p-6 shadow-level1 space-y-6 sm:space-y-8"
             aria-labelledby="dpdp-glance-heading"
           >
             <div>
@@ -265,7 +265,7 @@ const PrivacyPage = () => {
               <h3 className="text-lg font-semibold text-text-primary">{t('sweep.lawfulPurposes')}</h3>
               <p className="text-text-primary text-sm leading-relaxed">
                 {t('sweep.weProcessYourPersonalDataOnly')}{" "}
-                <a className="text-primary font-semibold underline" href="#purposes-of-processing">
+                <a className="text-primary-dark font-semibold underline" href="#purposes-of-processing">
                   {t('sweep.whyWeProcessYourPersonalData')}
                 </a>
                 .
@@ -276,7 +276,7 @@ const PrivacyPage = () => {
               <h3 className="text-lg font-semibold text-text-primary">{t('sweep.retentionPeriod')}</h3>
               <p className="text-text-primary text-sm leading-relaxed">
                 {t('sweep.weRetainPersonalDataOnlyAs')}{" "}
-                <a className="text-primary font-semibold underline" href="#retention">
+                <a className="text-primary-dark font-semibold underline" href="#retention">
                   {t('sweep.howLongWeKeepYourPersonal')}
                 </a>{" "}
                 {t('sweep.includingGstAndIncomeTaxRecord')}
@@ -289,7 +289,7 @@ const PrivacyPage = () => {
               </h3>
               <p className="text-text-primary text-sm leading-relaxed">
                 {t('sweep.asADataPrincipalYouMay')}{" "}
-                <a className="text-primary font-semibold underline" href="#your-rights">
+                <a className="text-primary-dark font-semibold underline" href="#your-rights">
                   {t('sweep.yourRightsAsADataPrincipal')}
                 </a>
                 .
@@ -298,17 +298,17 @@ const PrivacyPage = () => {
 
             <div id="dpdp-grievance" className="space-y-2">
               <h3 className="text-lg font-semibold text-text-primary">{t('sweep.grievanceContact')}</h3>
-              <p className="text-text-primary text-sm leading-relaxed">
+              <p className="text-text-primary text-sm leading-relaxed break-words">
                 {t('sweep.questionsOrComplaintsAboutPersonalData')}{" "}
                 {pack.contactEmail ? (
-                  <a className="text-primary font-semibold underline" href={`mailto:${pack.contactEmail}`}>
+                  <a className="text-primary-dark font-semibold underline break-all" href={`mailto:${pack.contactEmail}`}>
                     {pack.contactEmail}
                   </a>
                 ) : (
                   <span className="font-semibold">{pack.grievanceName}</span>
                 )}
                 {pack.grievancePhone ? ` (${pack.grievancePhone})` : ""}. {t('sweep.weAcknowledgeGrievancesPromptlyAndWork')}{" "}
-                <a className="text-primary font-semibold underline" href="#grievance-redressal">
+                <a className="text-primary-dark font-semibold underline" href="#grievance-redressal">
                   {t('sweep.grievanceOfficerAndHowToComplain')}
                 </a>
                 . {t('sweep.ifYouRemainDissatisfiedAfterOur')}
@@ -319,7 +319,7 @@ const PrivacyPage = () => {
           <section
             id="cookie-consent-revocation"
             tabIndex={-1}
-            className="bg-bg-surface border border-border-subtle rounded-2xl p-6 shadow-level1 space-y-3"
+            className="bg-bg-surface border border-border-subtle rounded-2xl p-4 sm:p-6 shadow-level1 space-y-3"
           >
             <h2 className="text-xl font-bold text-text-primary">{t('sweep.cookieConsentSettings')}</h2>
             <p className="text-text-muted text-sm">
@@ -329,12 +329,12 @@ const PrivacyPage = () => {
               <button
                 type="button"
                 onClick={handleRevokeConsent}
-                className="px-4 py-3 bg-primary text-[var(--text-on-cta)] font-semibold rounded-xl shadow-level1 hover:shadow-level2"
+                className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center px-5 py-3 bg-primary text-[var(--text-on-cta)] font-semibold rounded-xl shadow-level1 hover:shadow-level2 transition"
               >
                 {t('sweep.resetMyCookieConsent')}
               </button>
               {revoked && (
-                <span className="text-sm text-primary font-semibold" role="status" aria-live="polite">
+                <span className="text-sm text-primary-dark font-semibold" role="status" aria-live="polite">
                   {t('sweep.consentResetRefreshThePageTo')}
                 </span>
               )}
@@ -346,18 +346,18 @@ const PrivacyPage = () => {
               <article
                 key={section.id}
                 id={section.id}
-                className="bg-bg-surface border border-border-subtle rounded-2xl p-6 shadow-level1"
+                className="bg-bg-surface border border-border-subtle rounded-2xl p-4 sm:p-6 shadow-level1"
               >
                 <header className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
                   <div>
-                    <p className="text-xs uppercase tracking-[0.2em] text-primary">{t('footer.privacy')}</p>
+                    <p className="text-xs uppercase tracking-[0.2em] text-primary-dark">{t('footer.privacy')}</p>
                     <h2 className="text-2xl font-bold text-text-primary">{legalize(section.title)}</h2>
                     <p className="text-text-muted mt-1">{legalize(section.summary)}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => toggle(section.id)}
-                    className="min-h-11 text-base font-semibold px-4 py-3 rounded-full border border-border-subtle hover:border-cta-primary text-primary self-start"
+                    className="inline-flex min-h-[44px] items-center justify-center text-sm sm:text-base font-semibold px-4 py-2.5 rounded-full border border-border-subtle hover:border-cta-primary text-primary-dark self-start transition"
                     aria-expanded={open.has(section.id)}
                     aria-controls={`${section.id}-details`}
                   >
@@ -384,7 +384,7 @@ const PrivacyPage = () => {
             )}
           </div>
 
-          <div className="bg-gradient-to-r from-primary/90 to-primary text-[var(--text-contrast)] rounded-2xl p-6 shadow-level2">
+          <div className="bg-gradient-to-r from-primary/90 to-primary text-[var(--text-contrast)] rounded-2xl p-4 sm:p-6 shadow-level2">
             <div id="privacy-request" tabIndex={-1} className="flex flex-col gap-6">
               <div>
                 <h3 className="text-xl font-bold">{t('sweep.fileADataProtectionGrievance')}</h3>
@@ -393,12 +393,12 @@ const PrivacyPage = () => {
                 </p>
               </div>
               <form onSubmit={handleSubmitGrievance} className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-bg-surface/10 rounded-xl p-4">
-                <label className="flex flex-col gap-1 text-sm">
+                <label className="flex flex-col gap-1.5 text-sm">
                   <span className="font-semibold text-[var(--text-contrast)]">{t('searchPage.category')}</span>
                   <select
                     value={grievanceCategory}
                     onChange={(e) => setGrievanceCategory(e.target.value)}
-                    className="min-h-11 rounded-xl border border-border-subtle px-3 text-text-primary bg-bg-surface"
+                    className="min-h-[44px] w-full rounded-xl border border-border-subtle px-3 py-2 text-base text-text-primary bg-bg-surface"
                   >
                     <option value="access">{t('sweep.accessMyData')}</option>
                     <option value="correction">{t('sweep.correctMyData')}</option>
@@ -407,25 +407,25 @@ const PrivacyPage = () => {
                     <option value="other">{t('selfCheckIn.visaOther')}</option>
                   </select>
                 </label>
-                <label className="flex flex-col gap-1 text-sm">
+                <label className="flex flex-col gap-1.5 text-sm">
                   <span className="font-semibold text-[var(--text-contrast)]">{t('sweep.yourEmail')}</span>
                   <input
                     type="email"
                     required
                     value={grievanceEmail}
                     onChange={(e) => setGrievanceEmail(e.target.value)}
-                    className="min-h-11 rounded-xl border border-border-subtle px-3 text-text-primary bg-bg-surface"
+                    className="min-h-[44px] w-full rounded-xl border border-border-subtle px-3 py-2 text-base text-text-primary bg-bg-surface"
                     placeholder={t('yourBooking.directPassEmailPlaceholder')}
                   />
                 </label>
-                <label className="flex flex-col gap-1 text-sm md:col-span-2">
+                <label className="flex flex-col gap-1.5 text-sm md:col-span-2">
                   <span className="font-semibold text-[var(--text-contrast)]">{t('sweep.describeYourGrievance')}</span>
                   <textarea
                     required
                     rows={4}
                     value={grievanceDescription}
                     onChange={(e) => setGrievanceDescription(e.target.value)}
-                    className="rounded-xl border border-border-subtle px-3 py-2 text-text-primary bg-bg-surface"
+                    className="min-h-[112px] w-full rounded-xl border border-border-subtle px-3 py-2.5 text-base text-text-primary bg-bg-surface"
                     placeholder={t('sweep.tellUsWhatHappenedAndWhat')}
                   />
                 </label>
@@ -433,7 +433,7 @@ const PrivacyPage = () => {
                   <button
                     type="submit"
                     disabled={grievanceSubmitting}
-                    className="inline-flex min-h-11 items-center px-4 py-3 bg-bg-surface text-primary font-semibold rounded-xl shadow-level1 hover:shadow-level2 disabled:opacity-60"
+                    className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center px-5 py-3 bg-bg-surface text-primary-dark font-semibold rounded-xl shadow-level1 hover:shadow-level2 disabled:opacity-60 transition"
                   >
                     {grievanceSubmitting ? "Submitting…" : "Submit grievance"}
                   </button>
@@ -454,12 +454,12 @@ const PrivacyPage = () => {
                     {t('sweep.youCanStillReachOurGrievance')}
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-3">
+                <div className="flex flex-col sm:flex-row flex-wrap gap-3">
                   {pack.contactEmail && (
                     <a
                       href={`mailto:${pack.contactEmail}`}
                       aria-label={t('sweep.emailGrievanceOfficer', { legalName: pack.legalName, contactEmail: pack.contactEmail })}
-                      className="inline-flex min-h-11 items-center gap-2 px-4 py-3 bg-bg-surface text-primary font-semibold rounded-xl shadow-level1 hover:shadow-level2"
+                      className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 px-5 py-3 bg-bg-surface text-primary-dark font-semibold rounded-xl shadow-level1 hover:shadow-level2 transition"
                     >
                       {t('sweep.emailGrievanceOfficer2')}
                     </a>
@@ -470,7 +470,7 @@ const PrivacyPage = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={t('sweep.messageOnWhatsappContact', { legalName: pack.legalName })}
-                      className="inline-flex min-h-11 items-center gap-2 px-4 py-3 bg-bg-surface text-primary font-semibold rounded-xl shadow-level1 hover:shadow-level2"
+                      className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 px-5 py-3 bg-bg-surface text-primary-dark font-semibold rounded-xl shadow-level1 hover:shadow-level2 transition"
                     >
                       {t('propertyDetails.messageOnWhatsapp')}
                     </a>

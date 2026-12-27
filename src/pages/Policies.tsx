@@ -78,7 +78,7 @@ const Policies = () => {
           <div className="policies-search bg-bg-surface border border-border-subtle rounded-2xl p-6 shadow-level1 space-y-4">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <LegalSearch value={search} onChange={setSearch} placeholder={t("policiesPage.searchPlaceholder")} />
-              <div className="bg-[color:color-mix(in_srgb,var(--accent-soft)_65%,var(--bg-surface))] text-text-primary border border-border-subtle rounded-xl p-4 text-sm">
+              <div className="bg-[color:color-mix(in_srgb,var(--accent-soft)_65%,var(--bg-surface))] text-text-primary border border-border-subtle rounded-xl p-4 text-sm md:max-w-md">
                 <p className="font-semibold">{t("policiesPage.termsConflictNotice")}</p>
                 <p>{t("policiesPage.policiesSummaryNotice")}</p>
               </div>
@@ -90,7 +90,7 @@ const Policies = () => {
               <article
                 key={section.id}
                 id={section.id}
-                className="bg-bg-surface border border-border-subtle rounded-2xl p-6 shadow-level1"
+                className="bg-bg-surface border border-border-subtle rounded-2xl p-4 sm:p-6 shadow-level1"
               >
                 <header className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
                   <div>
@@ -104,7 +104,7 @@ const Policies = () => {
                       return (
                         <a
                           key={ref}
-                          className="text-base px-4 py-3 min-h-11 inline-flex items-center rounded-full bg-bg-muted text-primary-dark font-semibold hover:bg-primary/10"
+                          className="text-sm px-4 py-2.5 min-h-[44px] inline-flex items-center rounded-full bg-bg-muted text-primary-dark font-semibold hover:bg-primary/10 transition"
                           href={`/terms#${ref}`}
                         >
                           {t("policiesPage.termsRef", { title: term?.title || ref })}
@@ -114,7 +114,7 @@ const Policies = () => {
                     <button
                       type="button"
                       onClick={() => toggle(section.id)}
-                      className="text-sm font-semibold px-3 py-3 rounded-full border border-border-subtle hover:border-cta-primary text-primary-dark"
+                      className="inline-flex min-h-[44px] items-center justify-center text-sm font-semibold px-4 py-2.5 rounded-full border border-border-subtle hover:border-cta-primary text-primary-dark transition"
                       aria-expanded={open.has(section.id)}
                       aria-controls={`${section.id}-details`}
                       aria-label={open.has(section.id) ? t('r5.policies.hideDetails', { title: section.title }) : t('r5.policies.readDetails', { title: section.title })}
@@ -143,7 +143,7 @@ const Policies = () => {
             )}
           </div>
 
-          <div className="bg-gradient-to-r from-primary/90 to-primary text-[var(--text-contrast)] rounded-2xl p-6 shadow-level2">
+          <div className="bg-gradient-to-r from-primary/90 to-primary text-[var(--text-contrast)] rounded-2xl p-5 sm:p-6 shadow-level2">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>
                 <h3 className="text-xl font-bold">{t("stayPage.needHelp")}</h3>
@@ -154,7 +154,7 @@ const Policies = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={t('r5.policies.whatsappAria', { brandName })}
-                className="inline-flex min-h-11 items-center gap-2 px-4 py-3 bg-bg-surface text-primary-dark font-semibold rounded-xl shadow-level1 hover:shadow-level2"
+                className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 px-5 py-3 bg-bg-surface text-primary-dark font-semibold rounded-xl shadow-level1 hover:shadow-level2 transition"
               >
                 {t("propertyDetails.messageOnWhatsapp")}
               </a>

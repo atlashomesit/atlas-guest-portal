@@ -92,7 +92,7 @@ function DirectBookingCodeCopy() {
         onClick={() => void copyCode()}
         disabled={copying}
         aria-busy={copying}
-        className="self-start sm:self-center inline-flex items-center gap-2 rounded-xl bg-white border border-emerald-300 px-4 py-2 font-mono font-bold text-emerald-700 text-sm hover:bg-emerald-50 transition"
+        className="self-start sm:self-center inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-bg-surface border border-emerald-300 px-4 py-2.5 font-mono font-bold text-emerald-700 text-sm hover:bg-emerald-50 transition"
         aria-label={DIRECT5_CODE + " " + (status === "copied" ? t('confirmation.copied') : t('companion.copy')) + " " + t('sweep.promoCode')}
       >
         {DIRECT5_CODE}{" "}
@@ -116,9 +116,9 @@ function DirectBookingCodeCopy() {
               readOnly
               value={DIRECT5_CODE}
               aria-describedby="offers-direct5-copy-error"
-              className="w-32 min-w-0 min-h-11 rounded-lg border border-emerald-600 bg-white p-2 font-mono text-base font-bold text-emerald-900 scroll-mt-[120px] scroll-mb-[120px]"
+              className="w-32 min-w-0 min-h-[44px] rounded-lg border border-emerald-600 bg-bg-surface p-2 font-mono text-base font-bold text-emerald-900 scroll-mt-[120px] scroll-mb-[120px]"
             />
-            <button type="button" onClick={selectCode} className="min-h-11 rounded-lg border border-emerald-600 bg-white px-3 py-2 text-emerald-900">
+            <button type="button" onClick={selectCode} className="min-h-[44px] rounded-lg border border-emerald-600 bg-bg-surface px-3 py-2 text-emerald-900">
               {t('sweep.selectCode')}
             </button>
           </div>
@@ -197,10 +197,10 @@ export default function OffersPage() {
   }
 
   return (
-    <div className="min-h-screen bg-bg-muted px-4 md:px-10 lg:px-20 py-24">
+    <div className="min-h-screen bg-bg-muted px-4 md:px-10 lg:px-20 pt-8 sm:pt-12 md:pt-16 pb-28 sm:pb-20">
       <SEO title={`Offers | ${brandName}`} description={`Direct booking deals, extended-stay discounts, and promo codes for ${brandName} guests.`} />
 
-      <div className="max-w-3xl mx-auto space-y-10">
+      <div className="max-w-3xl mx-auto space-y-6 sm:space-y-8">
         {/* Header */}
         <div className="space-y-2">
           <p className="uppercase tracking-[0.2em] text-primary-dark font-semibold text-sm">{brandName}</p>
@@ -218,7 +218,7 @@ export default function OffersPage() {
         {direct5State === "active" && (
           <div
             data-testid="offers-direct5-card"
-            className="rounded-2xl bg-emerald-50 border border-emerald-200 p-6 flex flex-wrap flex-col sm:flex-row sm:items-center gap-4"
+            className="rounded-2xl bg-emerald-50 border border-emerald-200 p-5 sm:p-6 flex flex-wrap flex-col sm:flex-row sm:items-center gap-4"
           >
             <div className="text-3xl">🎁</div>
             <div className="flex-1">
@@ -236,7 +236,7 @@ export default function OffersPage() {
         {abState.status === "ready" && (
           <div
             data-testid="offers-ab-suggest-card"
-            className="rounded-2xl bg-violet-50 border border-violet-200 p-6 flex flex-col sm:flex-row sm:items-center gap-4"
+            className="rounded-2xl bg-violet-50 border border-violet-200 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4"
           >
             <div className="text-3xl">✨</div>
             <div className="flex-1">
@@ -257,7 +257,7 @@ export default function OffersPage() {
               type="button"
               data-testid="offers-ab-suggest-apply"
               onClick={() => setPromoCode(normalizePromoCodeInput(abState.suggestion.code))}
-              className="self-start sm:self-center inline-flex items-center gap-2 rounded-xl bg-white border border-violet-300 px-4 py-2 font-semibold text-violet-700 text-sm hover:bg-violet-100 transition"
+              className="self-start sm:self-center inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-bg-surface border border-violet-300 px-4 py-2.5 font-semibold text-violet-700 text-sm hover:bg-violet-100 transition"
               aria-label={t('sweep.applySuggestedCode', { code: abState.suggestion.code })}
             >
               {t('sweep.applyCode')}
@@ -331,11 +331,11 @@ export default function OffersPage() {
         )}
 
         {/* Promo code checker */}
-        <div className="rounded-2xl bg-bg-surface border border-border-subtle shadow-level1 p-6 space-y-4">
+        <div className="rounded-2xl bg-bg-surface border border-border-subtle shadow-level1 p-5 sm:p-6 space-y-4">
           <h2 className="font-bold text-text-primary text-xl">{t('sweep.haveAPromoCode')}</h2>
           <p id="promo-code-help" className="text-text-muted text-sm">{t('sweep.enterYourCodeBelowToCheck')}</p>
-          <label htmlFor="guest-promo-code" className="block text-sm font-semibold" style={{ marginBottom: 8 }}>{t('checkout.promoCode')}</label>
-          <form onSubmit={handleValidate} className="flex gap-2">
+          <label htmlFor="guest-promo-code" className="block text-sm font-semibold text-text-primary">{t('checkout.promoCode')}</label>
+          <form onSubmit={handleValidate} className="flex flex-col sm:flex-row gap-2.5">
             <input
               ref={inputRef}
               id="guest-promo-code"
@@ -343,7 +343,7 @@ export default function OffersPage() {
               value={promoCode}
               onChange={(e) => setPromoCode(normalizePromoCodeInput(e.target.value))}
               placeholder={t('sweep.egPromoSummer')}
-              className="flex-1 rounded-xl border border-border-subtle bg-white px-4 py-2.5 text-sm font-mono uppercase tracking-widest text-text-primary placeholder:normal-case placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-brand-primary"
+              className="flex-1 min-w-0 min-h-[44px] w-full rounded-xl border border-border-subtle bg-bg-surface px-4 py-2.5 text-base sm:text-sm font-mono uppercase tracking-widest text-text-primary placeholder:normal-case placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-brand-primary"
               aria-label={t('checkout.promoCode')}
               aria-describedby="promo-code-help"
               maxLength={32}
@@ -351,7 +351,7 @@ export default function OffersPage() {
             <button
               type="submit"
               disabled={!promoCode.trim() || promoLoading}
-              className="rounded-xl bg-cta-primary px-5 py-2.5 text-sm font-semibold text-[var(--text-on-cta)] shadow-level1 hover:shadow-level2 transition disabled:opacity-50"
+              className="min-h-[44px] w-full sm:w-auto shrink-0 rounded-xl bg-cta-primary px-5 py-2.5 text-base sm:text-sm font-semibold text-[var(--text-on-cta)] shadow-level1 hover:shadow-level2 transition disabled:opacity-50"
             >
               {promoLoading ? t('sweep.checkingEllipsis') : t('sweep.checkPromoBtn')}
             </button>
@@ -372,7 +372,7 @@ export default function OffersPage() {
                 <button
                   type="button"
                   onClick={() => handleCopy(promoCode)}
-                  className="ml-3 underline underline-offset-2 hover:opacity-75"
+                  className="inline-flex min-h-[44px] items-center ml-2 px-2 underline underline-offset-2 hover:opacity-75"
                 >
                   {copied === promoCode ? "Copied!" : "Copy code"}
                 </button>
@@ -382,14 +382,14 @@ export default function OffersPage() {
         </div>
 
         {/* Browse properties CTA */}
-        <div className="rounded-2xl bg-bg-surface border border-border-subtle shadow-level1 p-6 flex flex-col sm:flex-row items-center gap-4">
+        <div className="rounded-2xl bg-bg-surface border border-border-subtle shadow-level1 p-5 sm:p-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
           <div className="flex-1">
             <h2 className="font-bold text-text-primary text-lg">{t('sweep.readyToBook')}</h2>
             <p className="text-text-muted text-sm mt-1">{t('sweep.browseAllApartmentsAndApplyYour')}</p>
           </div>
           <a
             href="/apartments"
-            className="inline-flex items-center gap-2 rounded-xl bg-cta-primary px-6 py-3 font-semibold text-[var(--text-on-cta)] shadow-level1 hover:shadow-level2 transition text-sm"
+            className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-cta-primary px-6 py-3 font-semibold text-[var(--text-on-cta)] shadow-level1 hover:shadow-level2 transition text-base sm:text-sm"
           >
             {t('sweep.viewApartments')}
           </a>
