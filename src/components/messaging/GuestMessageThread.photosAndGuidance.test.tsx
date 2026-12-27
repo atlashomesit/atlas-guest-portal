@@ -48,13 +48,15 @@ describe('GuestMessageThread GUEST-015 (photos) & GUEST-017 (reply guidance + ur
     vi.restoreAllMocks();
   });
 
-  it('GUEST-017: renders reply-time guidance and urgent tel: link when hostPhone is provided', async () => {
+  it('GUEST-017 / TASK-10300081: renders honest async delivery guidance (no fabricated SLA) and urgent tel: link when hostPhone is provided', async () => {
     render(<GuestMessageThread bookingId={99} token="tok-1" hostPhone="+91 98765 43210" />);
     await settle();
 
-    expect(screen.getByTestId('guest-message-reply-guidance')).toHaveTextContent(
-      /Typical host reply time: under 1 hour during daytime/i,
+    const guidance = screen.getByTestId('guest-message-reply-guidance');
+    expect(guidance).toHaveTextContent(
+      /Your host is notified when you send a message\. For urgent arrival help, call or WhatsApp your host directly\./i,
     );
+    expect(guidance.textContent).not.toMatch(/under 1 hour/i);
     const callLink = screen.getByTestId('guest-message-urgent-call');
     expect(callLink).toHaveAttribute('href', 'tel:+919876543210');
   });

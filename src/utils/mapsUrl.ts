@@ -17,6 +17,22 @@ export interface BuildGoogleMapsHrefArgs {
   propertyAddress?: string | null;
 }
 
+export type GoogleMapsLinkPrecision = "pin" | "approx";
+
+export interface ResolvedGoogleMapsLink {
+  href: string | null;
+  precision: GoogleMapsLinkPrecision;
+}
+
+export interface BuildGoogleMapsDirectionsHrefArgs {
+  googleMapsUrl?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  placeName?: string | null;
+  fallbackLatitude?: number | null;
+  fallbackLongitude?: number | null;
+}
+
 function isSafeHttpUrl(raw: string): boolean {
   if (!/^https?:\/\//i.test(raw)) return false;
   try {
@@ -27,15 +43,8 @@ function isSafeHttpUrl(raw: string): boolean {
   }
 }
 
-export function buildGoogleMapsHref(args: BuildGoogleMapsHrefArgs): string | null {
-  const trimmedUrl = (args.googleMapsUrl ?? "").trim();
-  if (trimmedUrl && isSafeHttpUrl(trimmedUrl)) {
-    return trimmedUrl;
-  }
-
-  const lat = args.latitude;
-  const lng = args.longitude;
-  if (
+function isValidCoordinates(lat?: number | null, lng?: number | null): lat is number {
+  return (
     typeof lat === "number" &&
     typeof lng === "number" &&
     Number.isFinite(lat) &&
@@ -43,8 +52,26 @@ export function buildGoogleMapsHref(args: BuildGoogleMapsHrefArgs): string | nul
     !(lat === 0 && lng === 0) &&
     Math.abs(lat) <= 90 &&
     Math.abs(lng) <= 180
-  ) {
-    return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+  );
+}
+
+/**
+ * TASK-10300081: Resolve Google Maps link AND whether it targets an exact pin
+ * ('pin': verified googleMapsUrl or GPS coordinates) vs an approximate text query ('approx').
+ */
+export function resolveGoogleMapsLink(args: BuildGoogleMapsHrefArgs): ResolvedGoogleMapsLink {
+  const trimmedUrl = (args.googleMapsUrl ?? "").trim();
+  if (trimmedUrl && isSafeHttpUrl(trimmedUrl)) {
+    return { href: trimmedUrl, precision: "pin" };
+  }
+
+  const lat = args.latitude;
+  const lng = args.longitude;
+  if (isValidCoordinates(lat, lng)) {
+    return {
+      href: `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`,
+      precision: "pin",
+    };
   }
 
   const name = (args.propertyName ?? "").trim();
@@ -58,6 +85,41 @@ export function buildGoogleMapsHref(args: BuildGoogleMapsHrefArgs): string | nul
     query = name;
   }
 
-  if (!query) return null;
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+  if (!query) return { href: null, precision: "approx" };
+  return {
+    href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`,
+    precision: "approx",
+  };
+}
+
+export function buildGoogleMapsHref(args: BuildGoogleMapsHrefArgs): string | null {
+  return resolveGoogleMapsLink(args).href;
+}
+
+/**
+ * TASK-10300081: Central Google Maps directions/search helper for nearby local-area pins.
+ * Prefers safe http(s) googleMapsUrl -> exact GPS directions -> place name search (optionally centered).
+ */
+export function buildGoogleMapsDirectionsHref(args: BuildGoogleMapsDirectionsHrefArgs): string | null {
+  const trimmedUrl = (args.googleMapsUrl ?? "").trim();
+  if (trimmedUrl && isSafeHttpUrl(trimmedUrl)) {
+    return trimmedUrl;
+  }
+
+  const lat = args.latitude;
+  const lng = args.longitude;
+  if (isValidCoordinates(lat, lng)) {
+    return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+  }
+
+  const name = (args.placeName ?? "").trim();
+  if (!name) return null;
+
+  const fbLat = args.fallbackLatitude;
+  const fbLng = args.fallbackLongitude;
+  if (isValidCoordinates(fbLat, fbLng)) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}&center=${fbLat},${fbLng}`;
+  }
+
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}`;
 }

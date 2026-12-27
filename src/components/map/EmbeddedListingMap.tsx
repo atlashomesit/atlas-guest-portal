@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { GOOGLE_MAPS_API_KEY } from "../../config/googleMaps";
 import { isMapsAuthFailed, MAPS_AUTH_FAILURE_EVENT } from "./googleMapsJsLoader";
 import { useTranslation } from '@/hooks/useTranslation';
+import { buildGoogleMapsHref } from "../../utils/mapsUrl";
 
 // TL-PROP: Single-pin map for listing detail pages. Uses Google Maps Embed API
 // (iframe) to avoid loading the full JS SDK on this lightweight page. Falls back
@@ -51,11 +52,12 @@ export default function EmbeddedListingMap({
     return `https://www.google.com/maps/embed/v1/place?key=${GOOGLE_MAPS_API_KEY}&q=${q}&zoom=${zoom}`;
   }, [latitude, longitude, address, zoom, authFailed]);
 
-  const directionsUrl = (latitude != null && longitude != null)
-    ? `https://maps.google.com/?q=${latitude},${longitude}`
-    : address
-    ? `https://maps.google.com/?q=${encodeURIComponent(address)}`
-    : `https://maps.google.com/`;
+  const directionsUrl = buildGoogleMapsHref({
+    latitude,
+    longitude,
+    propertyAddress: address,
+    propertyName: label,
+  });
 
   if (!embedUrl) {
     return (
@@ -73,14 +75,16 @@ export default function EmbeddedListingMap({
             {latitude.toFixed(5)}, {longitude.toFixed(5)}
           </p>
         ) : null}
-        <a
-          href={directionsUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="rb-button rb-button--secondary mt-3 inline-flex"
-        >
-          {t('sweep.viewOnGoogleMaps')}
-        </a>
+        {directionsUrl ? (
+          <a
+            href={directionsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rb-button rb-button--secondary mt-3 inline-flex"
+          >
+            {t('sweep.viewOnGoogleMaps')}
+          </a>
+        ) : null}
       </div>
     );
   }

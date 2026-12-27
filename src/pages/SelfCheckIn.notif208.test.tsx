@@ -138,7 +138,9 @@ describe("NOTIF-208: OTA-clean SelfCheckIn, consolidated contact card, DPDP §5 
 
     expect(screen.getByTestId("checkin-marketing-optin")).toBeInTheDocument();
     expect(screen.getByTestId("checkin-direct-pass-optin")).toBeInTheDocument();
-    expect(document.body.textContent ?? "").toMatch(/GST invoice/i);
+    // TASK-10300080: unregistered / unknown-GST host must NOT promise a GST invoice
+    expect(document.body.textContent ?? "").toMatch(/send your booking receipt/i);
+    expect(document.body.textContent ?? "").not.toMatch(/send your GST invoice/i);
 
     fireEvent.click(screen.getByRole("button", { name: /continue/i }));
     await settle();
@@ -148,5 +150,29 @@ describe("NOTIF-208: OTA-clean SelfCheckIn, consolidated contact card, DPDP §5 
     await settle();
 
     expect(screen.getByTestId("damage-waiver-step")).toBeInTheDocument();
+  });
+
+  test("TASK-10300080: Direct booking shows GST invoice email hint ONLY when host is GST-registered", async () => {
+    fetchMock().mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/upgrade-offers")) return json([]);
+      if (url.includes("/damage-waiver")) return json({ required: false, signed: true, waiverPdfUrl: null });
+      return json({
+        ...otaDetails,
+        bookingRef: "DIR-2083",
+        isOtaBooking: false,
+        isOtaMaskedPhone: false,
+        isOtaMaskedEmail: false,
+        needsContactVerification: false,
+        guestHasDeliverablePhone: true,
+        guestHasUsableEmail: false,
+        canIssueGstInvoice: true,
+      });
+    });
+
+    renderAt("/check-in/DIR-2083?t=tok-2083");
+    await settle();
+
+    expect(document.body.textContent ?? "").toMatch(/send your GST invoice/i);
   });
 });

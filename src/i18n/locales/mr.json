@@ -657,7 +657,9 @@
     "waiverAlreadySigned": "माफी करारावर आधीच स्वाक्षरी झाली आहे.",
     "yourContactDetails": "तुमचा संपर्क तपशील",
     "youreCheckedIn": "तुमचे चेक-इन पूर्ण झाले!",
-    "yourRooms": "तुमच्या खोल्या"
+    "yourRooms": "तुमच्या खोल्या",
+    "optionalEmailForReceipt": "ऐच्छिक - तुमचा वैयक्तिक ईमेल जोडा जेणेकरून आम्ही तुमची बुकिंग पावती पाठवू शकू.",
+    "optionalEmailForGstInvoice": "ऐच्छिक - तुमचा वैयक्तिक ईमेल जोडा जेणेकरून आम्ही तुमचे जीएसटी बिल पाठवू शकू."
   },
   "footer": {
     "aboutUs": "आमच्याबद्दल",
@@ -979,7 +981,8 @@
     "cancelReasonPlaceholder": "उदाहरणार्थ नियोजनात बदल किंवा आणीबाणी…",
     "acrossIndiaCheckout": "संपूर्ण भारतात {{brand}} - तेच सुरक्षित चेकआउट.",
     "referralShareDesc": "तुमचा कोड शेअर करा आणि तुमच्या मित्रांना त्यांच्या पहिल्या {{brand}} बुकिंगवर {{amount}} सूट मिळेल.",
-    "orWord": "किंवा"
+    "orWord": "किंवा",
+    "mapsApproxHint": "अंदाजे परिसर - अचूक स्थानासाठी यजमानांना विचारा"
   },
   "marketplace": {
     "title": "अॅटलसस्टेज मार्केटप्लेस",
@@ -3635,7 +3638,7 @@
     "hostTyping": "यजमान टाइप करत आहेत…",
     "urgentCallHost": "तातडीचे आहे का? यजमानाला कॉल करा",
     "askYourHostAQuestionOr": "तुमच्या यजमानाला प्रश्न विचारा किंवा मागील उत्तरे वाचा.",
-    "typicalHostReplyTimeUnderHour": "सामान्य यजमान प्रतिसाद वेळ दिवसा १ तासापेक्षा कमी",
+    "typicalHostReplyTimeUnderHour": "तुम्ही संदेश पाठवल्यावर तुमच्या यजमानांना सूचना मिळते. आगमनाच्या तातडीच्या मदतीसाठी यजमानांना थेट कॉल किंवा संदेश करा.",
     "loadingMessages": "संदेश लोड होत आहेत…",
     "noMessagesYetSendYourHost": "अद्याप कोणतेही संदेश नाहीत. खाली तुमच्या यजमानाला प्रश्न पाठवा.",
     "viewAttachedPhoto": "जोडलेला फोटो {{value1}} पहा",
@@ -4172,7 +4175,8 @@
     "clientBillingNoReceipts": "अजून कोणतीही पेमेंट पावती नाही.",
     "clientBillingInvalidTitle": "बिलिंग पोर्टल लिंक उपलब्ध नाही",
     "clientBillingInvalidBody": "ही लिंक अवैध, कालबाह्य किंवा रद्द झाली आहे. नवीन लिंकसाठी मालमत्ता टीमशी संपर्क साधा.",
-    "clientBillingLoading": "बिलिंग पोर्टल लोड होत आहे..."
+    "clientBillingLoading": "बिलिंग पोर्टल लोड होत आहे...",
+    "guidebookWifiUnlockHint": "वाय-फाय तपशील चेक-इनच्या दिवशी तुमच्या वैयक्तिक बुकिंग लिंकमध्ये उघडतात."
   },
   "ratePlans": {
     "highlightsAriaLabel": "रेट प्लॅनचे फायदे",

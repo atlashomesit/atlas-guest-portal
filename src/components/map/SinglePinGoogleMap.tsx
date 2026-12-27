@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { isMapsAuthFailed, loadGoogleMapsJs, MAPS_AUTH_FAILURE_EVENT } from "@/components/map/googleMapsJsLoader";
 import { useTranslation } from '@/hooks/useTranslation';
+import { buildGoogleMapsHref } from "@/utils/mapsUrl";
 
 export interface SinglePinGoogleMapProps {
   lat: number;
@@ -125,14 +126,24 @@ export default function SinglePinGoogleMap({
                 {t('sweep.retryLoadingMap')}
               </Button>
             )}
-            <a
-              className="rb-button rb-button--secondary"
-              href={`https://maps.google.com/?q=${lat},${lng}`}
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              {markerTitle ? `View ${markerTitle} on Google Maps` : "View on Google Maps"}
-            </a>
+            {(() => {
+              const externalMapsHref = buildGoogleMapsHref({
+                latitude: lat,
+                longitude: lng,
+                propertyName: markerTitle,
+              });
+              if (!externalMapsHref) return null;
+              return (
+                <a
+                  className="rb-button rb-button--secondary"
+                  href={externalMapsHref}
+                  rel="noopener noreferrer"
+                  target="_blank"
+                >
+                  {markerTitle ? `View ${markerTitle} on Google Maps` : "View on Google Maps"}
+                </a>
+              );
+            })()}
           </div>
         </div>
       )}

@@ -657,7 +657,9 @@
     "waiverAlreadySigned": "মকুব চুক্তি ইতিমধ্যেই স্বাক্ষরিত হয়েছে.",
     "yourContactDetails": "আপনার যোগাযোগের বিবরণ",
     "youreCheckedIn": "আপনার চেক-ইন সম্পন্ন হয়েছে!",
-    "yourRooms": "আপনার ঘরগুলি"
+    "yourRooms": "আপনার ঘরগুলি",
+    "optionalEmailForReceipt": "ঐচ্ছিক - আপনার বুকিং রসিদ পাঠাতে আপনার ব্যক্তিগত ইমেল যোগ করুন.",
+    "optionalEmailForGstInvoice": "ঐচ্ছিক - আপনার জিএসটি চালান পাঠাতে আপনার ব্যক্তিগত ইমেল যোগ করুন."
   },
   "footer": {
     "aboutUs": "আমাদের সম্পর্কে",
@@ -979,7 +981,8 @@
     "cancelReasonPlaceholder": "যেমন পরিকল্পনার পরিবর্তন বা জরুরি অবস্থা…",
     "acrossIndiaCheckout": "সারা ভারতে {{brand}} - একই নিরাপদ চেকআউট.",
     "referralShareDesc": "আপনার কোড শেয়ার করুন এবং আপনার বন্ধুরা তাদের প্রথম {{brand}} বুকিংয়ে {{amount}} ছাড় পাবে.",
-    "orWord": "অথবা"
+    "orWord": "অথবা",
+    "mapsApproxHint": "আনুমানিক এলাকা - সঠিক অবস্থানের জন্য হোস্টকে জিজ্ঞাসা করুন"
   },
   "marketplace": {
     "title": "অ্যাটলাসস্টেজ মার্কেটপ্লেস",
@@ -3635,7 +3638,7 @@
     "hostTyping": "হোস্ট টাইপ করছেন…",
     "urgentCallHost": "জরুরি? হোস্টকে কল করুন",
     "askYourHostAQuestionOr": "আপনার হোস্টকে একটি প্রশ্ন করুন বা পূর্ববর্তী উত্তরগুলো পড়ুন.",
-    "typicalHostReplyTimeUnderHour": "সাধারণত হোস্টের উত্তর দেওয়ার সময় - দিনের বেলায় ১ ঘণ্টার কম",
+    "typicalHostReplyTimeUnderHour": "আপনি বার্তা পাঠালে আপনার হোস্টকে জানানো হয়. পৌঁছানোর জরুরি সাহায্যের জন্য সরাসরি হোস্টকে কল বা বার্তা করুন.",
     "loadingMessages": "বার্তা লোড হচ্ছে…",
     "noMessagesYetSendYourHost": "এখনো কোনো বার্তা নেই. নিচে আপনার হোস্টকে একটি প্রশ্ন পাঠান.",
     "viewAttachedPhoto": "সংযুক্ত ছবি {{value1}} দেখুন",
@@ -4172,7 +4175,8 @@
     "clientBillingNoReceipts": "এখনও কোনো পেমেন্ট রসিদ নেই.",
     "clientBillingInvalidTitle": "বিলিং পোর্টাল লিংক উপলব্ধ নয়",
     "clientBillingInvalidBody": "এই লিংকটি অবৈধ, মেয়াদোত্তীর্ণ বা বাতিল. নতুন লিংকের জন্য প্রপার্টি টিমকে বলুন.",
-    "clientBillingLoading": "বিলিং পোর্টাল লোড হচ্ছে..."
+    "clientBillingLoading": "বিলিং পোর্টাল লোড হচ্ছে...",
+    "guidebookWifiUnlockHint": "ওয়াই-ফাই বিবরণ চেক-ইনের দিন আপনার ব্যক্তিগত বুকিং লিঙ্কে খুলবে."
   },
   "ratePlans": {
     "highlightsAriaLabel": "রেট প্ল্যানের সুবিধা",

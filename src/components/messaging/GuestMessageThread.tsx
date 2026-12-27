@@ -439,6 +439,7 @@ function BookingMessageThread({ bookingId, token, issueCategory, issueRequestKey
       </div>
       <div className="space-y-0.5">
         <p className="text-sm text-text-secondary">{t('sweep.askYourHostAQuestionOr')}</p>
+        {/* TASK-10300081: Honest async message delivery guidance — never promise an unverified SLA like "under 1 hour". */}
         <p className="text-xs text-text-muted" data-testid="guest-message-reply-guidance">
           {t('sweep.typicalHostReplyTimeUnderHour')}
         </p>
