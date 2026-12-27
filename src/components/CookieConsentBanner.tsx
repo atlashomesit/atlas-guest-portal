@@ -159,11 +159,20 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
   const tenantCtx = getTenantContext();
   const tenantOverrides = getTenantOverrides(tenantCtx?.slug);
   const isAtlastaysMarketplace = isMarketplaceMode() || isMarketplaceHostname();
-  // TASK-10300077: Guest stay/check-in token links opened on atlastays.com belong to the individual host,
-  // never the Atlastays marketplace — keep the cookie notice brand-neutral ("This site") instead of "Atlastays".
-  const isGuestStayRoute = /^\/(booking|check-?in)\b/i.test(location.pathname);
+  // TASK-10300077 / TASK-10300081: All 13 guest post-booking/token routes belong to the individual host,
+  // never the Atlastays marketplace — keep the DPDP Data Fiduciary & privacy notice scoped to the host/stay.
+  const isGuestStayRoute =
+    /^\/(booking|check-?in|your-booking|pay|pre-arrival|stay-extension|house-rules|review|guide|trip-summary|kiosk|lobby)\b/i.test(
+      location.pathname,
+    );
+  const isDefaultOrMarketplaceTenant =
+    Boolean(tenantCtx?.isMarketplaceRoot) ||
+    tenantCtx?.slug?.trim().toLowerCase() === "atlas" ||
+    tenantCtx?.id === 1;
+  const isResolvedHostTenant =
+    !isAtlastaysMarketplace && Boolean(tenantCtx) && !isDefaultOrMarketplaceTenant;
   const cookieBannerConfig =
-    isGuestStayRoute && isAtlastaysMarketplace
+    isGuestStayRoute && !isResolvedHostTenant
       ? undefined
       : (tenantCtx?.cookieBanner ?? tenantOverrides.cookieBanner);
 
@@ -176,17 +185,14 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
     tenantCtx?.brandName?.trim() ||
     tenantCtx?.name?.trim()
   );
-  const isFirstPartyTenantDirectSite =
-    !isAtlastaysMarketplace &&
-    (tenantCtx?.slug?.toLowerCase() === "atlas" || tenantCtx?.id === 1);
   const isUnscopedPlatformBrand =
     rawEntityName.toLowerCase() === "atlastays" ||
-    (/^atlas\s+homes$/i.test(rawEntityName) && !isFirstPartyTenantDirectSite);
-  // Active tenant brand name on direct tenant websites,
-  // "Atlastays" on the Atlastays marketplace surface (except guest stay/check-in routes),
+    /^atlas\s+(homes|homestays)$/i.test(rawEntityName);
+  // Active tenant brand name on direct non-default host websites,
+  // "Atlastays" on the Atlastays marketplace discovery surface (never on guest stay routes),
   // and safe fallback to "This site" otherwise.
   const entityName = isGuestStayRoute
-    ? hasExplicitTenantBrand && rawEntityName && !isUnscopedPlatformBrand
+    ? isResolvedHostTenant && hasExplicitTenantBrand && rawEntityName && !isUnscopedPlatformBrand
       ? rawEntityName
       : "This site"
     : rawEntityName && (isAtlastaysMarketplace || hasExplicitTenantBrand || rawEntityName !== "Atlastays")
@@ -196,8 +202,19 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
     `${entityName} uses strictly necessary cookies to make this site work, and optional analytics cookies ` +
     "to understand how it is used. Under India’s DPDP Act 2023 we ask for your consent " +
     "before loading anything non-essential. Read our";
-  const privacyUrl = resolvePrivacyHref(cookieBannerConfig?.privacyUrl ?? "/privacy", {
-    marketplace: location.search.includes("brand=atlastays") || isMarketplaceMode(),
+  const configuredPrivacyUrl = cookieBannerConfig?.privacyUrl?.trim();
+  const isMarketplacePrivacyHref = Boolean(
+    configuredPrivacyUrl &&
+    (/^\/marketplace(\/|$)/i.test(configuredPrivacyUrl) ||
+      /(^|[/.])atlastays\.com(\/|$)/i.test(configuredPrivacyUrl) ||
+      /[?&]brand=atlastays(&|$)/i.test(configuredPrivacyUrl)),
+  );
+  const rawPrivacyUrl =
+    isGuestStayRoute && isMarketplacePrivacyHref
+      ? "/privacy"
+      : (configuredPrivacyUrl || "/privacy");
+  const privacyUrl = resolvePrivacyHref(rawPrivacyUrl, {
+    marketplace: !isGuestStayRoute && (location.search.includes("brand=atlastays") || isMarketplaceMode()),
     search: location.search,
   });
   const privacyLinkLabel = cookieBannerConfig?.privacyLinkLabel ?? "privacy notice";

@@ -71,7 +71,7 @@ import {
   openPrintableHtml,
   type StayGuidePrintArgs,
 } from "../components/booking/StayGuidePrint"; // TASK-102057
-import { buildGoogleMapsHref } from "../utils/mapsUrl"; // TASK-10300076
+import { resolveGoogleMapsLink } from "../utils/mapsUrl"; // TASK-10300076 / TASK-10300081
 
 const GuestAssistant = lazy(() => import("../components/GuestAssistant")); // TASK-4415
 
@@ -1740,13 +1740,15 @@ export default function BookingConfirmationPage() {
     }
   }
 
-  const mapsHref = buildGoogleMapsHref({
+  const mapsLink = resolveGoogleMapsLink({
     googleMapsUrl: booking.googleMapsUrl,
     latitude: booking.propertyLatitude,
     longitude: booking.propertyLongitude,
     propertyName: booking.propertyName,
     propertyAddress: booking.propertyAddress,
   });
+  const mapsHref = mapsLink.href;
+  const isApproxMapsPin = Boolean(mapsHref) && mapsLink.precision === "approx";
 
   return (
     <>
@@ -2549,15 +2551,26 @@ export default function BookingConfirmationPage() {
                   <p className="text-sm text-text-primary whitespace-pre-wrap">{booking.propertyAddress}</p>
                 ) : null}
                 {mapsHref ? (
-                  <a
-                    href={mapsHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-sm text-brand-primary font-medium underline underline-offset-2 w-fit inline-block"
-                    data-testid="confirmation-open-maps"
-                  >
-                    {t("confirmation.openInGoogleMaps")}
-                  </a>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <a
+                      href={mapsHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm text-brand-primary font-medium underline underline-offset-2 w-fit inline-block"
+                      data-testid="confirmation-open-maps"
+                      data-maps-precision={mapsLink.precision}
+                    >
+                      {t("confirmation.openInGoogleMaps")}
+                    </a>
+                    {isApproxMapsPin ? (
+                      <span
+                        data-testid="confirmation-maps-approx-hint"
+                        className="text-xs text-text-muted"
+                      >
+                        {t("confirmation.mapsApproxHint")}
+                      </span>
+                    ) : null}
+                  </div>
                 ) : null}
               </div>
             ) : null}
@@ -2843,15 +2856,26 @@ export default function BookingConfirmationPage() {
                     <p className="text-sm text-text-primary whitespace-pre-wrap">{booking.propertyAddress}</p>
                   ) : null}
                   {mapsHref ? (
-                    <a
-                      href={mapsHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sm text-brand-primary font-medium underline underline-offset-2 w-fit"
-                      data-testid="pre-arrival-open-maps"
-                    >
-                      {t("confirmation.openInGoogleMaps")}
-                    </a>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <a
+                        href={mapsHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-sm text-brand-primary font-medium underline underline-offset-2 w-fit"
+                        data-testid="pre-arrival-open-maps"
+                        data-maps-precision={mapsLink.precision}
+                      >
+                        {t("confirmation.openInGoogleMaps")}
+                      </a>
+                      {isApproxMapsPin ? (
+                        <span
+                          data-testid="pre-arrival-maps-approx-hint"
+                          className="text-xs text-text-muted"
+                        >
+                          {t("confirmation.mapsApproxHint")}
+                        </span>
+                      ) : null}
+                    </div>
                   ) : null}
                 </div>
               ) : null}

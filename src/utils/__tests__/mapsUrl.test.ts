@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildGoogleMapsHref } from "../mapsUrl";
+import {
+  buildGoogleMapsDirectionsHref,
+  buildGoogleMapsHref,
+  resolveGoogleMapsLink,
+} from "../mapsUrl";
 import { buildStayGuideHtml, type StayGuidePrintArgs } from "../../components/booking/StayGuidePrint";
 
 describe("buildGoogleMapsHref (TASK-10300076)", () => {
@@ -138,5 +142,85 @@ describe("buildGoogleMapsHref (TASK-10300076)", () => {
     });
     expect(coordHtml).toContain('href="https://www.google.com/maps/search/?api=1&amp;query=17.4421,78.3822"');
     expect(coordHtml).not.toContain("Survey%20No.");
+  });
+
+  describe("resolveGoogleMapsLink precision ('pin' vs 'approx') & buildGoogleMapsDirectionsHref (TASK-10300081)", () => {
+    it("returns precision='pin' for safe googleMapsUrl or valid GPS coordinates", () => {
+      expect(
+        resolveGoogleMapsLink({
+          googleMapsUrl: "https://maps.app.goo.gl/ExactHostPin",
+          propertyName: "Destiny Leisure",
+          propertyAddress: "Survey No. 364, Hyderabad",
+        }),
+      ).toEqual({
+        href: "https://maps.app.goo.gl/ExactHostPin",
+        precision: "pin",
+      });
+
+      expect(
+        resolveGoogleMapsLink({
+          latitude: 17.4421,
+          longitude: 78.3822,
+          propertyName: "Destiny Leisure",
+          propertyAddress: "Survey No. 364, Hyderabad",
+        }),
+      ).toEqual({
+        href: "https://www.google.com/maps/search/?api=1&query=17.4421,78.3822",
+        precision: "pin",
+      });
+    });
+
+    it("returns precision='approx' when falling back to propertyName/propertyAddress text search or null", () => {
+      expect(
+        resolveGoogleMapsLink({
+          googleMapsUrl: "javascript:alert(1)",
+          latitude: 0,
+          longitude: 0,
+          propertyName: "Destiny Leisure",
+          propertyAddress: "Survey No. 364, Hyderabad",
+        }),
+      ).toEqual({
+        href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("Destiny Leisure, Survey No. 364, Hyderabad")}`,
+        precision: "approx",
+      });
+
+      expect(resolveGoogleMapsLink({})).toEqual({
+        href: null,
+        precision: "approx",
+      });
+    });
+
+    it("buildGoogleMapsDirectionsHref prefers safe mapsUrl -> GPS directions -> centered place search", () => {
+      expect(
+        buildGoogleMapsDirectionsHref({
+          googleMapsUrl: "https://maps.app.goo.gl/Pin123",
+          latitude: 17.44,
+          longitude: 78.38,
+          placeName: "Cafe",
+        }),
+      ).toBe("https://maps.app.goo.gl/Pin123");
+
+      expect(
+        buildGoogleMapsDirectionsHref({
+          googleMapsUrl: "javascript:alert(1)",
+          latitude: 17.44,
+          longitude: 78.38,
+          placeName: "Cafe",
+        }),
+      ).toBe("https://www.google.com/maps/dir/?api=1&destination=17.44,78.38");
+
+      expect(
+        buildGoogleMapsDirectionsHref({
+          placeName: "Bawarchi",
+          fallbackLatitude: 17.442,
+          fallbackLongitude: 78.382,
+        }),
+      ).toBe("https://www.google.com/maps/search/?api=1&query=Bawarchi&center=17.442,78.382");
+
+      expect(buildGoogleMapsDirectionsHref({ placeName: "Bawarchi" })).toBe(
+        "https://www.google.com/maps/search/?api=1&query=Bawarchi",
+      );
+      expect(buildGoogleMapsDirectionsHref({})).toBeNull();
+    });
   });
 });

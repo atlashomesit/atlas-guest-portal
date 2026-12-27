@@ -981,7 +981,8 @@
     "cancelReasonPlaceholder": "जैसे योजना में बदलाव या आपात स्थिति…",
     "acrossIndiaCheckout": "पूरे भारत में {{brand}} - वही सुरक्षित चेकआउट।",
     "referralShareDesc": "अपना कोड साझा करें और आपके दोस्तों को उनकी पहली {{brand}} बुकिंग पर {{amount}} की छूट मिलेगी।",
-    "orWord": "या"
+    "orWord": "या",
+    "mapsApproxHint": "अनुमानित क्षेत्र - सटीक स्थान के लिए मेज़बान से पूछें"
   },
   "marketplace": {
     "title": "एटलसस्टेज़ मार्केटप्लेस",
@@ -3637,7 +3638,7 @@
     "hostTyping": "मेज़बान टाइप कर रहे हैं…",
     "urgentCallHost": "तुरंत आवश्यकता है? मेज़बान को कॉल करें",
     "askYourHostAQuestionOr": "अपने मेज़बान से कोई प्रश्न पूछें या पिछले उत्तर पढ़ें।",
-    "typicalHostReplyTimeUnderHour": "मेज़बान का सामान्य उत्तर समय - दिन के समय १ घंटे से कम",
+    "typicalHostReplyTimeUnderHour": "संदेश भेजने पर आपके मेज़बान को सूचना मिल जाती है। आगमन में तुरंत मदद के लिए मेज़बान को सीधे कॉल या संदेश करें।",
     "loadingMessages": "संदेश लोड हो रहे हैं…",
     "noMessagesYetSendYourHost": "अभी कोई संदेश नहीं है। नीचे अपने मेज़बान को प्रश्न भेजें।",
     "viewAttachedPhoto": "संलग्न फ़ोटो {{value1}} देखें",

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from '@/hooks/useTranslation';
+import { buildGoogleMapsDirectionsHref } from "../utils/mapsUrl";
 
 export type GuidebookLocalPin = {
   id: string;
@@ -13,27 +14,17 @@ export type GuidebookLocalPin = {
 
 const CATEGORIES = ["All", "ATM", "Pharmacy", "Grocery", "Dining", "Transit"] as const;
 
-function sanitizeExternalMapsUrl(raw?: string | null): string | null {
-  if (!raw) return null;
-  try {
-    const u = new URL(raw);
-    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
-    return u.toString();
-  } catch {
-    return null;
-  }
-}
-
-function mapsDirectionsUrl(pin: GuidebookLocalPin, fallbackLat?: number, fallbackLng?: number) {
-  const safe = sanitizeExternalMapsUrl(pin.mapsUrl);
-  if (safe) return safe;
-  if (pin.latitude != null && pin.longitude != null) {
-    return `https://www.google.com/maps/dir/?api=1&destination=${pin.latitude},${pin.longitude}`;
-  }
-  if (fallbackLat != null && fallbackLng != null) {
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pin.name)}&query_place_id=&center=${fallbackLat},${fallbackLng}`;
-  }
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pin.name)}`;
+function mapsDirectionsUrl(pin: GuidebookLocalPin, fallbackLat?: number, fallbackLng?: number): string {
+  return (
+    buildGoogleMapsDirectionsHref({
+      googleMapsUrl: pin.mapsUrl,
+      latitude: pin.latitude,
+      longitude: pin.longitude,
+      placeName: pin.name,
+      fallbackLatitude: fallbackLat,
+      fallbackLongitude: fallbackLng,
+    }) ?? "#"
+  );
 }
 
 function projectPins(

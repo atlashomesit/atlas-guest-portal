@@ -12,6 +12,7 @@ import MultiPinMap, { type MapPin } from "../components/map/MultiPinMap";
 import { usePropertyListings } from "../hooks/usePropertyListings";
 import { useTenantListings } from "../hooks/useTenantListings";
 import { collectListingCities, formatCityList } from "../utils/listingCities";
+import { buildGoogleMapsHref } from "../utils/mapsUrl";
 import { useTranslation } from '@/hooks/useTranslation';
 
 const MAP_SCRIPT_ID = "atlas-homestays-google-maps-script";
@@ -262,14 +263,24 @@ const LocationPage = () => {
 
                     <div className="flex flex-col sm:flex-row gap-3 items-center">
                       <Button onClick={() => setRetryCount((c) => c + 1)}>{t('sweep.retryLoadingMap')}</Button>
-                      <a
-                        className="rb-button rb-button--secondary"
-                        href={`https://maps.google.com/?q=${mapLocation.lat},${mapLocation.lng}`}
-                        rel="noopener noreferrer"
-                        target="_blank"
-                      >
-                        {t('confirmation.openInGoogleMaps')}
-                      </a>
+                      {(() => {
+                        const pinMapsHref = buildGoogleMapsHref({
+                          latitude: mapLocation.lat,
+                          longitude: mapLocation.lng,
+                          propertyName: tenantName,
+                        });
+                        if (!pinMapsHref) return null;
+                        return (
+                          <a
+                            className="rb-button rb-button--secondary"
+                            href={pinMapsHref}
+                            rel="noopener noreferrer"
+                            target="_blank"
+                          >
+                            {t('confirmation.openInGoogleMaps')}
+                          </a>
+                        );
+                      })()}
                     </div>
                   </div>
                 )}
@@ -296,7 +307,10 @@ const LocationPage = () => {
               const addressLine = addressParts.join(", ");
               const phone = pack?.contactPhone?.trim();
               const email = pack?.contactEmail?.trim();
-              const mapsQuery = encodeURIComponent(addressLine || tenantName);
+              const fallbackMapsHref = buildGoogleMapsHref({
+                propertyAddress: addressLine,
+                propertyName: tenantName,
+              });
               return (
                 <div className="space-y-3 max-w-xl mx-auto">
                   {addressLine ? (
@@ -324,16 +338,18 @@ const LocationPage = () => {
                       ) : null}
                     </Typography>
                   )}
-                  <div className="flex flex-col sm:flex-row gap-3 items-center justify-center pt-2">
-                    <a
-                      className="rb-button rb-button--secondary"
-                      href={`https://maps.google.com/?q=${mapsQuery}`}
-                      rel="noopener noreferrer"
-                      target="_blank"
-                    >
-                      {t('sweep.searchOnGoogleMaps')}
-                    </a>
-                  </div>
+                  {fallbackMapsHref ? (
+                    <div className="flex flex-col sm:flex-row gap-3 items-center justify-center pt-2">
+                      <a
+                        className="rb-button rb-button--secondary"
+                        href={fallbackMapsHref}
+                        rel="noopener noreferrer"
+                        target="_blank"
+                      >
+                        {t('sweep.searchOnGoogleMaps')}
+                      </a>
+                    </div>
+                  ) : null}
                 </div>
               );
             })()}
