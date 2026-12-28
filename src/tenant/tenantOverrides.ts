@@ -125,6 +125,8 @@ export type TenantOverrides = {
   mapLocation?: TenantMapLocation;
   /** Copy blocks for the Location page (transport, amenities, landmarks). */
   locationContent?: TenantLocationContent;
+  /** Optional override for the hero "stays in <place>" phrase. */
+  heroCity?: string;
   /**
    * GSTIN for the tenant operator — shown in the tourism registration row on
    * property detail pages when set. Leave unset to hide the row.
@@ -260,6 +262,9 @@ const TENANT_OVERRIDES: Record<string, TenantOverrides> = {
       ],
     },
     /* eslint-enable atlas-brand/no-atlas-string-leak */
+  },
+  "aesthetic-homestay": {
+    heroCity: "India",
   },
 };
 
