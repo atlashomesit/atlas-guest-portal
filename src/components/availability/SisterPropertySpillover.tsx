@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { buildSisterListingHref } from '@/api/sisterAvailabilityClient';
-import type { SisterListingOffer, SisterPropertyCard, SisterSpillover } from '@/api/sisterAvailabilityClient';
+import type { SisterListingOffer, SisterPartyParams, SisterPropertyCard, SisterSpillover } from '@/api/sisterAvailabilityClient';
 import { useTranslation } from '@/hooks/useTranslation';
 
 export interface SisterPropertySpilloverProps {
@@ -10,6 +10,8 @@ export interface SisterPropertySpilloverProps {
   checkIn?: string | null;
   checkOut?: string | null;
   guests: number;
+  /** R11-P31B Row 8: Optional party breakdown carried to the sister listing link when present. */
+  party?: SisterPartyParams | null;
   /** Marketplace only: the host tenant the current page is read under, kept on the link so the sister page resolves the same brand. */
   tenantSlug?: string | null;
   className?: string;
@@ -40,6 +42,7 @@ export default function SisterPropertySpillover({
   checkIn,
   checkOut,
   guests,
+  party,
   tenantSlug,
   className = '',
 }: SisterPropertySpilloverProps) {
@@ -76,7 +79,7 @@ export default function SisterPropertySpillover({
                 </p>
               </div>
               <Link
-                to={buildSisterListingHref(property, offer.listingId, checkIn, checkOut, guests, tenantSlug)}
+                to={buildSisterListingHref(property, offer.listingId, checkIn, checkOut, guests, tenantSlug, party)}
                 data-testid={`sister-offer-link-${offer.listingId}`}
                 aria-label={t('sweep.viewAt', { listingName: offer.listingName, propertyName: property.propertyName })}
                 className="flex-shrink-0 rounded-md bg-teal-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-teal-700 transition"
