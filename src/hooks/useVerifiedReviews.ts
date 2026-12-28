@@ -2,9 +2,14 @@ import { useEffect, useState } from "react";
 
 import { buildApiUrl, getApiHeaders } from "@/api/client";
 
-import { normalizeReviewLocale, normalizeReviewSource, resolveReviewerName } from "@/components/property/reviewMerge";
+import {
+  normalizeReviewLocale,
+  normalizeReviewSource,
+  resolveReviewerName,
+  stripReviewScraperBoilerplate,
+} from "@/components/property/reviewMerge";
 import { normalizeGuestFeedback, type GuestFeedbackItem } from "@/components/property/guestFeedback";
-import { isRawPositiveNegativeReview, stripHtmlPreservingEmoticons } from "@/utils/sanitizeReviewText";
+import { isRawPositiveNegativeReview } from "@/utils/sanitizeReviewText";
 
 /**
  * TASK-2872 / REV-019: real verified reviews for the homepage testimonials section.
@@ -164,7 +169,7 @@ export function useVerifiedReviews(
 
         // Native completed stays — TASK-10299093 / TASK-10299094: suppress empty body and preserve emoticons
         for (const r of res.nativeReviews) {
-          const text = stripHtmlPreservingEmoticons(r.body ?? "").trim();
+          const text = stripReviewScraperBoilerplate(r.body ?? "").trim();
           if (r.isVerifiedStay && r.rating >= 4 && text.length > 0) {
             collected.push({
               id: r.id,
@@ -179,7 +184,7 @@ export function useVerifiedReviews(
         // External verified reviews (Airbnb, Booking.com, Google)
         for (const ext of res.externalReviews) {
           const rating = Number(ext.rating);
-          const text = stripHtmlPreservingEmoticons(ext.body ?? "").trim();
+          const text = stripReviewScraperBoilerplate(ext.body ?? "").trim();
           if (!isNaN(rating) && rating >= 4 && text.length > 0 && !isRawPositiveNegativeReview(ext.body)) {
             const cleanSource = normalizeReviewSource(ext.source) ?? (ext.sourceUrl?.includes("google") ? "Google" : undefined);
             collected.push({

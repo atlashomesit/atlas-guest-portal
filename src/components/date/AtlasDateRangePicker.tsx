@@ -564,6 +564,7 @@ export const AtlasDateRangePicker: React.FC<AtlasDateRangePickerProps> = ({
             retainEndDateOnFirstSelection={true}
             dragSelectionEnabled={false}
             moveRangeOnFirstSelection={false}
+            preventSnapRefocus={true}
             editableDateInputs={false}
             minDate={minDate}
             maxDate={maxDate}

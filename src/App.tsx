@@ -355,10 +355,12 @@ function AppWrapper() {
     matchPath('/property/:id', location.pathname) ||
     matchPath('/listings/:id', location.pathname)
   );
-  // GUEST-205: Search routes render DPDP CookieConsentBanner inline in normal document flow at the
-  // bottom of SearchPage so the floating fixed bar never occludes List/Map, Chat with us, or listing cards.
+  // GUEST-205: Search routes (/search and /search/) render DPDP CookieConsentBanner inline in normal
+  // document flow at the bottom of SearchPage so the floating fixed bar never occludes List/Map,
+  // Chat with us, or listing cards.
   const isSearchConsentRoute = location.pathname === '/search';
-  const isInlineConsentRoute = isCheckoutConsentRoute || isListingDetailConsentRoute || isSearchConsentRoute;
+  const isSearchRoute = isSearchConsentRoute || (location.pathname.replace(/\/+$/, '') || '/') === '/search';
+  const isInlineConsentRoute = isCheckoutConsentRoute || isListingDetailConsentRoute || isSearchConsentRoute || isSearchRoute;
   // MKT-055: keep SupportWidget in normal flow on marketplace discovery routes so it never overlaps cards or guide text at 393px.
   const isMarketplaceDiscoveryRoute =
     location.pathname === '/' ||
@@ -367,7 +369,7 @@ function AppWrapper() {
     location.pathname.startsWith('/homestays-in-');
   const inlineReviewSupport =
     (isMarketplaceDiscoveryRoute && isMarketplaceMode() && isAtlastaysMarketplaceSurface()) ||
-    (location.pathname === '/search' && tenantSearchEmpty);
+    (isSearchRoute && tenantSearchEmpty);
 
   const withBoundary = (element: React.ReactNode, name: string) => (
     <ErrorBoundary key={`${name}-${location.pathname}`} name={name}>
@@ -608,7 +610,7 @@ function AppWrapper() {
         </Suspense>
         </main>
       </ErrorBoundary>
-      {!shouldHideFooter && <div className={inlineHomeConsent ? "home-inline-support" : inlineReviewSupport ? "review-inline-support" : undefined}><Suspense fallback={null}><SupportWidget placement={inlineReviewSupport ? "inline" : location.pathname === '/search' ? "search" : "floating"} /></Suspense></div>}
+      {!shouldHideFooter && <div className={inlineHomeConsent ? "home-inline-support" : inlineReviewSupport ? "review-inline-support" : undefined}><Suspense fallback={null}><SupportWidget placement={inlineReviewSupport ? "inline" : isSearchRoute ? "search" : "floating"} /></Suspense></div>}
       {!shouldHideFooter && <Suspense fallback={null}><TalkToUsVoiceWidget hideLauncher={isCheckoutConsentRoute} /></Suspense>}
       {!shouldHideFooter && <Footer />}
       {isGuestLinkPage && <GuestLinkFooter />}
