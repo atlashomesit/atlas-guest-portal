@@ -5,8 +5,14 @@ import LegalLayout from "../components/legal/LegalLayout";
 import SectionNav from "../components/legal/SectionNav";
 import SEO from "../components/SEO";
 import { paymentDataSharingNote, termsMetadata, termsSections } from "../content/legal/terms";
+import {
+  marketplacePaymentDataSharingNote,
+  marketplaceTermsMetadata,
+  marketplaceTermsSections,
+} from "../content/legal/marketplaceLegalDraft";
+import { isMarketplaceLegalDraftEnabled } from "../config/marketplaceLegal";
 import { readStoredGuestStayMeta, useGuestStayMeta } from "../contexts/GuestStayContext";
-import { getSiteBrandName, MARKETPLACE_BRAND_BASELINE } from "../tenant/displayBrand";
+import { getSiteBrandName, isMarketplaceSite, MARKETPLACE_BRAND_BASELINE } from "../tenant/displayBrand";
 import { useTranslation } from '@/hooks/useTranslation';
 
 const Terms = () => {
@@ -45,21 +51,27 @@ const Terms = () => {
     };
   }, [brandName, isStayTermsVisit]);
 
+  // GUEST-204: draft marketplace terms behind one default-off flag, on atlastays.com browsing routes only.
+  const useMarketplaceDraft = !isStayTermsVisit && isMarketplaceSite() && isMarketplaceLegalDraftEnabled();
+  const activeTermsMetadata = useMarketplaceDraft ? marketplaceTermsMetadata : termsMetadata;
+  const activeTermsSections = useMarketplaceDraft ? marketplaceTermsSections : termsSections;
+  const activePaymentNote = useMarketplaceDraft ? marketplacePaymentDataSharingNote : paymentDataSharingNote;
+
   const localizedSections = useMemo(
     () =>
-      termsSections.map((section) => ({
+      activeTermsSections.map((section) => ({
         ...section,
         body: section.body?.map(rewriteBrandCopy),
         bullets: section.bullets?.map(rewriteBrandCopy),
       })),
-    [rewriteBrandCopy],
+    [activeTermsSections, rewriteBrandCopy],
   );
   const localizedPaymentNote = useMemo(
-    () => rewriteBrandCopy(paymentDataSharingNote),
-    [rewriteBrandCopy],
+    () => rewriteBrandCopy(activePaymentNote),
+    [activePaymentNote, rewriteBrandCopy],
   );
 
-  const [open, setOpen] = useState<Set<string>>(new Set(termsSections.map((section) => section.id)));
+  const [open, setOpen] = useState<Set<string>>(() => new Set(activeTermsSections.map((section) => section.id)));
   const [desktopTopics, setDesktopTopics] = useState(() => window.matchMedia("(min-width:1024px)").matches);
   const [topicsOpen, setTopicsOpen] = useState(false);
   useEffect(() => {
@@ -97,7 +109,7 @@ const Terms = () => {
       className="terms-page"
       title={headingTitle}
       description="The definitive legal contract governing bookings, payments, conduct, and liabilities."
-      lastUpdated={termsMetadata.lastUpdated}
+      lastUpdated={activeTermsMetadata.lastUpdated}
     >
       <SEO
         title={pageTitle}

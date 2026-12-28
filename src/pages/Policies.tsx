@@ -5,9 +5,15 @@ import SectionNav from "../components/legal/SectionNav";
 import SEO from "../components/SEO";
 import { policyMetadata, policySections } from "../content/legal/policies";
 import { termsSections } from "../content/legal/terms";
+import {
+  marketplacePolicyMetadata,
+  marketplacePolicySections,
+  marketplaceTermsSections,
+} from "../content/legal/marketplaceLegalDraft";
+import { isMarketplaceLegalDraftEnabled } from "../config/marketplaceLegal";
 import { CONTACT } from "../config/contact";
 import { buildWaLink, defaultPrefill } from "../utils/whatsapp";
-import { getSiteBrandName, MARKETPLACE_BRAND_BASELINE } from "../tenant/displayBrand";
+import { getSiteBrandName, isMarketplaceSite, MARKETPLACE_BRAND_BASELINE } from "../tenant/displayBrand";
 import { useTranslation } from "@/hooks/useTranslation";
 
 import "./Policies.css";
@@ -15,14 +21,19 @@ import "./Policies.css";
 const Policies = () => {
   const { t } = useTranslation();
   const brandName = getSiteBrandName();
+  // GUEST-204: draft marketplace refund/policies behind one default-off flag, on atlastays.com only.
+  const useMarketplaceDraft = isMarketplaceSite() && isMarketplaceLegalDraftEnabled();
+  const activePolicyMetadata = useMarketplaceDraft ? marketplacePolicyMetadata : policyMetadata;
+  const activePolicySections = useMarketplaceDraft ? marketplacePolicySections : policySections;
+  const activeTermsSections = useMarketplaceDraft ? marketplaceTermsSections : termsSections;
   const localizedPolicies = useMemo(
     () =>
-      policySections.map((section) => ({
+      activePolicySections.map((section) => ({
         ...section,
         summary: section.summary.replaceAll(MARKETPLACE_BRAND_BASELINE, brandName),
         details: section.details.map((d) => d.replaceAll(MARKETPLACE_BRAND_BASELINE, brandName)),
       })),
-    [brandName],
+    [activePolicySections, brandName],
   );
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -63,7 +74,7 @@ const Policies = () => {
       current="policies"
       title={t("policiesPage.title")}
       description={t("policiesPage.description")}
-      lastUpdated={policyMetadata.effectiveDate}
+      lastUpdated={activePolicyMetadata.effectiveDate}
     >
       <SEO
         title={t('r5.policies.seoTitle', { brandName })}
@@ -100,7 +111,7 @@ const Policies = () => {
                   </div>
                   <div className="flex flex-wrap gap-2 items-center">
                     {section.termsRefs.map((ref) => {
-                      const term = termsSections.find((item) => item.id === ref);
+                      const term = activeTermsSections.find((item) => item.id === ref);
                       return (
                         <a
                           key={ref}

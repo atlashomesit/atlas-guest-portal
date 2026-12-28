@@ -6,6 +6,11 @@ import LegalSearch from "../components/legal/LegalSearch";
 import SectionNav from "../components/legal/SectionNav";
 import SEO from "../components/SEO";
 import { privacyMetadata, privacySections } from "../content/legal/privacy";
+import {
+  marketplacePrivacyMetadata,
+  marketplacePrivacySections,
+} from "../content/legal/marketplaceLegalDraft";
+import { isMarketplaceLegalDraftEnabled } from "../config/marketplaceLegal";
 import { CONTACT } from "../config/contact";
 import { buildWaLink, defaultPrefill } from "../utils/whatsapp";
 import { resetCookieConsent } from "../utils/cookieConsent";
@@ -144,14 +149,19 @@ const PrivacyPage = () => {
     return buildWaLink({ phoneE164: phoneDigits, text: prefill });
   }, [pack.isHostScoped, pack.grievancePhone, pack.legalName]);
 
+  // GUEST-204: draft marketplace privacy notice behind one default-off flag, on atlastays.com browsing routes only.
+  const useMarketplaceDraft = !pack.isHostScoped && isMarketplaceSite() && isMarketplaceLegalDraftEnabled();
+  const activePrivacyMetadata = useMarketplaceDraft ? marketplacePrivacyMetadata : privacyMetadata;
+  const activePrivacySections = useMarketplaceDraft ? marketplacePrivacySections : privacySections;
+
   const filteredSections = useMemo(() => {
     const term = search.trim().toLowerCase();
-    if (!term) return privacySections;
-    return privacySections.filter((section) => {
+    if (!term) return activePrivacySections;
+    return activePrivacySections.filter((section) => {
       const haystack = `${section.title} ${section.summary} ${section.details.join(" ")}`.toLowerCase();
       return haystack.includes(term);
     });
-  }, [search]);
+  }, [activePrivacySections, search]);
 
   const toggle = (id: string) => {
     setOpen((prev) => {
@@ -218,7 +228,7 @@ const PrivacyPage = () => {
       className="privacy-page"
       title={tenantTitle}
       description="How we collect, use, store, and share your personal data — and the rights you have under India's Digital Personal Data Protection Act, 2023."
-      lastUpdated={privacyMetadata.effectiveDate}
+      lastUpdated={activePrivacyMetadata.effectiveDate}
     >
       <SEO
         title={tenantTitle}
