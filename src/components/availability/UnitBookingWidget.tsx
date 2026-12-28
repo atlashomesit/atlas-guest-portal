@@ -171,6 +171,8 @@ export interface UnitBookingWidgetProps {
   tenantContext?: TenantInfo | null;
   /** GUEST-199: set on atlastays.com when this host has not accepted the terms: no online payment, "Message the host". */
   messageHost?: MessageHostContact | null;
+  /** GUEST-201 / GUEST-211: true on atlastays.com when Atlastays collects payment instead of the host directly. */
+  paidOnAtlastays?: boolean;
   /** CLU-004: parent cluster indicator for child room cross-sell */
   isParentCluster?: boolean;
   clusterRole?: string | null;
@@ -371,6 +373,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   lookupFailed = false,
   tenantContext,
   messageHost = null,
+  paidOnAtlastays = false,
   isParentCluster,
   clusterRole,
   clusterId,
@@ -4998,6 +5001,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                       ? `Host direct discount saves ${displayPrice(directDiscountAmount)} on this stay`
                       : null
                   }
+                  paidOnAtlastays={paidOnAtlastays}
                   formatAmount={displayPrice}
                 />
               ) : (
@@ -5013,6 +5017,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                       ? `Host direct discount saves ${displayPrice(directDiscountAmount)} on this stay`
                       : null
                   }
+                  paidOnAtlastays={paidOnAtlastays}
                 />
               )}
             </div>
@@ -5356,8 +5361,8 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         </div>
       ) : null}
 
-      {/* GUEST-023: Branded Book Direct Perks */}
-      <BookDirectPerks className="mt-3.5" />
+      {/* GUEST-023: Branded Book Direct Perks (hidden when guest pays on atlastays.com, GUEST-211) */}
+      {!paidOnAtlastays && <BookDirectPerks className="mt-3.5" />}
 
       {/* TASK-7428: Razorpay pay rail only when an online payment provider is configured */}
       {showOnlinePaymentProcessing && (

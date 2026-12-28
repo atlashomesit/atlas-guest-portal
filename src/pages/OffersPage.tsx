@@ -1,8 +1,8 @@
-import { isMarketplaceHostname } from '@/tenant/tenantResolver';
 import { useEffect, useRef, useState } from "react";
 import SEO from "../components/SEO";
 import { Button } from "../components/ui/Button";
-import { buildApiUrl, getApiHeaders } from "@/api/client";
+import { buildApiUrl, getApiHeaders, isMarketplacePricingSurface } from "@/api/client";
+import { usePaidOnAtlastays } from "@/tenant/paymentCollector";
 import { normalizePromoCodeInput, normalizePromoCodeSubmit } from "@/utils/promoCodeInput";
 import { useTenantListings, type TenantPropertyRecord } from "@/hooks/useTenantListings";
 import { useAdvertisedPromoActive } from "@/hooks/useAdvertisedPromoActive";
@@ -152,13 +152,19 @@ export default function OffersPage() {
   // checker below — validation and checkout discounts still go through the existing
   // /validate + order paths, so this never touches pricing math.
   const abParams = (() => {
-    if (typeof window === "undefined") return { listingId: "", groupTag: "" };
+    if (typeof window === "undefined") return { listingId: "", groupTag: "", tenantSlug: null as string | null };
     const q = new URLSearchParams(window.location.search);
     return {
       listingId: (q.get("listingId") ?? "").trim(),
       groupTag: (q.get("abGroup") ?? q.get("groupTag") ?? "").trim(),
+      tenantSlug: q.get("tenant")?.trim() || null,
     };
   })();
+  const isAtlastaysSurface = isMarketplacePricingSurface();
+  const offersListingId = Number(abParams.listingId) > 0
+    ? Number(abParams.listingId)
+    : (properties[0]?.listingId ?? properties[0]?.id ?? null);
+  const offersPaidOnAtlastays = usePaidOnAtlastays(offersListingId, abParams.tenantSlug);
   const abState = useAbSuggest(
     abParams.listingId !== "" ? abParams.listingId : null,
     abParams.groupTag !== "" ? abParams.groupTag : null,
@@ -206,11 +212,13 @@ export default function OffersPage() {
           <p className="uppercase tracking-[0.2em] text-primary-dark font-semibold text-sm">{brandName}</p>
           <h1 className="text-3xl md:text-4xl font-bold text-text-primary">{t('sweep.exclusiveOffers')}</h1>
           <p className="text-lg text-text-muted" data-testid="offers-hero-subtitle">
-            {showBestRates
-              ? isMarketplaceHostname()
-              ? "Unlock the best rates on Atlastays."
-              : "Book direct and unlock the best rates — no OTA fees, no middlemen."
-              : "Book direct with the host"}
+            {offersPaidOnAtlastays
+              ? t('propertyDetails.payOnAtlastays', { site: 'atlastays.com' })
+              : showBestRates
+                ? isAtlastaysSurface
+                  ? "Unlock the best rates on Atlastays."
+                  : "Book direct and unlock the best rates — no OTA fees, no middlemen."
+                : "Book direct with the host"}
           </p>
         </div>
 

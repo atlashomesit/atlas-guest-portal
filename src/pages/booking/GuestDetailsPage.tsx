@@ -97,6 +97,7 @@ import { useListingPhotosFromApi } from '@/contexts/ListingPhotosContext';
 import { fetchGuestPriceBreakdown } from '@/api/pricingClient';
 import { fetchListingCheckoutInfo, type ListingCheckoutInfo } from '@/api/checkoutInfoClient';
 import { isMessageHostOnly } from '@/tenant/messageHost';
+import { isPaidOnAtlastays } from '@/tenant/paymentCollector';
 import {
   fetchCustomCheckoutFields,
   normalizeCustomCheckoutFields,
@@ -1461,6 +1462,8 @@ const GuestDetailsPage: React.FC = () => {
   // Raw hold metadata drives only visible rows; total/payment calculation stays unchanged.
   // GUEST-199: atlastays.com "Message the host" listing: no payment of any kind on this page.
   const messageHost = isMessageHostOnly(checkoutInfo?.messageHostOnly);
+  // GUEST-201 / GUEST-211: on atlastays.com when Atlastays collects payment, show the Atlastays collector copy.
+  const paidOnAtlastays = isPaidOnAtlastays(checkoutInfo?.paymentCollectedBy);
   const displayedFeeAmount = messageHost ? 0 : feeAmount(priceBreakdown?.paymentFeeDisplay?.amount) ?? convenienceFeeAmount;
   const displayedFeePercent = (() => {
     const pct =
@@ -3221,7 +3224,7 @@ const GuestDetailsPage: React.FC = () => {
                   ? { amount: Math.round(rawOrder.amount * 100) }
                   : {}),
                 currency: checkoutCurrency,
-                name: getTenantContext()?.displayMerchantName ?? brandName,
+                name: paidOnAtlastays ? 'Atlastays' : (getTenantContext()?.displayMerchantName ?? brandName),
                 description: t('r5.guestDetails.bookingConfirmationDesc'),
                 order_id: orderId,
                 prefill: {
@@ -3734,7 +3737,7 @@ const GuestDetailsPage: React.FC = () => {
     [
       isSubmitting, checkoutAccent, validateForm, holdId, holdToken, holdExpiresAt, phoneDialCode, formData,
       availableAddOns, selectedAddOns, referralCode, promoCode, whatsappOptIn, marketingOptIn, adsMeasurementOptIn, consentAccepted,
-      houseRulesAccepted, dormAckAccepted, depositRequired, depositAccepted, checkoutInfo, hasDraft, startHoldAtPay,
+      houseRulesAccepted, dormAckAccepted, depositRequired, depositAccepted, checkoutInfo, paidOnAtlastays, hasDraft, startHoldAtPay,
       holdListingId, updateBooking, navigate, booking.checkIn, booking.checkOut, booking.listingRatePlanId, resolvedBunkPreference, booking.dormGenderKind,
       isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout, displayTotal,
       checkInDisplay, checkOutDisplay, brandName, effectiveTenantSlug,
@@ -4267,8 +4270,8 @@ const GuestDetailsPage: React.FC = () => {
             </div>
           </div>
 
-          {/* GUEST-023: Branded Book Direct Perks */}
-          <BookDirectPerks className="my-4" />
+          {/* GUEST-023: Branded Book Direct Perks (hidden when guest pays on atlastays.com, GUEST-211) */}
+          {!paidOnAtlastays && <BookDirectPerks className="my-4" />}
 
           {/* Guest form */}
           <form onSubmit={handleSubmit} noValidate id="gd-details-form">
@@ -5561,6 +5564,7 @@ const GuestDetailsPage: React.FC = () => {
           <TrustBand
             feeCopy={feeCopyStr}
             noOnlinePayment={messageHost}
+            paidOnAtlastays={paidOnAtlastays}
             freeCancellationCopy={freeCancellationCopy}
             brandName={brandName}
             whatsappNumber={whatsappNumber}
@@ -5843,6 +5847,7 @@ const GuestDetailsPage: React.FC = () => {
             <div className="mt-2.5 w-full min-w-0" data-testid="checkout-direct-booking-callout">
               <DirectBookingTrustCallout
                 allInTotalLabel={displayPrice(displayTotal)}
+                paidOnAtlastays={paidOnAtlastays}
                 pricingAnchorMode={booking.holdPriceBreakdown?.pricingAnchorMode ?? null}
                 storefrontChannel={
                   booking.holdPriceBreakdown?.storefrontChannel
@@ -5890,7 +5895,7 @@ const GuestDetailsPage: React.FC = () => {
 
           {/* TASK-4161: Consumer Protection (E-Commerce) Rules 2020 — Razorpay on-behalf-of
               disclosure for white-label / custom-domain tenants only. */}
-          {tenantCtx?.legalContactPack?.isCustomDomain && (
+          {tenantCtx?.legalContactPack?.isCustomDomain && !paidOnAtlastays && (
             <p
               data-testid="razorpay-mor-disclosure"
               style={{ fontSize: 11, color: '#64748b', textAlign: 'center', marginBottom: 8, lineHeight: 1.5 }}
@@ -6082,6 +6087,7 @@ const GuestDetailsPage: React.FC = () => {
           <TrustBand
             feeCopy={feeCopyStr}
             noOnlinePayment={messageHost}
+            paidOnAtlastays={paidOnAtlastays}
             freeCancellationCopy={freeCancellationCopy}
             brandName={brandName}
             whatsappNumber={whatsappNumber}
@@ -6183,8 +6189,9 @@ interface TrustBandProps {
   whatsappNumber: string;
   className?: string;
   noOnlinePayment?: boolean;
+  paidOnAtlastays?: boolean;
 }
-const TrustBand: React.FC<TrustBandProps> = React.memo(({ freeCancellationCopy, brandName, whatsappNumber, className, feeCopy, noOnlinePayment }) => {
+const TrustBand: React.FC<TrustBandProps> = React.memo(({ freeCancellationCopy, brandName, whatsappNumber, className, feeCopy, noOnlinePayment, paidOnAtlastays = false }) => {
   const { t } = useTranslation();
   return (
   <div className={`gd-trust${className ? ` ${className}` : ''}`}>
@@ -6219,11 +6226,14 @@ const TrustBand: React.FC<TrustBandProps> = React.memo(({ freeCancellationCopy, 
     </div>
     <div className="gd-trust-row">
       <IconLock size={14}/>
-      {/* TASK-7428: Payment copy only when an online payment provider is configured. */}
+      {/* TASK-7428 / GUEST-211: Payment copy only when an online payment provider is configured,
+          and ATLASTAYS-collected listings say the guest pays on atlastays.com rather than direct to the host. */}
       <span>
-        {!noOnlinePayment && hasOnlinePaymentRail()
-          ? <>{t('checkout.directBookingRazorpayPrefix')} <b>{t('checkout.noOtaFee')}</b> · {feeCopy}</>
-          : <>{t('checkout.directBookingHostPrefix')} <b>{t('checkout.noOtaFee')}</b></>}
+        {paidOnAtlastays && !noOnlinePayment
+          ? t('propertyDetails.payOnAtlastays', { site: 'atlastays.com' })
+          : !noOnlinePayment && hasOnlinePaymentRail()
+            ? <>{t('checkout.directBookingRazorpayPrefix')} <b>{t('checkout.noOtaFee')}</b> · {feeCopy}</>
+            : <>{t('checkout.directBookingHostPrefix')} <b>{t('checkout.noOtaFee')}</b></>}
       </span>
     </div>
     {(() => {

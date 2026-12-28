@@ -13,7 +13,9 @@ const OLD_PHRASE = /no middlem[ae]n|pay(s|ing)? (the |your )?host,? directly|zer
 const ALLOWED: Record<string, string> = {
   'src/components/homepage_components/homepage_Propertydetails/Homepage_PropertyDetails.tsx': 'ppPaidOnAtlastays',
   'src/themes/heritage/PropertyDetails.tsx': 'ppPaidOnAtlastays',
-  'src/pages/OffersPage.tsx': 'isMarketplaceHostname',
+  'src/pages/OffersPage.tsx': 'offersPaidOnAtlastays',
+  // GUEST-204 default-off legal draft prose explicitly contrasting atlastays-collected, host-direct, and inquiry listings.
+  'src/content/legal/marketplaceLegalDraft.ts': 'MARKETPLACE_LEGAL_DRAFT_FLAGS.enabled',
   // A host's own website themes: that website is never atlastays.com.
   'src/themes/heritage/Home.tsx': "host's own website",
   'src/themes/coastal/Home.tsx': "host's own website",

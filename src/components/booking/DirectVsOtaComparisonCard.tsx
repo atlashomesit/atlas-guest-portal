@@ -51,6 +51,7 @@ export type DirectVsOtaComparisonCardProps = {
   directDiscountLabel?: string | null;
   pricingAnchorMode?: 'NetDirectBase' | 'LegacyOtaBase' | null;
   storefrontChannel?: 'DirectSite' | 'AtlastaysMarketplace' | null;
+  paidOnAtlastays?: boolean;
   formatAmount: (n: number) => string;
 };
 
@@ -71,6 +72,7 @@ export default function DirectVsOtaComparisonCard({
   directDiscountLabel,
   pricingAnchorMode,
   storefrontChannel,
+  paidOnAtlastays = false,
   formatAmount,
 }: DirectVsOtaComparisonCardProps) {
   const { t } = useTranslation();
@@ -131,13 +133,18 @@ export default function DirectVsOtaComparisonCard({
         directDiscountLabel={pricingAnchorMode === 'NetDirectBase' ? null : directDiscountLabel}
         pricingAnchorMode={pricingAnchorMode}
         storefrontChannel={storefrontChannel}
+        paidOnAtlastays={paidOnAtlastays}
       />
     );
   }
 
   const isNetDirectBase = pricingAnchorMode === 'NetDirectBase';
   const isMarketplace = storefrontChannel === 'AtlastaysMarketplace';
-  const netAnchorHeadline = isMarketplace ? NET_ANCHOR_MARKETPLACE_BADGE_COPY : NET_ANCHOR_DIRECT_BADGE_COPY;
+  const netAnchorHeadline = paidOnAtlastays
+    ? t('propertyDetails.payOnAtlastays', { site: 'atlastays.com' })
+    : isMarketplace
+      ? NET_ANCHOR_MARKETPLACE_BADGE_COPY
+      : NET_ANCHOR_DIRECT_BADGE_COPY;
 
   const maxSavings = Math.max(
     0,
