@@ -977,7 +977,7 @@ const PropertyDetails = () => {
 
                 setData((prev) => {
                     if (!prev) return prev;
-                    const updates: Partial<typeof prev> & { hostAbout?: string; houseRulesText?: string } = {
+                    const updates: Partial<typeof prev> & { hostAbout?: string; houseRulesText?: string | null } = {
                         ...extractListingDetailPolicyUpdates(d, prev),
                     };
                     if (activeLocale) {
