@@ -147,7 +147,7 @@ export function buildChainSearchQuery(params: {
   return qs;
 }
 
-export async function fetchChainSearch<T = unknown>(
+export async function fetchChainSearch(
   params: {
     checkIn?: string | null;
     checkOut?: string | null;
