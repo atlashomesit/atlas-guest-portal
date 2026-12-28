@@ -599,6 +599,13 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     const n = Math.floor(Number(childrenParam) || 0);
     return n > 0 ? Math.min(n, MAX_GUESTS_FILTER) : null;
   }, [childrenParam]);
+  // R11-P35 Row 8: When searching with ?guests=N alone (no children breakdown), treat all guests
+  // as adults for maxAdults filtering (matching AvailabilityService, PricingService & MarketplaceController).
+  const effectiveSearchedAdults = useMemo(() => {
+    if (searchedAdults != null) return searchedAdults;
+    if (guests != null) return Math.max(0, guests - (searchedChildren ?? 0));
+    return null;
+  }, [searchedAdults, guests, searchedChildren]);
   const searchedInfants = useMemo(() => {
     const n = Math.floor(Number(infantsParam) || 0);
     return n > 0 ? Math.min(n, MAX_GUESTS_FILTER) : null;
@@ -940,11 +947,11 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       const countedInfants = unit.infantsCountTowardGuestLimit && searchedInfants != null ? searchedInfants : 0;
       const effectiveGuestsForLimit = (guests ?? (countedInfants > 0 ? 1 : 0)) + countedInfants;
       if (effectiveGuestsForLimit > 0 && effectiveGuestsForLimit > unit.maxGuests) return false;
-      if (searchedAdults != null && unit.maxAdults != null && searchedAdults > unit.maxAdults) return false;
+      if (effectiveSearchedAdults != null && unit.maxAdults != null && effectiveSearchedAdults > unit.maxAdults) return false;
       if (searchedChildren != null && unit.maxChildren != null && searchedChildren > unit.maxChildren) return false;
       return true;
     });
-  }, [flexMatchesByListingId, listings, guests, searchedAdults, searchedChildren, searchedInfants]);
+  }, [flexMatchesByListingId, listings, guests, effectiveSearchedAdults, searchedChildren, searchedInfants]);
 
   /** Every filter except price: the price filter needs the stay quote, which is fetched for these homes. */
   const unitsBeforePriceFilter = useMemo(() => {
@@ -959,7 +966,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       const countedInfants = unit.infantsCountTowardGuestLimit && searchedInfants != null ? searchedInfants : 0;
       const effectiveGuestsForLimit = (guests ?? (countedInfants > 0 ? 1 : 0)) + countedInfants;
       if (effectiveGuestsForLimit > 0 && effectiveGuestsForLimit > unit.maxGuests) return false;
-      if (searchedAdults != null && unit.maxAdults != null && searchedAdults > unit.maxAdults) return false;
+      if (effectiveSearchedAdults != null && unit.maxAdults != null && effectiveSearchedAdults > unit.maxAdults) return false;
       if (searchedChildren != null && unit.maxChildren != null && searchedChildren > unit.maxChildren) return false;
       // TASK-1865 / TASK-1040101: exclude listings confirmed unavailable for selected dates on single-tenant search
       if (!isMarketplaceSearch && checkIn && checkOut && !dateAvailLoading && dateAvailableIds !== null) {
@@ -1021,7 +1028,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     nomadWifi,
     nomadWorkspace,
     remoteWork,
-    searchedAdults,
+    effectiveSearchedAdults,
     searchedChildren,
     searchedInfants,
     selectedAmenities,
@@ -1036,11 +1043,11 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     if (listings.length === 0) return null;
     if (listings.some((l) => l.maxGuests >= guests)) {
       if (
-        (searchedAdults != null || searchedChildren != null) &&
+        (effectiveSearchedAdults != null || searchedChildren != null) &&
         !listings.some(
           (l) =>
             l.maxGuests >= guests &&
-            (searchedAdults == null || l.maxAdults == null || searchedAdults <= l.maxAdults) &&
+            (effectiveSearchedAdults == null || l.maxAdults == null || effectiveSearchedAdults <= l.maxAdults) &&
             (searchedChildren == null || l.maxChildren == null || searchedChildren <= l.maxChildren),
         )
       ) {
@@ -1063,7 +1070,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       ? canMessage ? "guestCounts.searchNoRoomTwoOrMessage" : "guestCounts.searchNoRoomTwo"
       : canMessage ? "guestCounts.searchNoRoomMessage" : "guestCounts.searchNoRoom";
     return t(key, { count: guests });
-  }, [guests, isMarketplaceSearch, listings, searchedAdults, searchedChildren, t]);
+  }, [guests, isMarketplaceSearch, listings, effectiveSearchedAdults, searchedChildren, t]);
 
   /** TASK-1451 / TASK-2572 / TASK-4092: cheapest 3 available listings — excludes date-unavailable homes. */
   const emptyStateSuggestions = useMemo(() => {
@@ -1376,7 +1383,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     nomadWifi,
     nomadWorkspace,
     remoteWork,
-    searchedAdults,
+    effectiveSearchedAdults,
     searchedChildren,
     searchedInfants,
     selectedAmenities,
