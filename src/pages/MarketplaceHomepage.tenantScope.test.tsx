@@ -91,7 +91,7 @@ describe('TASK-1040503 & TASK-1040510 — Tenant-scoped Atlastays Marketplace ro
     expect(screen.queryByText(/Competing Host Home/i)).toBeNull();
     expect(screen.queryByText(/Atlas Homes/i)).toBeNull();
 
-    const listingsCall = fetchUrls.find((u) => u.includes('/marketplace/listings'));
+    const listingsCall = fetchUrls.find((u) => u.includes('/marketplace/listings') && !u.includes('pageSize=50'));
     expect(listingsCall).toContain('tenant=qa-bot-ddbb80');
 
     const cardLink = screen.getAllByTestId('marketplace-card')[0].querySelector('a');

@@ -49,8 +49,12 @@ beforeEach(() => {
       if (u.includes('/marketplace/properties') || u.includes('/marketplace/funnel')) {
         return { ok: true, json: async () => [] } as unknown as Response;
       }
+      const parsed = new URL(u, 'https://api.test');
+      if (parsed.pathname !== '/marketplace/listings' || parsed.searchParams.get('pageSize') === '50') {
+        return { ok: true, json: async () => ({ items: [], total: 0, page: 1, pageSize: 50 }) } as unknown as Response;
+      }
       requests.push(u);
-      return { ok: true, json: async () => respond(new URL(u)) } as unknown as Response;
+      return { ok: true, json: async () => respond(parsed) } as unknown as Response;
     }),
   );
 });
@@ -192,7 +196,7 @@ describe('MKT-105 multi accessibility pills', () => {
     await settle();
     fireEvent.click(screen.getByTestId('marketplace-amenity-wide-doorways'));
     await settle();
-    expect(new URL(requests[requests.length - 1]).searchParams.get('accessibility')).toBe('wide_doorways');
+    expect(new URL(requests.filter((r) => !r.includes('pageSize=50')).at(-1)!).searchParams.get('accessibility')).toBe('wide_doorways');
     expect(screen.getAllByTestId('marketplace-access-badge-wide_doorways')).toHaveLength(1);
     const box = screen.getByTestId('marketplace-amenity-wide-doorways') as HTMLInputElement;
     expect(box.type).toBe('checkbox');
