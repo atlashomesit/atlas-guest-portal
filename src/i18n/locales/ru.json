@@ -143,7 +143,8 @@
     "viewPrivateRooms": "View private rooms",
     "wholeDormJustYourGroup": "The whole dorm, just your group",
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm.",
-    "multiRoomChildrenNote": "Бронирование нескольких номеров одновременно с детьми пока недоступно — пожалуйста, бронируйте каждый номер отдельно для точного расчёта детских тарифов."
+    "multiRoomChildrenNote": "Бронирование нескольких номеров одновременно с детьми пока недоступно — пожалуйста, бронируйте каждый номер отдельно для точного расчёта детских тарифов.",
+    "adults": "Взрослые"
   },
   "checkout": {
     "messageTheHost": "Написать хозяину",
@@ -4393,7 +4394,15 @@
     "cotFreeCountOne": "Доступно {{count}} на ваши даты",
     "cotFreeCountMany": "Доступно {{count}} на ваши даты",
     "cotNoneFreeForDates": "На эти даты нет свободных детских кроваток",
-    "requestBabyCot": "Запросить детскую кроватку"
+    "requestBabyCot": "Запросить детскую кроватку",
+    "decreaseChildren": "Уменьшить число детей",
+    "increaseChildren": "Увеличить число детей",
+    "decreaseInfants": "Уменьшить число младенцев",
+    "increaseInfants": "Увеличить число младенцев",
+    "childrenWithAgeRange": "Дети ({{range}})",
+    "maxLimit": "макс. {{count}}",
+    "infantsUnderAge": "Младенцы (до {{age}} лет)",
+    "countsTowardLimit": "учитывается в лимите"
   },
   "walletPass": {
     "preparingPass": "Подготовка пропуска…",

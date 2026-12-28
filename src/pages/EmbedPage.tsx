@@ -543,8 +543,8 @@ export function DateGuestPicker({
       {hasPartyBreakdownRules && !isAdultsOnly && maxChildrenCap > 0 && (
         <div className="mb-2 flex items-center justify-between rounded-lg border border-border-subtle px-3 py-1.5 text-xs">
           <span>
-            Children (0–17)
-            {normalizedMaxChildren != null ? <span className="ml-1 text-text-muted">(max {normalizedMaxChildren})</span> : null}
+            {t('guestCounts.childrenWithAgeRange', { range: '0–17' })}
+            {normalizedMaxChildren != null ? <span className="ml-1 text-text-muted">({t('guestCounts.maxLimit', { count: normalizedMaxChildren })})</span> : null}
           </span>
           <div className="flex items-center gap-2">
             <button
@@ -553,7 +553,7 @@ export function DateGuestPicker({
               disabled={effectiveChildren <= 0}
               onClick={() => setChildrenCount((c) => Math.max(0, c - 1))}
               className="h-6 w-6 rounded border border-border-input disabled:opacity-40"
-              aria-label="Decrease children"
+              aria-label={t('guestCounts.decreaseChildren')}
             >−</button>
             <span data-testid="embed-children-count" className="w-4 text-center font-medium">{effectiveChildren}</span>
             <button
@@ -562,7 +562,7 @@ export function DateGuestPicker({
               disabled={effectiveChildren >= maxChildrenSelectable}
               onClick={() => setChildrenCount((c) => Math.min(maxChildrenSelectable, c + 1))}
               className="h-6 w-6 rounded border border-border-input disabled:opacity-40"
-              aria-label="Increase children"
+              aria-label={t('guestCounts.increaseChildren')}
             >+</button>
           </div>
         </div>
@@ -571,8 +571,8 @@ export function DateGuestPicker({
       {infantsCountTowardLimit && (
         <div className="mb-2 flex items-center justify-between rounded-lg border border-border-subtle px-3 py-1.5 text-xs">
           <span>
-            Infants (under 2)
-            <span className="ml-1 text-text-muted">(counts toward limit)</span>
+            {t('guestCounts.infantsUnderAge', { age: 2 })}
+            <span className="ml-1 text-text-muted">({t('guestCounts.countsTowardLimit')})</span>
           </span>
           <div className="flex items-center gap-2">
             <button
@@ -581,7 +581,7 @@ export function DateGuestPicker({
               disabled={infantsCount <= 0}
               onClick={() => handleSetInfants(infantsCount - 1)}
               className="h-6 w-6 rounded border border-border-input disabled:opacity-40"
-              aria-label="Decrease infants"
+              aria-label={t('guestCounts.decreaseInfants')}
             >−</button>
             <span data-testid="embed-infants-count" className="w-4 text-center font-medium">{infantsCount}</span>
             <button
@@ -590,7 +590,7 @@ export function DateGuestPicker({
               disabled={infantsCount >= maxInfantsAllowed}
               onClick={() => handleSetInfants(infantsCount + 1)}
               className="h-6 w-6 rounded border border-border-input disabled:opacity-40"
-              aria-label="Increase infants"
+              aria-label={t('guestCounts.increaseInfants')}
             >+</button>
           </div>
         </div>

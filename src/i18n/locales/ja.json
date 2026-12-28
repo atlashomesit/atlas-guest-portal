@@ -143,7 +143,8 @@
     "viewPrivateRooms": "View private rooms",
     "wholeDormJustYourGroup": "The whole dorm, just your group",
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm.",
-    "multiRoomChildrenNote": "お子様連れでの複数室の同時予約はまだご利用いただけません。お子様料金を正確に適用するため、1室ずつご予約ください。"
+    "multiRoomChildrenNote": "お子様連れでの複数室の同時予約はまだご利用いただけません。お子様料金を正確に適用するため、1室ずつご予約ください。",
+    "adults": "大人"
   },
   "checkout": {
     "messageTheHost": "ホストにメッセージを送る",
@@ -4393,7 +4394,15 @@
     "cotFreeCountOne": "ご希望の日程で残り{{count}}台",
     "cotFreeCountMany": "ご希望の日程で残り{{count}}台",
     "cotNoneFreeForDates": "この日程で利用可能なベビーベッドはありません",
-    "requestBabyCot": "ベビーベッドをリクエストする"
+    "requestBabyCot": "ベビーベッドをリクエストする",
+    "decreaseChildren": "子どもの人数を減らす",
+    "increaseChildren": "子どもの人数を増やす",
+    "decreaseInfants": "乳幼児の人数を減らす",
+    "increaseInfants": "乳幼児の人数を増やす",
+    "childrenWithAgeRange": "子ども ({{range}})",
+    "maxLimit": "最大 {{count}}",
+    "infantsUnderAge": "乳幼児 ({{age}}歳未満)",
+    "countsTowardLimit": "定員に含まれます"
   },
   "walletPass": {
     "preparingPass": "パスを準備中…",

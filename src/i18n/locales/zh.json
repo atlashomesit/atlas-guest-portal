@@ -143,7 +143,8 @@
     "viewPrivateRooms": "View private rooms",
     "wholeDormJustYourGroup": "The whole dorm, just your group",
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm.",
-    "multiRoomChildrenNote": "携带儿童时暂不支持同时预订多间客房 — 请分别预订每间客房，以确保准确适用儿童价格。"
+    "multiRoomChildrenNote": "携带儿童时暂不支持同时预订多间客房 — 请分别预订每间客房，以确保准确适用儿童价格。",
+    "adults": "成人"
   },
   "checkout": {
     "messageTheHost": "给房东发消息",
@@ -4393,7 +4394,15 @@
     "cotFreeCountOne": "您的日期还有{{count}}张可用",
     "cotFreeCountMany": "您的日期还有{{count}}张可用",
     "cotNoneFreeForDates": "所选日期暂无可用婴儿床",
-    "requestBabyCot": "申请婴儿床"
+    "requestBabyCot": "申请婴儿床",
+    "decreaseChildren": "减少儿童人数",
+    "increaseChildren": "增加儿童人数",
+    "decreaseInfants": "减少婴幼儿人数",
+    "increaseInfants": "增加婴幼儿人数",
+    "childrenWithAgeRange": "儿童 ({{range}})",
+    "maxLimit": "最多 {{count}}",
+    "infantsUnderAge": "婴幼儿（{{age}}岁以下）",
+    "countsTowardLimit": "计入人数上限"
   },
   "walletPass": {
     "preparingPass": "正在准备通行证…",
