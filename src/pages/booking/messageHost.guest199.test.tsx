@@ -32,7 +32,7 @@ vi.mock('@/lib/events', () => ({
   },
 }));
 // On atlastays.com the site tenant is the platform, which is online-payable and has its own number.
-vi.mock('@/tenant/tenantContext', () => ({
+vi.mock('@/tenant/tenantContext', async (importOriginal) => ({ ...(await importOriginal<typeof import("@/tenant/tenantContext")>()),
   getTenantContext: () => ({
     slug: 'atlas',
     name: 'Atlas',

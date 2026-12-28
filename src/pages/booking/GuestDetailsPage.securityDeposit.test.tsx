@@ -31,7 +31,7 @@ vi.mock('@/lib/events', () => ({
   },
 }));
 
-vi.mock('@/tenant/tenantContext', () => ({
+vi.mock('@/tenant/tenantContext', async (importOriginal) => ({ ...(await importOriginal<typeof import("@/tenant/tenantContext")>()),
   getTenantContext: () => ({ slug: 'atlas', name: 'Atlas Homes', paymentProvider: 'RAZORPAY', bookingMode: 'ONLINE' }),
 }));
 

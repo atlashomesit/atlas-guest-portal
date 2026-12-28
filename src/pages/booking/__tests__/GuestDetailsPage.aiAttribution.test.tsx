@@ -31,7 +31,7 @@ vi.mock("@/lib/events", () => ({
     PaymentConfirmed: "payment_confirmed",
   },
 }));
-vi.mock("@/tenant/tenantContext", () => ({ getTenantContext: () => ctx.tenant }));
+vi.mock("@/tenant/tenantContext", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/tenant/tenantContext")>()), getTenantContext: () => ctx.tenant }));
 vi.mock("@/tenant/tenantResolver", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   isMarketplaceMode: () => true,

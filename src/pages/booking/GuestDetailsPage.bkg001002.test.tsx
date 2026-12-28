@@ -38,7 +38,7 @@ vi.mock('@/lib/events', () => ({
     PaymentConfirmed: 'payment_confirmed',
   },
 }));
-vi.mock('@/tenant/tenantContext', () => ({
+vi.mock('@/tenant/tenantContext', async (importOriginal) => ({ ...(await importOriginal<typeof import("@/tenant/tenantContext")>()),
   getTenantContext: () => ({
     slug: 'goa-hostel',
     name: 'Goa Hostel',

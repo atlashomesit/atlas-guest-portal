@@ -5,6 +5,7 @@ import { toSafeHttpsUrl } from "../../utils/safeUrl";
 import { useTranslation } from '@/hooks/useTranslation';
 import { guestSentence, serverReason } from "@/utils/serverReason";
 import { loadRazorpayCheckout } from "../qrmenu/payNow";
+import { razorpayOrderAmountInrToPaise } from '@/utils/razorpayOrderAmount';
 
 export interface ExtendQuoteResponse {
   available: boolean;
@@ -216,7 +217,8 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
 
       if (RazorpayCtor && rzpOrderId && rzpKeyId) {
         const amountPaise =
-          data.amountPaise ?? Math.round((data.extraTotalAmount ?? data.amountInr ?? extraAmount) * 100);
+          data.amountPaise ??
+          razorpayOrderAmountInrToPaise(data.extraTotalAmount ?? data.amountInr ?? data.amount ?? extraAmount);
         const rzp = new RazorpayCtor({
           key: rzpKeyId,
           order_id: rzpOrderId,

@@ -22,7 +22,7 @@ vi.mock('@/api/multiRoomClient', () => ({
   createMultiRoomHold: vi.fn(),
   releaseMultiRoomHold: vi.fn(),
 }));
-vi.mock('@/tenant/tenantContext', () => ({
+vi.mock('@/tenant/tenantContext', async (importOriginal) => ({ ...(await importOriginal<typeof import("@/tenant/tenantContext")>()),
   getTenantContext: () => ({ slug: 'misty-hills', name: 'Misty Hills', paymentProvider: 'RAZORPAY', bookingMode: 'ONLINE', onlinePaymentsEnabled: true }),
 }));
 vi.mock('@/tenant/paymentRail', () => ({

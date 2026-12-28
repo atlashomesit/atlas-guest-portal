@@ -371,7 +371,7 @@ describe("TASK-10300076 & TASK-10300077: Guest Booking Maps, GST Visibility & Co
 
         expect(compact, `compact copy on ${route}`).toContain("This site uses cookies");
         expect(desc, `desc on ${route}`).not.toMatch(/Atlastays|Atlas Homes/i);
-        expect(privacyLink.getAttribute("href"), `privacyUrl on ${route}`).toBe("/privacy");
+        expect(privacyLink.getAttribute("href"), `privacyUrl on ${route}`).toBe("/privacy?stay=1");
         cleanup();
       }
 
@@ -391,7 +391,7 @@ describe("TASK-10300076 & TASK-10300077: Guest Booking Maps, GST Visibility & Co
       );
       expect(screen.getByTestId("cookie-consent-compact-copy").textContent).toContain("This site uses cookies");
       expect(document.getElementById("cookie-consent-desc")?.textContent).not.toMatch(/Atlastays|Atlas Homes/i);
-      expect(screen.getByRole("link", { name: "privacy notice" })).toHaveAttribute("href", "/privacy");
+      expect(screen.getByRole("link", { name: "privacy notice" })).toHaveAttribute("href", "/privacy?stay=1");
     });
 
     it("TASK-10300081: uses resolved host brand and non-marketplace /privacy across all 13 guest stay routes on a custom domain", () => {
@@ -420,7 +420,7 @@ describe("TASK-10300076 & TASK-10300077: Guest Booking Maps, GST Visibility & Co
 
         expect(compact, `compact copy on ${route}`).toContain("Destiny Leisure uses cookies");
         expect(desc, `desc on ${route}`).not.toMatch(/Atlastays/i);
-        expect(privacyLink.getAttribute("href"), `privacyUrl on ${route}`).toBe("/privacy");
+        expect(privacyLink.getAttribute("href"), `privacyUrl on ${route}`).toBe("/privacy?stay=1");
         cleanup();
       }
     });
