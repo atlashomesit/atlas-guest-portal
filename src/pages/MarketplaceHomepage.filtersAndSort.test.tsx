@@ -19,6 +19,11 @@ vi.mock('@/utils/marketplaceListingCover', () => ({
 import MarketplaceHomepage from './MarketplaceHomepage';
 import { settle } from '../test/settle';
 
+function isPrimaryListingsUrl(rawUrl: string): boolean {
+  const parsed = new URL(rawUrl, 'https://api.test');
+  return parsed.pathname === '/marketplace/listings' && parsed.searchParams.get('pageSize') !== '50';
+}
+
 const mockListings = [
   {
     id: 101,
@@ -151,7 +156,7 @@ describe('TASK-1039950 — Filter pills synced with URL search parameters', () =
     expect(villasBtn.className).toContain('bg-black');
     const listingUrls = fetchSpy.mock.calls
       .map((c) => String(c[0]))
-      .filter((u) => u.includes('/marketplace/listings'));
+      .filter(isPrimaryListingsUrl);
     expect(listingUrls[listingUrls.length - 1]).toContain('category=villas');
     expect(screen.getByText('Comfort Villa')).toBeInTheDocument();
     expect(screen.queryByText('Budget Studio')).not.toBeInTheDocument();
@@ -284,7 +289,7 @@ describe('TASK-1039952 — Sort dropdown on Marketplace Homepage', () => {
 
     const listingUrls = fetchSpy.mock.calls
       .map((c) => String(c[0]))
-      .filter((u) => u.includes('/marketplace/listings'));
+      .filter(isPrimaryListingsUrl);
     const lastListingUrl = listingUrls[listingUrls.length - 1];
     expect(lastListingUrl).toContain('sort=price_asc');
     expect(lastListingUrl).toContain('page=1');
