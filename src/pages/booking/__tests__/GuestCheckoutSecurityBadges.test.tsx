@@ -13,7 +13,7 @@ import { settle } from "../../../test/settle";
 vi.mock("@/lib/events", () => ({ track: vi.fn(), TerminalCheckoutOutcomeEvents: {} }));
 
 const mockTenant = vi.hoisted(() => ({ ctx: undefined as Record<string, unknown> | undefined }));
-vi.mock("@/tenant/tenantContext", () => ({
+vi.mock("@/tenant/tenantContext", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/tenant/tenantContext")>()),
   getTenantContext: () => mockTenant.ctx,
 }));
 
