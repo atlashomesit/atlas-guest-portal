@@ -2,6 +2,7 @@ import React from 'react';
 import { ShieldCheck, Tag, MessageCircle, Lock } from 'lucide-react';
 import { useTenantProcessingFee } from '@/hooks/useTenantProcessingFee';
 import { getTenantContext } from '@/tenant/tenantContext';
+import { isMarketplacePricingSurface } from '@/api/client';
 import { useTranslation } from '@/hooks/useTranslation';
 
 export const TrustBanner: React.FC = () => {
@@ -12,11 +13,12 @@ export const TrustBanner: React.FC = () => {
     // The marketplace root prices fees per listing, so a tenant-level zero proves nothing there.
     const feePercent = useTenantProcessingFee();
     const isMarketplaceRoot = getTenantContext()?.isMarketplaceRoot === true;
+    const isAtlastaysSurface = isMarketplacePricingSurface();
     const showBestRate = feePercent === 0 && !isMarketplaceRoot;
 
     const items = [
         {
-            title: t('sweep.bookDirectWithTheHost'),
+            title: isAtlastaysSurface ? t('sweep.verifiedReservationGuarantee') : t('sweep.bookDirectWithTheHost'),
             icon: ShieldCheck,
         },
         ...(showBestRate

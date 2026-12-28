@@ -2779,7 +2779,7 @@ useEffect(() => {
                     {stickyBookingSummary?.freeCancelUntil
                       ? t('propertyDetails.freeCancelUntil', { date: stickyBookingSummary.freeCancelUntil })
                       : ppCancellationInfo.headline}
-                    {` · ${t('propertyDetails.directBookingZeroCommission')}`}
+                    {` · ${ppPaidOnAtlastays ? t('propertyDetails.payOnAtlastays', { site: 'atlastays.com' }) : t('propertyDetails.directBookingZeroCommission')}`}
                   </div>
                   <button
                     type="button"
@@ -3790,6 +3790,7 @@ useEffect(() => {
                         onStickySummaryChange={setStickyBookingSummary}
                         tenantContext={effectiveTenantCtx}
                         messageHost={messageHost}
+                        paidOnAtlastays={ppPaidOnAtlastays}
                       />
                       {resolvedListingId != null && !messageHost && (
                         <DayUseBookingCard
@@ -3824,7 +3825,9 @@ useEffect(() => {
                   <div className="pp-trust-row">
                     <CreditCard className="pp-trust-ic" size={18} aria-hidden="true" />
                     <div>
-                      <div className="pp-trust-t">{t('propertyDetails.directBookingNoOtaFees')}</div>
+                      <div className="pp-trust-t">
+                        {ppPaidOnAtlastays ? t('checkout.securePayment') : t('propertyDetails.directBookingNoOtaFees')}
+                      </div>
                       <div className="pp-trust-s">
                         {ppPaidOnAtlastays
                           ? t('propertyDetails.payOnAtlastays', { site: 'atlastays.com' })

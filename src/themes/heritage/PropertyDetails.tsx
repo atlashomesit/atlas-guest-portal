@@ -3324,6 +3324,7 @@ useEffect(() => {
                         onStickySummaryChange={setStickyBookingSummary}
                         tenantContext={effectiveTenantCtx}
                         messageHost={messageHost}
+                        paidOnAtlastays={ppPaidOnAtlastays}
                       />
                       {resolvedListingId != null && !messageHost && (
                         <DayUseBookingCard
@@ -3358,7 +3359,9 @@ useEffect(() => {
                   <div className="pp-trust-row">
                     <CreditCard className="pp-trust-ic" size={18} aria-hidden="true" />
                     <div>
-                      <div className="pp-trust-t">Direct booking · no OTA fees</div>
+                      <div className="pp-trust-t">
+                        {ppPaidOnAtlastays ? t('checkout.securePayment') : 'Direct booking · no OTA fees'}
+                      </div>
                       <div className="pp-trust-s">
                         {ppPaidOnAtlastays
                           ? t('propertyDetails.payOnAtlastays', { site: 'atlastays.com' })
