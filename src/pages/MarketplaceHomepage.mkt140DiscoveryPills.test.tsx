@@ -135,6 +135,8 @@ function stubApi() {
 
 describe('MKT-140: Available tonight and Monthly stays (28+ nights) discovery pills (393px)', () => {
   beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 28, 12, 0, 0));
     clearMarketplaceCardPriceCache();
     Object.defineProperty(window, 'innerWidth', { value: 393, writable: true, configurable: true });
     stubApi();
@@ -143,6 +145,7 @@ describe('MKT-140: Available tonight and Monthly stays (28+ nights) discovery pi
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 
   it('sets tonight..tomorrow dates when clicking "Available tonight" and clears on second tap', async () => {

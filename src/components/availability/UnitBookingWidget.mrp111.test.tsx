@@ -184,6 +184,7 @@ describe('MRP-111 — UnitBookingWidget PrivatePromoAndBlendedStayCard mounting'
       null,
       null,
       'VIP2026',
+      null,
     );
   });
 
@@ -245,6 +246,7 @@ describe('MRP-111 — UnitBookingWidget PrivatePromoAndBlendedStayCard mounting'
       null,
       null,
       'CORP99',
+      null,
     );
     expect(screen.getByTestId('blended-nightly-breakdown')).toHaveTextContent('Corporate Secret');
   });

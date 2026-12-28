@@ -38,6 +38,7 @@ export default function LobbyCheckinLinkPage() {
           hostPhone: page.frontDeskLine?.trim() || null,
         }
       : null,
+    { persistToStorage: false },
   );
   const [phase, setPhase] = useState<Phase>("loading");
   const [bookingRef, setBookingRef] = useState("");

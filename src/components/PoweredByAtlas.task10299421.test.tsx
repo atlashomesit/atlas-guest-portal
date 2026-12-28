@@ -13,7 +13,8 @@ import { buildPoweredByAtlasUrl, sanitizePoweredBySlug } from '@/tenant/poweredB
 import { settle } from '../test/settle';
 
 const tenantCtxMock = vi.hoisted(() => ({ getTenantContext: vi.fn() }));
-vi.mock('@/tenant/tenantContext', () => ({
+vi.mock('@/tenant/tenantContext', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/tenant/tenantContext')>()),
   getTenantContext: (...args: unknown[]) => tenantCtxMock.getTenantContext(...args),
 }));
 vi.mock('@/runtime-config', () => ({

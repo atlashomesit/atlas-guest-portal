@@ -146,12 +146,12 @@ function expectNoSiteChrome(expectedHostWhatsApp?: string) {
     expect(hrefs).toEqual([
       expectedHostWhatsApp,
       expect.stringMatching(/^\/privacy\?stay(Host=|(=1))?/),
-      "/terms",
+      expect.stringMatching(/^\/terms\?stay(Host=|(=1))?/),
     ]);
   } else {
     expect(hrefs).toEqual([
       expect.stringMatching(/^\/privacy\?stay(Host=|(=1))?/),
-      "/terms",
+      expect.stringMatching(/^\/terms\?stay(Host=|(=1))?/),
     ]);
   }
   expect(screen.getByTestId("cookie-consent-banner")).toBeInTheDocument();

@@ -6,6 +6,7 @@ import MarketplaceHostIdentity from './MarketplaceHostIdentity';
 import ListingCard from '@/components/apartments/ListingCard';
 import { CurrencyProvider } from '@/contexts/CurrencyContext';
 import { BookingProvider } from '@/contexts/BookingContext';
+import { settle } from '@/test/settle';
 
 describe('HENG-015 GuestReadyHostBadge (Row 12)', () => {
   beforeEach(() => {
@@ -67,7 +68,8 @@ describe('HENG-015 GuestReadyHostBadge (Row 12)', () => {
       </MemoryRouter>,
     );
 
-    const badge = await screen.findByTestId('guest-ready-host-badge');
+    await settle();
+    const badge = screen.getByTestId('guest-ready-host-badge');
     expect(badge).toHaveTextContent('Guest-Ready Host');
     expect(badge.textContent).not.toMatch(/atlas/i);
   });

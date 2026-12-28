@@ -125,7 +125,7 @@ describe('HENG-012-FIX direct storefront Guest-Ready Host badge parity', () => {
     );
 
     await settle();
-    const badge = await screen.findByTestId('guest-ready-host-badge');
+    const badge = screen.getByTestId('guest-ready-host-badge');
     expect(badge).toHaveTextContent('Guest-Ready Host');
     expect(badge.textContent).not.toMatch(/atlas/i);
   });
@@ -150,7 +150,7 @@ describe('HENG-012-FIX direct storefront Guest-Ready Host badge parity', () => {
     );
 
     await settle();
-    const badge = await screen.findByTestId('guest-ready-host-badge');
+    const badge = screen.getByTestId('guest-ready-host-badge');
     expect(badge).toHaveTextContent('Guest-Ready Host');
     expect(badge.textContent).not.toMatch(/atlas/i);
   });

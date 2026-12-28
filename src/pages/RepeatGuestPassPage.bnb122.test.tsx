@@ -5,12 +5,15 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import RepeatGuestPassPage from './RepeatGuestPassPage';
 import YourBookingPage from './YourBookingPage';
 
-vi.mock('@/tenant/tenantResolver', () => ({
+vi.mock('@/tenant/tenantResolver', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/tenant/tenantResolver')>()),
   isMarketplaceMode: () => false,
+  isMarketplaceHostname: () => false,
   getTenantSlug: () => 'misty-hills',
 }));
 
-vi.mock('@/tenant/tenantContext', () => ({
+vi.mock('@/tenant/tenantContext', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/tenant/tenantContext')>()),
   getTenantContext: () => ({
     slug: 'misty-hills',
     name: 'Misty Hills B&B',

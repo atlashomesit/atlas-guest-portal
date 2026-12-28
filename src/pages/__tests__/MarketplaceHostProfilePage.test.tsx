@@ -68,7 +68,7 @@ describe("MarketplaceHostProfilePage — missing slug (FN-011)", () => {
     );
     await settle();
 
-    const badge = await screen.findByTestId("guest-ready-host-badge");
+    const badge = screen.getByTestId("guest-ready-host-badge");
     expect(badge).toHaveTextContent("Guest-Ready Host");
     expect(badge.textContent).not.toMatch(/atlas/i);
     vi.unstubAllGlobals();
