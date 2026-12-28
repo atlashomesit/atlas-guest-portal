@@ -143,7 +143,8 @@
     "viewPrivateRooms": "প্রাইভেট ঘর দেখুন",
     "wholeDormJustYourGroup": "পুরো ডর্ম, শুধুমাত্র আপনার দলের জন্য",
     "wholeRoomUnavailable": "কিছু বেড বুক হয়ে যাওয়ায় এই তারিখগুলিতে খালি নেই. শেয়ার্ড ডর্মে এখনও বেড উপলব্ধ আছে.",
-    "multiRoomChildrenNote": "শিশুদের সাথে একসাথে একাধিক রুম বুক করা এখনো উপলব্ধ নয় - শিশুদের ভাড়া সঠিকভাবে প্রয়োগ করতে অনুগ্রহ করে প্রতিটি রুম আলাদাভাবে বুক করুন."
+    "multiRoomChildrenNote": "শিশুদের সাথে একসাথে একাধিক রুম বুক করা এখনো উপলব্ধ নয় - শিশুদের ভাড়া সঠিকভাবে প্রয়োগ করতে অনুগ্রহ করে প্রতিটি রুম আলাদাভাবে বুক করুন.",
+    "adults": "প্রাপ্তবয়স্ক"
   },
   "checkout": {
     "messageTheHost": "হোস্টকে বার্তা পাঠান",
@@ -4393,7 +4394,15 @@
     "cotFreeCountOne": "আপনার তারিখের জন্য {{count}}টি খালি আছে",
     "cotFreeCountMany": "আপনার তারিখের জন্য {{count}}টি খালি আছে",
     "cotNoneFreeForDates": "এই তারিখগুলির জন্য কোনো বেবি কট খালি নেই",
-    "requestBabyCot": "একটি বেবি কটের অনুরোধ করুন"
+    "requestBabyCot": "একটি বেবি কটের অনুরোধ করুন",
+    "decreaseChildren": "শিশুর সংখ্যা কমান",
+    "increaseChildren": "শিশুর সংখ্যা বাড়ান",
+    "decreaseInfants": "ছোট শিশুর সংখ্যা কমান",
+    "increaseInfants": "ছোট শিশুর সংখ্যা বাড়ান",
+    "childrenWithAgeRange": "শিশু - {{range}}",
+    "maxLimit": "সর্বোচ্চ {{count}}",
+    "infantsUnderAge": "ছোট শিশু - {{age}} বছরের কম",
+    "countsTowardLimit": "সীমার মধ্যে গণনা করা হয়"
   },
   "walletPass": {
     "preparingPass": "পাস তৈরি হচ্ছে…",

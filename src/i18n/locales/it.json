@@ -143,7 +143,8 @@
     "viewPrivateRooms": "View private rooms",
     "wholeDormJustYourGroup": "The whole dorm, just your group",
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm.",
-    "multiRoomChildrenNote": "La prenotazione di più camere insieme non è ancora disponibile con bambini — prenota ogni camera separatamente affinché le tariffe bambini vengano applicate correttamente."
+    "multiRoomChildrenNote": "La prenotazione di più camere insieme non è ancora disponibile con bambini — prenota ogni camera separatamente affinché le tariffe bambini vengano applicate correttamente.",
+    "adults": "Adulti"
   },
   "checkout": {
     "messageTheHost": "Scrivi all’host",
@@ -4393,7 +4394,15 @@
     "cotFreeCountOne": "{{count}} disponibile per le tue date",
     "cotFreeCountMany": "{{count}} disponibili per le tue date",
     "cotNoneFreeForDates": "Nessuna culla disponibile per queste date",
-    "requestBabyCot": "Richiedi una culla"
+    "requestBabyCot": "Richiedi una culla",
+    "decreaseChildren": "Riduci bambini",
+    "increaseChildren": "Aumenta bambini",
+    "decreaseInfants": "Riduci neonati",
+    "increaseInfants": "Aumenta neonati",
+    "childrenWithAgeRange": "Bambini ({{range}})",
+    "maxLimit": "mass. {{count}}",
+    "infantsUnderAge": "Neonati (sotto i {{age}} anni)",
+    "countsTowardLimit": "conta nel limite"
   },
   "walletPass": {
     "preparingPass": "Preparazione pass…",

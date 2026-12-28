@@ -143,7 +143,8 @@
     "viewPrivateRooms": "View private rooms",
     "wholeDormJustYourGroup": "The whole dorm, just your group",
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm.",
-    "multiRoomChildrenNote": "어린이와 함께 여러 객실을 동시에 예약하는 기능은 아직 지원되지 않습니다. 어린이 요금이 정확히 적용되도록 각 객실을 개별적으로 예약해 주세요."
+    "multiRoomChildrenNote": "어린이와 함께 여러 객실을 동시에 예약하는 기능은 아직 지원되지 않습니다. 어린이 요금이 정확히 적용되도록 각 객실을 개별적으로 예약해 주세요.",
+    "adults": "성인"
   },
   "checkout": {
     "messageTheHost": "호스트에게 메시지 보내기",
@@ -4393,7 +4394,15 @@
     "cotFreeCountOne": "선택한 날짜에 {{count}}개 이용 가능",
     "cotFreeCountMany": "선택한 날짜에 {{count}}개 이용 가능",
     "cotNoneFreeForDates": "선택한 날짜에 이용 가능한 유아용 침대가 없습니다",
-    "requestBabyCot": "유아용 침대 요청"
+    "requestBabyCot": "유아용 침대 요청",
+    "decreaseChildren": "어린이 수 줄이기",
+    "increaseChildren": "어린이 수 늘리기",
+    "decreaseInfants": "유아 수 줄이기",
+    "increaseInfants": "유아 수 늘리기",
+    "childrenWithAgeRange": "어린이 ({{range}})",
+    "maxLimit": "최대 {{count}}",
+    "infantsUnderAge": "유아 (만 {{age}}세 미만)",
+    "countsTowardLimit": "최대 인원에 포함"
   },
   "walletPass": {
     "preparingPass": "패스 준비 중…",

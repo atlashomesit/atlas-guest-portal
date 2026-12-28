@@ -143,7 +143,8 @@
     "viewPrivateRooms": "खाजगी खोल्या पहा",
     "wholeDormJustYourGroup": "संपूर्ण डॉर्म, फक्त तुमच्या गटासाठी",
     "wholeRoomUnavailable": "काही बेड बुक झाल्यामुळे या तारखांना रिकामे नाही. सामायिक डॉर्ममध्ये अजूनही बेड उपलब्ध आहेत.",
-    "multiRoomChildrenNote": "मुलांसह एकाच वेळी अनेक खोल्या बुक करणे अद्याप उपलब्ध नाही - मुलांचे दर अचूक लागू होण्यासाठी कृपया प्रत्येक खोली स्वतंत्रपणे बुक करा."
+    "multiRoomChildrenNote": "मुलांसह एकाच वेळी अनेक खोल्या बुक करणे अद्याप उपलब्ध नाही - मुलांचे दर अचूक लागू होण्यासाठी कृपया प्रत्येक खोली स्वतंत्रपणे बुक करा.",
+    "adults": "प्रौढ"
   },
   "checkout": {
     "messageTheHost": "होस्टला संदेश पाठवा",
@@ -4393,7 +4394,15 @@
     "cotFreeCountOne": "तुमच्या तारखांसाठी {{count}} उपलब्ध",
     "cotFreeCountMany": "तुमच्या तारखांसाठी {{count}} उपलब्ध",
     "cotNoneFreeForDates": "या तारखांसाठी कोणताही बेबी कॉट उपलब्ध नाही",
-    "requestBabyCot": "बेबी कॉटची विनंती करा"
+    "requestBabyCot": "बेबी कॉटची विनंती करा",
+    "decreaseChildren": "मुलांची संख्या कमी करा",
+    "increaseChildren": "मुलांची संख्या वाढवा",
+    "decreaseInfants": "अर्भकांची संख्या कमी करा",
+    "increaseInfants": "अर्भकांची संख्या वाढवा",
+    "childrenWithAgeRange": "मुले - {{range}}",
+    "maxLimit": "कमाल {{count}}",
+    "infantsUnderAge": "अर्भके - {{age}} वर्षांखालील",
+    "countsTowardLimit": "मर्यादेत मोजले जाते"
   },
   "walletPass": {
     "preparingPass": "पास तयार होत आहे…",

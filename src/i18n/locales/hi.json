@@ -143,7 +143,8 @@
     "viewPrivateRooms": "निजी कमरे देखें",
     "wholeDormJustYourGroup": "पूरा डॉर्म, सिर्फ़ आपके समूह के लिए",
     "wholeRoomUnavailable": "इन तिथियों पर खाली नहीं है क्योंकि कुछ बेड बुक हो चुके हैं। साझा डॉर्म में अभी भी बेड उपलब्ध हैं।",
-    "multiRoomChildrenNote": "बच्चों के साथ एक साथ कई कमरे बुक करना अभी उपलब्ध नहीं है - कृपया हर कमरा अलग से बुक करें ताकि बच्चों की कीमत सही लागू हो।"
+    "multiRoomChildrenNote": "बच्चों के साथ एक साथ कई कमरे बुक करना अभी उपलब्ध नहीं है - कृपया हर कमरा अलग से बुक करें ताकि बच्चों की कीमत सही लागू हो।",
+    "adults": "वयस्क"
   },
   "checkout": {
     "messageTheHost": "मेज़बान को संदेश भेजें",
@@ -4393,7 +4394,15 @@
     "cotFreeCountOne": "आपकी तारीखों के लिए {{count}} उपलब्ध",
     "cotFreeCountMany": "आपकी तारीखों के लिए {{count}} उपलब्ध",
     "cotNoneFreeForDates": "इन तारीखों के लिए कोई बेबी कॉट उपलब्ध नहीं है",
-    "requestBabyCot": "बेबी कॉट का अनुरोध करें"
+    "requestBabyCot": "बेबी कॉट का अनुरोध करें",
+    "decreaseChildren": "बच्चों की संख्या घटाएँ",
+    "increaseChildren": "बच्चों की संख्या बढ़ाएँ",
+    "decreaseInfants": "शिशुओं की संख्या घटाएँ",
+    "increaseInfants": "शिशुओं की संख्या बढ़ाएँ",
+    "childrenWithAgeRange": "बच्चे - {{range}}",
+    "maxLimit": "अधिकतम {{count}}",
+    "infantsUnderAge": "शिशु - {{age}} वर्ष से कम",
+    "countsTowardLimit": "अतिथि सीमा में गिना जाता है"
   },
   "walletPass": {
     "preparingPass": "पास तैयार हो रहा है…",
