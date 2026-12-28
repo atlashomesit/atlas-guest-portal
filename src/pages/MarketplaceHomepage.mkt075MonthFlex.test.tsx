@@ -79,7 +79,7 @@ describe('MarketplaceHomepage flexible Month search (MKT-075)', () => {
     );
     await settle();
 
-    const listingsReq = requests.find((u) => u.pathname === '/marketplace/listings');
+    const listingsReq = requests.find((u) => u.pathname === '/marketplace/listings' && u.searchParams.get('pageSize') !== '50');
     expect(listingsReq?.searchParams.get('flexLength')).toBe('month');
     expect(listingsReq?.searchParams.get('flexMonths')).toBe('2026-12');
 

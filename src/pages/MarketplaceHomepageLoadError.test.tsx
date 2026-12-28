@@ -43,6 +43,11 @@ const listing = {
 
 type ListingsResponder = () => Promise<Response>;
 
+function isPrimaryListingsRequest(url: string): boolean {
+  const parsed = new URL(String(url), 'https://api.test');
+  return parsed.pathname === '/marketplace/listings' && parsed.searchParams.get('pageSize') !== '50';
+}
+
 function stubFetch(responders: ListingsResponder[]) {
   let call = 0;
   const listingsFetch = vi.fn(() => responders[Math.min(call++, responders.length - 1)]());
@@ -51,6 +56,10 @@ function stubFetch(responders: ListingsResponder[]) {
     vi.fn(async (url: string) => {
       if (String(url).includes('/marketplace/properties')) {
         return { ok: true, json: async () => [] } as unknown as Response;
+      }
+      // Exclude ExploreDestinationsStrip's lazy pageSize=50 city-count query and non-listing calls
+      if (!isPrimaryListingsRequest(String(url))) {
+        return { ok: true, json: async () => ({ items: [], total: 0, page: 1, pageSize: 50 }) } as unknown as Response;
       }
       return listingsFetch();
     }),
