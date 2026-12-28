@@ -10,6 +10,8 @@ import { _resetCurrentLayoutThemeIdForTests } from "../themes/registry";
 import { _clearVerifiedReviewsCacheForTests } from "../hooks/useVerifiedReviews";
 import { _clearTenantListingsCacheForTests } from "../hooks/useTenantListings";
 import { _clearReviewSummaryCacheForTests } from "../components/ReviewSummary";
+import { clearGuestPriceBreakdownCache, __resetCalendarPricingCacheForTest } from "../api/pricingClient";
+import { clearMarketplaceCardPriceCache } from "../hooks/useMarketplaceCardPrices";
 
 // Re-arm the real jsdom `window` if a previous test file in this worker replaced
 // the global and leaked it (e.g. `Object.defineProperty(global, "window", ...)`
@@ -50,6 +52,9 @@ _resetCurrentLayoutThemeIdForTests();
 _clearVerifiedReviewsCacheForTests();
 _clearTenantListingsCacheForTests();
 _clearReviewSummaryCacheForTests();
+clearGuestPriceBreakdownCache();
+__resetCalendarPricingCacheForTest();
+clearMarketplaceCardPriceCache();
 // The jsdom side of this (URL, storage, cookies, head/body, window stubs, document.visibilityState) is reset by
 // src/test/sharedWorkerResetSetup.ts, which vitest.config.ts lists BEFORE this file so it runs before any of the
 // imports above are evaluated (TASK-102734, see sharedWorkerHygiene.ts).

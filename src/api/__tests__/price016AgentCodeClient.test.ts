@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchGuestPriceBreakdown, fetchPublicListingRatePlans } from '../pricingClient';
+import {
+  clearGuestPriceBreakdownCache,
+  fetchGuestPriceBreakdown,
+  fetchPublicListingRatePlans,
+} from '../pricingClient';
 import { createOrder } from '../payment';
 import { clearAgentCode, captureAgentCodeFromUrl } from '@/lib/agentCode';
 
@@ -7,11 +11,13 @@ describe('PRICE-016 agent code in the guest API client', () => {
   const fetchSpy = vi.fn();
 
   beforeEach(() => {
+    clearGuestPriceBreakdownCache();
     clearAgentCode();
     fetchSpy.mockReset();
     vi.stubGlobal('fetch', fetchSpy);
   });
   afterEach(() => {
+    clearGuestPriceBreakdownCache();
     clearAgentCode();
     vi.unstubAllGlobals();
   });
