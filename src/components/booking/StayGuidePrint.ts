@@ -15,6 +15,7 @@
  */
 
 import { formatCurrency } from "../../utils/formatting";
+import { resolveGoogleMapsLink } from "../../utils/mapsUrl";
 
 export interface StayGuidePrintArgs {
   bookingId: number;
@@ -25,6 +26,9 @@ export interface StayGuidePrintArgs {
   checkoutDate: string;
   nights: number;
   propertyAddress: string;
+  googleMapsUrl?: string | null;
+  propertyLatitude?: number | null;
+  propertyLongitude?: number | null;
   propertyPhone: string;
   checkInTime?: string;
   checkOutTime?: string;
@@ -43,6 +47,8 @@ export interface StayGuidePrintArgs {
   totalAmount?: number;
   /** Optional GST invoice number — shown on the receipt when present. */
   gstInvoiceNumber?: string | null;
+  /** TASK-10300080: True only when the booking's host is GST-registered and can issue GST invoices. */
+  canEditB2bGst?: boolean;
   /** House rules / checkout checklist from the host guidebook. */
   guidebookCheckoutChecklistText?: string | null;
   /** House-rules body text from the listing. */
@@ -107,8 +113,9 @@ export function buildReceiptHtml(args: StayGuidePrintArgs): string {
   // type predicate), so it does not narrow `args.totalAmount` here — add an explicit `typeof`
   // check so TS can see `total` is a `number`, same runtime behavior as before.
   const total = typeof args.totalAmount === "number" && Number.isFinite(args.totalAmount) ? args.totalAmount : 0;
+  const hasGstInvoicing = Boolean(args.gstInvoiceNumber?.trim() || args.canEditB2bGst);
   const totalLine = `<div class="row">
-      <span class="label">Total paid (incl. GST)</span>
+      <span class="label">${hasGstInvoicing ? "Total paid (incl. GST)" : "Total paid"}</span>
       <span class="value" style="font-weight:700;font-size:16px;">${esc(formatCurrency(total, { currency }))}</span>
     </div>`;
   const invoiceLine = args.gstInvoiceNumber
@@ -172,7 +179,7 @@ export function buildReceiptHtml(args: StayGuidePrintArgs): string {
   <h2>Payment</h2>
   ${invoiceLine}
   ${totalLine}
-  <p class="muted" style="margin-top:8px;">Accommodation is billed under SAC 9963 (hotel and similar accommodation services) as applicable for Indian GST.</p>
+  ${hasGstInvoicing ? `<p class="muted" style="margin-top:8px;">Accommodation is billed under SAC 9963 (hotel and similar accommodation services) as applicable for Indian GST.</p>` : ""}
 </div>
 
 <div class="section">
@@ -186,7 +193,7 @@ ${printBtnHtml()}
 
 <div class="footer">
   Generated ${esc(new Date().toLocaleString("en-IN"))} · ${esc(args.brandName)} ·
-  Keep this receipt for your records. GST invoicing follows the booking payment status.
+  ${hasGstInvoicing ? "Keep this receipt for your records. GST invoicing follows the booking payment status." : "Keep this receipt for your records."}
 </div>
 </body>
 </html>`;
@@ -220,12 +227,22 @@ export function buildStayGuideHtml(args: StayGuidePrintArgs): string {
       </div>`
     : "";
 
-  const directionsBlock = args.propertyAddress
+  const mapsLink = resolveGoogleMapsLink({
+    googleMapsUrl: args.googleMapsUrl,
+    latitude: args.propertyLatitude,
+    longitude: args.propertyLongitude,
+    propertyName: args.propertyName,
+    propertyAddress: args.propertyAddress,
+  });
+  const mapsHref = mapsLink.href;
+  const isApproxMapsPin = mapsLink.precision === "approx";
+  const directionsBlock = (args.propertyAddress || mapsHref)
     ? `<div class="section">
         <h2>Directions</h2>
         <div class="row">
-          <span class="value">${esc(args.propertyAddress)}</span>
-          <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(args.propertyAddress)}" target="_blank" rel="noopener noreferrer" class="muted" style="margin-top:4px;display:inline-block;">Open in Google Maps →</a>
+          ${args.propertyAddress ? `<span class="value">${esc(args.propertyAddress)}</span>` : ""}
+          ${mapsHref ? `<a href="${esc(mapsHref)}" target="_blank" rel="noopener noreferrer" data-maps-precision="${esc(mapsLink.precision)}" class="muted" style="margin-top:4px;display:inline-block;">Open in Google Maps →</a>` : ""}
+          ${isApproxMapsPin ? `<span class="muted" data-testid="stay-guide-maps-approx-hint" style="margin-top:2px;display:block;">Approximate area — exact pin not set by host</span>` : ""}
         </div>
         ${args.nearbyLandmarks?.length ? `<h3>Nearby</h3><ul>${args.nearbyLandmarks.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}
       </div>`

@@ -1,0 +1,59 @@
+.become-host-stepper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.become-host-step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.become-host-step-line {
+  width: 40px;
+  flex: 0 1 40px;
+  height: 3px;
+  border-radius: 2px;
+  transition: background 0.3s ease;
+}
+
+@media (max-width: 639px) {
+  .become-host-stepper {
+    align-items: flex-start;
+    gap: 6px;
+    margin-bottom: 20px;
+  }
+
+  .become-host-step {
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    flex: 0 1 auto;
+    min-width: 68px;
+  }
+
+  .become-host-step-line {
+    flex: 1 1 16px;
+    max-width: 44px;
+    margin-top: 15px;
+  }
+}
+
+/* Mobile ergonomics: ensure ReactToastify dismiss buttons meet >=44x44px touch targets */
+.Toastify__toast {
+  padding-right: 48px;
+}
+
+.Toastify__toast .Toastify__close-button {
+  min-width: 44px;
+  min-height: 44px;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

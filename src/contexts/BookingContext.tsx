@@ -119,8 +119,15 @@ type BookingState = {
   /** HSL-109: whether host enabled guest bunk selection and optional per-bed per-night lower-bunk surcharge (INR). */
   holdAllowGuestBunkSelection?: boolean | null;
   holdLowerBunkSurchargePerNight?: number | null;
+  /** NEW-GCP-114: per-room max adults & max children forwarded to checkout recap (session-only). */
+  holdMaxAdults?: number | null;
+  holdMaxChildren?: number | null;
   /** GCP-079 (F4): whether infants count toward this room's maximum guest limit (session-only). */
   holdInfantsCountTowardGuestLimit?: boolean | null;
+  /** NEW-GCP-117: baby cot availability & guest checkout request state (session-only). */
+  holdCotAvailable?: boolean | null;
+  holdCotOptionalFeeInr?: number | null;
+  cotRequested?: boolean;
   /** HSL-063: guest bunk position preference ('any' | 'lower' | 'upper') for hostel dorm bookings. */
   bunkPreference?: 'any' | 'lower' | 'upper';
   /** HSL-117: selected dorm gender kind ('Mixed' | 'FemaleOnly') on flexible dorms (session-only). */

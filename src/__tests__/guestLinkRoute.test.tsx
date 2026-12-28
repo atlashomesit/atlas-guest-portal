@@ -134,17 +134,26 @@ function expectSiteChrome() {
   expect(screen.queryByTestId("guest-link-footer")).toBeNull();
 }
 
-function expectNoSiteChrome() {
+function expectNoSiteChrome(expectedHostWhatsApp?: string) {
   expect(document.getElementById("navbar_container")).toBeNull();
   expect(screen.queryByTestId("support-widget-trigger")).toBeNull();
-  // The one footer left is help and the legal links.
+  // The one footer left is host help (only when the host configured a phone — never Atlas's fallback) and the legal links.
   expect(document.querySelectorAll("footer")).toHaveLength(1);
   const footer = screen.getByTestId("guest-link-footer");
-  expect([...footer.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
-    expect.stringMatching(/^https:\/\/wa\.me\/91\d{10}$/),
-    "/privacy",
-    "/terms",
-  ]);
+  const hrefs = [...footer.querySelectorAll("a")].map((a) => a.getAttribute("href") ?? "");
+  expect(hrefs.join(" ")).not.toContain("7032493290");
+  if (expectedHostWhatsApp) {
+    expect(hrefs).toEqual([
+      expectedHostWhatsApp,
+      expect.stringMatching(/^\/privacy\?stay(Host=|(=1))?/),
+      expect.stringMatching(/^\/terms\?stay(Host=|(=1))?/),
+    ]);
+  } else {
+    expect(hrefs).toEqual([
+      expect.stringMatching(/^\/privacy\?stay(Host=|(=1))?/),
+      expect.stringMatching(/^\/terms\?stay(Host=|(=1))?/),
+    ]);
+  }
   expect(screen.getByTestId("cookie-consent-banner")).toBeInTheDocument();
 }
 
@@ -154,7 +163,7 @@ describe("a booking page opened from a message link on the marketplace", () => {
     await openFromOutside("/booking/101?t=tok-abc12345");
 
     expect(screen.getByTestId("booking-confirmation-page")).toBeInTheDocument();
-    expectNoSiteChrome();
+    expectNoSiteChrome("https://wa.me/919999999999");
     expect(screen.getByTestId("guest-link-host-name")).toHaveTextContent(PROPERTY);
     // What the guest came for stays: the host's number.
     expect(screen.getByTestId("host-phone-link")).toHaveAttribute("href", "tel:+919999999999");

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShoppingBag, Check, Plus } from 'lucide-react';
+import { ShoppingBag, Check, Minus, Plus } from 'lucide-react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { useTranslation } from '@/i18n';
 import { toSafeRedirectUrl } from '@/utils/safeUrl';
@@ -11,6 +11,10 @@ export interface PreArrivalAddOn {
   description?: string | null;
   price: number;
   priceType?: string | null;
+  /** NEW-GCP-118: Date-scoped remaining stock from GET /listings/{id}/add-ons?checkIn&checkOut. */
+  maxQuantity?: number | null;
+  availableForDates?: number | null;
+  maxPerNight?: number | null;
 }
 
 export interface PreArrivalExtrasCardProps {
@@ -21,6 +25,17 @@ export interface PreArrivalExtrasCardProps {
   nights?: number;
   guests?: number;
   whatsappDigits?: string | null;
+  /** NEW-GCP-118: Optional callback when server returns 409 ADD_ON_NOT_ENOUGH so caller can refresh date-scoped stock. */
+  onStockConflict?: () => void;
+}
+
+const PRE_ARRIVAL_ADD_ON_MAX_QTY = 5;
+
+/** NEW-GCP-118: Resolve finite date-scoped remaining stock for a pre-arrival add-on (null when unlimited). */
+export function resolvePreArrivalAddOnStock(addOn: PreArrivalAddOn): number | null {
+  const raw = addOn.availableForDates ?? addOn.maxQuantity ?? addOn.maxPerNight;
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) return null;
+  return Math.max(0, Math.floor(raw));
 }
 
 /**
@@ -55,9 +70,11 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
   nights = 1,
   guests = 1,
   whatsappDigits,
+  onStockConflict,
 }) => {
   const { t } = useTranslation();
   const [purchasedTotals, setPurchasedTotals] = useState<Record<number, number>>({});
+  const [quantities, setQuantities] = useState<Record<number, number>>({});
   const [busyId, setBusyId] = useState<number | null>(null);
   const [paymentLinks, setPaymentLinks] = useState<Record<number, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -65,6 +82,13 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
   const [confirmingId, setConfirmingId] = useState<number | null>(null);
 
   if (addOns.length === 0) return null;
+
+  const getSelectedQty = (addOn: PreArrivalAddOn): number => {
+    const stock = resolvePreArrivalAddOnStock(addOn);
+    if (stock === 0) return 0;
+    const cap = stock !== null ? Math.min(PRE_ARRIVAL_ADD_ON_MAX_QTY, stock) : PRE_ARRIVAL_ADD_ON_MAX_QTY;
+    return Math.max(1, Math.min(cap, quantities[addOn.addOnServiceId] ?? 1));
+  };
 
   const formatPriceLabel = (priceType?: string | null): string => {
     if (priceType === 'per_night') return ` (${Math.max(1, nights)}n)`;
@@ -77,12 +101,14 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
 
   const handleOneTapBuy = async (addOn: PreArrivalAddOn) => {
     if (busyId !== null || purchasedTotals[addOn.addOnServiceId] !== undefined) return;
+    const qty = getSelectedQty(addOn);
+    if (qty < 1) return;
     setConfirmingId(null);
     setError(null);
     setBusyId(addOn.addOnServiceId);
 
-    const expectedTotal = computePreArrivalExtraTotal(addOn.price, addOn.priceType, nights, guests, 1);
-    const idempotencyKey = `prearrival-${bookingId}-${addOn.addOnServiceId}-q1`;
+    const expectedTotal = computePreArrivalExtraTotal(addOn.price, addOn.priceType, nights, guests, qty);
+    const idempotencyKey = `prearrival-${bookingId}-${addOn.addOnServiceId}-q${qty}`;
     const qs = token ? `?t=${encodeURIComponent(token)}` : '';
     try {
       const res = await fetch(buildApiUrl(`/api/public/bookings/${bookingId}/add-ons${qs}`), {
@@ -93,13 +119,26 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
         },
         body: JSON.stringify({
           addOnServiceId: addOn.addOnServiceId,
-          quantity: 1,
+          quantity: qty,
           idempotencyKey,
         }),
       });
 
       if (!res.ok) {
-        throw new Error(serverReason(await res.json().catch(() => null)) ?? t('extras.couldNotAddNow'));
+        const errBody = await res.json().catch(() => null);
+        const errCode =
+          typeof errBody?.code === 'string'
+            ? errBody.code
+            : typeof errBody?.error === 'string'
+              ? errBody.error
+              : '';
+        const isNotEnough = res.status === 409 && errCode.trim().toUpperCase() === 'ADD_ON_NOT_ENOUGH';
+        if (isNotEnough) {
+          onStockConflict?.();
+        }
+        throw new Error(
+          serverReason(errBody) ?? (isNotEnough ? t('extras.notEnoughForDates') : t('extras.couldNotAddNow')),
+        );
       }
 
       const body = await res.json().catch(() => null);
@@ -147,7 +186,14 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
         {addOns.slice(0, 6).map((addOn) => {
           const isAdded = purchasedTotals[addOn.addOnServiceId] !== undefined;
           const isBusy = busyId === addOn.addOnServiceId;
-          const exactTotal = computePreArrivalExtraTotal(addOn.price, addOn.priceType, nights, guests, 1);
+          const remainingStock = resolvePreArrivalAddOnStock(addOn);
+          const isSoldOut = remainingStock === 0;
+          const maxQty =
+            remainingStock !== null
+              ? Math.min(PRE_ARRIVAL_ADD_ON_MAX_QTY, remainingStock)
+              : PRE_ARRIVAL_ADD_ON_MAX_QTY;
+          const qty = isSoldOut ? 0 : Math.max(1, Math.min(maxQty, quantities[addOn.addOnServiceId] ?? 1));
+          const exactTotal = computePreArrivalExtraTotal(addOn.price, addOn.priceType, nights, guests, Math.max(1, qty));
           const priceLabel = formatPriceLabel(addOn.priceType);
           const payUrl = toSafeRedirectUrl(paymentLinks[addOn.addOnServiceId]);
 
@@ -161,9 +207,59 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
                 {addOn.description && (
                   <p className="text-xs text-text-secondary truncate">{addOn.description}</p>
                 )}
+                {remainingStock !== null && (
+                  <p
+                    className={`text-xs font-medium ${isSoldOut ? 'text-red-600' : 'text-amber-700'}`}
+                    data-testid={`extra-stock-${addOn.addOnServiceId}`}
+                  >
+                    {isSoldOut
+                      ? t('extras.soldOutForDates')
+                      : t('extras.onlyLeftForDates', { count: remainingStock })}
+                  </p>
+                )}
               </div>
 
               <div className="shrink-0 flex items-center gap-2">
+                {!isAdded && !payUrl && !isSoldOut && remainingStock !== null && (
+                  <div className="inline-flex items-center gap-1 rounded-lg border border-border-subtle px-1 py-0.5">
+                    <button
+                      type="button"
+                      disabled={isBusy || qty <= 1}
+                      onClick={() =>
+                        setQuantities((prev) => ({
+                          ...prev,
+                          [addOn.addOnServiceId]: Math.max(1, (prev[addOn.addOnServiceId] ?? 1) - 1),
+                        }))
+                      }
+                      aria-label={t('extras.decreaseQuantity', { name: addOn.name })}
+                      data-testid={`extra-qty-dec-${addOn.addOnServiceId}`}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded text-text-primary disabled:opacity-40"
+                    >
+                      <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                    <span
+                      className="min-w-[1.5rem] text-center text-xs font-semibold text-text-primary"
+                      data-testid={`extra-qty-val-${addOn.addOnServiceId}`}
+                    >
+                      {qty}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={isBusy || qty >= maxQty}
+                      onClick={() =>
+                        setQuantities((prev) => ({
+                          ...prev,
+                          [addOn.addOnServiceId]: Math.min(maxQty, (prev[addOn.addOnServiceId] ?? 1) + 1),
+                        }))
+                      }
+                      aria-label={t('extras.increaseQuantity', { name: addOn.name })}
+                      data-testid={`extra-qty-inc-${addOn.addOnServiceId}`}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded text-text-primary disabled:opacity-40"
+                    >
+                      <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
                 {payUrl ? (
                   <a
                     href={payUrl}
@@ -177,7 +273,7 @@ export const PreArrivalExtrasCard: React.FC<PreArrivalExtrasCardProps> = ({
                 ) : (
                   <button
                     type="button"
-                    disabled={isAdded || isBusy}
+                    disabled={isAdded || isBusy || isSoldOut}
                     onClick={() => setConfirmingId(addOn.addOnServiceId)}
                     data-testid={`extra-buy-${addOn.addOnServiceId}`}
                     className={`inline-flex min-h-10 items-center gap-1 rounded-lg px-3.5 py-2 text-xs font-semibold transition-opacity ${

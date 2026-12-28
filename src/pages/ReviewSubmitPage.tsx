@@ -9,6 +9,7 @@ import { messageFromApiResponse } from "../utils/serverErrorFromResponse";
 import { getTenantBrandName } from "../tenant/displayBrand";
 import { resolveReviewLinkParams } from "./reviewLinkParams";
 import CustomReviewQuestions, { type CustomAnswer, type CustomQuestion } from "../components/CustomReviewQuestions";
+import { useRegisterGuestStayMeta } from "@/contexts/GuestStayContext";
 import { useTranslation } from "@/hooks/useTranslation";
 
 interface ReviewEligibility {
@@ -137,6 +138,11 @@ export default function ReviewSubmitPage() {
   const [missingCode, setMissingCode] = useState(false);
 
   const [eligibility, setEligibility] = useState<ReviewEligibility | null>(null);
+  useRegisterGuestStayMeta(
+    eligibility
+      ? { hostBrandName: eligibility.propertyName?.trim() || eligibility.listingName?.trim() || null }
+      : null,
+  );
   const [funnelConfig, setFunnelConfig] = useState<ReviewFunnelConfig | null>(null);
   const [funnelLoaded, setFunnelLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -420,9 +426,9 @@ export default function ReviewSubmitPage() {
 
   if (loading) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-3 border-border-subtle border-t-brand-primary rounded-full animate-spin" />
+      <div className="min-h-[60vh] flex items-center justify-center px-4 py-10 pb-28 sm:pb-16">
+        <div className="w-full max-w-md rounded-2xl border border-border-subtle bg-bg-surface p-8 shadow-level1 flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-3 border-border-subtle border-t-brand-primary rounded-full animate-spin motion-reduce:animate-none" />
           <p className="text-sm text-text-secondary">{t("reviewSubmit.loading")}</p>
         </div>
       </div>
@@ -431,25 +437,33 @@ export default function ReviewSubmitPage() {
 
   if (error || !eligibility) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center px-4">
-        <div className="max-w-md text-center space-y-4">
-          <div className="text-4xl">🔍</div>
-          <h1 className="text-xl font-bold text-text-primary">{missingCode ? t("reviewSubmit.linkIncompleteTitle") : t("reviewSubmit.linkNotFoundTitle")}</h1>
-          <p className="text-sm text-text-secondary">{error ?? t("reviewSubmit.linkNotFoundFallback")}</p>
+      <div className="min-h-[60vh] flex items-center justify-center px-4 py-8 sm:py-12 pb-28 sm:pb-16">
+        <div className="w-full max-w-md rounded-2xl border border-border-subtle bg-bg-surface p-6 sm:p-8 shadow-level1 text-center space-y-4">
+          <div className="text-4xl" aria-hidden="true">🔍</div>
+          <h1 className="text-xl font-bold text-text-primary break-words">{missingCode ? t("reviewSubmit.linkIncompleteTitle") : t("reviewSubmit.linkNotFoundTitle")}</h1>
+          <p className="text-sm leading-relaxed text-text-secondary break-words">{error ?? t("reviewSubmit.linkNotFoundFallback")}</p>
           {missingCode && (
-            <div className="space-y-2 text-sm text-text-secondary" data-testid="review-link-missing-code">
-              <p>{t("reviewSubmit.stillLeaveReview")}</p>
-              <ul className="space-y-1">
+            <div className="rounded-xl border border-border-subtle bg-bg-subtle p-4 space-y-2 text-sm text-text-secondary text-left" data-testid="review-link-missing-code">
+              <p className="font-medium text-text-primary">{t("reviewSubmit.stillLeaveReview")}</p>
+              <ul className="list-disc pl-5 space-y-1.5 leading-relaxed">
                 <li>{t("reviewSubmit.openFromEmail")}</li>
                 <li>
                   {t("reviewSubmit.signInAndOpen")}{" "}
-                  <Link to="/my-bookings" className="text-brand-primary underline underline-offset-2">{t("reviewSubmit.myBookingsLink")}</Link>
+                  <Link to="/my-bookings" className="font-semibold text-brand-primary underline underline-offset-2">{t("reviewSubmit.myBookingsLink")}</Link>
                   , {t("reviewSubmit.whereStayHasReviewBtn")}
                 </li>
               </ul>
             </div>
           )}
-          <Link to="/" className="inline-block mt-2 text-sm text-brand-primary underline underline-offset-2">{t("reviewSubmit.returnHomepage")}</Link>
+          <div className="pt-1">
+            <Link
+              to="/"
+              data-testid="review-error-back-home"
+              className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl bg-[color:var(--cta-primary)] px-6 py-2.5 text-sm font-semibold text-[var(--text-on-cta)] no-underline shadow-level1 transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+            >
+              {t("reviewSubmit.returnHomepage")}
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -457,14 +471,21 @@ export default function ReviewSubmitPage() {
 
   if (!eligibility.checkedOut) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center px-4">
-        <div className="max-w-md text-center space-y-4">
-          <div className="text-4xl">🏠</div>
-          <h1 className="text-xl font-bold text-text-primary">{t("reviewSubmit.notCheckedOutTitle")}</h1>
-          <p className="text-sm text-text-secondary">
+      <div className="min-h-[60vh] flex items-center justify-center px-4 py-8 sm:py-12 pb-28 sm:pb-16">
+        <div className="w-full max-w-md rounded-2xl border border-border-subtle bg-bg-surface p-6 sm:p-8 shadow-level1 text-center space-y-4">
+          <div className="text-4xl" aria-hidden="true">🏠</div>
+          <h1 className="text-xl font-bold text-text-primary break-words">{t("reviewSubmit.notCheckedOutTitle")}</h1>
+          <p className="text-sm leading-relaxed text-text-secondary break-words">
             {t("reviewSubmit.notCheckedOutPrefix")} <strong>{eligibility.propertyName}</strong> {t("reviewSubmit.notCheckedOutSuffix", { date: eligibility.checkoutDate })}
           </p>
-          <Link to="/" className="inline-block mt-2 text-sm text-brand-primary underline underline-offset-2">{t("reviewSubmit.returnHomepage")}</Link>
+          <div className="pt-1">
+            <Link
+              to="/"
+              className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl bg-[color:var(--cta-primary)] px-6 py-2.5 text-sm font-semibold text-[var(--text-on-cta)] no-underline shadow-level1 transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+            >
+              {t("reviewSubmit.returnHomepage")}
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -472,8 +493,8 @@ export default function ReviewSubmitPage() {
 
   if (eligibility.alreadyReviewed || submitted) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center px-4">
-        <div className="max-w-md text-center space-y-4">
+      <div className="min-h-[60vh] flex items-center justify-center px-4 py-8 sm:py-12 pb-28 sm:pb-16">
+        <div className="w-full max-w-md rounded-2xl border border-border-subtle bg-bg-surface p-6 sm:p-8 shadow-level1 text-center space-y-4">
           <div className="text-4xl">🙏</div>
           <h1 className="text-xl font-bold text-text-primary">
             {submitted ? t("reviewSubmit.thankYouTitle") : t("reviewSubmit.alreadySubmittedTitle")}
@@ -513,7 +534,7 @@ export default function ReviewSubmitPage() {
                   : t("reviewSubmit.shareOnGoogleBody", { property: eligibility.propertyName, seconds: 10 })}
               </p>
               {body.trim() && (
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white/80 px-3 py-2">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl border border-amber-200 bg-white/80 px-3 py-2.5">
                   <span className="text-xs font-medium text-emerald-700" data-testid="review-copied-badge">
                     {copiedReviewText ? t("reviewSubmit.reviewCopiedBadge") : t("reviewSubmit.copyReviewHint")}
                   </span>
@@ -521,7 +542,7 @@ export default function ReviewSubmitPage() {
                     type="button"
                     data-testid="review-copy-text-btn"
                     onClick={() => void copyReviewTextToClipboard(body)}
-                    className="shrink-0 min-h-[44px] rounded-lg border border-amber-300 bg-amber-100 px-3 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-200 transition-colors"
+                    className="w-full sm:w-auto shrink-0 min-h-[44px] rounded-lg border border-amber-300 bg-amber-100 px-3 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-200 transition-colors"
                   >
                     {copiedReviewText ? t("reviewSubmit.copiedBtn") : t("reviewSubmit.copyReviewBtn")}
                   </button>
@@ -563,7 +584,7 @@ export default function ReviewSubmitPage() {
             <Link
               to={buildHomeUnitPath(getPropertySlug({ property_name: eligibility.propertyName }), eligibility.listingId)}
               data-testid="review-success-book-again"
-              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-primary px-5 py-3 text-sm font-semibold text-white hover:bg-brand-primary/90 transition-colors"
+              className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl bg-brand-primary px-5 py-3 text-sm font-semibold text-white hover:bg-brand-primary/90 transition-colors"
             >
               {t("reviewSubmit.bookAgainCta", { property: eligibility.propertyName })}
             </Link>
@@ -573,23 +594,23 @@ export default function ReviewSubmitPage() {
                 target="_blank"
                 rel="noopener noreferrer"
                 data-testid="review-success-wa-share"
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-brand-primary px-5 py-3 text-sm font-semibold text-brand-primary hover:bg-brand-primary/5 transition-colors"
+                className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-brand-primary px-5 py-3 text-sm font-semibold text-brand-primary hover:bg-brand-primary/5 transition-colors"
               >
                 {t("reviewSubmit.shareWithFriendsCta", { property: eligibility.propertyName })}
               </a>
             )}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 flex-wrap">
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-3 flex-wrap">
               <Link
                 to={buildHomeUnitPath(getPropertySlug({ property_name: eligibility.propertyName }), eligibility.listingId)}
                 data-testid="review-success-view-property"
-                className="inline-block text-sm font-medium text-brand-primary underline underline-offset-2"
+                className="inline-flex min-h-[44px] items-center justify-center px-3 text-sm font-medium text-brand-primary underline underline-offset-2"
               >
                 {t("reviewSubmit.viewProperty")}
               </Link>
               <span className="hidden sm:inline text-text-muted text-sm" aria-hidden>
                 ·
               </span>
-              <Link to="/" className="inline-block text-sm text-brand-primary underline underline-offset-2">
+              <Link to="/" className="inline-flex min-h-[44px] items-center justify-center px-3 text-sm text-brand-primary underline underline-offset-2">
                 {t("reviewSubmit.returnHomepage")}
               </Link>
             </div>
@@ -612,7 +633,7 @@ export default function ReviewSubmitPage() {
         title={t("reviewSubmit.seoTitle", { property: eligibility.propertyName })}
         description={t("reviewSubmit.seoDesc", { property: eligibility.propertyName })}
       />
-      <div className="max-w-lg mx-auto px-4 sm:px-6 py-10 space-y-6 overflow-x-hidden">
+      <div className="max-w-lg mx-auto px-4 sm:px-6 pt-6 sm:pt-10 pb-28 sm:pb-16 space-y-6 overflow-x-hidden">
 
         <div className="space-y-1">
           <h1 className="text-2xl font-bold text-text-primary">{t("reviewSubmit.howWasStay")}</h1>
@@ -796,7 +817,7 @@ export default function ReviewSubmitPage() {
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder={t("reviewSubmit.headlinePlaceholder")}
                   maxLength={100}
-                  className="w-full rounded-xl border border-border-subtle bg-bg-surface px-4 py-2.5 text-base text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary"
+                  className="min-h-[44px] w-full rounded-xl border border-border-subtle bg-bg-surface px-4 py-2.5 text-base text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary"
                 />
               </div>
 
@@ -850,7 +871,7 @@ export default function ReviewSubmitPage() {
                   disabled={photoBusy || photoUrls.length >= 3}
                   data-testid="review-photo-input"
                   onChange={handlePhotoPick}
-                  className="block w-full text-sm text-text-secondary file:mr-3 file:rounded-lg file:border-0 file:bg-brand-primary file:px-3 file:py-2 file:text-sm file:font-medium file:text-white disabled:opacity-50"
+                  className="block min-h-[44px] w-full text-sm text-text-secondary file:mr-3 file:min-h-[44px] file:rounded-lg file:border-0 file:bg-brand-primary file:px-4 file:py-2 file:text-sm file:font-medium file:text-white disabled:opacity-50"
                 />
                 {photoBusy && <p className="text-xs text-text-muted">{t("reviewSubmit.uploading")}</p>}
                 {photoError && <p role="alert" className="text-xs text-support-error">{photoError}</p>}
@@ -866,10 +887,15 @@ export default function ReviewSubmitPage() {
                           <button
                             type="button"
                             aria-label={t("reviewSubmit.removePhotoAria")}
-                            className="absolute top-1 right-1 rounded-full bg-black/60 text-white text-xs px-1.5 py-0.5 hover:bg-black/80"
+                            className="absolute top-0 right-0 inline-flex min-h-[44px] min-w-[44px] items-start justify-end p-1"
                             onClick={() => setPhotoUrls((prev) => prev.filter((_, i) => i !== idx))}
                           >
-                            ×
+                            <span
+                              className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-xs font-bold text-white shadow-sm hover:bg-black/90"
+                              aria-hidden="true"
+                            >
+                              ×
+                            </span>
                           </button>
                         </div>
                       );
@@ -922,7 +948,10 @@ export default function ReviewSubmitPage() {
         </form>
 
         <div className="text-center pt-2">
-          <Link to="/" className="text-sm text-text-muted underline underline-offset-2 hover:text-text-primary">
+          <Link
+            to="/"
+            className="inline-flex min-h-[44px] items-center justify-center px-3 text-sm font-medium text-text-muted underline underline-offset-2 hover:text-text-primary"
+          >
             ← {t("reviewSubmit.backToBrand", { brand: brandName })}
           </Link>
         </div>

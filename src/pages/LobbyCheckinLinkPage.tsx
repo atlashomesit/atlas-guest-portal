@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { buildApiUrl, getApiHeaders } from "../api/client";
 import SEO from "../components/SEO";
+import { useRegisterGuestStayMeta } from "@/contexts/GuestStayContext";
 import { useTranslation } from '@/hooks/useTranslation';
 
 /**
@@ -30,6 +31,15 @@ export default function LobbyCheckinLinkPage() {
   const { t } = useTranslation();
   const { token } = useParams<{ token: string }>();
   const [page, setPage] = useState<LobbyPage | null>(null);
+  useRegisterGuestStayMeta(
+    page
+      ? {
+          hostBrandName: page.propertyName?.trim() || null,
+          hostPhone: page.frontDeskLine?.trim() || null,
+        }
+      : null,
+    { persistToStorage: false },
+  );
   const [phase, setPhase] = useState<Phase>("loading");
   const [bookingRef, setBookingRef] = useState("");
   const [lastName, setLastName] = useState("");

@@ -53,7 +53,29 @@ const SectionNav = ({ sections, collapsibleOnMobile = false, toggleLabel = "Jump
       className={`sticky top-24 bg-bg-surface border border-border-subtle rounded-xl p-4 shadow-sm h-fit z-[var(--z-sticky)] ${collapsibleOnMobile ? "section-nav--collapsible" : ""} ${expanded ? "section-nav--expanded" : ""}`}
     >
       <p className="section-nav-label text-sm font-semibold text-text-primary mb-3">{collapsibleOnMobile ? toggleLabel : "Jump to section"}</p>
-      {collapsibleOnMobile && <button type="button" className="section-nav-toggle" aria-expanded={expanded} aria-controls={listId} onClick={() => setExpanded(value => !value)}>{toggleLabel}</button>}
+      {collapsibleOnMobile && (
+        <button
+          type="button"
+          className="section-nav-toggle"
+          aria-expanded={expanded}
+          aria-controls={listId}
+          onClick={() => setExpanded(value => !value)}
+        >
+          <span>{toggleLabel}</span>
+          <svg
+            className={`h-5 w-5 shrink-0 text-text-muted transition-transform ${expanded ? "rotate-180" : ""}`}
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              fillRule="evenodd"
+              d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z"
+              clipRule="evenodd"
+            />
+          </svg>
+        </button>
+      )}
       <ul id={listId} className="space-y-2 text-sm">
         {sections.map((section) => (
           <li key={section.id}>

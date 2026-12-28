@@ -178,6 +178,8 @@
 .pp-crumbs a {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 44px;
   min-height: 44px;
   padding: 0 4px;
   color: var(--text-muted, #6b5a55);
@@ -715,8 +717,10 @@
     margin: -1px;
     overflow: hidden;
     clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
     white-space: nowrap;
     border: 0;
+    pointer-events: none;
   }
   .pp-eyebrow { display: none; }
   .pp-title-row { gap: 6px; margin-bottom: 8px; }

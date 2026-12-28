@@ -12,21 +12,81 @@ const DEFAULT_CHECKOUT_ITEM_KEYS = [
   'selfCheckout.defaultItemLocks',
 ] as const;
 
+const WINDOWS_TO_IANA_TZ: Record<string, string> = {
+  'india standard time': 'Asia/Kolkata',
+  'eastern standard time': 'America/New_York',
+  'central standard time': 'America/Chicago',
+  'mountain standard time': 'America/Denver',
+  'pacific standard time': 'America/Los_Angeles',
+  'gmt standard time': 'Europe/London',
+  'utc': 'UTC',
+  'singapore standard time': 'Asia/Singapore',
+  'arabian standard time': 'Asia/Dubai',
+  'aus eastern standard time': 'Australia/Sydney',
+  'tokyo standard time': 'Asia/Tokyo',
+  'se asia standard time': 'Asia/Bangkok',
+  'w. europe standard time': 'Europe/Berlin',
+  'romance standard time': 'Europe/Paris',
+};
+
+function resolveIanaTimezone(propertyTimezoneId?: string | null): string {
+  const raw = (propertyTimezoneId ?? '').trim();
+  if (!raw) return 'Asia/Kolkata';
+  const mapped = WINDOWS_TO_IANA_TZ[raw.toLowerCase()] ?? raw;
+  try {
+    new Intl.DateTimeFormat('en-CA', { timeZone: mapped });
+    return mapped;
+  } catch {
+    return 'Asia/Kolkata';
+  }
+}
+
+/**
+ * Returns YYYY-MM-DD in the property's local IANA (or mapped Windows) timezone.
+ * STAY-017-FE: avoids hardcoded browser/IST offset when propertyTimezoneId is provided.
+ */
+export function getDateIsoInTimezone(now: Date = new Date(), propertyTimezoneId?: string | null): string {
+  const tz = resolveIanaTimezone(propertyTimezoneId);
+  try {
+    const formatted = new Intl.DateTimeFormat('en-CA', {
+      timeZone: tz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(now);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(formatted)) return formatted;
+  } catch {
+    // fall through to Luxon IST fallback
+  }
+  return toISODate(now);
+}
+
+/**
+ * STAY-017-FE: True when today in the property's local timezone matches the booking's checkout date (YYYY-MM-DD).
+ */
+export function isDepartureDayInPropertyTimezone(
+  checkoutDateIso?: string | null,
+  propertyTimezoneId?: string | null,
+  now: Date = new Date(),
+): boolean {
+  if (!checkoutDateIso) return false;
+  const normalized = checkoutDateIso.trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(normalized)) return false;
+  return normalized === getDateIsoInTimezone(now, propertyTimezoneId);
+}
+
 /**
  * Returns YYYY-MM-DD in Asia/Kolkata (IST) for the given Date.
  */
 export function getIstDateIso(now: Date = new Date()): string {
-  return toISODate(now);
+  return getDateIsoInTimezone(now, 'Asia/Kolkata');
 }
 
 /**
  * True when today in IST matches the booking's checkout date (YYYY-MM-DD).
  */
 export function isDepartureDayIst(checkoutDateIso?: string | null, now: Date = new Date()): boolean {
-  if (!checkoutDateIso) return false;
-  const normalized = checkoutDateIso.trim().slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(normalized)) return false;
-  return normalized === getIstDateIso(now);
+  return isDepartureDayInPropertyTimezone(checkoutDateIso, 'Asia/Kolkata', now);
 }
 
 export function parseCheckoutChecklist(raw?: string | null): string[] {
@@ -44,6 +104,10 @@ export interface SelfCheckoutCardProps {
   token?: string | null;
   status: string;
   checkoutDateIso?: string | null;
+  /** STAY-017-FE: Property's IANA/Windows timezone ID for local departure-day evaluation. */
+  propertyTimezoneId?: string | null;
+  /** Optional server-computed departure-day flag (overrides local timezone comparison when boolean). */
+  isDepartureDay?: boolean;
   guidebookCheckoutChecklistText?: string | null;
   guestReportedCheckoutAtUtc?: string | null;
   /** Server-computed balance due (GuestBalance.For -> OTA-prepaid is always 0). */
@@ -64,6 +128,8 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
   token,
   status,
   checkoutDateIso,
+  propertyTimezoneId,
+  isDepartureDay,
   guidebookCheckoutChecklistText,
   guestReportedCheckoutAtUtc,
   balanceDue = 0,
@@ -97,7 +163,11 @@ export const SelfCheckoutCard: React.FC<SelfCheckoutCardProps> = ({
 
   const normalizedStatus = (status || '').toLowerCase();
   const eligibleStatus = normalizedStatus === 'confirmed' || normalizedStatus === 'checkedin' || normalizedStatus === 'checked_in';
-  const showCard = Boolean(checkedOutAt) || (eligibleStatus && isDepartureDayIst(checkoutDateIso, now));
+  const departureDayMatches =
+    typeof isDepartureDay === 'boolean'
+      ? isDepartureDay
+      : isDepartureDayInPropertyTimezone(checkoutDateIso, propertyTimezoneId, now);
+  const showCard = Boolean(checkedOutAt) || (eligibleStatus && departureDayMatches);
 
   if (!showCard) return null;
 

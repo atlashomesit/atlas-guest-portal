@@ -1,27 +1,62 @@
 import { useEffect, useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 import "./Terms.css";
 import LegalLayout from "../components/legal/LegalLayout";
 import SectionNav from "../components/legal/SectionNav";
 import SEO from "../components/SEO";
 import { paymentDataSharingNote, termsMetadata, termsSections } from "../content/legal/terms";
+import { readStoredGuestStayMeta, useGuestStayMeta } from "../contexts/GuestStayContext";
 import { getSiteBrandName, MARKETPLACE_BRAND_BASELINE } from "../tenant/displayBrand";
 import { useTranslation } from '@/hooks/useTranslation';
 
 const Terms = () => {
   const { t } = useTranslation();
-  const brandName = getSiteBrandName();
+  const location = useLocation();
+  const activeStayMeta = useGuestStayMeta();
+  const { brandName, isStayTermsVisit } = useMemo(() => {
+    const params = new URLSearchParams(location.search ?? "");
+    const stayHostParam = params.get("stayHost")?.trim() || "";
+    const stayFlag = params.get("stay") === "1";
+    const storedStay = readStoredGuestStayMeta();
+    const inStayContext = Boolean(
+      stayHostParam || stayFlag || activeStayMeta?.hostBrandName || storedStay?.isStayContext,
+    );
+    if (inStayContext) {
+      const hostBrand =
+        stayHostParam ||
+        activeStayMeta?.hostBrandName?.trim() ||
+        storedStay?.hostBrandName?.trim() ||
+        "Your host";
+      return { brandName: hostBrand, isStayTermsVisit: true };
+    }
+    return { brandName: getSiteBrandName(), isStayTermsVisit: false };
+  }, [location.search, activeStayMeta]);
+
+  const rewriteBrandCopy = useMemo(() => {
+    const safeDomain = `${brandName.toLowerCase().replace(/[^a-z0-9]+/g, "") || "yourhost"}.com`;
+    return (text: string) => {
+      let out = text.replaceAll(MARKETPLACE_BRAND_BASELINE, brandName);
+      if (isStayTermsVisit) {
+        out = out
+          .replace(/atlashomestays\.com/gi, safeDomain)
+          .replace(/atlastays\.com/gi, safeDomain);
+      }
+      return out;
+    };
+  }, [brandName, isStayTermsVisit]);
+
   const localizedSections = useMemo(
     () =>
       termsSections.map((section) => ({
         ...section,
-        body: section.body?.map((p) => p.replaceAll(MARKETPLACE_BRAND_BASELINE, brandName)),
-        bullets: section.bullets?.map((p) => p.replaceAll(MARKETPLACE_BRAND_BASELINE, brandName)),
+        body: section.body?.map(rewriteBrandCopy),
+        bullets: section.bullets?.map(rewriteBrandCopy),
       })),
-    [brandName],
+    [rewriteBrandCopy],
   );
   const localizedPaymentNote = useMemo(
-    () => paymentDataSharingNote.replaceAll(MARKETPLACE_BRAND_BASELINE, brandName),
-    [brandName],
+    () => rewriteBrandCopy(paymentDataSharingNote),
+    [rewriteBrandCopy],
   );
 
   const [open, setOpen] = useState<Set<string>>(new Set(termsSections.map((section) => section.id)));
@@ -53,19 +88,21 @@ const Terms = () => {
 
   const printPage = () => window.print();
 
-  const pageTitle = `Terms of Service | ${brandName}`;
+  const pageTitle = `${t('sweep.termsOfService')} | ${brandName}`;
+  const headingTitle = isStayTermsVisit ? `${brandName} — ${t('sweep.termsOfService')}` : t('sweep.termsOfService');
 
   return (
     <LegalLayout
       current="terms"
       className="terms-page"
-      title={t('sweep.termsOfService')}
+      title={headingTitle}
       description="The definitive legal contract governing bookings, payments, conduct, and liabilities."
       lastUpdated={termsMetadata.lastUpdated}
     >
       <SEO
         title={pageTitle}
         description={`Review ${brandName} Terms of Service with booking rules, cancellations, conduct, and liability guidance.`}
+        siteName={brandName}
         url="/terms"
       />
 
@@ -84,26 +121,26 @@ const Terms = () => {
           <SectionNav sections={sectionNav} />
         </details>
 
-        <div className="space-y-6">
-          <div className="flex flex-wrap gap-3 items-center">
+        <div className="space-y-6 min-w-0">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5 items-center" data-testid="terms-actions-bar">
             <button
               type="button"
               onClick={() => setOpen(new Set(localizedSections.map((section) => section.id)))}
-              className="min-h-11 px-5 py-3 rounded-full border border-border-subtle text-base font-semibold text-primary-dark hover:border-primary"
+              className="inline-flex min-h-[44px] items-center justify-center px-4 sm:px-5 py-2.5 rounded-full border border-border-subtle bg-bg-surface text-sm sm:text-base font-semibold text-primary-dark shadow-level1 hover:border-primary transition"
             >
               {t('sweep.expandAll')}
             </button>
             <button
               type="button"
               onClick={() => setOpen(new Set())}
-              className="min-h-11 px-5 py-3 rounded-full border border-border-subtle text-base font-semibold text-primary-dark hover:border-primary"
+              className="inline-flex min-h-[44px] items-center justify-center px-4 sm:px-5 py-2.5 rounded-full border border-border-subtle bg-bg-surface text-sm sm:text-base font-semibold text-primary-dark shadow-level1 hover:border-primary transition"
             >
               {t('sweep.collapseAll')}
             </button>
             <button
               type="button"
               onClick={printPage}
-              className="min-h-11 px-5 py-3 rounded-full border border-border-subtle text-base font-semibold text-text-primary hover:border-border-strong"
+              className="col-span-2 sm:col-span-1 inline-flex min-h-[44px] items-center justify-center px-4 sm:px-5 py-2.5 rounded-full border border-border-subtle bg-bg-surface text-sm sm:text-base font-semibold text-text-primary shadow-level1 hover:border-border-strong transition"
             >
               {t('sweep.printFriendlyView')}
             </button>
@@ -115,18 +152,18 @@ const Terms = () => {
                 key={section.id}
                 id={section.id}
                 tabIndex={-1}
-                className="bg-bg-surface border border-border-subtle rounded-2xl p-6 shadow-level1"
+                className="bg-bg-surface border border-border-subtle rounded-2xl p-4 sm:p-6 shadow-level1"
               >
-                <header className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
-                  <div>
+                <header className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                  <div className="min-w-0">
                     <p className="text-xs uppercase tracking-[0.2em] text-primary-dark">{t('sweep.legal')}</p>
-                    <h2 className="text-2xl font-bold text-text-primary">{section.title}</h2>
+                    <h2 className="text-xl sm:text-2xl font-bold text-text-primary break-words">{section.title}</h2>
                     {section.summary && <p className="text-text-muted mt-1">{section.summary}</p>}
                   </div>
                   <button
                     type="button"
                     onClick={() => toggle(section.id)}
-                    className="min-h-11 text-base font-semibold px-4 py-3 rounded-full border border-border-subtle hover:border-cta-primary text-primary-dark"
+                    className="self-start md:self-auto shrink-0 inline-flex min-h-[44px] items-center justify-center text-sm sm:text-base font-semibold px-4 py-2.5 rounded-full border border-border-subtle bg-bg-surface hover:border-cta-primary text-primary-dark transition"
                     aria-expanded={open.has(section.id)}
                     aria-controls={`${section.id}-body`}
                   >
@@ -135,7 +172,7 @@ const Terms = () => {
                 </header>
 
                 {open.has(section.id) && (
-                  <div id={`${section.id}-body`} className="mt-4 space-y-3 text-text-primary">
+                  <div id={`${section.id}-body`} className="mt-4 space-y-3 text-text-primary leading-relaxed">
                     {section.body?.map((paragraph, idx) => (
                       <p key={idx}>{paragraph}</p>
                     ))}
@@ -152,9 +189,9 @@ const Terms = () => {
             ))}
           </div>
 
-          <div className="bg-bg-muted border border-border-subtle rounded-2xl p-6 text-text-primary">
-            <p className="text-sm uppercase tracking-[0.2em] text-primary-dark">{t('sweep.paymentDataSharing')}</p>
-            <p className="mt-2">{localizedPaymentNote}</p>
+          <div className="bg-bg-surface border border-border-subtle rounded-2xl p-5 sm:p-6 shadow-level1 text-text-primary">
+            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-primary-dark">{t('sweep.paymentDataSharing')}</p>
+            <p className="mt-2 leading-relaxed">{localizedPaymentNote}</p>
           </div>
         </div>
       </div>

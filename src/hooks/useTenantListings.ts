@@ -15,6 +15,7 @@ import {
 } from "@/tenant/tenantOverrides";
 import { resolveEffectiveListingAddress } from "@/utils/listingAddress";
 import type { DormGenderPolicy } from "@/utils/dormListing";
+import type { HostReadinessBadgeDto } from "@/components/property/GuestReadyHostBadge";
 import { useTranslation } from '@/hooks/useTranslation';
 import { guestErrorText } from "@/utils/serverReason";
 
@@ -77,8 +78,15 @@ export type TenantPropertyRecord = {
   dormGenderPolicy?: DormGenderPolicy | null;
   /** HSL-109: bunk preference toggle and lower-bunk surcharge per night (INR). */
   allowGuestBunkSelection?: boolean;
+  /** NEW-GCP-114: optional per-room adult and child ceilings (maxChildren === 0 means adults-only). */
+  maxAdults?: number | null;
+  maxChildren?: number | null;
   /** GCP-079 (F4): When true, infants count toward this room's maximum guest limit (off by default). */
   infantsCountTowardGuestLimit?: boolean;
+  /** NEW-GCP-117: Baby cot/crib availability from PublicListingDto. */
+  cotAvailable?: boolean;
+  cotTotalOwned?: number;
+  cotOptionalFeeInr?: number | null;
   lowerBunkSurchargePerNight?: number | null;
   /** HSL-117: night-by-night flexible Mixed / Female-Only dorm mode enabled. */
   flexibleGenderEnabled?: boolean;
@@ -88,6 +96,9 @@ export type TenantPropertyRecord = {
   isParentCluster?: boolean | null;
   /** GUEST-061: the listing's city when the public listing payload names one. */
   city?: string | null;
+  /** HENG-012-FIX / HENG-015: server-backed white-label-safe Guest-Ready Host badge. */
+  isGuestReadyHost?: boolean;
+  engagementBadge?: HostReadinessBadgeDto | null;
 };
 
 export type TenantListingsState = "idle" | "loading" | "error" | "success";
@@ -137,6 +148,8 @@ export const mapDtoToProperty = (dto: PublicListing): TenantPropertyRecord => {
     id: propertyNumber,
     listingId: dto.id,
     maxGuests: dto.maxGuests || local?.maxGuests || 2,
+    maxAdults: dto.maxAdults ?? null,
+    maxChildren: dto.maxChildren ?? null,
     unitType: local?.unitType ?? inferUnitTypeFromName(dto.name ?? dto.propertyName),
     // TASK-7448: preserve the canonical property name so the route slug guard can match the URL
     // segment that link builders actually emit. Falls back to the local catalog for static data.
@@ -203,12 +216,17 @@ export const mapDtoToProperty = (dto: PublicListing): TenantPropertyRecord => {
     dormGenderPolicy: dto.dormGenderPolicy ?? null,
     allowGuestBunkSelection: dto.allowGuestBunkSelection ?? false,
     infantsCountTowardGuestLimit: dto.infantsCountTowardGuestLimit ?? false,
+    cotAvailable: dto.cotAvailable ?? false,
+    cotTotalOwned: dto.cotTotalOwned ?? 0,
+    cotOptionalFeeInr: dto.cotOptionalFeeInr ?? null,
     lowerBunkSurchargePerNight: dto.lowerBunkSurchargePerNight ?? null,
     flexibleGenderEnabled: dto.flexibleGenderEnabled ?? false,
     clusterRole: dto.clusterRole ?? null,
     clusterId: dto.clusterId ?? null,
     isParentCluster: dto.isParentCluster ?? (dto.clusterRole ? dto.clusterRole.toUpperCase() === 'PARENT' : null),
     city: dto.city ?? null,
+    isGuestReadyHost: dto.isGuestReadyHost === true,
+    engagementBadge: dto.engagementBadge ?? null,
   };
 };
 

@@ -32,6 +32,7 @@ import { sanitizeGuestImageUrl, filterGuestImageUrls } from "../../utils/guestIm
 import { getUnitNoun, getTenantOverrides } from "../../tenant/tenantOverrides";
 import { getTenantContext } from "../../tenant/tenantContext";
 import OptimizedImage from "../../components/ui/OptimizedImage";
+import GuestReadyHostBadge from "@/components/property/GuestReadyHostBadge";
 
 const resolveCoverImage = (property: TenantPropertyRecord): string => {
   const filtered = filterGuestImageUrls(property.property_img ?? []);
@@ -92,6 +93,7 @@ const PhotoFirstListingsStack = () => {
               <div className="photofirst-stack-scrim" aria-hidden="true" />
               <div className="photofirst-stack-caption">
                 <span className="photofirst-stack-title">{title}</span>
+                <GuestReadyHostBadge earned={property.isGuestReadyHost} badge={property.engagementBadge} compact />
                 {property.property_location && (
                   <span className="photofirst-stack-location">{property.property_location}</span>
                 )}

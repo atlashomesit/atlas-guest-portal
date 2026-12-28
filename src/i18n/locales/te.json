@@ -375,7 +375,8 @@
     "copied": "కాపీ చేయబడింది",
     "copy": "కాపీ చేయండి",
     "loadError": "రాక వివరాలను లోడ్ చేయలేకపోయాము.",
-    "bookingNumber": "బుకింగ్ {{id}}"
+    "bookingNumber": "బుకింగ్ {{id}}",
+    "linkActive": "లింక్ సక్రియంగా ఉంది"
   },
   "serviceRequests": {
     "title": "బస సమయంలో ఏదైనా కావాలా?",
@@ -416,7 +417,12 @@
     "addExtra": "అదనపు జోడించండి",
     "addedToStay": "మీ బసకు జోడించబడింది",
     "couldNotAddNow": "ప్రస్తుతం ఈ అదనపు సేవను జోడించలేకపోయాము.",
-    "couldNotAdd": "అదనపు సేవను జోడించలేకపోయాము."
+    "couldNotAdd": "అదనపు సేవను జోడించలేకపోయాము.",
+    "onlyLeftForDates": "మీ తేదీలకు కేవలం {{count}} మాత్రమే మిగిలి ఉన్నాయి",
+    "soldOutForDates": "మీ తేదీలకు అందుబాటులో లేదు",
+    "notEnoughForDates": "మీ బస తేదీలకు తగినన్ని అందుబాటులో లేవు. దయచేసి తక్కువ సంఖ్యను ఎంచుకోండి.",
+    "decreaseQuantity": "{{name}} సంఖ్యను తగ్గించండి",
+    "increaseQuantity": "{{name}} సంఖ్యను పెంచండి"
   },
   "selfCheckout": {
     "title": "ఈరోజు చెక్-అవుట్ చేస్తున్నారా?",
@@ -657,7 +663,10 @@
     "waiverAlreadySigned": "మినహాయింపు ఒప్పందంపై ఇప్పటికే సంతకం చేయబడింది.",
     "yourContactDetails": "మీ సంప్రదింపు వివరాలు",
     "youreCheckedIn": "మీ చెక్-ఇన్ పూర్తయింది!",
-    "yourRooms": "మీ గదులు"
+    "yourRooms": "మీ గదులు",
+    "optionalEmailForReceipt": "ఐచ్ఛికం - మీ బుకింగ్ రసీదు పంపడానికి మీ వ్యక్తిగత ఇమెయిల్ జోడించండి.",
+    "optionalEmailForGstInvoice": "ఐచ్ఛికం - మీ జీఎస్టీ ఇన్‌వాయిస్ పంపడానికి మీ వ్యక్తిగత ఇమెయిల్ జోడించండి.",
+    "usedToSendStayUpdates": "మీ బుకింగ్ నిర్ధారణ మరియు బస అప్‌డేట్‌లను పంపడానికి ఉపయోగించబడుతుంది."
   },
   "footer": {
     "aboutUs": "మా గురించి",
@@ -979,7 +988,15 @@
     "cancelReasonPlaceholder": "ఉదాహరణకు ప్రణాళిక మార్పు లేదా అత్యవసరం…",
     "acrossIndiaCheckout": "భారతదేశం అంతటా {{brand}} - అదే సురక్షిత చెక్అవుట్.",
     "referralShareDesc": "మీ కోడ్‌ను షేర్ చేయండి, మీ స్నేహితులకు వారి మొదటి {{brand}} బుకింగ్‌పై {{amount}} తగ్గింపు లభిస్తుంది.",
-    "orWord": "లేదా"
+    "orWord": "లేదా",
+    "mapsApproxHint": "అంచనా ప్రాంతం - ఖచ్చితమైన స్థానం కోసం హోస్ట్‌ను అడగండి",
+    "mapsApproxPinNotSet": "అంచనా ప్రాంతం - హోస్ట్ ఖచ్చితమైన పిన్ సెట్ చేయలేదు",
+    "downloadGuidebookPdf": "గైడ్‌బుక్ డౌన్‌లోడ్ చేయండి",
+    "downloadProformaInvoicePdf": "ప్రోఫార్మా ఇన్‌వాయిస్ డౌన్‌లోడ్ చేయండి",
+    "downloadBillOfSupplyPdf": "బిల్ ఆఫ్ సప్లై డౌన్‌లోడ్ చేయండి",
+    "downloadPosReceiptPdf": "పిఒఎస్ రసీదు డౌన్‌లోడ్ చేయండి",
+    "downloadSplitBillPdf": "స్ప్లిట్ బిల్ {{slot}} డౌన్‌లోడ్ చేయండి",
+    "downloadSplitBillNamedPdf": "స్ప్లిట్ బిల్ {{slot}} - {{name}} డౌన్‌లోడ్ చేయండి"
   },
   "marketplace": {
     "title": "అట్లాస్‌స్టేస్ మార్కెట్‌ప్లేస్",
@@ -2496,7 +2513,7 @@
     "viewFullHouseRulesDocument": "పూర్తి ఇంటి నియమాల పత్రాన్ని చూడండి",
     "yourHostWillBeNotifiedAs": "మీరు అంగీకరించిన వెంటనే మీ హోస్ట్‌కు తెలియజేయబడుతుంది మరియు ఆ తర్వాత త్వరలోనే వారు మీ బుకింగ్‌ను నిర్ధారిస్తారు.",
     "thisLobbyTabletNeedsAProperty": "అతిథులు చెక్-ఇన్ చేయడానికి ముందు ఈ లాబీ టాబ్లెట్‌కు సెట్టింగ్‌ల నుండి ఆస్తి కియోస్క్ కీ అవసరం.",
-    "pleaseEnterYourBookingReferenceE": "దయచేసి మీ బుకింగ్ రిఫరెన్స్‌ను నమోదు చేయండి - ఉదాహరణకు ఏటీఎల్-౧౨౩౪.",
+    "pleaseEnterYourBookingReferenceE": "దయచేసి మీ బుకింగ్ రిఫరెన్స్‌ను నమోదు చేయండి - ఉదాహరణకు బికె-౧౨౩౪.",
     "pleaseEnterYourLastName": "దయచేసి మీ ఇంటిపేరును నమోదు చేయండి.",
     "bookingNotFoundForThisProperty": "ఈ ఆస్తికి బుకింగ్ కనుగొనబడలేదు. దయచేసి మీ రిఫరెన్స్, ఇంటిపేరు లేదా కియోస్క్ కీని తనిఖీ చేయండి.",
     "unableToFindReservationPleaseContact": "రిజర్వేషన్ కనుగొనడం సాధ్యం కాలేదు. దయచేసి ఫ్రంట్ డెస్క్ సిబ్బందిని సంప్రదించండి.",
@@ -3635,7 +3652,7 @@
     "hostTyping": "హోస్ట్ టైప్ చేస్తున్నారు…",
     "urgentCallHost": "అత్యవసరమా? హోస్ట్‌కు కాల్ చేయండి",
     "askYourHostAQuestionOr": "మీ హోస్ట్‌ను ఒక ప్రశ్న అడగండి లేదా గత సమాధానాలను చదవండి.",
-    "typicalHostReplyTimeUnderHour": "సాధారణ హోస్ట్ సమాధాన సమయం - పగటిపూట ౧ గంట లోపు",
+    "typicalHostReplyTimeUnderHour": "మీరు సందేశం పంపినప్పుడు మీ హోస్ట్‌కు సమాచారం అందుతుంది. రాక సమయంలో అత్యవసర సహాయం కోసం హోస్ట్‌కు నేరుగా కాల్ లేదా సందేశం చేయండి.",
     "loadingMessages": "సందేశాలు లోడ్ అవుతున్నాయి…",
     "noMessagesYetSendYourHost": "ఇంకా సందేశాలు లేవు. క్రింద మీ హోస్ట్‌కు ఒక ప్రశ్న పంపండి.",
     "viewAttachedPhoto": "జత చేసిన ఫోటో {{value1}} చూడండి",
@@ -3958,7 +3975,7 @@
     "egLonavala": "ఉదాహరణకు లోనావాలా",
     "egPincode": "ఉదాహరణకు ౪౧౦౪౦౧",
     "egWeddingCode": "ఉదాహరణకు వెడ్డింగ్౨౬",
-    "egBookingCodeShort": "ఉదాహరణకు ఏటీఎల్-౯౪౮౧",
+    "egBookingCodeShort": "ఉదాహరణకు బికె-౯౪౮౧",
     "egLastNameSharma": "ఉదాహరణకు శర్మ",
     "egPromoSummer": "ఉదాహరణకు సమ్మర్౨౫",
     "checkingEllipsis": "తనిఖీ చేస్తోంది…",
@@ -3974,7 +3991,7 @@
     "amountLower": "{{amount}} తక్కువ",
     "amountHigher": "{{amount}} ఎక్కువ",
     "rupeeAnyPlaceholder": "రూ. ఏదైనా",
-    "egBookingRefLong": "ఉదాహరణకు ఏటీఎల్౨౦౨౬-౦౦౧౨౩౪",
+    "egBookingRefLong": "ఉదాహరణకు బికె౨౦౨౬-౦౦౧౨౩౪",
     "egGuestCountTwo": "ఉదాహరణకు ౨",
     "egPhoneUkIn": "ఉదాహరణకు ౯౮౭౬౫ ౪౩౨౧౦ లేదా అంతర్జాతీయ నంబర్",
     "whatsappRequiredForArrivalDetails": "వాట్సాప్‌లో మీ వై-ఫై వివరాలు, రాక దిశలు మరియు డోర్ పాస్‌కీ పొందడానికి తప్పనిసరి.",
@@ -3986,7 +4003,10 @@
     "whyDirectBulletHost": "చెక్-ఇన్ సమయం, ప్రత్యేక అభ్యర్థనలు మరియు స్థానిక సూచనల కోసం హోస్ట్‌తో నేరుగా సంప్రదింపు.",
     "whyDirectBulletPolicy": "స్పష్టమైన రద్దు విధానం మరియు ఈ వెబ్‌సైట్‌లోనే తక్షణ నిర్ధారణ.",
     "netAnchorDirectBadge": "హోస్ట్‌తో నేరుగా బుక్ చేయండి - బుకింగ్ సైట్ రుసుము లేదు",
-    "netAnchorMarketplaceBadge": "హోస్ట్‌తో నేరుగా బుక్ చేయండి - బుకింగ్ సైట్ రుసుము లేదు"
+    "netAnchorMarketplaceBadge": "హోస్ట్‌తో నేరుగా బుక్ చేయండి - బుకింగ్ సైట్ రుసుము లేదు",
+    "grievanceOfficerNoEmail": "ఫిర్యాదుల అధికారి - {{grievanceName}}",
+    "extensionConflictDefaultReason": "మీ చెల్లింపు పూర్తయ్యేలోపు ఆ అదనపు రాత్రులు బుక్ అయ్యాయి.",
+    "extensionConflictAlert": "{{reason}} సహాయం లేదా రిఫండ్ కోసం మీ హోస్ట్‌కు తెలియజేయబడింది - దయచేసి మళ్లీ చెల్లించవద్దు."
   },
   "customCheckoutFields": {
     "heading": "అదనపు వివరాలు",
@@ -4065,7 +4085,8 @@
     "cityPlaceholder": "నగరాన్ని నమోదు చేయండి",
     "stateLabel": "రాష్ట్రం లేదా కేంద్రపాలిత ప్రాంతం",
     "selectStatePlaceholder": "రాష్ట్రాన్ని ఎంచుకోండి",
-    "pinAutoFilledHint": "పిన్ నుండి {{city}}, {{state}} స్వయంచాలకంగా పూరించబడింది. అవసరమైతే మార్చవచ్చు."
+    "pinAutoFilledHint": "పిన్ నుండి {{city}}, {{state}} స్వయంచాలకంగా పూరించబడింది. అవసరమైతే మార్చవచ్చు.",
+    "getEmailUpdatesAndReceipts": "ఇమెయిల్ అప్‌డేట్‌లు & రసీదులు పొందండి"
   },
   "w4d3": {
     "hostelEventsTitle": "హాస్టల్ సామాజిక కార్యక్రమాలు",
@@ -4172,7 +4193,8 @@
     "clientBillingNoReceipts": "ఇంకా చెల్లింపు రసీదులు నమోదు కాలేదు.",
     "clientBillingInvalidTitle": "బిల్లింగ్ పోర్టల్ లింక్ అందుబాటులో లేదు",
     "clientBillingInvalidBody": "ఈ లింక్ చెల్లనిది, గడువు ముగిసింది లేదా రద్దు చేయబడింది. కొత్త లింక్ కోసం ప్రాపర్టీ బృందాన్ని అడగండి.",
-    "clientBillingLoading": "బిల్లింగ్ పోర్టల్ లోడ్ అవుతోంది..."
+    "clientBillingLoading": "బిల్లింగ్ పోర్టల్ లోడ్ అవుతోంది...",
+    "guidebookWifiUnlockHint": "వై-ఫై వివరాలు చెక్-ఇన్ రోజున మీ వ్యక్తిగత బుకింగ్ లింక్‌లో అందుబాటులో ఉంటాయి."
   },
   "ratePlans": {
     "highlightsAriaLabel": "రేట్ ప్లాన్ ప్రయోజనాలు",
@@ -4354,6 +4376,40 @@
     "extraGuestFeePlain": "అదనపు అతిథి రుసుము",
     "forDatesExtraGuests": "మీ తేదీలకు, ధరలో {{amount}} అదనపు అతిథుల కోసం - {{count}}",
     "oneInfant": "{{count}} శిశువు - అతిథి పరిమితిలో లెక్కించబడదు",
-    "manyInfants": "{{count}} శిశువులు - అతిథి పరిమితిలో లెక్కించబడరు"
+    "manyInfants": "{{count}} శిశువులు - అతిథి పరిమితిలో లెక్కించబడరు",
+    "maxAdultsAndChildren": "గరిష్టంగా {{adults}} పెద్దలు, {{children}} పిల్లలు",
+    "maxAdultsAndOneChild": "గరిష్టంగా {{adults}} పెద్దలు, {{children}} పిల్లవాడు",
+    "maxAdultsOnly": "గరిష్టంగా {{adults}} పెద్దలు",
+    "maxOneAdultOnly": "గరిష్టంగా {{adults}} పెద్దవారు",
+    "maxChildrenOnly": "గరిష్టంగా {{children}} పిల్లలు",
+    "maxOneChildOnly": "గరిష్టంగా {{children}} పిల్లవాడు",
+    "maxAdultsNoChildren": "గరిష్టంగా {{adults}} పెద్దలు, పెద్దలకు మాత్రమే",
+    "adultsOnlyNoChildren": "పెద్దలకు మాత్రమే, పిల్లలకు అనుమతి లేదు",
+    "maxAdultsExceededError": "ఈ గదిలో ఎంచుకున్న పెద్దల కంటే తక్కువ మంది మాత్రమే ఉండగలరు. దయచేసి పెద్దల సంఖ్యను తగ్గించండి.",
+    "maxChildrenExceededError": "ఈ గదిలో ఎంచుకున్న పిల్లల కంటే తక్కువ మంది మాత్రమే ఉండగలరు. దయచేసి పిల్లల సంఖ్యను తగ్గించండి.",
+    "searchNoRoomForAdultsChildren": "పెద్దలు మరియు పిల్లల ఈ సంఖ్యకు సరిపోయే ఒకే గది ఇక్కడ లేదు. దయచేసి అతిథుల సంఖ్యను మార్చండి.",
+    "cotAvailableFree": "బేబీ కాట్ అందుబాటులో ఉంది, ఉచితం",
+    "cotAvailableWithFee": "బేబీ కాట్ అందుబాటులో ఉంది, అదనపు రుసుము {{fee}}",
+    "cotFreeCountOne": "మీ తేదీలకు {{count}} ఖాళీగా ఉంది",
+    "cotFreeCountMany": "మీ తేదీలకు {{count}} ఖాళీగా ఉన్నాయి",
+    "cotNoneFreeForDates": "ఈ తేదీలకు బేబీ కాట్ అందుబాటులో లేదు",
+    "requestBabyCot": "బేబీ కాట్ అభ్యర్థించండి"
+  },
+  "walletPass": {
+    "preparingPass": "పాస్ సిద్ధం అవుతోంది…",
+    "offlinePassTitle": "ఆఫ్‌లైన్ బస బోర్డింగ్ పాస్",
+    "downloadOfflineJson": "ఆఫ్‌లైన్ పాస్ డౌన్‌లోడ్ చేయండి",
+    "loadError": "ప్రస్తుతం మీ బస పాస్ లోడ్ కాలేదు. క్రింద ఆఫ్‌లైన్ కాపీ సేవ్ చేయబడింది."
+  },
+  "guestReadyHost": {
+    "defaultLabel": "అతిథులకు సిద్ధమైన హోస్ట్",
+    "defaultDescription": "ధృవీకరించిన ఆస్తి వివరాలు, ఆన్‌లైన్ చెల్లింపు సిద్ధం మరియు చురుకైన హోస్ట్ సంప్రదింపు.",
+    "badgeAriaLabel": "{{label}} వివరాలు",
+    "modalTitle": "ధృవీకరించిన బుకింగ్ సంసిద్ధత",
+    "closeDetails": "వివరాలు మూసివేయండి",
+    "checkSetup": "పూర్తి ఆస్తి వివరాలు, దిశలు మరియు ధృవీకరించిన రాత్రి ధరలు",
+    "checkCheckout": "నేరుగా బుకింగ్‌ల కోసం తక్షణ ఆన్‌లైన్ చెల్లింపు చెక్‌అవుట్ సిద్ధంగా ఉంది",
+    "checkResponsiveness": "అతిథుల సందేశాలు మరియు సమీక్షలకు నిరంతర తక్షణ స్పందన",
+    "gotIt": "అర్థమైంది"
   }
 }

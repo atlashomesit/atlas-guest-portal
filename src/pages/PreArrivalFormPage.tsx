@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import SEO from '../components/SEO';
 import { buildApiUrl, getApiHeaders } from '../api/client';
 import { useTranslation } from '@/hooks/useTranslation';
+import { useRegisterGuestStayMeta } from '@/contexts/GuestStayContext';
 import { guestErrorText, serverReason } from '@/utils/serverReason';
 
 interface PreArrivalContext {
@@ -45,6 +46,11 @@ export default function PreArrivalFormPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [context, setContext] = useState<PreArrivalContext | null>(null);
+  useRegisterGuestStayMeta(
+    context
+      ? { hostBrandName: context.propertyName?.trim() || context.listingName?.trim() || null }
+      : null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
@@ -125,30 +131,54 @@ export default function PreArrivalFormPage() {
 
   return (
     <div className="min-h-screen bg-bg-page">
-      <main className="mx-auto max-w-lg px-4 py-8" data-testid="pre-arrival-form-page">
+      <section className="mx-auto max-w-lg px-4 sm:px-6 py-6 sm:py-10 pb-28 sm:pb-16" data-testid="pre-arrival-form-page">
         <SEO title={t('preArrival.seoTitle')} description={t('preArrival.seoDescription')} robots="noindex, nofollow" />
-        <h1 className="text-xl font-semibold text-stone-900">{t('preArrival.heading')}</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-text-primary">{t('preArrival.heading')}</h1>
 
         {loading && (
-          <p role="status" className="mt-4 text-sm text-stone-600">
-            {t('preArrival.loadingStayDetails')}
-          </p>
+          <div className="mt-4 rounded-2xl border border-border-subtle bg-bg-surface p-5 shadow-level1">
+            <p role="status" className="text-sm text-text-secondary">
+              {t('preArrival.loadingStayDetails')}
+            </p>
+          </div>
         )}
 
-        {error && (
+        {error && !context && !loading && (
+          <div className="mt-4 rounded-2xl border border-border-subtle bg-bg-surface p-5 sm:p-6 shadow-level1 space-y-5">
+            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+              {error}
+            </div>
+            <div className="flex flex-col sm:flex-row gap-3 items-stretch" data-testid="pre-arrival-recovery-actions">
+              <Link
+                to="/my-bookings"
+                className="inline-flex min-h-[44px] w-full sm:w-auto flex-1 items-center justify-center rounded-xl bg-[color:var(--cta-primary)] px-5 py-3 text-base font-semibold text-[var(--text-on-cta)] shadow-level1 hover:opacity-95 transition-opacity"
+              >
+                {t('nav.myBookings')}
+              </Link>
+              <Link
+                to="/"
+                className="inline-flex min-h-[44px] w-full sm:w-auto flex-1 items-center justify-center rounded-xl border border-border-subtle bg-bg-surface px-5 py-3 text-base font-medium text-text-primary hover:bg-bg-muted transition-colors"
+              >
+                {t('myBookings.returnHomepage')}
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {error && context && (
           <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
             {error}
           </div>
         )}
 
         {!loading && context && !saved && (
-          <form onSubmit={handleSubmit} className="mt-4 space-y-4 rounded-xl border border-stone-200 bg-white p-5">
-            <div className="rounded-lg bg-stone-50 p-3 text-sm text-stone-700">
-              <p className="font-semibold text-stone-900">
+          <form onSubmit={handleSubmit} className="mt-4 space-y-4 rounded-2xl border border-border-subtle bg-bg-surface p-5 sm:p-6 shadow-level1">
+            <div className="rounded-xl bg-bg-muted p-3.5 text-sm text-text-secondary">
+              <p className="font-semibold text-text-primary">
                 {[context.propertyName, context.listingName].filter(Boolean).join(' · ') || `Booking #${context.bookingId}`}
               </p>
               {context.checkInDate && context.checkOutDate && (
-                <p className="mt-0.5 text-xs text-stone-600">
+                <p className="mt-1 text-xs text-text-muted">
                   {t('preArrival.stayDatesAndBooking', {
                     checkIn: formatStayDate(context.checkInDate),
                     checkOut: formatStayDate(context.checkOutDate),
@@ -158,7 +188,7 @@ export default function PreArrivalFormPage() {
               )}
             </div>
 
-            <label className="block text-sm font-medium text-stone-800">
+            <label className="block text-sm font-medium text-text-primary">
               {t('selfCheckIn.estimatedArrival')}
               <input
                 type="text"
@@ -166,11 +196,11 @@ export default function PreArrivalFormPage() {
                 maxLength={40}
                 value={estimatedArrivalTime}
                 onChange={(e) => setEstimatedArrivalTime(e.target.value)}
-                className="mt-1 block min-h-[44px] w-full rounded-lg border border-stone-300 px-3 text-base text-stone-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                className="mt-1.5 block min-h-[44px] w-full rounded-xl border border-border-subtle bg-bg-surface px-3.5 py-2.5 text-base text-text-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
               />
             </label>
 
-            <label className="block text-sm font-medium text-stone-800">
+            <label className="block text-sm font-medium text-text-primary">
               {t('selfCheckIn.numberOfGuests')}
               <input
                 type="number"
@@ -178,11 +208,11 @@ export default function PreArrivalFormPage() {
                 max={50}
                 value={guestCount}
                 onChange={(e) => setGuestCount(e.target.value)}
-                className="mt-1 block min-h-[44px] w-full rounded-lg border border-stone-300 px-3 text-base text-stone-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                className="mt-1.5 block min-h-[44px] w-full rounded-xl border border-border-subtle bg-bg-surface px-3.5 py-2.5 text-base text-text-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
               />
             </label>
 
-            <label className="block text-sm font-medium text-stone-800">
+            <label className="block text-sm font-medium text-text-primary">
               {t('preArrival.roomPreference')}
               <input
                 type="text"
@@ -190,11 +220,11 @@ export default function PreArrivalFormPage() {
                 placeholder={t('preArrival.roomPreferencePlaceholder')}
                 value={roomPreference}
                 onChange={(e) => setRoomPreference(e.target.value)}
-                className="mt-1 block min-h-[44px] w-full rounded-lg border border-stone-300 px-3 text-base text-stone-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                className="mt-1.5 block min-h-[44px] w-full rounded-xl border border-border-subtle bg-bg-surface px-3.5 py-2.5 text-base text-text-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
               />
             </label>
 
-            <label className="block text-sm font-medium text-stone-800">
+            <label className="block text-sm font-medium text-text-primary">
               {t('preArrival.dietaryNotes')}
               <textarea
                 rows={3}
@@ -202,14 +232,14 @@ export default function PreArrivalFormPage() {
                 placeholder={t('preArrival.dietaryNotesPlaceholder')}
                 value={dietaryNotes}
                 onChange={(e) => setDietaryNotes(e.target.value)}
-                className="mt-1 block min-h-[88px] w-full rounded-lg border border-stone-300 p-3 text-base text-stone-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                className="mt-1.5 block min-h-[96px] w-full rounded-xl border border-border-subtle bg-bg-surface p-3.5 text-base text-text-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
               />
             </label>
 
             <button
               type="submit"
               disabled={saving}
-              className="min-h-[44px] w-full rounded-lg bg-emerald-700 px-4 py-3 text-base font-semibold text-white hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:opacity-60"
+              className="min-h-[48px] w-full rounded-xl bg-[color:var(--cta-primary)] px-4 py-3 text-base font-semibold text-[var(--text-on-cta)] shadow-level1 hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 disabled:opacity-60 transition-opacity"
             >
               {saving ? t('preArrival.saving') : t('preArrival.saveArrivalDetails')}
             </button>
@@ -220,15 +250,15 @@ export default function PreArrivalFormPage() {
           <div
             role="status"
             data-testid="pre-arrival-confirmed"
-            className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-950"
+            className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 sm:p-6 text-sm text-emerald-950 shadow-level1"
           >
             <p className="text-base font-semibold">{t('preArrival.savedTitle')}</p>
-            <p className="mt-1 text-xs text-emerald-900">
+            <p className="mt-1.5 text-sm text-emerald-900 leading-relaxed">
               {t('preArrival.savedBody', { property: context?.propertyName || t('preArrival.yourStayFallback') })}
             </p>
           </div>
         )}
-      </main>
+      </section>
     </div>
   );
 }

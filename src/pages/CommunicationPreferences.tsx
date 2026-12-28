@@ -221,7 +221,7 @@ export default function CommunicationPreferences() {
     return (
       <>
       <SEO title={t('sweep.preferencesUpdated', { brandName })} description={`Marketing preferences for ${brandName} guests.`} />
-      <div className="max-w-xl mx-auto px-4 py-12">
+      <div className="max-w-xl mx-auto px-4 py-6 sm:py-12">
         <div className="rounded-2xl border border-border-subtle bg-bg-surface shadow-level1 p-5">
           <h1 className="text-xl font-bold text-text-primary mb-3">{t('sweep.preferencesUpdated2')}</h1>
           <p className="text-text-secondary leading-relaxed">
@@ -243,7 +243,7 @@ export default function CommunicationPreferences() {
     return (
       <>
       <SEO title={t('sweep.communicationPreferences', { brandName })} description={`Manage email and WhatsApp preferences for ${brandName}.`} />
-      <div className="max-w-xl mx-auto px-4 py-12 space-y-6">
+      <div className="max-w-xl mx-auto px-4 py-6 sm:py-12 space-y-6">
         <div className="rounded-2xl border border-border-subtle bg-bg-surface shadow-level1 p-5">
           <h1 ref={headingRef} tabIndex={-1} className="text-xl font-bold text-text-primary mb-4">{t('sweep.communicationPreferences2')}</h1>
           {error && <p role="alert" className="text-support-error text-sm mb-3">{error}</p>}
@@ -363,7 +363,7 @@ export default function CommunicationPreferences() {
               {preferencesLoaded ? <button
                 onClick={onSave}
                 disabled={loading}
-                className="mt-2 rounded-full bg-[color:var(--cta-primary)] px-5 py-3 text-sm font-semibold text-white shadow-level1 transition hover:opacity-90 disabled:opacity-60 w-fit"
+                className="mt-2 inline-flex min-h-[44px] w-full sm:w-fit items-center justify-center rounded-full bg-[color:var(--cta-primary)] px-5 py-3 text-sm font-semibold text-[var(--text-on-cta)] shadow-level1 transition hover:opacity-90 disabled:opacity-60"
               >
                 {t('sweep.savePreferences')}
               </button> : (
@@ -376,7 +376,7 @@ export default function CommunicationPreferences() {
                     setLoadAttempt((attempt) => attempt + 1);
                   }}
                   disabled={loading}
-                  className="mt-2 rounded-full bg-[color:var(--cta-primary)] px-5 py-3 text-sm font-semibold text-white shadow-level1 transition hover:opacity-90 disabled:opacity-60 w-fit"
+                  className="mt-2 inline-flex min-h-[44px] w-full sm:w-fit items-center justify-center rounded-full bg-[color:var(--cta-primary)] px-5 py-3 text-sm font-semibold text-[var(--text-on-cta)] shadow-level1 transition hover:opacity-90 disabled:opacity-60"
                 >
                   {t('sweep.retryLoadingPreferences')}
                 </button>
@@ -410,7 +410,7 @@ export default function CommunicationPreferences() {
                       <button
                         type="button"
                         onClick={() => void withdrawPurpose(p.purpose)}
-                        className="text-xs font-semibold text-brand-primary underline underline-offset-2"
+                        className="inline-flex min-h-[44px] items-center px-2 -mx-2 text-xs font-semibold text-brand-primary underline underline-offset-2"
                         data-testid={`withdraw-consent-${p.purpose}`}
                       >
                         {t('sweep.withdraw')}
@@ -421,8 +421,8 @@ export default function CommunicationPreferences() {
               ))}
             </ul>
           )}
-          <p className="text-text-muted text-xs mt-4">
-            <Link to={`/my-data/${guestToken}`} className="text-brand-primary underline underline-offset-2">
+          <p className="text-text-muted text-xs mt-3">
+            <Link to={`/my-data/${guestToken}`} className="inline-flex min-h-[44px] items-center text-brand-primary underline underline-offset-2">
               {t('sweep.viewOrCorrectYourData')}
             </Link>
           </p>
@@ -435,16 +435,16 @@ export default function CommunicationPreferences() {
   return (
     <>
     <SEO title={t('sweep.communicationPreferences', { brandName })} description={`Manage how ${brandName} contacts you about bookings and offers.`} />
-    <div className="max-w-xl mx-auto px-4 py-12">
+    <div className="max-w-xl mx-auto px-4 py-6 sm:py-12">
       <div className="rounded-2xl border border-border-subtle bg-bg-surface shadow-level1 p-5 space-y-4">
         <h1 className="text-xl font-bold text-text-primary">{t('sweep.communicationPreferences2')}</h1>
         <p className="text-text-secondary text-sm leading-relaxed">
           {t('sweep.openTheSecureLinkFromYour')}{' '}
-          <Link to="/my-bookings" className="text-brand-primary underline underline-offset-2">
+          <Link to="/my-bookings" className="inline-flex items-center min-h-[44px] text-brand-primary underline underline-offset-2">
             {t('nav.myBookings')}
           </Link>
           ,{' '}
-          <Link to="/favorites" className="text-brand-primary underline underline-offset-2">
+          <Link to="/favorites" className="inline-flex items-center min-h-[44px] text-brand-primary underline underline-offset-2">
             {t('favorites.savedHomesHeading')}
           </Link>
           , {t('sweep.orYourBookingConfirmationAfterYou')}
@@ -455,12 +455,15 @@ export default function CommunicationPreferences() {
             href={getWhatsAppLink()}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-brand-primary underline underline-offset-2"
+            className="inline-flex items-center min-h-[44px] whitespace-nowrap text-brand-primary underline underline-offset-2"
           >
             {formatDisplayNumber()}
           </a>{' '}
           {t('confirmation.orEmail')}{' '}
-          <a href={`mailto:${getContactEmail()}`} className="text-brand-primary underline underline-offset-2">
+          <a
+            href={`mailto:${getContactEmail()}`}
+            className="inline-flex items-center min-h-[44px] break-all text-brand-primary underline underline-offset-2"
+          >
             {getContactEmail()}
           </a>
           .

@@ -23,6 +23,10 @@ export interface YourBookingData {
   isCancelled: boolean;
   statusMessage: string | null;
   directionsUrl: string | null;
+  propertyAddress?: string | null;
+  googleMapsUrl?: string | null;
+  propertyLatitude?: number | null;
+  propertyLongitude?: number | null;
   receipt: {
     title: string;
     note: string;

@@ -19,14 +19,16 @@ function jsonResponse(body: unknown, status = 200): Response {
 
 const summaryBody = {
   bookingId: 101,
-  bookingRef: "ATL-101",
+  bookingRef: "BK-101",
   listingId: 777,
   guestId: 3001,
   guestName: "Test Guest",
-  propertyName: "Atlas Hilltop Villa",
-  listingName: "Atlas Hilltop Villa",
-  checkinDate: "2026-05-12",
-  checkoutDate: "2026-05-14",
+  propertyName: "Hilltop Pool Villa",
+  listingName: "Hilltop Pool Villa",
+  checkinDate: "2099-05-12",
+  checkoutDate: "2099-05-14",
+  checkinDateIso: "2099-05-12",
+  checkoutDateIso: "2099-05-14",
   nights: 2,
   status: "Confirmed",
   propertyAddress: "12 Lake View Road, Lonavala",
@@ -35,15 +37,17 @@ const summaryBody = {
   currency: "INR",
   totalAmount: 5000,
   wifiVisible: true,
-  wifiName: "Atlas_Hilltop_5G",
+  wifiName: "Hilltop_Villa_5G",
   wifiPassword: "secret-wifi-password",
+  doorCodeVisible: true,
+  doorCode: "849201",
   checkInTime: "14:00",
   checkOutTime: "11:00",
   mealPlanCode: "EP",
   cancellationPolicy: "Moderate",
 };
 
-describe("BookingConfirmationPage GUEST-054 offline arrival cache", () => {
+describe("BookingConfirmationPage GUEST-054 / STAY-012-FE offline arrival cache", () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.sessionStorage.clear();
@@ -55,7 +59,7 @@ describe("BookingConfirmationPage GUEST-054 offline arrival cache", () => {
     vi.restoreAllMocks();
   });
 
-  test("persists arrival snapshot to localStorage on online load and renders offline copy with banner when offline", async () => {
+  test("persists ONLY token-scoped arrival snapshot (no unscoped legacy key) and renders offline copy with banner when offline", async () => {
     vi.mocked(global.fetch).mockImplementation(async (input) => {
       const url = String(input);
       if (url.includes("/api/guest/bookings/101/summary")) return jsonResponse(summaryBody);
@@ -74,9 +78,10 @@ describe("BookingConfirmationPage GUEST-054 offline arrival cache", () => {
     );
     await settle();
 
-    expect(screen.getAllByText(/Atlas Hilltop Villa/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Hilltop Pool Villa/i).length).toBeGreaterThan(0);
     expect(window.localStorage.getItem("atlas_stay_arrival_cache_101_tok-abc1")).toBeTruthy();
-    expect(window.localStorage.getItem("atlas_stay_arrival_cache_101")).toBeTruthy();
+    // STAY-012-FE: unscoped legacyCacheKey must NEVER be written
+    expect(window.localStorage.getItem("atlas_stay_arrival_cache_101")).toBeNull();
 
     firstRender.unmount();
     cleanup();
@@ -99,22 +104,117 @@ describe("BookingConfirmationPage GUEST-054 offline arrival cache", () => {
     const banner = screen.getByTestId("confirmation-offline-cache-banner");
     expect(banner).toHaveTextContent(/Offline copy — showing your last saved stay details/i);
     expect(screen.getAllByText(/12 Lake View Road, Lonavala/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Atlas_Hilltop_5G/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Hilltop_Villa_5G/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Collect keys at the wooden gate/i).length).toBeGreaterThan(0);
   });
 
-  test("does NOT fall back to cached arrival snapshot on explicit HTTP 404 or 401/403", async () => {
+  test.each([401, 403, 404])(
+    "STAY-012-FE: purges cached arrival snapshot on explicit HTTP %i so a later offline load cannot resurface secrets",
+    async (httpStatus) => {
+      window.localStorage.setItem(
+        "atlas_stay_arrival_cache_101_tok-abc1",
+        JSON.stringify({ ...summaryBody, savedAtUtc: new Date().toISOString() }),
+      );
+      window.localStorage.setItem(
+        "atlas_stay_arrival_cache_101",
+        JSON.stringify({ ...summaryBody, savedAtUtc: new Date().toISOString() }),
+      );
+
+      vi.mocked(global.fetch).mockImplementation(async (input) => {
+        const url = String(input);
+        if (url.includes("/api/guest/bookings/101/summary")) {
+          return jsonResponse({ code: "ERROR", message: "Access denied or missing" }, httpStatus);
+        }
+        return jsonResponse({});
+      });
+
+      const first = render(
+        <MemoryRouter initialEntries={["/booking/101?t=tok-abc12345"]}>
+          <Routes>
+            <Route path="/booking/:bookingId" element={<BookingConfirmationPage />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      await settle();
+
+      expect(screen.queryByTestId("confirmation-offline-cache-banner")).toBeNull();
+      expect(window.localStorage.getItem("atlas_stay_arrival_cache_101_tok-abc1")).toBeNull();
+      expect(window.localStorage.getItem("atlas_stay_arrival_cache_101")).toBeNull();
+      first.unmount();
+      cleanup();
+
+      // Subsequent offline load must NOT show previously cached secrets
+      vi.mocked(global.fetch).mockImplementation(async () => {
+        throw new TypeError("Failed to fetch");
+      });
+
+      render(
+        <MemoryRouter initialEntries={["/booking/101?t=tok-abc12345"]}>
+          <Routes>
+            <Route path="/booking/:bookingId" element={<BookingConfirmationPage />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      await settle();
+
+      expect(screen.queryByTestId("confirmation-offline-cache-banner")).toBeNull();
+      expect(document.body.textContent).not.toContain("secret-wifi-password");
+      expect(document.body.textContent).not.toContain("849201");
+    },
+  );
+
+  test.each(["Cancelled", "CheckedOut"])(
+    "STAY-012-FE: purges localStorage cache when fetched booking status is %s",
+    async (inactiveStatus) => {
+      window.localStorage.setItem(
+        "atlas_stay_arrival_cache_101_tok-abc1",
+        JSON.stringify({ ...summaryBody, savedAtUtc: new Date().toISOString() }),
+      );
+      window.localStorage.setItem(
+        "atlas_stay_arrival_cache_101",
+        JSON.stringify({ ...summaryBody, savedAtUtc: new Date().toISOString() }),
+      );
+
+      vi.mocked(global.fetch).mockImplementation(async (input) => {
+        const url = String(input);
+        if (url.includes("/api/guest/bookings/101/summary")) {
+          return jsonResponse({ ...summaryBody, status: inactiveStatus, wifiVisible: false, wifiPassword: null, doorCode: null });
+        }
+        if (url.includes("/modification-requests")) return jsonResponse([]);
+        if (url.includes("/add-ons")) return jsonResponse([]);
+        if (url.includes("/payment-status")) return jsonResponse({ status: "Paid" });
+        return jsonResponse({});
+      });
+
+      render(
+        <MemoryRouter initialEntries={["/booking/101?t=tok-abc12345"]}>
+          <Routes>
+            <Route path="/booking/:bookingId" element={<BookingConfirmationPage />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      await settle();
+
+      expect(window.localStorage.getItem("atlas_stay_arrival_cache_101_tok-abc1")).toBeNull();
+      expect(window.localStorage.getItem("atlas_stay_arrival_cache_101")).toBeNull();
+    },
+  );
+
+  test("STAY-012-FE: scrubs wifiPassword and doorCode on offline cache read when checkoutDateIso has passed", async () => {
     window.localStorage.setItem(
       "atlas_stay_arrival_cache_101_tok-abc1",
-      JSON.stringify({ ...summaryBody, savedAtUtc: new Date().toISOString() }),
+      JSON.stringify({
+        ...summaryBody,
+        checkinDate: "2026-05-12",
+        checkoutDate: "2026-05-14",
+        checkinDateIso: "2026-05-12",
+        checkoutDateIso: "2026-05-14",
+        savedAtUtc: new Date().toISOString(),
+      }),
     );
 
-    vi.mocked(global.fetch).mockImplementation(async (input) => {
-      const url = String(input);
-      if (url.includes("/api/guest/bookings/101/summary")) {
-        return jsonResponse({ code: "NOT_FOUND", message: "Booking not found" }, 404);
-      }
-      return jsonResponse({});
+    vi.mocked(global.fetch).mockImplementation(async () => {
+      throw new TypeError("Failed to fetch");
     });
 
     render(
@@ -126,7 +226,38 @@ describe("BookingConfirmationPage GUEST-054 offline arrival cache", () => {
     );
     await settle();
 
-    expect(screen.queryByTestId("confirmation-offline-cache-banner")).toBeNull();
-    expect(screen.getAllByText(/Booking not found/i).length).toBeGreaterThan(0);
+    expect(screen.getByTestId("confirmation-offline-cache-banner")).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain("secret-wifi-password");
+    expect(document.body.textContent).not.toContain("849201");
+  });
+
+  test("STAY-012-FE: scrubs wifiPassword and doorCode on offline cache read when cached booking is Cancelled or CheckedOut", async () => {
+    for (const status of ["Cancelled", "CheckedOut"]) {
+      window.localStorage.setItem(
+        "atlas_stay_arrival_cache_101_tok-abc1",
+        JSON.stringify({
+          ...summaryBody,
+          status,
+          savedAtUtc: new Date().toISOString(),
+        }),
+      );
+
+      vi.mocked(global.fetch).mockImplementation(async () => {
+        throw new TypeError("Failed to fetch");
+      });
+
+      render(
+        <MemoryRouter initialEntries={["/booking/101?t=tok-abc12345"]}>
+          <Routes>
+            <Route path="/booking/:bookingId" element={<BookingConfirmationPage />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      await settle();
+
+      expect(document.body.textContent).not.toContain("secret-wifi-password");
+      expect(document.body.textContent).not.toContain("849201");
+      cleanup();
+    }
   });
 });

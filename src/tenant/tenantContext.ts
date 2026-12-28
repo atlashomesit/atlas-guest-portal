@@ -33,6 +33,12 @@ export interface TenantInfo {
   category?: string;
   /** TASK-1727: true when the tenant has a valid GSTIN on file. */
   isGstVerified?: boolean;
+  /** TASK-10300080: true only when the host is GST-registered and allowed to issue B2B GST invoices (CGST Act §32). */
+  canIssueGstInvoice?: boolean;
+  /** Optional GST registration status surfaced by public tenant endpoints (e.g. "Registered" | "Unregistered"). */
+  gstRegistrationStatus?: string;
+  /** Optional top-level host GSTIN if surfaced by public tenant endpoints. */
+  gstin?: string;
   /**
    * TASK-102427: host-entered GA4 measurement ID (admin settings → Tenant.GaMeasurementId).
    * Undefined until the host configures it AND atlas-api ships the DTO field — the portal
@@ -168,6 +174,8 @@ export interface TenantLegalContactPack {
   contactPhone?: string;
   /** GUEST-008: Owner / escalation contact phone. */
   ownerPhone?: string;
+  /** STAY-008-FE: Optional host-designated DPDP Grievance Officer name. */
+  grievanceOfficerName?: string;
   registeredAddress?: string;
   city?: string;
   state?: string;
@@ -210,6 +218,7 @@ export function parseLegalContactPack(data: Record<string, unknown>): TenantLega
     contactEmail: typeof pack.contactEmail === 'string' ? pack.contactEmail : undefined,
     contactPhone: typeof pack.contactPhone === 'string' ? pack.contactPhone : undefined,
     ownerPhone: typeof pack.ownerPhone === 'string' ? pack.ownerPhone : undefined,
+    grievanceOfficerName: typeof pack.grievanceOfficerName === 'string' ? pack.grievanceOfficerName : undefined,
     registeredAddress: typeof pack.registeredAddress === 'string' ? pack.registeredAddress : undefined,
     city: typeof pack.city === 'string' ? pack.city : undefined,
     state: typeof pack.state === 'string' ? pack.state : undefined,
@@ -234,6 +243,26 @@ export function _setTenantContextForTests(info: TenantInfo | null): void {
 
 export function getTenantContext(): TenantInfo | null {
   return tenantInfo;
+}
+
+/**
+ * TASK-10300080: Single source of truth for whether a host/tenant is GST-registered
+ * and permitted to collect buyer GSTIN / offer B2B GST tax invoices (CGST Act §32).
+ *
+ * Precedence:
+ *  1. Missing tenant or marketplace root -> false (marketplace is never a host GST issuer).
+ *  2. Explicit boolean `canIssueGstInvoice` from API -> authoritative.
+ *  3. Explicit `gstRegistrationStatus === 'Unregistered'` (case-insensitive) -> false.
+ *  4. Non-empty `gstin` or `legalContactPack.gstin` -> true.
+ *  5. Default -> false (fail-closed for GSTIN-less hosts).
+ */
+export function canTenantIssueGstInvoice(tenant: TenantInfo | null | undefined): boolean {
+  if (!tenant || tenant.isMarketplaceRoot === true) return false;
+  if (typeof tenant.canIssueGstInvoice === 'boolean') return tenant.canIssueGstInvoice;
+  const regStatus = (tenant.gstRegistrationStatus ?? '').trim().toLowerCase();
+  if (regStatus === 'unregistered') return false;
+  const rawGstin = (tenant.gstin ?? tenant.legalContactPack?.gstin ?? '').trim();
+  return rawGstin.length > 0;
 }
 
 /** TASK-4386: site-wide robots directive for internal tenants (ADR-0068).
@@ -374,6 +403,13 @@ export async function resolveFromDomain(apiBaseUrl: string, domain: string): Pro
         isMarketplaceRoot,
         brandColor: data.primaryColor ?? undefined, // backward compat
         isGstVerified: Boolean(data.isGstVerified), // TASK-1727
+        canIssueGstInvoice: typeof data.canIssueGstInvoice === 'boolean' ? data.canIssueGstInvoice : undefined,
+        gstRegistrationStatus: typeof data.gstRegistrationStatus === 'string' && data.gstRegistrationStatus.trim().length > 0
+          ? data.gstRegistrationStatus.trim()
+          : undefined,
+        gstin: typeof data.gstin === 'string' && data.gstin.trim().length > 0
+          ? data.gstin.trim()
+          : undefined,
         // TASK-102427: defensive read — undefined until the host configures it server-side.
         gaMeasurementId: typeof data.gaMeasurementId === 'string' && data.gaMeasurementId.trim().length > 0
           ? data.gaMeasurementId.trim()
@@ -543,6 +579,15 @@ export async function validateTenant(slug: string): Promise<TenantInfo> {
         logoUrl: data.logoUrl ?? undefined,
         primaryColor: data.brandColor ?? undefined,
         brandColor: data.brandColor ?? undefined,
+        isGstVerified: typeof data.isGstVerified === 'boolean' ? data.isGstVerified : undefined,
+        canIssueGstInvoice: typeof data.canIssueGstInvoice === 'boolean' ? data.canIssueGstInvoice : undefined,
+        gstRegistrationStatus: typeof data.gstRegistrationStatus === 'string' && data.gstRegistrationStatus.trim().length > 0
+          ? data.gstRegistrationStatus.trim()
+          : undefined,
+        gstin: typeof data.gstin === 'string' && data.gstin.trim().length > 0
+          ? data.gstin.trim()
+          : undefined,
+        legalContactPack: parseLegalContactPack(data as Record<string, unknown>),
         // TASK-102427: same defensive read as resolveFromDomain() above.
         gaMeasurementId: typeof (data as Record<string, unknown>).gaMeasurementId === 'string' &&
           ((data as Record<string, unknown>).gaMeasurementId as string).trim().length > 0
@@ -717,6 +762,13 @@ export async function fetchListingTenantContext(slug: string, apiBaseUrl?: strin
             isMarketplaceRoot: Boolean(data.isMarketplaceRoot),
             brandColor: data.primaryColor ?? undefined,
             isGstVerified: Boolean(data.isGstVerified),
+            canIssueGstInvoice: typeof data.canIssueGstInvoice === 'boolean' ? data.canIssueGstInvoice : undefined,
+            gstRegistrationStatus: typeof data.gstRegistrationStatus === 'string' && data.gstRegistrationStatus.trim().length > 0
+              ? data.gstRegistrationStatus.trim()
+              : undefined,
+            gstin: typeof data.gstin === 'string' && data.gstin.trim().length > 0
+              ? data.gstin.trim()
+              : undefined,
             paymentProvider: data.paymentProvider ?? undefined,
             displayMerchantName: data.displayMerchantName ?? undefined,
             upiVpa: data.upiVpa ?? undefined,
@@ -750,6 +802,15 @@ export async function fetchListingTenantContext(slug: string, apiBaseUrl?: strin
           name: fName || trimmed,
           brandName: fName || undefined,
           slug: trimmed,
+          isGstVerified: typeof fData.isGstVerified === 'boolean' ? fData.isGstVerified : undefined,
+          canIssueGstInvoice: typeof fData.canIssueGstInvoice === 'boolean' ? fData.canIssueGstInvoice : undefined,
+          gstRegistrationStatus: typeof fData.gstRegistrationStatus === 'string' && fData.gstRegistrationStatus.trim().length > 0
+            ? fData.gstRegistrationStatus.trim()
+            : undefined,
+          gstin: typeof fData.gstin === 'string' && fData.gstin.trim().length > 0
+            ? fData.gstin.trim()
+            : undefined,
+          legalContactPack: parseLegalContactPack(fData as Record<string, unknown>),
           bookingMode: (fData.bookingMode === 'ONLINE' || fData.bookingMode === 'MANUAL' || fData.bookingMode === 'WHATSAPP')
             ? fData.bookingMode
             : undefined,

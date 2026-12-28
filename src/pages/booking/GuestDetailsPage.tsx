@@ -43,7 +43,11 @@ import {
   toGuestPhoneE164,
   toRazorpayContactDigits,
 } from '@/utils/guestPhoneDial';
-import { getTenantContext } from '@/tenant/tenantContext';
+import {
+  canTenantIssueGstInvoice,
+  getCachedListingTenantContext,
+  getTenantContext,
+} from '@/tenant/tenantContext';
 import { getTenantOverrides } from '@/tenant/tenantOverrides';
 import {
   hasOnlinePaymentRail,
@@ -88,7 +92,7 @@ import BookDirectPerks from '@/components/trust/BookDirectPerks';
 import DirectBookingTrustCallout from '@/components/booking/DirectBookingTrustCallout';
 import CancellationMilestoneTimeline from '@/components/booking/CancellationMilestoneTimeline';
 import PricingTierDisplay from '@/components/pricing/PricingTierDisplay';
-import { fetchListingById } from '@/api/listingClient';
+import { fetchListingById, fetchListingCotAvailability, type PublicCotAvailability } from '@/api/listingClient';
 import { useListingPhotosFromApi } from '@/contexts/ListingPhotosContext';
 import { fetchGuestPriceBreakdown } from '@/api/pricingClient';
 import { fetchListingCheckoutInfo, type ListingCheckoutInfo } from '@/api/checkoutInfoClient';
@@ -141,6 +145,12 @@ import {
   readCheckoutRecoveryPrefill,
 } from '@/utils/abandonedCheckout';
 import { guestErrorText, serverReason } from '@/utils/serverReason';
+import {
+  formatAdultsChildrenLimitLabel,
+  parseOptionalNonNegativeInt,
+  parseOptionalPositiveInt,
+  resolveAdultsChildrenErrorKey,
+} from '@/utils/guestLimits';
 
 /** TASK-5183: fire-and-forget hard-delete of PaymentPending draft when checkout is abandoned. */
 function abandonPaymentPendingCheckout(
@@ -294,6 +304,13 @@ type CheckoutHoldCache = {
   holdAllowGuestBunkSelection?: boolean | null;
   holdLowerBunkSurchargePerNight?: number | null;
   bunkPreference?: 'any' | 'lower' | 'upper';
+  /** NEW-GCP-114: per-room adult & child ceilings preserved across reload. */
+  holdMaxAdults?: number | null;
+  holdMaxChildren?: number | null;
+  /** NEW-GCP-117: baby cot availability & checkout request state preserved across reload. */
+  holdCotAvailable?: boolean | null;
+  holdCotOptionalFeeInr?: number | null;
+  cotRequested?: boolean;
   /** TASK-1039977 / PAY-006: refundable security deposit amount configured on listing. */
   holdSecurityDepositAmount?: number | null;
   /** TASK-1040087: marketplace booking origin channel preserved across refreshes. */
@@ -527,6 +544,11 @@ const GuestDetailsPage: React.FC = () => {
         holdAllowGuestBunkSelection: cached?.holdAllowGuestBunkSelection ?? booking.holdAllowGuestBunkSelection ?? null,
         holdLowerBunkSurchargePerNight: cached?.holdLowerBunkSurchargePerNight ?? booking.holdLowerBunkSurchargePerNight ?? null,
         bunkPreference: cached?.bunkPreference ?? booking.bunkPreference ?? 'any',
+        holdMaxAdults: cached?.holdMaxAdults ?? booking.holdMaxAdults ?? null,
+        holdMaxChildren: cached?.holdMaxChildren ?? booking.holdMaxChildren ?? null,
+        holdCotAvailable: cached?.holdCotAvailable ?? booking.holdCotAvailable ?? null,
+        holdCotOptionalFeeInr: cached?.holdCotOptionalFeeInr ?? booking.holdCotOptionalFeeInr ?? null,
+        cotRequested: cached?.cotRequested ?? booking.cotRequested ?? false,
         holdSecurityDepositAmount: cached?.holdSecurityDepositAmount ?? booking.holdSecurityDepositAmount ?? null,
         holdBookingChannel: (urlParams.isAiReceptionistSrc ? 'ai_receptionist' : urlParams.isInstagramLinkSrc ? 'instagram_link' : urlParams.isMarketplaceBrand ? 'marketplace' : null) ?? cached?.holdBookingChannel ?? booking.holdBookingChannel ?? null,
         holdPackage: booking.holdPackage ?? null,
@@ -569,6 +591,11 @@ const GuestDetailsPage: React.FC = () => {
           holdAllowGuestBunkSelection: cached.holdAllowGuestBunkSelection ?? booking.holdAllowGuestBunkSelection ?? null,
           holdLowerBunkSurchargePerNight: cached.holdLowerBunkSurchargePerNight ?? booking.holdLowerBunkSurchargePerNight ?? null,
           bunkPreference: cached.bunkPreference ?? booking.bunkPreference ?? 'any',
+          holdMaxAdults: cached.holdMaxAdults ?? booking.holdMaxAdults ?? null,
+          holdMaxChildren: cached.holdMaxChildren ?? booking.holdMaxChildren ?? null,
+          holdCotAvailable: cached.holdCotAvailable ?? booking.holdCotAvailable ?? null,
+          holdCotOptionalFeeInr: cached.holdCotOptionalFeeInr ?? booking.holdCotOptionalFeeInr ?? null,
+          cotRequested: cached.cotRequested ?? booking.cotRequested ?? false,
           ...restoreDayEvent(booking, cached),
           holdSecurityDepositAmount: cached.holdSecurityDepositAmount ?? booking.holdSecurityDepositAmount ?? null,
           holdBookingChannel: cached.holdBookingChannel ?? booking.holdBookingChannel ?? null,
@@ -938,6 +965,16 @@ const GuestDetailsPage: React.FC = () => {
   // failed-payment fallback, both come from the LISTING OWNER (checkout-info) — never from the site's tenant, which on
   // the atlastays.com marketplace is the platform, and never Atlas's own number.
   const [checkoutInfo, setCheckoutInfo] = useState<ListingCheckoutInfo | null>(null);
+  // TASK-10300080: Gate B2B GST checkout fields strictly on host GST registration (CGST Act §32).
+  // Defaults fail-closed to false so GSTIN-less hosts never show B2B GST fields at checkout.
+  const canIssueGstInvoice =
+    typeof checkoutInfo?.canIssueGstInvoice === 'boolean'
+      ? checkoutInfo.canIssueGstInvoice
+      : canTenantIssueGstInvoice(
+          isMarketplaceMode()
+            ? (effectiveTenantSlug ? getCachedListingTenantContext(effectiveTenantSlug) : null)
+            : getTenantContext(),
+        );
   /** PAY-1130: Host-configured custom checkout fields (max 3: text, number, dropdown). */
   const [customCheckoutFields, setCustomCheckoutFields] = useState<CustomCheckoutFieldDef[]>([]);
   const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({});
@@ -1012,6 +1049,8 @@ const GuestDetailsPage: React.FC = () => {
   // + Checkout cover photo hydration from GET /listings/{id} / ListingPhotosContext when not passed via BookingContext
   const { getUrlsForListingId } = useListingPhotosFromApi();
   const [listingSecurityDeposit, setListingSecurityDeposit] = useState<number | null>(null);
+  const [listingMaxAdults, setListingMaxAdults] = useState<number | null>(null);
+  const [listingMaxChildren, setListingMaxChildren] = useState<number | null>(null);
   const [listingCoverPhotoUrl, setListingCoverPhotoUrl] = useState<string | null>(null);
   const [coverPhotoFailed, setCoverPhotoFailed] = useState(false);
 
@@ -1055,6 +1094,10 @@ const GuestDetailsPage: React.FC = () => {
           if (dorm.accommodationType === 'HostelDorm' && dorm.dormMinAge != null) {
             setListingDormMinAge(dorm.dormMinAge);
           }
+          const rawMaxAdults = parseOptionalPositiveInt(l.maxAdults ?? (l as Record<string, unknown>).MaxAdults);
+          if (rawMaxAdults !== null) setListingMaxAdults(rawMaxAdults);
+          const rawMaxChildren = parseOptionalNonNegativeInt(l.maxChildren ?? (l as Record<string, unknown>).MaxChildren);
+          if (rawMaxChildren !== null) setListingMaxChildren(rawMaxChildren);
         }
       })
       .catch(() => { /* non-critical */ });
@@ -1153,6 +1196,11 @@ const GuestDetailsPage: React.FC = () => {
       holdAllowGuestBunkSelection: booking.holdAllowGuestBunkSelection ?? null,
       holdLowerBunkSurchargePerNight: booking.holdLowerBunkSurchargePerNight ?? null,
       bunkPreference: booking.bunkPreference ?? 'any',
+      holdMaxAdults: booking.holdMaxAdults ?? listingMaxAdults ?? null,
+      holdMaxChildren: booking.holdMaxChildren ?? listingMaxChildren ?? null,
+      holdCotAvailable: booking.holdCotAvailable ?? null,
+      holdCotOptionalFeeInr: booking.holdCotOptionalFeeInr ?? null,
+      cotRequested: Boolean(booking.cotRequested),
       holdSecurityDepositAmount: booking.holdSecurityDepositAmount ?? null,
       holdBookingChannel: isAiReceptionistCheckout ? 'ai_receptionist' : isInstagramLinkCheckout ? 'instagram_link' : isMarketplaceCheckout ? 'marketplace' : (booking.holdBookingChannel ?? null),
       checkIn: booking.checkIn ?? null,
@@ -1169,7 +1217,7 @@ const GuestDetailsPage: React.FC = () => {
     holdId, holdToken, holdExpiresAt, holdListingId, priceBreakdown, booking.checkIn, booking.checkOut,
     booking.guests, booking.holdPropertySlug, booking.holdUnitSlug, booking.holdTenantSlug,
     booking.holdListingName, rawCheckoutCoverPhotoUrl, booking.holdCancellationTier, booking.holdCancellationWindowHours, booking.holdRefundFreeUntilUtc,
-    booking.holdGraceHours, booking.holdDormGenderPolicy, booking.dormGenderKind, booking.holdDormMinAge, booking.holdAllowGuestBunkSelection, booking.holdLowerBunkSurchargePerNight, booking.bunkPreference, booking.holdSecurityDepositAmount,
+    booking.holdGraceHours, booking.holdDormGenderPolicy, booking.dormGenderKind, booking.holdDormMinAge, booking.holdAllowGuestBunkSelection, booking.holdLowerBunkSurchargePerNight, booking.bunkPreference, booking.holdMaxAdults, booking.holdMaxChildren, listingMaxAdults, listingMaxChildren, booking.holdCotAvailable, booking.holdCotOptionalFeeInr, booking.cotRequested, booking.holdSecurityDepositAmount,
     booking.holdBookingChannel, isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout,
     booking.listingRatePlanId, booking.ratePlanName, propertySlug, unitSlug, effectiveTenantSlug,
     booking.dayEventListingId, booking.dayEventVisitors, booking.dayEventTermsAccepted, booking.dayEventSurchargeInr,
@@ -1254,8 +1302,9 @@ const GuestDetailsPage: React.FC = () => {
       ? booking.checkOut
       : toCalendarISO(getIstCalendarDate(new Date(booking.checkOut)));
     const guestsCount = booking.guests ?? 2;
+    const infantsForQuote = Math.max(0, Number(booking.infants ?? urlParams.infants ?? 0) || 0);
     const ratePlanId = booking.listingRatePlanId ?? null;
-    const quoteKey = `${listingIdNum}|${checkInDate}|${checkOutDate}|${guestsCount}|${ratePlanId ?? ''}|${effectiveTenantSlug ?? ''}`;
+    const quoteKey = `${listingIdNum}|${checkInDate}|${checkOutDate}|${guestsCount}|${infantsForQuote}|${ratePlanId ?? ''}|${effectiveTenantSlug ?? ''}`;
 
     if (priceBreakdown != null && hydratedQuoteKeyRef.current === null) {
       hydratedQuoteKeyRef.current = quoteKey;
@@ -1279,7 +1328,10 @@ const GuestDetailsPage: React.FC = () => {
       booking.pets ?? null,
       Array.isArray(booking.childAges) && booking.childAges.length > 0 ? booking.childAges : null,
       // GUEST-193: the checkout quote is always fresh; the short cache is for browsing only.
-      { bypassCache: true },
+      {
+        bypassCache: true,
+        ...(infantsForQuote > 0 ? { infants: infantsForQuote } : {}),
+      },
     )
       .then((quote) => {
         if (ac.signal.aborted || !quote) return;
@@ -1346,11 +1398,39 @@ const GuestDetailsPage: React.FC = () => {
     booking.checkIn,
     booking.checkOut,
     booking.guests,
+    booking.infants,
+    urlParams.infants,
     booking.listingRatePlanId,
     priceBreakdown,
     effectiveTenantSlug,
     updateBooking,
   ]);
+
+  const [cotAvailability, setCotAvailability] = useState<PublicCotAvailability | null>(null);
+  const [cotRequested, setCotRequested] = useState<boolean>(() => Boolean(booking.cotRequested));
+
+  useEffect(() => {
+    const id = holdListingId != null ? Number(holdListingId) : NaN;
+    if (!Number.isFinite(id) || id <= 0) return;
+    const ac = new AbortController();
+    const checkInIso = booking.checkIn ? toCalendarISO(getIstCalendarDate(new Date(booking.checkIn))) : null;
+    const checkOutIso = booking.checkOut ? toCalendarISO(getIstCalendarDate(new Date(booking.checkOut))) : null;
+    void fetchListingCotAvailability(id, checkInIso, checkOutIso, effectiveTenantSlug, ac.signal).then((result) => {
+      if (ac.signal.aborted || !result) return;
+      setCotAvailability(result);
+      if (!result.cotAvailable || result.freeForDates <= 0) {
+        setCotRequested(false);
+        updateBooking({ cotRequested: false });
+      }
+    });
+    return () => ac.abort();
+  }, [holdListingId, effectiveTenantSlug, booking.checkIn, booking.checkOut, updateBooking]);
+
+  const showCotSection = Boolean(
+    cotAvailability?.cotAvailable === true || (booking.holdCotAvailable === true && cotAvailability === null),
+  );
+  const cotSoldOut = cotAvailability !== null && cotAvailability.freeForDates <= 0;
+  const effectiveCotFeeInr = cotAvailability ? cotAvailability.optionalFeeInr : (booking.holdCotOptionalFeeInr ?? null);
 
   useEffect(() => {
     const id = holdListingId != null ? Number(holdListingId) : NaN;
@@ -1390,6 +1470,17 @@ const GuestDetailsPage: React.FC = () => {
   })();
   // GCP-028 / GCP-079: from the search the guest came through (kept on the stay) or from a link to this page.
   const infantsCount = booking.infants ?? urlParams.infants;
+  const childrenCount = Math.max(
+    booking.children ?? 0,
+    Array.isArray(booking.childAges) ? booking.childAges.length : 0,
+  );
+  const effectiveMaxAdults = booking.holdMaxAdults ?? listingMaxAdults ?? null;
+  const effectiveMaxChildren = booking.holdMaxChildren ?? listingMaxChildren ?? null;
+  const adultsChildrenLimitLabel = formatAdultsChildrenLimitLabel(
+    effectiveMaxAdults,
+    effectiveMaxChildren,
+    t,
+  );
   const infantsLine = infantsCount > 0
     ? booking.holdInfantsCountTowardGuestLimit
       ? `${infantsCount} ${infantsCount === 1 ? 'infant' : 'infants'} - counts toward the guest limit (free)`
@@ -2365,9 +2456,11 @@ const GuestDetailsPage: React.FC = () => {
           checkinDate,
           checkoutDate,
           guests: booking.guests ?? 1,
+          ...(childrenCount > 0 ? { children: childrenCount } : {}),
           ...(Array.isArray(booking.childAges) && booking.childAges.length > 0 ? { childAges: booking.childAges } : {}),
           // GCP-028: stored for the host; changes no price and no limit.
           ...(infantsCount > 0 ? { infants: infantsCount } : {}),
+          ...(!cotSoldOut && cotRequested ? { cotRequested: true } : {}),
           ...(includeBreakfast ? { includeBreakfast: true } : {}),
           ...(bringingPet ? { pets: 1, hasPets: true } : {}),
           ...(booking.listingRatePlanId != null ? { listingRatePlanId: booking.listingRatePlanId } : {}),
@@ -2379,7 +2472,7 @@ const GuestDetailsPage: React.FC = () => {
               : {}),
           ...(booking.dormGenderKind ? { dormGenderKind: booking.dormGenderKind } : {}),
           ...dayEventDraft,
-          ...(gstInvoiceEnabled && companyName.trim() && guestGstin.trim()
+          ...(canIssueGstInvoice && gstInvoiceEnabled && companyName.trim() && guestGstin.trim()
             ? { companyName: companyName.trim(), guestGstin: normalizeGstin(guestGstin) }
             : {}),
           ...(bookingForSomeoneElse && stayingGuestName.trim() && stayingGuestPhone.trim()
@@ -2423,7 +2516,7 @@ const GuestDetailsPage: React.FC = () => {
     };
     updateBooking({ holdId: Number(newHoldId), holdToken: token, holdExpiresAt: expiresIso });
     return { holdId: Number(newHoldId), holdToken: token, holdExpiresAt: expiresIso };
-  }, [holdListingId, booking.checkIn, booking.checkOut, booking.guests, booking.listingRatePlanId, resolvedBunkPreference, booking.dormGenderKind, includeBreakfast, bringingPet, isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout, effectiveTenantSlug, updateBooking, dayEventDraft]);
+  }, [holdListingId, booking.checkIn, booking.checkOut, booking.guests, booking.listingRatePlanId, resolvedBunkPreference, booking.dormGenderKind, includeBreakfast, bringingPet, cotRequested, cotSoldOut, isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout, effectiveTenantSlug, updateBooking, dayEventDraft, canIssueGstInvoice]);
 
   // ── PAY-010: UPI_QR / UPI_DEEPLINK checkout ──────────────────────────────────
   const [upiCheckout, setUpiCheckout] = useState<{
@@ -2543,8 +2636,8 @@ const GuestDetailsPage: React.FC = () => {
         return;
       }
 
-      // GUEST-084: Validate company name & GSTIN if B2B GST invoice toggle is on.
-      if (gstInvoiceEnabled) {
+      // GUEST-084 / TASK-10300080: Validate company name & GSTIN only when host can issue GST invoices and toggle is on.
+      if (canIssueGstInvoice && gstInvoiceEnabled) {
         const gstErrs = validateCompanyGstInput({ companyName, guestGstin });
         setCompanyNameError(gstErrs.companyNameError);
         setGstinError(gstErrs.gstinError);
@@ -2645,7 +2738,9 @@ const GuestDetailsPage: React.FC = () => {
           guestNationality: formData.nationality || 'India',
           selectedAddOns: selectedAddOnsList.length > 0 ? selectedAddOnsList : undefined,
           ...(infantsCount > 0 ? { infants: infantsCount } : {}),
+          ...(childrenCount > 0 ? { children: childrenCount } : {}),
           ...(Array.isArray(booking.childAges) && booking.childAges.length > 0 ? { childAges: booking.childAges } : {}),
+          ...(!cotSoldOut && cotRequested ? { cotRequested: true } : {}),
           ...(includeBreakfast ? { includeBreakfast: true } : {}),
           ...(bringingPet ? { pets: 1, hasPets: true } : {}),
           ...(booking.listingRatePlanId != null ? { listingRatePlanId: booking.listingRatePlanId } : {}),
@@ -2656,7 +2751,7 @@ const GuestDetailsPage: React.FC = () => {
               : {}),
           ...(booking.dormGenderKind ? { dormGenderKind: booking.dormGenderKind } : {}),
           ...dayEventDraft,
-          ...(gstInvoiceEnabled && companyName.trim() && guestGstin.trim()
+          ...(canIssueGstInvoice && gstInvoiceEnabled && companyName.trim() && guestGstin.trim()
             ? { companyName: companyName.trim(), guestGstin: normalizeGstin(guestGstin) }
             : {}),
           ...(bookingForSomeoneElse && stayingGuestName.trim() && stayingGuestPhone.trim()
@@ -3567,6 +3662,9 @@ const GuestDetailsPage: React.FC = () => {
         } else if ((status === 400 || status === 422) && apiCode === 'DORM_GENDER_ACK_REQUIRED') {
           setDormAckError(t('r5.guestDetails.dormRuleRequired'));
           setOrderError(t('r5.guestDetails.dormGenderNoPayment'));
+        } else if ((status === 400 || status === 422) && resolveAdultsChildrenErrorKey(apiCode)) {
+          const limitErrKey = resolveAdultsChildrenErrorKey(apiCode)!;
+          setOrderError(reason ?? t(limitErrKey));
         } else if (status === 409 && apiCode === 'STAY_RULE_REFUSED') {
           // The host's own stay rule (minimum stay, closed to arrival, stop-sell, ...): the API's sentence is accurate and readable, and
           // nobody "got there first", so never say that. Nothing was held and no money moved.
@@ -3640,12 +3738,12 @@ const GuestDetailsPage: React.FC = () => {
       holdListingId, updateBooking, navigate, booking.checkIn, booking.checkOut, booking.listingRatePlanId, resolvedBunkPreference, booking.dormGenderKind,
       isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout, displayTotal,
       checkInDisplay, checkOutDisplay, brandName, effectiveTenantSlug,
-      appliedPromoCode, appliedReferralCode, bringingPet, includeBreakfast, selectedPaymentPlan,
+      appliedPromoCode, appliedReferralCode, bringingPet, includeBreakfast, cotRequested, cotSoldOut, selectedPaymentPlan,
       isMultiRoomCheckout, booking.holdGroupReference, booking.holdMultiRoomSelections,
       promoDiscountAmount, referralDiscountAmount, phoneVerificationToken, currency,
       appliedGiftCert, isZeroBalanceGiftCert, netPayableAfterGiftCert,
       offSessionMandateEnabled, offSessionMandateOptIn,
-      customCheckoutFields, customFieldValues, t,
+      customCheckoutFields, customFieldValues, canIssueGstInvoice, t,
     ],
   );
 
@@ -4156,6 +4254,9 @@ const GuestDetailsPage: React.FC = () => {
                     : `${booking.guests ?? 1} ${t('bookingWidget.guestsLower')}`}
                 </span>
                 {infantsLine && <span data-testid="gd-infants-line">{infantsLine}</span>}
+                {adultsChildrenLimitLabel && (
+                  <span data-testid="gd-adults-children-limit">{adultsChildrenLimitLabel}</span>
+                )}
                 <span style={{ color: '#d6c2a8' }}>·</span>
                 {propertySlug && unitSlug && (
                   <Link to={`/homes/${propertySlug}/${unitSlug}`} className="gd-recap-edit-link">
@@ -4710,6 +4811,56 @@ const GuestDetailsPage: React.FC = () => {
                   </div>
                 )}
 
+                {/* NEW-GCP-117: Baby cot availability & request checkbox */}
+                {showCotSection && (
+                  <div
+                    className="gd-card"
+                    style={{ padding: '12px 14px', marginBottom: 14 }}
+                    data-testid="gd-cot-section"
+                  >
+                    <p
+                      data-testid="gd-cot-availability"
+                      style={{
+                        margin: 0,
+                        fontSize: 13,
+                        fontWeight: 600,
+                        color: cotSoldOut ? 'var(--support-error, #b91c1c)' : 'var(--gd-ink)',
+                      }}
+                    >
+                      {cotSoldOut
+                        ? t('guestCounts.cotNoneFreeForDates')
+                        : effectiveCotFeeInr != null && effectiveCotFeeInr > 0
+                          ? t('guestCounts.cotAvailableWithFee', { fee: displayPrice(effectiveCotFeeInr) })
+                          : t('guestCounts.cotAvailableFree')}
+                    </p>
+                    <label
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 10,
+                        marginTop: 8,
+                        minHeight: 44,
+                        fontSize: 13,
+                        cursor: cotSoldOut ? 'not-allowed' : 'pointer',
+                        opacity: cotSoldOut ? 0.6 : 1,
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        data-testid="gd-cot-request-checkbox"
+                        disabled={cotSoldOut}
+                        checked={!cotSoldOut && cotRequested}
+                        onChange={(e) => {
+                          const next = e.target.checked;
+                          setCotRequested(next);
+                          updateBooking({ cotRequested: next });
+                        }}
+                      />
+                      <span>{t('guestCounts.requestBabyCot')}</span>
+                    </label>
+                  </div>
+                )}
+
                 {/* GUEST-090: Quick stay-preference chips */}
                 <div style={{ marginBottom: 14 }}>
                   <StayPreferenceChips
@@ -4781,29 +4932,31 @@ const GuestDetailsPage: React.FC = () => {
               emailError={stayingGuestErrors.emailError}
             />
 
-            {/* GUEST-084: Optional B2B GST invoice company name & GSTIN */}
-            <CompanyGstFields
-              enabled={gstInvoiceEnabled}
-              onToggle={(next) => {
-                setGstInvoiceEnabled(next);
-                if (!next) {
-                  setCompanyNameError(undefined);
-                  setGstinError(undefined);
-                }
-              }}
-              companyName={companyName}
-              onCompanyNameChange={(val) => {
-                setCompanyName(val);
-                if (companyNameError) setCompanyNameError(undefined);
-              }}
-              guestGstin={guestGstin}
-              onGuestGstinChange={(val) => {
-                setGuestGstin(val);
-                if (gstinError) setGstinError(undefined);
-              }}
-              companyNameError={companyNameError}
-              gstinError={gstinError}
-            />
+            {/* GUEST-084 / TASK-10300080: Optional B2B GST invoice company name & GSTIN (GST-registered hosts only) */}
+            {canIssueGstInvoice && (
+              <CompanyGstFields
+                enabled={gstInvoiceEnabled}
+                onToggle={(next) => {
+                  setGstInvoiceEnabled(next);
+                  if (!next) {
+                    setCompanyNameError(undefined);
+                    setGstinError(undefined);
+                  }
+                }}
+                companyName={companyName}
+                onCompanyNameChange={(val) => {
+                  setCompanyName(val);
+                  if (companyNameError) setCompanyNameError(undefined);
+                }}
+                guestGstin={guestGstin}
+                onGuestGstinChange={(val) => {
+                  setGuestGstin(val);
+                  if (gstinError) setGstinError(undefined);
+                }}
+                companyNameError={companyNameError}
+                gstinError={gstinError}
+              />
+            )}
 
             {/* GUEST-179: Optional Indian 6-digit PIN auto-fill for billing city & canonical state */}
             <div className="mb-4">
@@ -5102,9 +5255,12 @@ const GuestDetailsPage: React.FC = () => {
                   aria-invalid={Boolean(consentError)} aria-describedby={consentError ? 'gd-consent-error' : undefined}
                   data-testid="guest-booking-consent" />
                 <div className="gd-consent-body">
-                  <label htmlFor="gd-consent">{t('checkout.dpdpConsentPrefix')} <b>{consentEntityName}</b> {t('checkout.dpdpConsentSuffix')}</label>{' '}
-                  <Link to="/privacy" className="gd-consent-link">{t('footer.privacyPolicyTitle')}</Link>{' '}&amp;{' '}
-                  <Link to="/terms" className="gd-consent-link">{t('checkout.guestTerms')}</Link>.
+                  <label htmlFor="gd-consent">{t('checkout.dpdpConsentPrefix')} <b>{consentEntityName}</b> {t('checkout.dpdpConsentSuffix')}</label>
+                  <span className="gd-consent-links">
+                    <Link to="/privacy" className="gd-consent-link">{t('footer.privacyPolicyTitle')}</Link>
+                    <span aria-hidden="true">&amp;</span>
+                    <Link to="/terms" className="gd-consent-link">{t('checkout.guestTerms')}</Link>
+                  </span>
                   <span className="gd-consent-tag">{t('checkout.requiredDpdpTag')}</span>
                 </div>
               </div>
@@ -6843,7 +6999,17 @@ const gdStyles = `
 }
 .gd-consent-body { font-size: 13px; color: var(--gd-ink-soft); line-height: 1.5; }
 .gd-consent-body b { color: var(--gd-ink); font-weight: 600; }
-.gd-consent-link { color: var(--gd-accent-text); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.gd-consent-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin-top: 2px; }
+.gd-consent-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 2px;
+  color: var(--gd-accent-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .gd-consent-tag {
   display: inline-flex;
   align-items: center;
@@ -6852,7 +7018,7 @@ const gdStyles = `
   color: var(--gd-accent-text);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  margin-left: 6px;
+  margin-top: 2px;
 }
 
 /* Aside (desktop sticky) */

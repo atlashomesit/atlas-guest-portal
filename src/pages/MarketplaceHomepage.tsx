@@ -47,6 +47,7 @@ import {
   type CompareStayItem,
 } from '@/components/marketplace/CompareStaysDrawer';
 import { TopHostBadge, type TopHostStatsDto } from '@/components/marketplace/TopHostBadge';
+import GuestReadyHostBadge, { type HostReadinessBadgeDto } from '@/components/property/GuestReadyHostBadge';
 import SplitStayPairCard from '@/components/marketplace/SplitStayPairCard';
 import {
   buildClientSplitStayPairs,
@@ -137,6 +138,8 @@ type MarketplacePropertyApi = {
   listingName: string;
   latitude?: number | null;
   longitude?: number | null;
+  isGuestReadyHost?: boolean;
+  engagementBadge?: HostReadinessBadgeDto | null;
 };
 
 type MarketplaceItem = {
@@ -213,6 +216,9 @@ type MarketplaceItem = {
   // MKT-047: Top host badge + criteria stats
   topHost?: boolean;
   topHostStats?: TopHostStatsDto | null;
+  // HENG-015: Guest-Ready Host engagement badge
+  isGuestReadyHost?: boolean;
+  engagementBadge?: HostReadinessBadgeDto | null;
   // MKT-058 / MKT-059 / MKT-075: flexible & shifted date search match fields
   matchedCheckIn?: string | null;
   matchedCheckOut?: string | null;
@@ -430,6 +436,8 @@ function mapMarketplacePropertiesToItems(rows: MarketplacePropertyApi[]): Market
       slug: getPropertySlug({ property_name: title }),
       latitude: row.latitude ?? null,
       longitude: row.longitude ?? null,
+      isGuestReadyHost: row.isGuestReadyHost === true,
+      engagementBadge: row.engagementBadge ?? null,
     });
   }
   return out;
@@ -1282,6 +1290,12 @@ export default function MarketplaceHomepage() {
     }
     const guests = searchParams.get('guests');
     if (guests) p.set('guests', guests);
+    const adults = searchParams.get('adults');
+    if (adults && Number(adults) > 0) p.set('adults', adults);
+    const children = searchParams.get('children');
+    if (children && Number(children) > 0) p.set('children', children);
+    const infants = searchParams.get('infants');
+    if (infants && Number(infants) > 0) p.set('infants', infants);
     if (minPrice != null) p.set('minPrice', String(minPrice));
     if (maxPrice != null) p.set('maxPrice', String(maxPrice));
     // MKT-026: the server filters on real amenity codes before pagination, so page 2+ is filtered too.
@@ -1990,6 +2004,12 @@ export default function MarketplaceHomepage() {
     }
     const guests = searchParams.get('guests');
     if (guests) p.set('guests', guests);
+    const adults = searchParams.get('adults');
+    if (adults && Number(adults) > 0) p.set('adults', adults);
+    const children = searchParams.get('children');
+    if (children && Number(children) > 0) p.set('children', children);
+    const infants = searchParams.get('infants');
+    if (infants && Number(infants) > 0) p.set('infants', infants);
     if (category !== 'all') p.set('category', category);
     if (serverAmenityGroupsParam) p.set('amenityGroups', serverAmenityGroupsParam);
     if (serverPetFriendly) p.set('petFriendly', 'true');
@@ -3178,6 +3198,14 @@ export default function MarketplaceHomepage() {
                     const hasWave20 = Boolean(replySpeedBadge) || includedPerks.length > 0 || Boolean(groupMatchLabel);
 
                     const featureBadges: Array<{ id: string; node: React.ReactNode }> = [];
+
+                    // HENG-012: Place Guest-Ready Host inside MAX_VISIBLE_CARD_BADGES=3 so qualifying hosts are never hidden in overflow.
+                    if (item.isGuestReadyHost === true) {
+                      featureBadges.push({
+                        id: 'guest-ready-host',
+                        node: <GuestReadyHostBadge earned badge={item.engagementBadge} compact />,
+                      });
+                    }
 
                     if (hasSelectedStayDates && (item.openUnitsForDates === 1 || item.openUnitsForDates === 2)) {
                       featureBadges.push({

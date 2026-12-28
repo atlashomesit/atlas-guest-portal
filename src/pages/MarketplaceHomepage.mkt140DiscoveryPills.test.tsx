@@ -133,8 +133,14 @@ function stubApi() {
   );
 }
 
+function isPrimaryListingsRequest(url: URL): boolean {
+  return url.pathname === '/marketplace/listings' && url.searchParams.get('pageSize') !== '50';
+}
+
 describe('MKT-140: Available tonight and Monthly stays (28+ nights) discovery pills (393px)', () => {
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 28, 12, 0, 0));
     clearMarketplaceCardPriceCache();
     Object.defineProperty(window, 'innerWidth', { value: 393, writable: true, configurable: true });
     stubApi();
@@ -143,6 +149,7 @@ describe('MKT-140: Available tonight and Monthly stays (28+ nights) discovery pi
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 
   it('sets tonight..tomorrow dates when clicking "Available tonight" and clears on second tap', async () => {
@@ -162,12 +169,12 @@ describe('MKT-140: Available tonight and Monthly stays (28+ nights) discovery pi
     const expectedTonight = getTonightDateRange();
     fireEvent.click(tonightPill);
     await settleUntil(
-      () => requestedUrls.filter((u) => u.pathname === '/marketplace/listings').at(-1)?.searchParams.get('checkIn') === expectedTonight.checkIn,
+      () => requestedUrls.filter(isPrimaryListingsRequest).at(-1)?.searchParams.get('checkIn') === expectedTonight.checkIn,
     );
     await settle();
 
     expect(tonightPill).toHaveAttribute('aria-pressed', 'true');
-    const lastListingCall = requestedUrls.filter((u) => u.pathname === '/marketplace/listings').at(-1);
+    const lastListingCall = requestedUrls.filter(isPrimaryListingsRequest).at(-1);
     expect(lastListingCall?.searchParams.get('checkIn')).toBe(expectedTonight.checkIn);
     expect(lastListingCall?.searchParams.get('checkOut')).toBe(expectedTonight.checkOut);
 
@@ -193,12 +200,12 @@ describe('MKT-140: Available tonight and Monthly stays (28+ nights) discovery pi
     const expectedMonthly = getMonthlyStayDateRange();
     fireEvent.click(monthlyPill);
     await settleUntil(
-      () => requestedUrls.filter((u) => u.pathname === '/marketplace/listings').at(-1)?.searchParams.get('checkIn') === expectedMonthly.checkIn,
+      () => requestedUrls.filter(isPrimaryListingsRequest).at(-1)?.searchParams.get('checkIn') === expectedMonthly.checkIn,
     );
     await settle();
 
     expect(monthlyPill).toHaveAttribute('aria-pressed', 'true');
-    const lastListingCall = requestedUrls.filter((u) => u.pathname === '/marketplace/listings').at(-1);
+    const lastListingCall = requestedUrls.filter(isPrimaryListingsRequest).at(-1);
     expect(lastListingCall?.searchParams.get('checkIn')).toBe(expectedMonthly.checkIn);
     expect(lastListingCall?.searchParams.get('checkOut')).toBe(expectedMonthly.checkOut);
 

@@ -13,9 +13,27 @@ const GUEST_LINKS: ReadonlyArray<{ path: string; keys?: readonly string[] }> = [
   { path: "/checkin/:bookingRef", keys: ["t", "token", "guestToken"] },
   { path: "/pre-arrival", keys: ["token"] },
   { path: "/house-rules/:bookingRef" },
+  { path: "/your-booking" },
   { path: "/your-booking/:token" },
+  { path: "/find-booking" },
   { path: "/pay/:token" },
+  { path: "/trip-summary/:shareToken" },
+  { path: "/privacy", keys: ["stayHost", "stay"] },
+  { path: "/privacy-policy", keys: ["stayHost", "stay"] },
+  { path: "/terms", keys: ["stayHost", "stay"] },
+  { path: "/terms-and-conditions", keys: ["stayHost", "stay"] },
 ];
+
+/**
+ * TASK-10300077 / STAY-008-FE: All 13+ guest post-booking, check-in, lookup, payment, and stay routes
+ * that belong to the individual host rather than the Atlastays marketplace discovery surface.
+ */
+export const GUEST_STAY_ROUTE_REGEX =
+  /^\/(booking|check-?in|your-booking|find-booking|pay|pre-arrival|stay-extension|house-rules|review|guide|trip-summary|kiosk|lobby)\b/i;
+
+export function isGuestStayRoutePath(pathname: string): boolean {
+  return GUEST_STAY_ROUTE_REGEX.test(pathname);
+}
 
 export function isGuestLink(pathname: string, search: string): boolean {
   const params = new URLSearchParams(search);

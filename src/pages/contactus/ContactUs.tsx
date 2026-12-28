@@ -174,9 +174,9 @@ const ContactUs = () => {
                                 )}
                             </div>
                             {hasEmail && (
-                            <Typography variant="muted">
-                                {t("contactUs.preferEmail")}{" "}
-                                <a className="text-cta-primary font-semibold hover:underline" href={`mailto:${contactEmail}`}>
+                            <Typography variant="muted" className="flex flex-wrap items-center gap-x-1.5">
+                                <span>{t("contactUs.preferEmail")}</span>
+                                <a className="inline-flex min-h-[44px] items-center text-cta-primary font-semibold hover:underline break-all" href={`mailto:${contactEmail}`}>
                                     {contactEmail}
                                 </a>
                             </Typography>
@@ -282,16 +282,16 @@ const ContactUs = () => {
                             <div className="space-y-6">
                                 <div className="space-y-2">
                                     <Typography variant="muted" className="text-xs font-semibold uppercase">{t("contactUs.callLabel")}</Typography>
-                                    <a className="font-semibold text-lg text-cta-primary hover:text-cta-primary/80 transition" href={getTelLink()}>{formatDisplayNumber()}</a>
+                                    <a className="inline-flex min-h-[44px] items-center font-semibold text-lg text-cta-primary hover:text-cta-primary/80 transition" href={getTelLink()}>{formatDisplayNumber()}</a>
                                 </div>
                                 <div className="space-y-2">
                                     <Typography variant="muted" className="text-xs font-semibold uppercase">WhatsApp</Typography>
-                                    <a className="font-semibold text-lg text-cta-primary hover:text-cta-primary/80 transition" href={getWhatsAppLink()} target="_blank" rel="noopener noreferrer">{formatDisplayNumber()}</a>
+                                    <a className="inline-flex min-h-[44px] items-center font-semibold text-lg text-cta-primary hover:text-cta-primary/80 transition" href={getWhatsAppLink()} target="_blank" rel="noopener noreferrer">{formatDisplayNumber()}</a>
                                 </div>
                                 {hasEmail && (
                                 <div className="space-y-2">
                                     <Typography variant="muted" className="text-xs font-semibold uppercase">{t("checkout.email")}</Typography>
-                                    <a className="font-semibold text-lg text-cta-primary hover:text-cta-primary/80 transition break-all" href={`mailto:${contactEmail}`}>
+                                    <a className="inline-flex min-h-[44px] items-center font-semibold text-lg text-cta-primary hover:text-cta-primary/80 transition break-all" href={`mailto:${contactEmail}`}>
                                         {contactEmail}
                                     </a>
                                 </div>
@@ -308,10 +308,10 @@ const ContactUs = () => {
                             <Typography variant="subtitle">{t("contactUs.jumpToPages")}</Typography>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
-                            <Link to="/policies" aria-label={t('r5.contact.policiesAria')} className="px-4 py-3 rounded-lg border border-border-subtle bg-bg-surface hover:border-cta-primary hover:bg-cta-primary/5 font-semibold text-text-primary transition-colors duration-250 text-center text-sm">{t("footer.policies")}</Link>
-                            <Link to="/faq" aria-label={t('r5.contact.faqAria')} className="px-4 py-3 rounded-lg border border-border-subtle bg-bg-surface hover:border-cta-primary hover:bg-cta-primary/5 font-semibold text-text-primary transition-colors duration-250 text-center text-sm">{t("footer.navFaqs")}</Link>
-                            <Link to="/terms" aria-label={t('r5.contact.termsAria')} className="px-4 py-3 rounded-lg border border-border-subtle bg-bg-surface hover:border-cta-primary hover:bg-cta-primary/5 font-semibold text-text-primary transition-colors duration-250 text-center text-sm">{t("footer.terms")}</Link>
-                            <Link to={ctaNav.to} aria-label={t('r5.contact.bookAria', { tenant: tenantLabel })} className="px-4 py-3 rounded-lg border border-border-subtle bg-bg-surface hover:border-cta-primary hover:bg-cta-primary/5 font-semibold text-text-primary transition-colors duration-250 text-center text-sm">{t("bookingWidget.book")}</Link>
+                            <Link to="/policies" aria-label={t('r5.contact.policiesAria')} className="inline-flex min-h-[44px] items-center justify-center px-4 py-3 rounded-lg border border-border-subtle bg-bg-surface hover:border-cta-primary hover:bg-cta-primary/5 font-semibold text-text-primary transition-colors duration-250 text-center text-sm">{t("footer.policies")}</Link>
+                            <Link to="/faq" aria-label={t('r5.contact.faqAria')} className="inline-flex min-h-[44px] items-center justify-center px-4 py-3 rounded-lg border border-border-subtle bg-bg-surface hover:border-cta-primary hover:bg-cta-primary/5 font-semibold text-text-primary transition-colors duration-250 text-center text-sm">{t("footer.navFaqs")}</Link>
+                            <Link to="/terms" aria-label={t('r5.contact.termsAria')} className="inline-flex min-h-[44px] items-center justify-center px-4 py-3 rounded-lg border border-border-subtle bg-bg-surface hover:border-cta-primary hover:bg-cta-primary/5 font-semibold text-text-primary transition-colors duration-250 text-center text-sm">{t("footer.terms")}</Link>
+                            <Link to={ctaNav.to} aria-label={t('r5.contact.bookAria', { tenant: tenantLabel })} className="inline-flex min-h-[44px] items-center justify-center px-4 py-3 rounded-lg border border-border-subtle bg-bg-surface hover:border-cta-primary hover:bg-cta-primary/5 font-semibold text-text-primary transition-colors duration-250 text-center text-sm">{t("bookingWidget.book")}</Link>
                         </div>
                         <div className="bg-bg-surface border border-dashed border-cta-primary/30 rounded-lg p-5 text-sm text-text-muted space-y-2">
                             <p className="font-semibold text-text-primary">{t("contactUs.quickResponse")}</p>

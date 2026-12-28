@@ -30,6 +30,7 @@ import { brandButtonStyle } from '../utils/brandButtonStyle';
 import { toSafeHttpsUrl, toSafeRedirectUrl } from '../utils/safeUrl';
 import { useTranslation } from '@/hooks/useTranslation';
 import { guestErrorText } from '@/utils/serverReason';
+import { useRegisterGuestStayMeta } from '@/contexts/GuestStayContext';
 
 export { brandButtonStyle };
 
@@ -92,6 +93,13 @@ export default function PayLinkPage() {
   const navigate = useNavigate();
 
   const [summary, setSummary] = useState<PayLinkSummary | null>(null);
+  useRegisterGuestStayMeta(
+    summary
+      ? {
+          hostBrandName: summary.hostName?.trim() || summary.propertyName?.trim() || null,
+        }
+      : null,
+  );
   const [loadError, setLoadError] = useState<string | null>(null);
   /** A 5xx or network failure on load is worth one more try from the guest; a bad link (404) is not. */
   const [loadErrorTransient, setLoadErrorTransient] = useState(false);
@@ -410,9 +418,16 @@ export default function PayLinkPage() {
     }
   }, [upi, navigate, t]);
 
+  const payLinkSiteName =
+    summary?.hostBrandName?.trim() ||
+    summary?.hostName?.trim() ||
+    summary?.propertyName?.trim() ||
+    'Your host';
+  const payLinkSeoTitle = summary ? `${t('payLink.seoTitle')} | ${payLinkSiteName}` : t('payLink.seoTitle');
+
   return (
     <main className="mx-auto max-w-lg px-4 py-8 sm:py-10" data-testid="pay-link-page">
-      <SEO title={t('payLink.seoTitle')} description={t('payLink.seoDesc')} robots="noindex, nofollow" />
+      <SEO title={payLinkSeoTitle} description={t('payLink.seoDesc')} siteName={payLinkSiteName} robots="noindex, nofollow" />
       {!summary && !loadError && (
         <div
           className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1"
@@ -538,15 +553,27 @@ export default function PayLinkPage() {
               </p>
             )}
 
-            {((typeof summary.paidSoFarInr === 'number' && summary.paidSoFarInr > 0) ||
-              (summary.allowPartialPayments && typeof summary.totalAmountInr === 'number' && summary.totalAmountInr > 0)) && (() => {
+            {(() => {
+              // STAY-016: Never render room-stay payment progress on OTA-prepaid bookings (protects host net payout)
+              // or on fixed-price add-on/early-checkin/late-checkout upsell links (avoids 100%-paid room progress mismatch).
+              if (summary.isOtaPrepaid || summary.isAddOnUpsell || Boolean(summary.upgradeTitle)) return null;
+              const paidSoFarInr =
+                typeof summary.amountPaidInr === 'number'
+                  ? summary.amountPaidInr
+                  : typeof summary.paidSoFarInr === 'number'
+                    ? summary.paidSoFarInr
+                    : 0;
+              const showPartialProgress =
+                paidSoFarInr > 0 ||
+                (summary.allowPartialPayments && typeof summary.totalAmountInr === 'number' && summary.totalAmountInr > 0);
+              if (!showPartialProgress) return null;
               const progressPct = typeof summary.totalAmountInr === 'number' && summary.totalAmountInr > 0
-                ? Math.min(100, Math.max(0, Math.round(((summary.paidSoFarInr ?? 0) / summary.totalAmountInr) * 100)))
+                ? Math.min(100, Math.max(0, Math.round((paidSoFarInr / summary.totalAmountInr) * 100)))
                 : null;
               return (
                 <div className="mt-3 rounded-xl bg-stone-50 p-3 text-xs text-stone-700" data-testid="pay-link-partial-progress">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span>{t('payLink.paidSoFar')}: <strong className="tabular-nums text-stone-900">{formatInr(summary.paidSoFarInr ?? 0, summary.currency)}</strong></span>
+                    <span>{t('payLink.paidSoFar')}: <strong className="tabular-nums text-stone-900">{formatInr(paidSoFarInr, summary.currency)}</strong></span>
                     <span>{t('payLink.remaining')}: <strong className="tabular-nums text-stone-900">{formatInr(effectiveRemaining, summary.currency)}</strong></span>
                   </div>
                   {progressPct !== null && (

@@ -375,7 +375,8 @@
     "copied": "কপি হয়েছে",
     "copy": "কপি করুন",
     "loadError": "আগমন বিবরণ লোড করা যায়নি.",
-    "bookingNumber": "বুকিং {{id}}"
+    "bookingNumber": "বুকিং {{id}}",
+    "linkActive": "লিংক সক্রিয়"
   },
   "serviceRequests": {
     "title": "থাকার সময় কিছু প্রয়োজন?",
@@ -416,7 +417,12 @@
     "addExtra": "অতিরিক্ত যোগ করুন",
     "addedToStay": "আপনার থাকার সাথে যোগ করা হয়েছে",
     "couldNotAddNow": "এই মুহূর্তে এই অতিরিক্ত পরিষেবা যোগ করা যায়নি.",
-    "couldNotAdd": "অতিরিক্ত পরিষেবা যোগ করা যায়নি."
+    "couldNotAdd": "অতিরিক্ত পরিষেবা যোগ করা যায়নি.",
+    "onlyLeftForDates": "আপনার তারিখের জন্য মাত্র {{count}}টি বাকি আছে",
+    "soldOutForDates": "আপনার তারিখের জন্য শেষ হয়ে গেছে",
+    "notEnoughForDates": "আপনার থাকার তারিখগুলির জন্য পর্যাপ্ত অবশিষ্ট নেই. অনুগ্রহ করে কম সংখ্যা বেছে নিন.",
+    "decreaseQuantity": "{{name}} এর সংখ্যা কমান",
+    "increaseQuantity": "{{name}} এর সংখ্যা বাড়ান"
   },
   "selfCheckout": {
     "title": "আজ কি চেক-আউট করছেন?",
@@ -657,7 +663,10 @@
     "waiverAlreadySigned": "মকুব চুক্তি ইতিমধ্যেই স্বাক্ষরিত হয়েছে.",
     "yourContactDetails": "আপনার যোগাযোগের বিবরণ",
     "youreCheckedIn": "আপনার চেক-ইন সম্পন্ন হয়েছে!",
-    "yourRooms": "আপনার ঘরগুলি"
+    "yourRooms": "আপনার ঘরগুলি",
+    "optionalEmailForReceipt": "ঐচ্ছিক - আপনার বুকিং রসিদ পাঠাতে আপনার ব্যক্তিগত ইমেল যোগ করুন.",
+    "optionalEmailForGstInvoice": "ঐচ্ছিক - আপনার জিএসটি চালান পাঠাতে আপনার ব্যক্তিগত ইমেল যোগ করুন.",
+    "usedToSendStayUpdates": "আপনার বুকিং নিশ্চিতকরণ এবং থাকার আপডেট পাঠাতে ব্যবহৃত হয়."
   },
   "footer": {
     "aboutUs": "আমাদের সম্পর্কে",
@@ -979,7 +988,15 @@
     "cancelReasonPlaceholder": "যেমন পরিকল্পনার পরিবর্তন বা জরুরি অবস্থা…",
     "acrossIndiaCheckout": "সারা ভারতে {{brand}} - একই নিরাপদ চেকআউট.",
     "referralShareDesc": "আপনার কোড শেয়ার করুন এবং আপনার বন্ধুরা তাদের প্রথম {{brand}} বুকিংয়ে {{amount}} ছাড় পাবে.",
-    "orWord": "অথবা"
+    "orWord": "অথবা",
+    "mapsApproxHint": "আনুমানিক এলাকা - সঠিক অবস্থানের জন্য হোস্টকে জিজ্ঞাসা করুন",
+    "mapsApproxPinNotSet": "আনুমানিক এলাকা - হোস্ট সঠিক পিন সেট করেননি",
+    "downloadGuidebookPdf": "গাইডবুক ডাউনলোড করুন",
+    "downloadProformaInvoicePdf": "প্রফর্মা চালান ডাউনলোড করুন",
+    "downloadBillOfSupplyPdf": "বিল অফ সাপ্লাই ডাউনলোড করুন",
+    "downloadPosReceiptPdf": "পিওএস রসিদ ডাউনলোড করুন",
+    "downloadSplitBillPdf": "স্প্লিট বিল {{slot}} ডাউনলোড করুন",
+    "downloadSplitBillNamedPdf": "স্প্লিট বিল {{slot}} - {{name}} ডাউনলোড করুন"
   },
   "marketplace": {
     "title": "অ্যাটলাসস্টেজ মার্কেটপ্লেস",
@@ -2496,7 +2513,7 @@
     "viewFullHouseRulesDocument": "সম্পূর্ণ বাড়ির নিয়মাবলির নথি দেখুন",
     "yourHostWillBeNotifiedAs": "আপনি গ্রহণ করার সাথে সাথেই আপনার হোস্টকে জানানো হবে এবং তিনি শীঘ্রই আপনার বুকিং নিশ্চিত করবেন.",
     "thisLobbyTabletNeedsAProperty": "অতিথিরা চেক-ইন করার আগে এই লবি ট্যাবলেটে সেটিংস থেকে একটি প্রপার্টি কিয়স্ক কী প্রয়োজন.",
-    "pleaseEnterYourBookingReferenceE": "অনুগ্রহ করে আপনার বুকিং রেফারেন্স লিখুন - যেমন এটিএল-১২৩৪.",
+    "pleaseEnterYourBookingReferenceE": "অনুগ্রহ করে আপনার বুকিং রেফারেন্স লিখুন - যেমন বিকে-১২৩৪.",
     "pleaseEnterYourLastName": "অনুগ্রহ করে আপনার পদবি লিখুন.",
     "bookingNotFoundForThisProperty": "এই প্রপার্টির জন্য বুকিং পাওয়া যায়নি. অনুগ্রহ করে আপনার রেফারেন্স, পদবি বা কিয়স্ক কী যাচাই করুন.",
     "unableToFindReservationPleaseContact": "রিজার্ভেশন খুঁজে পাওয়া যায়নি. অনুগ্রহ করে ফ্রন্ট ডেস্ক কর্মীদের সাথে যোগাযোগ করুন.",
@@ -3635,7 +3652,7 @@
     "hostTyping": "হোস্ট টাইপ করছেন…",
     "urgentCallHost": "জরুরি? হোস্টকে কল করুন",
     "askYourHostAQuestionOr": "আপনার হোস্টকে একটি প্রশ্ন করুন বা পূর্ববর্তী উত্তরগুলো পড়ুন.",
-    "typicalHostReplyTimeUnderHour": "সাধারণত হোস্টের উত্তর দেওয়ার সময় - দিনের বেলায় ১ ঘণ্টার কম",
+    "typicalHostReplyTimeUnderHour": "আপনি বার্তা পাঠালে আপনার হোস্টকে জানানো হয়. পৌঁছানোর জরুরি সাহায্যের জন্য সরাসরি হোস্টকে কল বা বার্তা করুন.",
     "loadingMessages": "বার্তা লোড হচ্ছে…",
     "noMessagesYetSendYourHost": "এখনো কোনো বার্তা নেই. নিচে আপনার হোস্টকে একটি প্রশ্ন পাঠান.",
     "viewAttachedPhoto": "সংযুক্ত ছবি {{value1}} দেখুন",
@@ -3958,7 +3975,7 @@
     "egLonavala": "যেমন লোনাভালা",
     "egPincode": "যেমন ৪১০৪০১",
     "egWeddingCode": "যেমন ওয়েডিং২৬",
-    "egBookingCodeShort": "যেমন এটিএল-৯৪৮১",
+    "egBookingCodeShort": "যেমন বিকে-৯৪৮১",
     "egLastNameSharma": "যেমন শর্মা",
     "egPromoSummer": "যেমন সামার২৫",
     "checkingEllipsis": "যাচাই করা হচ্ছে…",
@@ -3974,7 +3991,7 @@
     "amountLower": "{{amount}} কম",
     "amountHigher": "{{amount}} বেশি",
     "rupeeAnyPlaceholder": "টাকা যেকোনো",
-    "egBookingRefLong": "যেমন এটিএল২০২৬-০০১২৩৪",
+    "egBookingRefLong": "যেমন বিকে২০২৬-০০১২৩৪",
     "egGuestCountTwo": "যেমন ২",
     "egPhoneUkIn": "যেমন ৯৮৭৬৫ ৪৩২১০ অথবা আন্তর্জাতিক নম্বর",
     "whatsappRequiredForArrivalDetails": "হোয়াটসঅ্যাপে আপনার ওয়াই-ফাই বিবরণ, আগমনের দিকনির্দেশনা এবং দরজার পাসকী পেতে আবশ্যক.",
@@ -3986,7 +4003,10 @@
     "whyDirectBulletHost": "চেক-ইন সময়, বিশেষ অনুরোধ এবং স্থানীয় পরামর্শের জন্য হোস্টের সাথে সরাসরি যোগাযোগ.",
     "whyDirectBulletPolicy": "স্পষ্ট বাতিলকরণ নীতি এবং এই ওয়েবসাইটেই তাৎক্ষণিক নিশ্চিতকরণ.",
     "netAnchorDirectBadge": "হোস্টের কাছে সরাসরি বুক করুন - কোনো বুকিং সাইট ফি নেই",
-    "netAnchorMarketplaceBadge": "হোস্টের কাছে সরাসরি বুক করুন - কোনো বুকিং সাইট ফি নেই"
+    "netAnchorMarketplaceBadge": "হোস্টের কাছে সরাসরি বুক করুন - কোনো বুকিং সাইট ফি নেই",
+    "grievanceOfficerNoEmail": "অভিযোগ কর্মকর্তা - {{grievanceName}}",
+    "extensionConflictDefaultReason": "আপনার পেমেন্ট সম্পন্ন হওয়ার সময় ওই অতিরিক্ত রাতগুলো বুক হয়ে গেছে.",
+    "extensionConflictAlert": "{{reason}} সহায়তা বা রিফান্ডের জন্য আপনার হোস্টকে জানানো হয়েছে - অনুগ্রহ করে আর পেমেন্ট করবেন না."
   },
   "customCheckoutFields": {
     "heading": "অতিরিক্ত বিবরণ",
@@ -4065,7 +4085,8 @@
     "cityPlaceholder": "শহর লিখুন",
     "stateLabel": "রাজ্য বা কেন্দ্রশাসিত অঞ্চল",
     "selectStatePlaceholder": "রাজ্য নির্বাচন করুন",
-    "pinAutoFilledHint": "পিন থেকে {{city}}, {{state}} স্বয়ংক্রিয়ভাবে পূরণ হয়েছে. প্রয়োজনে বদলাতে পারেন."
+    "pinAutoFilledHint": "পিন থেকে {{city}}, {{state}} স্বয়ংক্রিয়ভাবে পূরণ হয়েছে. প্রয়োজনে বদলাতে পারেন.",
+    "getEmailUpdatesAndReceipts": "ইমেল আপডেট ও রসিদ পান"
   },
   "w4d3": {
     "hostelEventsTitle": "হোস্টেল সামাজিক অনুষ্ঠান",
@@ -4172,7 +4193,8 @@
     "clientBillingNoReceipts": "এখনও কোনো পেমেন্ট রসিদ নেই.",
     "clientBillingInvalidTitle": "বিলিং পোর্টাল লিংক উপলব্ধ নয়",
     "clientBillingInvalidBody": "এই লিংকটি অবৈধ, মেয়াদোত্তীর্ণ বা বাতিল. নতুন লিংকের জন্য প্রপার্টি টিমকে বলুন.",
-    "clientBillingLoading": "বিলিং পোর্টাল লোড হচ্ছে..."
+    "clientBillingLoading": "বিলিং পোর্টাল লোড হচ্ছে...",
+    "guidebookWifiUnlockHint": "ওয়াই-ফাই বিবরণ চেক-ইনের দিন আপনার ব্যক্তিগত বুকিং লিঙ্কে খুলবে."
   },
   "ratePlans": {
     "highlightsAriaLabel": "রেট প্ল্যানের সুবিধা",
@@ -4354,6 +4376,40 @@
     "extraGuestFeePlain": "অতিরিক্ত অতিথি ফি",
     "forDatesExtraGuests": "আপনার তারিখের জন্য, দামের {{amount}} অতিরিক্ত অতিথিদের জন্য - {{count}}",
     "oneInfant": "{{count}} জন শিশু - অতিথি সীমায় গণনা করা হয় না",
-    "manyInfants": "{{count}} জন শিশু - অতিথি সীমায় গণনা করা হয় না"
+    "manyInfants": "{{count}} জন শিশু - অতিথি সীমায় গণনা করা হয় না",
+    "maxAdultsAndChildren": "সর্বোচ্চ {{adults}} প্রাপ্তবয়স্ক, {{children}} শিশু",
+    "maxAdultsAndOneChild": "সর্বোচ্চ {{adults}} প্রাপ্তবয়স্ক, {{children}} জন শিশু",
+    "maxAdultsOnly": "সর্বোচ্চ {{adults}} প্রাপ্তবয়স্ক",
+    "maxOneAdultOnly": "সর্বোচ্চ {{adults}} জন প্রাপ্তবয়স্ক",
+    "maxChildrenOnly": "সর্বোচ্চ {{children}} শিশু",
+    "maxOneChildOnly": "সর্বোচ্চ {{children}} জন শিশু",
+    "maxAdultsNoChildren": "সর্বোচ্চ {{adults}} প্রাপ্তবয়স্ক, শুধুমাত্র প্রাপ্তবয়স্কদের জন্য",
+    "adultsOnlyNoChildren": "শুধুমাত্র প্রাপ্তবয়স্কদের জন্য, শিশুদের অনুমতি নেই",
+    "maxAdultsExceededError": "এই ঘরে নির্বাচিত প্রাপ্তবয়স্কদের চেয়ে কম জন থাকতে পারেন. অনুগ্রহ করে প্রাপ্তবয়স্কদের সংখ্যা কমান.",
+    "maxChildrenExceededError": "এই ঘরে নির্বাচিত শিশুদের চেয়ে কম শিশু থাকতে পারে. অনুগ্রহ করে শিশুদের সংখ্যা কমান.",
+    "searchNoRoomForAdultsChildren": "প্রাপ্তবয়স্ক ও শিশুর এই সংখ্যার জন্য এখানে কোনো একটি ঘর নেই. অনুগ্রহ করে অতিথির সংখ্যা পরিবর্তন করুন.",
+    "cotAvailableFree": "বেবি কট উপলব্ধ, বিনামূল্যে",
+    "cotAvailableWithFee": "বেবি কট উপলব্ধ, অতিরিক্ত চার্জ {{fee}}",
+    "cotFreeCountOne": "আপনার তারিখের জন্য {{count}}টি খালি আছে",
+    "cotFreeCountMany": "আপনার তারিখের জন্য {{count}}টি খালি আছে",
+    "cotNoneFreeForDates": "এই তারিখগুলির জন্য কোনো বেবি কট খালি নেই",
+    "requestBabyCot": "একটি বেবি কটের অনুরোধ করুন"
+  },
+  "walletPass": {
+    "preparingPass": "পাস তৈরি হচ্ছে…",
+    "offlinePassTitle": "অফলাইন থাকার বোর্ডিং পাস",
+    "downloadOfflineJson": "অফলাইন পাস ডাউনলোড করুন",
+    "loadError": "এই মুহূর্তে আপনার থাকার পাস লোড করা যায়নি. নিচে একটি অফলাইন কপি সংরক্ষিত হয়েছে."
+  },
+  "guestReadyHost": {
+    "defaultLabel": "অতিথিদের জন্য প্রস্তুত হোস্ট",
+    "defaultDescription": "যাচাইকৃত সম্পত্তির বিবরণ, অনলাইন পেমেন্ট প্রস্তুত এবং সক্রিয় হোস্ট যোগাযোগ.",
+    "badgeAriaLabel": "{{label}} বিবরণ",
+    "modalTitle": "যাচাইকৃত বুকিং প্রস্তুতি",
+    "closeDetails": "বিবরণ বন্ধ করুন",
+    "checkSetup": "সম্পত্তির সম্পূর্ণ বিবরণ, দিকনির্দেশ এবং যাচাইকৃত রাত্রিকালীন ভাড়া",
+    "checkCheckout": "সরাসরি বুকিংয়ের জন্য তাৎক্ষণিক অনলাইন পেমেন্ট চেকআউট প্রস্তুত",
+    "checkResponsiveness": "অতিথিদের বার্তা এবং পর্যালোচনায় নিয়মিত দ্রুত সাড়া",
+    "gotIt": "বুঝেছি"
   }
 }

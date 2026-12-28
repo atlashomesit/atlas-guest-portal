@@ -28,7 +28,7 @@ vi.mock('@/runtime-config', async (importOriginal) => ({
   getRuntimeConfig: () => ({ apiBaseUrl: 'http://localhost:5120' }),
 }));
 
-vi.mock('@/tenant/tenantContext', () => ({
+vi.mock('@/tenant/tenantContext', async (importOriginal) => ({ ...(await importOriginal<typeof import("@/tenant/tenantContext")>()),
   getTenantContext: () => ({
     slug: 'atlas',
     name: 'Atlastays',

@@ -27,6 +27,7 @@ import { LoadingState } from "../components/LoadingState";
 import ErrorBanner from "../components/ErrorBanner"; // TASK-7195
 import SEO from "../components/SEO"; // TASK-4290
 import GuestGroupAndQuoteForms from "../components/inquiries/GuestGroupAndQuoteForms";
+import CookieConsentBanner from "../components/CookieConsentBanner";
 import { PriceDropAlertControl } from "../components/PriceDropAlertModal";
 
 const IST_DATE_FORMATTER = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" });
@@ -42,6 +43,7 @@ import { compareAtlasHomesBuildingOrder } from "../utils/atlasHomesBuildingOrder
 import { buildApiUrl, getApiHeaders } from "../api/client";
 import { useCuratedCollection } from "../utils/curatedCollection"; // BNB-104
 import { isMarketplaceMode } from "../tenant/tenantResolver";
+import GuestReadyHostBadge, { type HostReadinessBadgeDto } from "@/components/property/GuestReadyHostBadge";
 import AirbnbSearchBar from "../components/marketplace/airbnbSearch/AirbnbSearchBar";
 import { enrichMarketplaceCoverItems } from "../utils/marketplaceListingCover";
 import {
@@ -104,6 +106,11 @@ type NormalizedListing = {
   location: string;
   pricePerNight: number;
   maxGuests: number;
+  /** NEW-GCP-114: optional per-room adult & child ceilings (maxChildren === 0 = adults-only). */
+  maxAdults?: number | null;
+  maxChildren?: number | null;
+  /** R11-P26 Row 8: whether infants count toward the room's maxGuests capacity ceiling. */
+  infantsCountTowardGuestLimit?: boolean;
   propertyId?: number | string | null;
   imageUrl: string;
   amenities: { amenities_icon?: string }[];
@@ -152,6 +159,9 @@ type NormalizedListing = {
   accommodationType?: string | null;
   dormGenderPolicy?: 'FemaleOnly' | 'MaleOnly' | 'Mixed' | null;
   propertyType?: string | null;
+  /** HENG-012-FIX: server-backed white-label-safe Guest-Ready Host badge. */
+  isGuestReadyHost?: boolean;
+  engagementBadge?: HostReadinessBadgeDto | null;
 };
 
 function buildStaticListings(allowedIds?: Set<number>): NormalizedListing[] {
@@ -234,6 +244,9 @@ function apiToNormalized(listings: PublicListing[]): NormalizedListing[] {
         location: dedupeLocationCity(unitAddress),
         pricePerNight: l.baseNightlyRate ?? 0,
         maxGuests: l.maxGuests,
+        maxAdults: l.maxAdults ?? null,
+        maxChildren: l.maxChildren ?? null,
+        infantsCountTowardGuestLimit: l.infantsCountTowardGuestLimit === true,
         propertyId: l.propertyId ?? null,
         imageUrl:
           filterGuestImageUrls(l.photoUrls ?? [])[0] ??
@@ -266,6 +279,8 @@ function apiToNormalized(listings: PublicListing[]): NormalizedListing[] {
         accommodationType: l.accommodationType ?? null,
         dormGenderPolicy: l.dormGenderPolicy ?? null,
         propertyType: (l as Record<string, unknown>).propertyType as string ?? null,
+        isGuestReadyHost: l.isGuestReadyHost === true,
+        engagementBadge: l.engagementBadge ?? null,
       };
     })
     .filter((l) => l.numericId > 0);
@@ -282,11 +297,16 @@ type MarketplaceApiItem = {
   city?: string;
   pricePerNight: number;
   maxGuests: number;
+  maxAdults?: number | null;
+  maxChildren?: number | null;
+  infantsCountTowardGuestLimit?: boolean;
   coverImageUrl?: string;
   rating?: number | null;
   reviewCount?: number | null;
   chargesOnlinePaymentFee?: boolean;
   messageHostOnly?: boolean;
+  isGuestReadyHost?: boolean;
+  engagementBadge?: HostReadinessBadgeDto | null;
 };
 
 function marketplaceToNormalized(items: MarketplaceApiItem[]): NormalizedListing[] {
@@ -308,6 +328,9 @@ function marketplaceToNormalized(items: MarketplaceApiItem[]): NormalizedListing
     location: item.city ?? "",
     pricePerNight: item.pricePerNight,
     maxGuests: item.maxGuests,
+    maxAdults: item.maxAdults ?? null,
+    maxChildren: item.maxChildren ?? null,
+    infantsCountTowardGuestLimit: item.infantsCountTowardGuestLimit === true,
     imageUrl: sanitizeGuestImageUrl(item.coverImageUrl) ?? getPropertyDesignImage(item.id),
     amenities: [],
     canonicalPath,
@@ -328,6 +351,8 @@ function marketplaceToNormalized(items: MarketplaceApiItem[]): NormalizedListing
     accommodationType: (item as Record<string, unknown>).accommodationType as string ?? null,
     dormGenderPolicy: (item as Record<string, unknown>).dormGenderPolicy as any ?? null,
     propertyType: (item as Record<string, unknown>).propertyType as string ?? null,
+    isGuestReadyHost: item.isGuestReadyHost === true,
+    engagementBadge: item.engagementBadge ?? null,
   };
   });
 }
@@ -452,6 +477,8 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
   const guestsParam = searchParams.get("guests");
   const adultsParam = searchParams.get("adults");
   const childrenParam = searchParams.get("children");
+  const infantsParam = searchParams.get("infants");
+  const childAgesParam = searchParams.get("childAges");
   const destinationParam = searchParams.get("destination") ?? searchParams.get("city") ?? searchParams.get("location");
   const availableNowParam = searchParams.get("availableNow");
 
@@ -476,6 +503,12 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       const guestTotal =
         Math.max((Number(adultsParam) || 0) + (Number(childrenParam) || 0), Number(guestsParam) || 0);
       if (guestTotal > 0) p.set("guests", String(guestTotal));
+      const adultsCountParam = Math.floor(Number(adultsParam) || 0);
+      const childrenCountParam = Math.floor(Number(childrenParam) || 0);
+      const infantsCountParam = Math.floor(Number(infantsParam) || 0);
+      if (adultsCountParam > 0) p.set("adults", String(adultsCountParam));
+      if (childrenCountParam > 0) p.set("children", String(childrenCountParam));
+      if (infantsCountParam > 0) p.set("infants", String(infantsCountParam));
       p.set("page", "1");
       p.set("pageSize", "100");
       const res = await fetch(buildApiUrl(`/marketplace/listings?${p.toString()}`), {
@@ -493,7 +526,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
         setApiListings([]);
       }
     }
-  }, [adultsParam, availableNowParam, checkInParam, checkOutParam, childrenParam, destinationParam, guestsParam]);
+  }, [adultsParam, availableNowParam, checkInParam, checkOutParam, childrenParam, destinationParam, guestsParam, infantsParam]);
 
   const loadFromApi = useCallback(async (signal: AbortSignal) => {
     setApiError(false);
@@ -558,6 +591,18 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     // A hand-edited URL (?guests=-2) must not become a nonsense filter.
     return total > 0 ? Math.min(Math.floor(total), MAX_GUESTS_FILTER) : null;
   }, [adultsParam, childrenParam, guestsParam]);
+  const searchedAdults = useMemo(() => {
+    const n = Math.floor(Number(adultsParam) || 0);
+    return n > 0 ? Math.min(n, MAX_GUESTS_FILTER) : null;
+  }, [adultsParam]);
+  const searchedChildren = useMemo(() => {
+    const n = Math.floor(Number(childrenParam) || 0);
+    return n > 0 ? Math.min(n, MAX_GUESTS_FILTER) : null;
+  }, [childrenParam]);
+  const searchedInfants = useMemo(() => {
+    const n = Math.floor(Number(infantsParam) || 0);
+    return n > 0 ? Math.min(n, MAX_GUESTS_FILTER) : null;
+  }, [infantsParam]);
   const minPrice = useMemo(() => Number(minPriceParam) || null, [minPriceParam]);
   const maxPrice = useMemo(() => Number(maxPriceParam) || null, [maxPriceParam]);
   const remoteWork = useMemo(() => remoteWorkParam === "true", [remoteWorkParam]);
@@ -591,7 +636,8 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
   const [dateAvailableIds, setDateAvailableIds] = useState<Set<number> | null>(null);
   const [dateAvailLoading, setDateAvailLoading] = useState(false);
   const dateAvailCacheRef = useRef<Map<string, Set<number>>>(new Map());
-  // GUEST-095: Tenant-scoped flexible-dates availability lookup (±1d, ±3d, or any open weekend)
+  // GUEST-095 / R11-P31B Row 8: Tenant-scoped flexible-dates availability lookup (±1d, ±3d, or any open weekend)
+  // forwarding full party breakdown (guests, adults, children, infants, childAges) for exact capacity parity.
   useEffect(() => {
     if (isMarketplaceSearch || flexMode === "exact") {
       setFlexMatchesByListingId({});
@@ -601,24 +647,51 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     const params = new URLSearchParams({ mode: flexMode });
     if (checkInParam) params.set("checkIn", checkInParam);
     if (checkOutParam) params.set("checkOut", checkOutParam);
-    if (guestsParam) params.set("guests", guestsParam);
+    const effectiveFlexGuests = guests ?? (Number(guestsParam) > 0 ? Math.floor(Number(guestsParam)) : null);
+    if (effectiveFlexGuests != null && effectiveFlexGuests > 0) params.set("guests", String(effectiveFlexGuests));
+    if (searchedAdults != null) params.set("adults", String(searchedAdults));
+    if (searchedChildren != null) params.set("children", String(searchedChildren));
+    else if (childrenParam === "0") params.set("children", "0");
+    if (searchedInfants != null) params.set("infants", String(searchedInfants));
+    if (childAgesParam?.trim()) params.set("childAges", childAgesParam.trim());
     fetch(buildApiUrl(`/api/availability/flexible?${params.toString()}`), {
       headers: getApiHeaders(),
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (cancelled || !data) return;
-        const items: FlexibleAvailabilityMatch[] = Array.isArray(data)
+        const rawItems: Array<Record<string, unknown>> = Array.isArray(data)
           ? data
           : Array.isArray(data.matches)
             ? data.matches
             : Array.isArray(data.listings)
               ? data.listings
-              : [];
+              : Array.isArray(data.items)
+                ? data.items
+                : [];
         const map: Record<number, FlexibleAvailabilityMatch> = {};
-        for (const m of items) {
-          if (m && typeof m.listingId === "number" && m.checkIn && m.checkOut) {
-            map[m.listingId] = m;
+        for (const raw of rawItems) {
+          if (!raw || typeof raw.listingId !== "number") continue;
+          const firstWindow = Array.isArray(raw.matchedWindows)
+            ? (raw.matchedWindows[0] as Record<string, unknown> | undefined)
+            : undefined;
+          const ci = typeof raw.checkIn === "string"
+            ? raw.checkIn
+            : (typeof firstWindow?.checkinDate === "string" ? firstWindow.checkinDate : undefined);
+          const co = typeof raw.checkOut === "string"
+            ? raw.checkOut
+            : (typeof firstWindow?.checkoutDate === "string" ? firstWindow.checkoutDate : undefined);
+          if (ci && co) {
+            map[raw.listingId] = {
+              listingId: raw.listingId,
+              checkIn: ci,
+              checkOut: co,
+              allInTotal: typeof raw.allInTotal === "number" ? raw.allInTotal : null,
+              currency: typeof raw.currency === "string" ? raw.currency : null,
+              nights: typeof raw.nights === "number"
+                ? raw.nights
+                : (typeof firstWindow?.nights === "number" ? firstWindow.nights : null),
+            };
           }
         }
         setFlexMatchesByListingId(map);
@@ -629,7 +702,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     return () => {
       cancelled = true;
     };
-  }, [isMarketplaceSearch, flexMode, checkInParam, checkOutParam, guestsParam]);
+  }, [isMarketplaceSearch, flexMode, checkInParam, checkOutParam, guests, guestsParam, searchedAdults, searchedChildren, childrenParam, searchedInfants, childAgesParam]);
 
   /** TASK-1460: batch availability hints for cards when guest has not set explicit date search. */
   const [availabilityById, setAvailabilityById] = useState<Record<number, ListingAvailabilitySummary>>({});
@@ -855,6 +928,24 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     return codes.some((code) => amenityCodeMatchesCategory(code, amenity));
   };
 
+  // R11-P31B Row 8: Apply the same client-side party-limit filter (maxGuests, maxAdults, maxChildren,
+  // infantsCountTowardGuestLimit) to flexible-date pills so adults-only or adult-capped rooms never slip into flex matches.
+  const visibleFlexMatches = useMemo(() => {
+    const entries = Object.values(flexMatchesByListingId);
+    if (entries.length === 0) return entries;
+    const byId = new Map(listings.map((u) => [u.numericId, u]));
+    return entries.filter((m) => {
+      const unit = byId.get(m.listingId);
+      if (!unit) return true;
+      const countedInfants = unit.infantsCountTowardGuestLimit && searchedInfants != null ? searchedInfants : 0;
+      const effectiveGuestsForLimit = (guests ?? (countedInfants > 0 ? 1 : 0)) + countedInfants;
+      if (effectiveGuestsForLimit > 0 && effectiveGuestsForLimit > unit.maxGuests) return false;
+      if (searchedAdults != null && unit.maxAdults != null && searchedAdults > unit.maxAdults) return false;
+      if (searchedChildren != null && unit.maxChildren != null && searchedChildren > unit.maxChildren) return false;
+      return true;
+    });
+  }, [flexMatchesByListingId, listings, guests, searchedAdults, searchedChildren, searchedInfants]);
+
   /** Every filter except price: the price filter needs the stay quote, which is fetched for these homes. */
   const unitsBeforePriceFilter = useMemo(() => {
     if (hasInvalidDates) return [];
@@ -865,7 +956,11 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
         const haystack = `${unit.location} ${unit.title}`.toLowerCase();
         if (!haystack.includes(dest)) return false;
       }
-      if (guests && guests > unit.maxGuests) return false;
+      const countedInfants = unit.infantsCountTowardGuestLimit && searchedInfants != null ? searchedInfants : 0;
+      const effectiveGuestsForLimit = (guests ?? (countedInfants > 0 ? 1 : 0)) + countedInfants;
+      if (effectiveGuestsForLimit > 0 && effectiveGuestsForLimit > unit.maxGuests) return false;
+      if (searchedAdults != null && unit.maxAdults != null && searchedAdults > unit.maxAdults) return false;
+      if (searchedChildren != null && unit.maxChildren != null && searchedChildren > unit.maxChildren) return false;
       // TASK-1865 / TASK-1040101: exclude listings confirmed unavailable for selected dates on single-tenant search
       if (!isMarketplaceSearch && checkIn && checkOut && !dateAvailLoading && dateAvailableIds !== null) {
         if (!dateAvailableIds.has(unit.numericId)) return false;
@@ -926,6 +1021,9 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     nomadWifi,
     nomadWorkspace,
     remoteWork,
+    searchedAdults,
+    searchedChildren,
+    searchedInfants,
     selectedAmenities,
     tonightAvailableIds,
     tonightProbeLoading,
@@ -935,7 +1033,21 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
   const partyTooBigLine = useMemo(() => {
     if (!guests) return null;
     if (isMarketplaceSearch) return guests >= 2 ? t("guestCounts.marketplaceOnePlace", { count: guests }) : null;
-    if (listings.length === 0 || listings.some((l) => l.maxGuests >= guests)) return null;
+    if (listings.length === 0) return null;
+    if (listings.some((l) => l.maxGuests >= guests)) {
+      if (
+        (searchedAdults != null || searchedChildren != null) &&
+        !listings.some(
+          (l) =>
+            l.maxGuests >= guests &&
+            (searchedAdults == null || l.maxAdults == null || searchedAdults <= l.maxAdults) &&
+            (searchedChildren == null || l.maxChildren == null || searchedChildren <= l.maxChildren),
+        )
+      ) {
+        return t("guestCounts.searchNoRoomForAdultsChildren");
+      }
+      return null;
+    }
     const byProperty = new Map<string, number[]>();
     for (const l of listings) {
       if (l.propertyId == null) continue;
@@ -951,7 +1063,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       ? canMessage ? "guestCounts.searchNoRoomTwoOrMessage" : "guestCounts.searchNoRoomTwo"
       : canMessage ? "guestCounts.searchNoRoomMessage" : "guestCounts.searchNoRoom";
     return t(key, { count: guests });
-  }, [guests, isMarketplaceSearch, listings, t]);
+  }, [guests, isMarketplaceSearch, listings, searchedAdults, searchedChildren, t]);
 
   /** TASK-1451 / TASK-2572 / TASK-4092: cheapest 3 available listings — excludes date-unavailable homes. */
   const emptyStateSuggestions = useMemo(() => {
@@ -1264,6 +1376,9 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     nomadWifi,
     nomadWorkspace,
     remoteWork,
+    searchedAdults,
+    searchedChildren,
+    searchedInfants,
     selectedAmenities,
     setSearchParams,
     t,
@@ -1345,8 +1460,8 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       />
       <div className={`search-page__shell ${MOBILE_393_CLASSNAMES.pageContainer}`}>
         {isMarketplaceSearch ? (
-          <div className="sticky top-[var(--nav-height)] z-30 bg-bg-muted py-2 md:static md:bg-transparent md:p-0">
-            <AirbnbSearchBar />
+          <div className="py-1 md:p-0" data-testid="search-marketplace-bar-wrap">
+            <AirbnbSearchBar compactMobile />
           </div>
         ) : null}
 
@@ -1418,7 +1533,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                   type="button"
                   onClick={c.onRemove}
                   aria-label={t("r5.search.removeFilter", { label: c.label })}
-                  className="inline-flex max-w-full items-center gap-1 rounded-full border border-border-subtle bg-bg-surface px-3 py-1.5 text-sm font-medium text-text-primary shadow-sm hover:border-support-error hover:text-support-error focus:outline-none focus:ring-2 focus:ring-cta-primary"
+                  className="inline-flex min-h-11 max-w-full items-center gap-1 rounded-full border border-border-subtle bg-bg-surface px-3.5 py-2 text-sm font-medium text-text-primary shadow-sm hover:border-support-error hover:text-support-error focus:outline-none focus:ring-2 focus:ring-cta-primary"
                 >
                   <span className="truncate">{c.label}</span>
                   <span className="shrink-0 text-base leading-none" aria-hidden>×</span>
@@ -1482,12 +1597,12 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                 onChange={handleFlexChange}
                 testIdPrefix="search-flex-date"
               />
-              {flexMode !== "exact" && Object.keys(flexMatchesByListingId).length > 0 && (
+              {flexMode !== "exact" && visibleFlexMatches.length > 0 && (
                 <div
                   data-testid="search-flex-matches-summary"
                   className="mt-2 flex flex-wrap gap-2 text-xs text-text-secondary"
                 >
-                  {Object.values(flexMatchesByListingId)
+                  {visibleFlexMatches
                     .slice(0, 4)
                     .map((m) => (
                       <Link
@@ -1754,7 +1869,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               type="button"
               aria-pressed={!mapView}
               onClick={() => updateParam("view", "")}
-              className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+              className={`min-h-[44px] sm:min-h-[36px] rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
                 !mapView ? "bg-cta-primary text-[var(--text-on-cta)]" : "text-text-primary hover:bg-bg-muted"
               }`}
               data-testid="search-view-list"
@@ -1765,7 +1880,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               type="button"
               aria-pressed={mapView}
               onClick={() => updateParam("view", "map")}
-              className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+              className={`min-h-[44px] sm:min-h-[36px] rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
                 mapView ? "bg-cta-primary text-[var(--text-on-cta)]" : "text-text-primary hover:bg-bg-muted"
               }`}
               data-testid="search-view-map"
@@ -2289,6 +2404,9 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                         {t("marketplace.verifiedPhotos")}
                       </span>
                     )}
+                    {unit.isGuestReadyHost && (
+                      <GuestReadyHostBadge earned badge={unit.engagementBadge} compact />
+                    )}
                     {unit.isGstRegistered && (
                       <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700 border border-blue-200">
                         GST
@@ -2618,6 +2736,9 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
           showGroupTrigger
           showQuoteTrigger={false}
         />
+      </div>
+      <div className="mx-auto max-w-7xl px-4 pb-6 sm:px-6 lg:px-8 empty:hidden" data-testid="search-inline-cookie-consent">
+        <CookieConsentBanner inline />
       </div>
     </div>
   );

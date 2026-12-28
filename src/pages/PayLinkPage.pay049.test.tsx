@@ -248,4 +248,63 @@ describe('PayLinkPage — PAY-049 partial payments & expiry countdown', () => {
     await settle();
     expect(screen.getByTestId('pay-link-summary')).toHaveTextContent('Instalment 2');
   });
+
+  it('reads amountPaidInr from API summary DTO so partial progress reflects true paid amount instead of 0%', async () => {
+    getPayLinkMock.mockResolvedValue({
+      bookingId: 50,
+      propertyName: 'Villa Sol',
+      listingName: 'Pool Villa',
+      checkIn: '2026-12-01',
+      checkOut: '2026-12-04',
+      nights: 3,
+      guestFirstName: 'Asha',
+      hostName: 'Villa Sol',
+      amountDueInr: 6000,
+      currency: 'INR',
+      mode: 'RAZORPAY',
+      alreadyPaid: false,
+      allowPartialPayments: true,
+      minPartialAmountInr: 1000,
+      totalAmountInr: 12000,
+      amountPaidInr: 6000,
+    });
+
+    renderPayLink();
+    await settle();
+
+    const progress = screen.getByTestId('pay-link-partial-progress');
+    expect(progress).toHaveTextContent('6,000');
+    const bar = screen.getByRole('progressbar');
+    expect(bar).toHaveAttribute('aria-valuenow', '50');
+  });
+
+  it('STAY-016: hides room payment progress bar on OTA-prepaid and add-on upsell pay links', async () => {
+    getPayLinkMock.mockResolvedValue({
+      bookingId: 51,
+      propertyName: 'Villa Sol',
+      listingName: 'Pool Villa',
+      checkIn: '2026-12-01',
+      checkOut: '2026-12-04',
+      nights: 3,
+      guestFirstName: 'Asha',
+      hostName: 'Villa Sol',
+      amountDueInr: 500,
+      currency: 'INR',
+      mode: 'RAZORPAY',
+      alreadyPaid: false,
+      isOtaPrepaid: true,
+      isAddOnUpsell: true,
+      upgradeTitle: 'Early check-in',
+      upsellQuantity: 1,
+      totalAmountInr: 500,
+      amountPaidInr: 0,
+    });
+
+    renderPayLink();
+    await settle();
+
+    expect(screen.getByTestId('pay-link-upsell-details')).toHaveTextContent('Early check-in');
+    expect(screen.queryByTestId('pay-link-partial-progress')).toBeNull();
+    expect(screen.getByTestId('pay-link-amount')).toHaveTextContent('500');
+  });
 });

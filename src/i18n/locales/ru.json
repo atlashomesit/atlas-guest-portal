@@ -375,7 +375,8 @@
     "copied": "Copied",
     "copy": "Copy",
     "loadError": "Could not load arrival details.",
-    "bookingNumber": "Booking #{{id}}"
+    "bookingNumber": "Booking #{{id}}",
+    "linkActive": "Ссылка активна"
   },
   "serviceRequests": {
     "title": "Need something during your stay?",
@@ -416,7 +417,12 @@
     "addExtra": "Add extra",
     "addedToStay": "Added to your stay",
     "couldNotAddNow": "Could not add this extra right now.",
-    "couldNotAdd": "Could not add extra."
+    "couldNotAdd": "Could not add extra.",
+    "onlyLeftForDates": "Осталось всего {{count}} на ваши даты",
+    "soldOutForDates": "Нет в наличии на ваши даты",
+    "notEnoughForDates": "Недостаточно доступных единиц на ваши даты. Выберите меньшее количество.",
+    "decreaseQuantity": "Уменьшить количество {{name}}",
+    "increaseQuantity": "Увеличить количество {{name}}"
   },
   "selfCheckout": {
     "title": "Heading out today?",
@@ -657,7 +663,10 @@
     "waiverAlreadySigned": "Waiver already signed.",
     "yourContactDetails": "Your contact details",
     "youreCheckedIn": "You're checked in!",
-    "yourRooms": "Your rooms"
+    "yourRooms": "Your rooms",
+    "optionalEmailForReceipt": "Optional — add your personal email so we can send your booking receipt.",
+    "optionalEmailForGstInvoice": "Optional — add your personal email so we can send your GST invoice.",
+    "usedToSendStayUpdates": "Используется для отправки подтверждения бронирования и обновлений по проживанию."
   },
   "footer": {
     "aboutUs": "About us",
@@ -979,7 +988,15 @@
     "cancelReasonPlaceholder": "e.g., change of plans, emergency…",
     "acrossIndiaCheckout": "{{brand}} across India — same secure checkout.",
     "referralShareDesc": "Share your code and your friends get {{amount}} off their first {{brand}} booking.",
-    "orWord": "or"
+    "orWord": "or",
+    "mapsApproxHint": "Approximate area — ask host for exact pin",
+    "mapsApproxPinNotSet": "Approximate area — exact pin not set by host",
+    "downloadGuidebookPdf": "Скачать путеводитель PDF",
+    "downloadProformaInvoicePdf": "Скачать предварительный счёт (PDF)",
+    "downloadBillOfSupplyPdf": "Скачать акт оказания услуг (PDF)",
+    "downloadPosReceiptPdf": "Скачать чек POS (PDF)",
+    "downloadSplitBillPdf": "Скачать раздельный счёт {{slot}} (PDF)",
+    "downloadSplitBillNamedPdf": "Скачать раздельный счёт {{slot}} - {{name}} (PDF)"
   },
   "marketplace": {
     "title": "Atlastays Marketplace",
@@ -2496,7 +2513,7 @@
     "viewFullHouseRulesDocument": "View full house rules document",
     "yourHostWillBeNotifiedAs": "Your host will be notified as soon as you accept, and will confirm your booking shortly after.",
     "thisLobbyTabletNeedsAProperty": "This lobby tablet needs a property kiosk key from Settings before guests can check in.",
-    "pleaseEnterYourBookingReferenceE": "Please enter your Booking Reference (e.g. ATL-1234).",
+    "pleaseEnterYourBookingReferenceE": "Please enter your Booking Reference (e.g. BK-1234).",
     "pleaseEnterYourLastName": "Please enter your Last Name.",
     "bookingNotFoundForThisProperty": "Booking not found for this property. Please verify your reference, last name, or kiosk key.",
     "unableToFindReservationPleaseContact": "Unable to find reservation. Please contact front desk staff.",
@@ -3634,7 +3651,7 @@
     "hostTyping": "Host typing…",
     "urgentCallHost": "📞 Urgent? Call host",
     "askYourHostAQuestionOr": "Ask your host a question or read past replies.",
-    "typicalHostReplyTimeUnderHour": "Typical host reply time: under 1 hour during daytime",
+    "typicalHostReplyTimeUnderHour": "Your host is notified when you send a message. For urgent arrival help, call or WhatsApp your host directly.",
     "loadingMessages": "Loading messages…",
     "noMessagesYetSendYourHost": "No messages yet. Send your host a question below.",
     "viewAttachedPhoto": "View attached photo {{value1}}",
@@ -3957,7 +3974,7 @@
     "egLonavala": "e.g. Lonavala",
     "egPincode": "e.g. 410401",
     "egWeddingCode": "e.g. WEDDING26",
-    "egBookingCodeShort": "e.g. ATL-9481",
+    "egBookingCodeShort": "e.g. BK-9481",
     "egLastNameSharma": "e.g. Sharma",
     "egPromoSummer": "e.g. SUMMER25",
     "checkingEllipsis": "Checking…",
@@ -3973,7 +3990,7 @@
     "amountLower": "{{amount}} lower",
     "amountHigher": "{{amount}} higher",
     "rupeeAnyPlaceholder": "₹ Any",
-    "egBookingRefLong": "e.g. ATL2026-001234",
+    "egBookingRefLong": "e.g. BK2026-001234",
     "egGuestCountTwo": "e.g. 2",
     "egPhoneUkIn": "e.g. 98765 43210 or +44 7911 123456",
     "whatsappRequiredForArrivalDetails": "Required to receive your Wi-Fi details, arrival directions and door passkey on WhatsApp.",
@@ -3986,7 +4003,10 @@
     "whyDirectBulletHost": "Direct host communication for check-in timing, special requests, and local tips.",
     "whyDirectBulletPolicy": "Clear cancellation policy and instant confirmation directly on this website.",
     "netAnchorDirectBadge": "Book direct with the host · No booking-site fee",
-    "netAnchorMarketplaceBadge": "Book direct with the host · No booking-site fee"
+    "netAnchorMarketplaceBadge": "Book direct with the host · No booking-site fee",
+    "grievanceOfficerNoEmail": "Grievance Officer: {{grievanceName}}",
+    "extensionConflictDefaultReason": "Эти дополнительные ночи были забронированы, пока проходила ваша оплата.",
+    "extensionConflictAlert": "{{reason}} Хозяин уведомлён, чтобы помочь вам или оформить возврат — пожалуйста, не оплачивайте повторно."
   },
   "customCheckoutFields": {
     "heading": "Дополнительные данные",
@@ -4065,7 +4085,8 @@
     "cityPlaceholder": "Enter city",
     "stateLabel": "State / UT",
     "selectStatePlaceholder": "Select state",
-    "pinAutoFilledHint": "Auto-filled {{city}}, {{state}} from PIN. You can edit if needed."
+    "pinAutoFilledHint": "Auto-filled {{city}}, {{state}} from PIN. You can edit if needed.",
+    "getEmailUpdatesAndReceipts": "Get email updates & receipts"
   },
   "w4d3": {
     "hostelEventsTitle": "In-house social events",
@@ -4172,7 +4193,8 @@
     "clientBillingNoReceipts": "No payment receipts recorded yet.",
     "clientBillingInvalidTitle": "Billing portal link unavailable",
     "clientBillingInvalidBody": "This link is invalid, expired, or revoked. Please ask the property team for a new link.",
-    "clientBillingLoading": "Loading billing portal..."
+    "clientBillingLoading": "Loading billing portal...",
+    "guidebookWifiUnlockHint": "Wi-Fi credentials unlock on check-in day in your personal booking link."
   },
   "ratePlans": {
     "highlightsAriaLabel": "Преимущества тарифа",
@@ -4354,6 +4376,40 @@
     "extraGuestFeePlain": "Доплата за дополнительных гостей",
     "forDatesExtraGuests": "На ваши даты {{amount}} от стоимости приходится на дополнительных гостей ({{count}})",
     "oneInfant": "{{count}} младенец — не учитывается в лимите гостей",
-    "manyInfants": "{{count}} младенцев — не учитываются в лимите гостей"
+    "manyInfants": "{{count}} младенцев — не учитываются в лимите гостей",
+    "maxAdultsAndChildren": "Макс. {{adults}} взрослых, {{children}} детей",
+    "maxAdultsAndOneChild": "Макс. {{adults}} взрослых, {{children}} ребёнок",
+    "maxAdultsOnly": "Макс. {{adults}} взрослых",
+    "maxOneAdultOnly": "Макс. {{adults}} взрослый",
+    "maxChildrenOnly": "Макс. {{children}} детей",
+    "maxOneChildOnly": "Макс. {{children}} ребёнок",
+    "maxAdultsNoChildren": "Макс. {{adults}} взрослых, только для взрослых",
+    "adultsOnlyNoChildren": "Только для взрослых, проживание с детьми не допускается",
+    "maxAdultsExceededError": "В этом номере помещается меньше взрослых, чем выбрано. Пожалуйста, уменьшите число взрослых.",
+    "maxChildrenExceededError": "В этом номере помещается меньше детей, чем выбрано. Пожалуйста, уменьшите число детей.",
+    "searchNoRoomForAdultsChildren": "Ни один номер не подходит для такого числа взрослых и детей. Попробуйте изменить состав гостей.",
+    "cotAvailableFree": "Детская кроватка доступна (бесплатно)",
+    "cotAvailableWithFee": "Детская кроватка доступна (+{{fee}})",
+    "cotFreeCountOne": "Доступно {{count}} на ваши даты",
+    "cotFreeCountMany": "Доступно {{count}} на ваши даты",
+    "cotNoneFreeForDates": "На эти даты нет свободных детских кроваток",
+    "requestBabyCot": "Запросить детскую кроватку"
+  },
+  "walletPass": {
+    "preparingPass": "Подготовка пропуска…",
+    "offlinePassTitle": "Офлайн-пропуск на проживание",
+    "downloadOfflineJson": "Скачать офлайн-пропуск",
+    "loadError": "Не удалось загрузить пропуск сейчас. Ниже сохранена офлайн-копия."
+  },
+  "guestReadyHost": {
+    "defaultLabel": "Хозяин готов к приёму гостей",
+    "defaultDescription": "Проверенные данные объекта, готовая онлайн-оплата и активная связь с хозяином.",
+    "badgeAriaLabel": "Подробности: {{label}}",
+    "modalTitle": "Подтверждённая готовность к бронированию",
+    "closeDetails": "Закрыть подробности",
+    "checkSetup": "Полное описание объекта, схема проезда и проверенные тарифы за ночь",
+    "checkCheckout": "Мгновенная онлайн-оплата настроена для прямых бронирований",
+    "checkResponsiveness": "Стабильно быстрые ответы на сообщения и отзывы гостей",
+    "gotIt": "Понятно"
   }
 }

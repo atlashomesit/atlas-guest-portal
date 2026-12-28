@@ -375,7 +375,8 @@
     "copied": "ನಕಲಿಸಲಾಗಿದೆ",
     "copy": "ನಕಲಿಸಿ",
     "loadError": "ಆಗಮನ ವಿವರಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.",
-    "bookingNumber": "ಬುಕಿಂಗ್ {{id}}"
+    "bookingNumber": "ಬುಕಿಂಗ್ {{id}}",
+    "linkActive": "ಲಿಂಕ್ ಸಕ್ರಿಯವಾಗಿದೆ"
   },
   "serviceRequests": {
     "title": "ವಾಸದ ಸಮಯದಲ್ಲಿ ಏನಾದರೂ ಬೇಕೇ?",
@@ -416,7 +417,12 @@
     "addExtra": "ಹೆಚ್ಚುವರಿ ಸೇರಿಸಿ",
     "addedToStay": "ನಿಮ್ಮ ವಾಸ್ತವ್ಯಕ್ಕೆ ಸೇರಿಸಲಾಗಿದೆ",
     "couldNotAddNow": "ಈಗ ಈ ಹೆಚ್ಚುವರಿ ಸೇವೆಯನ್ನು ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.",
-    "couldNotAdd": "ಹೆಚ್ಚುವರಿ ಸೇವೆಯನ್ನು ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ."
+    "couldNotAdd": "ಹೆಚ್ಚುವರಿ ಸೇವೆಯನ್ನು ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.",
+    "onlyLeftForDates": "ನಿಮ್ಮ ದಿನಾಂಕಗಳಿಗೆ ಕೇವಲ {{count}} ಮಾತ್ರ ಉಳಿದಿವೆ",
+    "soldOutForDates": "ನಿಮ್ಮ ದಿನಾಂಕಗಳಿಗೆ ಲಭ್ಯವಿಲ್ಲ",
+    "notEnoughForDates": "ನಿಮ್ಮ ವಾಸ್ತವ್ಯದ ದಿನಾಂಕಗಳಿಗೆ ಸಾಕಷ್ಟು ಉಳಿದಿಲ್ಲ. ದಯವಿಟ್ಟು ಕಡಿಮೆ ಸಂಖ್ಯೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
+    "decreaseQuantity": "{{name}} ಸಂಖ್ಯೆಯನ್ನು ಕಡಿಮೆ ಮಾಡಿ",
+    "increaseQuantity": "{{name}} ಸಂಖ್ಯೆಯನ್ನು ಹೆಚ್ಚಿಸಿ"
   },
   "selfCheckout": {
     "title": "ಇಂದು ಚೆಕ್-ಔಟ್ ಮಾಡುತ್ತಿದ್ದೀರಾ?",
@@ -657,7 +663,10 @@
     "waiverAlreadySigned": "ಮನ್ನಾ ಒಪ್ಪಂದಕ್ಕೆ ಈಗಾಗಲೇ ಸಹಿ ಹಾಕಲಾಗಿದೆ.",
     "yourContactDetails": "ನಿಮ್ಮ ಸಂಪರ್ಕ ವಿವರಗಳು",
     "youreCheckedIn": "ನಿಮ್ಮ ಚೆಕ್-ಇನ್ ಪೂರ್ಣಗೊಂಡಿದೆ!",
-    "yourRooms": "ನಿಮ್ಮ ಕೋಣೆಗಳು"
+    "yourRooms": "ನಿಮ್ಮ ಕೋಣೆಗಳು",
+    "optionalEmailForReceipt": "ಐಚ್ಛಿಕ - ನಿಮ್ಮ ಬುಕಿಂಗ್ ರಸೀದಿ ಕಳುಹಿಸಲು ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಇಮೇಲ್ ಸೇರಿಸಿ.",
+    "optionalEmailForGstInvoice": "ಐಚ್ಛಿಕ - ನಿಮ್ಮ ಜಿಎಸ್‌ಟಿ ಬಿಲ್ ಕಳುಹಿಸಲು ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಇಮೇಲ್ ಸೇರಿಸಿ.",
+    "usedToSendStayUpdates": "ನಿಮ್ಮ ಬುಕಿಂಗ್ ದೃಢೀಕರಣ ಮತ್ತು ವಾಸ್ತವ್ಯದ ನವೀಕರಣಗಳನ್ನು ಕಳುಹಿಸಲು ಬಳಸಲಾಗುತ್ತದೆ."
   },
   "footer": {
     "aboutUs": "ನಮ್ಮ ಬಗ್ಗೆ",
@@ -979,7 +988,15 @@
     "cancelReasonPlaceholder": "ಉದಾಹರಣೆಗೆ ಯೋಜನೆ ಬದಲಾವಣೆ ಅಥವಾ ತುರ್ತು…",
     "acrossIndiaCheckout": "ಭಾರತದಾದ್ಯಂತ {{brand}} - ಅದೇ ಸುರಕ್ಷಿತ ಚೆಕ್‌ಔಟ್.",
     "referralShareDesc": "ನಿಮ್ಮ ಕೋಡ್ ಹಂಚಿಕೊಳ್ಳಿ, ನಿಮ್ಮ ಸ್ನೇಹಿತರಿಗೆ ಅವರ ಮೊದಲ {{brand}} ಬುಕಿಂಗ್‌ನಲ್ಲಿ {{amount}} ರಿಯಾಯಿತಿ ಸಿಗುತ್ತದೆ.",
-    "orWord": "ಅಥವಾ"
+    "orWord": "ಅಥವಾ",
+    "mapsApproxHint": "ಅಂದಾಜು ಪ್ರದೇಶ - ನಿಖರವಾದ ಸ್ಥಳಕ್ಕಾಗಿ ಆತಿಥೇಯರನ್ನು ಕೇಳಿ",
+    "mapsApproxPinNotSet": "ಅಂದಾಜು ಪ್ರದೇಶ - ಆತಿಥೇಯರು ನಿಖರವಾದ ಪಿನ್ ಹೊಂದಿಸಿಲ್ಲ",
+    "downloadGuidebookPdf": "ಮಾರ್ಗದರ್ಶಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
+    "downloadProformaInvoicePdf": "ಪ್ರೊಫಾರ್ಮಾ ಇನ್‌ವಾಯ್ಸ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
+    "downloadBillOfSupplyPdf": "ಬಿಲ್ ಆಫ್ ಸಪ್ಲೈ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
+    "downloadPosReceiptPdf": "ಪಿಒಎಸ್ ರಸೀದಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
+    "downloadSplitBillPdf": "ಸ್ಪ್ಲಿಟ್ ಬಿಲ್ {{slot}} ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
+    "downloadSplitBillNamedPdf": "ಸ್ಪ್ಲಿಟ್ ಬಿಲ್ {{slot}} - {{name}} ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ"
   },
   "marketplace": {
     "title": "ಅಟ್ಲಾಸ್‌ಸ್ಟೇಸ್ ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್",
@@ -3635,7 +3652,7 @@
     "hostTyping": "ಆತಿಥೇಯರು ಟೈಪ್ ಮಾಡುತ್ತಿದ್ದಾರೆ…",
     "urgentCallHost": "ತುರ್ತು ಇದೆಯೇ? ಆತಿಥೇಯರಿಗೆ ಕರೆ ಮಾಡಿ",
     "askYourHostAQuestionOr": "ನಿಮ್ಮ ಆತಿಥೇಯರಿಗೆ ಪ್ರಶ್ನೆ ಕೇಳಿ ಅಥವಾ ಹಿಂದಿನ ಉತ್ತರಗಳನ್ನು ಓದಿ.",
-    "typicalHostReplyTimeUnderHour": "ಸಾಮಾನ್ಯ ಆತಿಥೇಯ ಉತ್ತರದ ಸಮಯ ಹಗಲಿನಲ್ಲಿ ೧ ಗಂಟೆಯ ಒಳಗೆ",
+    "typicalHostReplyTimeUnderHour": "ನೀವು ಸಂದೇಶ ಕಳುಹಿಸಿದಾಗ ನಿಮ್ಮ ಆತಿಥೇಯರಿಗೆ ತಿಳಿಸಲಾಗುತ್ತದೆ. ಆಗಮನದ ತುರ್ತು ಸಹಾಯಕ್ಕಾಗಿ ಆತಿಥೇಯರಿಗೆ ನೇರವಾಗಿ ಕರೆ ಅಥವಾ ಸಂದೇಶ ಮಾಡಿ.",
     "loadingMessages": "ಸಂದೇಶಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ…",
     "noMessagesYetSendYourHost": "ಇನ್ನೂ ಯಾವುದೇ ಸಂದೇಶಗಳಿಲ್ಲ. ಕೆಳಗೆ ನಿಮ್ಮ ಆತಿಥೇಯರಿಗೆ ಪ್ರಶ್ನೆ ಕಳುಹಿಸಿ.",
     "viewAttachedPhoto": "ಲಗತ್ತಿಸಿದ ಫೋಟೋ {{value1}} ನೋಡಿ",
@@ -3986,7 +4003,10 @@
     "whyDirectBulletHost": "ಚೆಕ್-ಇನ್ ಸಮಯ, ವಿಶೇಷ ವಿನಂತಿಗಳು ಮತ್ತು ಸ್ಥಳೀಯ ಮಾಹಿತಿಗಾಗಿ ಹೋಸ್ಟ್ ಜೊತೆ ನೇರ ಸಂವಹನ.",
     "whyDirectBulletPolicy": "ಸ್ಪಷ್ಟ ರದ್ದತಿ ನೀತಿ ಮತ್ತು ಈ ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲೇ ತಕ್ಷಣದ ದೃಢೀಕರಣ.",
     "netAnchorDirectBadge": "ಹೋಸ್ಟ್ ಬಳಿ ನೇರವಾಗಿ ಬುಕ್ ಮಾಡಿ - ಬುಕಿಂಗ್ ಸೈಟ್ ಶುಲ್ಕವಿಲ್ಲ",
-    "netAnchorMarketplaceBadge": "ಹೋಸ್ಟ್ ಬಳಿ ನೇರವಾಗಿ ಬುಕ್ ಮಾಡಿ - ಬುಕಿಂಗ್ ಸೈಟ್ ಶುಲ್ಕವಿಲ್ಲ"
+    "netAnchorMarketplaceBadge": "ಹೋಸ್ಟ್ ಬಳಿ ನೇರವಾಗಿ ಬುಕ್ ಮಾಡಿ - ಬುಕಿಂಗ್ ಸೈಟ್ ಶುಲ್ಕವಿಲ್ಲ",
+    "grievanceOfficerNoEmail": "ದೂರು ಅಧಿಕಾರಿ {{grievanceName}}",
+    "extensionConflictDefaultReason": "ನಿಮ್ಮ ಪಾವತಿ ಪೂರ್ಣಗೊಳ್ಳುವ ವೇಳೆಗೆ ಆ ಹೆಚ್ಚುವರಿ ರಾತ್ರಿಗಳು ಬುಕ್ ಆಗಿವೆ.",
+    "extensionConflictAlert": "{{reason}} ಸಹಾಯ ಅಥವಾ ಮರುಪಾವತಿಗಾಗಿ ನಿಮ್ಮ ಹೋಸ್ಟ್‌ಗೆ ತಿಳಿಸಲಾಗಿದೆ - ದಯವಿಟ್ಟು ಮತ್ತೆ ಪಾವತಿಸಬೇಡಿ."
   },
   "customCheckoutFields": {
     "heading": "ಹೆಚ್ಚುವರಿ ವಿವರಗಳು",
@@ -4065,7 +4085,8 @@
     "cityPlaceholder": "ನಗರ ನಮೂದಿಸಿ",
     "stateLabel": "ರಾಜ್ಯ ಅಥವಾ ಕೇಂದ್ರಾಡಳಿತ ಪ್ರದೇಶ",
     "selectStatePlaceholder": "ರಾಜ್ಯ ಆಯ್ಕೆಮಾಡಿ",
-    "pinAutoFilledHint": "ಪಿನ್ ಕೋಡ್‌ನಿಂದ {{city}}, {{state}} ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಭರ್ತಿಯಾಗಿದೆ. ಅಗತ್ಯವಿದ್ದರೆ ಬದಲಾಯಿಸಬಹುದು."
+    "pinAutoFilledHint": "ಪಿನ್ ಕೋಡ್‌ನಿಂದ {{city}}, {{state}} ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಭರ್ತಿಯಾಗಿದೆ. ಅಗತ್ಯವಿದ್ದರೆ ಬದಲಾಯಿಸಬಹುದು.",
+    "getEmailUpdatesAndReceipts": "ಇಮೇಲ್ ನವೀಕರಣಗಳು ಮತ್ತು ರಸೀದಿಗಳನ್ನು ಪಡೆಯಿರಿ"
   },
   "w4d3": {
     "hostelEventsTitle": "ಹಾಸ್ಟೆಲ್ ಸಾಮಾಜಿಕ ಕಾರ್ಯಕ್ರಮಗಳು",
@@ -4172,7 +4193,8 @@
     "clientBillingNoReceipts": "ಇನ್ನೂ ಪಾವತಿ ರಸೀದಿಗಳಿಲ್ಲ.",
     "clientBillingInvalidTitle": "ಬಿಲ್ಲಿಂಗ್ ಪೋರ್ಟಲ್ ಲಿಂಕ್ ಲಭ್ಯವಿಲ್ಲ",
     "clientBillingInvalidBody": "ಈ ಲಿಂಕ್ ಅಮಾನ್ಯ, ಅವಧಿ ಮೀರಿದೆ ಅಥವಾ ರದ್ದಾಗಿದೆ. ಹೊಸ ಲಿಂಕ್‌ಗಾಗಿ ಆಸ್ತಿ ತಂಡವನ್ನು ಕೇಳಿ.",
-    "clientBillingLoading": "ಬಿಲ್ಲಿಂಗ್ ಪೋರ್ಟಲ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ..."
+    "clientBillingLoading": "ಬಿಲ್ಲಿಂಗ್ ಪೋರ್ಟಲ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...",
+    "guidebookWifiUnlockHint": "ವೈ-ಫೈ ವಿವರಗಳು ಚೆಕ್-ಇನ್ ದಿನದಂದು ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಬುಕಿಂಗ್ ಲಿಂಕ್‌ನಲ್ಲಿ ತೆರೆಯುತ್ತವೆ."
   },
   "ratePlans": {
     "highlightsAriaLabel": "ದರ ಯೋಜನೆಯ ಪ್ರಯೋಜನಗಳು",
@@ -4354,6 +4376,40 @@
     "extraGuestFeePlain": "ಹೆಚ್ಚುವರಿ ಅತಿಥಿ ಶುಲ್ಕ",
     "forDatesExtraGuests": "ನಿಮ್ಮ ದಿನಾಂಕಗಳಿಗೆ, ಬೆಲೆಯಲ್ಲಿ {{amount}} ಹೆಚ್ಚುವರಿ ಅತಿಥಿಗಳಿಗಾಗಿ - {{count}}",
     "oneInfant": "{{count}} ಶಿಶು - ಅತಿಥಿ ಮಿತಿಯಲ್ಲಿ ಎಣಿಸಲಾಗುವುದಿಲ್ಲ",
-    "manyInfants": "{{count}} ಶಿಶುಗಳು - ಅತಿಥಿ ಮಿತಿಯಲ್ಲಿ ಎಣಿಸಲಾಗುವುದಿಲ್ಲ"
+    "manyInfants": "{{count}} ಶಿಶುಗಳು - ಅತಿಥಿ ಮಿತಿಯಲ್ಲಿ ಎಣಿಸಲಾಗುವುದಿಲ್ಲ",
+    "maxAdultsAndChildren": "ಗರಿಷ್ಠ {{adults}} ವಯಸ್ಕರು, {{children}} ಮಕ್ಕಳು",
+    "maxAdultsAndOneChild": "ಗರಿಷ್ಠ {{adults}} ವಯಸ್ಕರು, {{children}} ಮಗು",
+    "maxAdultsOnly": "ಗರಿಷ್ಠ {{adults}} ವಯಸ್ಕರು",
+    "maxOneAdultOnly": "ಗರಿಷ್ಠ {{adults}} ವಯಸ್ಕ",
+    "maxChildrenOnly": "ಗರಿಷ್ಠ {{children}} ಮಕ್ಕಳು",
+    "maxOneChildOnly": "ಗರಿಷ್ಠ {{children}} ಮಗು",
+    "maxAdultsNoChildren": "ಗರಿಷ್ಠ {{adults}} ವಯಸ್ಕರು, ವಯಸ್ಕರಿಗೆ ಮಾತ್ರ",
+    "adultsOnlyNoChildren": "ವಯಸ್ಕರಿಗೆ ಮಾತ್ರ, ಮಕ್ಕಳಿಗೆ ಅವಕಾಶವಿಲ್ಲ",
+    "maxAdultsExceededError": "ಈ ಕೋಣೆಯಲ್ಲಿ ಆಯ್ಕೆ ಮಾಡಿದ ವಯಸ್ಕರಿಗಿಂತ ಕಡಿಮೆ ಜನರು ಮಾತ್ರ ಇರಬಹುದು. ದಯವಿಟ್ಟು ವಯಸ್ಕರ ಸಂಖ್ಯೆಯನ್ನು ಕಡಿಮೆ ಮಾಡಿ.",
+    "maxChildrenExceededError": "ಈ ಕೋಣೆಯಲ್ಲಿ ಆಯ್ಕೆ ಮಾಡಿದ ಮಕ್ಕಳಿಗಿಂತ ಕಡಿಮೆ ಮಕ್ಕಳು ಮಾತ್ರ ಇರಬಹುದು. ದಯವಿಟ್ಟು ಮಕ್ಕಳ ಸಂಖ್ಯೆಯನ್ನು ಕಡಿಮೆ ಮಾಡಿ.",
+    "searchNoRoomForAdultsChildren": "ವಯಸ್ಕರು ಮತ್ತು ಮಕ್ಕಳ ಈ ಸಂಖ್ಯೆಗೆ ಹೊಂದುವ ಒಂದೇ ಕೋಣೆ ಇಲ್ಲಿ ಇಲ್ಲ. ದಯವಿಟ್ಟು ಅತಿಥಿಗಳ ಸಂಖ್ಯೆಯನ್ನು ಬದಲಾಯಿಸಿ.",
+    "cotAvailableFree": "ಬೇಬಿ ಕಾಟ್ ಲಭ್ಯವಿದೆ, ಉಚಿತ",
+    "cotAvailableWithFee": "ಬೇಬಿ ಕಾಟ್ ಲಭ್ಯವಿದೆ, ಹೆಚ್ಚುವರಿ ಶುಲ್ಕ {{fee}}",
+    "cotFreeCountOne": "ನಿಮ್ಮ ದಿನಾಂಕಗಳಿಗೆ {{count}} ಲಭ್ಯವಿದೆ",
+    "cotFreeCountMany": "ನಿಮ್ಮ ದಿನಾಂಕಗಳಿಗೆ {{count}} ಲಭ್ಯವಿವೆ",
+    "cotNoneFreeForDates": "ಈ ದಿನಾಂಕಗಳಿಗೆ ಯಾವುದೇ ಬೇಬಿ ಕಾಟ್ ಲಭ್ಯವಿಲ್ಲ",
+    "requestBabyCot": "ಬೇಬಿ ಕಾಟ್ ವಿನಂತಿಸಿ"
+  },
+  "walletPass": {
+    "preparingPass": "ಪಾಸ್ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…",
+    "offlinePassTitle": "ಆಫ್‌ಲೈನ್ ವಾಸ್ತವ್ಯ ಬೋರ್ಡಿಂಗ್ ಪಾಸ್",
+    "downloadOfflineJson": "ಆಫ್‌ಲೈನ್ ಪಾಸ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
+    "loadError": "ಈಗ ನಿಮ್ಮ ವಾಸ್ತವ್ಯ ಪಾಸ್ ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಕೆಳಗೆ ಆಫ್‌ಲೈನ್ ಪ್ರತಿಯನ್ನು ಉಳಿಸಲಾಗಿದೆ."
+  },
+  "guestReadyHost": {
+    "defaultLabel": "ಅತಿಥಿಗಳಿಗೆ ಸಿದ್ಧವಾದ ಆತಿಥೇಯ",
+    "defaultDescription": "ಪರಿಶೀಲಿಸಿದ ಆಸ್ತಿ ವಿವರಗಳು, ಆನ್‌ಲೈನ್ ಪಾವತಿ ಸಿದ್ಧ ಮತ್ತು ಸಕ್ರಿಯ ಆತಿಥೇಯ ಸಂವಹನ.",
+    "badgeAriaLabel": "{{label}} ವಿವರಗಳು",
+    "modalTitle": "ಪರಿಶೀಲಿಸಿದ ಬುಕಿಂಗ್ ಸಿದ್ಧತೆ",
+    "closeDetails": "ವಿವರಗಳನ್ನು ಮುಚ್ಚಿ",
+    "checkSetup": "ಸಂಪೂರ್ಣ ಆಸ್ತಿ ವಿವರಗಳು, ಮಾರ್ಗಸೂಚಿ ಮತ್ತು ಪರಿಶೀಲಿಸಿದ ರಾತ್ರಿ ದರಗಳು",
+    "checkCheckout": "ನೇರ ಬುಕಿಂಗ್‌ಗಳಿಗೆ ತಕ್ಷಣದ ಆನ್‌ಲೈನ್ ಪಾವತಿ ಚೆಕ್‌ಔಟ್ ಸಿದ್ಧವಾಗಿದೆ",
+    "checkResponsiveness": "ಅತಿಥಿಗಳ ಸಂದೇಶಗಳು ಮತ್ತು ವಿಮರ್ಶೆಗಳಿಗೆ ನಿರಂತರ ಸ್ಪಂದನೆ",
+    "gotIt": "ಅರ್ಥವಾಯಿತು"
   }
 }

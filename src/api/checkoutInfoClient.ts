@@ -44,6 +44,8 @@ export interface ListingCheckoutInfo {
   /** PAY-1135: Per-property checkout payment rail display order & default rail. */
   paymentMethodOrder?: string[] | null;
   defaultPaymentMethod?: string | null;
+  /** TASK-10300080: True only when the listing's host is GST-registered and can issue B2B GST invoices. */
+  canIssueGstInvoice?: boolean;
 }
 
 const asString = (v: unknown): string | null => (typeof v === 'string' && v.trim().length > 0 ? v : null);
@@ -101,6 +103,9 @@ export async function fetchListingCheckoutInfo(
         return cleaned.length > 0 ? cleaned : null;
       })(),
       defaultPaymentMethod: asString(data.defaultPaymentMethod ?? data.DefaultPaymentMethod)?.toLowerCase() ?? null,
+      ...(typeof (data.canIssueGstInvoice ?? data.CanIssueGstInvoice) === 'boolean'
+        ? { canIssueGstInvoice: Boolean(data.canIssueGstInvoice ?? data.CanIssueGstInvoice) }
+        : {}),
     };
   } catch {
     return null;

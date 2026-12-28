@@ -27,7 +27,7 @@ vi.mock('@/lib/events', () => ({
   },
 }));
 
-vi.mock('@/tenant/tenantContext', () => ({
+vi.mock('@/tenant/tenantContext', async (importOriginal) => ({ ...(await importOriginal<typeof import("@/tenant/tenantContext")>()),
   getTenantContext: () => ({
     slug: 'atlas',
     name: 'Atlas Homes',
@@ -44,7 +44,8 @@ vi.mock('@/api/checkoutInfoClient', () => ({
   })),
 }));
 
-vi.mock('@/api/listingClient', () => ({
+vi.mock('@/api/listingClient', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/api/listingClient')>()),
   fetchListingById: vi.fn(async () => ({
     id: 101,
     name: 'Seaside Villa',

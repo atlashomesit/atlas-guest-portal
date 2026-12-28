@@ -106,4 +106,37 @@ describe("StayGuidePrint — TASK-102057 receipt + stay guide", () => {
     expect(html).toContain("12 Lake View Road, Hyderabad");
     expect(html).toContain("Stay Guide");
   });
+
+  test("TASK-10300080: receipt html omits GST invoice note and SAC 9963 copy when host is unregistered", () => {
+    const unregisteredArgs: StayGuidePrintArgs = {
+      ...baseArgs,
+      gstInvoiceNumber: null,
+      canEditB2bGst: false,
+    };
+    const html = buildReceiptHtml(unregisteredArgs);
+    expect(html).toContain("Total paid");
+    expect(html).not.toContain("incl. GST");
+    expect(html).not.toContain("SAC 9963");
+    expect(html).not.toContain("GST invoicing follows");
+    expect(html).toContain("Keep this receipt for your records.");
+  });
+
+  test("TASK-10300080: receipt html includes GST invoice note when canEditB2bGst is true or gstInvoiceNumber is present", () => {
+    const canEditHtml = buildReceiptHtml({
+      ...baseArgs,
+      gstInvoiceNumber: null,
+      canEditB2bGst: true,
+    });
+    expect(canEditHtml).toContain("Total paid (incl. GST)");
+    expect(canEditHtml).toContain("GST invoicing follows the booking payment status.");
+    expect(canEditHtml).toContain("SAC 9963");
+
+    const invNumHtml = buildReceiptHtml({
+      ...baseArgs,
+      gstInvoiceNumber: "ATL-INV-9001",
+      canEditB2bGst: false,
+    });
+    expect(invNumHtml).toContain("ATL-INV-9001");
+    expect(invNumHtml).toContain("GST invoicing follows the booking payment status.");
+  });
 });

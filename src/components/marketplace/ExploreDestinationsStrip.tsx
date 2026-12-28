@@ -76,7 +76,7 @@ export default function ExploreDestinationsStrip({ listings = [] }: ExploreDesti
         <p id="marketplace-destinations-heading" className="text-base font-semibold text-text-primary">
           {t('sweep.exploreTopDestinations')}
         </p>
-        <Link to={withCarry("/destinations")} className="text-sm font-medium text-text-body underline hover:text-text-primary" data-testid="marketplace-destinations-all">
+        <Link to={withCarry("/destinations")} className="inline-flex min-h-11 items-center text-sm font-medium text-text-body underline hover:text-text-primary" data-testid="marketplace-destinations-all">
           {t('sweep.allDestinations')}
         </Link>
       </div>

@@ -12,6 +12,7 @@ import {
 } from "../api/securityDepositClient";
 import SEO from "../components/SEO";
 import { HOLD_ENDS_SENTENCE, coversSentence } from "../components/stay/depositHoldCopy";
+import { useRegisterGuestStayMeta } from "@/contexts/GuestStayContext";
 import { useTranslation } from "@/hooks/useTranslation";
 
 /**
@@ -31,7 +32,9 @@ interface StaySummary {
   listingId?: number;
   guestName?: string;
   guestPhone?: string;
+  hostBrandName?: string | null;
   propertyName?: string;
+  propertyPhone?: string | null;
   listingName?: string;
   checkinDate?: string;
   checkoutDate?: string;
@@ -84,6 +87,15 @@ export default function SecurityDepositPage() {
   const [error, setError] = useState<string | null>(null);
   const doneRef = useRef<HTMLDivElement>(null);
   const bookingPath = bookingId && token ? `/booking/${encodeURIComponent(bookingId)}?t=${encodeURIComponent(token)}` : "/";
+
+  useRegisterGuestStayMeta(
+    stay
+      ? {
+          hostBrandName: stay.hostBrandName || stay.propertyName,
+          hostPhone: stay.propertyPhone,
+        }
+      : null,
+  );
 
   // 1) The stay (the booking-link summary) and, best effort, the configured deposit amount to show before the guest pays.
   useEffect(() => {
@@ -269,16 +281,25 @@ export default function SecurityDepositPage() {
 
   const busy = phase === "starting" || phase === "paying" || phase === "verifying";
 
+  const showStandaloneHeading = !stay || phase === "loading";
+
   return (
-    <main className="min-h-screen bg-bg-page px-4 py-10" data-testid="security-deposit-page">
+    <div className="bg-bg-page px-4 py-6 sm:py-10" data-testid="security-deposit-page">
       <SEO title={t("securityDeposit.title")} robots="noindex, nofollow" />
       <div className="mx-auto max-w-lg">
-        <p className="mb-6 flex items-center justify-center gap-1.5 text-center text-xs font-semibold uppercase tracking-widest text-text-muted">
-          <ShieldCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" />
-          <span>{t("securityDeposit.title")}</span>
-        </p>
+        {showStandaloneHeading ? (
+          <h1 className="mb-5 flex items-center justify-center gap-2 text-center text-xl sm:text-2xl font-bold tracking-tight text-text-primary">
+            <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+            <span>{t("securityDeposit.title")}</span>
+          </h1>
+        ) : (
+          <p className="mb-5 flex items-center justify-center gap-1.5 text-center text-xs font-semibold uppercase tracking-widest text-text-muted">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+            <span>{t("securityDeposit.title")}</span>
+          </p>
+        )}
 
-        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1">
+        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 sm:p-6 shadow-level1">
           {phase === "loading" && (
             <div role="status">
               <div className="flex items-center gap-2 text-sm font-medium text-text-secondary">
@@ -298,7 +319,7 @@ export default function SecurityDepositPage() {
             <div
               role="alert"
               data-testid="deposit-error"
-              className="mb-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+              className={`${phase === "unavailable" && !(bookingId && token) ? "" : "mb-4 "}flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700`}
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
               <span>{error}</span>
@@ -391,15 +412,24 @@ export default function SecurityDepositPage() {
             </div>
           )}
 
-          {bookingId && token && (
+          {bookingId && token ? (
             <p className="mt-5 text-center text-sm">
-              <Link to={bookingPath} className="inline-flex min-h-[44px] items-center text-brand underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+              <Link to={bookingPath} className="inline-flex min-h-[44px] items-center px-3 text-brand underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
                 {t("securityDeposit.backToMyBooking")}
               </Link>
             </p>
-          )}
+          ) : phase === "unavailable" ? (
+            <p className="mt-4 text-center">
+              <Link
+                to="/"
+                className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl border border-border-subtle bg-bg-page px-5 py-2.5 text-sm font-semibold text-brand hover:bg-bg-muted transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              >
+                {t("favorites.backToHome")}
+              </Link>
+            </p>
+          ) : null}
         </div>
       </div>
-    </main>
+    </div>
   );
 }

@@ -5,6 +5,7 @@ import LateArrivalPanel, { type LateArrivalInfo } from "../components/booking/La
 import SEO from "../components/SEO";
 import ArrivalDetailsEditor, { type ArrivalDetailsDraft } from "../components/ArrivalDetailsEditor";
 import { getTenantBrandName } from "../tenant/displayBrand";
+import { canTenantIssueGstInvoice, getTenantContext } from "../tenant/tenantContext";
 import PoweredByAtlasLink from "../components/PoweredByAtlasLink";
 import { getPoweredBySlug } from "../tenant/poweredByAtlas";
 import GuestGuidebook from "../components/GuestGuidebook"; // TASK-4510
@@ -29,6 +30,9 @@ import CompanionIdCheckIn from "../components/booking/CompanionIdCheckIn"; // GU
 import { toSafeHttpsUrl } from "../utils/safeUrl";
 import { serverReason } from "@/utils/serverReason";
 import { useIsGuestLinkPage } from "@/utils/guestLinkPage";
+import { useRegisterGuestStayMeta } from "@/contexts/GuestStayContext";
+import { resolveGoogleMapsLink } from "../utils/mapsUrl";
+import { SignedRegistrationPdfButton } from "../components/booking/GuestPortalWave20Cards";
 
 interface CheckinDetails {
   /** BNB-009: lets the page reach the booking-link-token guest endpoints (meal preferences). */
@@ -39,6 +43,9 @@ interface CheckinDetails {
   propertyBrandName?: string | null;
   hostFiduciaryName?: string | null;
   propertyAddress: string;
+  googleMapsUrl?: string | null;
+  propertyLatitude?: number | null;
+  propertyLongitude?: number | null;
   checkinDate: string;
   checkoutDate: string;
   checkinTime: string;
@@ -66,6 +73,8 @@ interface CheckinDetails {
    */
   checkInSubmittedAtUtc?: string | null;
   isCompleted?: boolean | null;
+  /** STAY-020: True only when a persisted registration signature or check-in submission exists (never bare staff CheckedInAtUtc). */
+  hasRegistrationSignature?: boolean | null;
   /** GCP-050: the charge for the extra guests declared at check-in, while the host has not decided; null = nothing to pay. */
   extraGuestChargeInr?: number | null;
   guestCount?: number | null;
@@ -109,6 +118,12 @@ interface CheckinDetails {
   requiresSelfie?: boolean;
   skipIdForVerifiedRepeatGuest?: boolean;
   verificationRuleReason?: string | null;
+  /** TASK-10300080: True only when the booking's host is GST-registered and can issue GST tax invoices. */
+  canIssueGstInvoice?: boolean;
+  canEditB2bGst?: boolean;
+  /** STAY-020: Signed registration PDF / booking token returned after guest auth (ref+lastName / kiosk) when URL lacked ?t=. */
+  registrationPdfToken?: string | null;
+  bookingToken?: string | null;
 }
 
 /**
@@ -1245,6 +1260,20 @@ function SelfCheckInBooking() {
       if (effectiveTypedName) form.append("typedName", effectiveTypedName);
       if (payload.signatureBlob) form.append("signatureBlob", payload.signatureBlob, "signature.png");
 
+      // STAY-020: Convert drawn signature PNG blob (or typed signature) so /complete hashes & embeds the real guest signature.
+      let serializedSignature: string | null = null;
+      if (payload.signatureBlob) {
+        serializedSignature = await new Promise<string | null>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
+          reader.onerror = () => resolve(null);
+          reader.readAsDataURL(payload.signatureBlob!);
+        });
+      }
+      if (!serializedSignature && effectiveTypedName) {
+        serializedSignature = effectiveTypedName;
+      }
+
       const res = await fetch(
         buildApiUrl(
           `/api/public/checkin/${encodeURIComponent(bookingRef.trim())}/damage-waiver/sign?lastName=${encodeURIComponent(lastName.trim())}${tokenQuery}`
@@ -1258,7 +1287,10 @@ function SelfCheckInBooking() {
       }
       setShowSignModal(false);
       setWaiverAlreadySigned(true);
-      await handleComplete();
+      await handleComplete({
+        damageWaiverSignature: serializedSignature,
+        signerName: effectiveTypedName || null,
+      });
     } catch {
       setError(t("r5.selfCheckIn.signatureSaveFailed"));
       setBusy(false);
@@ -1409,7 +1441,10 @@ function SelfCheckInBooking() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per link (ref + token)
   }, [urlRef, token]);
 
-  const handleComplete = async () => {
+  const handleComplete = async (signatureOverride?: {
+    damageWaiverSignature?: string | null;
+    signerName?: string | null;
+  }) => {
     if (!details) return;
     setBusy(true);
     setError("");
@@ -1576,6 +1611,10 @@ function SelfCheckInBooking() {
           ...(contactEmail.trim() ? { guestEmail: contactEmail.trim() } : {}),
           marketingWhatsAppOptIn: details.isOtaBooking === true ? false : marketingWhatsAppOptIn,
           directRebookConsent: details.isOtaBooking === true ? false : directRebookConsent,
+          ...(signatureOverride?.damageWaiverSignature
+            ? { damageWaiverSignature: signatureOverride.damageWaiverSignature }
+            : {}),
+          ...(signatureOverride?.signerName ? { signerName: signatureOverride.signerName } : {}),
         }),
       });
       if (!res.ok) {
@@ -1610,10 +1649,25 @@ function SelfCheckInBooking() {
       }
       // GCP-050: what the extra guests cost, if the server asked the host to approve them. A missing body says nothing.
       try {
-        const saved = (await res.json()) as { extraGuestChargeInr?: number | null };
-        setDetails((prev) => (prev ? { ...prev, extraGuestChargeInr: saved?.extraGuestChargeInr ?? null } : prev));
+        const saved = (await res.json()) as {
+          extraGuestChargeInr?: number | null;
+          registrationPdfToken?: string | null;
+          bookingToken?: string | null;
+        };
+        setDetails((prev) =>
+          prev
+            ? {
+                ...prev,
+                extraGuestChargeInr: saved?.extraGuestChargeInr ?? null,
+                hasRegistrationSignature: true,
+                registrationPdfToken: saved?.registrationPdfToken ?? prev.registrationPdfToken ?? null,
+                bookingToken: saved?.bookingToken ?? prev.bookingToken ?? null,
+              }
+            : prev,
+        );
       } catch {
-        // The check-in is saved; the amount is read again when the page is next opened.
+        // The check-in is saved; mark registration signed for this session so the PDF download button is immediately usable.
+        setDetails((prev) => (prev ? { ...prev, hasRegistrationSignature: true } : prev));
       }
       setStep("done");
     } catch {
@@ -1627,6 +1681,18 @@ function SelfCheckInBooking() {
   const brandName = isGuestLinkPage
     ? details?.hostFiduciaryName || details?.propertyBrandName || details?.listingName || ""
     : tenantBrandName;
+  useRegisterGuestStayMeta(
+    details
+      ? {
+          hostBrandName:
+            details.hostFiduciaryName?.trim() ||
+            details.propertyBrandName?.trim() ||
+            details.listingName?.trim() ||
+            null,
+          hostPhone: details.emergencyContactPhone?.trim() || null,
+        }
+      : null,
+  );
 
   return (
     <div className="min-h-screen bg-bg-page px-4 py-10">
@@ -1749,8 +1815,42 @@ function SelfCheckInBooking() {
             ) : null}
             <h1 className="text-2xl font-bold text-text-primary mb-1">{details.listingName}</h1>
             {details.propertyAddress && (
-              <p className="text-text-secondary text-sm mb-4">{details.propertyAddress}</p>
+              <p className="text-text-secondary text-sm mb-2">{details.propertyAddress}</p>
             )}
+            {(() => {
+              const checkinMaps = resolveGoogleMapsLink({
+                googleMapsUrl: details.googleMapsUrl,
+                latitude: details.propertyLatitude,
+                longitude: details.propertyLongitude,
+                propertyName: details.listingName,
+                propertyAddress: details.propertyAddress,
+              });
+              if (!checkinMaps.href && checkinMaps.precision !== "approx") return null;
+              return (
+                <div className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1">
+                  {checkinMaps.href ? (
+                    <a
+                      href={checkinMaps.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="checkin-open-maps"
+                      data-maps-precision={checkinMaps.precision}
+                      className="text-sm font-medium text-brand-primary underline underline-offset-2"
+                    >
+                      {t("confirmation.openInGoogleMaps")}
+                    </a>
+                  ) : null}
+                  {checkinMaps.precision === "approx" ? (
+                    <span
+                      data-testid="checkin-maps-approx-hint"
+                      className="text-xs text-text-muted"
+                    >
+                      {t("confirmation.mapsApproxPinNotSet")}
+                    </span>
+                  ) : null}
+                </div>
+              );
+            })()}
 
             <div className="grid grid-cols-2 gap-3 mb-5 text-sm">
               <InfoRow label={t("searchPage.checkIn")} value={`${details.checkinDate} at ${details.checkinTime}`} />
@@ -1853,9 +1953,24 @@ function SelfCheckInBooking() {
                   className="w-full rounded-lg border border-border-subtle bg-white px-4 py-2.5 text-sm mb-1 focus:outline-none focus:ring-2 focus:ring-brand-primary"
                 />
                 <p id="checkin-contact-email-help" className="text-xs text-text-secondary mb-1">
-                  {details.isOtaBooking !== true && details.guestHasUsableEmail === false
-                    ? "Optional — add your personal email so we can send your GST invoice."
-                    : t("selfCheckIn.usedToSendInvoice")}
+                  {(() => {
+                    const canIssueGst =
+                      details.isOtaBooking === true
+                        ? false
+                        : typeof details.canIssueGstInvoice === "boolean"
+                          ? details.canIssueGstInvoice
+                          : typeof details.canEditB2bGst === "boolean"
+                            ? details.canEditB2bGst
+                            : canTenantIssueGstInvoice(getTenantContext());
+                    if (details.guestHasUsableEmail === false) {
+                      return canIssueGst
+                        ? t("selfCheckIn.optionalEmailForGstInvoice")
+                        : t("selfCheckIn.optionalEmailForReceipt");
+                    }
+                    return canIssueGst
+                      ? t("selfCheckIn.usedToSendInvoice")
+                      : t("selfCheckIn.usedToSendStayUpdates");
+                  })()}
                 </p>
                 {contactEmailError && (
                   <p id="checkin-contact-email-error" role="alert" className="text-xs text-red-700 mb-2">{contactEmailError}</p>
@@ -3248,6 +3363,19 @@ function SelfCheckInBooking() {
                 hostBrandName={details.hostFiduciaryName || details.propertyBrandName || details.listingName}
               />
             </div>
+
+            {/* STAY-020-FE: Downloadable signed registration & rental agreement PDF strictly when signed (never bare staff isCompleted); supports ref+lastName/kiosk check-in via server-issued registrationPdfToken */}
+            {(details.bookingRef || bookingRef || urlRef) && (token || details.registrationPdfToken || details.bookingToken) && (
+              <div className="mb-6 flex justify-center">
+                <SignedRegistrationPdfButton
+                  isSigned={Boolean(details.hasRegistrationSignature === true || rulesAccepted || details.houseRulesSignedAt)}
+                  bookingRef={(details.bookingRef || bookingRef || urlRef || "").trim()}
+                  token={(token || details.registrationPdfToken || details.bookingToken || "").trim()}
+                  testId="checkin-signed-registration-pdf-btn"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-brand-primary bg-bg-page px-5 py-2.5 text-sm font-semibold text-brand-primary hover:bg-brand-primary/5 transition"
+                />
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center justify-center gap-3">
               <button

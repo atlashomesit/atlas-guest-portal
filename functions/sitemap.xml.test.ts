@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   buildSitemapXml,
@@ -312,6 +315,138 @@ describe('sitemap.xml', () => {
       expect(xml).toContain('/gift-certificates');
     } finally {
       fetchSpy.mockRestore();
+    }
+  });
+
+  it('GUEST-203: stale static public/sitemap.xml is absent so Cloudflare Pages Function always serves live sitemaps', () => {
+    const publicSitemap = resolve(dirname(fileURLToPath(import.meta.url)), '../public/sitemap.xml');
+    expect(existsSync(publicSitemap)).toBe(false);
+  });
+
+  it('GUEST-203: Worker-proxied atlastays.com emits https://atlastays.com/... URLs and never *.pages.dev', async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (String(url).includes('/marketplace/listings')) {
+        return new Response(
+          JSON.stringify({
+            items: [{ id: 12, tenantSlug: 'palm', title: 'Palm Beach Villa', city: 'Goa' }],
+            total: 1,
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response('not found', { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    try {
+      const res = await onRequestGet({
+        request: new Request('https://atlas-guest-portal.pages.dev/sitemap.xml', {
+          headers: {
+            'x-forwarded-host': 'atlastays.com',
+            'x-atlas-worker-proxy': 'worker-secret-203',
+          },
+        }),
+        env: {
+          ATLAS_API_BASE_URL: 'https://api.example.com',
+          ATLAS_WORKER_PROXY_SECRET: 'worker-secret-203',
+        },
+      });
+      const xml = await res.text();
+
+      expect(xml).toContain('<loc>https://atlastays.com/</loc>');
+      expect(xml).toContain('<loc>https://atlastays.com/destinations</loc>');
+      expect(xml).toContain('<loc>https://atlastays.com/homes/palm-beach-villa/12?tenant=palm</loc>');
+      expect(xml).not.toContain('pages.dev');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('GUEST-203: Worker-proxied custom domains and subdomains emit https://<host>/... and never *.pages.dev', async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (String(url).includes('/tenants/from-domain')) {
+        return new Response(JSON.stringify({ tenantSlug: 'sunrise' }), { status: 200 });
+      }
+      if (String(url).includes('/listings/public')) {
+        return new Response(
+          JSON.stringify([{ id: 77, propertyName: 'Sunrise Retreat', isPublished: true, isActive: true }]),
+          { status: 200 },
+        );
+      }
+      return new Response(JSON.stringify({ onlinePurchaseEnabled: false }), { status: 200 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    try {
+      const customRes = await onRequestGet({
+        request: new Request('https://atlas-guest-portal.pages.dev/sitemap.xml', {
+          headers: {
+            'x-forwarded-host': 'stay.sunrise.example:443, cf-edge.internal',
+            'x-atlas-worker-proxy': 'worker-secret-203',
+          },
+        }),
+        env: {
+          ATLAS_API_BASE_URL: 'https://api.example.com',
+          ATLAS_WORKER_PROXY_SECRET: 'worker-secret-203',
+        },
+      });
+      const customXml = await customRes.text();
+
+      expect(customXml).toContain('<loc>https://stay.sunrise.example/</loc>');
+      expect(customXml).toContain('<loc>https://stay.sunrise.example/homes/sunrise-retreat/77</loc>');
+      expect(customXml).not.toContain('pages.dev');
+      expect(customXml).not.toContain(':443');
+
+      const subRes = await onRequestGet({
+        request: new Request('https://atlas-guest-portal.pages.dev/sitemap.xml', {
+          headers: {
+            'x-forwarded-host': 'sunrise.atlastays.com',
+            'x-atlas-worker-proxy': 'worker-secret-203',
+          },
+        }),
+        env: {
+          ATLAS_API_BASE_URL: 'https://api.example.com',
+          ATLAS_WORKER_PROXY_SECRET: 'worker-secret-203',
+        },
+      });
+      const subXml = await subRes.text();
+      expect(subXml).toContain('<loc>https://sunrise.atlastays.com/</loc>');
+      expect(subXml).not.toContain('pages.dev');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('GUEST-203: blocks untrusted and injected X-Forwarded-Host headers', async () => {
+    const untrustedRes = await onRequestGet({
+      request: new Request('https://atlas-guest-portal.pages.dev/sitemap.xml', {
+        headers: {
+          'x-forwarded-host': 'evil.example',
+          'x-atlas-worker-proxy': 'wrong-secret',
+        },
+      }),
+      env: {
+        ATLAS_WORKER_PROXY_SECRET: 'worker-secret-203',
+      },
+    });
+    const untrustedXml = await untrustedRes.text();
+    expect(untrustedXml).not.toContain('evil.example');
+
+    for (const badHost of ['evil.example/injected', 'evil.example@atlastays.com', 'evil.example<script>', 'bad host.com']) {
+      const injectedRes = await onRequestGet({
+        request: new Request('https://atlas-guest-portal.pages.dev/sitemap.xml', {
+          headers: {
+            'x-forwarded-host': badHost,
+            'x-atlas-worker-proxy': 'worker-secret-203',
+          },
+        }),
+        env: {
+          ATLAS_WORKER_PROXY_SECRET: 'worker-secret-203',
+        },
+      });
+      const injectedXml = await injectedRes.text();
+      expect(injectedXml, `must reject injected host "${badHost}"`).not.toContain('evil.example');
+      expect(injectedXml, `must reject injected host "${badHost}"`).not.toContain('bad host');
     }
   });
 });

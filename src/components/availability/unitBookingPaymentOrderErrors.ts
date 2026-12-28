@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { translate } from '@/i18n/i18n';
 import { serverReason } from '@/utils/serverReason';
+import { resolveAdultsChildrenErrorKey } from '@/utils/guestLimits';
 
 /** Guest-facing copy when the browser never reached the API (TASK-2460). Resolved lazily so it follows the guest's language. */
 export function getNetworkErrorMessage(): string {
@@ -85,7 +86,17 @@ export function getOrderCreationGuestErrorMessage(error: unknown, fallbackMessag
       const r = error.response.data as Record<string, unknown>;
       const message = serverReason(r) ?? '';
       const code = (
-        typeof r.code === 'string' ? r.code : typeof r.Code === 'string' ? r.Code : ''
+        typeof r.code === 'string'
+          ? r.code
+          : typeof r.Code === 'string'
+            ? r.Code
+            : typeof r.errorCode === 'string'
+              ? r.errorCode
+              : typeof (r.error as Record<string, unknown> | null)?.code === 'string'
+                ? ((r.error as Record<string, unknown>).code as string)
+                : typeof r.error === 'string'
+                  ? r.error
+                  : ''
       ).trim();
       if (message) {
         const hint =
@@ -93,6 +104,10 @@ export function getOrderCreationGuestErrorMessage(error: unknown, fallbackMessag
             ? `\n${PROVIDER_NOT_CONFIGURED_WHATSAPP_HINT}`
             : '';
         return `${message}${hint}`;
+      }
+      const limitErrorKey = resolveAdultsChildrenErrorKey(code);
+      if (limitErrorKey) {
+        return translate(limitErrorKey);
       }
     }
   }

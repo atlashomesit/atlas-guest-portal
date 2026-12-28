@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import SEO from '@/components/SEO';
 import { useTranslation } from '@/i18n';
+import { useRegisterGuestStayMeta } from '@/contexts/GuestStayContext';
+import { resolveGoogleMapsLink } from '@/utils/mapsUrl';
 
 interface GuidebookPin {
   id?: string;
@@ -25,7 +27,11 @@ interface PublicRoomGuidebookPayload {
   listingId: number;
   roomName: string;
   propertyName: string;
+  hostBrandName?: string | null;
   propertyAddress?: string | null;
+  googleMapsUrl?: string | null;
+  propertyLatitude?: number | null;
+  propertyLongitude?: number | null;
   hostContactPhone?: string | null;
   checkInTime?: string | null;
   checkOutTime?: string | null;
@@ -42,10 +48,28 @@ interface PublicRoomGuidebookPayload {
 export default function GuestGuidebookPage() {
   const { t } = useTranslation();
   const { tenantSlug = '', listingId = '' } = useParams<{ tenantSlug: string; listingId: string }>();
+  const [searchParams] = useSearchParams();
+  const rawBookingId = searchParams.get('bookingId')?.trim() ?? '';
+  const bookingIdForPdf = /^\d+$/.test(rawBookingId) && Number(rawBookingId) > 0 ? rawBookingId : '';
+  const bookingTokenForPdf = searchParams.get('t')?.trim() ?? '';
+  const guidebookPdfUrl =
+    bookingIdForPdf && bookingTokenForPdf
+      ? buildApiUrl(
+          `/api/public/bookings/${bookingIdForPdf}/guidebook/pdf?t=${encodeURIComponent(bookingTokenForPdf)}`,
+        )
+      : '';
   const [guide, setGuide] = useState<PublicRoomGuidebookPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [copiedWifi, setCopiedWifi] = useState(false);
+  useRegisterGuestStayMeta(
+    guide
+      ? {
+          hostBrandName: guide.hostBrandName?.trim() || guide.propertyName?.trim() || null,
+          hostPhone: guide.hostContactPhone?.trim() || null,
+        }
+      : null,
+  );
 
   useEffect(() => {
     const slug = tenantSlug.trim();
@@ -103,20 +127,31 @@ export default function GuestGuidebookPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-10 text-center text-sm text-text-secondary" data-testid="guest-guidebook-loading">
+      <div className="mx-auto max-w-2xl px-4 py-6 sm:py-10" data-testid="guest-guidebook-loading">
         <SEO title={t('w4d3.guidebookTitle')} noindex />
-        <p>{t('w4d3.guidebookTitle')}</p>
+        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 sm:p-6 shadow-level1 text-center">
+          <h1 className="text-xl font-bold text-text-primary">{t('w4d3.guidebookTitle')}</h1>
+          <p role="status" className="mt-2 text-sm text-text-secondary">{t('common.loading')}</p>
+        </div>
       </div>
     );
   }
 
   if (notFound || !guide) {
     return (
-      <div className="mx-auto max-w-md px-4 py-12" data-testid="guest-guidebook-not-found">
+      <div className="mx-auto max-w-md px-4 py-6 sm:py-12" data-testid="guest-guidebook-not-found">
         <SEO title={t('w4d3.guidebookNotFound')} noindex />
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-950">
-          <h1 className="text-lg font-semibold">{t('w4d3.guidebookNotFound')}</h1>
-          <p className="mt-2 text-sm text-amber-900">{t('w4d3.guidebookNotFoundBody')}</p>
+        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 sm:p-6 shadow-level1 space-y-4">
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
+            <h1 className="text-lg font-semibold">{t('w4d3.guidebookNotFound')}</h1>
+            <p className="mt-2 text-sm text-amber-900">{t('w4d3.guidebookNotFoundBody')}</p>
+          </div>
+          <Link
+            to="/"
+            className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl bg-[color:var(--cta-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--text-on-cta)] transition hover:opacity-90"
+          >
+            {t('favorites.backToHome')}
+          </Link>
         </div>
       </div>
     );
@@ -124,47 +159,93 @@ export default function GuestGuidebookPage() {
 
   const pins = Array.isArray(guide.localPins) ? guide.localPins : [];
   const qaItems = Array.isArray(guide.publishedQa) ? guide.publishedQa : [];
+  const wifiNetwork = (guide.wifiNetwork ?? '').trim();
+  const wifiPassphrase = (guide.wifiPassword ?? '').trim();
+  const mapsLink = resolveGoogleMapsLink({
+    googleMapsUrl: guide.googleMapsUrl,
+    latitude: guide.propertyLatitude,
+    longitude: guide.propertyLongitude,
+    propertyName: guide.propertyName,
+    propertyAddress: guide.propertyAddress,
+  });
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-6 sm:py-10 space-y-4" data-testid="guest-guidebook-page">
+    <div className="mx-auto max-w-2xl px-4 py-6 pb-10 sm:py-10 space-y-4" data-testid="guest-guidebook-page">
       <SEO title={`${guide.roomName} - ${t('w4d3.guidebookTitle')}`} description={guide.propertyName} />
 
       <header className="rounded-2xl border border-border-subtle bg-bg-surface p-5 shadow-level1">
         <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">{t('w4d3.guidebookTitle')}</p>
-        <h1 className="mt-1 text-2xl font-bold text-text-primary" data-testid="guidebook-room-name">
+        <h1 className="mt-1 text-2xl font-bold text-text-primary break-words" data-testid="guidebook-room-name">
           {guide.roomName}
         </h1>
         <p className="mt-0.5 text-sm font-medium text-text-secondary">{guide.propertyName}</p>
         {guide.propertyAddress && <p className="mt-1 text-xs text-text-muted">{guide.propertyAddress}</p>}
+        {(mapsLink.href || mapsLink.precision === 'approx') && (
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+            {mapsLink.href && (
+              <a
+                href={mapsLink.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="guidebook-open-maps"
+                data-maps-precision={mapsLink.precision}
+                className="inline-flex min-h-[44px] items-center text-sm font-medium text-brand-primary underline underline-offset-2"
+              >
+                {t('confirmation.openInGoogleMaps')}
+              </a>
+            )}
+            {mapsLink.precision === 'approx' && (
+              <span data-testid="guidebook-maps-approx-hint" className="text-xs text-text-muted">
+                {t('confirmation.mapsApproxPinNotSet')}
+              </span>
+            )}
+          </div>
+        )}
+        {guidebookPdfUrl && (
+          <div className="mt-3">
+            <a
+              href={guidebookPdfUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              download={`stay-guide-${bookingIdForPdf}.pdf`}
+              data-testid="guidebook-download-pdf-btn"
+              className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-lg border border-brand-primary px-3.5 py-2 text-xs font-semibold text-brand-primary hover:bg-brand-primary/5 transition-colors"
+            >
+              {t('confirmation.downloadGuidebookPdf')}
+            </a>
+          </div>
+        )}
       </header>
 
-      {(guide.wifiNetwork || guide.wifiPassword) && (
-        <section className="rounded-2xl border border-border-subtle bg-bg-surface p-5 shadow-level1 space-y-2" data-testid="guidebook-wifi-card">
-          <h2 className="text-base font-semibold text-text-primary">{t('w4d3.guidebookWifi')}</h2>
-          {guide.wifiNetwork && (
-            <p className="text-sm text-text-primary">
-              <span className="text-text-secondary">{t('w4d3.guidebookWifiNetwork')}: </span>
-              <strong>{guide.wifiNetwork}</strong>
+      <section className="rounded-2xl border border-border-subtle bg-bg-surface p-5 shadow-level1 space-y-2" data-testid="guidebook-wifi-card">
+        <h2 className="text-base font-semibold text-text-primary">{t('w4d3.guidebookWifi')}</h2>
+        {wifiNetwork && (
+          <p className="text-sm text-text-primary break-words">
+            <span className="text-text-secondary">{t('w4d3.guidebookWifiNetwork')}: </span>
+            <strong>{wifiNetwork}</strong>
+          </p>
+        )}
+        {wifiPassphrase ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-text-primary break-all">
+              <span className="text-text-secondary">{t('w4d3.guidebookWifiPassword')}: </span>
+              <strong className="font-mono">{wifiPassphrase}</strong>
             </p>
-          )}
-          {guide.wifiPassword && (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-text-primary">
-                <span className="text-text-secondary">{t('w4d3.guidebookWifiPassword')}: </span>
-                <strong className="font-mono">{guide.wifiPassword}</strong>
-              </p>
-              <button
-                type="button"
-                onClick={() => void handleCopyPassword(guide.wifiPassword!)}
-                data-testid="guidebook-copy-wifi-btn"
-                className="min-h-[40px] rounded-lg border border-brand-primary px-3 py-1.5 text-xs font-semibold text-brand-primary"
-              >
-                {copiedWifi ? t('w4d3.guidebookCopied') : t('w4d3.guidebookCopy')}
-              </button>
-            </div>
-          )}
-        </section>
-      )}
+            <button
+              type="button"
+              onClick={() => void handleCopyPassword(wifiPassphrase)}
+              data-testid="guidebook-copy-wifi-btn"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-brand-primary px-3.5 py-2 text-xs font-semibold text-brand-primary"
+            >
+              {copiedWifi ? t('w4d3.guidebookCopied') : t('w4d3.guidebookCopy')}
+            </button>
+          </div>
+        ) : (
+          <p className="text-sm text-text-secondary" data-testid="guidebook-wifi-unlock-hint">
+            {t('w4d3.guidebookWifiUnlockHint')}
+          </p>
+        )}
+      </section>
 
       {(guide.checkInTime || guide.checkOutTime) && (
         <section className="rounded-2xl border border-border-subtle bg-bg-surface p-5 shadow-level1">
@@ -217,7 +298,7 @@ export default function GuestGuidebookPage() {
           <h2 className="text-base font-semibold text-text-primary">{t('w4d3.guidebookHostContact')}</h2>
           <a
             href={`tel:${guide.hostContactPhone.replace(/[^\d+]/g, '')}`}
-            className="mt-1 inline-block text-sm font-semibold text-brand-primary underline"
+            className="mt-1 inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-primary underline underline-offset-2"
           >
             {guide.hostContactPhone}
           </a>

@@ -25,9 +25,9 @@ type Props = {
 
 function actionClasses(variant: StateAction["variant"]): string {
   if (variant === "secondary") {
-    return "inline-flex items-center justify-center rounded-xl border border-border-subtle bg-bg-surface px-4 py-3 text-base font-medium text-text-primary hover:bg-bg-muted transition-colors";
+    return "inline-flex min-h-[48px] items-center justify-center rounded-xl border border-border-subtle bg-bg-surface px-4 py-3 text-base font-medium text-text-primary hover:bg-bg-muted transition-colors";
   }
-  return "inline-flex items-center justify-center rounded-xl bg-brand-primary px-4 py-3 text-base font-semibold text-white hover:opacity-95 transition-opacity";
+  return "inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[color:var(--cta-primary)] px-4 py-3 text-base font-semibold text-[var(--text-on-cta)] hover:opacity-95 transition-opacity";
 }
 
 function ActionEl({ action }: { action: StateAction }) {
@@ -68,7 +68,7 @@ export default function StateMessage({
 }: Props) {
   return (
     <div
-      className="min-h-[50vh] flex items-center justify-center px-4 py-12"
+      className="min-h-[50vh] flex items-center justify-center px-4 py-10 pb-28 sm:pb-16"
       data-testid={testId}
     >
       <div className="max-w-md w-full text-center space-y-4">

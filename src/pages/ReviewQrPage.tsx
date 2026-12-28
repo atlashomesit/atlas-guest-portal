@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
+import { AlertCircle } from "lucide-react";
 import SEO from "../components/SEO";
 import { buildApiUrl, getApiHeaders } from "../api/client";
 import { useTranslation } from '@/hooks/useTranslation';
@@ -137,16 +138,16 @@ function newSubmissionId(): string {
 }
 
 const fieldClassName =
-  "w-full rounded-xl border border-border-subtle bg-bg-surface px-4 py-3 text-base text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary";
+  "min-h-[44px] w-full rounded-xl border border-border-subtle bg-bg-surface px-4 py-3 text-base text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary";
 const labelClassName = "block text-sm font-medium text-text-primary";
 const optionalClassName = "font-normal text-text-muted";
 const primaryButtonClassName =
   "flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-primary px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-brand-primary/90 disabled:cursor-not-allowed disabled:opacity-60";
-const panelClassName = "space-y-5 rounded-2xl border border-border-subtle bg-bg-surface p-5";
+const panelClassName = "space-y-5 rounded-2xl border border-border-subtle bg-bg-surface p-5 shadow-level1";
 
 function Shell({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div data-testid="review-qr-page" className="min-h-screen px-4 py-8 sm:py-12">
+    <div data-testid="review-qr-page" className="min-h-screen bg-bg-page px-4 py-8 sm:py-12 pb-24 sm:pb-16">
       {/* A QR landing page is for the guest holding the phone: keep it out of search results. */}
       <SEO title={title} description="Tell us how your stay was." robots="noindex, nofollow" />
       <div className="mx-auto w-full max-w-md space-y-6">{children}</div>
@@ -232,7 +233,11 @@ export default function ReviewQrPage() {
   if (load.kind === "loading") {
     return (
       <Shell title={t('reviewSubmit.howWasStay')}>
-        <div role="status" data-testid="review-qr-loading" className="py-16 text-center text-sm text-text-secondary">
+        <div
+          role="status"
+          data-testid="review-qr-loading"
+          className="rounded-2xl border border-border-subtle bg-bg-surface px-6 py-12 text-center text-sm text-text-secondary shadow-level1"
+        >
           {t('reviewSubmit.loading')}
         </div>
       </Shell>
@@ -242,10 +247,25 @@ export default function ReviewQrPage() {
   if (load.kind === "inactive") {
     return (
       <Shell title={t('sweep.reviewCodeNotActive')}>
-        <div data-testid="review-qr-inactive" className="space-y-2 py-12 text-center">
-          <p className="text-lg font-semibold text-text-primary">
+        <div
+          data-testid="review-qr-inactive"
+          className="rounded-2xl border border-border-subtle bg-bg-surface p-6 sm:p-8 text-center shadow-level1 space-y-5"
+        >
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 border border-amber-200 text-amber-700" aria-hidden="true">
+            <AlertCircle className="h-6 w-6" />
+          </div>
+          <h1 className="text-xl font-bold text-text-primary leading-snug break-words">
             {t('sweep.thisReviewCodeIsNotActive')}
-          </p>
+          </h1>
+          <div className="pt-1">
+            <Link
+              to="/"
+              data-testid="review-qr-back-home"
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[color:var(--cta-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--text-on-cta)] no-underline shadow-level1 transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+            >
+              {t('reviewSubmit.returnHomepage')}
+            </Link>
+          </div>
         </div>
       </Shell>
     );
@@ -254,17 +274,33 @@ export default function ReviewQrPage() {
   if (load.kind === "error") {
     return (
       <Shell title={t('reviewSubmit.howWasStay')}>
-        <div data-testid="review-qr-load-error" role="alert" className="space-y-4 py-12 text-center">
-          <p className="text-base text-text-primary">
+        <div
+          data-testid="review-qr-load-error"
+          role="alert"
+          className="rounded-2xl border border-border-subtle bg-bg-surface p-6 sm:p-8 text-center shadow-level1 space-y-5"
+        >
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 border border-red-200 text-red-600" aria-hidden="true">
+            <AlertCircle className="h-6 w-6" />
+          </div>
+          <h1 className="text-xl font-bold text-text-primary leading-snug break-words">
             {t('sweep.weCouldnTLoadThisPage')}
-          </p>
-          <button
-            type="button"
-            onClick={() => setReloadKey((key) => key + 1)}
-            className={`${primaryButtonClassName} mx-auto max-w-xs`}
-          >
-            {t('yourBooking.tryAgain')}
-          </button>
+          </h1>
+          <div className="flex flex-col gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => setReloadKey((key) => key + 1)}
+              className={primaryButtonClassName}
+            >
+              {t('yourBooking.tryAgain')}
+            </button>
+            <Link
+              to="/"
+              data-testid="review-qr-error-back-home"
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-border-subtle bg-bg-surface px-5 py-2.5 text-sm font-semibold text-text-primary no-underline transition-colors hover:bg-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+            >
+              {t('reviewSubmit.returnHomepage')}
+            </Link>
+          </div>
         </div>
       </Shell>
     );
@@ -598,7 +634,7 @@ export default function ReviewQrPage() {
             : "Thanks! The owner has your note."}
       </p>
       {sent.kind === "note" && note.trim() && googleUrl ? (
-        <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-left">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-3 text-left">
           <span className="text-xs font-medium text-emerald-700" data-testid="review-qr-copied-badge">
             {copiedNote ? "✓ Review copied — just paste on Google!" : "Copy your review text for Google"}
           </span>
@@ -606,7 +642,7 @@ export default function ReviewQrPage() {
             type="button"
             data-testid="review-qr-copy-btn"
             onClick={() => void copyNoteToClipboard(note)}
-            className="shrink-0 rounded-lg border border-amber-300 bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-200 transition-colors"
+            className="inline-flex min-h-[44px] w-full sm:w-auto shrink-0 items-center justify-center rounded-xl border border-amber-300 bg-amber-100 px-3.5 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-200 transition-colors"
           >
             {copiedNote ? "Copied" : "Copy review text"}
           </button>

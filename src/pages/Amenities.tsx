@@ -64,15 +64,15 @@ interface AmenityCardProps {
 }
 
 function AmenityCard({ icon, name, desc, variant = "standard" }: AmenityCardProps) {
-  const bg = variant === "premium" ? "bg-amber-50 border-amber-200" : "bg-bg-surface border-border-subtle";
+  const bg = variant === "premium" ? "bg-bg-primary border-amber-300/80" : "bg-bg-surface border-border-subtle";
   return (
-    <div className={`rounded-2xl border ${bg} p-5 flex gap-4 items-start shadow-level1`}>
-      <div className={`text-2xl mt-0.5 flex-shrink-0 ${variant === "premium" ? "text-amber-600" : "text-primary-dark"}`}>
+    <div className={`rounded-2xl border ${bg} p-4 sm:p-5 flex gap-3.5 sm:gap-4 items-start shadow-level1`}>
+      <div className={`text-2xl mt-0.5 flex-shrink-0 ${variant === "premium" ? "text-amber-700" : "text-primary-dark"}`}>
         {icon}
       </div>
-      <div>
-        <p className="font-semibold text-text-primary text-sm leading-snug">{name}</p>
-        <p className="text-text-muted text-xs mt-1 leading-relaxed">{desc}</p>
+      <div className="min-w-0">
+        <p className="font-semibold text-text-primary text-[15px] sm:text-sm leading-snug">{name}</p>
+        <p className="text-text-muted text-sm sm:text-xs mt-1 leading-relaxed">{desc}</p>
       </div>
     </div>
   );
@@ -100,29 +100,29 @@ export default function Amenities() {
   );
 
   return (
-    <div className="min-h-screen bg-bg-muted px-4 md:px-10 lg:px-20 py-24">
+    <div className="min-h-screen bg-bg-muted px-4 md:px-10 lg:px-20 py-8 sm:py-14 lg:py-20">
       <SEO
         title={`Amenities | ${brandName}`}
         description={`Every ${brandName} apartment includes high-speed Wi-Fi, AC, equipped kitchen, flat-screen TV, and 24/7 security — plus premium amenities at select properties.`}
       />
 
-      <div className="max-w-5xl mx-auto space-y-14">
+      <div className="max-w-5xl mx-auto space-y-8 sm:space-y-12">
         {/* Header */}
-        <div className="text-center space-y-3">
+        <div className="text-center space-y-2.5 sm:space-y-3">
           <p className="uppercase tracking-[0.2em] text-primary-dark font-semibold text-sm">{brandName}</p>
           <h1 className="text-3xl md:text-4xl font-bold text-text-primary">{t("amenitiesPage.heading")}</h1>
-          <p className="text-lg text-text-muted max-w-2xl mx-auto">
+          <p className="text-base sm:text-lg text-text-muted max-w-2xl mx-auto">
             {t("amenitiesPage.subtitle")}
           </p>
         </div>
 
         {/* Standard amenities */}
-        <section className="space-y-5">
-          <div className="flex items-center gap-3">
+        <section className="space-y-4 sm:space-y-5">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
             <h2 className="text-xl font-bold text-text-primary">{t("amenitiesPage.standardHeading")}</h2>
-            <span className="rounded-full bg-green-100 border border-green-300 px-3 py-0.5 text-xs font-semibold text-green-700">{t("amenitiesPage.allUnits")}</span>
+            <span className="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-800">{t("amenitiesPage.allUnits")}</span>
           </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
             {STANDARD_AMENITIES.map((a) => (
               <AmenityCard
                 key={a.key}
@@ -136,13 +136,13 @@ export default function Amenities() {
         </section>
 
         {/* Premium amenities */}
-        <section className="space-y-5">
-          <div className="flex items-center gap-3">
+        <section className="space-y-4 sm:space-y-5">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
             <h2 className="text-xl font-bold text-text-primary">{t("amenitiesPage.premiumHeading")}</h2>
-            <span className="rounded-full bg-amber-100 border border-amber-300 px-3 py-0.5 text-xs font-semibold text-amber-700">{t("amenitiesPage.selectProperties")}</span>
+            <span className="rounded-full bg-amber-50 border border-amber-300 px-3 py-1 text-xs font-semibold text-amber-800">{t("amenitiesPage.selectProperties")}</span>
           </div>
           <p className="text-sm text-text-muted">{t("amenitiesPage.premiumNote")}</p>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
             {shownPremium.map((a) => (
               <AmenityCard
                 key={a.key}
@@ -156,21 +156,21 @@ export default function Amenities() {
         </section>
 
         {/* CTA */}
-        <div className="rounded-2xl bg-bg-surface border border-border-subtle shadow-level1 p-8 flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
-          <div className="flex-1">
+        <div className="rounded-2xl bg-bg-surface border border-border-subtle shadow-level1 p-5 sm:p-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-4 sm:gap-5 text-center sm:text-left">
+          <div className="flex-1 min-w-0">
             <h2 className="font-bold text-text-primary text-lg">{t("amenitiesPage.specificApartmentHeading")}</h2>
             <p className="text-text-muted text-sm mt-1">{t("amenitiesPage.specificApartmentBody")}</p>
           </div>
-          <div className="flex gap-3 flex-shrink-0">
+          <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto sm:flex-shrink-0">
             <Link
               to="/apartments"
-              className="inline-flex items-center gap-2 rounded-xl bg-cta-primary px-5 py-3 font-semibold text-[var(--text-on-cta)] shadow-level1 hover:shadow-level2 transition text-sm"
+              className="inline-flex items-center justify-center min-h-[44px] w-full sm:w-auto whitespace-nowrap gap-2 rounded-full bg-cta-primary px-5 py-3 font-semibold text-[var(--text-on-cta)] shadow-level1 hover:shadow-level2 transition text-sm"
             >
               {t("amenitiesPage.browseApartments")} →
             </Link>
             <Link
               to="/contact"
-              className="inline-flex items-center gap-2 rounded-xl bg-white border border-border-subtle px-5 py-3 font-semibold text-text-primary shadow-level1 hover:shadow-level2 transition text-sm"
+              className="inline-flex items-center justify-center min-h-[44px] w-full sm:w-auto whitespace-nowrap gap-2 rounded-full bg-bg-surface border border-border-strong px-5 py-3 font-semibold text-text-primary shadow-level1 hover:shadow-level2 transition text-sm"
             >
               {t("amenitiesPage.askUs")}
             </Link>

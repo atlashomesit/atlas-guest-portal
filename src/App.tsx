@@ -7,7 +7,8 @@ import './App.css'
 import Navbar from "./components/commonComponents/navbar/Navbar"
 import Footer from "./components/commonComponents/footer/Footer"
 import GuestLinkFooter from "./components/commonComponents/footer/GuestLinkFooter"
-import { GuestLinkPageContext, isGuestLink } from "./utils/guestLinkPage"
+import { GuestLinkPageContext, isGuestLink, isGuestStayRoutePath } from "./utils/guestLinkPage"
+import { clearStoredGuestStayMeta, GuestStayProvider, readStoredGuestStayMeta } from "./contexts/GuestStayContext"
 import { isMarketplaceSite } from "./tenant/displayBrand"
 import ScrollToTop from "./ScrollTop"
 import ErrorBoundary from "./components/ErrorBoundary"
@@ -245,6 +246,12 @@ export function MyBookingAliasRedirect() {
   return <Navigate to={`/booking/${encodeURIComponent(bookingId)}${location.search}${location.hash}`} replace />;
 }
 
+/** STAY-008: `/privacy-policy` redirects to `/privacy` preserving query parameters (e.g. `?stayHost=...`, `?stay=1`) and hash. */
+export function PrivacyPolicyAliasRedirect() {
+  const location = useLocation();
+  return <Navigate to={`/privacy${location.search}${location.hash}`} replace />;
+}
+
 /** Redirects legacy `/property_details/:id`, `/properties/:id`, `/property/:id`, and `/listings/:id` routes to `/homes/:propertySlug/:id`, preserving query and hash (`#reviews`). */
 export function LegacyPropertyRedirect() {
   const { id } = useParams();
@@ -292,11 +299,25 @@ function AppWrapper() {
 
   // A tab opened from a message link keeps the guest's booking pages free of atlastays.com selling. Read once: the same
   // address reached from inside the site (after checkout, My bookings) keeps the normal site around it.
-  const [openedFromGuestLink] = useState(() => isGuestLink(location.pathname, location.search));
-  const isGuestLinkPage = openedFromGuestLink && isGuestLink(location.pathname, location.search) && isMarketplaceSite();
-  // index.html's own title sells the marketplace; the page's title replaces this once the booking is on screen.
+  // STAY-008 / STAY-001: stay-scoped /privacy and /terms visits (query param or stored stay context) stay free of marketplace chrome too.
+  const isStayLegalRoute =
+    location.pathname === '/privacy' ||
+    location.pathname === '/privacy-policy' ||
+    location.pathname === '/terms' ||
+    location.pathname === '/terms-and-conditions';
+  const hasStoredStayLegal = isStayLegalRoute && Boolean(readStoredGuestStayMeta()?.isStayContext);
+  const [openedFromGuestLink] = useState(
+    () => isGuestLink(location.pathname, location.search) || hasStoredStayLegal,
+  );
+  const isGuestLinkPage =
+    (openedFromGuestLink || hasStoredStayLegal) &&
+    (isGuestLink(location.pathname, location.search) || hasStoredStayLegal) &&
+    isMarketplaceSite();
+  // index.html's own title sells the marketplace; wipe it without clobbering a host-branded child <SEO> title.
   useEffect(() => {
-    if (isGuestLinkPage) document.title = t('guestLink.documentTitle');
+    if (isGuestLinkPage && (!document.title || /atlastays|atlas homestays/i.test(document.title))) {
+      document.title = t('guestLink.documentTitle');
+    }
   }, [isGuestLinkPage, t]);
 
   const hideNavbarRoutes = ['/property_LocationDetails/:id'];
@@ -307,7 +328,7 @@ function AppWrapper() {
   const isReviewQrRoute = Boolean(matchPath('/rate/:tenantSlug/:code', location.pathname));
   // MKTG-119: mobile link-in-bio hub — standalone page with no navbar, footer, support widget or cookie banner.
   const isLinkInBioRoute = Boolean(matchPath('/links', location.pathname) || matchPath('/links/:tenantSlug', location.pathname));
-  // KIOSK: Standalone touchscreen lobby terminal — hide navbar, footer, support widget and cookie banner.
+  // KIOSK: Standalone touchscreen lobby terminal — hide navbar, footer, and support widget (keep DPDP CookieConsentBanner mounted).
   const isKioskRoute = Boolean(matchPath('/kiosk/:bookingRef', location.pathname)) || Boolean(matchPath('/kiosk', location.pathname));
   // PAY-078: Standalone copy-paste Quick-Pay checkout page.
   const isQuickPayRoute = Boolean(matchPath('/quick-pay/:packageCode', location.pathname));
@@ -334,7 +355,10 @@ function AppWrapper() {
     matchPath('/property/:id', location.pathname) ||
     matchPath('/listings/:id', location.pathname)
   );
-  const isInlineConsentRoute = isCheckoutConsentRoute || isListingDetailConsentRoute;
+  // GUEST-205: Search routes render DPDP CookieConsentBanner inline in normal document flow at the
+  // bottom of SearchPage so the floating fixed bar never occludes List/Map, Chat with us, or listing cards.
+  const isSearchConsentRoute = location.pathname === '/search';
+  const isInlineConsentRoute = isCheckoutConsentRoute || isListingDetailConsentRoute || isSearchConsentRoute;
   // MKT-055: keep SupportWidget in normal flow on marketplace discovery routes so it never overlaps cards or guide text at 393px.
   const isMarketplaceDiscoveryRoute =
     location.pathname === '/' ||
@@ -366,6 +390,15 @@ function AppWrapper() {
       track('site_visit', undefined, { tenantSlug: getTenantContext()?.slug ?? null });
     }
   }, [location.pathname, isEmbedRoute, isQrMenuRoute, isReviewQrRoute, isKioskRoute]);
+
+  // STAY-008-FE: clear stay privacy handoff when navigating to ordinary marketplace/site pages (not stay or legal routes).
+  useEffect(() => {
+    const p = location.pathname.toLowerCase();
+    const isLegalPage = p === '/privacy' || p === '/privacy-policy' || p === '/terms' || p === '/terms-and-conditions';
+    if (!isGuestStayRoutePath(location.pathname) && !isLegalPage) {
+      clearStoredGuestStayMeta();
+    }
+  }, [location.pathname]);
 
   // PERF-164: Quietly prefetch booking-funnel lazy chunks during browser idle time on non-embed pages.
   useEffect(() => {
@@ -413,6 +446,7 @@ function AppWrapper() {
           />
           <Route path="/contact" element={withBoundary(<Suspense fallback={<LazyFallback />}><ContactUs /></Suspense>, "contact-route")} />
           <Route path="/apartments" element={withBoundary(<Navigate to="/#our-homes" replace />, "apartments-redirect")} />
+          <Route path="/homes" element={withBoundary(<Navigate to="/#our-homes" replace />, "homes-redirect")} />
           <Route path="/amenities" element={withBoundary(<Suspense fallback={<LazyFallback />}><Amenities /></Suspense>, "amenities-route")} />
           <Route path="/location" element={withBoundary(<Suspense fallback={<LazyFallback />}><LocationPage /></Suspense>, "location-route")} />
           <Route path="/gallery" element={withBoundary(<Suspense fallback={<LazyFallback />}><GalleryPage /></Suspense>, "gallery-route")} />
@@ -460,7 +494,7 @@ function AppWrapper() {
           <Route path="/quote/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><ClusterQuotePage /></Suspense>, "cluster-quote-route")} />
           <Route path="/policies" element={withBoundary(<Suspense fallback={<LazyFallback />}><Policies /></Suspense>, "policies-route")} />
           <Route path="/privacy" element={withBoundary(<Suspense fallback={<LazyFallback />}><PrivacyPage /></Suspense>, "privacy-route")} />
-          <Route path="/privacy-policy" element={withBoundary(<Navigate to="/privacy" replace />, "privacy-policy-redirect-route")} />
+          <Route path="/privacy-policy" element={withBoundary(<PrivacyPolicyAliasRedirect />, "privacy-policy-redirect-route")} />
           <Route path="/terms" element={withBoundary(<Suspense fallback={<LazyFallback />}><Terms /></Suspense>, "terms-route")} />
           <Route path="/terms-and-conditions" element={withBoundary(<Suspense fallback={<LazyFallback />}><Terms /></Suspense>, "terms-legacy-route")} />
           <Route path="/homes/:propertySlug/:unitSlug" element={withBoundary(<Suspense fallback={<PropertyDetailsLazyFallback />}><Homepage_PropertyDetails /></Suspense>, "property-details-home-route")} />
@@ -506,6 +540,8 @@ function AppWrapper() {
           <Route path="/collect/:slug" element={withBoundary(<Suspense fallback={<LazyFallback />}><CollectPage /></Suspense>, "collect-route")} />
           <Route path="/pay-batch/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><PayBatchPage /></Suspense>, "pay-batch-route")} />
           <Route path="/house-rules/:bookingRef" element={withBoundary(<Suspense fallback={<LazyFallback />}><HouseRulesAcceptPage /></Suspense>, "house-rules-accept-route")} />
+          {/* STAY-015-FE: bare /your-booking opens the self-service booking lookup (before /:shortCode) */}
+          <Route path="/your-booking" element={withBoundary(<Suspense fallback={<LazyFallback />}><FindBookingPage /></Suspense>, "your-booking-lookup-route")} />
           <Route path="/your-booking/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><YourBookingPage /></Suspense>, "your-booking-route")} />
           <Route path="/rebooking-assist/:bookingRef" element={withBoundary(<Suspense fallback={<LazyFallback />}><RebookingAssistPage /></Suspense>, "rebooking-assist-ref-route")} />
           <Route path="/rebooking-assist" element={withBoundary(<Suspense fallback={<LazyFallback />}><RebookingAssistPage /></Suspense>, "rebooking-assist-route")} />
@@ -576,7 +612,7 @@ function AppWrapper() {
       {!shouldHideFooter && <Suspense fallback={null}><TalkToUsVoiceWidget hideLauncher={isCheckoutConsentRoute} /></Suspense>}
       {!shouldHideFooter && <Footer />}
       {isGuestLinkPage && <GuestLinkFooter />}
-      {(!shouldHideFooter || isGuestLinkPage) && !inlineHomeConsent && !isInlineConsentRoute && <Suspense fallback={null}><CookieConsentBanner /></Suspense>}
+      {(!shouldHideFooter || isGuestLinkPage || isKioskRoute) && !inlineHomeConsent && !isInlineConsentRoute && <Suspense fallback={null}><CookieConsentBanner /></Suspense>}
       <ToastContainer position="top-right" newestOnTop pauseOnFocusLoss={false} />
     </GuestLinkPageContext.Provider>
   );
@@ -594,7 +630,7 @@ function App() {
         <BookingProvider>
           <ListingPhotosProvider>
             <Router>
-              <SupportTriggerSlotProvider><AppWrapper /></SupportTriggerSlotProvider>
+              <SupportTriggerSlotProvider><GuestStayProvider><AppWrapper /></GuestStayProvider></SupportTriggerSlotProvider>
             </Router>
           </ListingPhotosProvider>
         </BookingProvider>

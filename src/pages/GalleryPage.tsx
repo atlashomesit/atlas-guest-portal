@@ -31,6 +31,7 @@ function classifySegmentToken(raw: string): string | null {
   const token = raw.trim().toLowerCase();
   if (!token) return null;
   if (token.includes("dorm") || token.includes("hostel")) return "Hostel & Dorms";
+  if (token.includes("vacation")) return "Vacation Rentals";
   if (token.includes("villa")) return "Villas";
   if (token.includes("cottage") || token.includes("bungalow") || token.includes("chalet")) return "Cottages";
   if (token.includes("penthouse") || token.includes("suite")) return "Suites & Penthouses";
@@ -104,6 +105,7 @@ const GalleryPage = () => {
   const [activeSegment, setActiveSegment] = useState<string>("all");
   const [propertyFilter, setPropertyFilter] = useState<string>("all");
   const [searchTerm, setSearchTerm] = useState<string>("");
+  const [brokenUrls, setBrokenUrls] = useState<Record<string, boolean>>({});
 
   const galleryItems = useMemo(() => {
     return properties.flatMap((property): GalleryItem[] => {
@@ -183,36 +185,36 @@ const GalleryPage = () => {
   }, [properties]);
 
   return (
-    <div className="px-4 md:px-10 lg:px-20 py-24 bg-bg-muted min-h-screen">
+    <div className="px-4 md:px-10 lg:px-20 pt-6 pb-20 sm:py-12 lg:py-20 bg-bg-muted min-h-screen">
       <SEO
         title={`Gallery | ${brandName}`}
         description={`Browse property photos for ${brandName}, grouped by floor and suite type.`}
       />
 
-      <div className="max-w-6xl mx-auto space-y-10">
-        <div className="space-y-3 text-center md:text-left">
+      <div className="max-w-6xl mx-auto space-y-5 md:space-y-10">
+        <div className="space-y-2 md:space-y-3 text-center md:text-left">
           <p className="uppercase tracking-[0.2em] text-primary-dark font-semibold">{brandName}</p>
           <h1 className="text-3xl md:text-4xl font-bold text-text-primary">{t('footer.navGallery')}</h1>
-          <p className="text-lg text-text-muted">
+          <p className="text-sm sm:text-base md:text-lg text-text-muted">
             {t('sweep.exploreOurHomesThroughCuratedPhotography')}
           </p>
         </div>
 
         {roomTaggedPhotos.length > 0 && (
-          <div className="bg-bg-surface border border-border-subtle shadow-level1 rounded-2xl p-6 md:p-8 space-y-4">
+          <div className="bg-bg-surface border border-border-subtle shadow-level1 rounded-2xl p-4 sm:p-6 md:p-8 space-y-4">
             <h2 className="text-xl font-bold text-text-primary">{t('sweep.roomByRoomPhotos')}</h2>
             <RoomTaggedPhotoGallery photos={roomTaggedPhotos} />
           </div>
         )}
 
-        <div className="bg-bg-surface border border-border-subtle shadow-level1 rounded-2xl p-6 md:p-8 space-y-6">
+        <div className="bg-bg-surface border border-border-subtle shadow-level1 rounded-2xl p-4 sm:p-6 md:p-8 space-y-4 sm:space-y-6">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-2 sm:gap-3">
               {segments.map((segment) => (
                 <button
                   key={segment.id}
                   onClick={() => setActiveSegment(segment.id)}
-                  className={`rounded-full border px-4 py-3 min-h-12 text-base font-semibold transition shadow-sm ${
+                  className={`rounded-full border px-3.5 py-2 sm:px-4 sm:py-2.5 min-h-[44px] text-sm sm:text-base font-semibold transition shadow-sm ${
                     activeSegment === segment.id
                       ? "bg-primary text-[var(--text-on-cta)] border-primary"
                       : "bg-bg-muted text-text-primary border-border-subtle hover:border-primary"
@@ -226,9 +228,9 @@ const GalleryPage = () => {
 
             <div className="flex flex-col md:flex-row gap-3 w-full md:w-auto">
               <label className="w-full md:w-56">
-                <span className="text-base text-text-muted">{t('sweep.filterByProperty')}</span>
+                <span className="text-sm font-medium text-text-muted">{t('sweep.filterByProperty')}</span>
                 <select
-                  className="mt-1 min-h-12 w-full rounded-lg border border-border-subtle bg-bg-muted px-3 py-2 text-base text-text-primary focus:border-primary focus:outline-none"
+                  className="mt-1 min-h-[44px] w-full rounded-lg border border-border-subtle bg-bg-muted px-3 py-2 text-base text-text-primary focus:border-primary focus:outline-none"
                   value={propertyFilter}
                   onChange={(event) => setPropertyFilter(event.target.value)}
                 >
@@ -249,11 +251,11 @@ const GalleryPage = () => {
               </label>
 
               <label className="w-full md:w-64">
-                <span className="text-base text-text-muted">{t('searchPage.search')}</span>
+                <span className="text-sm font-medium text-text-muted">{t('searchPage.search')}</span>
                 <input
                   type="search"
                   placeholder={t('sweep.searchByLocationOrName')}
-                  className="mt-1 min-h-12 w-full rounded-lg border border-border-subtle bg-bg-muted px-3 py-2 text-base text-text-primary focus:border-primary focus:outline-none"
+                  className="mt-1 min-h-[44px] w-full rounded-lg border border-border-subtle bg-bg-muted px-3 py-2 text-base text-text-primary focus:border-primary focus:outline-none"
                   value={searchTerm}
                   onChange={(event) => setSearchTerm(event.target.value)}
                 />
@@ -264,13 +266,13 @@ const GalleryPage = () => {
           {filteredItems.length === 0 ? (
             <div className="text-center py-16 text-text-muted">{t('sweep.noImagesMatchYourFiltersYet')}</div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
               {filteredItems.map((item) => (
                 <figure
                   key={`${item.propertyId}-${item.order}`}
                   className="group relative overflow-hidden rounded-xl border border-border-subtle bg-bg-muted shadow-sm"
                 >
-                  {item.url ? (
+                  {item.url && !brokenUrls[item.url] ? (
                     <img
                       src={toTransformedGuestImageUrl(item.url, 480) ?? item.url}
                       srcSet={buildGuestImageSrcSet(item.url, GUEST_IMAGE_SRCSET_WIDTHS)}
@@ -278,6 +280,9 @@ const GalleryPage = () => {
                       alt={`${item.propertyName} photo ${item.order + 1}`}
                       loading="lazy"
                       decoding="async"
+                      onError={() =>
+                        setBrokenUrls((prev) => (prev[item.url] ? prev : { ...prev, [item.url]: true }))
+                      }
                       className="h-60 w-full object-cover transition duration-300 group-hover:scale-[1.02]"
                     />
                   ) : (
@@ -288,14 +293,14 @@ const GalleryPage = () => {
                     />
                   )}
                   <figcaption className="absolute inset-x-0 bottom-0 bg-[color:color-mix(in_srgb,var(--text-primary)_80%,transparent)] text-[var(--text-contrast)] p-3">
-                    <div className="flex items-center justify-between text-sm">
-                      <div>
-                        <p className="font-semibold leading-tight">{item.propertyName}</p>
-                        <p className="text-xs text-[color-mix(in_srgb,var(--text-contrast)_75%,transparent)]">
+                    <div className="flex items-center justify-between gap-2 text-sm">
+                      <div className="min-w-0">
+                        <p className="font-semibold leading-tight truncate">{item.propertyName}</p>
+                        <p className="text-xs text-[color-mix(in_srgb,var(--text-contrast)_75%,transparent)] truncate">
                           {item.location} • {item.segment}
                         </p>
                       </div>
-                      <span className="text-[0.7rem] font-semibold bg-[color:color-mix(in_srgb,var(--text-contrast)_25%,transparent)] text-[var(--text-contrast)] px-2 py-1 rounded-full">
+                      <span className="shrink-0 text-[0.7rem] font-semibold bg-[color:color-mix(in_srgb,var(--text-contrast)_25%,transparent)] text-[var(--text-contrast)] px-2 py-1 rounded-full">
                         #{item.order + 1}
                       </span>
                     </div>

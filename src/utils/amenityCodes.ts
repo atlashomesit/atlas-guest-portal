@@ -42,7 +42,11 @@ const KNOWN_AMENITY_LABELS: Record<string, string> = {
   dgbackup: 'DG Power Backup',
   powerbackup: 'Power Backup',
   workdesk: 'Work Desk',
+  workspacededicated: 'Dedicated Workspace',
+  dedicatedworkspace: 'Dedicated Workspace',
   coworkingdesk: 'Co-Working Desk',
+  ceilingfan: 'Ceiling Fan',
+  dishesutensils: 'Dishes & Utensils',
   washingmachine: 'Washing Machine',
   hairdryer: 'Hair Dryer',
   hotwater: 'Hot Water',
@@ -267,4 +271,24 @@ export function resolveAmenityLabel(rawCode: string): string | null {
   if (SELF_CHECKIN_CODE_LABELS[canonical]) return SELF_CHECKIN_CODE_LABELS[canonical];
   const label = formatAmenityName(rawCode);
   return label || null;
+}
+
+const RAW_SNAKE_CASE_AMENITY_RE = /[a-zA-Z]_[a-zA-Z]/;
+
+/**
+ * Resolve a guest-facing amenity label for property detail pages so raw snake_case codes
+ * (e.g. `ceiling_fan`, `kitchen_full`) never flash during initial render/hydration or when
+ * the amenity master catalog is pending or returns an unformatted key.
+ */
+export function resolvePropertyAmenityLabel(
+  rawCode: string,
+  masterMap?: ReadonlyMap<string, string>,
+): string {
+  const trimmed = (rawCode ?? '').trim();
+  if (!trimmed) return 'Amenity';
+  const fromMaster = masterMap?.get(trimmed.toLowerCase())?.trim();
+  if (fromMaster && !RAW_SNAKE_CASE_AMENITY_RE.test(fromMaster)) {
+    return fromMaster;
+  }
+  return resolveAmenityLabel(fromMaster || trimmed) ?? formatAmenityName(trimmed) ?? 'Amenity';
 }

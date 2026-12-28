@@ -10,7 +10,9 @@ import {
   listingPhotosToSortedUrls,
   normalizeListingPhotoResponse,
   parseListingPhotosResponse,
+  parseMaxGuestsFromPayload,
   PUBLIC_LISTINGS_TTL_MS,
+  resolveStaticMaxGuests,
 } from "./listingClient";
 import { _resetDedupedJsonFetchForTests } from "./dedupedJsonFetch";
 
@@ -278,5 +280,16 @@ describe("normalizeListingPhotoResponse", () => {
         items: [{ url: "https://example.com/1.jpg" }, { photoUrl: "https://example.com/2.jpg" }],
       }),
     ).toEqual(["https://example.com/1.jpg", "https://example.com/2.jpg"]);
+  });
+});
+
+describe("R11-P14 Row 8: parseMaxGuestsFromPayload & resolveStaticMaxGuests support up to 100 guests", () => {
+  it("preserves large villa and multi-bed dorm capacities >16 up to 100", () => {
+    expect(parseMaxGuestsFromPayload({ maxGuests: 20 })).toBe(20);
+    expect(parseMaxGuestsFromPayload({ MaxGuests: 32 })).toBe(32);
+    expect(parseMaxGuestsFromPayload({ maxGuests: 100 })).toBe(100);
+    expect(parseMaxGuestsFromPayload({ maxGuests: 150 })).toBe(100);
+    expect(resolveStaticMaxGuests({ maxCapacity: 24 })).toBe(24);
+    expect(resolveStaticMaxGuests({ maxCapacity: 120 })).toBe(100);
   });
 });

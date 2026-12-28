@@ -375,7 +375,8 @@
     "copied": "कॉपी झाले",
     "copy": "कॉपी करा",
     "loadError": "आगमन तपशील लोड होऊ शकले नाहीत.",
-    "bookingNumber": "बुकिंग {{id}}"
+    "bookingNumber": "बुकिंग {{id}}",
+    "linkActive": "लिंक सक्रिय आहे"
   },
   "serviceRequests": {
     "title": "मुक्कामादरम्यान काही हवे आहे का?",
@@ -416,7 +417,12 @@
     "addExtra": "अतिरिक्त जोडा",
     "addedToStay": "तुमच्या मुक्कामात जोडले",
     "couldNotAddNow": "आत्ता ही अतिरिक्त सेवा जोडता आली नाही.",
-    "couldNotAdd": "अतिरिक्त सेवा जोडता आली नाही."
+    "couldNotAdd": "अतिरिक्त सेवा जोडता आली नाही.",
+    "onlyLeftForDates": "तुमच्या तारखांसाठी फक्त {{count}} शिल्लक आहेत",
+    "soldOutForDates": "तुमच्या तारखांसाठी उपलब्ध नाही",
+    "notEnoughForDates": "तुमच्या मुक्कामाच्या तारखांसाठी पुरेसे शिल्लक नाहीत. कृपया कमी संख्या निवडा.",
+    "decreaseQuantity": "{{name}} ची संख्या कमी करा",
+    "increaseQuantity": "{{name}} ची संख्या वाढवा"
   },
   "selfCheckout": {
     "title": "आज चेक-आउट करत आहात का?",
@@ -657,7 +663,10 @@
     "waiverAlreadySigned": "माफी करारावर आधीच स्वाक्षरी झाली आहे.",
     "yourContactDetails": "तुमचा संपर्क तपशील",
     "youreCheckedIn": "तुमचे चेक-इन पूर्ण झाले!",
-    "yourRooms": "तुमच्या खोल्या"
+    "yourRooms": "तुमच्या खोल्या",
+    "optionalEmailForReceipt": "ऐच्छिक - तुमचा वैयक्तिक ईमेल जोडा जेणेकरून आम्ही तुमची बुकिंग पावती पाठवू शकू.",
+    "optionalEmailForGstInvoice": "ऐच्छिक - तुमचा वैयक्तिक ईमेल जोडा जेणेकरून आम्ही तुमचे जीएसटी बिल पाठवू शकू.",
+    "usedToSendStayUpdates": "तुमची बुकिंग पुष्टी आणि मुक्काम अद्यतने पाठवण्यासाठी वापरले जाते."
   },
   "footer": {
     "aboutUs": "आमच्याबद्दल",
@@ -979,7 +988,15 @@
     "cancelReasonPlaceholder": "उदाहरणार्थ नियोजनात बदल किंवा आणीबाणी…",
     "acrossIndiaCheckout": "संपूर्ण भारतात {{brand}} - तेच सुरक्षित चेकआउट.",
     "referralShareDesc": "तुमचा कोड शेअर करा आणि तुमच्या मित्रांना त्यांच्या पहिल्या {{brand}} बुकिंगवर {{amount}} सूट मिळेल.",
-    "orWord": "किंवा"
+    "orWord": "किंवा",
+    "mapsApproxHint": "अंदाजे परिसर - अचूक स्थानासाठी यजमानांना विचारा",
+    "mapsApproxPinNotSet": "अंदाजे परिसर - यजमानांनी अचूक स्थान सेट केलेले नाही",
+    "downloadGuidebookPdf": "मार्गदर्शिका डाउनलोड करा",
+    "downloadProformaInvoicePdf": "प्रोफॉर्मा पावती डाउनलोड करा",
+    "downloadBillOfSupplyPdf": "बिल ऑफ सप्लाय डाउनलोड करा",
+    "downloadPosReceiptPdf": "पीओएस पावती डाउनलोड करा",
+    "downloadSplitBillPdf": "स्प्लिट बिल {{slot}} डाउनलोड करा",
+    "downloadSplitBillNamedPdf": "स्प्लिट बिल {{slot}} - {{name}} डाउनलोड करा"
   },
   "marketplace": {
     "title": "अॅटलसस्टेज मार्केटप्लेस",
@@ -2496,7 +2513,7 @@
     "viewFullHouseRulesDocument": "पूर्ण घराचे नियम दस्तऐवज पहा",
     "yourHostWillBeNotifiedAs": "तुम्ही स्वीकारताच तुमच्या यजमानाला कळवले जाईल आणि ते लवकरच तुमच्या बुकिंगची पुष्टी करतील.",
     "thisLobbyTabletNeedsAProperty": "पाहुणे चेक-इन करण्यापूर्वी या लॉबी टॅबलेटला सेटिंग्जमधून मालमत्ता किओस्क की आवश्यक आहे.",
-    "pleaseEnterYourBookingReferenceE": "कृपया तुमचा बुकिंग संदर्भ क्रमांक टाका - उदा. एटीएल-१२३४.",
+    "pleaseEnterYourBookingReferenceE": "कृपया तुमचा बुकिंग संदर्भ क्रमांक टाका - उदा. बीके-१२३४.",
     "pleaseEnterYourLastName": "कृपया तुमचे आडनाव टाका.",
     "bookingNotFoundForThisProperty": "या मालमत्तेसाठी बुकिंग सापडले नाही. कृपया तुमचा संदर्भ क्रमांक, आडनाव किंवा किओस्क की तपासा.",
     "unableToFindReservationPleaseContact": "आरक्षण सापडले नाही. कृपया फ्रंट डेस्क कर्मचाऱ्यांशी संपर्क साधा.",
@@ -3635,7 +3652,7 @@
     "hostTyping": "यजमान टाइप करत आहेत…",
     "urgentCallHost": "तातडीचे आहे का? यजमानाला कॉल करा",
     "askYourHostAQuestionOr": "तुमच्या यजमानाला प्रश्न विचारा किंवा मागील उत्तरे वाचा.",
-    "typicalHostReplyTimeUnderHour": "सामान्य यजमान प्रतिसाद वेळ दिवसा १ तासापेक्षा कमी",
+    "typicalHostReplyTimeUnderHour": "तुम्ही संदेश पाठवल्यावर तुमच्या यजमानांना सूचना मिळते. आगमनाच्या तातडीच्या मदतीसाठी यजमानांना थेट कॉल किंवा संदेश करा.",
     "loadingMessages": "संदेश लोड होत आहेत…",
     "noMessagesYetSendYourHost": "अद्याप कोणतेही संदेश नाहीत. खाली तुमच्या यजमानाला प्रश्न पाठवा.",
     "viewAttachedPhoto": "जोडलेला फोटो {{value1}} पहा",
@@ -3958,7 +3975,7 @@
     "egLonavala": "उदा. लोणावळा",
     "egPincode": "उदा. ४१०४०१",
     "egWeddingCode": "उदा. वेडिंग२६",
-    "egBookingCodeShort": "उदा. एटीएल-९४८१",
+    "egBookingCodeShort": "उदा. बीके-९४८१",
     "egLastNameSharma": "उदा. शर्मा",
     "egPromoSummer": "उदा. समर२५",
     "checkingEllipsis": "तपासत आहे…",
@@ -3974,7 +3991,7 @@
     "amountLower": "{{amount}} कमी",
     "amountHigher": "{{amount}} अधिक",
     "rupeeAnyPlaceholder": "रुपये कोणतेही",
-    "egBookingRefLong": "उदा. एटीएल२०२६-००१२३४",
+    "egBookingRefLong": "उदा. बीके२०२६-००१२३४",
     "egGuestCountTwo": "उदा. २",
     "egPhoneUkIn": "उदा. ९८७६५ ४३२१० किंवा ४४ ७९११ १२३४५६",
     "whatsappRequiredForArrivalDetails": "व्हॉट्सअ‍ॅपवर तुमचे वाय-फाय तपशील, आगमन दिशानिर्देश आणि दरवाजा पासकी मिळवण्यासाठी आवश्यक.",
@@ -3986,7 +4003,10 @@
     "whyDirectBulletHost": "चेक-इन वेळ, विशेष विनंत्या आणि स्थानिक माहितीसाठी यजमानांशी थेट संवाद.",
     "whyDirectBulletPolicy": "स्पष्ट रद्द करण्याचे धोरण आणि या वेबसाइटवर त्वरित पुष्टी.",
     "netAnchorDirectBadge": "होस्टकडे थेट बुक करा - बुकिंग साइटचे कोणतेही शुल्क नाही",
-    "netAnchorMarketplaceBadge": "होस्टकडे थेट बुक करा - बुकिंग साइटचे कोणतेही शुल्क नाही"
+    "netAnchorMarketplaceBadge": "होस्टकडे थेट बुक करा - बुकिंग साइटचे कोणतेही शुल्क नाही",
+    "grievanceOfficerNoEmail": "तक्रार अधिकारी - {{grievanceName}}",
+    "extensionConflictDefaultReason": "तुमचे पेमेंट पूर्ण होईपर्यंत त्या अतिरिक्त रात्री बुक झाल्या.",
+    "extensionConflictAlert": "{{reason}} मदत किंवा परताव्यासाठी तुमच्या होस्टला कळवले आहे - कृपया पुन्हा पेमेंट करू नका."
   },
   "customCheckoutFields": {
     "heading": "अतिरिक्त तपशील",
@@ -4065,7 +4085,8 @@
     "cityPlaceholder": "शहर प्रविष्ट करा",
     "stateLabel": "राज्य किंवा केंद्रशासित प्रदेश",
     "selectStatePlaceholder": "राज्य निवडा",
-    "pinAutoFilledHint": "पिनवरून {{city}}, {{state}} आपोआप भरले गेले. गरज असल्यास बदलू शकता."
+    "pinAutoFilledHint": "पिनवरून {{city}}, {{state}} आपोआप भरले गेले. गरज असल्यास बदलू शकता.",
+    "getEmailUpdatesAndReceipts": "ईमेल अपडेट्स आणि पावती मिळवा"
   },
   "w4d3": {
     "hostelEventsTitle": "वसतिगृह सामाजिक उपक्रम",
@@ -4172,7 +4193,8 @@
     "clientBillingNoReceipts": "अजून कोणतीही पेमेंट पावती नाही.",
     "clientBillingInvalidTitle": "बिलिंग पोर्टल लिंक उपलब्ध नाही",
     "clientBillingInvalidBody": "ही लिंक अवैध, कालबाह्य किंवा रद्द झाली आहे. नवीन लिंकसाठी मालमत्ता टीमशी संपर्क साधा.",
-    "clientBillingLoading": "बिलिंग पोर्टल लोड होत आहे..."
+    "clientBillingLoading": "बिलिंग पोर्टल लोड होत आहे...",
+    "guidebookWifiUnlockHint": "वाय-फाय तपशील चेक-इनच्या दिवशी तुमच्या वैयक्तिक बुकिंग लिंकमध्ये उघडतात."
   },
   "ratePlans": {
     "highlightsAriaLabel": "रेट प्लॅनचे फायदे",
@@ -4354,6 +4376,40 @@
     "extraGuestFeePlain": "अतिरिक्त पाहुणे शुल्क",
     "forDatesExtraGuests": "तुमच्या तारखांसाठी, किमतीपैकी {{amount}} अतिरिक्त पाहुण्यांसाठी आहे - {{count}}",
     "oneInfant": "{{count}} बाळ - पाहुण्यांच्या मर्यादेत मोजले जात नाही",
-    "manyInfants": "{{count}} बाळे - पाहुण्यांच्या मर्यादेत मोजली जात नाहीत"
+    "manyInfants": "{{count}} बाळे - पाहुण्यांच्या मर्यादेत मोजली जात नाहीत",
+    "maxAdultsAndChildren": "कमाल {{adults}} प्रौढ, {{children}} मुले",
+    "maxAdultsAndOneChild": "कमाल {{adults}} प्रौढ, {{children}} मूल",
+    "maxAdultsOnly": "कमाल {{adults}} प्रौढ",
+    "maxOneAdultOnly": "कमाल {{adults}} प्रौढ व्यक्ती",
+    "maxChildrenOnly": "कमाल {{children}} मुले",
+    "maxOneChildOnly": "कमाल {{children}} मूल",
+    "maxAdultsNoChildren": "कमाल {{adults}} प्रौढ, फक्त प्रौढांसाठी",
+    "adultsOnlyNoChildren": "फक्त प्रौढांसाठी, मुलांना परवानगी नाही",
+    "maxAdultsExceededError": "या खोलीत निवडलेल्या प्रौढांपेक्षा कमी प्रौढ राहू शकतात. कृपया प्रौढांची संख्या कमी करा.",
+    "maxChildrenExceededError": "या खोलीत निवडलेल्या मुलांपेक्षा कमी मुले राहू शकतात. कृपया मुलांची संख्या कमी करा.",
+    "searchNoRoomForAdultsChildren": "प्रौढ आणि मुलांच्या या संख्येसाठी येथे कोणतीही एक खोली उपलब्ध नाही. कृपया पाहुण्यांची संख्या बदला.",
+    "cotAvailableFree": "बेबी कॉट उपलब्ध आहे, मोफत",
+    "cotAvailableWithFee": "बेबी कॉट उपलब्ध आहे, अतिरिक्त शुल्क {{fee}}",
+    "cotFreeCountOne": "तुमच्या तारखांसाठी {{count}} उपलब्ध",
+    "cotFreeCountMany": "तुमच्या तारखांसाठी {{count}} उपलब्ध",
+    "cotNoneFreeForDates": "या तारखांसाठी कोणताही बेबी कॉट उपलब्ध नाही",
+    "requestBabyCot": "बेबी कॉटची विनंती करा"
+  },
+  "walletPass": {
+    "preparingPass": "पास तयार होत आहे…",
+    "offlinePassTitle": "ऑफलाइन मुक्काम बोर्डिंग पास",
+    "downloadOfflineJson": "ऑफलाइन पास डाउनलोड करा",
+    "loadError": "सध्या तुमचा मुक्काम पास लोड होऊ शकला नाही. खाली ऑफलाइन प्रत जतन केली आहे."
+  },
+  "guestReadyHost": {
+    "defaultLabel": "पाहुण्यांसाठी सज्ज यजमान",
+    "defaultDescription": "पडताळलेली मालमत्ता माहिती, ऑनलाइन पेमेंट सज्ज आणि सक्रिय यजमान संवाद.",
+    "badgeAriaLabel": "{{label}} तपशील",
+    "modalTitle": "पडताळलेली बुकिंग सज्जता",
+    "closeDetails": "तपशील बंद करा",
+    "checkSetup": "मालमत्तेची संपूर्ण माहिती, दिशादर्शक आणि पडताळलेले रात्रीचे दर",
+    "checkCheckout": "थेट बुकिंगसाठी त्वरित ऑनलाइन पेमेंट चेकआउट उपलब्ध",
+    "checkResponsiveness": "पाहुण्यांच्या संदेशांना आणि पुनरावलोकनांना नियमित प्रतिसाद",
+    "gotIt": "समजले"
   }
 }

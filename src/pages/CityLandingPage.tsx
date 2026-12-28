@@ -129,6 +129,8 @@ function toListingCardModel(listing: PublicListing) {
     confirmedBookingsCount: undefined as number | null | undefined,
     totalBookingRequestsCount: undefined as number | null | undefined,
     reviewPhotos: undefined as VerifiedReviewPhotoCandidate[] | null | undefined,
+    isGuestReadyHost: listing.isGuestReadyHost === true,
+    engagementBadge: listing.engagementBadge ?? null,
   };
 }
 
@@ -163,6 +165,8 @@ type MarketplaceCityListingRow = {
   confirmedBookingsCount?: number | null;
   totalBookingRequestsCount?: number | null;
   reviewPhotos?: VerifiedReviewPhotoCandidate[] | null;
+  isGuestReadyHost?: boolean | null;
+  engagementBadge?: { code?: string; label?: string; description?: string } | null;
 };
 
 type MarketplaceListingsResponse = {
@@ -317,6 +321,8 @@ function toMarketplaceCardModel(item: MarketplaceCityListingRow): CityLandingCar
     confirmedBookingsCount: item.confirmedBookingsCount ?? null,
     totalBookingRequestsCount: item.totalBookingRequestsCount ?? null,
     reviewPhotos: item.reviewPhotos ?? null,
+    isGuestReadyHost: item.isGuestReadyHost === true,
+    engagementBadge: item.engagementBadge ?? null,
   };
 }
 
@@ -655,6 +661,8 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
                       losDiscount2Percent={c.losDiscount2Percent ?? null}
                       cancellationTier={c.cancellationTier ?? null}
                       isGstRegistered={c.isGstRegistered}
+                      isGuestReadyHost={c.isGuestReadyHost}
+                      engagementBadge={c.engagementBadge}
                       chargesOnlinePaymentFee={c.chargesOnlinePaymentFee}
                       messageHostOnly={c.messageHostOnly}
                       convenienceFeePercent={c.convenienceFeePercent}

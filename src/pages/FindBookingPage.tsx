@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import SEO from '@/components/SEO';
 import { useTranslation } from '@/i18n';
+import { isMarketplaceMode } from '@/tenant/tenantResolver';
 
 /**
  * GUEST-175: Public "Find my booking" self-service lookup that triggers a rate-limited
@@ -27,16 +28,23 @@ export default function FindBookingPage() {
     setError(null);
     setSubmitted(false);
     try {
+      // STAY-015: On shared atlastays.com (marketplace mode), omit X-Tenant-Slug so
+      // POST /api/public/bookings/resend-link resolves across all hosts rather than scoping
+      // to Tenant 1 ("atlas"). Host custom domains & subdomains keep X-Tenant-Slug for strict isolation.
+      const apiHeaders = getApiHeaders();
+      if (isMarketplaceMode()) {
+        delete apiHeaders['X-Tenant-Slug'];
+      }
       const res = await fetch(buildApiUrl('/api/public/bookings/resend-link'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
-          ...getApiHeaders(),
+          ...apiHeaders,
         },
         body: JSON.stringify({
           bookingRef: cleanRef,
-          contact: cleanContact,
+          phoneOrEmail: cleanContact,
         }),
       });
       if (!res.ok) {

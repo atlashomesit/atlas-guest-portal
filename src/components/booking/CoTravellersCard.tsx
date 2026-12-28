@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Users, Copy, Check, Trash2, Share2, UserPlus } from 'lucide-react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -9,8 +9,10 @@ export interface BookingCoTraveller {
   name: string;
   phone?: string | null;
   email?: string | null;
+  token?: string | null;
   accessToken?: string | null;
   shareUrl?: string | null;
+  createdAtUtc?: string | null;
 }
 
 export interface CoTravellersCardProps {
@@ -43,10 +45,25 @@ export const CoTravellersCard: React.FC<CoTravellersCardProps> = ({
   const [copiedId, setCopiedId] = useState<number | string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (Array.isArray(initialCoTravellers)) {
+      setCoTravellers(initialCoTravellers);
+    }
+  }, [initialCoTravellers]);
+
+  const hasShareLink = (ct: BookingCoTraveller): boolean =>
+    Boolean(ct.shareUrl?.trim() || ct.token?.trim() || ct.accessToken?.trim());
+
   const buildShareUrl = (ct: BookingCoTraveller): string => {
-    if (ct.shareUrl) return ct.shareUrl;
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const ctParam = ct.accessToken ? `?ct=${encodeURIComponent(ct.accessToken)}` : '';
+    if (ct.shareUrl?.trim()) {
+      const trimmed = ct.shareUrl.trim();
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      if (trimmed.startsWith('/')) return `${origin}${trimmed}`;
+      return trimmed;
+    }
+    const rawTok = ct.token ?? ct.accessToken;
+    const ctParam = rawTok ? `?ct=${encodeURIComponent(rawTok)}` : '';
     return `${origin}/booking/${bookingId}${ctParam}`;
   };
 
@@ -84,13 +101,16 @@ export const CoTravellersCard: React.FC<CoTravellersCardProps> = ({
         throw new Error(serverReason(await res.json().catch(() => null)) ?? t('sweep.couldNotAddCoTraveller'));
       }
       const created = await res.json().catch(() => null);
+      const resolvedToken = created?.token ?? created?.accessToken ?? null;
       const added: BookingCoTraveller = {
         id: created?.id ?? `local-${Date.now()}`,
         name: created?.name ?? trimmedName,
         phone: created?.phone ?? (!isEmail && trimmedContact ? trimmedContact : null),
         email: created?.email ?? (isEmail ? trimmedContact : null),
-        accessToken: created?.accessToken ?? null,
+        token: resolvedToken,
+        accessToken: resolvedToken,
         shareUrl: created?.shareUrl ?? null,
+        createdAtUtc: created?.createdAtUtc ?? null,
       };
       setCoTravellers((prev) => [...prev, added]);
       setName('');
@@ -159,10 +179,13 @@ export const CoTravellersCard: React.FC<CoTravellersCardProps> = ({
       {coTravellers.length > 0 && (
         <ul className="space-y-2" data-testid="co-travellers-list">
           {coTravellers.map((ct) => {
-            const shareUrl = buildShareUrl(ct);
-            const waText = encodeURIComponent(
-              `Here is our arrival hub for ${propertyName || 'our stay'}: ${shareUrl}`,
-            );
+            const canShare = hasShareLink(ct);
+            const shareUrl = canShare ? buildShareUrl(ct) : '';
+            const waText = canShare
+              ? encodeURIComponent(
+                  `Here is our arrival hub for ${propertyName || 'our stay'}: ${shareUrl}`,
+                )
+              : '';
             return (
               <li
                 key={ct.id}
@@ -177,35 +200,46 @@ export const CoTravellersCard: React.FC<CoTravellersCardProps> = ({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => handleCopy(ct)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-border-strong bg-bg-surface px-2.5 py-1 text-xs font-medium text-text-primary hover:bg-bg-muted"
-                    data-testid={`co-traveller-copy-${ct.id}`}
-                  >
-                    {copiedId === ct.id ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
-                        {t('companion.copied')}
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                        {t('companion.copyLink')}
-                      </>
-                    )}
-                  </button>
+                  {canShare ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(ct)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-border-strong bg-bg-surface px-2.5 py-1 text-xs font-medium text-text-primary hover:bg-bg-muted"
+                        data-testid={`co-traveller-copy-${ct.id}`}
+                      >
+                        {copiedId === ct.id ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                            {t('companion.copied')}
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                            {t('companion.copyLink')}
+                          </>
+                        )}
+                      </button>
 
-                  <a
-                    href={`https://wa.me/?text=${waText}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100"
-                    data-testid={`co-traveller-wa-${ct.id}`}
-                  >
-                    <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    WhatsApp
-                  </a>
+                      <a
+                        href={`https://wa.me/?text=${waText}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100"
+                        data-testid={`co-traveller-wa-${ct.id}`}
+                      >
+                        <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        WhatsApp
+                      </a>
+                    </>
+                  ) : (
+                    <span
+                      data-testid={`co-traveller-active-${ct.id}`}
+                      className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-medium text-emerald-800"
+                    >
+                      {t('companion.linkActive')}
+                    </span>
+                  )}
 
                   <button
                     type="button"

@@ -209,6 +209,7 @@ function rewriteGuestLinkHead(request: Request, framed: Response): Response {
     .on('meta[property="og:description"]', set(GUEST_LINK_DESCRIPTION))
     .on('meta[name="twitter:title"]', set(GUEST_LINK_TITLE))
     .on('meta[name="twitter:description"]', set(GUEST_LINK_DESCRIPTION))
+    .on('meta[name="apple-mobile-web-app-title"]', set(GUEST_LINK_TITLE))
     .on('meta[property="og:site_name"]', drop)
     .on('meta[property="og:image"]', drop)
     .on('meta[name="twitter:image"]', drop);

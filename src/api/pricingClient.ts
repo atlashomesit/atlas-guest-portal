@@ -428,6 +428,7 @@ export async function fetchPublicListingRatePlans(
   tenantSlug?: string | null,
   childAges?: number[] | null,
   rateCode?: string | null,
+  infants?: number | null,
 ): Promise<PublicListingRatePlanDto[]> {
   const url = new URL(buildApiUrl(`/api/listings/${Number(listingId)}/rate-plans/public`));
   if (checkIn) url.searchParams.set('checkIn', checkIn);
@@ -439,6 +440,9 @@ export async function fetchPublicListingRatePlans(
         url.searchParams.append('childAges', String(Math.floor(age)));
       }
     }
+  }
+  if (infants != null && Number.isFinite(infants) && infants > 0) {
+    url.searchParams.set('infants', String(Math.floor(infants)));
   }
   // MRP-111: Private promo access code unlocks PrivatePromo rate plans on ListingRatePlansController.ListPublic.
   const trimmedRateCode = rateCode?.trim();
@@ -607,7 +611,7 @@ export async function fetchGuestPriceBreakdown(
   includeBreakfast?: boolean | null,
   pets?: number | null,
   childAges?: number[] | null,
-  options?: { bypassCache?: boolean },
+  options?: { bypassCache?: boolean; infants?: number | null },
 ): Promise<GuestPriceBreakdown> {
   const url = new URL(buildApiUrl(GUEST_BREAKDOWN_ENDPOINT));
   url.searchParams.set('listingId', String(listingId));
@@ -635,6 +639,9 @@ export async function fetchGuestPriceBreakdown(
     if (validAges.length > 0) {
       url.searchParams.set('childAges', validAges.join(','));
     }
+  }
+  if (options?.infants != null && Number.isFinite(options.infants) && options.infants > 0) {
+    url.searchParams.set('infants', String(Math.floor(options.infants)));
   }
 
   const headers = getStorefrontPricingHeaders(tenantSlug);

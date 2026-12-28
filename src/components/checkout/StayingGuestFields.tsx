@@ -64,7 +64,7 @@ export const StayingGuestFields: React.FC<StayingGuestFieldsProps> = ({
       className="rounded-2xl border border-border-subtle bg-bg-surface p-4 mb-4"
       data-testid="checkout-staying-guest-section"
     >
-      <label className="flex items-center justify-between gap-3 cursor-pointer">
+      <label className="flex min-h-[44px] items-center justify-between gap-3 cursor-pointer">
         <span className="flex items-center gap-2 text-sm font-semibold text-text-primary">
           <UserPlus className="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true" />
           {t('sweep.iMBookingForSomeoneElse')}
@@ -73,7 +73,7 @@ export const StayingGuestFields: React.FC<StayingGuestFieldsProps> = ({
           type="checkbox"
           checked={enabled}
           onChange={(e) => onToggle(e.target.checked)}
-          className="h-4 w-4 rounded border-border-strong accent-accent-primary"
+          className="h-5 w-5 min-h-[20px] min-w-[20px] shrink-0 rounded border-border-strong accent-accent-primary"
           data-testid="checkout-staying-guest-toggle"
         />
       </label>

@@ -1,16 +1,42 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "@/i18n";
-import { getWhatsAppLink } from "../../../config/contact";
+import { useGuestStayMeta } from "@/contexts/GuestStayContext";
+import { getTenantContext } from "@/tenant/tenantContext";
+import { isMarketplaceSite } from "@/tenant/displayBrand";
 
 const LINK_CLASS = "inline-flex min-h-11 items-center px-3 underline underline-offset-2 hover:text-text-primary";
 
+function buildHostWhatsAppHref(rawPhone?: string | null): string {
+  if (!rawPhone) return "";
+  const digits = rawPhone.replace(/\D/g, "");
+  if (digits.length === 10) return `https://wa.me/91${digits}`;
+  if (digits.length === 11 && digits.startsWith("0")) return `https://wa.me/91${digits.slice(1)}`;
+  if (digits.length >= 11 && digits.length <= 15) return `https://wa.me/${digits}`;
+  return "";
+}
+
 /**
- * The whole footer of a booking page opened from a message: help and the legal links, nothing else. The help link stands
- * in for the support drawer this page does not have, so no link page is left without a way to reach someone.
+ * The whole footer of a booking page opened from a message: host help (ONLY when the host's own
+ * support phone/WhatsApp is configured — never Atlas's personal fallback number on shared atlastays.com)
+ * and the legal links, nothing else.
  */
 export default function GuestLinkFooter() {
   const { t } = useTranslation();
-  const whatsapp = getWhatsAppLink();
+  const stayMeta = useGuestStayMeta();
+
+  // On shared atlastays.com stay links, ONLY render the booking/stay's own host WhatsApp if configured.
+  // On a direct non-marketplace host domain, also allow the host tenant's own configured API phone
+  // (never Atlas's DEFAULT_BUSINESS_PHONE 7032493290).
+  const directTenantPhone = !isMarketplaceSite()
+    ? (getTenantContext()?.whatsappBookingPhone || getTenantContext()?.legalContactPack?.contactPhone || "")
+    : "";
+  const whatsapp = buildHostWhatsAppHref(stayMeta?.hostPhone) || buildHostWhatsAppHref(directTenantPhone);
+  const stayQuery = stayMeta?.hostBrandName?.trim()
+    ? `?stayHost=${encodeURIComponent(stayMeta.hostBrandName.trim())}`
+    : "?stay=1";
+  const privacyTo = `/privacy${stayQuery}`;
+  const termsTo = `/terms${stayQuery}`;
+
   return (
     <footer data-testid="guest-link-footer" className="flex flex-wrap justify-center gap-2 px-4 pb-24 pt-4 text-sm text-text-muted">
       {whatsapp && (
@@ -18,8 +44,8 @@ export default function GuestLinkFooter() {
           {t("guestLink.chatSupport")}
         </a>
       )}
-      <Link to="/privacy" className={LINK_CLASS}>{t("footer.privacy")}</Link>
-      <Link to="/terms" className={LINK_CLASS}>{t("footer.terms")}</Link>
+      <Link to={privacyTo} className={LINK_CLASS}>{t("footer.privacy")}</Link>
+      <Link to={termsTo} className={LINK_CLASS}>{t("footer.terms")}</Link>
     </footer>
   );
 }

@@ -375,7 +375,8 @@
     "copied": "Copied",
     "copy": "Copy",
     "loadError": "Could not load arrival details.",
-    "bookingNumber": "Booking #{{id}}"
+    "bookingNumber": "Booking #{{id}}",
+    "linkActive": "الرابط نشط"
   },
   "serviceRequests": {
     "title": "Need something during your stay?",
@@ -416,7 +417,12 @@
     "addExtra": "Add extra",
     "addedToStay": "Added to your stay",
     "couldNotAddNow": "Could not add this extra right now.",
-    "couldNotAdd": "Could not add extra."
+    "couldNotAdd": "Could not add extra.",
+    "onlyLeftForDates": "تبقى {{count}} فقط لتواريخك",
+    "soldOutForDates": "غير متوفر لتواريخك",
+    "notEnoughForDates": "لا تتوفر كمية كافية لتواريخ إقامتك. يرجى اختيار كمية أقل.",
+    "decreaseQuantity": "تقليل كمية {{name}}",
+    "increaseQuantity": "زيادة كمية {{name}}"
   },
   "selfCheckout": {
     "title": "Heading out today?",
@@ -657,7 +663,10 @@
     "waiverAlreadySigned": "Waiver already signed.",
     "yourContactDetails": "Your contact details",
     "youreCheckedIn": "You're checked in!",
-    "yourRooms": "Your rooms"
+    "yourRooms": "Your rooms",
+    "optionalEmailForReceipt": "Optional — add your personal email so we can send your booking receipt.",
+    "optionalEmailForGstInvoice": "Optional — add your personal email so we can send your GST invoice.",
+    "usedToSendStayUpdates": "يُستخدم لإرسال تأكيد الحجز وتحديثات إقامتك."
   },
   "footer": {
     "aboutUs": "About us",
@@ -979,7 +988,15 @@
     "cancelReasonPlaceholder": "e.g., change of plans, emergency…",
     "acrossIndiaCheckout": "{{brand}} across India — same secure checkout.",
     "referralShareDesc": "Share your code and your friends get {{amount}} off their first {{brand}} booking.",
-    "orWord": "or"
+    "orWord": "or",
+    "mapsApproxHint": "Approximate area — ask host for exact pin",
+    "mapsApproxPinNotSet": "Approximate area — exact pin not set by host",
+    "downloadGuidebookPdf": "تنزيل دليل الإقامة PDF",
+    "downloadProformaInvoicePdf": "تنزيل الفاتورة المبدئية (PDF)",
+    "downloadBillOfSupplyPdf": "تنزيل فاتورة التوريد (PDF)",
+    "downloadPosReceiptPdf": "تنزيل إيصال نقطة البيع (PDF)",
+    "downloadSplitBillPdf": "تنزيل الفاتورة المقسمة {{slot}} (PDF)",
+    "downloadSplitBillNamedPdf": "تنزيل الفاتورة المقسمة {{slot}} - {{name}} (PDF)"
   },
   "marketplace": {
     "title": "Atlastays Marketplace",
@@ -2496,7 +2513,7 @@
     "viewFullHouseRulesDocument": "View full house rules document",
     "yourHostWillBeNotifiedAs": "Your host will be notified as soon as you accept, and will confirm your booking shortly after.",
     "thisLobbyTabletNeedsAProperty": "This lobby tablet needs a property kiosk key from Settings before guests can check in.",
-    "pleaseEnterYourBookingReferenceE": "Please enter your Booking Reference (e.g. ATL-1234).",
+    "pleaseEnterYourBookingReferenceE": "Please enter your Booking Reference (e.g. BK-1234).",
     "pleaseEnterYourLastName": "Please enter your Last Name.",
     "bookingNotFoundForThisProperty": "Booking not found for this property. Please verify your reference, last name, or kiosk key.",
     "unableToFindReservationPleaseContact": "Unable to find reservation. Please contact front desk staff.",
@@ -3634,7 +3651,7 @@
     "hostTyping": "Host typing…",
     "urgentCallHost": "📞 Urgent? Call host",
     "askYourHostAQuestionOr": "Ask your host a question or read past replies.",
-    "typicalHostReplyTimeUnderHour": "Typical host reply time: under 1 hour during daytime",
+    "typicalHostReplyTimeUnderHour": "Your host is notified when you send a message. For urgent arrival help, call or WhatsApp your host directly.",
     "loadingMessages": "Loading messages…",
     "noMessagesYetSendYourHost": "No messages yet. Send your host a question below.",
     "viewAttachedPhoto": "View attached photo {{value1}}",
@@ -3957,7 +3974,7 @@
     "egLonavala": "e.g. Lonavala",
     "egPincode": "e.g. 410401",
     "egWeddingCode": "e.g. WEDDING26",
-    "egBookingCodeShort": "e.g. ATL-9481",
+    "egBookingCodeShort": "e.g. BK-9481",
     "egLastNameSharma": "e.g. Sharma",
     "egPromoSummer": "e.g. SUMMER25",
     "checkingEllipsis": "Checking…",
@@ -3973,7 +3990,7 @@
     "amountLower": "{{amount}} lower",
     "amountHigher": "{{amount}} higher",
     "rupeeAnyPlaceholder": "₹ Any",
-    "egBookingRefLong": "e.g. ATL2026-001234",
+    "egBookingRefLong": "e.g. BK2026-001234",
     "egGuestCountTwo": "e.g. 2",
     "egPhoneUkIn": "e.g. 98765 43210 or +44 7911 123456",
     "whatsappRequiredForArrivalDetails": "Required to receive your Wi-Fi details, arrival directions and door passkey on WhatsApp.",
@@ -3986,7 +4003,10 @@
     "whyDirectBulletHost": "Direct host communication for check-in timing, special requests, and local tips.",
     "whyDirectBulletPolicy": "Clear cancellation policy and instant confirmation directly on this website.",
     "netAnchorDirectBadge": "Book direct with the host · No booking-site fee",
-    "netAnchorMarketplaceBadge": "Book direct with the host · No booking-site fee"
+    "netAnchorMarketplaceBadge": "Book direct with the host · No booking-site fee",
+    "grievanceOfficerNoEmail": "Grievance Officer: {{grievanceName}}",
+    "extensionConflictDefaultReason": "تم حجز تلك الليالي الإضافية أثناء إتمام عملية الدفع.",
+    "extensionConflictAlert": "{{reason}} تم إبلاغ المضيف لمساعدتك أو رد المبلغ — يرجى عدم الدفع مرة أخرى."
   },
   "customCheckoutFields": {
     "heading": "تفاصيل إضافية",
@@ -4065,7 +4085,8 @@
     "cityPlaceholder": "Enter city",
     "stateLabel": "State / UT",
     "selectStatePlaceholder": "Select state",
-    "pinAutoFilledHint": "Auto-filled {{city}}, {{state}} from PIN. You can edit if needed."
+    "pinAutoFilledHint": "Auto-filled {{city}}, {{state}} from PIN. You can edit if needed.",
+    "getEmailUpdatesAndReceipts": "Get email updates & receipts"
   },
   "w4d3": {
     "hostelEventsTitle": "In-house social events",
@@ -4172,7 +4193,8 @@
     "clientBillingNoReceipts": "No payment receipts recorded yet.",
     "clientBillingInvalidTitle": "Billing portal link unavailable",
     "clientBillingInvalidBody": "This link is invalid, expired, or revoked. Please ask the property team for a new link.",
-    "clientBillingLoading": "Loading billing portal..."
+    "clientBillingLoading": "Loading billing portal...",
+    "guidebookWifiUnlockHint": "Wi-Fi credentials unlock on check-in day in your personal booking link."
   },
   "ratePlans": {
     "highlightsAriaLabel": "مزايا خطة الأسعار",
@@ -4354,6 +4376,40 @@
     "extraGuestFeePlain": "رسوم الضيف الإضافي",
     "forDatesExtraGuests": "لتواريخك، {{amount}} من السعر مقابل الضيوف الإضافيين ({{count}})",
     "oneInfant": "{{count}} رضيع - لا يُحتسب ضمن الحد الأقصى للضيوف",
-    "manyInfants": "{{count}} رُضّع - لا يُحتسبون ضمن الحد الأقصى للضيوف"
+    "manyInfants": "{{count}} رُضّع - لا يُحتسبون ضمن الحد الأقصى للضيوف",
+    "maxAdultsAndChildren": "الحد الأقصى {{adults}} بالغين، {{children}} أطفال",
+    "maxAdultsAndOneChild": "الحد الأقصى {{adults}} بالغين، {{children}} طفل",
+    "maxAdultsOnly": "الحد الأقصى {{adults}} بالغين",
+    "maxOneAdultOnly": "الحد الأقصى {{adults}} بالغ",
+    "maxChildrenOnly": "الحد الأقصى {{children}} أطفال",
+    "maxOneChildOnly": "الحد الأقصى {{children}} طفل",
+    "maxAdultsNoChildren": "الحد الأقصى {{adults}} بالغين، للبالغين فقط",
+    "adultsOnlyNoChildren": "للبالغين فقط، غير مسموح بالأطفال",
+    "maxAdultsExceededError": "تتسع هذه الغرفة لعدد أقل من البالغين المختارين. يرجى تقليل عدد البالغين.",
+    "maxChildrenExceededError": "تتسع هذه الغرفة لعدد أقل من الأطفال المختارين. يرجى تقليل عدد الأطفال.",
+    "searchNoRoomForAdultsChildren": "لا توجد غرفة واحدة تناسب هذا العدد من البالغين والأطفال. جرب تعديل عدد الضيوف.",
+    "cotAvailableFree": "سرير أطفال متاح مجاناً",
+    "cotAvailableWithFee": "سرير أطفال متاح (+{{fee}})",
+    "cotFreeCountOne": "متاح {{count}} لتواريخك",
+    "cotFreeCountMany": "متاح {{count}} لتواريخك",
+    "cotNoneFreeForDates": "لا توجد أسرّة أطفال متاحة لهذه التواريخ",
+    "requestBabyCot": "طلب سرير أطفال"
+  },
+  "walletPass": {
+    "preparingPass": "جارٍ تجهيز البطاقة…",
+    "offlinePassTitle": "بطاقة الإقامة دون اتصال",
+    "downloadOfflineJson": "تنزيل البطاقة دون اتصال",
+    "loadError": "تعذر تحميل بطاقة إقامتك الآن. تم حفظ نسخة دون اتصال أدناه."
+  },
+  "guestReadyHost": {
+    "defaultLabel": "مضيف جاهز لاستقبال الضيوف",
+    "defaultDescription": "إعداد عقار موثق، دفع إلكتروني جاهز، وتواصل نشط من المضيف.",
+    "badgeAriaLabel": "تفاصيل {{label}}",
+    "modalTitle": "جاهزية حجز موثقة",
+    "closeDetails": "إغلاق التفاصيل",
+    "checkSetup": "تفاصيل كاملة للعقار، إرشادات الوصول، وأسعار ليلية موثقة",
+    "checkCheckout": "دفع إلكتروني فوري مهيأ للحجوزات المباشرة",
+    "checkResponsiveness": "استجابة منتظمة لرسائل الضيوف وتقييماتهم",
+    "gotIt": "حسناً"
   }
 }

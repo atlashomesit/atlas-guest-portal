@@ -102,14 +102,17 @@ export const LlmsTxtPage: React.FC = () => {
   );
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
-      <pre
-        data-testid="llms-txt-content"
-        className="whitespace-pre-wrap break-words font-mono text-sm leading-relaxed text-slate-800 bg-slate-50 border border-slate-200 rounded-xl p-6"
-      >
-        {lines.join('\n')}
-      </pre>
-    </main>
+    <section className="min-h-[60vh] bg-bg-primary px-4 py-6 sm:py-10">
+      <div className="mx-auto max-w-3xl space-y-4">
+        <h1 className="text-2xl sm:text-3xl font-bold text-text-primary">{brandName}</h1>
+        <pre
+          data-testid="llms-txt-content"
+          className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-x-auto max-w-full font-mono text-xs sm:text-sm leading-relaxed text-text-primary bg-bg-surface border border-border-subtle shadow-level1 rounded-2xl p-4 sm:p-6"
+        >
+          {lines.join('\n')}
+        </pre>
+      </div>
+    </section>
   );
 };
 

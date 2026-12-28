@@ -375,7 +375,8 @@
     "copied": "Copied",
     "copy": "Copy",
     "loadError": "Could not load arrival details.",
-    "bookingNumber": "Booking #{{id}}"
+    "bookingNumber": "Booking #{{id}}",
+    "linkActive": "リンク有効"
   },
   "serviceRequests": {
     "title": "Need something during your stay?",
@@ -416,7 +417,12 @@
     "addExtra": "Add extra",
     "addedToStay": "Added to your stay",
     "couldNotAddNow": "Could not add this extra right now.",
-    "couldNotAdd": "Could not add extra."
+    "couldNotAdd": "Could not add extra.",
+    "onlyLeftForDates": "ご希望の日程で残り{{count}}点",
+    "soldOutForDates": "ご希望の日程では在庫切れです",
+    "notEnoughForDates": "ご宿泊日程の在庫が不足しています。数量を減らして再度お試しください。",
+    "decreaseQuantity": "{{name}}の数量を減らす",
+    "increaseQuantity": "{{name}}の数量を増やす"
   },
   "selfCheckout": {
     "title": "Heading out today?",
@@ -657,7 +663,10 @@
     "waiverAlreadySigned": "Waiver already signed.",
     "yourContactDetails": "Your contact details",
     "youreCheckedIn": "You're checked in!",
-    "yourRooms": "Your rooms"
+    "yourRooms": "Your rooms",
+    "optionalEmailForReceipt": "Optional — add your personal email so we can send your booking receipt.",
+    "optionalEmailForGstInvoice": "Optional — add your personal email so we can send your GST invoice.",
+    "usedToSendStayUpdates": "予約確認と滞在に関するお知らせの送信に使用します。"
   },
   "footer": {
     "aboutUs": "About us",
@@ -979,7 +988,15 @@
     "cancelReasonPlaceholder": "e.g., change of plans, emergency…",
     "acrossIndiaCheckout": "{{brand}} across India — same secure checkout.",
     "referralShareDesc": "Share your code and your friends get {{amount}} off their first {{brand}} booking.",
-    "orWord": "or"
+    "orWord": "or",
+    "mapsApproxHint": "Approximate area — ask host for exact pin",
+    "mapsApproxPinNotSet": "Approximate area — exact pin not set by host",
+    "downloadGuidebookPdf": "ガイドブックPDFをダウンロード",
+    "downloadProformaInvoicePdf": "仮請求書をダウンロード (PDF)",
+    "downloadBillOfSupplyPdf": "供給明細書をダウンロード (PDF)",
+    "downloadPosReceiptPdf": "POS領収書をダウンロード (PDF)",
+    "downloadSplitBillPdf": "分割請求書 {{slot}} をダウンロード (PDF)",
+    "downloadSplitBillNamedPdf": "分割請求書 {{slot}} - {{name}} をダウンロード (PDF)"
   },
   "marketplace": {
     "title": "Atlastays Marketplace",
@@ -2496,7 +2513,7 @@
     "viewFullHouseRulesDocument": "View full house rules document",
     "yourHostWillBeNotifiedAs": "Your host will be notified as soon as you accept, and will confirm your booking shortly after.",
     "thisLobbyTabletNeedsAProperty": "This lobby tablet needs a property kiosk key from Settings before guests can check in.",
-    "pleaseEnterYourBookingReferenceE": "Please enter your Booking Reference (e.g. ATL-1234).",
+    "pleaseEnterYourBookingReferenceE": "Please enter your Booking Reference (e.g. BK-1234).",
     "pleaseEnterYourLastName": "Please enter your Last Name.",
     "bookingNotFoundForThisProperty": "Booking not found for this property. Please verify your reference, last name, or kiosk key.",
     "unableToFindReservationPleaseContact": "Unable to find reservation. Please contact front desk staff.",
@@ -3634,7 +3651,7 @@
     "hostTyping": "Host typing…",
     "urgentCallHost": "📞 Urgent? Call host",
     "askYourHostAQuestionOr": "Ask your host a question or read past replies.",
-    "typicalHostReplyTimeUnderHour": "Typical host reply time: under 1 hour during daytime",
+    "typicalHostReplyTimeUnderHour": "Your host is notified when you send a message. For urgent arrival help, call or WhatsApp your host directly.",
     "loadingMessages": "Loading messages…",
     "noMessagesYetSendYourHost": "No messages yet. Send your host a question below.",
     "viewAttachedPhoto": "View attached photo {{value1}}",
@@ -3957,7 +3974,7 @@
     "egLonavala": "e.g. Lonavala",
     "egPincode": "e.g. 410401",
     "egWeddingCode": "e.g. WEDDING26",
-    "egBookingCodeShort": "e.g. ATL-9481",
+    "egBookingCodeShort": "e.g. BK-9481",
     "egLastNameSharma": "e.g. Sharma",
     "egPromoSummer": "e.g. SUMMER25",
     "checkingEllipsis": "Checking…",
@@ -3973,7 +3990,7 @@
     "amountLower": "{{amount}} lower",
     "amountHigher": "{{amount}} higher",
     "rupeeAnyPlaceholder": "₹ Any",
-    "egBookingRefLong": "e.g. ATL2026-001234",
+    "egBookingRefLong": "e.g. BK2026-001234",
     "egGuestCountTwo": "e.g. 2",
     "egPhoneUkIn": "e.g. 98765 43210 or +44 7911 123456",
     "whatsappRequiredForArrivalDetails": "Required to receive your Wi-Fi details, arrival directions and door passkey on WhatsApp.",
@@ -3986,7 +4003,10 @@
     "whyDirectBulletHost": "Direct host communication for check-in timing, special requests, and local tips.",
     "whyDirectBulletPolicy": "Clear cancellation policy and instant confirmation directly on this website.",
     "netAnchorDirectBadge": "Book direct with the host · No booking-site fee",
-    "netAnchorMarketplaceBadge": "Book direct with the host · No booking-site fee"
+    "netAnchorMarketplaceBadge": "Book direct with the host · No booking-site fee",
+    "grievanceOfficerNoEmail": "Grievance Officer: {{grievanceName}}",
+    "extensionConflictDefaultReason": "お支払いの完了中に該当の延泊分が予約されました。",
+    "extensionConflictAlert": "{{reason}} ホストに通知済みです。対応または返金いたしますので、再度お支払いしないでください。"
   },
   "customCheckoutFields": {
     "heading": "追加情報",
@@ -4065,7 +4085,8 @@
     "cityPlaceholder": "Enter city",
     "stateLabel": "State / UT",
     "selectStatePlaceholder": "Select state",
-    "pinAutoFilledHint": "Auto-filled {{city}}, {{state}} from PIN. You can edit if needed."
+    "pinAutoFilledHint": "Auto-filled {{city}}, {{state}} from PIN. You can edit if needed.",
+    "getEmailUpdatesAndReceipts": "Get email updates & receipts"
   },
   "w4d3": {
     "hostelEventsTitle": "In-house social events",
@@ -4172,7 +4193,8 @@
     "clientBillingNoReceipts": "No payment receipts recorded yet.",
     "clientBillingInvalidTitle": "Billing portal link unavailable",
     "clientBillingInvalidBody": "This link is invalid, expired, or revoked. Please ask the property team for a new link.",
-    "clientBillingLoading": "Loading billing portal..."
+    "clientBillingLoading": "Loading billing portal...",
+    "guidebookWifiUnlockHint": "Wi-Fi credentials unlock on check-in day in your personal booking link."
   },
   "ratePlans": {
     "highlightsAriaLabel": "料金プランの特典",
@@ -4354,6 +4376,40 @@
     "extraGuestFeePlain": "追加ゲスト料金",
     "forDatesExtraGuests": "ご希望の日程では、料金のうち{{amount}}が追加ゲスト分（{{count}}名）です",
     "oneInfant": "乳幼児{{count}}名 - 定員には含まれません",
-    "manyInfants": "乳幼児{{count}}名 - 定員には含まれません"
+    "manyInfants": "乳幼児{{count}}名 - 定員には含まれません",
+    "maxAdultsAndChildren": "大人最大{{adults}}名、子ども最大{{children}}名",
+    "maxAdultsAndOneChild": "大人最大{{adults}}名、子ども{{children}}名まで",
+    "maxAdultsOnly": "大人最大{{adults}}名",
+    "maxOneAdultOnly": "大人{{adults}}名まで",
+    "maxChildrenOnly": "子ども最大{{children}}名",
+    "maxOneChildOnly": "子ども{{children}}名まで",
+    "maxAdultsNoChildren": "大人最大{{adults}}名、大人のみ",
+    "adultsOnlyNoChildren": "大人のみ利用可能、子ども不可",
+    "maxAdultsExceededError": "このお部屋は選択された人数より少ない大人のみ宿泊可能です。大人の人数を減らしてください。",
+    "maxChildrenExceededError": "このお部屋は選択された人数より少ない子どものみ宿泊可能です。子どもの人数を減らしてください。",
+    "searchNoRoomForAdultsChildren": "この大人と子どもの組み合わせに合う単一の部屋が見つかりません。人数を調整してください。",
+    "cotAvailableFree": "ベビーベッド利用可能（無料）",
+    "cotAvailableWithFee": "ベビーベッド利用可能（+{{fee}}）",
+    "cotFreeCountOne": "ご希望の日程で残り{{count}}台",
+    "cotFreeCountMany": "ご希望の日程で残り{{count}}台",
+    "cotNoneFreeForDates": "この日程で利用可能なベビーベッドはありません",
+    "requestBabyCot": "ベビーベッドをリクエストする"
+  },
+  "walletPass": {
+    "preparingPass": "パスを準備中…",
+    "offlinePassTitle": "オフライン滞在ボーディングパス",
+    "downloadOfflineJson": "オフラインパスをダウンロード",
+    "loadError": "現在滞在パスを読み込めませんでした。下にオフラインコピーを保存しました。"
+  },
+  "guestReadyHost": {
+    "defaultLabel": "受け入れ準備万端のホスト",
+    "defaultDescription": "確認済みの施設設定、オンライン決済対応、迅速なホスト連絡体制。",
+    "badgeAriaLabel": "{{label}}の詳細",
+    "modalTitle": "確認済みの予約受け入れ体制",
+    "closeDetails": "詳細を閉じる",
+    "checkSetup": "充実した施設情報、アクセス案内、確認済みの宿泊料金",
+    "checkCheckout": "直接予約向けの即時オンライン決済チェックアウト対応",
+    "checkResponsiveness": "ゲストのメッセージやレビューへの安定した迅速対応",
+    "gotIt": "了解しました"
   }
 }

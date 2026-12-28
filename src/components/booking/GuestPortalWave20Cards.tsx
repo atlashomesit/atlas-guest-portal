@@ -451,17 +451,24 @@ export const ArrivalConditionPhotosCard: React.FC<{
 
 /** GUEST-164: Post-booking email opt-in & forward receipt/GST invoice to company accounts */
 export const EmailOptInAndReceiptForwardCard: React.FC<{
+  canEditB2bGst?: boolean;
+  canIssueGstInvoice?: boolean;
   onSaveEmail: (email: string) => void;
   onForwardReceipt: (accountsEmail: string) => void;
-}> = ({ onSaveEmail, onForwardReceipt }) => {
+}> = ({ canEditB2bGst, canIssueGstInvoice, onSaveEmail, onForwardReceipt }) => {
   const { t } = useTranslation();
   const [guestEmail, setGuestEmail] = useState('');
   const [accountsEmail, setAccountsEmail] = useState('');
+  const supportsGstInvoice = Boolean(canIssueGstInvoice ?? canEditB2bGst);
 
   return (
     <section aria-label={t('guestWaveFeatures.emailUpdatesAndForwarding')} className="rounded-lg border p-3 space-y-3">
       <div className="space-y-1">
-        <div className="text-xs font-semibold">{t('guestWaveFeatures.getEmailUpdatesAndInvoices')}</div>
+        <div className="text-xs font-semibold">
+          {supportsGstInvoice
+            ? t('guestWaveFeatures.getEmailUpdatesAndInvoices')
+            : t('guestWaveFeatures.getEmailUpdatesAndReceipts')}
+        </div>
         <div className="flex gap-2">
           <input
             aria-label={t('guestWaveFeatures.yourEmail')}
@@ -504,18 +511,41 @@ export const EmailOptInAndReceiptForwardCard: React.FC<{
   );
 };
 
-/** GUEST-165: Downloadable signed digital Guest Registration Card & Rental Agreement PDF */
+/** GUEST-165 / STAY-020-FE: Downloadable signed digital Guest Registration Card & Rental Agreement PDF */
 export const SignedRegistrationPdfButton: React.FC<{
   isSigned: boolean;
-  pdfUrl: string;
-}> = ({ isSigned, pdfUrl }) => {
+  pdfUrl?: string;
+  bookingRef?: string | null;
+  token?: string | null;
+  testId?: string;
+  className?: string;
+}> = ({ isSigned, pdfUrl, bookingRef, token, testId = 'signed-registration-pdf-btn', className }) => {
   const { t } = useTranslation();
   if (!isSigned) return null;
+
+  const trimmedToken = token?.trim() ?? '';
+  let resolvedHref = pdfUrl?.trim() ?? '';
+  if (!resolvedHref && bookingRef?.trim()) {
+    const encodedRef = encodeURIComponent(bookingRef.trim());
+    const qs = trimmedToken ? `?t=${encodeURIComponent(trimmedToken)}` : '';
+    resolvedHref = buildApiUrl(`/api/public/bookings/${encodedRef}/registration-agreement.pdf${qs}`);
+  } else if (resolvedHref && trimmedToken && !/[?&]t=/.test(resolvedHref)) {
+    resolvedHref = `${resolvedHref}${resolvedHref.includes('?') ? '&' : '?'}t=${encodeURIComponent(trimmedToken)}`;
+  }
+
+  if (!resolvedHref) return null;
+
   return (
     <a
-      href={pdfUrl}
+      href={resolvedHref}
+      target="_blank"
+      rel="noopener noreferrer"
       download
-      className="inline-flex items-center rounded border px-3 py-1.5 text-xs font-medium"
+      data-testid={testId}
+      className={
+        className ??
+        'inline-flex min-h-[40px] items-center justify-center rounded-lg border border-border-subtle bg-bg-surface px-3 py-1.5 text-xs font-medium text-text-primary hover:border-brand-primary transition-colors'
+      }
     >
       {t('guestWaveFeatures.downloadSignedRegistrationPdf')}
     </a>
@@ -533,6 +563,8 @@ export const GuestPortalWave20Section: React.FC<{
   isActiveStay?: boolean;
   doorLabel?: string;
   isRegistrationSigned?: boolean;
+  canEditB2bGst?: boolean;
+  canIssueGstInvoice?: boolean;
 }> = ({
   bookingRef,
   bookingToken,
@@ -540,8 +572,11 @@ export const GuestPortalWave20Section: React.FC<{
   isActiveStay = false,
   doorLabel,
   isRegistrationSigned = false,
+  canEditB2bGst,
+  canIssueGstInvoice,
 }) => {
   const { t } = useTranslation();
+  const supportsGstInvoice = Boolean(canIssueGstInvoice ?? canEditB2bGst);
   const [expanded, setExpanded] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [arrivalPhotos, setArrivalPhotos] = useState<ArrivalConditionPhotoItem[]>([]);
@@ -684,7 +719,10 @@ export const GuestPortalWave20Section: React.FC<{
       {
         method: 'POST',
         headers: authHeaders,
-        body: JSON.stringify({ recipientEmail, documentType: 'gst_invoice' }),
+        body: JSON.stringify({
+          recipientEmail,
+          documentType: supportsGstInvoice ? 'gst_invoice' : 'receipt',
+        }),
       },
     )
       .then((res) => {
@@ -734,10 +772,17 @@ export const GuestPortalWave20Section: React.FC<{
               onUpload={handleArrivalPhotoUpload}
             />
             <EmailOptInAndReceiptForwardCard
+              canEditB2bGst={canEditB2bGst}
+              canIssueGstInvoice={supportsGstInvoice}
               onSaveEmail={handleSaveEmail}
               onForwardReceipt={handleForwardReceipt}
             />
-            <SignedRegistrationPdfButton isSigned={isRegistrationSigned} pdfUrl={registrationPdfUrl} />
+            <SignedRegistrationPdfButton
+              isSigned={isRegistrationSigned}
+              pdfUrl={registrationPdfUrl}
+              token={bookingToken}
+              testId="wave20-signed-registration-pdf-btn"
+            />
             {feedback && (
               <p role="status" className="text-xs text-text-secondary">
                 {feedback}

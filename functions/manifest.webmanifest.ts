@@ -15,6 +15,17 @@ import { isRewriteEligibleHost } from "./_lib/tenantSiteMeta";
 
 interface Env {
   ATLAS_API_BASE_URL?: string;
+  /** TASK-7207 / ADR-0096: shared secret the Worker sends as X-Atlas-Worker-Proxy. */
+  ATLAS_WORKER_PROXY_SECRET?: string;
+}
+
+function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
 }
 
 const FALLBACK_MANIFEST = {
@@ -69,7 +80,18 @@ export const onRequest = async (context: {
 
   try {
     const url = new URL(context.request.url);
-    const host = url.hostname.toLowerCase();
+    // Match functions/_middleware.ts provenance check so *.atlastays.com tenants routed via
+    // tenant-subdomain-router (*.pages.dev + X-Atlas-Worker-Proxy + X-Forwarded-Host) receive
+    // their own white-label manifest instead of falling back to "Atlastays".
+    const isWorkerProxiedOrigin = url.hostname.toLowerCase().endsWith(".pages.dev");
+    const expectedSecret = (context.env.ATLAS_WORKER_PROXY_SECRET ?? "").trim();
+    const proxyHeader = (context.request.headers.get("x-atlas-worker-proxy") ?? "").trim();
+    const workerProvenanceOk =
+      isWorkerProxiedOrigin && expectedSecret.length > 0 && constantTimeEqual(proxyHeader, expectedSecret);
+    const forwardedHost = workerProvenanceOk
+      ? (context.request.headers.get("x-forwarded-host") ?? "").trim().toLowerCase()
+      : "";
+    const host = forwardedHost || url.hostname.toLowerCase();
     if (!isRewriteEligibleHost(host)) return respond(FALLBACK_MANIFEST);
 
     const apiBase = (context.env.ATLAS_API_BASE_URL ?? "").trim().replace(/\/+$/, "");

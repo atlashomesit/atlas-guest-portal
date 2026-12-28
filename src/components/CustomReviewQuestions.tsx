@@ -29,7 +29,7 @@ export default function CustomReviewQuestions({ questions, answers, onChange }: 
         <fieldset key={q.id} className="space-y-2">
           <legend className="text-sm font-medium text-text-primary break-words">{q.text}</legend>
           {q.type === "rating" ? (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {[1, 2, 3, 4, 5].map((n) => (
                 <button
                   key={n}
@@ -50,7 +50,7 @@ export default function CustomReviewQuestions({ questions, answers, onChange }: 
               maxLength={500}
               value={answers[q.id]?.text ?? ""}
               onChange={(e) => set({ questionId: q.id, text: e.target.value })}
-              className="w-full rounded-lg border border-border-subtle bg-bg-surface p-2 text-sm"
+              className="min-h-[44px] w-full rounded-xl border border-border-subtle bg-bg-surface px-3.5 py-2.5 text-base text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary"
             />
           )}
         </fieldset>

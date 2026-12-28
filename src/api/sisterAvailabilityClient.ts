@@ -103,6 +103,71 @@ export function parseSisterSpillover(raw: unknown): SisterSpillover | null {
   };
 }
 
+export type SisterPartyParams = {
+  adults?: number | null;
+  children?: number | null;
+  infants?: number | null;
+  childAges?: number[] | null;
+};
+
+export function appendPartyQueryParams(params: URLSearchParams, party?: SisterPartyParams | null): void {
+  if (!party) return;
+  if (party.adults != null && Number.isFinite(party.adults) && party.adults > 0) {
+    params.set('adults', String(Math.floor(party.adults)));
+  }
+  if (party.children != null && Number.isFinite(party.children) && party.children >= 0) {
+    params.set('children', String(Math.floor(party.children)));
+  }
+  if (party.infants != null && Number.isFinite(party.infants) && party.infants > 0) {
+    params.set('infants', String(Math.floor(party.infants)));
+  }
+  if (Array.isArray(party.childAges) && party.childAges.length > 0) {
+    const validAges = party.childAges
+      .map((a) => Math.floor(Number(a)))
+      .filter((a) => Number.isFinite(a) && a >= 0 && a <= 17);
+    if (validAges.length > 0) {
+      params.set('childAges', validAges.join(','));
+    }
+  }
+}
+
+export function buildChainSearchQuery(params: {
+  checkIn?: string | null;
+  checkOut?: string | null;
+  guests: number;
+  city?: string | null;
+  party?: SisterPartyParams | null;
+}): URLSearchParams {
+  const qs = new URLSearchParams();
+  if (params.checkIn) qs.set('checkIn', params.checkIn);
+  if (params.checkOut) qs.set('checkOut', params.checkOut);
+  qs.set('guests', String(Math.max(1, Math.floor(params.guests || 1))));
+  if (params.city) qs.set('city', params.city);
+  appendPartyQueryParams(qs, params.party);
+  return qs;
+}
+
+export async function fetchChainSearch(
+  params: {
+    checkIn?: string | null;
+    checkOut?: string | null;
+    guests: number;
+    city?: string | null;
+    party?: SisterPartyParams | null;
+  },
+  tenantSlug?: string | null,
+  signal?: AbortSignal,
+): Promise<Response> {
+  const qs = buildChainSearchQuery(params);
+  return fetch(buildApiUrl(`/api/public/chain/search?${qs.toString()}`), {
+    headers: {
+      ...getApiHeaders(tenantSlug),
+      Accept: 'application/json',
+    },
+    signal,
+  });
+}
+
 /** Resolves null on any failure (no cards then render - never a wrong claim). */
 export async function fetchSisterAvailability(
   propertyId: number,
@@ -111,6 +176,7 @@ export async function fetchSisterAvailability(
   guests: number,
   tenantSlug?: string | null,
   signal?: AbortSignal,
+  party?: SisterPartyParams | null,
 ): Promise<SisterSpillover | null> {
   try {
     const url = new URL(buildApiUrl('/api/public/chain/sister-availability'));
@@ -118,6 +184,7 @@ export async function fetchSisterAvailability(
     url.searchParams.set('checkIn', checkInIso);
     url.searchParams.set('checkOut', checkOutIso);
     url.searchParams.set('guests', String(guests));
+    appendPartyQueryParams(url.searchParams, party);
     const res = await fetch(url.toString(), { headers: getApiHeaders(tenantSlug), signal });
     if (!res.ok) return null;
     return parseSisterSpillover(await res.json());
@@ -134,12 +201,20 @@ export function buildSisterListingHref(
   checkOut: string | null | undefined,
   guests: number,
   tenantSlug?: string | null,
+  party?: SisterPartyParams | null,
 ): string {
   const params: string[] = [];
   if (checkIn && checkOut) {
     params.push(`checkIn=${encodeURIComponent(checkIn)}`, `checkOut=${encodeURIComponent(checkOut)}`);
   }
   if (Number.isInteger(guests) && guests > 0) params.push(`guests=${guests}`);
+  if (party) {
+    const partyQs = new URLSearchParams();
+    appendPartyQueryParams(partyQs, party);
+    partyQs.forEach((value, key) => {
+      params.push(`${encodeURIComponent(key)}=${encodeURIComponent(value)}`);
+    });
+  }
   if (tenantSlug) params.push(`tenant=${encodeURIComponent(tenantSlug)}`);
   const base = buildHomeUnitPath(getPropertySlug({ property_name: property.propertyName }), listingId);
   return params.length > 0 ? `${base}?${params.join('&')}` : base;

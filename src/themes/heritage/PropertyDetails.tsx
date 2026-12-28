@@ -1,4 +1,5 @@
 import MarketplaceHostIdentity from '@/components/property/MarketplaceHostIdentity';
+import GuestReadyHostBadge, { mergeHydratedGuestReadyBadge, type HostReadinessBadgeDto } from '@/components/property/GuestReadyHostBadge';
 import { SleepingArrangementsSection, type BedroomConfigEntry } from '../../components/listing/SleepingArrangementsSection';
 /**
  * TASK-4914 / ADR-0081 D8 — "heritage" layout theme's PropertyDetails page.
@@ -61,6 +62,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { FeaturedReviewBadge } from '@/components/reviews/PublicReviewsSection'; // REV-166
 import { getStandardStayTimes } from '@/content/faqHighlights';
 import { formatCurrency } from '@/utils/formatting';
+import { resolvePropertyAmenityLabel } from '@/utils/amenityCodes';
 import { dedupeLocationCity } from '@/utils/mobileLayoutPolish';
 import { describeIncludedGuests, pickIncludedGuestFacts, readIncludedGuestFields, type IncludedGuestFields } from '@/utils/includedGuests';
 import {
@@ -391,6 +393,12 @@ interface Property {
     timezoneId?: string;
     // photoCount from API is intentionally not used for display; all counts derive from galleryUrls.length
     maxGuests?: number;
+    maxAdults?: number | null;
+    maxChildren?: number | null;
+    infantsCountTowardGuestLimit?: boolean | null;
+    cotAvailable?: boolean;
+    cotTotalOwned?: number;
+    cotOptionalFeeInr?: number | null;
     maxCapacity?: number;
     /** G3-002: from API listing when available */
     checkInTime?: string | null;
@@ -452,6 +460,9 @@ interface Property {
     /** CLU-135: structured photo metadata with roomTag / roomBedSummary / sortOrder for PhotoTourSection. */
     photos?: PublicListingPhoto[];
     photoTour?: PhotoTourSpace[] | null;
+    /** HENG-015: server-backed guest-visible host readiness badge (white-label safe). */
+    isGuestReadyHost?: boolean;
+    engagementBadge?: HostReadinessBadgeDto | null;
 }
 
 function coerceProperty(item: Partial<Property> & { id?: number | string }): Property {
@@ -474,6 +485,12 @@ function coerceProperty(item: Partial<Property> & { id?: number | string }): Pro
         property_price: item.property_price ?? 0,
         timezoneId: item.timezoneId,
         maxGuests: item.maxGuests,
+        maxAdults: item.maxAdults ?? null,
+        maxChildren: item.maxChildren ?? null,
+        infantsCountTowardGuestLimit: item.infantsCountTowardGuestLimit ?? null,
+        cotAvailable: item.cotAvailable ?? false,
+        cotTotalOwned: item.cotTotalOwned ?? 0,
+        cotOptionalFeeInr: item.cotOptionalFeeInr ?? null,
         maxCapacity: item.maxCapacity,
         checkInTime: item.checkInTime,
         checkOutTime: item.checkOutTime,
@@ -509,6 +526,8 @@ function coerceProperty(item: Partial<Property> & { id?: number | string }): Pro
         flexibleGenderEnabled: item.flexibleGenderEnabled,
         clusterRole: item.clusterRole ?? null,
         clusterId: item.clusterId ?? null,
+        isGuestReadyHost: item.isGuestReadyHost,
+        engagementBadge: item.engagementBadge ?? null,
     };
 }
 
@@ -958,7 +977,7 @@ const PropertyDetails = () => {
 
                 setData((prev) => {
                     if (!prev) return prev;
-                    const updates: Partial<typeof prev> & { hostAbout?: string; houseRulesText?: string } = {
+                    const updates: Partial<typeof prev> & { hostAbout?: string; houseRulesText?: string | null } = {
                         ...extractListingDetailPolicyUpdates(d, prev),
                     };
                     if (activeLocale) {
@@ -979,6 +998,10 @@ const PropertyDetails = () => {
                     // (e.g. the static default of 2); never downgrade. Keeps "Sleeps" stable.
                     if (mg != null && mg > (typeof prev.maxGuests === 'number' ? prev.maxGuests : 0)) {
                         updates.maxGuests = mg;
+                    }
+                    const rawInfantsLimit = d.infantsCountTowardGuestLimit ?? d.InfantsCountTowardGuestLimit;
+                    if (typeof rawInfantsLimit === 'boolean' && rawInfantsLimit !== Boolean(prev.infantsCountTowardGuestLimit)) {
+                        updates.infantsCountTowardGuestLimit = rawInfantsLimit;
                     }
                     if (phone !== null && !prev.hostPhone) {
                         updates.hostPhone = phone;
@@ -1005,6 +1028,7 @@ const PropertyDetails = () => {
                     if (wholeName !== ((prev as { wholeRoomName?: string | null }).wholeRoomName ?? null)) (updates as { wholeRoomName?: string | null }).wholeRoomName = wholeName;
                     if (wholeRate !== ((prev as { wholeRoomNightlyRate?: number | null }).wholeRoomNightlyRate ?? null)) (updates as { wholeRoomNightlyRate?: number | null }).wholeRoomNightlyRate = wholeRate;
                     if (wholeParent !== Boolean((prev as { isHostelWholeRoomParent?: boolean | null }).isHostelWholeRoomParent)) (updates as { isHostelWholeRoomParent?: boolean | null }).isHostelWholeRoomParent = wholeParent;
+                    Object.assign(updates, mergeHydratedGuestReadyBadge(prev, d));
                     const prevGallery = filterGuestImageUrls(prev.property_img ?? []);
                     if (hydratedImages.length > prevGallery.length) {
                         updates.property_img = hydratedImages;
@@ -1241,7 +1265,7 @@ const PropertyDetails = () => {
 
         if (foundByListingId) {
             if (urlPropertySlugMatches(foundByListingId)) {
-                setData(coerceProperty({
+                const nextProp = coerceProperty({
                     ...foundByListingId,
                     property_neighborhoods: Array.isArray(foundByListingId.property_neighborhoods)
                         ? foundByListingId.property_neighborhoods
@@ -1250,7 +1274,16 @@ const PropertyDetails = () => {
                     maxGuests:
                         resolveStaticMaxGuests(foundByListingId as unknown as Record<string, unknown>) ??
                         foundByListingId.maxGuests,
-                }));
+                });
+                setData((prev) => {
+                    const same = prev != null && Number(prev.listingId ?? prev.id ?? NaN) === Number(nextProp.listingId ?? nextProp.id ?? NaN);
+                    if (!same || !prev) return nextProp;
+                    return {
+                        ...nextProp,
+                        isGuestReadyHost: nextProp.isGuestReadyHost === true || prev.isGuestReadyHost === true ? true : nextProp.isGuestReadyHost,
+                        engagementBadge: nextProp.engagementBadge ?? prev.engagementBadge ?? null,
+                    };
+                });
                 return;
             }
             // TASK-7448 / whitelabel E2E: bundled catalog listingId 1–7 can collide with real
@@ -1275,7 +1308,7 @@ const PropertyDetails = () => {
         });
 
         if (foundByUnitSlug) {
-            setData(coerceProperty({
+            const nextProp = coerceProperty({
                 ...foundByUnitSlug,
                 property_neighborhoods: Array.isArray(foundByUnitSlug.property_neighborhoods)
                     ? foundByUnitSlug.property_neighborhoods
@@ -1284,7 +1317,16 @@ const PropertyDetails = () => {
                 maxGuests:
                     resolveStaticMaxGuests(foundByUnitSlug as unknown as Record<string, unknown>) ??
                     foundByUnitSlug.maxGuests,
-            }));
+            });
+            setData((prev) => {
+                const same = prev != null && Number(prev.listingId ?? prev.id ?? NaN) === Number(nextProp.listingId ?? nextProp.id ?? NaN);
+                if (!same || !prev) return nextProp;
+                return {
+                    ...nextProp,
+                    isGuestReadyHost: nextProp.isGuestReadyHost === true || prev.isGuestReadyHost === true ? true : nextProp.isGuestReadyHost,
+                    engagementBadge: nextProp.engagementBadge ?? prev.engagementBadge ?? null,
+                };
+            });
             return;
         }
 
@@ -1406,6 +1448,36 @@ const PropertyDetails = () => {
                         property_price: Number(apiListing.baseNightlyRate ?? (apiListing as Record<string, unknown>).property_price) || 0,
                         timezoneId: (apiListing as Record<string, unknown>).timezoneId as string | undefined,
                         maxGuests: parseMaxGuestsFromPayload(apiListing as Record<string, unknown>),
+                        maxAdults: (() => {
+                            const raw = (apiListing as Record<string, unknown>).maxAdults ?? (apiListing as Record<string, unknown>).MaxAdults ?? pub.maxAdults;
+                            if (raw == null || raw === '') return null;
+                            const n = Number(raw);
+                            return Number.isFinite(n) && n >= 1 ? Math.floor(n) : null;
+                        })(),
+                        maxChildren: (() => {
+                            const raw = (apiListing as Record<string, unknown>).maxChildren ?? (apiListing as Record<string, unknown>).MaxChildren ?? pub.maxChildren;
+                            if (raw == null || raw === '') return null;
+                            const n = Number(raw);
+                            return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+                        })(),
+                        infantsCountTowardGuestLimit: Boolean(
+                            (apiListing as Record<string, unknown>).infantsCountTowardGuestLimit
+                            ?? (apiListing as Record<string, unknown>).InfantsCountTowardGuestLimit
+                            ?? pub.infantsCountTowardGuestLimit,
+                        ),
+                        cotAvailable: Boolean((apiListing as Record<string, unknown>).cotAvailable ?? (apiListing as Record<string, unknown>).CotAvailable ?? pub.cotAvailable),
+                        cotTotalOwned: (() => {
+                            const raw = (apiListing as Record<string, unknown>).cotTotalOwned ?? (apiListing as Record<string, unknown>).CotTotalOwned ?? pub.cotTotalOwned;
+                            if (raw == null || raw === '') return 0;
+                            const n = Number(raw);
+                            return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+                        })(),
+                        cotOptionalFeeInr: (() => {
+                            const raw = (apiListing as Record<string, unknown>).cotOptionalFeeInr ?? (apiListing as Record<string, unknown>).CotOptionalFeeInr ?? pub.cotOptionalFeeInr;
+                            if (raw == null || raw === '') return null;
+                            const n = Number(raw);
+                            return Number.isFinite(n) && n >= 0 ? n : null;
+                        })(),
                         checkInTime: pub.checkInTime?.trim() || (typeof (apiListing as Record<string, unknown>).checkInTime === 'string' ? ((apiListing as Record<string, unknown>).checkInTime as string).trim() : undefined) || (typeof (apiListing as Record<string, unknown>).CheckInTime === 'string' ? ((apiListing as Record<string, unknown>).CheckInTime as string).trim() : undefined) || undefined,
                         checkOutTime: pub.checkOutTime?.trim() || (typeof (apiListing as Record<string, unknown>).checkOutTime === 'string' ? ((apiListing as Record<string, unknown>).checkOutTime as string).trim() : undefined) || (typeof (apiListing as Record<string, unknown>).CheckOutTime === 'string' ? ((apiListing as Record<string, unknown>).CheckOutTime as string).trim() : undefined) || undefined,
                         unitPolicy: (() => {
@@ -1512,12 +1584,27 @@ const PropertyDetails = () => {
                         })(),
                         // CLU-011: cluster role/id, API payload only.
                         ...readClusterListingFields(apiListing as Record<string, unknown>),
+                        // HENG-012: preserve Guest-Ready Host badge on cold direct-fetch hydration.
+                        isGuestReadyHost: (apiListing as Record<string, unknown>).isGuestReadyHost === true,
+                        engagementBadge: (() => {
+                            const raw = (apiListing as Record<string, unknown>).engagementBadge;
+                            return raw && typeof raw === 'object' ? (raw as HostReadinessBadgeDto) : null;
+                        })(),
                     };
                     const images = filterGuestImageUrls(
                         photoUrlsList.length > 0 ? photoUrlsList : (coverUrl ? [coverUrl] : []),
                     );
                     if (cancelled) return;
-                    setData({ ...mapped, property_img: images });
+                    setData((prev) => {
+                        const nextProp = { ...mapped, property_img: images };
+                        const same = prev != null && Number(prev.listingId ?? prev.id ?? NaN) === Number(nextProp.listingId ?? nextProp.id ?? NaN);
+                        if (!same || !prev) return nextProp;
+                        return {
+                            ...nextProp,
+                            isGuestReadyHost: nextProp.isGuestReadyHost === true || prev.isGuestReadyHost === true ? true : nextProp.isGuestReadyHost,
+                            engagementBadge: nextProp.engagementBadge ?? prev.engagementBadge ?? null,
+                        };
+                    });
                 })
                 .catch(() => {
                     // TASK-7195: the fetch failed — we do NOT know the listing is absent.
@@ -1643,9 +1730,7 @@ useEffect(() => {
         return <MdOutlineDone />;
     };
 
-    const formatAmenityName = (name: string) => {
-        return name.charAt(0).toUpperCase() + name.slice(1);
-    };
+    const formatAmenityName = (name: string) => resolvePropertyAmenityLabel(name, amenityMaster);
 
     const ppApiReviews = listingReviewsFromApi;
     const ppMergedReviews = useMemo(() => {
@@ -1972,8 +2057,8 @@ useEffect(() => {
 
     // Derive amenity labels for display
     const ppAmenityLabels: string[] = data.amenityCodes && data.amenityCodes.length > 0
-        ? data.amenityCodes.map((code) => amenityMaster.get(code.toLowerCase()) ?? formatAmenityName(code))
-        : (data.property_amenities || []).map((a) => a.amenities_icon ? formatAmenityName(a.amenities_icon) : 'Amenity');
+        ? data.amenityCodes.map((code) => resolvePropertyAmenityLabel(code, amenityMaster))
+        : (data.property_amenities || []).map((a) => a.amenities_icon ? resolvePropertyAmenityLabel(a.amenities_icon, amenityMaster) : 'Amenity');
 
     /** TASK-102112: pill counts + the filtered/sorted review set (instant, client-side). */
     const ppReviewFilterCounts = {
@@ -2045,6 +2130,7 @@ useEffect(() => {
                     <Link
                       to={backToResultsHref}
                       data-testid="back-to-results"
+                      className="inline-flex items-center justify-center min-w-[44px] min-h-[44px]"
                       aria-label={isMarketplaceHost && !hasSearchFilters ? "Back to all listings" : "Search results"}
                     >
                       {isMarketplaceHost && !hasSearchFilters ? "Back to all listings" : "Search results"}
@@ -2063,9 +2149,9 @@ useEffect(() => {
                   </>
                 ) : (
                   <>
-                    <Link to={isMarketplaceHost ? backToResultsHref : "/"}>Home</Link>
+                    <Link to={isMarketplaceHost ? backToResultsHref : "/"} className="inline-flex items-center justify-center min-w-[44px] min-h-[44px]">Home</Link>
                     <span className="pp-sep" aria-hidden="true">›</span>
-                    <Link to={isMarketplaceHost ? backToResultsHref : "/#our-homes"}>{isMarketplaceHost ? "All Homes" : "Stays"}</Link>
+                    <Link to={isMarketplaceHost ? backToResultsHref : "/#our-homes"} className="inline-flex items-center justify-center min-w-[44px] min-h-[44px]">{isMarketplaceHost ? "All Homes" : "Stays"}</Link>
                     <span className="pp-sep" aria-hidden="true">›</span>
                   </>
                 )}
@@ -2417,6 +2503,11 @@ useEffect(() => {
                 {/* Host strip + trust panel */}
                 <section className="pp-section" style={{ paddingTop: 28 }} aria-label="About the host">
                   <MarketplaceHostIdentity marketplace={isMarketplaceSurface} listingId={resolvedListingId} />
+                  {!isMarketplaceSurface && data.isGuestReadyHost && (
+                    <div className="mb-2">
+                      <GuestReadyHostBadge earned badge={data.engagementBadge} />
+                    </div>
+                  )}
                   <div className="pp-host">
                     <div className="pp-host-avatar" aria-hidden="true">{ppHostInitial}</div>
                     <div>
@@ -2615,7 +2706,7 @@ useEffect(() => {
                   <div className="pp-amenities">
                     {ppAmenityCodes
                       ? ppAmenityCodes.slice(0, 8).map((code) => {
-                          const label = amenityMaster.get(code.toLowerCase()) ?? formatAmenityName(code);
+                          const label = resolvePropertyAmenityLabel(code, amenityMaster);
                           return (
                             <div key={code} className="pp-amenity">
                               <span style={{ fontSize: 18, color: '#475569', flexShrink: 0 }} aria-hidden="true">
@@ -3186,6 +3277,12 @@ useEffect(() => {
                         timezoneId={data.timezoneId}
                         coverPhotoUrl={primaryImage}
                         maxGuests={data.maxGuests}
+                        maxAdults={data.maxAdults ?? null}
+                        maxChildren={data.maxChildren ?? null}
+                        infantsCountTowardGuestLimit={Boolean(data.infantsCountTowardGuestLimit)}
+                        cotAvailable={Boolean(data.cotAvailable)}
+                        cotTotalOwned={data.cotTotalOwned ?? 0}
+                        cotOptionalFeeInr={data.cotOptionalFeeInr ?? null}
                         propertySlug={propertySlug}
                         unitSlug={unitSlugParam}
                         // TASK-102485: tell the widget the listing lookup FAILED (vs still
@@ -3449,7 +3546,7 @@ useEffect(() => {
                           <h4 className="text-lg font-medium text-text-primary mb-4">{cat}</h4>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6" role="list">
                             {codes.map((code) => {
-                              const label = amenityMaster.get(code.toLowerCase()) ?? formatAmenityName(code);
+                              const label = resolvePropertyAmenityLabel(code, amenityMaster);
                               return (
                                 <div key={code} className="flex items-center gap-3 sm:gap-4" role="listitem">
                                   <span className="text-xl sm:text-2xl text-text-primary" aria-hidden="true">

@@ -12,6 +12,7 @@ import MultiPinMap, { type MapPin } from "../components/map/MultiPinMap";
 import { usePropertyListings } from "../hooks/usePropertyListings";
 import { useTenantListings } from "../hooks/useTenantListings";
 import { collectListingCities, formatCityList } from "../utils/listingCities";
+import { buildGoogleMapsHref } from "../utils/mapsUrl";
 import { useTranslation } from '@/hooks/useTranslation';
 
 const MAP_SCRIPT_ID = "atlas-homestays-google-maps-script";
@@ -185,37 +186,37 @@ const LocationPage = () => {
   }, [apiKey, retryCount, mapLocation, useMultiPin, initializeMap]);
 
   return (
-    <div className="px-4 md:px-10 lg:px-20 py-16 bg-bg-muted">
+    <div className="px-4 md:px-10 lg:px-20 pt-8 pb-24 sm:py-12 lg:py-16 bg-bg-muted">
       <SEO
         title={t('sweep.locationNeighborhood', { tenantName })}
         description={`Discover the neighborhood, access routes, and nearby essentials for ${tenantName}.`}
       />
 
-      <div className="max-w-6xl mx-auto space-y-12">
-        <header className="space-y-3 text-center">
+      <div className="max-w-6xl mx-auto space-y-6 sm:space-y-10">
+        <header className="space-y-2 sm:space-y-3 text-center">
           <Typography as="h1" variant="h1" className="text-text-primary">
             {t('sweep.locationNeighborhood2')}
           </Typography>
           {locationContent?.subtitle && (
-            <Typography className="text-text-muted text-lg">
+            <Typography className="text-text-muted text-base sm:text-lg">
               {locationContent.subtitle}
             </Typography>
           )}
         </header>
 
         {useMultiPin ? (
-          <Card className="p-0 overflow-hidden shadow-level2">
-            <div className="p-4 border-b border-border-subtle">
+          <div className="rounded-2xl border border-border-subtle bg-bg-surface overflow-hidden shadow-level2">
+            <div className="p-4 sm:p-5 border-b border-border-subtle space-y-1">
               <Typography as="p" className="text-text-primary font-semibold">{t('sweep.ourProperties', { length: propertyPins.length })}</Typography>
               <Typography className="text-text-muted text-sm">
                 {t('sweep.clickAPinForDetailsEach')}
               </Typography>
             </div>
             <MultiPinMap pins={propertyPins} height={420} />
-          </Card>
+          </div>
         ) : mapLocation ? (
-          <Card className="p-0 overflow-hidden shadow-level2">
-            <div className="relative bg-bg-surface border border-border-subtle rounded-2xl overflow-hidden">
+          <div className="rounded-2xl border border-border-subtle bg-bg-surface overflow-hidden shadow-level2">
+            <div className="relative bg-bg-surface overflow-hidden">
               <div className="relative h-[280px] md:h-[420px]">
                 <div
                   aria-busy={mapStatus === "loading"}
@@ -260,22 +261,32 @@ const LocationPage = () => {
                       </Typography>
                     </div>
 
-                    <div className="flex flex-col sm:flex-row gap-3 items-center">
-                      <Button onClick={() => setRetryCount((c) => c + 1)}>{t('sweep.retryLoadingMap')}</Button>
-                      <a
-                        className="rb-button rb-button--secondary"
-                        href={`https://maps.google.com/?q=${mapLocation.lat},${mapLocation.lng}`}
-                        rel="noopener noreferrer"
-                        target="_blank"
-                      >
-                        {t('confirmation.openInGoogleMaps')}
-                      </a>
+                    <div className="flex flex-col sm:flex-row gap-3 items-center w-full sm:w-auto">
+                      <Button className="w-full sm:w-auto min-h-[44px]" onClick={() => setRetryCount((c) => c + 1)}>{t('sweep.retryLoadingMap')}</Button>
+                      {(() => {
+                        const pinMapsHref = buildGoogleMapsHref({
+                          latitude: mapLocation.lat,
+                          longitude: mapLocation.lng,
+                          propertyName: tenantName,
+                        });
+                        if (!pinMapsHref) return null;
+                        return (
+                          <a
+                            className="rb-button rb-button--secondary inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center"
+                            href={pinMapsHref}
+                            rel="noopener noreferrer"
+                            target="_blank"
+                          >
+                            {t('confirmation.openInGoogleMaps')}
+                          </a>
+                        );
+                      })()}
                     </div>
                   </div>
                 )}
               </div>
             </div>
-          </Card>
+          </div>
         ) : (
           // DESIGN-031: never show an internal "not configured" error to guests — degrade to
           // legalContactPack address/contact (and optional Maps search) when pins are missing.
@@ -296,7 +307,10 @@ const LocationPage = () => {
               const addressLine = addressParts.join(", ");
               const phone = pack?.contactPhone?.trim();
               const email = pack?.contactEmail?.trim();
-              const mapsQuery = encodeURIComponent(addressLine || tenantName);
+              const fallbackMapsHref = buildGoogleMapsHref({
+                propertyAddress: addressLine,
+                propertyName: tenantName,
+              });
               return (
                 <div className="space-y-3 max-w-xl mx-auto">
                   {addressLine ? (
@@ -308,32 +322,38 @@ const LocationPage = () => {
                     <Typography className="text-text-muted" data-testid="location-home-cities">{t('sweep.ourHomesAreInOpenA', { homeCitiesLine })}</Typography>
                   )}
                   {(phone || email) && (
-                    <Typography className="text-text-muted">
+                    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-text-muted">
                       {phone ? (
-                        <>
-                          <a href={`tel:${phone.replace(/\s+/g, "")}`} className="underline underline-offset-2">
-                            {phone}
-                          </a>
-                          {email ? " · " : null}
-                        </>
+                        <a
+                          href={`tel:${phone.replace(/\s+/g, "")}`}
+                          className="inline-flex min-h-[44px] items-center justify-center px-2 font-medium text-brand-primary underline underline-offset-2"
+                        >
+                          {phone}
+                        </a>
                       ) : null}
+                      {phone && email ? <span aria-hidden="true">·</span> : null}
                       {email ? (
-                        <a href={`mailto:${email}`} className="underline underline-offset-2">
+                        <a
+                          href={`mailto:${email}`}
+                          className="inline-flex min-h-[44px] items-center justify-center px-2 font-medium text-brand-primary underline underline-offset-2 break-all"
+                        >
                           {email}
                         </a>
                       ) : null}
-                    </Typography>
+                    </div>
                   )}
-                  <div className="flex flex-col sm:flex-row gap-3 items-center justify-center pt-2">
-                    <a
-                      className="rb-button rb-button--secondary"
-                      href={`https://maps.google.com/?q=${mapsQuery}`}
-                      rel="noopener noreferrer"
-                      target="_blank"
-                    >
-                      {t('sweep.searchOnGoogleMaps')}
-                    </a>
-                  </div>
+                  {fallbackMapsHref ? (
+                    <div className="flex flex-col sm:flex-row gap-3 items-center justify-center pt-2">
+                      <a
+                        className="rb-button rb-button--secondary inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center"
+                        href={fallbackMapsHref}
+                        rel="noopener noreferrer"
+                        target="_blank"
+                      >
+                        {t('sweep.searchOnGoogleMaps')}
+                      </a>
+                    </div>
+                  ) : null}
                 </div>
               );
             })()}

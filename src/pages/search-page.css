@@ -353,6 +353,8 @@
   .search-card { display: grid; grid-template-columns: 34% minmax(0, 1fr); }
   .search-card__media { height: 100%; min-height: 200px; }
   .search-card__body { padding: 12px; gap: 6px; }
+  .search-card__title-row { grid-template-columns: 1fr; gap: 0.35rem; }
+  .search-card__loc { justify-self: start; max-width: 100%; }
   .search-card__foot { grid-template-columns: 1fr; gap: 8px; padding-top: 6px; }
   .search-card__price-amt { font-size: 20px; }
   .search-card__cta { padding-inline: 12px; }
@@ -387,7 +389,7 @@
   .search-page__shell > header > p:last-child { font-size: 14px; line-height: 20px; margin-top: 6px; }
   .search-filters { padding: 12px; }
   .search-filters__row--scope { gap: 8px; }
-  .search-filters__row--scope input { min-height: 44px; font-size: 13px; padding-inline: 6px; }
+  .search-filters__row--scope input { min-height: 44px; font-size: 16px; padding-inline: 8px; }
   .search-filters__row--meta,
   .search-filters__row--meta button { min-height: 44px; }
   .search-secondary-region { padding: 4px 12px; }
@@ -398,8 +400,8 @@
   .search-results-controls { gap: 8px; }
 }
 
-/* Below 360px the existing two-date row and full-width Guests remain the fallback. */
-@media (min-width: 360px) and (max-width: 600px) {
+/* Below 440px (360px Android & 390px iPhone) keep two-date row + full-width Guests so YYYY never clips behind calendar icon. */
+@media (min-width: 440px) and (max-width: 600px) {
   .search-filters__row--scope { grid-template-columns: repeat(2, minmax(0, 1fr)) 64px; }
   .search-filters__row--scope > :last-child { grid-column: auto; }
 }
