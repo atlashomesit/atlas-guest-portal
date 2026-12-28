@@ -103,6 +103,7 @@ import SinglePinGoogleMap from '../../map/SinglePinGoogleMap';
 import EmbeddedListingMap from '../../map/EmbeddedListingMap';
 import ListingHouseRules from '@/components/listing/ListingHouseRules';
 import { readHostRulesFields } from '@/components/listing/readHostRulesFields';
+import { extractListingDetailPolicyUpdates } from '@/utils/mergeListingDetailPolicyFields';
 import { selectPropertyMapMode } from './propertyMapMode';
 import { centroidForCity } from '../../../utils/mapCoords';
 import { buildApiUrl, getApiHeaders } from '../../../api/client';
@@ -1101,7 +1102,9 @@ const PropertyDetails = () => {
 
                 setData((prev) => {
                     if (!prev) return prev;
-                    const updates: Partial<typeof prev> = {};
+                    const updates: Partial<typeof prev> = {
+                        ...extractListingDetailPolicyUpdates(d, prev),
+                    };
                     if (activeLocale) {
                         const locName =
                             (typeof d.displayName === 'string' && d.displayName.trim())

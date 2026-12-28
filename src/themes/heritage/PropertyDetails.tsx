@@ -115,6 +115,7 @@ import SinglePinGoogleMap from '@/components/map/SinglePinGoogleMap';
 import EmbeddedListingMap from '@/components/map/EmbeddedListingMap';
 import ListingHouseRules from '@/components/listing/ListingHouseRules';
 import { readHostRulesFields } from '@/components/listing/readHostRulesFields';
+import { extractListingDetailPolicyUpdates } from '@/utils/mergeListingDetailPolicyFields';
 import { selectPropertyMapMode } from '@/components/homepage_components/homepage_Propertydetails/propertyMapMode';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import { addRecentlyViewed, isFavorite, toggleFavorite } from '@/utils/guestHistory';
@@ -977,7 +978,9 @@ const PropertyDetails = () => {
 
                 setData((prev) => {
                     if (!prev) return prev;
-                    const updates: Partial<typeof prev> & { hostAbout?: string; houseRulesText?: string } = {};
+                    const updates: Partial<typeof prev> & { hostAbout?: string; houseRulesText?: string } = {
+                        ...extractListingDetailPolicyUpdates(d, prev),
+                    };
                     if (activeLocale) {
                         const locName =
                             (typeof d.displayName === 'string' && d.displayName.trim())
