@@ -386,10 +386,19 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
   }, [dateRange.endDate, dateRange.startDate, guestCounts, updateBooking]);
 
   React.useEffect(() => {
-    if (dateRange.startDate) {
-      setShownDate(dateRange.startDate);
-    }
-  }, [dateRange.startDate]);
+    if (!dateRange.startDate) return;
+    const targetMonth = startOfMonth(dateRange.startDate);
+    setShownDate((prev) => {
+      const prevMonth = startOfMonth(prev);
+      const monthDiff =
+        (targetMonth.getFullYear() - prevMonth.getFullYear()) * 12 +
+        (targetMonth.getMonth() - prevMonth.getMonth());
+      if (monthDiff >= 0 && monthDiff < monthsToShow) {
+        return prev;
+      }
+      return targetMonth;
+    });
+  }, [dateRange.startDate, monthsToShow]);
 
   React.useEffect(
     () => () => {

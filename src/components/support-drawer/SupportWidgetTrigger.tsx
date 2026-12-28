@@ -33,7 +33,7 @@ const SupportWidgetTrigger = ({
     data-collision-hidden={collisionHidden ? "true" : undefined}
     aria-hidden={collisionHidden || undefined}
     tabIndex={collisionHidden ? -1 : undefined}
-    className={`${placement === "floating" ? "fixed right-3 z-[var(--z-floating)] md:right-5" : "static"} ${placement === "search" ? "search-support-trigger" : ""} inline-flex min-h-[44px] items-center gap-2 md:gap-3 rounded-full border border-border-subtle bg-[color-mix(in_srgb,var(--bg-surface)_96%,#f3f0ea_10%)] px-3 py-1.5 md:px-4 md:py-3 text-xs md:text-sm font-semibold text-text-primary shadow-level3 ring-1 ring-border-subtle transition hover:-translate-y-0.5 hover:shadow-level4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cta-primary`}
+    className={`${placement === "floating" ? "fixed right-3 z-[var(--z-floating)] md:right-5 shadow-level3 hover:-translate-y-0.5 hover:shadow-level4" : placement === "search" ? "static search-support-trigger shadow-level1 hover:shadow-level2" : "static shadow-level3 hover:-translate-y-0.5 hover:shadow-level4"} inline-flex min-h-[44px] items-center gap-2 md:gap-3 rounded-full border border-border-subtle bg-[color-mix(in_srgb,var(--bg-surface)_96%,#f3f0ea_10%)] px-3 py-1.5 md:px-4 md:py-3 text-xs md:text-sm font-semibold text-text-primary ring-1 ring-border-subtle transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cta-primary`}
     style={
       placement === "floating"
         ? {

@@ -240,6 +240,45 @@ describe('mergeListingAndExternalReviews (TASK-103146)', () => {
     expect(result[0].guestName).toBe('Meera');
     expect(result[0].body).toBe('Loved the balcony and coffee!');
   });
+
+  it('strips empty Expedia "Title: Body:" prefixes and suppresses boilerplate-only native/external reviews', () => {
+    expect(stripReviewScraperBoilerplate('Title: \r\nBody:')).toBe('');
+    expect(stripReviewScraperBoilerplate('Title: Body:')).toBe('');
+    expect(stripReviewScraperBoilerplate('  Title:   \n  Body:   ')).toBe('');
+    expect(stripReviewScraperBoilerplate('Title: Great stay\r\nBody: Clean room and kind host')).toBe(
+      'Great stay\nClean room and kind host',
+    );
+    expect(stripReviewScraperBoilerplate('Title: Great stay\r\nBody:')).toBe('Great stay');
+    expect(stripReviewScraperBoilerplate('Title: \r\nBody: Very peaceful!')).toBe('Very peaceful!');
+    expect(stripReviewScraperBoilerplate('Title: Great stay Body: Clean room')).toBe('Great stay\nClean room');
+    expect(stripReviewScraperBoilerplate('Title: Great stay Body:')).toBe('Great stay');
+
+    const native: ListingReviewRow[] = [
+      { id: 401, guestName: 'Native Boilerplate', rating: 5, body: 'Title: \r\nBody:', createdAt: '2026-11-24T00:00:00Z' },
+    ];
+    const external: ExternalReviewRow[] = [
+      {
+        guestName: 'QA Reviewer',
+        authorName: 'Saishankar Rayudu',
+        rating: 5,
+        body: 'Title: \r\nBody:',
+        reviewDate: '2026-11-24',
+        source: 'Expedia',
+      },
+      {
+        guestName: 'Ananya',
+        rating: 5,
+        body: 'Title: Lovely flat\r\nBody: Spotless and calm.',
+        reviewDate: '2026-11-25',
+        source: 'Expedia',
+      },
+    ];
+
+    const result = mergeListingAndExternalReviews(native, external);
+    expect(result).toHaveLength(1);
+    expect(result[0].guestName).toBe('Ananya');
+    expect(result[0].body).toBe('Lovely flat\nSpotless and calm.');
+  });
 });
 
 

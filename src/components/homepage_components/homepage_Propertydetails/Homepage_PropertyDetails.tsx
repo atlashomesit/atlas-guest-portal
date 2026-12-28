@@ -571,6 +571,7 @@ import {
     mergeListingAndExternalReviews,
     reviewSourceBadgeColor,
     normalizeReviewSource,
+    stripReviewScraperBoilerplate,
     type ExternalReviewRow,
 } from '@/components/property/reviewMerge';
 // REV-046: QR "Guest feedback" notes. Own list, own block, never merged into the reviews above.
@@ -1425,7 +1426,7 @@ const PropertyDetails = () => {
                 guestName: r.guestName ?? '',
                 photoUrl,
                 isPhotoHidden: false,
-                reviewExcerpt: r.body ?? r.title ?? null,
+                reviewExcerpt: stripReviewScraperBoilerplate(r.body) || stripReviewScraperBoilerplate(r.title) || null,
             })),
         );
         if (candidates.length === 0) {
@@ -3367,7 +3368,10 @@ useEffect(() => {
                                     {'★'.repeat(Math.min(5, r.rating))}{'☆'.repeat(Math.max(0, 5 - r.rating))}
                                   </div>
                                 )}
-                                {r.body && r.body.trim() !== "" && <p className="pp-v2-review-body">{r.body}</p>}
+                                {(() => {
+                                  const cleanBody = stripReviewScraperBoilerplate(r.body);
+                                  return cleanBody ? <p className="pp-v2-review-body">{cleanBody}</p> : null;
+                                })()}
                                 {r.photoUrls && r.photoUrls.length > 0 && (
                                   <div className="pp-review-photos" style={{ display: 'flex', gap: 8, margin: '8px 0', flexWrap: 'wrap' }} data-testid="review-photos">
                                     {r.photoUrls.map((url, pIdx) => (

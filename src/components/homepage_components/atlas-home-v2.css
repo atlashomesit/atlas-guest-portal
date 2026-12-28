@@ -130,9 +130,8 @@
   text-wrap: balance;
   max-width: 18ch;
   color: var(--ahv2-ink);
-  opacity: 0;
-  transform: translateY(8px);
-  animation: ahv2-headline-in 700ms var(--ahv2-ease) 200ms forwards;
+  opacity: 1;
+  transform: none;
 }
 .ahv2-hero-h1 .ahv2-city {
   font-style: italic;
@@ -143,12 +142,10 @@
   font-size: 17px;
   line-height: 1.6;
   color: var(--ahv2-ink);
-  opacity: 0.8;
+  opacity: 0.9;
   max-width: 52ch;
   margin: 0 auto 40px;
-  opacity: 0;
-  transform: translateY(8px);
-  animation: ahv2-subtitle-in 700ms var(--ahv2-ease) 350ms forwards;
+  transform: none;
 }
 .ahv2-hero-widget {
   width: 100%;
@@ -158,9 +155,8 @@
   text-align: left;
   /* TASK-7822: reserve the search-card slot so the widget paint cannot grow the hero. */
   min-height: 144px;
-  opacity: 0;
-  transform: translateY(12px);
-  animation: ahv2-widget-in 700ms var(--ahv2-ease) 400ms forwards;
+  opacity: 1;
+  transform: none;
   /* Guest/calendar popovers overflow this slot. Keep them above the trust chips
      (next sibling) so laptop clicks on +/- actually hit the guest stepper. */
   position: relative;
@@ -267,22 +263,12 @@
   align-items: center;
   gap: 7px;
   font-weight: 500;
-  opacity: 0;
-  transform: translateY(8px);
-  animation: ahv2-chip-in 500ms var(--ahv2-ease) forwards;
+  opacity: 1;
+  transform: none;
 }
 .ahv2-chip:has(a) {
   padding-top: 0;
   padding-bottom: 0;
-}
-.ahv2-chip:nth-child(1) {
-  animation-delay: 500ms;
-}
-.ahv2-chip:nth-child(2) {
-  animation-delay: 580ms;
-}
-.ahv2-chip:nth-child(3) {
-  animation-delay: 660ms;
 }
 .ahv2-chip .ahv2-tick {
   width: 14px;
