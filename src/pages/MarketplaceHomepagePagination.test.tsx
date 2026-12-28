@@ -68,8 +68,14 @@ beforeEach(() => {
       if (u.includes('/marketplace/properties')) {
         return { ok: true, json: async () => [] } as unknown as Response;
       }
+      const parsed = new URL(u);
+      // Only capture primary /marketplace/listings page queries (excluding ExploreDestinationsStrip's
+      // lazy pageSize=50 city-count request and non-listing calls like /api/pricing/daily-summary or /marketplace/funnel).
+      if (parsed.pathname !== '/marketplace/listings' || parsed.searchParams.get('pageSize') === '50') {
+        return { ok: true, json: async () => ({ items: [], listings: [], total: 0, page: 1, pageSize: 50 }) } as unknown as Response;
+      }
       listingRequests.push(u);
-      const pageNumber = Number(new URL(u).searchParams.get('page') ?? '1');
+      const pageNumber = Number(parsed.searchParams.get('page') ?? '1');
       return { ok: true, json: async () => pageFor(pageNumber) } as unknown as Response;
     }),
   );
@@ -165,8 +171,11 @@ describe('TASK-101875 stale Show-more response is discarded on filter change', (
         if (u.includes('/marketplace/properties')) {
           return { ok: true, json: async () => [] } as unknown as Response;
         }
-        seenUrls.push(u);
         const parsed = new URL(u);
+        if (parsed.pathname !== '/marketplace/listings' || parsed.searchParams.get('pageSize') === '50') {
+          return { ok: true, json: async () => ({ items: [], listings: [], total: 0, page: 1, pageSize: 50 }) } as unknown as Response;
+        }
+        seenUrls.push(u);
         const pageNumber = Number(parsed.searchParams.get('page') ?? '1');
         const category = parsed.searchParams.get('category');
         if (pageNumber === 1 && !category) {
