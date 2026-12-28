@@ -997,7 +997,13 @@
     "downloadBillOfSupplyPdf": "বিল অফ সাপ্লাই ডাউনলোড করুন",
     "downloadPosReceiptPdf": "পিওএস রসিদ ডাউনলোড করুন",
     "downloadSplitBillPdf": "স্প্লিট বিল {{slot}} ডাউনলোড করুন",
-    "downloadSplitBillNamedPdf": "স্প্লিট বিল {{slot}} - {{name}} ডাউনলোড করুন"
+    "downloadSplitBillNamedPdf": "স্প্লিট বিল {{slot}} - {{name}} ডাউনলোড করুন",
+    "houseRulesTitle": "বাড়ির নিয়মাবলী",
+    "securityDepositTitle": "ফেরতযোগ্য নিরাপত্তা আমানত",
+    "securityDepositWithAmount": "ফেরতযোগ্য নিরাপত্তা আমানত - {{amount}}",
+    "securityDepositAtPropertyNote": "চেক-ইনের সময় হোস্ট গ্রহণ করেন এবং চেক-আউট পরীক্ষার পরে ফেরত দেওয়া হয়.",
+    "securityDepositOnlineNote": "হোস্টের নীতি অনুযায়ী অনলাইনে নেওয়া বা ধরে রাখা হয় এবং চেক-আউট পরীক্ষার পরে ফেরত দেওয়া হয়.",
+    "securityDepositGenericNote": "হোস্টের নীতি অনুযায়ী চেক-আউট পরীক্ষার পরে ফেরত দেওয়া হয়."
   },
   "marketplace": {
     "title": "অ্যাটলাসস্টেজ মার্কেটপ্লেস",

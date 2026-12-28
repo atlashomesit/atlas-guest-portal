@@ -997,7 +997,13 @@
     "downloadBillOfSupplyPdf": "Descargar nota de suministro (PDF)",
     "downloadPosReceiptPdf": "Descargar recibo de TPV (PDF)",
     "downloadSplitBillPdf": "Descargar factura dividida {{slot}} (PDF)",
-    "downloadSplitBillNamedPdf": "Descargar factura dividida {{slot}} - {{name}} (PDF)"
+    "downloadSplitBillNamedPdf": "Descargar factura dividida {{slot}} - {{name}} (PDF)",
+    "houseRulesTitle": "Normas de la casa",
+    "securityDepositTitle": "Depósito de seguridad reembolsable",
+    "securityDepositWithAmount": "Depósito de seguridad reembolsable - {{amount}}",
+    "securityDepositAtPropertyNote": "El anfitrión lo cobra al llegar y se reembolsa tras la revisión de salida.",
+    "securityDepositOnlineNote": "Se retiene o cobra en línea según la política del anfitrión y se reembolsa tras la revisión de salida.",
+    "securityDepositGenericNote": "Reembolsable tras la revisión de salida según la política del anfitrión."
   },
   "marketplace": {
     "title": "Atlastays Marketplace",

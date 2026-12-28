@@ -71,7 +71,6 @@ import BookingPaymentPlanCard, { type GuestBookingInstalment } from "../componen
 import { guestErrorText, serverReason } from "@/utils/serverReason";
 import { useIsGuestLinkPage } from "@/utils/guestLinkPage";
 import {
-  buildReceiptHtml,
   buildStayGuideHtml,
   openPrintableHtml,
   type StayGuidePrintArgs,
@@ -351,6 +350,11 @@ interface BookingSummary {
   refunds?: GuestRefund[];
   /** PAY-006: the refundable security-deposit card hold on this booking (status, amount, expiry); absent = no hold, no card. */
   depositHold?: GuestDepositHold | null;
+  /** Generic listing house rules & refundable security deposit info from /api/guest/bookings/{id}/summary. */
+  houseRulesText?: string | null;
+  securityDepositAmount?: number | null;
+  securityDepositCollectionMethod?: string | null;
+  securityDepositNotice?: string | null;
   /** PAY-010: the guest said they paid the host's UPI link / QR; the host has not confirmed yet. NOT paid. */
   awaitingHostPaymentConfirmation?: boolean;
   /** PAY-097: the payment is held, not taken, until the host approves; the last moment they can. Absent otherwise. */
@@ -1096,6 +1100,10 @@ export default function BookingConfirmationPage() {
         if (overrideAddr) {
           b.propertyAddress = overrideAddr;
         }
+        const rawSecurityDepositAmount =
+          typeof b.securityDepositAmount === "number" && Number.isFinite(b.securityDepositAmount)
+            ? b.securityDepositAmount
+            : null;
         const normalized: BookingSummary = {
           ...b,
           googleMapsUrl: b.googleMapsUrl ?? null,
@@ -1104,6 +1112,18 @@ export default function BookingConfirmationPage() {
           hostBrandName: b.hostBrandName ?? null,
           tripSummaryShareToken: b.tripSummaryShareToken ?? null,
           coTravellers: b.coTravellers ?? null,
+          houseRulesText:
+            typeof b.houseRulesText === "string" && b.houseRulesText.trim() ? b.houseRulesText.trim() : null,
+          securityDepositAmount:
+            rawSecurityDepositAmount !== null && rawSecurityDepositAmount > 0 ? rawSecurityDepositAmount : null,
+          securityDepositCollectionMethod:
+            typeof b.securityDepositCollectionMethod === "string" && b.securityDepositCollectionMethod.trim()
+              ? b.securityDepositCollectionMethod.trim()
+              : null,
+          securityDepositNotice:
+            typeof b.securityDepositNotice === "string" && b.securityDepositNotice.trim()
+              ? b.securityDepositNotice.trim()
+              : null,
         };
         setBooking(normalized);
         setIsOfflineCachedCopy(false);
@@ -1171,6 +1191,10 @@ export default function BookingConfirmationPage() {
               guidebookLocalAreaPins: normalized.guidebookLocalAreaPins,
               safetyEmergency: normalized.safetyEmergency,
               customWelcomePolicies: normalized.customWelcomePolicies ?? null,
+              houseRulesText: normalized.houseRulesText ?? null,
+              securityDepositAmount: normalized.securityDepositAmount ?? null,
+              securityDepositCollectionMethod: normalized.securityDepositCollectionMethod ?? null,
+              securityDepositNotice: normalized.securityDepositNotice ?? null,
               mealPlanCode: normalized.mealPlanCode,
               cancellationPolicy: normalized.cancellationPolicy,
               cancellationHeadline: normalized.cancellationHeadline,
@@ -1728,33 +1752,6 @@ export default function BookingConfirmationPage() {
     URL.revokeObjectURL(url);
   }
 
-  // TASK-102057: open a printable Stay Receipt in a new window.
-  // Renders from booking data already on screen — no second source of truth.
-  function openStayReceipt() {
-    if (!booking) return;
-    const args: StayGuidePrintArgs = {
-      bookingId: booking.bookingId,
-      guestName: booking.guestName,
-      propertyName: booking.propertyName,
-      listingName: booking.listingName,
-      checkinDate: booking.checkinDate,
-      checkoutDate: booking.checkoutDate,
-      nights: booking.nights,
-      propertyAddress: booking.propertyAddress,
-      propertyPhone: booking.propertyPhone,
-      checkInTime: booking.checkInTime,
-      checkOutTime: booking.checkOutTime,
-      brandName,
-      fallbackPhone: resolvedFallbackPhone,
-      fallbackEmail: supportEmail,
-      currency: booking.currency,
-      totalAmount: booking.totalAmount,
-      gstInvoiceNumber: booking.gstInvoiceNumber ?? null,
-      canEditB2bGst: booking.canEditB2bGst,
-    };
-    openPrintableHtml(buildReceiptHtml(args));
-  }
-
   // GUEST-053: copy door code with 1-tap and clipboard fallback
   async function handleCopyDoorCode() {
     if (!effectiveDoorCode) return;
@@ -1812,6 +1809,10 @@ export default function BookingConfirmationPage() {
       brandName,
       fallbackPhone: resolvedFallbackPhone,
       fallbackEmail: supportEmail,
+      currency: booking.currency,
+      houseRulesText: booking.houseRulesText,
+      securityDepositAmount: booking.securityDepositAmount,
+      securityDepositNotice: booking.securityDepositNotice,
       guidebookCheckoutChecklistText: booking.guidebookCheckoutChecklistText,
       guidebookTrashParkingText: booking.guidebookTrashParkingText,
       nearbyLandmarks: booking.nearbyLandmarks,
@@ -1939,6 +1940,18 @@ export default function BookingConfirmationPage() {
   });
   const mapsHref = mapsLink.href;
   const isApproxMapsPin = Boolean(mapsHref) && mapsLink.precision === "approx";
+
+  const trimmedHouseRules = booking.houseRulesText?.trim() || "";
+  const securityDepositAmount =
+    typeof booking.securityDepositAmount === "number" &&
+    Number.isFinite(booking.securityDepositAmount) &&
+    booking.securityDepositAmount > 0
+      ? booking.securityDepositAmount
+      : null;
+  const trimmedSecurityDepositNotice = booking.securityDepositNotice?.trim() || "";
+  const securityDepositCollectionMethod = (booking.securityDepositCollectionMethod ?? "").trim().toLowerCase();
+  const hasSecurityDepositCallout = securityDepositAmount !== null || Boolean(trimmedSecurityDepositNotice);
+  const showHouseRulesCard = !isCancelled && (Boolean(trimmedHouseRules) || hasSecurityDepositCallout);
 
   const seoHostBrand = booking.hostBrandName?.trim() || booking.propertyName?.trim() || brandName;
   const seoPropertyName = booking.propertyName?.trim() || "";
@@ -2676,9 +2689,9 @@ export default function BookingConfirmationPage() {
             promise was a dead end. The Documents card below still shows the invoice when
             hasGstInvoice is true. */}
 
-        {/* Documents: GST invoice + booking voucher + stay receipt + stay guide (TASK-102057) */}
+        {/* Documents: GST invoice + booking voucher + payment receipt PDF + proforma/POS/split/registration PDFs */}
         {!isCancelled && ((booking.hasGstInvoice && pdfUrl) || voucherUrl) && (
-          <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-4">
+          <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-4" data-testid="booking-documents-card">
             <h2 className="text-sm font-semibold text-text-primary">{t("confirmation.documents")}</h2>
             {booking.hasGstInvoice && pdfUrl && (
               <div className="space-y-3">
@@ -2818,29 +2831,6 @@ export default function BookingConfirmationPage() {
           </div>
         )}
 
-        {/* TASK-102057: in-portal Stay Receipt + Stay Guide. Always available for
-            non-cancelled bookings — built from the same data shown on screen so
-            the wording matches what the guest sees on screen. */}
-        {!isCancelled && (
-          <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-3" data-testid="stay-documents-section">
-            <h2 className="text-sm font-semibold text-text-primary">{t("confirmation.stayDocuments")}</h2>
-            <p className="text-sm text-text-secondary">
-              {t("confirmation.stayDocumentsDesc")}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={openStayReceipt}
-                data-testid="download-receipt-btn"
-                className="inline-flex items-center justify-center gap-2 rounded-lg border border-brand-primary text-brand-primary text-sm font-medium px-4 py-3.5 hover:bg-brand-primary/5 transition-colors"
-                aria-label={t('r5.bookingConfirm.receiptAria', { bookingId: booking.bookingId })}
-              >
-                🧾 {t("confirmation.downloadStayReceipt")}
-              </button>
-            </div>
-          </div>
-        )}
-
         {/* Check-in info — TASK-2878: times + map always visible; briefing adds richer near-arrival detail */}
         {!isCancelled && (
           <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-3">
@@ -2900,6 +2890,69 @@ export default function BookingConfirmationPage() {
               )}
             </div>
           </div>
+        )}
+
+        {/* House rules & security deposit — white-label arrival card, hidden when empty */}
+        {showHouseRulesCard && (
+          <section
+            className="rounded-2xl border border-border-subtle bg-bg-surface p-5 space-y-3 min-w-0 max-w-full overflow-hidden"
+            data-testid="booking-house-rules-card"
+            aria-labelledby="booking-house-rules-title"
+          >
+            <h2
+              id="booking-house-rules-title"
+              className="text-sm font-semibold text-text-primary"
+            >
+              {t("confirmation.houseRulesTitle")}
+            </h2>
+            {hasSecurityDepositCallout && (
+              <div
+                data-testid="booking-security-deposit-callout"
+                className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 space-y-1"
+              >
+                <p
+                  className="text-sm font-semibold text-amber-950"
+                  data-testid="booking-security-deposit-heading"
+                >
+                  {securityDepositAmount !== null
+                    ? t("confirmation.securityDepositWithAmount", {
+                        amount: formatCurrency(securityDepositAmount, {
+                          locale: intlLocale,
+                          currency: booking.currency || "INR",
+                        }),
+                      })
+                    : t("confirmation.securityDepositTitle")}
+                </p>
+                {trimmedSecurityDepositNotice ? (
+                  <p
+                    className="text-sm text-amber-900 leading-relaxed whitespace-pre-wrap break-words"
+                    data-testid="booking-security-deposit-notice"
+                  >
+                    {trimmedSecurityDepositNotice}
+                  </p>
+                ) : (
+                  <p
+                    className="text-sm text-amber-900 leading-relaxed"
+                    data-testid="booking-security-deposit-method"
+                  >
+                    {securityDepositCollectionMethod === "online"
+                      ? t("confirmation.securityDepositOnlineNote")
+                      : securityDepositCollectionMethod
+                        ? t("confirmation.securityDepositAtPropertyNote")
+                        : t("confirmation.securityDepositGenericNote")}
+                  </p>
+                )}
+              </div>
+            )}
+            {trimmedHouseRules && (
+              <div
+                data-testid="booking-house-rules-text"
+                className="text-sm text-text-primary leading-relaxed whitespace-pre-wrap break-words"
+              >
+                {trimmedHouseRules}
+              </div>
+            )}
+          </section>
         )}
 
         {/* TASK-4333: guest-facing messages thread — read + reply to host */}

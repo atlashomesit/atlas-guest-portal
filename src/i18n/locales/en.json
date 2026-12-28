@@ -997,7 +997,13 @@
     "downloadBillOfSupplyPdf": "Download Bill of Supply (PDF)",
     "downloadPosReceiptPdf": "Download POS Receipt (PDF)",
     "downloadSplitBillPdf": "Download Split Bill {{slot}} (PDF)",
-    "downloadSplitBillNamedPdf": "Download Split Bill {{slot}} - {{name}} (PDF)"
+    "downloadSplitBillNamedPdf": "Download Split Bill {{slot}} - {{name}} (PDF)",
+    "houseRulesTitle": "House rules",
+    "securityDepositTitle": "Refundable security deposit",
+    "securityDepositWithAmount": "Refundable security deposit - {{amount}}",
+    "securityDepositAtPropertyNote": "Collected by your host at check-in and refunded after check-out inspection.",
+    "securityDepositOnlineNote": "Held or collected online per host policy and refunded after check-out inspection.",
+    "securityDepositGenericNote": "Refundable after check-out inspection per host policy."
   },
   "marketplace": {
     "title": "Atlastays Marketplace",

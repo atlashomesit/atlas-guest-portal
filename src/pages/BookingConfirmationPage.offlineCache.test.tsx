@@ -45,6 +45,10 @@ const summaryBody = {
   checkOutTime: "11:00",
   mealPlanCode: "EP",
   cancellationPolicy: "Moderate",
+  houseRulesText: "No loud music after 10 PM.",
+  securityDepositAmount: 10000,
+  securityDepositCollectionMethod: "AtProperty",
+  securityDepositNotice: "₹10,000 refundable deposit collected at check-in.",
 };
 
 describe("BookingConfirmationPage GUEST-054 / STAY-012-FE offline arrival cache", () => {
@@ -106,6 +110,10 @@ describe("BookingConfirmationPage GUEST-054 / STAY-012-FE offline arrival cache"
     expect(screen.getAllByText(/12 Lake View Road, Lonavala/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Hilltop_Villa_5G/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Collect keys at the wooden gate/i).length).toBeGreaterThan(0);
+    const offlineRulesCard = screen.getByTestId("booking-house-rules-card");
+    expect(offlineRulesCard).toHaveTextContent("No loud music after 10 PM.");
+    expect(offlineRulesCard).toHaveTextContent("₹10,000");
+    expect(offlineRulesCard).toHaveTextContent("₹10,000 refundable deposit collected at check-in.");
   });
 
   test.each([401, 403, 404])(

@@ -997,7 +997,13 @@
     "downloadBillOfSupplyPdf": "बिल ऑफ़ सप्लाई डाउनलोड करें",
     "downloadPosReceiptPdf": "पीओएस रसीद डाउनलोड करें",
     "downloadSplitBillPdf": "स्प्लिट बिल {{slot}} डाउनलोड करें",
-    "downloadSplitBillNamedPdf": "स्प्लिट बिल {{slot}} - {{name}} डाउनलोड करें"
+    "downloadSplitBillNamedPdf": "स्प्लिट बिल {{slot}} - {{name}} डाउनलोड करें",
+    "houseRulesTitle": "घर के नियम",
+    "securityDepositTitle": "वापस मिलने वाली सुरक्षा जमा",
+    "securityDepositWithAmount": "वापस मिलने वाली सुरक्षा जमा - {{amount}}",
+    "securityDepositAtPropertyNote": "चेक-इन के समय होस्ट द्वारा ली जाती है और चेक-आउट जांच के बाद वापस की जाती है।",
+    "securityDepositOnlineNote": "होस्ट की नीति के अनुसार ऑनलाइन ली या रोकी जाती है और चेक-आउट जांच के बाद वापस की जाती है।",
+    "securityDepositGenericNote": "होस्ट की नीति के अनुसार चेक-आउट जांच के बाद वापस की जाती है।"
   },
   "marketplace": {
     "title": "एटलसस्टेज़ मार्केटप्लेस",

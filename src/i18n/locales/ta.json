@@ -997,7 +997,13 @@
     "downloadBillOfSupplyPdf": "வழங்கல் பில் பதிவிறக்கவும்",
     "downloadPosReceiptPdf": "விற்பனை ரசீது பதிவிறக்கவும்",
     "downloadSplitBillPdf": "பகிர்வு பில் {{slot}} பதிவிறக்கவும்",
-    "downloadSplitBillNamedPdf": "பகிர்வு பில் {{slot}} - {{name}} பதிவிறக்கவும்"
+    "downloadSplitBillNamedPdf": "பகிர்வு பில் {{slot}} - {{name}} பதிவிறக்கவும்",
+    "houseRulesTitle": "வீட்டு விதிகள்",
+    "securityDepositTitle": "திரும்பப் பெறக்கூடிய பாதுகாப்பு வைப்புத்தொகை",
+    "securityDepositWithAmount": "திரும்பப் பெறக்கூடிய பாதுகாப்பு வைப்புத்தொகை - {{amount}}",
+    "securityDepositAtPropertyNote": "செக்-இன் நேரத்தில் ஹோஸ்டால் வசூலிக்கப்பட்டு செக்-அவுட் ஆய்வுக்குப் பிறகு திரும்ப அளிக்கப்படும்.",
+    "securityDepositOnlineNote": "ஹோஸ்ட் கொள்கையின்படி ஆன்லைனில் வசூலிக்கப்படும் அல்லது நிறுத்தி வைக்கப்படும் மற்றும் செக்-அவுட் ஆய்வுக்குப் பிறகு திரும்ப அளிக்கப்படும்.",
+    "securityDepositGenericNote": "ஹோஸ்ட் கொள்கையின்படி செக்-அவுட் ஆய்வுக்குப் பிறகு திரும்ப அளிக்கப்படும்."
   },
   "marketplace": {
     "title": "அட்லஸ்ஸ்டேஸ் சந்தை",

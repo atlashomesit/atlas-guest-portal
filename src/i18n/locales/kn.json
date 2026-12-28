@@ -997,7 +997,13 @@
     "downloadBillOfSupplyPdf": "ಬಿಲ್ ಆಫ್ ಸಪ್ಲೈ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
     "downloadPosReceiptPdf": "ಪಿಒಎಸ್ ರಸೀದಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
     "downloadSplitBillPdf": "ಸ್ಪ್ಲಿಟ್ ಬಿಲ್ {{slot}} ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
-    "downloadSplitBillNamedPdf": "ಸ್ಪ್ಲಿಟ್ ಬಿಲ್ {{slot}} - {{name}} ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ"
+    "downloadSplitBillNamedPdf": "ಸ್ಪ್ಲಿಟ್ ಬಿಲ್ {{slot}} - {{name}} ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
+    "houseRulesTitle": "ಮನೆಯ ನಿಯಮಗಳು",
+    "securityDepositTitle": "ಮರುಪಾವತಿಸಬಹುದಾದ ಭದ್ರತಾ ಠೇವಣಿ",
+    "securityDepositWithAmount": "ಮರುಪಾವತಿಸಬಹುದಾದ ಭದ್ರತಾ ಠೇವಣಿ - {{amount}}",
+    "securityDepositAtPropertyNote": "ಚೆಕ್-ಇನ್ ಸಮಯದಲ್ಲಿ ಹೋಸ್ಟ್ ಸಂಗ್ರಹಿಸುತ್ತಾರೆ ಮತ್ತು ಚೆಕ್-ಔಟ್ ಪರಿಶೀಲನೆಯ ನಂತರ ಮರುಪಾವತಿಸಲಾಗುತ್ತದೆ.",
+    "securityDepositOnlineNote": "ಹೋಸ್ಟ್ ನೀತಿಯಂತೆ ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಸಂಗ್ರಹಿಸಲಾಗುತ್ತದೆ ಅಥವಾ ತಡೆಹಿಡಿಯಲಾಗುತ್ತದೆ ಮತ್ತು ಚೆಕ್-ಔಟ್ ಪರಿಶೀಲನೆಯ ನಂತರ ಮರುಪಾವತಿಸಲಾಗುತ್ತದೆ.",
+    "securityDepositGenericNote": "ಹೋಸ್ಟ್ ನೀತಿಯಂತೆ ಚೆಕ್-ಔಟ್ ಪರಿಶೀಲನೆಯ ನಂತರ ಮರುಪಾವತಿಸಲಾಗುತ್ತದೆ."
   },
   "marketplace": {
     "title": "ಅಟ್ಲಾಸ್‌ಸ್ಟೇಸ್ ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್",

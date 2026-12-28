@@ -997,7 +997,13 @@
     "downloadBillOfSupplyPdf": "下载供应单据 (PDF)",
     "downloadPosReceiptPdf": "下载 POS 收据 (PDF)",
     "downloadSplitBillPdf": "下载分摊账单 {{slot}} (PDF)",
-    "downloadSplitBillNamedPdf": "下载分摊账单 {{slot}} - {{name}} (PDF)"
+    "downloadSplitBillNamedPdf": "下载分摊账单 {{slot}} - {{name}} (PDF)",
+    "houseRulesTitle": "入住须知",
+    "securityDepositTitle": "可退还押金",
+    "securityDepositWithAmount": "可退还押金 - {{amount}}",
+    "securityDepositAtPropertyNote": "由房东在办理入住时收取，并在退房检查后退还。",
+    "securityDepositOnlineNote": "按房东政策在线预授权或收取，并在退房检查后退还。",
+    "securityDepositGenericNote": "按房东政策在退房检查后退还。"
   },
   "marketplace": {
     "title": "Atlastays Marketplace",

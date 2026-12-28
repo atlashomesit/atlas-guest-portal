@@ -997,7 +997,13 @@
     "downloadBillOfSupplyPdf": "供給明細書をダウンロード (PDF)",
     "downloadPosReceiptPdf": "POS領収書をダウンロード (PDF)",
     "downloadSplitBillPdf": "分割請求書 {{slot}} をダウンロード (PDF)",
-    "downloadSplitBillNamedPdf": "分割請求書 {{slot}} - {{name}} をダウンロード (PDF)"
+    "downloadSplitBillNamedPdf": "分割請求書 {{slot}} - {{name}} をダウンロード (PDF)",
+    "houseRulesTitle": "ハウスルール",
+    "securityDepositTitle": "返金可能なデポジット",
+    "securityDepositWithAmount": "返金可能なデポジット - {{amount}}",
+    "securityDepositAtPropertyNote": "チェックイン時にホストがお預かりし、チェックアウト時の確認後に返金されます。",
+    "securityDepositOnlineNote": "ホストのポリシーに従いオンラインで仮押さえまたはお支払いいただき、チェックアウト時の確認後に返金されます。",
+    "securityDepositGenericNote": "ホストのポリシーに従い、チェックアウト時の確認後に返金されます。"
   },
   "marketplace": {
     "title": "Atlastays Marketplace",

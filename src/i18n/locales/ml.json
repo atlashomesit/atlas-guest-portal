@@ -997,7 +997,13 @@
     "downloadBillOfSupplyPdf": "ബിൽ ഓഫ് സപ്ലൈ ഡൗൺലോഡ് ചെയ്യുക",
     "downloadPosReceiptPdf": "പിഒഎസ് രസീത് ഡൗൺലോഡ് ചെയ്യുക",
     "downloadSplitBillPdf": "സ്പ്ലിറ്റ് ബിൽ {{slot}} ഡൗൺലോഡ് ചെയ്യുക",
-    "downloadSplitBillNamedPdf": "സ്പ്ലിറ്റ് ബിൽ {{slot}} - {{name}} ഡൗൺലോഡ് ചെയ്യുക"
+    "downloadSplitBillNamedPdf": "സ്പ്ലിറ്റ് ബിൽ {{slot}} - {{name}} ഡൗൺലോഡ് ചെയ്യുക",
+    "houseRulesTitle": "വീട്ടുനിയമങ്ങൾ",
+    "securityDepositTitle": "തിരികെ ലഭിക്കുന്ന സുരക്ഷാ നിക്ഷേപം",
+    "securityDepositWithAmount": "തിരികെ ലഭിക്കുന്ന സുരക്ഷാ നിക്ഷേപം - {{amount}}",
+    "securityDepositAtPropertyNote": "ചെക്ക്-ഇൻ സമയത്ത് ഹോസ്റ്റ് ശേഖരിക്കുകയും ചെക്ക്-ഔട്ട് പരിശോധനയ്ക്ക് ശേഷം തിരികെ നൽകുകയും ചെയ്യും.",
+    "securityDepositOnlineNote": "ഹോസ്റ്റ് നയമനുസരിച്ച് ഓൺലൈനായി ശേഖരിക്കുകയോ തടഞ്ഞുവയ്ക്കുകയോ ചെയ്യുകയും ചെക്ക്-ഔട്ട് പരിശോധനയ്ക്ക് ശേഷം തിരികെ നൽകുകയും ചെയ്യും.",
+    "securityDepositGenericNote": "ഹോസ്റ്റ് നയമനുസരിച്ച് ചെക്ക്-ഔട്ട് പരിശോധനയ്ക്ക് ശേഷം തിരികെ നൽകും."
   },
   "marketplace": {
     "title": "അറ്റ്ലസ്സ്റ്റേസ് മാർക്കറ്റ്പ്ലേസ്",

@@ -2,10 +2,11 @@
  * TASK-102057 — printable Stay Receipt & Stay Guide for tenant whitelabel portals.
  *
  * Both documents are built from booking data ALREADY on the booking confirmation
- * page (no new API calls) and pushed to a new window via document.open + write,
- * then print() is invoked. The pop-up carries inline `<style>` for `@media
- * print` so the user gets a clean A4 layout, then on-screen styles that mirror
- * the in-app document card.
+ * page (no new API calls) and opened via a same-origin Blob URL (with a hidden
+ * print iframe fallback when pop-ups are blocked) so iOS Safari and desktop
+ * browsers render the full document instead of a blank `about:blank` tab. The
+ * document carries inline `<style>` for `@media print` so the user gets a clean
+ * A4 layout, plus on-screen styles that mirror the in-app document card.
  *
  * Reusing the existing /voucher PDF endpoint for the receipt would be the
  * trivially-correct path — the voucher IS the booking folio — but the task
@@ -49,6 +50,12 @@ export interface StayGuidePrintArgs {
   gstInvoiceNumber?: string | null;
   /** TASK-10300080: True only when the booking's host is GST-registered and can issue GST invoices. */
   canEditB2bGst?: boolean;
+  /** Listing house rules text from the host. */
+  houseRulesText?: string | null;
+  /** Refundable security deposit amount (in booking currency). */
+  securityDepositAmount?: number | null;
+  /** Host-authored security deposit notice text. */
+  securityDepositNotice?: string | null;
   /** House rules / checkout checklist from the host guidebook. */
   guidebookCheckoutChecklistText?: string | null;
   /** House-rules body text from the listing. */
@@ -215,13 +222,26 @@ export function buildStayGuideHtml(args: StayGuidePrintArgs): string {
       </div>`
     : "";
 
-  const houseRules = (args.checkinInstructions ?? "").trim();
+  const checkinNotes = (args.checkinInstructions ?? "").trim();
+  const listingHouseRules = (args.houseRulesText ?? "").trim();
+  const depositAmount =
+    typeof args.securityDepositAmount === "number" &&
+    Number.isFinite(args.securityDepositAmount) &&
+    args.securityDepositAmount > 0
+      ? args.securityDepositAmount
+      : null;
+  const depositNotice = (args.securityDepositNotice ?? "").trim();
+  const depositLine = depositAmount !== null || depositNotice
+    ? `<div class="row"><span class="label">Security deposit</span>${depositAmount !== null ? `<span class="value" style="font-weight:600;">${esc(formatCurrency(depositAmount, { currency: args.currency ?? "INR" }))}</span>` : ""}${depositNotice ? `<pre>${esc(depositNotice)}</pre>` : ""}</div>`
+    : "";
   const checkoutList = (args.guidebookCheckoutChecklistText ?? "").trim();
   const parkingList = (args.guidebookTrashParkingText ?? "").trim();
-  const houseRulesBlock = (houseRules || checkoutList || parkingList)
+  const houseRulesBlock = (checkinNotes || listingHouseRules || depositLine || checkoutList || parkingList)
     ? `<div class="section">
         <h2>House rules &amp; check-out</h2>
-        ${houseRules ? `<div class="row"><pre>${esc(houseRules)}</pre></div>` : ""}
+        ${depositLine}
+        ${listingHouseRules ? `<div class="row"><span class="label">House rules</span><pre>${esc(listingHouseRules)}</pre></div>` : ""}
+        ${checkinNotes ? `<div class="row"><pre>${esc(checkinNotes)}</pre></div>` : ""}
         ${checkoutList ? `<div class="row"><span class="label">Check-out checklist</span><pre>${esc(checkoutList)}</pre></div>` : ""}
         ${parkingList ? `<div class="row"><span class="label">Trash &amp; parking</span><pre>${esc(parkingList)}</pre></div>` : ""}
       </div>`
@@ -306,35 +326,125 @@ ${printBtnHtml()}
 </html>`;
 }
 
+const BLOB_REVOKE_DELAY_MS = 60_000;
+
+function printViaHiddenIframe(html: string): Window | null {
+  if (typeof document === "undefined" || !document.body) return null;
+  try {
+    const iframe = document.createElement("iframe");
+    iframe.setAttribute("aria-hidden", "true");
+    iframe.setAttribute("data-atlas-print-frame", "true");
+    iframe.style.position = "fixed";
+    iframe.style.right = "0";
+    iframe.style.bottom = "0";
+    iframe.style.width = "0";
+    iframe.style.height = "0";
+    iframe.style.border = "0";
+    iframe.style.visibility = "hidden";
+    document.body.appendChild(iframe);
+
+    const frameWin = iframe.contentWindow;
+    const cleanup = () => {
+      try {
+        iframe.remove();
+      } catch {
+        /* ignore */
+      }
+    };
+    const triggerPrint = () => {
+      try {
+        frameWin?.focus();
+        frameWin?.print();
+      } catch {
+        /* ignore */
+      } finally {
+        setTimeout(cleanup, BLOB_REVOKE_DELAY_MS);
+      }
+    };
+
+    if ("srcdoc" in iframe) {
+      iframe.addEventListener("load", triggerPrint, { once: true });
+      iframe.srcdoc = html;
+      return frameWin;
+    }
+
+    if (frameWin?.document) {
+      frameWin.document.open();
+      frameWin.document.write(html);
+      frameWin.document.close();
+      setTimeout(triggerPrint, 50);
+      return frameWin;
+    }
+
+    cleanup();
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Open a new window containing the given HTML and invoke its print dialog.
- * Browser-popup-blockers typically allow windows opened synchronously from a
- * user-gesture event handler, which is the only context we call this from.
+ * Open a new window containing the given HTML via a Blob URL so iOS Safari and
+ * modern browsers never get stuck on an empty `about:blank` tab (which happens
+ * when `window.open("", "_blank", "noopener,noreferrer")` detaches the window
+ * handle). Revokes the Blob URL after 60s and falls back to an invisible print
+ * iframe if pop-ups are blocked or Blob URLs are unavailable.
  *
- * Returns the opened window when successful; null when the pop-up was blocked
- * or the runtime has no window/document (e.g. SSR).
+ * Returns the opened window (or fallback iframe window) when successful; null
+ * when SSR or blocked completely.
  */
 export function openPrintableHtml(html: string): Window | null {
   if (typeof window === "undefined" || typeof document === "undefined") return null;
-  const win = window.open("", "_blank", "noopener,noreferrer");
-  if (!win) return null;
-  win.document.open();
-  win.document.write(html);
-  win.document.close();
-  // Best-effort: print when the document is ready. Most browsers honor this
-  // because the user gesture is the click that triggered openPrintableHtml.
-  const trigger = () => {
-    try {
-      win.focus();
-      win.print();
-    } catch {
-      /* pop-up blocked or sandboxed; user can still use the in-page button */
+
+  const canUseBlobUrl =
+    typeof Blob !== "undefined" &&
+    typeof URL !== "undefined" &&
+    typeof URL.createObjectURL === "function";
+
+  if (canUseBlobUrl) {
+    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    const blobUrl = URL.createObjectURL(blob);
+    const win = window.open(blobUrl, "_blank");
+    if (win) {
+      if (typeof URL.revokeObjectURL === "function") {
+        setTimeout(() => {
+          try {
+            URL.revokeObjectURL(blobUrl);
+          } catch {
+            /* ignore */
+          }
+        }, BLOB_REVOKE_DELAY_MS);
+      }
+      // Best-effort: trigger print once the Blob document finishes loading.
+      // Guests on iOS Safari or desktop can always tap the in-page button too.
+      try {
+        win.addEventListener?.(
+          "load",
+          () => {
+            try {
+              win.focus();
+              win.print();
+            } catch {
+              /* pop-up sandboxed or print suppressed; user can still use the in-page button */
+            }
+          },
+          { once: true },
+        );
+      } catch {
+        /* ignore cross-window listener errors */
+      }
+      return win;
     }
-  };
-  if (win.document.readyState === "complete") {
-    setTimeout(trigger, 50);
-  } else {
-    win.addEventListener("load", trigger, { once: true });
+
+    if (typeof URL.revokeObjectURL === "function") {
+      try {
+        URL.revokeObjectURL(blobUrl);
+      } catch {
+        /* ignore */
+      }
+    }
+    return printViaHiddenIframe(html);
   }
-  return win;
+
+  return printViaHiddenIframe(html);
 }
