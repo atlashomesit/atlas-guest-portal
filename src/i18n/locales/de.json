@@ -997,7 +997,13 @@
     "downloadBillOfSupplyPdf": "Leistungsbeleg herunterladen (PDF)",
     "downloadPosReceiptPdf": "POS-Beleg herunterladen (PDF)",
     "downloadSplitBillPdf": "Geteilte Rechnung {{slot}} herunterladen (PDF)",
-    "downloadSplitBillNamedPdf": "Geteilte Rechnung {{slot}} - {{name}} herunterladen (PDF)"
+    "downloadSplitBillNamedPdf": "Geteilte Rechnung {{slot}} - {{name}} herunterladen (PDF)",
+    "houseRulesTitle": "Hausregeln",
+    "securityDepositTitle": "Erstattbare Kaution",
+    "securityDepositWithAmount": "Erstattbare Kaution - {{amount}}",
+    "securityDepositAtPropertyNote": "Wird beim Check-in vom Gastgeber erhoben und nach der Abreiseprüfung erstattet.",
+    "securityDepositOnlineNote": "Wird gemäß Richtlinie des Gastgebers online einbehalten oder eingezogen und nach der Abreiseprüfung erstattet.",
+    "securityDepositGenericNote": "Nach der Abreiseprüfung gemäß Richtlinie des Gastgebers erstattbar."
   },
   "marketplace": {
     "title": "Atlastays Marketplace",

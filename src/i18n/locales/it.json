@@ -997,7 +997,13 @@
     "downloadBillOfSupplyPdf": "Scarica ricevuta di fornitura (PDF)",
     "downloadPosReceiptPdf": "Scarica ricevuta POS (PDF)",
     "downloadSplitBillPdf": "Scarica conto diviso {{slot}} (PDF)",
-    "downloadSplitBillNamedPdf": "Scarica conto diviso {{slot}} - {{name}} (PDF)"
+    "downloadSplitBillNamedPdf": "Scarica conto diviso {{slot}} - {{name}} (PDF)",
+    "houseRulesTitle": "Regole della casa",
+    "securityDepositTitle": "Deposito cauzionale rimborsabile",
+    "securityDepositWithAmount": "Deposito cauzionale rimborsabile - {{amount}}",
+    "securityDepositAtPropertyNote": "Riscosso dall'host al check-in e rimborsato dopo il controllo al check-out.",
+    "securityDepositOnlineNote": "Bloccato o riscosso online secondo la politica dell'host e rimborsato dopo il controllo al check-out.",
+    "securityDepositGenericNote": "Rimborsabile dopo il controllo al check-out secondo la politica dell'host."
   },
   "marketplace": {
     "title": "Atlastays Marketplace",

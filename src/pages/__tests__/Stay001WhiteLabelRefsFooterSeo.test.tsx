@@ -469,25 +469,21 @@ describe("STAY-001-FE: zero ATL- fallback refs, neutral GuestLinkFooter, and hos
     expect(icsText).toContain("PRODID:-//Destiny Leisure//BookingConfirmation//EN");
     expect(icsText).not.toMatch(/atlas/i);
 
-    const writtenHtml: string[] = [];
-    vi.spyOn(window, "open").mockReturnValue({
-      document: {
-        open: vi.fn(),
-        write: (html: string) => writtenHtml.push(html),
-        close: vi.fn(),
-        readyState: "complete",
-      },
+    const openSpy = vi.spyOn(window, "open").mockReturnValue({
       addEventListener: vi.fn(),
       focus: vi.fn(),
       print: vi.fn(),
     } as unknown as Window);
 
-    fireEvent.click(screen.getByTestId("download-receipt-btn"));
+    expect(screen.queryByTestId("stay-documents-section")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("download-receipt-btn")).not.toBeInTheDocument();
+
     fireEvent.click(screen.getByTestId("download-stay-guide-btn"));
-    expect(writtenHtml).toHaveLength(2);
-    for (const html of writtenHtml) {
-      expect(html).toContain("Destiny Leisure");
-      expect(html).not.toMatch(/Atlastays/i);
-    }
+    expect(openSpy).toHaveBeenCalledTimes(1);
+    expect(openSpy).toHaveBeenCalledWith("blob:mock-ics-non-guestlink", "_blank");
+    expect(createObjectURL).toHaveBeenCalledTimes(2);
+    const guideHtml = await (createObjectURL.mock.calls[1][0] as Blob).text();
+    expect(guideHtml).toContain("Destiny Leisure");
+    expect(guideHtml).not.toMatch(/Atlastays/i);
   });
 });

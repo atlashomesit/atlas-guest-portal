@@ -1,7 +1,8 @@
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   buildReceiptHtml,
   buildStayGuideHtml,
+  openPrintableHtml,
   type StayGuidePrintArgs,
 } from "./StayGuidePrint";
 
@@ -138,5 +139,103 @@ describe("StayGuidePrint — TASK-102057 receipt + stay guide", () => {
     });
     expect(invNumHtml).toContain("ATL-INV-9001");
     expect(invNumHtml).toContain("GST invoicing follows the booking payment status.");
+  });
+
+  test("stay guide html includes escaped houseRulesText and security deposit when provided", () => {
+    const html = buildStayGuideHtml({
+      ...baseArgs,
+      houseRulesText: "No loud music after 10 PM.\n<script>bad()</script>",
+      securityDepositAmount: 10000,
+      securityDepositNotice: "Refundable ₹10,000 collected at check-in.",
+    });
+    expect(html).toContain("No loud music after 10 PM.");
+    expect(html).not.toContain("<script>bad()");
+    expect(html).toContain("&lt;script&gt;bad()");
+    expect(html).toContain("₹10,000");
+    expect(html).toContain("Refundable ₹10,000 collected at check-in.");
+  });
+});
+
+describe("openPrintableHtml — iOS Safari Blob URL & iframe fallback", () => {
+  const originalCreateObjectURL = URL.createObjectURL;
+  const originalRevokeObjectURL = URL.revokeObjectURL;
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    Object.defineProperty(URL, "createObjectURL", {
+      value: originalCreateObjectURL,
+      configurable: true,
+      writable: true,
+    });
+    Object.defineProperty(URL, "revokeObjectURL", {
+      value: originalRevokeObjectURL,
+      configurable: true,
+      writable: true,
+    });
+    document.querySelectorAll('iframe[data-atlas-print-frame="true"]').forEach((el) => el.remove());
+  });
+
+  test("opens a text/html Blob URL without noopener,noreferrer and revokes it after 60s", async () => {
+    vi.useFakeTimers();
+    const createObjectURL = vi.fn(() => "blob:https://stay.example/print-guide-1");
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, "createObjectURL", { value: createObjectURL, configurable: true, writable: true });
+    Object.defineProperty(URL, "revokeObjectURL", { value: revokeObjectURL, configurable: true, writable: true });
+
+    const loadHandlers: Array<() => void> = [];
+    const fakeWin = {
+      focus: vi.fn(),
+      print: vi.fn(),
+      addEventListener: vi.fn((event: string, cb: () => void) => {
+        if (event === "load") loadHandlers.push(cb);
+      }),
+    } as unknown as Window;
+    const openSpy = vi.spyOn(window, "open").mockReturnValue(fakeWin);
+
+    const html = buildStayGuideHtml(baseArgs);
+    const result = openPrintableHtml(html);
+
+    expect(result).toBe(fakeWin);
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    const blobArg = createObjectURL.mock.calls[0][0] as Blob;
+    expect(blobArg).toBeInstanceOf(Blob);
+    expect(blobArg.type).toContain("text/html");
+    expect(await blobArg.text()).toBe(html);
+
+    // Must open the Blob URL directly and NEVER pass "" or "noopener,noreferrer"
+    expect(openSpy).toHaveBeenCalledTimes(1);
+    expect(openSpy).toHaveBeenCalledWith("blob:https://stay.example/print-guide-1", "_blank");
+    expect(openSpy.mock.calls[0][0]).not.toBe("");
+    expect(openSpy.mock.calls[0][2]).toBeUndefined();
+
+    // Load callback triggers print
+    expect(loadHandlers).toHaveLength(1);
+    loadHandlers[0]();
+    expect(fakeWin.focus).toHaveBeenCalledTimes(1);
+    expect(fakeWin.print).toHaveBeenCalledTimes(1);
+
+    // Blob URL stays alive before 60s and is revoked at 60s
+    vi.advanceTimersByTime(59_999);
+    expect(revokeObjectURL).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:https://stay.example/print-guide-1");
+  });
+
+  test("falls back to an invisible print iframe and immediately revokes Blob URL when window.open is blocked", () => {
+    const createObjectURL = vi.fn(() => "blob:https://stay.example/blocked-popup");
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, "createObjectURL", { value: createObjectURL, configurable: true, writable: true });
+    Object.defineProperty(URL, "revokeObjectURL", { value: revokeObjectURL, configurable: true, writable: true });
+    vi.spyOn(window, "open").mockReturnValue(null);
+
+    const html = "<!doctype html><html><body><h1>Stay Guide</h1></body></html>";
+    const result = openPrintableHtml(html);
+
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:https://stay.example/blocked-popup");
+    const iframe = document.querySelector('iframe[data-atlas-print-frame="true"]') as HTMLIFrameElement | null;
+    expect(iframe).not.toBeNull();
+    expect(iframe?.srcdoc).toBe(html);
+    expect(result).toBe(iframe?.contentWindow ?? null);
   });
 });

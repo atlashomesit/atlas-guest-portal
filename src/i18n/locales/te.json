@@ -997,7 +997,13 @@
     "downloadBillOfSupplyPdf": "బిల్ ఆఫ్ సప్లై డౌన్‌లోడ్ చేయండి",
     "downloadPosReceiptPdf": "పిఒఎస్ రసీదు డౌన్‌లోడ్ చేయండి",
     "downloadSplitBillPdf": "స్ప్లిట్ బిల్ {{slot}} డౌన్‌లోడ్ చేయండి",
-    "downloadSplitBillNamedPdf": "స్ప్లిట్ బిల్ {{slot}} - {{name}} డౌన్‌లోడ్ చేయండి"
+    "downloadSplitBillNamedPdf": "స్ప్లిట్ బిల్ {{slot}} - {{name}} డౌన్‌లోడ్ చేయండి",
+    "houseRulesTitle": "ఇంటి నియమాలు",
+    "securityDepositTitle": "తిరిగి చెల్లించే సెక్యూరిటీ డిపాజిట్",
+    "securityDepositWithAmount": "తిరిగి చెల్లించే సెక్యూరిటీ డిపాజిట్ - {{amount}}",
+    "securityDepositAtPropertyNote": "చెక్-ఇన్ సమయంలో హోస్ట్ తీసుకుంటారు మరియు చెక్-అవుట్ తనిఖీ తర్వాత తిరిగి చెల్లిస్తారు.",
+    "securityDepositOnlineNote": "హోస్ట్ విధానం ప్రకారం ఆన్‌లైన్‌లో తీసుకోబడుతుంది లేదా నిలిపివేయబడుతుంది మరియు చెక్-అవుట్ తనిఖీ తర్వాత తిరిగి చెల్లించబడుతుంది.",
+    "securityDepositGenericNote": "హోస్ట్ విధానం ప్రకారం చెక్-అవుట్ తనిఖీ తర్వాత తిరిగి చెల్లించబడుతుంది."
   },
   "marketplace": {
     "title": "అట్లాస్‌స్టేస్ మార్కెట్‌ప్లేస్",

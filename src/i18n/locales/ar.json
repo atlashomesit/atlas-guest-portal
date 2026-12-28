@@ -997,7 +997,13 @@
     "downloadBillOfSupplyPdf": "تنزيل فاتورة التوريد (PDF)",
     "downloadPosReceiptPdf": "تنزيل إيصال نقطة البيع (PDF)",
     "downloadSplitBillPdf": "تنزيل الفاتورة المقسمة {{slot}} (PDF)",
-    "downloadSplitBillNamedPdf": "تنزيل الفاتورة المقسمة {{slot}} - {{name}} (PDF)"
+    "downloadSplitBillNamedPdf": "تنزيل الفاتورة المقسمة {{slot}} - {{name}} (PDF)",
+    "houseRulesTitle": "قواعد المنزل",
+    "securityDepositTitle": "مبلغ تأمين قابل للاسترداد",
+    "securityDepositWithAmount": "مبلغ تأمين قابل للاسترداد - {{amount}}",
+    "securityDepositAtPropertyNote": "يُحصّله المضيف عند تسجيل الوصول ويُسترد بعد فحص المغادرة.",
+    "securityDepositOnlineNote": "يُحجز أو يُحصّل عبر الإنترنت وفق سياسة المضيف ويُسترد بعد فحص المغادرة.",
+    "securityDepositGenericNote": "قابل للاسترداد بعد فحص المغادرة وفق سياسة المضيف."
   },
   "marketplace": {
     "title": "Atlastays Marketplace",

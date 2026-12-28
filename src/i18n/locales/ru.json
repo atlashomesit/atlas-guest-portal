@@ -997,7 +997,13 @@
     "downloadBillOfSupplyPdf": "Скачать акт оказания услуг (PDF)",
     "downloadPosReceiptPdf": "Скачать чек POS (PDF)",
     "downloadSplitBillPdf": "Скачать раздельный счёт {{slot}} (PDF)",
-    "downloadSplitBillNamedPdf": "Скачать раздельный счёт {{slot}} - {{name}} (PDF)"
+    "downloadSplitBillNamedPdf": "Скачать раздельный счёт {{slot}} - {{name}} (PDF)",
+    "houseRulesTitle": "Правила дома",
+    "securityDepositTitle": "Возвратный страховой депозит",
+    "securityDepositWithAmount": "Возвратный страховой депозит - {{amount}}",
+    "securityDepositAtPropertyNote": "Взимается хозяином при заезде и возвращается после проверки при выезде.",
+    "securityDepositOnlineNote": "Блокируется или взимается онлайн по правилам хозяина и возвращается после проверки при выезде.",
+    "securityDepositGenericNote": "Возвращается после проверки при выезде согласно правилам хозяина."
   },
   "marketplace": {
     "title": "Atlastays Marketplace",

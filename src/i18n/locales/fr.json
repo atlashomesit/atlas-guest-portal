@@ -997,7 +997,13 @@
     "downloadBillOfSupplyPdf": "Télécharger le justificatif de fourniture (PDF)",
     "downloadPosReceiptPdf": "Télécharger le reçu POS (PDF)",
     "downloadSplitBillPdf": "Télécharger la note partagée {{slot}} (PDF)",
-    "downloadSplitBillNamedPdf": "Télécharger la note partagée {{slot}} - {{name}} (PDF)"
+    "downloadSplitBillNamedPdf": "Télécharger la note partagée {{slot}} - {{name}} (PDF)",
+    "houseRulesTitle": "Règlement intérieur",
+    "securityDepositTitle": "Dépôt de garantie remboursable",
+    "securityDepositWithAmount": "Dépôt de garantie remboursable - {{amount}}",
+    "securityDepositAtPropertyNote": "Perçu par votre hôte à l'arrivée et remboursé après l'inspection de départ.",
+    "securityDepositOnlineNote": "Bloqué ou perçu en ligne selon la politique de l'hôte et remboursé après l'inspection de départ.",
+    "securityDepositGenericNote": "Remboursable après l'inspection de départ selon la politique de l'hôte."
   },
   "marketplace": {
     "title": "Atlastays Marketplace",
