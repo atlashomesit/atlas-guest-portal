@@ -36,6 +36,11 @@ type EmbedListingSummary = {
   propertyId: number;
   propertyName: string | null;
   maxGuests: number;
+  maxAdults?: number | null;
+  maxChildren?: number | null;
+  infantsCountTowardGuestLimit?: boolean;
+  accommodationType?: string | null;
+  quantity?: number | null;
   baseNightlyRate: number | null;
   coverPhotoUrl: string | null;
   checkInTime: string | null;
@@ -44,6 +49,12 @@ type EmbedListingSummary = {
   securityDepositAmount: number | null;
   cancellationTier?: string | null;
   cancellationWindowHours?: number | null;
+};
+
+export type EmbedPartySelection = {
+  adults: number;
+  children: number;
+  infants: number;
 };
 
 type EmbedConfig = {
@@ -185,29 +196,46 @@ function normalizeConfig(raw: Record<string, unknown>): EmbedConfig {
     tagline: (g('tagline', 'Tagline') as string) ?? null,
     isLiveEligible: Boolean(g('isLiveEligible', 'IsLiveEligible')),
     publishedListingsCount: Number(g('publishedListingsCount', 'PublishedListingsCount') ?? 0),
-    listings: listingsRaw.map((r) => ({
-      id: Number(r.id ?? r.Id),
-      name: String(r.name ?? r.Name ?? ''),
-      propertyId: Number(r.propertyId ?? r.PropertyId),
-      propertyName: (r.propertyName ?? r.PropertyName) as string | null,
-      maxGuests: Number(r.maxGuests ?? r.MaxGuests ?? 2),
-      // TASK-10180 defect 2: the guard used to test only the camelCase key
-      // (`r.baseNightlyRate != null`), so a PascalCase-only payload short-circuited to null even
-      // though the assignment itself already fell back to `r.BaseNightlyRate` -- every sibling
-      // field in this object checks both casings before deciding null vs a value; this one must too.
-      baseNightlyRate: (r.baseNightlyRate ?? r.BaseNightlyRate) != null ? Number(r.baseNightlyRate ?? r.BaseNightlyRate) : null,
-      coverPhotoUrl: (r.coverPhotoUrl ?? r.CoverPhotoUrl) as string | null,
-      checkInTime: (r.checkInTime ?? r.CheckInTime) as string | null,
-      checkOutTime: (r.checkOutTime ?? r.CheckOutTime) as string | null,
-      timezoneId: (r.timezoneId ?? r.TimezoneId) as string | null,
-      securityDepositAmount: r.securityDepositAmount != null || r.SecurityDepositAmount != null
-        ? Number(r.securityDepositAmount ?? r.SecurityDepositAmount)
-        : null,
-      cancellationTier: (r.cancellationTier ?? r.CancellationTier) as string | null,
-      cancellationWindowHours: r.cancellationWindowHours != null || r.CancellationWindowHours != null
-        ? Number(r.cancellationWindowHours ?? r.CancellationWindowHours)
-        : null,
-    })),
+    listings: listingsRaw.map((r) => {
+      const rawMaxGuests = Number(r.maxGuests ?? r.MaxGuests ?? 2);
+      const accommodationType = ((r.accommodationType ?? r.AccommodationType) as string | null) ?? null;
+      const rawQuantity = r.quantity ?? r.Quantity;
+      const quantity = rawQuantity != null && Number.isFinite(Number(rawQuantity)) ? Number(rawQuantity) : null;
+      const acctLower = (accommodationType ?? '').trim().toLowerCase();
+      const isDorm = acctLower === 'hosteldorm' || (acctLower === 'hostel' && (quantity ?? 0) > 1);
+      const maxGuests = isDorm && quantity != null && quantity > rawMaxGuests ? quantity : rawMaxGuests;
+      const rawMaxAdults = r.maxAdults ?? r.MaxAdults;
+      const rawMaxChildren = r.maxChildren ?? r.MaxChildren;
+      const rawInfantsCount = r.infantsCountTowardGuestLimit ?? r.InfantsCountTowardGuestLimit;
+      return {
+        id: Number(r.id ?? r.Id),
+        name: String(r.name ?? r.Name ?? ''),
+        propertyId: Number(r.propertyId ?? r.PropertyId),
+        propertyName: (r.propertyName ?? r.PropertyName) as string | null,
+        maxGuests,
+        maxAdults: rawMaxAdults != null && Number.isFinite(Number(rawMaxAdults)) ? Number(rawMaxAdults) : null,
+        maxChildren: rawMaxChildren != null && Number.isFinite(Number(rawMaxChildren)) ? Number(rawMaxChildren) : null,
+        infantsCountTowardGuestLimit: Boolean(rawInfantsCount),
+        accommodationType,
+        quantity,
+        // TASK-10180 defect 2: the guard used to test only the camelCase key
+        // (`r.baseNightlyRate != null`), so a PascalCase-only payload short-circuited to null even
+        // though the assignment itself already fell back to `r.BaseNightlyRate` -- every sibling
+        // field in this object checks both casings before deciding null vs a value; this one must too.
+        baseNightlyRate: (r.baseNightlyRate ?? r.BaseNightlyRate) != null ? Number(r.baseNightlyRate ?? r.BaseNightlyRate) : null,
+        coverPhotoUrl: (r.coverPhotoUrl ?? r.CoverPhotoUrl) as string | null,
+        checkInTime: (r.checkInTime ?? r.CheckInTime) as string | null,
+        checkOutTime: (r.checkOutTime ?? r.CheckOutTime) as string | null,
+        timezoneId: (r.timezoneId ?? r.TimezoneId) as string | null,
+        securityDepositAmount: r.securityDepositAmount != null || r.SecurityDepositAmount != null
+          ? Number(r.securityDepositAmount ?? r.SecurityDepositAmount)
+          : null,
+        cancellationTier: (r.cancellationTier ?? r.CancellationTier) as string | null,
+        cancellationWindowHours: r.cancellationWindowHours != null || r.cancellationWindowHours != null
+          ? Number(r.cancellationWindowHours ?? r.CancellationWindowHours)
+          : null,
+      };
+    }),
   };
 }
 
@@ -317,7 +345,7 @@ export function DateGuestPicker({
   brand,
 }: {
   listing: EmbedListingSummary;
-  onConfirm: (checkIn: Date, checkOut: Date, guests: number) => void;
+  onConfirm: (checkIn: Date, checkOut: Date, guests: number, party?: EmbedPartySelection) => void;
   brand: string;
 }) {
   const { t } = useTranslation();
@@ -325,21 +353,74 @@ export function DateGuestPicker({
   const maxDate = useMemo(() => addDays(today, 365), [today]);
   const [checkIn, setCheckIn] = useState<Date | null>(null);
   const [checkOut, setCheckOut] = useState<Date | null>(null);
-  // TASK-10179: `listing.maxGuests` can be malformed (normalizeConfig's `?? 2` fallback lets an
-  // API-supplied literal `0` straight through, since `??` only catches null/undefined) and the
-  // guest count used to default to a bare `useState(2)` with no relation to the listing at all.
-  // Both the option list below and the initial state are now folded through the SAME floor, so
-  // the select's bound value can never land outside its own option set: effectiveMaxGuests is
-  // at least 1 even when the listing's maxGuests is 0, and the initial guest count is clamped
-  // into [1, effectiveMaxGuests] instead of defaulting to a value the options list may not
-  // contain (a single-occupancy listing previously stayed stuck at guests=2, which the server
-  // then rejected as > listing.MaxGuests).
-  const effectiveMaxGuests = Math.max(listing.maxGuests, 1);
-  const [guests, setGuests] = useState(() => Math.min(2, effectiveMaxGuests));
+  // TASK-10179 + R11-P35 Row 8: Fold dorm bed pools (max(maxGuests, quantity)), maxAdults,
+  // maxChildren (0 = adults-only), and infantsCountTowardGuestLimit through the same capacity
+  // bounds as UnitBookingWidget & ListingCapacity.ValidateParty.
+  const acctLower = (listing.accommodationType ?? '').trim().toLowerCase();
+  const isDorm = acctLower === 'hosteldorm' || (acctLower === 'hostel' && (listing.quantity ?? 0) > 1);
+  const effectiveMaxGuests = Math.max(listing.maxGuests, isDorm ? (listing.quantity ?? 0) : 0, 1);
+  const normalizedMaxAdults =
+    listing.maxAdults != null && Number.isFinite(listing.maxAdults) && listing.maxAdults > 0
+      ? Math.floor(listing.maxAdults)
+      : null;
+  const normalizedMaxChildren =
+    listing.maxChildren != null && Number.isFinite(listing.maxChildren) && listing.maxChildren >= 0
+      ? Math.floor(listing.maxChildren)
+      : null;
+  const infantsCountTowardLimit = Boolean(listing.infantsCountTowardGuestLimit);
+  const hasPartyBreakdownRules =
+    normalizedMaxAdults !== null || normalizedMaxChildren !== null || infantsCountTowardLimit;
+  const isAdultsOnly = normalizedMaxChildren === 0;
+
+  const [childrenCount, setChildrenCount] = useState(0);
+  const [infantsCount, setInfantsCount] = useState(0);
+  const initialAdultsCap =
+    normalizedMaxAdults !== null ? Math.min(effectiveMaxGuests, normalizedMaxAdults) : effectiveMaxGuests;
+  const [adults, setAdults] = useState(() => Math.min(2, Math.max(1, initialAdultsCap)));
   const [loadingAvail, setLoadingAvail] = useState(true);
   const [availError, setAvailError] = useState(false);
   const [availability, setAvailability] = useState<Map<string, string> | null>(null);
   const [retryToken, setRetryToken] = useState(0);
+
+  const countedInfants = infantsCountTowardLimit ? infantsCount : 0;
+  const maxNonInfantGuests = Math.max(1, effectiveMaxGuests - countedInfants);
+  const maxAdultsCap =
+    normalizedMaxAdults !== null ? Math.min(maxNonInfantGuests, normalizedMaxAdults) : maxNonInfantGuests;
+  const maxAdultsSelectable = Math.max(1, Math.min(maxAdultsCap, maxNonInfantGuests - childrenCount));
+  const effectiveAdults = Math.max(1, Math.min(adults, maxAdultsSelectable));
+  const maxChildrenCap =
+    normalizedMaxChildren !== null
+      ? Math.max(0, Math.min(maxNonInfantGuests - 1, normalizedMaxChildren))
+      : Math.max(0, maxNonInfantGuests - 1);
+  const maxChildrenSelectable = Math.max(0, Math.min(maxChildrenCap, maxNonInfantGuests - effectiveAdults));
+  const effectiveChildren = isAdultsOnly ? 0 : Math.max(0, Math.min(childrenCount, maxChildrenSelectable));
+  const guests = effectiveAdults + effectiveChildren;
+  const maxInfantsAllowed = infantsCountTowardLimit ? Math.max(0, effectiveMaxGuests - 1) : 5;
+  const partyExceedsLimit =
+    guests + countedInfants > effectiveMaxGuests
+    || (normalizedMaxAdults !== null && effectiveAdults > normalizedMaxAdults)
+    || (normalizedMaxChildren !== null && effectiveChildren > normalizedMaxChildren);
+
+  useEffect(() => {
+    if (adults > maxAdultsSelectable) setAdults(maxAdultsSelectable);
+  }, [adults, maxAdultsSelectable]);
+
+  useEffect(() => {
+    if (childrenCount > maxChildrenSelectable) setChildrenCount(maxChildrenSelectable);
+  }, [childrenCount, maxChildrenSelectable]);
+
+  const handleSetInfants = (nextRaw: number) => {
+    const next = Math.max(0, Math.min(maxInfantsAllowed, nextRaw));
+    setInfantsCount(next);
+    if (infantsCountTowardLimit) {
+      const nextMaxNonInfant = Math.max(1, effectiveMaxGuests - next);
+      const nextAdultsCap = normalizedMaxAdults !== null ? Math.min(nextMaxNonInfant, normalizedMaxAdults) : nextMaxNonInfant;
+      const nextAdults = Math.max(1, Math.min(effectiveAdults, nextAdultsCap));
+      const nextChildren = Math.max(0, Math.min(effectiveChildren, nextMaxNonInfant - nextAdults));
+      setAdults(nextAdults);
+      setChildrenCount(nextChildren);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -375,11 +456,21 @@ export function DateGuestPicker({
   // now be individually confirmed bookable.
   const rangeBookable = rangeSelected && checkIn && checkOut && availability != null
     && isRangeBookable(availability, checkIn, checkOut);
-  const canSubmit = rangeSelected && !loadingAvail && !availError && rangeBookable;
+  const canSubmit = rangeSelected && !loadingAvail && !availError && rangeBookable && !partyExceedsLimit;
 
   const handleCtaClick = () => {
     if (availError) { setRetryToken((n) => n + 1); return; }
-    if (canSubmit && checkIn && checkOut) onConfirm(checkIn, checkOut, guests);
+    if (canSubmit && checkIn && checkOut) {
+      if (effectiveChildren > 0 || infantsCount > 0) {
+        onConfirm(checkIn, checkOut, guests, {
+          adults: effectiveAdults,
+          children: effectiveChildren,
+          infants: infantsCount,
+        });
+      } else {
+        onConfirm(checkIn, checkOut, guests);
+      }
+    }
   };
 
   return (
@@ -430,20 +521,87 @@ export function DateGuestPicker({
         </div>
       )}
 
-      <label htmlFor="embed-guests" className="mb-1 block text-xs font-medium text-text-secondary">{t('searchPage.guests')}</label>
+      <label htmlFor="embed-guests" className="mb-1 block text-xs font-medium text-text-secondary">
+        {hasPartyBreakdownRules && !isAdultsOnly && maxChildrenCap > 0 ? t('bookingWidget.adults') : t('searchPage.guests')}
+      </label>
       <select
         id="embed-guests"
-        value={guests}
-        onChange={(e) => setGuests(parseInt(e.target.value, 10) || 2)} // eslint-disable-line atlas/no-coerce-numeric-onchange -- select element, cannot be cleared
+        aria-label={t('searchPage.guests')}
+        value={effectiveAdults}
+        onChange={(e) => setAdults(Math.max(1, Math.min(maxAdultsSelectable, parseInt(e.target.value, 10) || 1)))} // eslint-disable-line atlas/no-coerce-numeric-onchange -- select element, cannot be cleared
         className="mb-3 w-full rounded-lg border border-border-input bg-bg-surface px-3 py-2 text-sm text-text-primary"
       >
-        {Array.from({ length: Math.min(effectiveMaxGuests, 16) }, (_, i) => i + 1).map((n) => (
-          <option key={n} value={n}>{n} {t('bookingWidget.guest')}{n === 1 ? '' : 's'}</option>
+        {Array.from({ length: Math.min(maxAdultsSelectable, 16) }, (_, i) => i + 1).map((n) => (
+          <option key={n} value={n}>
+            {hasPartyBreakdownRules && !isAdultsOnly && maxChildrenCap > 0
+              ? `${n} ${n === 1 ? 'adult' : 'adults'}`
+              : `${n} ${t('bookingWidget.guest')}${n === 1 ? '' : 's'}`}
+          </option>
         ))}
       </select>
-      {/* GCP-077: the limit is written beside the count. */}
-      <p className="-mt-2 mb-3 text-xs text-text-muted" data-testid="embed-guest-limit">
+
+      {hasPartyBreakdownRules && !isAdultsOnly && maxChildrenCap > 0 && (
+        <div className="mb-2 flex items-center justify-between rounded-lg border border-border-subtle px-3 py-1.5 text-xs">
+          <span>
+            Children (0–17)
+            {normalizedMaxChildren != null ? <span className="ml-1 text-text-muted">(max {normalizedMaxChildren})</span> : null}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              data-testid="embed-children-dec"
+              disabled={effectiveChildren <= 0}
+              onClick={() => setChildrenCount((c) => Math.max(0, c - 1))}
+              className="h-6 w-6 rounded border border-border-input disabled:opacity-40"
+              aria-label="Decrease children"
+            >−</button>
+            <span data-testid="embed-children-count" className="w-4 text-center font-medium">{effectiveChildren}</span>
+            <button
+              type="button"
+              data-testid="embed-children-inc"
+              disabled={effectiveChildren >= maxChildrenSelectable}
+              onClick={() => setChildrenCount((c) => Math.min(maxChildrenSelectable, c + 1))}
+              className="h-6 w-6 rounded border border-border-input disabled:opacity-40"
+              aria-label="Increase children"
+            >+</button>
+          </div>
+        </div>
+      )}
+
+      {infantsCountTowardLimit && (
+        <div className="mb-2 flex items-center justify-between rounded-lg border border-border-subtle px-3 py-1.5 text-xs">
+          <span>
+            Infants (under 2)
+            <span className="ml-1 text-text-muted">(counts toward limit)</span>
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              data-testid="embed-infants-dec"
+              disabled={infantsCount <= 0}
+              onClick={() => handleSetInfants(infantsCount - 1)}
+              className="h-6 w-6 rounded border border-border-input disabled:opacity-40"
+              aria-label="Decrease infants"
+            >−</button>
+            <span data-testid="embed-infants-count" className="w-4 text-center font-medium">{infantsCount}</span>
+            <button
+              type="button"
+              data-testid="embed-infants-inc"
+              disabled={infantsCount >= maxInfantsAllowed}
+              onClick={() => handleSetInfants(infantsCount + 1)}
+              className="h-6 w-6 rounded border border-border-input disabled:opacity-40"
+              aria-label="Increase infants"
+            >+</button>
+          </div>
+        </div>
+      )}
+
+      {/* GCP-077 + R11-P35 Row 8: the limit (including maxAdults/maxChildren/infants policy) is written beside the count. */}
+      <p className="-mt-1 mb-3 text-xs text-text-muted" data-testid="embed-guest-limit">
         {t(effectiveMaxGuests === 1 ? 'guestCounts.upToOneGuest' : 'guestCounts.upToGuests', { count: effectiveMaxGuests })}
+        {normalizedMaxAdults != null ? ` · max ${normalizedMaxAdults} ${normalizedMaxAdults === 1 ? 'adult' : 'adults'}` : ''}
+        {isAdultsOnly ? ' · adults-only (no children)' : normalizedMaxChildren != null ? ` · max ${normalizedMaxChildren} ${normalizedMaxChildren === 1 ? 'child' : 'children'}` : ''}
+        {infantsCountTowardLimit ? ' · infants count toward limit' : ''}
       </p>
 
       <button
@@ -466,6 +624,7 @@ function GuestDetailsForm({
   checkIn,
   checkOut,
   guests,
+  party,
   onBook,
   onBack,
   brand,
@@ -476,6 +635,7 @@ function GuestDetailsForm({
   checkIn: Date;
   checkOut: Date;
   guests: number;
+  party?: EmbedPartySelection | null;
   onBook: (result: BookingResult) => void;
   onBack: () => void;
   brand: string;
@@ -623,13 +783,17 @@ function GuestDetailsForm({
   useEffect(() => {
     let cancelled = false;
     setLoadingPricing(true);
-    fetchGuestPriceBreakdown(listing.id, checkInStr, checkOutStr, undefined, undefined, guests)
+    const infantsArg = party?.infants && party.infants > 0 ? { infants: party.infants } : undefined;
+    fetchGuestPriceBreakdown(
+      listing.id, checkInStr, checkOutStr, undefined, undefined, guests,
+      undefined, undefined, undefined, undefined, infantsArg,
+    )
       .then((p) => { if (!cancelled) setPricing(p); })
       // 409 PRICING_NOT_CONFIGURED (founder-ruled 2026-11-03): the host has not set this room's pricing yet - say that, in the API's words.
       .catch((err: unknown) => { if (!cancelled) setError(isPricingNotConfiguredError(err) ? err.message : t('sweep.couldNotLoadPricingPleaseTry')); })
       .finally(() => { if (!cancelled) setLoadingPricing(false); });
     return () => { cancelled = true; };
-  }, [listing.id, checkInStr, checkOutStr, guests]);
+  }, [listing.id, checkInStr, checkOutStr, guests, party?.infants]);
 
   const handleSubmit = async () => {
     if (!name.trim() || !email.trim() || !phone.trim()) {
@@ -675,6 +839,8 @@ function GuestDetailsForm({
               checkinDate: checkInStr,
               checkoutDate: checkOutStr,
               guests,
+              ...(party && party.children > 0 ? { adults: party.adults, childrenCount: party.children } : {}),
+              ...(party && party.infants > 0 ? { infantsCount: party.infants } : {}),
               ...(originHost ? { originHost } : {}),
             },
             ...(originHost ? { originHost } : {}),
@@ -1163,6 +1329,7 @@ export default function EmbedPage() {
   const [checkIn, setCheckIn] = useState<Date | null>(null);
   const [checkOut, setCheckOut] = useState<Date | null>(null);
   const [guests, setGuests] = useState(2);
+  const [party, setParty] = useState<EmbedPartySelection | null>(null);
   const [bookingResult, setBookingResult] = useState<BookingResult | null>(null);
 
   // Fetch config
@@ -1281,7 +1448,7 @@ export default function EmbedPage() {
         <DateGuestPicker
           listing={selectedListing}
           brand={brand}
-          onConfirm={(ci, co, g) => { setCheckIn(ci); setCheckOut(co); setGuests(g); setStep('details'); }}
+          onConfirm={(ci, co, g, p) => { setCheckIn(ci); setCheckOut(co); setGuests(g); setParty(p ?? null); setStep('details'); }}
         />
       )}
 
@@ -1293,6 +1460,7 @@ export default function EmbedPage() {
           checkIn={checkIn}
           checkOut={checkOut}
           guests={guests}
+          party={party}
           brand={brand}
           onBack={() => setStep('dates')}
           onBook={(result) => { setBookingResult(result); setStep('confirmed'); }}
