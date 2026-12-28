@@ -262,6 +262,18 @@ describe("Slider hero search", () => {
     expect(screen.getByRole("heading", { name: /Thoughtfully curated stays/i })).toBeInTheDocument();
   });
 
+  it("renders India instead of Bhopal for aesthetic-homestay hero headline", () => {
+    vi.mocked(getTenantContext).mockReturnValue({
+      name: "Aesthetic Homestay",
+      slug: "aesthetic-homestay",
+      isMarketplaceRoot: false,
+      legalContactPack: { city: "Bhopal" },
+    });
+    renderSlider();
+    expect(screen.getByRole("heading", { name: /Thoughtfully curated stays in India/i })).toBeInTheDocument();
+    expect(screen.queryByText(/Bhopal/i)).toBeNull();
+  });
+
   describe("TASK-101158: homepage promo subline is gated by hasOnlinePaymentRail", () => {
     it("WHATSAPP/no-provider tenant: promo strip has no Razorpay or UPI claim", () => {
       vi.mocked(getTenantContext).mockReturnValue({

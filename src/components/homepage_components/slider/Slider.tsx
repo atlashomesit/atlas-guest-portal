@@ -48,9 +48,11 @@ const Slider = () => {
   // TASK-7194: never hardcode Hyderabad on white-label — use tenant legal city when present.
   // GUEST-061: name the cities the listings are really in; the legal-address city is only the fallback
   // when no listing names one.
-  const heroCity = showAtlasContent
-    ? 'Hyderabad'
-    : resolveHomesPlace(heroListings, tenant?.legalContactPack?.city);
+  const heroCity =
+    overrides.heroCity?.trim() ||
+    (showAtlasContent
+      ? 'Hyderabad'
+      : resolveHomesPlace(heroListings, tenant?.legalContactPack?.city));
   const { t, language } = useTranslation();
   const effectiveTenantSlug = tenant?.slug || getTenantSlug() || '';
   const localizedStory = useLocalizedWebsiteStory(effectiveTenantSlug, language);
