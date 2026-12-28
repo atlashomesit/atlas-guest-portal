@@ -478,6 +478,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
   const adultsParam = searchParams.get("adults");
   const childrenParam = searchParams.get("children");
   const infantsParam = searchParams.get("infants");
+  const childAgesParam = searchParams.get("childAges");
   const destinationParam = searchParams.get("destination") ?? searchParams.get("city") ?? searchParams.get("location");
   const availableNowParam = searchParams.get("availableNow");
 
@@ -635,7 +636,8 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
   const [dateAvailableIds, setDateAvailableIds] = useState<Set<number> | null>(null);
   const [dateAvailLoading, setDateAvailLoading] = useState(false);
   const dateAvailCacheRef = useRef<Map<string, Set<number>>>(new Map());
-  // GUEST-095: Tenant-scoped flexible-dates availability lookup (±1d, ±3d, or any open weekend)
+  // GUEST-095 / R11-P31B Row 8: Tenant-scoped flexible-dates availability lookup (±1d, ±3d, or any open weekend)
+  // forwarding full party breakdown (guests, adults, children, infants, childAges) for exact capacity parity.
   useEffect(() => {
     if (isMarketplaceSearch || flexMode === "exact") {
       setFlexMatchesByListingId({});
@@ -645,24 +647,51 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     const params = new URLSearchParams({ mode: flexMode });
     if (checkInParam) params.set("checkIn", checkInParam);
     if (checkOutParam) params.set("checkOut", checkOutParam);
-    if (guestsParam) params.set("guests", guestsParam);
+    const effectiveFlexGuests = guests ?? (Number(guestsParam) > 0 ? Math.floor(Number(guestsParam)) : null);
+    if (effectiveFlexGuests != null && effectiveFlexGuests > 0) params.set("guests", String(effectiveFlexGuests));
+    if (searchedAdults != null) params.set("adults", String(searchedAdults));
+    if (searchedChildren != null) params.set("children", String(searchedChildren));
+    else if (childrenParam === "0") params.set("children", "0");
+    if (searchedInfants != null) params.set("infants", String(searchedInfants));
+    if (childAgesParam?.trim()) params.set("childAges", childAgesParam.trim());
     fetch(buildApiUrl(`/api/availability/flexible?${params.toString()}`), {
       headers: getApiHeaders(),
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (cancelled || !data) return;
-        const items: FlexibleAvailabilityMatch[] = Array.isArray(data)
+        const rawItems: Array<Record<string, unknown>> = Array.isArray(data)
           ? data
           : Array.isArray(data.matches)
             ? data.matches
             : Array.isArray(data.listings)
               ? data.listings
-              : [];
+              : Array.isArray(data.items)
+                ? data.items
+                : [];
         const map: Record<number, FlexibleAvailabilityMatch> = {};
-        for (const m of items) {
-          if (m && typeof m.listingId === "number" && m.checkIn && m.checkOut) {
-            map[m.listingId] = m;
+        for (const raw of rawItems) {
+          if (!raw || typeof raw.listingId !== "number") continue;
+          const firstWindow = Array.isArray(raw.matchedWindows)
+            ? (raw.matchedWindows[0] as Record<string, unknown> | undefined)
+            : undefined;
+          const ci = typeof raw.checkIn === "string"
+            ? raw.checkIn
+            : (typeof firstWindow?.checkinDate === "string" ? firstWindow.checkinDate : undefined);
+          const co = typeof raw.checkOut === "string"
+            ? raw.checkOut
+            : (typeof firstWindow?.checkoutDate === "string" ? firstWindow.checkoutDate : undefined);
+          if (ci && co) {
+            map[raw.listingId] = {
+              listingId: raw.listingId,
+              checkIn: ci,
+              checkOut: co,
+              allInTotal: typeof raw.allInTotal === "number" ? raw.allInTotal : null,
+              currency: typeof raw.currency === "string" ? raw.currency : null,
+              nights: typeof raw.nights === "number"
+                ? raw.nights
+                : (typeof firstWindow?.nights === "number" ? firstWindow.nights : null),
+            };
           }
         }
         setFlexMatchesByListingId(map);
@@ -673,7 +702,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     return () => {
       cancelled = true;
     };
-  }, [isMarketplaceSearch, flexMode, checkInParam, checkOutParam, guestsParam]);
+  }, [isMarketplaceSearch, flexMode, checkInParam, checkOutParam, guests, guestsParam, searchedAdults, searchedChildren, childrenParam, searchedInfants, childAgesParam]);
 
   /** TASK-1460: batch availability hints for cards when guest has not set explicit date search. */
   const [availabilityById, setAvailabilityById] = useState<Record<number, ListingAvailabilitySummary>>({});
@@ -898,6 +927,24 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     const codes = (unit.amenities || []).map((a) => a.amenities_icon || "");
     return codes.some((code) => amenityCodeMatchesCategory(code, amenity));
   };
+
+  // R11-P31B Row 8: Apply the same client-side party-limit filter (maxGuests, maxAdults, maxChildren,
+  // infantsCountTowardGuestLimit) to flexible-date pills so adults-only or adult-capped rooms never slip into flex matches.
+  const visibleFlexMatches = useMemo(() => {
+    const entries = Object.values(flexMatchesByListingId);
+    if (entries.length === 0) return entries;
+    const byId = new Map(listings.map((u) => [u.numericId, u]));
+    return entries.filter((m) => {
+      const unit = byId.get(m.listingId);
+      if (!unit) return true;
+      const countedInfants = unit.infantsCountTowardGuestLimit && searchedInfants != null ? searchedInfants : 0;
+      const effectiveGuestsForLimit = (guests ?? (countedInfants > 0 ? 1 : 0)) + countedInfants;
+      if (effectiveGuestsForLimit > 0 && effectiveGuestsForLimit > unit.maxGuests) return false;
+      if (searchedAdults != null && unit.maxAdults != null && searchedAdults > unit.maxAdults) return false;
+      if (searchedChildren != null && unit.maxChildren != null && searchedChildren > unit.maxChildren) return false;
+      return true;
+    });
+  }, [flexMatchesByListingId, listings, guests, searchedAdults, searchedChildren, searchedInfants]);
 
   /** Every filter except price: the price filter needs the stay quote, which is fetched for these homes. */
   const unitsBeforePriceFilter = useMemo(() => {
@@ -1550,12 +1597,12 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                 onChange={handleFlexChange}
                 testIdPrefix="search-flex-date"
               />
-              {flexMode !== "exact" && Object.keys(flexMatchesByListingId).length > 0 && (
+              {flexMode !== "exact" && visibleFlexMatches.length > 0 && (
                 <div
                   data-testid="search-flex-matches-summary"
                   className="mt-2 flex flex-wrap gap-2 text-xs text-text-secondary"
                 >
-                  {Object.values(flexMatchesByListingId)
+                  {visibleFlexMatches
                     .slice(0, 4)
                     .map((m) => (
                       <Link

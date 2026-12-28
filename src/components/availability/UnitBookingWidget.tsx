@@ -76,7 +76,7 @@ import { splitDormBeds, splitPartyAcrossRooms } from '@/utils/splitParty';
 import { useMultiRoomQuotes, type RoomQuoteRequest } from './useMultiRoomQuotes';
 import { createMultiRoomOrder, fetchMultiRoomOptions, type MultiRoomOption, type MultiRoomOptionsResponse } from '@/api/multiRoomClient';
 import { fetchClusterChildrenAvailability, type ClusterChildrenAvailability } from '@/api/clusterChildrenClient';
-import { fetchSisterAvailability, type SisterSpillover } from '@/api/sisterAvailabilityClient';
+import { fetchSisterAvailability, type SisterPartyParams, type SisterSpillover } from '@/api/sisterAvailabilityClient';
 import SisterPropertySpillover from './SisterPropertySpillover';
 import {
   PrivatePromoAndBlendedStayCard,
@@ -2398,22 +2398,42 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     return () => ac.abort();
   }, [isParentOfCluster, datesUnavailable, listingId, crossSellCheckIn, crossSellCheckOut, verifiedTenantSlug]);
 
-  // CHN-012: the chosen nights are genuinely taken (a booking / hold / block - NOT a failed availability read or a failed listing
-  // lookup) -> ask for a sister property of the same brand that is free for the same dates and guest count. Read-only: the API
+  // CHN-012 / R11-P31B Row 8: the chosen nights are genuinely taken (a booking / hold / block - NOT a failed availability read or a failed listing
+  // lookup) -> ask for a sister property of the same brand that is free for the same dates and full guest party (adults/children/infants/childAges). Read-only: the API
   // answers `sourceSoldOut` itself, and any failure simply shows no cards.
   const sisterPropertyId = Number(propertyId);
+  const sisterChildCount = activeChildAges.length > 0 ? activeChildAges.length : Math.max(0, Number(booking.children ?? 0) || 0);
+  const hasSisterPartyBreakdown =
+    sisterChildCount > 0 || activeInfants > 0 || (booking.adults != null && Number(booking.adults) > 0);
+  const sisterPartyParams = useMemo<SisterPartyParams | undefined>(
+    () =>
+      hasSisterPartyBreakdown
+        ? {
+            adults: Math.max(1, guests - sisterChildCount),
+            children: sisterChildCount,
+            infants: activeInfants > 0 ? activeInfants : undefined,
+            childAges: activeChildAges.length > 0 ? activeChildAges : undefined,
+          }
+        : undefined,
+    [hasSisterPartyBreakdown, guests, sisterChildCount, activeInfants, activeChildAges],
+  );
   const [sisterSpillover, setSisterSpillover] = useState<SisterSpillover | null>(null);
   useEffect(() => {
     setSisterSpillover(null);
     if (!nightsGenuinelyTaken || hasWaterfallUpgrade || !Number.isInteger(sisterPropertyId) || sisterPropertyId <= 0 || !crossSellCheckIn || !crossSellCheckOut) return;
     const ac = new AbortController();
-    void fetchSisterAvailability(
-      sisterPropertyId, crossSellCheckIn, crossSellCheckOut, guests, verifiedTenantSlug, ac.signal,
-    ).then((result) => {
+    const request = sisterPartyParams
+      ? fetchSisterAvailability(
+          sisterPropertyId, crossSellCheckIn, crossSellCheckOut, guests, verifiedTenantSlug, ac.signal, sisterPartyParams,
+        )
+      : fetchSisterAvailability(
+          sisterPropertyId, crossSellCheckIn, crossSellCheckOut, guests, verifiedTenantSlug, ac.signal,
+        );
+    void request.then((result) => {
       if (!ac.signal.aborted) setSisterSpillover(result);
     });
     return () => ac.abort();
-  }, [nightsGenuinelyTaken, sisterPropertyId, crossSellCheckIn, crossSellCheckOut, guests, verifiedTenantSlug]);
+  }, [nightsGenuinelyTaken, hasWaterfallUpgrade, sisterPropertyId, crossSellCheckIn, crossSellCheckOut, guests, verifiedTenantSlug, sisterPartyParams]);
   // Marketplace pages read the host tenant from ?tenant=; keep it on the sister link so that page resolves the same brand.
   const sisterTenantParam =
     typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tenant')?.trim() || null : null;
@@ -5211,6 +5231,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             checkIn={crossSellCheckIn}
             checkOut={crossSellCheckOut}
             guests={guests}
+            party={sisterPartyParams}
             tenantSlug={sisterTenantParam}
           />
         </div>

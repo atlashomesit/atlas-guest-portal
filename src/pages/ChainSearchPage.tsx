@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { buildApiUrl, getApiHeaders } from '@/api/client';
+import { appendPartyQueryParams, fetchChainSearch, type SisterPartyParams } from '@/api/sisterAvailabilityClient';
 import { getTenantContext } from '@/tenant/tenantContext';
 import { toISODate } from '@/utils/dateRange';
 import { formatCurrency } from '@/utils/formatting';
@@ -38,6 +38,25 @@ export interface ChainPropertySearchProps {
   initialCheckOut?: string;
   initialGuests?: number;
   initialCity?: string;
+  initialAdults?: number | null;
+  initialChildren?: number | null;
+  initialInfants?: number | null;
+  initialChildAges?: number[] | null;
+}
+
+function parseOptionalIntParam(raw: string | null | undefined, minValue: number): number | null {
+  if (raw == null || raw.trim() === '') return null;
+  const n = Math.floor(Number(raw));
+  return Number.isFinite(n) && n >= minValue ? n : null;
+}
+
+function parseChildAgesParam(raw: string | null | undefined): number[] | null {
+  if (!raw || !raw.trim()) return null;
+  const parsed = raw
+    .split(',')
+    .map((s) => Math.floor(Number(s.trim())))
+    .filter((n) => Number.isFinite(n) && n >= 0 && n <= 17);
+  return parsed.length > 0 ? parsed : null;
 }
 
 function getDefaultCheckIn(): string {
@@ -57,12 +76,14 @@ export function buildPropertyRoomsHref(
   checkIn: string,
   checkOut: string,
   guests: number,
+  party?: SisterPartyParams | null,
 ): string {
   const params = new URLSearchParams();
   params.set('propertyId', String(property.propertyId));
   if (checkIn) params.set('checkIn', checkIn);
   if (checkOut) params.set('checkOut', checkOut);
   params.set('guests', String(Math.max(1, guests)));
+  appendPartyQueryParams(params, party);
   return `/search?${params.toString()}`;
 }
 
@@ -94,6 +115,10 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
   initialCheckOut,
   initialGuests,
   initialCity,
+  initialAdults,
+  initialChildren,
+  initialInfants,
+  initialChildAges,
 }) => {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -104,9 +129,24 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
   const [checkOut, setCheckOut] = useState<string>(
     initialCheckOut || searchParams.get('checkOut') || getDefaultCheckOut(),
   );
+  const [partyBreakdown, setPartyBreakdown] = useState<SisterPartyParams | null>(() => {
+    const adults = initialAdults ?? parseOptionalIntParam(searchParams.get('adults'), 1);
+    const childAges = initialChildAges ?? parseChildAgesParam(searchParams.get('childAges'));
+    const childrenFromParam = initialChildren ?? parseOptionalIntParam(searchParams.get('children'), 0);
+    const children =
+      childrenFromParam != null || (childAges && childAges.length > 0)
+        ? Math.max(childrenFromParam ?? 0, childAges?.length ?? 0)
+        : null;
+    const infants = initialInfants ?? parseOptionalIntParam(searchParams.get('infants'), 1);
+    if (adults == null && children == null && infants == null && !childAges) return null;
+    return { adults, children, infants, childAges };
+  });
   const [guests, setGuests] = useState<number | ''>(() => {
-    const raw = initialGuests ?? Number(searchParams.get('guests') || '2');
-    return Number.isFinite(raw) && raw >= 1 ? Math.floor(raw) : 2;
+    const raw = initialGuests ?? Number(searchParams.get('guests') || '');
+    const fromBreakdown =
+      (partyBreakdown?.adults ?? 0) + (partyBreakdown?.children ?? partyBreakdown?.childAges?.length ?? 0);
+    const resolved = Math.max(Number.isFinite(raw) && raw >= 1 ? Math.floor(raw) : 0, fromBreakdown);
+    return resolved >= 1 ? resolved : 2;
   });
   const effectiveGuests = Math.min(20, clampMin(guests, 1));
   const [selectedCity, setSelectedCity] = useState<string>(
@@ -121,7 +161,7 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
   const abortRef = useRef<AbortController | null>(null);
 
   const fetchChainAvailability = useCallback(
-    async (params: { checkIn: string; checkOut: string; guests: number; city: string }) => {
+    async (params: { checkIn: string; checkOut: string; guests: number; city: string; party?: SisterPartyParams | null }) => {
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
@@ -130,19 +170,17 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
       setLoading(true);
       setError(null);
       try {
-        const qs = new URLSearchParams();
-        if (params.checkIn) qs.set('checkIn', params.checkIn);
-        if (params.checkOut) qs.set('checkOut', params.checkOut);
-        qs.set('guests', String(Math.max(1, params.guests)));
-        if (params.city) qs.set('city', params.city);
-
-        const res = await fetch(buildApiUrl(`/api/public/chain/search?${qs.toString()}`), {
-          headers: {
-            ...getApiHeaders(getTenantContext()?.slug),
-            Accept: 'application/json',
+        const res = await fetchChainSearch(
+          {
+            checkIn: params.checkIn,
+            checkOut: params.checkOut,
+            guests: Math.max(1, params.guests),
+            city: params.city,
+            party: params.party,
           },
-          signal: controller.signal,
-        });
+          getTenantContext()?.slug,
+          controller.signal,
+        );
         if (!res.ok) {
           throw new Error(serverReason(await res.json().catch(() => null)) ?? t('sweep.unableToLoadChainAvailability'));
         }
@@ -163,11 +201,11 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
   );
 
   useEffect(() => {
-    void fetchChainAvailability({ checkIn, checkOut, guests: effectiveGuests, city: selectedCity });
+    void fetchChainAvailability({ checkIn, checkOut, guests: effectiveGuests, city: selectedCity, party: partyBreakdown });
     return () => {
       abortRef.current?.abort();
     };
-  }, [fetchChainAvailability, checkIn, checkOut, effectiveGuests, selectedCity]);
+  }, [fetchChainAvailability, checkIn, checkOut, effectiveGuests, selectedCity, partyBreakdown]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -176,8 +214,9 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
     if (checkOut) next.set('checkOut', checkOut);
     next.set('guests', String(effectiveGuests));
     if (selectedCity) next.set('city', selectedCity);
+    appendPartyQueryParams(next, partyBreakdown);
     setSearchParams(next, { replace: true });
-    void fetchChainAvailability({ checkIn, checkOut, guests: effectiveGuests, city: selectedCity });
+    void fetchChainAvailability({ checkIn, checkOut, guests: effectiveGuests, city: selectedCity, party: partyBreakdown });
   };
 
   const cities = useMemo(() => {
@@ -243,7 +282,12 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
             min={1}
             max={20}
             value={guests}
-            onChange={(e) => setGuests(toEditableInt(e.target.value))}
+            onChange={(e) => {
+              setGuests(toEditableInt(e.target.value));
+              if (partyBreakdown?.adults != null || partyBreakdown?.children != null || partyBreakdown?.childAges?.length) {
+                setPartyBreakdown(partyBreakdown?.infants ? { infants: partyBreakdown.infants } : null);
+              }
+            }}
             onBlur={() => setGuests((prev) => Math.min(20, clampMin(prev, 1)))}
             className="min-h-[44px] w-full rounded-lg border border-border-subtle px-3 py-2 text-base sm:text-sm text-text-primary bg-bg-surface"
             data-testid="chain-search-guests"
@@ -347,7 +391,7 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
         >
           {displayedProperties.map((property) => {
             const isAvailable = property.availableRooms > 0 && property.lowestAllInNightlyRateInr != null;
-            const href = buildPropertyRoomsHref(property, checkIn, checkOut, effectiveGuests);
+            const href = buildPropertyRoomsHref(property, checkIn, checkOut, effectiveGuests, partyBreakdown);
             const priceOnRequest = !isAvailable && (property.unpricedRooms ?? 0) > 0;
 
             return (
