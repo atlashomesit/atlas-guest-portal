@@ -129,25 +129,31 @@ export function useSetGuestStayMeta(): (meta: GuestStayMeta | null) => void {
 
 /**
  * Registers the active stay's host brand and contact metadata into GuestStayContext
- * (for CookieConsentBanner & GuestLinkFooter) and sessionStorage (for /privacy handoff).
+ * (for CookieConsentBanner & GuestLinkFooter) and optionally sessionStorage (for /privacy handoff).
  */
-export function useRegisterGuestStayMeta(meta: GuestStayMeta | null | undefined): void {
+export function useRegisterGuestStayMeta(
+  meta: GuestStayMeta | null | undefined,
+  options?: { persistToStorage?: boolean },
+): void {
   const setStayMeta = useSetGuestStayMeta();
   const hostBrandName = normalizeText(meta?.hostBrandName);
   const hostPhone = normalizeText(meta?.hostPhone);
   const hostEmail = normalizeText(meta?.hostEmail);
   const grievanceOfficerName = normalizeText(meta?.grievanceOfficerName);
+  const persistToStorage = options?.persistToStorage !== false;
 
   useEffect(() => {
     const next = normalizeMeta({ hostBrandName, hostPhone, hostEmail, grievanceOfficerName });
     if (next) {
       setStayMeta(next);
-      writeStoredGuestStayMeta(next, true);
+      if (persistToStorage) {
+        writeStoredGuestStayMeta(next, true);
+      }
     } else {
       setStayMeta(null);
     }
     return () => {
       setStayMeta(null);
     };
-  }, [setStayMeta, hostBrandName, hostPhone, hostEmail, grievanceOfficerName]);
+  }, [setStayMeta, hostBrandName, hostPhone, hostEmail, grievanceOfficerName, persistToStorage]);
 }

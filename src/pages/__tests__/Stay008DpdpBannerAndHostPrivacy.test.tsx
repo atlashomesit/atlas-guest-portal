@@ -243,9 +243,11 @@ describe("STAY-008-FE: DPDP cookie banner & host-branded privacy notice across a
     } as TenantInfo);
 
     window.history.pushState({}, "", "/terms?stayHost=Destiny%20Leisure");
+    await import("../Terms");
     render(<App />);
-    const h1 = await screen.findByRole("heading", { level: 1 });
     await settle();
+    await settle();
+    const h1 = screen.getByRole("heading", { level: 1 });
 
     expect(document.getElementById("navbar_container")).toBeNull();
     expect(screen.queryByTestId("support-widget-trigger")).toBeNull();

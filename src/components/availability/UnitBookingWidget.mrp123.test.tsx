@@ -21,7 +21,8 @@ vi.mock('@/runtime-config', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   hasRuntimeConfig: () => true,
 }));
-vi.mock('@/tenant/tenantContext', () => ({
+vi.mock('@/tenant/tenantContext', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/tenant/tenantContext')>()),
   getTenantContext: () => ({ slug: 'atlas', name: 'Atlastays', paymentProvider: 'RAZORPAY', bookingMode: 'ONLINE' }),
 }));
 vi.mock('@/api/client', () => ({
