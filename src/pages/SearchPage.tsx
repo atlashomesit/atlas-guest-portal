@@ -1430,6 +1430,10 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
   /** TASK-4070: only true once the availability fetch resolved with real data. */
   const dateAvailConfirmed =
     explicitDateSearch && !hasInvalidDates && (isMarketplaceSearch ? (!isLoading && !apiError) : (!dateAvailLoading && dateAvailableIds !== null));
+  const confirmedAvailableListingIds = useMemo(
+    () => (explicitDateSearch && dateAvailConfirmed ? new Set(filteredUnits.map((u) => u.numericId)) : null),
+    [explicitDateSearch, dateAvailConfirmed, filteredUnits],
+  );
   const queryString = searchParams.toString();
   const querySuffix = queryString ? `?${queryString}` : "";
   const approximatePinHint = useMemo(
@@ -1488,7 +1492,9 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
             {isMarketplaceSearch && destinationParam
               ? `Stays in ${destinationParam}`
               : checkIn && checkOut
-              ? `${filteredUnits.length} ${filteredUnits.length === 1 ? "home" : "homes"}${dateAvailConfirmed ? " for your dates" : dateAvailLoading ? " — checking availability" : ""}`
+              ? !hasInvalidDates && (isLoading || dateAvailLoading)
+                ? `${t("searchPage.checkingAvailability")}…`
+                : `${filteredUnits.length} ${filteredUnits.length === 1 ? "home" : "homes"}${dateAvailConfirmed ? " for your dates" : ""}`
               : isMarketplaceSearch
               ? "Atlastays"
               : getTenantBrandName()}
@@ -1497,12 +1503,10 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
             {checkIn && checkOut && !hasInvalidDates
               ? (dateAvailUnconfirmed
                   ? "We couldn't confirm live availability for these dates, so we're showing all homes — please reconfirm with the host before booking. Refine with price, guests, and amenities below."
-                  : "Homes below are filtered to those available for your dates when our live check succeeds. You can still refine with price, guests, and amenities.")
+                  : "Live availability and all-inclusive prices for your dates.")
               : "Browse all homes. Filter by price, guests and amenities below."}
           </p>
         </header>
-
-        <RecentlyViewedStrip />
 
         <div className={!showEmptyState || isMarketplaceSearch ? "search-support-group" : "search-support-group search-support-group--empty"}>
         <div className="search-filter-summary">
@@ -1632,7 +1636,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
 
           <div className="search-filters__row search-filters__row--meta">
             <span className="text-sm text-text-muted">
-              {!isLoading && listings.length > 0
+              {!isLoading && !dateAvailLoading && listings.length > 0
                 ? filteredUnits.length === 0 && hasActiveFilters
                   ? "No properties match your filters"
                   : `${filteredUnits.length} ${filteredUnits.length === 1 ? "property" : "properties"} found`
@@ -2664,6 +2668,14 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
         )}
           </div>
         </div>
+
+        {!(explicitDateSearch && !hasInvalidDates && (isLoading || dateAvailLoading)) && (
+          <RecentlyViewedStrip
+            availableListingIds={confirmedAvailableListingIds}
+            availabilityConfirmed={dateAvailConfirmed}
+            querySuffix={querySuffix}
+          />
+        )}
       </div>
       <SearchByImageModal
         isOpen={imageSearchOpen}
