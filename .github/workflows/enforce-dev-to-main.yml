@@ -4,11 +4,14 @@ name: Enforce qa → main
 # This workflow fails any PR to main whose head branch is not `qa`.
 # Non-negotiable per founder decision 2026-05-14; narrowed dev -> qa by the release train.
 #
-# Trigger scope: `opened` + `reopened` only — the head branch of an open PR
-# cannot change without closing + reopening, so re-validating on every
-# `synchronize` (default) is pure waste. The trim cut billed GHA minutes
-# ~95% on 2026-05-23 (was ~1,600 min/mo across 5 repos, now ~50).
-# Do NOT add `synchronize` back without a cost review.
+# Trigger scope: `opened` + `reopened` + `synchronize` on PRs targeting `main`.
+# History: 2026-05-23 trimmed `synchronize` when PRs to `main` came from `dev`
+# (~1,600 min/mo across 5 repos). Since TASK-7725 (2026-08-11) `main` PRs come
+# ONLY from `qa`, so `synchronize` only fires when a second hotfix lands on `qa`
+# while a `qa -> main` PR is open (~5 billed min/mo total across 4 train repos).
+# Restored 2026-12-29 (founder-approved in-session, GHA-COST-APPROVED: 5) so
+# concurrent `qa` hotfixes no longer strand open `qa -> main` PRs without the
+# required "PR source must be qa" check on the new HEAD commit.
 #
 # ── RENAMED (2026-10-17, founder-directed, TASK-10298711) ─────────────────────────
 # The required check on main used to be named "PR source must be dev", which was
@@ -19,11 +22,11 @@ name: Enforce qa → main
 # renaming this job again deadlocks every promotion unless protection changes first.
 # ─────────────────────────────────────────────────────────────────────────────────
 #
-# GHA-COST-APPROVED: 1
+# GHA-COST-APPROVED: 5
 
 on:
   pull_request:
-    types: [opened, reopened]
+    types: [opened, reopened, synchronize]
     branches: [main]
 
 permissions:
