@@ -144,7 +144,8 @@
     "wholeDormJustYourGroup": "The whole dorm, just your group",
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm.",
     "multiRoomChildrenNote": "حجز عدة غرف معاً غير متاح مع الأطفال بعد — يرجى حجز كل غرفة بشكل منفصل لتطبيق أسعار الأطفال بدقة.",
-    "adults": "البالغون"
+    "adults": "البالغون",
+    "directUpiZeroFee": "ادفع مباشرة عبر UPI QR · رسوم ₹0"
   },
   "checkout": {
     "messageTheHost": "راسل المضيف",
@@ -1562,7 +1563,8 @@
     "allAmenitiesListAria": "قائمة جميع المرافق",
     "askTheHost": "اسأل المضيف",
     "closeLabel": "إغلاق",
-    "loadingLabel": "جارٍ التحميل..."
+    "loadingLabel": "جارٍ التحميل...",
+    "payHostDirectUpiSub": "تدفع للمضيف مباشرة عبر UPI QR. بدون أي رسوم بوابة دفع."
   },
   "rebookingAssist": {
     "seoTitle": "مساعدة إعادة الحجز، إقامات مماثلة",

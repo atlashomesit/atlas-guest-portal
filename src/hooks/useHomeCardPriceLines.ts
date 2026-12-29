@@ -4,7 +4,7 @@ import { useLocation } from "react-router-dom";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { isHostelDorm } from "../components/hostel/HostelDormBadge";
 import { getTenantContext } from "../tenant/tenantContext";
-import { hasOnlinePaymentRail } from "../tenant/paymentRail";
+import { hasRazorpayRail } from "../tenant/paymentRail";
 import { SIMILAR_STAY_PRICE_HINT } from "../utils/marketplaceBackHref";
 import {
   marketplaceStayNights,
@@ -46,7 +46,7 @@ export function useHomeCardPriceLines(
   const location = useLocation();
   const { format: formatCurrency } = useCurrency();
   const tenant = getTenantContext();
-  const paymentFeeCharged = hasOnlinePaymentRail(tenant);
+  const paymentFeeCharged = hasRazorpayRail(tenant);
   const { checkIn, checkOut, guests } = useHomeSearchSelections(location.search);
 
   const stay = React.useMemo<MarketplaceStay>(

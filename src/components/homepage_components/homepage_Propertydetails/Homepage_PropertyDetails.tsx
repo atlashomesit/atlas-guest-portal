@@ -15,7 +15,7 @@ import {
 } from '@/tenant/tenantContext';
 import { useListingTenantName } from '@/hooks/useListingTenantName';
 import { isMarketplaceHostname, isMarketplaceMode } from '@/tenant/tenantResolver';
-import { hasOnlinePaymentRail } from '@/tenant/paymentRail';
+import { hasDirectUpiQrRail, hasOnlinePaymentRail, hasRazorpayRail } from '@/tenant/paymentRail';
 import { useMessageHost } from '@/tenant/messageHost';
 import { usePaidOnAtlastays } from '@/tenant/paymentCollector';
 import { getTenantListingAddress, getTenantOverrides, shouldHideAtlasBranding } from '@/tenant/tenantOverrides';
@@ -2277,9 +2277,11 @@ useEffect(() => {
         ? (effectiveTenantBrand ? t('propertyDetails.listedBy', { name: effectiveTenantBrand }) : t('propertyDetails.yourHost'))
         : (effectiveTenantBrand ? t('propertyDetails.listedBy', { name: effectiveTenantBrand }) : t('propertyDetails.listedBy', { name: ppBrandName }));
     const ppHostInitial = getHostAvatarInitial(ppHostDisplayName);
-    // TASK-7428 / MKT-011: shared predicate for "an online gateway will actually charge this guest" —
-    // uses effectiveTenantCtx so marketplace listings use the listing host's real bookingMode.
+    // TASK-7428 / MKT-011 / TASK-10300106: `ppHasOnlinePayment` covers any online checkout (Razorpay + UPI_QR);
+    // Razorpay/card/netbanking copy strictly gates on `hasRazorpayRail(effectiveTenantCtx)`.
     const ppHasOnlinePayment = !messageHost && hasOnlinePaymentRail(effectiveTenantCtx);
+    const ppHasRazorpayPayment = !messageHost && hasRazorpayRail(effectiveTenantCtx);
+    const ppHasDirectUpiQr = !messageHost && hasDirectUpiQrRail(effectiveTenantCtx);
     // GUEST-059: the selected rate plan's own cancellation wording wins over the listing-tier prose,
     // so this block, the trust row and the booking box never disagree about the same stay.
     // GUEST-062: a listing with no times of its own shows the standard times its tenant's FAQ states (null when the FAQ states none).
@@ -2984,11 +2986,13 @@ useEffect(() => {
                         <PpCheckIcon size={16} />
                         <span>
                           <b>{t(ppPaidOnAtlastays ? 'propertyDetails.payOnAtlastays' : 'propertyDetails.directBookingNoMiddlemen', { site: 'atlastays.com' })}</b>
-                          {/* TASK-7428: only claim the Razorpay rail when a gateway will actually
-                              take the payment. On a WhatsApp-handoff / pay-on-arrival tenant no
-                              payment is taken on this site at all. */}
-                          {ppHasOnlinePayment && !ppPaidOnAtlastays && (
+                          {/* TASK-7428 / TASK-10300106: only claim Razorpay when Razorpay is active;
+                              UPI_QR-only hosts show direct UPI QR copy instead. */}
+                          {ppHasRazorpayPayment && !ppPaidOnAtlastays && (
                             <span className="pp-meta">{t('propertyDetails.payHostViaRazorpay')}</span>
+                          )}
+                          {ppHasDirectUpiQr && !ppPaidOnAtlastays && (
+                            <span className="pp-meta">{t('propertyDetails.payHostDirectUpiSub')}</span>
                           )}
                         </span>
                       </li>
@@ -3831,8 +3835,10 @@ useEffect(() => {
                       <div className="pp-trust-s">
                         {ppPaidOnAtlastays
                           ? t('propertyDetails.payOnAtlastays', { site: 'atlastays.com' })
-                          : ppHasOnlinePayment
+                          : ppHasRazorpayPayment
                           ? t('propertyDetails.payHostOnlineSub')
+                          : ppHasDirectUpiQr
+                          ? t('propertyDetails.payHostDirectUpiSub')
                           : t('propertyDetails.payHostOfflineSub')}
                       </div>
                     </div>

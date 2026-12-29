@@ -144,7 +144,8 @@
     "wholeDormJustYourGroup": "The whole dorm, just your group",
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm.",
     "multiRoomChildrenNote": "Бронирование нескольких номеров одновременно с детьми пока недоступно — пожалуйста, бронируйте каждый номер отдельно для точного расчёта детских тарифов.",
-    "adults": "Взрослые"
+    "adults": "Взрослые",
+    "directUpiZeroFee": "Прямая оплата по UPI QR · комиссия ₹0"
   },
   "checkout": {
     "messageTheHost": "Написать хозяину",
@@ -1562,7 +1563,8 @@
     "allAmenitiesListAria": "Список всех удобств",
     "askTheHost": "Спросить хозяина",
     "closeLabel": "Закрыть",
-    "loadingLabel": "Загрузка..."
+    "loadingLabel": "Загрузка...",
+    "payHostDirectUpiSub": "Вы платите напрямую хозяину через UPI QR. Без комиссии платёжного шлюза."
   },
   "rebookingAssist": {
     "seoTitle": "Помощь с переселением, равноценное жилье",

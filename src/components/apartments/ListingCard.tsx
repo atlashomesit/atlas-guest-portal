@@ -19,7 +19,7 @@ import {
   resolveListingCardCancellationChip,
   type CancellationTier,
 } from "../../utils/cancellationPolicy";
-import { hasOnlinePaymentRail } from "../../tenant/paymentRail";
+import { hasRazorpayRail } from "../../tenant/paymentRail";
 import MarketplaceCardPriceBlock from "../marketplace/MarketplaceCardPriceBlock";
 import type { MarketplaceCardPrice } from "../../hooks/useMarketplaceCardPrices";
 import { getListingDisplayName } from "../../lib/listingDisplayName";
@@ -161,9 +161,9 @@ const ListingCard: React.FC<ListingCardProps> = ({
       : tenantProcessingFeePercent;
   const reviewsHref = href ? `${href}#reviews` : `/property/${id}#reviews`;
   const cancellationChip = resolveListingCardCancellationChip(cancellationTier);
-  // TASK-101158: never claim "Secure Razorpay payments" on a tenant with no online rail
-  // (bookingMode WHATSAPP/MANUAL or paymentProvider null) — omit the chip, don't reword it.
-  const showRazorpayChip = !messageHost && hasOnlinePaymentRail();
+  // TASK-101158 / TASK-10300106: never claim "Secure Razorpay payments" on a tenant without Razorpay
+  // (UPI_QR / UPI_DEEPLINK / WHATSAPP / MANUAL / Trial / Blocked) — omit the chip.
+  const showRazorpayChip = !messageHost && hasRazorpayRail();
   const { format: formatCurrency } = useCurrency();
   const { booking } = useBooking();
 

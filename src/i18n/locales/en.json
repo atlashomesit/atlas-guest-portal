@@ -144,7 +144,8 @@
     "viewPrivateRooms": "View private rooms",
     "wholeDormJustYourGroup": "The whole dorm, just your group",
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm.",
-    "adults": "Adults"
+    "adults": "Adults",
+    "directUpiZeroFee": "Pay directly via UPI QR · ₹0 gateway fee"
   },
   "checkout": {
     "messageTheHost": "Message the host",
@@ -1562,7 +1563,8 @@
     "allAmenitiesListAria": "List of all amenities",
     "askTheHost": "Ask the host",
     "closeLabel": "Close",
-    "loadingLabel": "Loading..."
+    "loadingLabel": "Loading...",
+    "payHostDirectUpiSub": "You pay the host directly via UPI QR. Zero payment gateway fee."
   },
   "rebookingAssist": {
     "seoTitle": "Rebooking Assist, Comparable Stays",

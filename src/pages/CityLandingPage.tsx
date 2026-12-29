@@ -1,5 +1,5 @@
 import { useMarketplaceCardPrices, type MarketplaceCardPriceItem } from '../hooks/useMarketplaceCardPrices';
-import { hasOnlinePaymentRail } from '../tenant/paymentRail';
+import { hasRazorpayRail } from '../tenant/paymentRail';
 import { isPaidOnAtlastays } from '../tenant/paymentCollector';
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -439,7 +439,7 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
     return cardList.map((c) => ({
       id: c.listingId,
       tenantSlug: c.tenantSlug ?? own?.slug ?? "",
-      chargesOnlinePaymentFee: c.marketplace ? c.chargesOnlinePaymentFee : hasOnlinePaymentRail(own),
+      chargesOnlinePaymentFee: c.marketplace ? c.chargesOnlinePaymentFee : hasRazorpayRail(own),
     }));
   }, [cardList]);
   const cardPrices = useMarketplaceCardPrices(quoteItems, NO_STAY);

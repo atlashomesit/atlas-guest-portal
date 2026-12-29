@@ -308,6 +308,10 @@ interface BookingSummary {
   isDepartureDay?: boolean;
   /** STAY-019: Server flag indicating whether self-service stay extension is eligible. */
   canExtendStay?: boolean;
+  /** TASK-10300105 / TASK-10300108: Server capability flags for self-service modification, reschedule, and cancellation. */
+  canRequestModification?: boolean;
+  canInstantReschedule?: boolean;
+  canRequestCancellation?: boolean;
   /** TASK-10300077: Host business brand name for white-label stay display. */
   hostBrandName?: string | null;
   /** TASK-10300076: Host-configured Google Maps share/pin URL (preferred over raw address search). */
@@ -1623,22 +1627,40 @@ export default function BookingConfirmationPage() {
     ? `/check-in/${encodeURIComponent(effectiveBookingRef)}${token ? `?t=${encodeURIComponent(token)}` : ""}`
     : "";
   const supportsPush = typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window;
-  const canRequestModification = !isCancelled && !!token;
-  // GUEST-089: Self-service instant stay extension for direct Confirmed/CheckedIn bookings with online payment rail.
-  const normalizedBookingStatus = (booking.status || "").toLowerCase();
+  // GUEST-089 & TASK-10300105 / TASK-10300108: Self-service modification, instant reschedule,
+  // cancellation, and extension capability gates (respecting server flags + stay status + OTA).
+  const normalizedBookingStatus = (booking.status || "").trim().toLowerCase().replace(/[\s_-]+/g, "");
+  const isConfirmedStay = normalizedBookingStatus === "confirmed";
   const isDirectBooking =
     booking.isOtaBooking !== true &&
     !/^(airbnb|booking\.?com|agoda|makemytrip|mmt|goibibo|expedia|channex|ota|vrbo|tripadvisor)/i.test(
       (booking.bookingSource || "").trim()
     );
+  const normalizedCancellationPolicy = (booking.cancellationPolicy ?? "").trim().toLowerCase().replace(/[\s_-]+/g, "");
+  const canRequestModification =
+    !!token &&
+    isConfirmedStay &&
+    isDirectBooking &&
+    booking.canRequestModification !== false;
+  const canInstantReschedule =
+    !!token &&
+    isConfirmedStay &&
+    isDirectBooking &&
+    booking.canInstantReschedule !== false &&
+    (booking.canInstantReschedule === true || normalizedCancellationPolicy === "flexible");
+  const canRequestCancellation =
+    !!token &&
+    isConfirmedStay &&
+    isDirectBooking &&
+    booking.canRequestCancellation !== false &&
+    normalizedCancellationPolicy !== "nonrefundable";
   const canExtendStay =
     !isCancelled &&
     !isOfflineCachedCopy &&
     !companionToken &&
     !!token &&
     (normalizedBookingStatus === "confirmed" ||
-      normalizedBookingStatus === "checkedin" ||
-      normalizedBookingStatus === "checked_in") &&
+      normalizedBookingStatus === "checkedin") &&
     isDirectBooking &&
     booking.onlinePaymentEnabled !== false &&
     booking.canExtendStay !== false;
@@ -2368,7 +2390,7 @@ export default function BookingConfirmationPage() {
               {formatCurrency(booking.totalAmount ?? 0, { locale: intlLocale, currency: booking.currency })}
             </span>
           </div>
-          {token && booking.status === "Confirmed" && booking.isOtaBooking !== true && (
+          {canRequestModification && token && (
             <StayModifyCard
               bookingId={booking.bookingId}
               token={token}
@@ -3061,8 +3083,8 @@ export default function BookingConfirmationPage() {
           />
         )}
 
-        {/* GUEST-117: Instant self-service reschedule for eligible flexible direct bookings */}
-        {!isCancelled && !booking.isOtaBooking && (
+        {/* GUEST-117 / TASK-10300105 / TASK-10300108: Instant self-service reschedule for eligible flexible direct bookings */}
+        {canInstantReschedule && (
           <InstantRescheduleCard
             bookingId={booking.bookingId ?? bookingId}
             token={token}
@@ -3699,8 +3721,8 @@ export default function BookingConfirmationPage() {
           </div>
         )}
 
-        {/* TASK-350: guest self-service cancellation request */}
-        {canRequestModification && !cancelRequested && !hasPendingCancellationRequest && (
+        {/* TASK-350 / TASK-10300105 / TASK-10300108: guest self-service cancellation request */}
+        {canRequestCancellation && !cancelRequested && !hasPendingCancellationRequest && (
           <div className="rounded-2xl border border-red-100 bg-red-50/40 p-5 space-y-3">
             <h2 className="text-sm font-semibold text-red-800">{t("confirmation.requestCancellation")}</h2>
             <p className="text-sm text-red-700">
