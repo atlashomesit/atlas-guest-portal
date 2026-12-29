@@ -198,6 +198,13 @@ describe("POS-067 Pay now on the guest QR page", () => {
     failHandler?.();
     await settle();
     expect(screen.getByTestId("pos-qr-pay-now-message")).toHaveTextContent("did not go through");
-    expect(posts()).toHaveLength(2); // a second create for the retry, still no verify
+    expect(posts().filter((c: any[]) => String(c[0]).endsWith("/create-payment-order"))).toHaveLength(2);
+    expect(posts().filter((c: any[]) => String(c[0]).endsWith("/verify-payment"))).toHaveLength(0);
+    const failurePost = posts().find((c: any[]) => String(c[0]).includes("/api/Razorpay/checkout-failure"));
+    expect(failurePost).toBeDefined();
+    expect(JSON.parse(failurePost[1].body)).toMatchObject({
+      surface: "pos-qr-paynow",
+      razorpayOrderId: "order_RzpReal0001",
+    });
   });
 });

@@ -160,4 +160,79 @@ describe('StayExtensionCard (DATA-007)', () => {
 
     delete (window as unknown as { Razorpay?: unknown }).Razorpay;
   });
+
+  it('PAY-1169: reports payment.failed telemetry and shows honest copy on domain mismatch', async () => {
+    let failedCb: ((res: unknown) => void) | null = null;
+    class MockRazorpay {
+      on(event: string, cb: (res: unknown) => void) {
+        if (event === 'payment.failed') failedCb = cb;
+      }
+      open() {}
+    }
+    (window as unknown as { Razorpay?: unknown }).Razorpay = MockRazorpay;
+
+    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
+      if (url.includes('/extend-quote')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ available: true, extraNights: 1, extraTotalAmount: 5000, currency: 'INR' }),
+        } as Response;
+      }
+      if (url.includes('/extend-order')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            orderId: 'order_ext_fail',
+            keyId: 'rzp_test_fail',
+            amountPaise: 500000,
+            currency: 'INR',
+          }),
+        } as Response;
+      }
+      return { ok: true, status: 200, json: async () => ({}) } as Response;
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <StayExtensionCard
+        bookingId={109}
+        token="tok_ext_fail"
+        currentCheckoutDateIso="2026-12-20"
+        currentCheckoutDisplay="20 Dec 2026"
+        currency="INR"
+        guestName="Asha"
+        propertyName="Sea View Villa"
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('extend-stay-trigger'));
+    fireEvent.change(screen.getByTestId('extend-stay-date-input'), { target: { value: '2026-12-21' } });
+    await settle();
+    fireEvent.click(screen.getByTestId('extend-stay-pay-btn'));
+    await settle();
+
+    expect(failedCb).not.toBeNull();
+    failedCb!({
+      error: {
+        code: 'BAD_REQUEST_ERROR',
+        source: 'business',
+        reason: 'payment_risk_check_failed',
+        description: 'Payment blocked as website does not match registered website(s)',
+      },
+    });
+    await settle();
+
+    const telemetry = fetchMock.mock.calls.find((c) => String(c[0]).includes('/api/guest/bookings/109/payment-failure'));
+    expect(telemetry).toBeDefined();
+    expect(String(telemetry![0])).toContain('t=tok_ext_fail');
+    expect(JSON.parse(String((telemetry![1] as RequestInit).body))).toMatchObject({
+      razorpayOrderId: 'order_ext_fail',
+      errorReason: 'payment_risk_check_failed',
+    });
+    expect(screen.getByTestId('extend-stay-pay-error').textContent).toMatch(/quick payment pop-up is temporarily unavailable/i);
+
+    delete (window as unknown as { Razorpay?: unknown }).Razorpay;
+  });
 });

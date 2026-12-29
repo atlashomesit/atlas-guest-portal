@@ -4,6 +4,8 @@
  * does no money maths. Fail-safe: any refusal is returned in plain words and the order simply stays unpaid.
  */
 import { buildApiUrl, getApiHeaders } from "../../api/client";
+import { failureDetailsFromRazorpayEvent, reportOrderPaymentFailure } from "@/api/paymentFailureClient";
+import { isRazorpayDomainOrBusinessFailure, mapRazorpayFailureCode } from "@/utils/razorpayGuestErrors";
 import { translate } from '@/i18n/i18n';
 import { serverReason } from '@/utils/serverReason';
 
@@ -108,7 +110,11 @@ export function loadRazorpayCheckout(): Promise<void> {
  * Opens Razorpay Checkout for the order the API created. Resolves with what Checkout returned on payment; rejects with a PayNowError when the guest closes
  * the window (`code: "DISMISSED"`) or the payment fails (`code: "PAYMENT_FAILED"`).
  */
-export function openCheckout(order: PayNowOrder, tenantName: string): Promise<PayNowCheckoutResult> {
+export function openCheckout(
+  order: PayNowOrder,
+  tenantName: string,
+  tenantSlug?: string | null,
+): Promise<PayNowCheckoutResult> {
   return new Promise<PayNowCheckoutResult>((resolve, reject) => {
     const checkout = new window.Razorpay({
       key: order.keyId,
@@ -121,7 +127,17 @@ export function openCheckout(order: PayNowOrder, tenantName: string): Promise<Pa
       modal: { ondismiss: () => reject(new PayNowError("Payment was not completed. You have not been charged. You can try again.", "DISMISSED")) },
       theme: { color: "#9e402a" },
     });
-    checkout.on("payment.failed", () => reject(new PayNowError("The payment did not go through. You have not been charged. Please try again, or pay at the counter.", "PAYMENT_FAILED")));
+    checkout.on("payment.failed", (failRes: unknown) => {
+      const details = failureDetailsFromRazorpayEvent(failRes);
+      reportOrderPaymentFailure(tenantSlug ?? null, "pos-qr-paynow", {
+        ...details,
+        orderId: order.orderId || details.orderId,
+      });
+      const message = isRazorpayDomainOrBusinessFailure(details)
+        ? mapRazorpayFailureCode(details.code ?? undefined, details.description ?? undefined, details.reason, details.source)
+        : "The payment did not go through. You have not been charged. Please try again, or pay at the counter.";
+      reject(new PayNowError(message, "PAYMENT_FAILED"));
+    });
     checkout.open();
   });
 }

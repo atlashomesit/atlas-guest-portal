@@ -63,8 +63,13 @@ import { formatCurrency } from '@/utils/formatting';
 import { formatDateInTimezone } from '@/utils/dateHelpers';
 import { TerminalCheckoutOutcomeEvents, track } from '@/lib/events';
 import { trackMetaInitiateCheckout, trackMetaPurchase } from '@/utils/metaPixel';
-import { mapRazorpayFailureCode } from '@/utils/razorpayGuestErrors';
-import { failureDetailsFromRazorpayEvent, reportPaymentFailure } from '@/api/paymentFailureClient';
+import { isRazorpayDomainOrBusinessFailure, mapRazorpayFailureCode } from '@/utils/razorpayGuestErrors';
+import {
+  failureDetailsFromRazorpayEvent,
+  reportPaymentFailure,
+  requestHostedPaymentFallback,
+  type PaymentFailureDetails,
+} from '@/api/paymentFailureClient';
 import { createRazorpayWindowWatch, isRazorpayContainerVisible } from '@/utils/razorpayWindowWatch';
 import {
   isServerTotalConfirmRequired,
@@ -1788,7 +1793,13 @@ const GuestDetailsPage: React.FC = () => {
   const [phoneVerifiedBanner, setPhoneVerifiedBanner] = useState(false);
   const [paymentCancelled, setPaymentCancelled] = useState(false);
   /** FOUNDER RULED 2026-10-19: set by the first `payment.failed`; drives the "Payment didn't go through" panel. */
-  const [paymentFailure, setPaymentFailure] = useState<{ reasonText: string; code: string; at: number } | null>(null);
+  const [paymentFailure, setPaymentFailure] = useState<{
+    reasonText: string;
+    code: string;
+    at: number;
+    hostedFallbackUrl?: string | null;
+    hostedFallbackLoading?: boolean;
+  } | null>(null);
   /** True once the order API said this listing's host cannot take an online payment (422 provider not configured). */
   const [hostOffline, setHostOffline] = useState(false);
   /** Funnel: `enter_contact` fires once per page visit, the first time the guest gets through the form and taps Pay. */
@@ -3460,9 +3471,14 @@ const GuestDetailsPage: React.FC = () => {
               rzp.on('payment.failed', (failRes: unknown) => {
                 clearTimers();
                 paymentCompleted = true;
-                const fr = failRes as { error?: { code?: string; description?: string } };
-                const code = String(fr?.error?.code ?? '');
-                const desc = String(fr?.error?.description ?? '');
+                const details = failureDetailsFromRazorpayEvent(failRes);
+                const code = details.code ?? '';
+                const desc = details.description ?? '';
+                const isDomainOrBusiness = isRazorpayDomainOrBusinessFailure(details);
+                const failurePayload: PaymentFailureDetails = {
+                  ...details,
+                  orderId: orderId || details.orderId,
+                };
 
                 // Do NOT abandon-checkout here: the guest may tap Pay again on the same hold
                 // (TASK-2906 resume / re-order). Inventory is released on modal dismiss (handleClose)
@@ -3470,14 +3486,38 @@ const GuestDetailsPage: React.FC = () => {
                 // TASK-10087: terminal outcome — anonymous identifiers only, no PII.
                 track(TerminalCheckoutOutcomeEvents.PaymentFailed, holdListingId ? Number(holdListingId) : 0);
                 // GUEST-028: keep what Razorpay said (and which website this ran on), so a refusal that blocks every guest is seen.
-                reportPaymentFailure(bookingId, bookingToken ?? pendingBookingTokenRef.current, effectiveTenantSlug, {
-                  ...failureDetailsFromRazorpayEvent(failRes),
-                  orderId: orderId,
-                });
+                reportPaymentFailure(
+                  bookingId,
+                  bookingToken ?? pendingBookingTokenRef.current,
+                  effectiveTenantSlug,
+                  failurePayload,
+                );
                 // FOUNDER RULED 2026-10-19: after the FIRST failed payment show "Payment didn't go through" with
                 // [Try again] and [Message the host on WhatsApp]. The dates stay held until the 10-minute mark.
+                const failureAt = Date.now();
                 setOrderError(null);
-                setPaymentFailure({ reasonText: mapRazorpayFailureCode(code, desc), code, at: Date.now() });
+                setPaymentFailure({
+                  reasonText: mapRazorpayFailureCode(code, desc, details.reason, details.source),
+                  code,
+                  at: failureAt,
+                  hostedFallbackUrl: null,
+                  hostedFallbackLoading: isDomainOrBusiness,
+                });
+                if (isDomainOrBusiness) {
+                  void requestHostedPaymentFallback({
+                    bookingId,
+                    bookingToken: bookingToken ?? pendingBookingTokenRef.current,
+                    holdToken: activeHoldToken ?? latestHoldRef.current.holdToken,
+                    tenantSlug: effectiveTenantSlug,
+                    failure: failurePayload,
+                  }).then((fallback) => {
+                    setPaymentFailure((prev) =>
+                      prev && prev.at === failureAt
+                        ? { ...prev, hostedFallbackLoading: false, hostedFallbackUrl: fallback?.paymentUrl ?? null }
+                        : prev,
+                    );
+                  });
+                }
                 // TASK-2906: Store the order ID and amount so "Try again" can reuse the same order inside the window
                 setRazorpayOrderId(orderId);
                 setRazorpayAmountPaise(amountPaise);
@@ -3509,16 +3549,38 @@ const GuestDetailsPage: React.FC = () => {
                 clearTimers();
                 paymentCompleted = true;
                 track(TerminalCheckoutOutcomeEvents.PaymentFailed, holdListingId ? Number(holdListingId) : 0);
-                reportPaymentFailure(bookingId, bookingToken ?? pendingBookingTokenRef.current, effectiveTenantSlug, {
+                const watchdogFailure: PaymentFailureDetails = {
                   code: 'CHECKOUT_DID_NOT_OPEN',
                   description: 'The Razorpay payment window did not open or closed without telling the page',
                   orderId,
-                });
+                };
+                reportPaymentFailure(
+                  bookingId,
+                  bookingToken ?? pendingBookingTokenRef.current,
+                  effectiveTenantSlug,
+                  watchdogFailure,
+                );
+                const failureAt = Date.now();
                 setOrderError(null);
                 setPaymentFailure({
                   reasonText: t('r5.guestDetails.paymentWindowNotOpen'),
                   code: 'CHECKOUT_DID_NOT_OPEN',
-                  at: Date.now(),
+                  at: failureAt,
+                  hostedFallbackUrl: null,
+                  hostedFallbackLoading: true,
+                });
+                void requestHostedPaymentFallback({
+                  bookingId,
+                  bookingToken: bookingToken ?? pendingBookingTokenRef.current,
+                  holdToken: activeHoldToken ?? latestHoldRef.current.holdToken,
+                  tenantSlug: effectiveTenantSlug,
+                  failure: watchdogFailure,
+                }).then((fallback) => {
+                  setPaymentFailure((prev) =>
+                    prev && prev.at === failureAt
+                      ? { ...prev, hostedFallbackLoading: false, hostedFallbackUrl: fallback?.paymentUrl ?? null }
+                      : prev,
+                  );
                 });
                 // The order Razorpay's window refused is not reused: "Try again" starts a fresh order on the SAME hold.
                 setRazorpayOrderId(null);
@@ -5352,7 +5414,14 @@ const GuestDetailsPage: React.FC = () => {
                 countdown={countdown}
                 holdActive={holdLive}
                 contact={failedPaymentContact}
+                hostedFallbackUrl={paymentFailure.hostedFallbackUrl}
+                hostedFallbackLoading={paymentFailure.hostedFallbackLoading}
+                onHostedFallbackClick={() => {
+                  // Once the guest leaves for Razorpay's hosted payment link, never abandon the hold from pagehide.
+                  checkoutSettledRef.current = true;
+                }}
                 onTryAgain={() => {
+                  checkoutSettledRef.current = false;
                   setPaymentFailure(null);
                   // Same hold, same window: handleSubmit reuses a live hold and starts a new one only after the 10 minutes ended.
                   void handleSubmit({ preventDefault: () => {} } as React.FormEvent);
@@ -7362,6 +7431,10 @@ const gdStyles = `
   background: var(--gd-coral); color: #fff; font-weight: 700; font-size: 14px;
 }
 .gd-fail-try:disabled { opacity: .6; cursor: default; }
+.gd-banner a.gd-fail-fallback {
+  min-height: 44px; padding: 0 20px; border-radius: 10px; display: inline-flex; align-items: center;
+  background: #047857; color: #fff; text-decoration: none; font-weight: 700; font-size: 14px;
+}
 .gd-banner a.gd-fail-host {
   min-height: 44px; padding: 0 18px; border-radius: 10px; display: inline-flex; align-items: center;
   border: 1.5px solid var(--gd-ink); color: var(--gd-ink); background: #fff; text-decoration: none; font-weight: 700; font-size: 14px;

@@ -60,7 +60,7 @@ export function CollectCheckout({
         setUpi(order);
       } else if (order.razorpayOrderId && order.razorpayKeyId && order.amountPaise) {
         const result = await openPayLinkCheckout(
-          { keyId: order.razorpayKeyId, orderId: order.razorpayOrderId, amountPaise: order.amountPaise },
+          { keyId: order.razorpayKeyId, orderId: order.razorpayOrderId, amountPaise: order.amountPaise, telemetrySurface: 'collect' },
           host.hostName,
           description,
         );
