@@ -1,6 +1,6 @@
 import { feePercent, feeAmount } from "../../utils/paymentFeeCopy";
 
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { forgetSavedDayEvent } from '@/utils/savedDayEvent';
 import { addDays, differenceInCalendarDays, format, startOfMonth } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
@@ -273,18 +273,37 @@ const PRICE_TRY_AGAIN_STYLE = { background: 'transparent', color: '#c2410c', bor
 export const BookingCoverPreview: React.FC<{ src: string; alt: string }> = ({ src, alt }) => {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    setLoaded(false);
-    setFailed(false);
+  const prevSrcRef = useRef(src);
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  // TASK-10300104: Never reset loaded on initial mount, and sync already-cached images
+  // via img.complete && img.naturalWidth > 0 so browser-cached covers never stay hidden.
+  useLayoutEffect(() => {
+    const img = imgRef.current ?? wrapperRef.current?.querySelector('img');
+    const alreadyLoaded = Boolean(img && img.complete && img.naturalWidth > 0);
+    if (prevSrcRef.current !== src) {
+      prevSrcRef.current = src;
+      setFailed(false);
+      setLoaded(alreadyLoaded);
+      return;
+    }
+    if (alreadyLoaded) {
+      setLoaded(true);
+      setFailed(false);
+    }
   }, [src]);
+
   if (failed) return null;
   return (
     <div
+      ref={wrapperRef}
       className="lv-booking-preview overflow-hidden rounded-xl border border-border-subtle mb-2"
       style={{ marginTop: 'var(--lv-preview-mt, -4px)', display: loaded ? undefined : 'none' }}
       data-testid="bw-cover-preview"
     >
       <OptimizedImage
+        ref={imgRef}
         src={src}
         alt={alt}
         className="w-full h-36 sm:h-40 object-cover"

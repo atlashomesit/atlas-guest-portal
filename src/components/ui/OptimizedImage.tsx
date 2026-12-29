@@ -91,139 +91,180 @@ export type OptimizedImageProps = Omit<React.ImgHTMLAttributes<HTMLImageElement>
   showSkeleton?: boolean;
 };
 
-export const OptimizedImage: React.FC<OptimizedImageProps> = ({
-  alt,
-  className,
-  decoding = "async",
-  loading = "lazy",
-  sizes = DEFAULT_SIZES,
-  src,
-  fallbackSrcs,
-  srcSet,
-  wrapperClassName,
-  showSkeleton = true,
-  fetchPriority,
-  referrerPolicy,
-  ...props
-}) => {
-  const [isLoaded, setIsLoaded] = React.useState(false);
-  const [loadFailed, setLoadFailed] = React.useState(false);
-  const [useFallbackToRaw, setUseFallbackToRaw] = React.useState(false);
-  const [candidateIndex, setCandidateIndex] = React.useState(0);
-
-  const fallbackKey = fallbackSrcs?.join("|") ?? "";
-  const candidateSrcs = React.useMemo(() => {
-    const out: string[] = [];
-    const seen = new Set<string>();
-    for (const raw of [src, ...(fallbackSrcs ?? [])]) {
-      const safe = sanitizeGuestImageUrl(raw);
-      if (safe && !seen.has(safe)) {
-        seen.add(safe);
-        out.push(safe);
-      }
-    }
-    return out;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- fallbackKey tracks fallbackSrcs contents stably
-  }, [src, fallbackKey]);
-
-  const safeSrc = candidateSrcs[candidateIndex];
-  const displaySrc = React.useMemo(
-    () => {
-      if (!safeSrc) return undefined;
-      if (useFallbackToRaw) return safeSrc;
-      return toTransformedGuestImageUrl(safeSrc, 768) ?? safeSrc;
+export const OptimizedImage = React.forwardRef<HTMLImageElement, OptimizedImageProps>(
+  (
+    {
+      alt,
+      className,
+      decoding = "async",
+      loading = "lazy",
+      sizes = DEFAULT_SIZES,
+      src,
+      fallbackSrcs,
+      srcSet,
+      wrapperClassName,
+      showSkeleton = true,
+      fetchPriority,
+      referrerPolicy,
+      ...props
     },
-    [safeSrc, useFallbackToRaw],
-  );
+    forwardedRef,
+  ) => {
+    const [isLoaded, setIsLoaded] = React.useState(false);
+    const [loadFailed, setLoadFailed] = React.useState(false);
+    const [useFallbackToRaw, setUseFallbackToRaw] = React.useState(false);
+    const [candidateIndex, setCandidateIndex] = React.useState(0);
 
-  const effectiveReferrerPolicy: React.HTMLAttributeReferrerPolicy | undefined =
-    referrerPolicy ?? (isExternalHttpUrl(safeSrc) || isExternalHttpUrl(displaySrc) ? "no-referrer" : undefined);
+    const fallbackKey = fallbackSrcs?.join("|") ?? "";
+    const resetKey = `${src}|${fallbackKey}`;
+    const prevResetKeyRef = React.useRef(resetKey);
+    const imgRef = React.useRef<HTMLImageElement | null>(null);
 
-  React.useEffect(() => {
-    setIsLoaded(false);
-    setLoadFailed(false);
-    setUseFallbackToRaw(false);
-    setCandidateIndex(0);
-  }, [src, fallbackKey]);
+    const setImgNode = React.useCallback(
+      (node: HTMLImageElement | null) => {
+        imgRef.current = node;
+        if (typeof forwardedRef === "function") {
+          forwardedRef(node);
+        } else if (forwardedRef && typeof forwardedRef === "object") {
+          forwardedRef.current = node;
+        }
+        // TASK-10300104: Sync already-cached images immediately when the DOM node attaches.
+        if (node && node.complete && node.naturalWidth > 0) {
+          setIsLoaded(true);
+          setLoadFailed(false);
+        }
+      },
+      [forwardedRef],
+    );
 
-  const computedSrcSet = React.useMemo(() => {
-    if (useFallbackToRaw) return undefined;
-    if (candidateIndex === 0 && srcSet != null) return srcSet;
-    if (!safeSrc) return undefined;
-    const blobSrcSet = buildGuestImageSrcSet(safeSrc);
-    if (blobSrcSet) return blobSrcSet;
-    return buildResponsiveSrcSet(safeSrc);
-  }, [srcSet, safeSrc, useFallbackToRaw, candidateIndex]);
+    const candidateSrcs = React.useMemo(() => {
+      const out: string[] = [];
+      const seen = new Set<string>();
+      for (const raw of [src, ...(fallbackSrcs ?? [])]) {
+        const safe = sanitizeGuestImageUrl(raw);
+        if (safe && !seen.has(safe)) {
+          seen.add(safe);
+          out.push(safe);
+        }
+      }
+      return out;
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- fallbackKey tracks fallbackSrcs contents stably
+    }, [src, fallbackKey]);
 
-  const showPlaceholder = !safeSrc || loadFailed;
+    const safeSrc = candidateSrcs[candidateIndex];
+    const displaySrc = React.useMemo(
+      () => {
+        if (!safeSrc) return undefined;
+        if (useFallbackToRaw) return safeSrc;
+        return toTransformedGuestImageUrl(safeSrc, 768) ?? safeSrc;
+      },
+      [safeSrc, useFallbackToRaw],
+    );
 
-  if (showPlaceholder) {
-    return (
-      <div
-        className={`relative flex items-center justify-center overflow-hidden ${PLACEHOLDER_CLASS} ${wrapperClassName ?? ""} ${className ?? ""}`.trim()}
-        role={alt ? "img" : undefined}
-        aria-label={alt || undefined}
-      >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.5}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          className="h-10 w-10 text-[color:color-mix(in_srgb,var(--text-muted)_42%,transparent)]"
+    const effectiveReferrerPolicy: React.HTMLAttributeReferrerPolicy | undefined =
+      referrerPolicy ?? (isExternalHttpUrl(safeSrc) || isExternalHttpUrl(displaySrc) ? "no-referrer" : undefined);
+
+    const computedSrcSet = React.useMemo(() => {
+      if (useFallbackToRaw) return undefined;
+      if (candidateIndex === 0 && srcSet != null) return srcSet;
+      if (!safeSrc) return undefined;
+      const blobSrcSet = buildGuestImageSrcSet(safeSrc);
+      if (blobSrcSet) return blobSrcSet;
+      return buildResponsiveSrcSet(safeSrc);
+    }, [srcSet, safeSrc, useFallbackToRaw, candidateIndex]);
+
+    // TASK-10300104: Only reset when src|fallbackKey actually changes (never on initial mount),
+    // and always inspect img.complete && img.naturalWidth > 0 so cached images never stick invisible.
+    React.useLayoutEffect(() => {
+      const img = imgRef.current;
+      const alreadyLoaded = Boolean(img && img.complete && img.naturalWidth > 0);
+      if (prevResetKeyRef.current !== resetKey) {
+        prevResetKeyRef.current = resetKey;
+        setLoadFailed(false);
+        setUseFallbackToRaw(false);
+        setCandidateIndex(0);
+        setIsLoaded(alreadyLoaded);
+        return;
+      }
+      if (alreadyLoaded) {
+        setIsLoaded(true);
+        setLoadFailed(false);
+      }
+    }, [resetKey, displaySrc, computedSrcSet, candidateIndex]);
+
+    const showPlaceholder = !safeSrc || loadFailed;
+
+    if (showPlaceholder) {
+      return (
+        <div
+          className={`relative flex items-center justify-center overflow-hidden ${PLACEHOLDER_CLASS} ${wrapperClassName ?? ""} ${className ?? ""}`.trim()}
+          role={alt ? "img" : undefined}
+          aria-label={alt || undefined}
         >
-          <rect x="3" y="3" width="18" height="18" rx="2" />
-          <circle cx="8.5" cy="8.5" r="1.6" />
-          <path d="m21 15-4.5-4.5L5 21.5" />
-        </svg>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className="h-10 w-10 text-[color:color-mix(in_srgb,var(--text-muted)_42%,transparent)]"
+          >
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <circle cx="8.5" cy="8.5" r="1.6" />
+            <path d="m21 15-4.5-4.5L5 21.5" />
+          </svg>
+        </div>
+      );
+    }
+
+    return (
+      <div className={`relative block overflow-hidden bg-[color:color-mix(in_srgb,var(--bg-muted)_85%,transparent)] ${wrapperClassName ?? ""}`}>
+        {showSkeleton && (
+          <div
+            className={`absolute inset-0 bg-[color:color-mix(in_srgb,var(--border-subtle)_55%,var(--bg-surface)_45%)] ${
+              isLoaded ? "opacity-0" : "opacity-100"
+            }`}
+            aria-hidden
+          />
+        )}
+        <img
+          {...props}
+          ref={setImgNode}
+          alt={alt}
+          className={`${!showSkeleton || isLoaded ? "opacity-100" : "opacity-0"} ${className ?? ""}`}
+          decoding={decoding}
+          fetchPriority={fetchPriority}
+          loading={loading}
+          referrerPolicy={effectiveReferrerPolicy}
+          onError={(event) => {
+            if (!useFallbackToRaw && safeSrc && displaySrc !== safeSrc) {
+              setUseFallbackToRaw(true);
+              return;
+            }
+            if (candidateIndex + 1 < candidateSrcs.length) {
+              setCandidateIndex((prev) => prev + 1);
+              setUseFallbackToRaw(false);
+              setIsLoaded(false);
+              return;
+            }
+            setLoadFailed(true);
+            props.onError?.(event);
+          }}
+          onLoad={(event) => {
+            setIsLoaded(true);
+            props.onLoad?.(event);
+          }}
+          sizes={sizes}
+          src={displaySrc}
+          srcSet={computedSrcSet}
+        />
       </div>
     );
-  }
+  },
+);
 
-  return (
-    <div className={`relative block overflow-hidden bg-[color:color-mix(in_srgb,var(--bg-muted)_85%,transparent)] ${wrapperClassName ?? ""}`}>
-      {showSkeleton && (
-        <div
-          className={`absolute inset-0 bg-[color:color-mix(in_srgb,var(--border-subtle)_55%,var(--bg-surface)_45%)] ${
-            isLoaded ? "opacity-0" : "opacity-100"
-          }`}
-          aria-hidden
-        />
-      )}
-      <img
-        {...props}
-        alt={alt}
-        className={`${isLoaded ? "opacity-100" : "opacity-0"} ${className ?? ""}`}
-        decoding={decoding}
-        fetchPriority={fetchPriority}
-        loading={loading}
-        referrerPolicy={effectiveReferrerPolicy}
-        onError={(event) => {
-          if (!useFallbackToRaw && safeSrc && displaySrc !== safeSrc) {
-            setUseFallbackToRaw(true);
-            return;
-          }
-          if (candidateIndex + 1 < candidateSrcs.length) {
-            setCandidateIndex((prev) => prev + 1);
-            setUseFallbackToRaw(false);
-            setIsLoaded(false);
-            return;
-          }
-          setLoadFailed(true);
-          props.onError?.(event);
-        }}
-        onLoad={(event) => {
-          setIsLoaded(true);
-          props.onLoad?.(event);
-        }}
-        sizes={sizes}
-        src={displaySrc}
-        srcSet={computedSrcSet}
-      />
-    </div>
-  );
-};
+OptimizedImage.displayName = "OptimizedImage";
 
 export default OptimizedImage;

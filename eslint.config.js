@@ -5,6 +5,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import noAtlasStringLeak from './eslint-rules/no-atlas-string-leak.js'
 import noCoerceNumericOnchange from './eslint-rules/no-coerce-numeric-onchange.cjs'
+import noOpacityZeroImgWithoutCompleteSync from './eslint-rules/no-opacity-zero-img-without-complete-sync.js'
 import noUtcToday from './eslint-rules/no-utc-today.cjs'
 import noWallClockWait from './eslint-rules/no-wall-clock-wait.cjs'
 import requireErrorBeforeEmptyState from './eslint-rules/require-error-before-empty-state.cjs'
@@ -26,6 +27,7 @@ export default tseslint.config(
       atlas: {
         rules: {
           'no-coerce-numeric-onchange': noCoerceNumericOnchange,
+          'no-opacity-zero-img-without-complete-sync': noOpacityZeroImgWithoutCompleteSync,
           'no-utc-today': noUtcToday,
           'no-wall-clock-wait': noWallClockWait,
           'require-error-before-empty-state': requireErrorBeforeEmptyState,
@@ -35,6 +37,7 @@ export default tseslint.config(
     rules: {
       'atlas-brand/no-atlas-string-leak': 'error',
       'atlas/no-coerce-numeric-onchange': 'error',
+      'atlas/no-opacity-zero-img-without-complete-sync': 'error',
       'atlas/no-utc-today': 'error',
       // TASK-7195 done-when #4: the four-state rule (loading | error | empty | populated)
       // enforced mechanically, not by convention — see eslint-rules/require-error-before-empty-state.cjs.
@@ -74,6 +77,7 @@ export default tseslint.config(
     files: ['**/*.test.ts', '**/*.test.tsx', '**/*.spec.ts', '**/*.spec.tsx', 'tests/**'],
     rules: {
       'atlas/no-coerce-numeric-onchange': 'off',
+      'atlas/no-opacity-zero-img-without-complete-sync': 'off',
       'atlas/no-utc-today': 'off',
       'atlas/require-error-before-empty-state': 'off',
       // TASK-102734: the opposite of the exemptions above - tests are the ONLY place this rule applies. A default-timeout
