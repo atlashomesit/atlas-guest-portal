@@ -25,7 +25,7 @@ vi.mock('@/components/apartments/SkeletonCard', () => ({
   default: () => <div data-testid="skeleton-card" />,
 }));
 vi.mock('@/utils/guestHistory', () => ({ getFavoriteIds: () => [], toggleFavorite: () => false }));
-vi.mock('@/tenant/paymentRail', () => ({ hasOnlinePaymentRail: () => false }));
+vi.mock('@/tenant/paymentRail', () => ({ hasOnlinePaymentRail: () => false, hasRazorpayRail: () => false, hasDirectUpiQrRail: () => false }));
 
 const slowEnrichMock = vi.fn(<T,>(_items: T[]) => new Promise<T[]>(() => {
   // Intentionally never resolves during first paint assertion

@@ -20,7 +20,7 @@ vi.mock('@/components/OwnerShareBadge', () => ({ default: () => null }));
 vi.mock('@/components/ui/OptimizedImage', () => ({ default: () => null }));
 vi.mock('@/components/apartments/SkeletonCard', () => ({ default: () => null }));
 vi.mock('@/utils/guestHistory', () => ({ getFavoriteIds: () => [], toggleFavorite: () => {} }));
-vi.mock('@/tenant/paymentRail', () => ({ hasOnlinePaymentRail: () => false }));
+vi.mock('@/tenant/paymentRail', () => ({ hasOnlinePaymentRail: () => false, hasRazorpayRail: () => false, hasDirectUpiQrRail: () => false }));
 vi.mock('@/utils/marketplaceListingCover', () => ({
   enrichMarketplaceCoverItems: async <T,>(items: T[]) => items,
 }));

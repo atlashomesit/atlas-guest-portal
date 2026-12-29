@@ -27,6 +27,8 @@ vi.mock('@/tenant/tenantContext', async (importOriginal) => ({ ...(await importO
 }));
 vi.mock('@/tenant/paymentRail', () => ({
   hasOnlinePaymentRail: () => true,
+  hasRazorpayRail: () => true,
+  hasDirectUpiQrRail: () => false,
   isTenantNotTakingBookings: () => false,
   isTenantTrialPayAtPropertyOnly: () => false,
   NOT_TAKING_BOOKINGS_COPY: '',
