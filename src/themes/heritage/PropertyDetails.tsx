@@ -30,7 +30,7 @@ import {
   type TenantInfo,
 } from '@/tenant/tenantContext';
 import { isMarketplaceHostname, isMarketplaceMode } from '@/tenant/tenantResolver';
-import { hasOnlinePaymentRail } from '@/tenant/paymentRail';
+import { hasDirectUpiQrRail, hasOnlinePaymentRail, hasRazorpayRail } from '@/tenant/paymentRail';
 import { useMessageHost } from '@/tenant/messageHost';
 import { usePaidOnAtlastays } from '@/tenant/paymentCollector';
 import { translate } from '@/i18n/i18n';
@@ -2008,9 +2008,10 @@ useEffect(() => {
         ? `Listed by ${effectiveTenantBrand}`
         : `Listed by ${ppBrandName}`;
     const ppHostInitial = ppHostDisplayName.charAt(0).toUpperCase();
-    // TASK-7428 / MKT-011: shared predicate for "an online gateway will actually charge this guest" —
-    // uses effectiveTenantCtx so marketplace listings use the listing host's real bookingMode.
+    // TASK-7428 / MKT-011 / TASK-10300106: Razorpay/card/netbanking copy strictly gates on hasRazorpayRail.
     const ppHasOnlinePayment = !messageHost && hasOnlinePaymentRail(effectiveTenantCtx);
+    const ppHasRazorpayPayment = !messageHost && hasRazorpayRail(effectiveTenantCtx);
+    const ppHasDirectUpiQr = !messageHost && hasDirectUpiQrRail(effectiveTenantCtx);
     // GUEST-059: the selected rate plan's own cancellation wording wins over the listing-tier prose,
     // so this block, the trust row and the booking box never disagree about the same stay.
     // GUEST-062: a listing with no times of its own shows the standard times its tenant's FAQ states (null when the FAQ states none).
@@ -2587,11 +2588,13 @@ useEffect(() => {
                         <PpCheckIcon size={16} />
                         <span>
                           <b>{ppPaidOnAtlastays ? t('propertyDetails.payOnAtlastays', { site: 'atlastays.com' }) : 'Direct booking — no middlemen.'}</b>
-                          {/* TASK-7428: only claim the Razorpay rail when a gateway will actually
-                              take the payment. On a WhatsApp-handoff / pay-on-arrival tenant no
-                              payment is taken on this site at all. */}
-                          {ppHasOnlinePayment && !ppPaidOnAtlastays && (
+                          {/* TASK-7428 / TASK-10300106: only claim Razorpay when Razorpay is active;
+                              UPI_QR-only hosts show direct UPI QR copy instead. */}
+                          {ppHasRazorpayPayment && !ppPaidOnAtlastays && (
                             <span className="pp-meta">You pay the host directly via Razorpay.</span>
+                          )}
+                          {ppHasDirectUpiQr && !ppPaidOnAtlastays && (
+                            <span className="pp-meta">You pay the host directly via UPI QR. Zero payment gateway fee.</span>
                           )}
                         </span>
                       </li>
@@ -3365,8 +3368,10 @@ useEffect(() => {
                       <div className="pp-trust-s">
                         {ppPaidOnAtlastays
                           ? t('propertyDetails.payOnAtlastays', { site: 'atlastays.com' })
-                          : ppHasOnlinePayment
+                          : ppHasRazorpayPayment
                           ? 'You pay the host directly. Secure payment via Razorpay (UPI, cards, netbanking).'
+                          : ppHasDirectUpiQr
+                          ? 'You pay the host directly via UPI QR. Zero payment gateway fee.'
                           : 'You pay the host directly — no middle-man fees. The host confirms your dates.'}
                       </div>
                     </div>

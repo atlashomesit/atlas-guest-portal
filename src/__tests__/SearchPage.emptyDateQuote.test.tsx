@@ -33,6 +33,7 @@ vi.mock('../runtime-config', async (importOriginal) => {
 vi.mock('../tenant/paymentRail', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../tenant/paymentRail')>()),
   hasOnlinePaymentRail: () => true,
+  hasRazorpayRail: () => true,
 }));
 
 const mockFetch = vi.fn();

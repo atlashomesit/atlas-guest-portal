@@ -66,7 +66,7 @@ describe('TASK-101158: ListingCard Razorpay chip is gated by hasOnlinePaymentRai
     expect(container.textContent).not.toMatch(/\bUPI\b/i);
   });
 
-  it('ONLINE tenant: card still shows the Razorpay payments chip', () => {
+  it('ONLINE Razorpay tenant: card still shows the Razorpay payments chip', () => {
     tenantCtxMock.getTenantContext.mockReturnValue(
       baseTenant({ paymentProvider: 'RAZORPAY', bookingMode: 'ONLINE' }),
     );
@@ -74,6 +74,17 @@ describe('TASK-101158: ListingCard Razorpay chip is gated by hasOnlinePaymentRai
     renderCard();
 
     expect(screen.getByText(/secure razorpay payments/i)).toBeInTheDocument();
+  });
+
+  it('TASK-10300106: UPI_QR-only ONLINE tenant shows ZERO Razorpay chip and ZERO 1% payment processing fee', () => {
+    tenantCtxMock.getTenantContext.mockReturnValue(
+      baseTenant({ paymentProvider: 'UPI_QR', bookingMode: 'ONLINE' }),
+    );
+
+    const { container } = renderCard();
+
+    expect(container.textContent).not.toMatch(/razorpay/i);
+    expect(container.textContent).not.toMatch(/payment processing/i);
   });
 });
 

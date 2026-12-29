@@ -144,7 +144,8 @@
     "wholeDormJustYourGroup": "The whole dorm, just your group",
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm.",
     "multiRoomChildrenNote": "어린이와 함께 여러 객실을 동시에 예약하는 기능은 아직 지원되지 않습니다. 어린이 요금이 정확히 적용되도록 각 객실을 개별적으로 예약해 주세요.",
-    "adults": "성인"
+    "adults": "성인",
+    "directUpiZeroFee": "UPI QR로 직접 결제 · 결제 수수료 ₹0"
   },
   "checkout": {
     "messageTheHost": "호스트에게 메시지 보내기",
@@ -1562,7 +1563,8 @@
     "allAmenitiesListAria": "전체 편의시설 목록",
     "askTheHost": "호스트에게 질문하기",
     "closeLabel": "닫기",
-    "loadingLabel": "불러오는 중..."
+    "loadingLabel": "불러오는 중...",
+    "payHostDirectUpiSub": "UPI QR로 호스트에게 직접 결제합니다. 결제 수수료가 없습니다."
   },
   "rebookingAssist": {
     "seoTitle": "재예약 지원, 동급 숙소",

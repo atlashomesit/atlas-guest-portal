@@ -50,7 +50,9 @@ import {
 } from '@/tenant/tenantContext';
 import { getTenantOverrides } from '@/tenant/tenantOverrides';
 import {
+  hasDirectUpiQrRail,
   hasOnlinePaymentRail,
+  hasRazorpayRail,
   isTenantNotTakingBookings,
   isTenantTrialPayAtPropertyOnly,
   NOT_TAKING_BOOKINGS_COPY,
@@ -1464,8 +1466,10 @@ const GuestDetailsPage: React.FC = () => {
   const messageHost = isMessageHostOnly(checkoutInfo?.messageHostOnly);
   // GUEST-201 / GUEST-211: on atlastays.com when Atlastays collects payment, show the Atlastays collector copy.
   const paidOnAtlastays = isPaidOnAtlastays(checkoutInfo?.paymentCollectedBy);
-  const displayedFeeAmount = messageHost ? 0 : feeAmount(priceBreakdown?.paymentFeeDisplay?.amount) ?? convenienceFeeAmount;
+  const isDirectUpiTenant = typeof hasDirectUpiQrRail === 'function' && hasDirectUpiQrRail(getTenantContext());
+  const displayedFeeAmount = (messageHost || isDirectUpiTenant) ? 0 : feeAmount(priceBreakdown?.paymentFeeDisplay?.amount) ?? convenienceFeeAmount;
   const displayedFeePercent = (() => {
+    if (isDirectUpiTenant) return null;
     const pct =
       feePercent(priceBreakdown?.paymentFeeDisplay?.percent) ??
       feePercent(priceBreakdown?.convenienceFeePercent);
@@ -4068,6 +4072,10 @@ const GuestDetailsPage: React.FC = () => {
   // the marketplace the site's tenant is the platform and says nothing about this host.
   const hasOnlineRail =
     hasOnlinePaymentRail(tenantCtx) && !hostOffline && !messageHost && checkoutInfo?.onlinePaymentsAvailable !== false;
+  // TASK-10300106: Only Razorpay card-gateway checkouts show card/netbanking/Razorpay MOR badges.
+  const hasRazorpayGateway =
+    typeof hasRazorpayRail === 'function' ? hasRazorpayRail(tenantCtx) : hasOnlineRail;
+  const hasCardGatewayBadges = hasOnlineRail && !isDirectUpiTenant;
   const notTakingBookings = isTenantNotTakingBookings(tenantCtx);
   const trialPayAtProperty = isTenantTrialPayAtPropertyOnly(tenantCtx);
   const whatsappHandoffUrl = (() => {
@@ -5546,9 +5554,9 @@ const GuestDetailsPage: React.FC = () => {
             )}
           </form>
 
-          {/* Pay rail (mobile only — desktop in aside). Gated on the online rail:
-              never on the TASK-8048 WhatsApp-handoff branch. */}
-          {hasOnlineRail && (
+          {/* Pay rail (mobile only — desktop in aside). Gated on card-gateway rail:
+              never on WhatsApp-handoff or UPI_QR-only hosts. */}
+          {hasCardGatewayBadges && (
             <GuestCheckoutPaymentBadges
               className="gd-pay-rail--mobile"
               paymentMethodOrder={checkoutInfo?.paymentMethodOrder}
@@ -5556,9 +5564,9 @@ const GuestDetailsPage: React.FC = () => {
             />
           )}
 
-          {/* Security badges (mobile only — desktop in aside). Gated on the online rail:
-              never on the TASK-8048 WhatsApp-handoff branch. */}
-          {hasOnlineRail && <SecurityBadges className="gd-sec--mobile" />}
+          {/* Security badges (mobile only — desktop in aside). Gated on card-gateway rail:
+              never on WhatsApp-handoff or UPI_QR-only hosts. */}
+          {hasCardGatewayBadges && <SecurityBadges className="gd-sec--mobile" />}
 
           {/* Trust band (mobile only — desktop in aside) */}
           <TrustBand
@@ -5893,9 +5901,8 @@ const GuestDetailsPage: React.FC = () => {
             </div>
           )}
 
-          {/* TASK-4161: Consumer Protection (E-Commerce) Rules 2020 — Razorpay on-behalf-of
-              disclosure for white-label / custom-domain tenants only. */}
-          {tenantCtx?.legalContactPack?.isCustomDomain && !paidOnAtlastays && (
+          {/* TASK-4161 / TASK-10300106: Razorpay on-behalf-of disclosure strictly when Razorpay is active. */}
+          {tenantCtx?.legalContactPack?.isCustomDomain && !paidOnAtlastays && hasRazorpayGateway && (
             <p
               data-testid="razorpay-mor-disclosure"
               style={{ fontSize: 11, color: '#64748b', textAlign: 'center', marginBottom: 8, lineHeight: 1.5 }}
@@ -5969,15 +5976,16 @@ const GuestDetailsPage: React.FC = () => {
                 </div>
               )}
 
-              {/* Pay rail (desktop) */}
-              <GuestCheckoutPaymentBadges
-                paymentMethodOrder={checkoutInfo?.paymentMethodOrder}
-                defaultPaymentMethod={checkoutInfo?.defaultPaymentMethod}
-              />
-
-              {/* Security badges — gated on the online rail: never rendered on the
-                  TASK-8048 WhatsApp-handoff branch where there is no gateway to claim. */}
-              <SecurityBadges />
+              {/* Pay rail & security badges (desktop) — omitted on UPI_QR-only hosts (TASK-10300106). */}
+              {hasCardGatewayBadges && (
+                <>
+                  <GuestCheckoutPaymentBadges
+                    paymentMethodOrder={checkoutInfo?.paymentMethodOrder}
+                    defaultPaymentMethod={checkoutInfo?.defaultPaymentMethod}
+                  />
+                  <SecurityBadges />
+                </>
+              )}
             </>
           ) : notTakingBookings ? (
             <>
@@ -6231,9 +6239,13 @@ const TrustBand: React.FC<TrustBandProps> = React.memo(({ freeCancellationCopy, 
       <span>
         {paidOnAtlastays && !noOnlinePayment
           ? t('propertyDetails.payOnAtlastays', { site: 'atlastays.com' })
-          : !noOnlinePayment && hasOnlinePaymentRail()
+          : !noOnlinePayment && (typeof hasRazorpayRail === 'function' ? hasRazorpayRail() : hasOnlinePaymentRail())
             ? <>{t('checkout.directBookingRazorpayPrefix')} <b>{t('checkout.noOtaFee')}</b> · {feeCopy}</>
-            : <>{t('checkout.directBookingHostPrefix')} <b>{t('checkout.noOtaFee')}</b></>}
+            : !noOnlinePayment && typeof hasDirectUpiQrRail === 'function' && hasDirectUpiQrRail()
+              ? <>{t('payLink.trustDirectUpi')} · <b>{t('checkout.noOtaFee')}</b></>
+              : !noOnlinePayment && hasOnlinePaymentRail()
+                ? <>{t('checkout.directBookingHostPrefix')} <b>{t('checkout.noOtaFee')}</b> · {feeCopy}</>
+                : <>{t('checkout.directBookingHostPrefix')} <b>{t('checkout.noOtaFee')}</b></>}
       </span>
     </div>
     {(() => {

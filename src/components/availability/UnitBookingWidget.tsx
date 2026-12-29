@@ -103,7 +103,7 @@ import { guestCapacityHint, guestCapacityMismatchMessage } from '@/utils/guestCa
 import { track } from '@/lib/events'; // TASK-1480
 import { getCurrentOriginHost } from '@/lib/originHost'; // GUEST-166
 import { trackEvent } from '@/utils/analytics';
-import { hasOnlinePaymentRail } from '@/tenant/paymentRail';
+import { hasDirectUpiQrRail, hasOnlinePaymentRail, hasRazorpayRail } from '@/tenant/paymentRail';
 import type { MessageHostContact } from '@/tenant/messageHost';
 import { getTenantContext, type TenantInfo } from '@/tenant/tenantContext';
 import { isMarketplaceHostname, isMarketplaceMode } from '@/tenant/tenantResolver';
@@ -2509,11 +2509,13 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         : effectiveDailyPricing != null
           ? Math.round(effectiveDailyPricing.actualPrice * (hasSelectedRange ? priceDetails.nights : 1))
           : 0;
-  // TASK-7428: hide Razorpay processing fee + pay rail when no online gateway will charge the
-  // guest. Delegated to `hasOnlinePaymentRail` so this widget, the property-details trust list and
-  // the footer MOR disclosure cannot drift apart again; that helper also treats MANUAL
-  // (pay-on-arrival) as no-gateway, which the previous inline predicate missed.
-  const showOnlinePaymentProcessing = hasOnlinePaymentRail(messageHost ? null : tenantContext !== undefined ? tenantContext : undefined);
+  // TASK-7428 / TASK-10300106: `hasOnlinePaymentRail` covers any online checkout (Razorpay + UPI_QR),
+  // whereas Razorpay card logos ("Secured by Razorpay", Visa/RuPay) and payment-processing fee rows
+  // MUST strictly gate on `hasRazorpayRail` so UPI_QR-only hosts show zero card/Razorpay claims or fees.
+  const paymentRailTenantCtx = messageHost ? null : tenantContext !== undefined ? tenantContext : undefined;
+  const showOnlinePaymentProcessing = hasOnlinePaymentRail(paymentRailTenantCtx);
+  const showRazorpayPaymentRail = hasRazorpayRail(paymentRailTenantCtx);
+  const showDirectUpiQrRail = hasDirectUpiQrRail(paymentRailTenantCtx);
   const messageHostUnreachable = messageHost != null && !messageHost.whatsappDigits && !messageHost.phoneDigits;
 
   // PAY-1146: a quote for this selection that charges no payment fee is the answer, not a missing one. A switched-on atlastays.com host
@@ -2523,7 +2525,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     serverPriceBreakdown?.finalAmount != null &&
     serverPriceBreakdown.convenienceFeePercent === 0 &&
     serverPriceBreakdown.convenienceFeeAmount === 0;
-  const showProcessingFeeLine = showOnlinePaymentProcessing && !quoteChargesNoFee;
+  const showProcessingFeeLine = showRazorpayPaymentRail && !quoteChargesNoFee;
 
   // GUEST-065: with a Payment processing line on screen the box ties "included" to the lines below it; a host with no
   // online payment has no such line, so the plain words stay.
@@ -2651,7 +2653,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       : null;
 
   const finalTotal =
-    showOnlinePaymentProcessing &&
+    showRazorpayPaymentRail &&
     serverGstMatchesSelection &&
     typeof effectiveServerFinalAmount === 'number' &&
     effectiveServerFinalAmount > 0
@@ -2685,15 +2687,15 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             discountAmount: serverPriceBreakdown.discountAmount,
             finalAmount: serverPriceBreakdown.finalAmount,
             nights: priceDetails.nights,
-            // TASK-10298998: same rule as the Total below — no gateway, no payment fee.
-            paymentFeeCharged: showOnlinePaymentProcessing,
+            // TASK-10298998 / TASK-10300106: same rule as the Total below — no card gateway, no payment fee.
+            paymentFeeCharged: showRazorpayPaymentRail,
             paymentFeeAmount: serverPriceBreakdown.convenienceFeeAmount,
             originalNightlyRate: serverPriceBreakdown.originalNightlyRate,
             discountedNightlyRate: serverPriceBreakdown.discountedNightlyRate,
             appliedPromotionLabel: serverPriceBreakdown.appliedPromotionLabel,
           })
         : null,
-    [serverGstMatchesSelection, serverPriceBreakdown, priceDetails.nights, showOnlinePaymentProcessing],
+    [serverGstMatchesSelection, serverPriceBreakdown, priceDetails.nights, showRazorpayPaymentRail],
   );
   // The direct-booking discount the server quote applies for the selected stay (0 when none / NetDirectBase / not loaded).
   const isNetDirectBaseQuote = serverPriceBreakdown?.pricingAnchorMode === 'NetDirectBase';
@@ -2711,7 +2713,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             discountAmount: effectiveDailyPricing.baseAmount - effectiveDailyPricing.actualPrice,
             finalAmount: effectiveDailyPricing.finalAmount,
             nights: 1,
-            paymentFeeCharged: showOnlinePaymentProcessing,
+            paymentFeeCharged: showRazorpayPaymentRail,
             paymentFeeAmount:
               (effectiveDailyPricing.actualPrice * (effectiveDailyPricing.convenienceFeePercent ?? 0)) / 100,
             originalNightlyRate: effectiveDailyPricing.originalNightlyRate,
@@ -2719,7 +2721,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
             appliedPromotionLabel: effectiveDailyPricing.appliedPromotionLabel,
           })
         : null,
-    [effectiveDailyPricing, showOnlinePaymentProcessing],
+    [effectiveDailyPricing, showRazorpayPaymentRail],
   );
 
   // TASK-1040051: the API refused to price THIS stay (409 PRICING_NOT_CONFIGURED). The calendar's own numbers must not
@@ -3259,9 +3261,9 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           },
           baseAmount: breakdownPrice,
           discountAmount: 0,
-          // TASK-4286: the fee line follows the quote the guest is looking at, and is zero when no online gateway charges them.
-          convenienceFeeAmount: !showOnlinePaymentProcessing ? 0 : breakdownConvenienceFee,
-          finalAmount: !showOnlinePaymentProcessing
+          // TASK-4286 / TASK-10300106: the fee line follows the quote when a card gateway charges it, and is zero for UPI_QR / offline hosts.
+          convenienceFeeAmount: !showRazorpayPaymentRail ? 0 : breakdownConvenienceFee,
+          finalAmount: !showRazorpayPaymentRail
             ? (finalTotal > 0 ? finalTotal : breakdownPrice)
             : (finalTotal > 0 ? finalTotal : breakdownFinalTotal),
           nights: stayNights,
@@ -3394,7 +3396,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     pickedRoom, bunkPreference, isSubmitting, isBookingDisabled, availabilityFailed, dateRange, dateStatusMap, blockedSet,
     dateBookabilityMap, today, tenantContext, verifiedTenantSlug,
     listingId, guests, activeChildAges, propertySlug, unitSlug, listingName, displayCoverUrl, breakdownPrice, breakdownConvenienceFee,
-    breakdownFinalTotal, finalTotal, updateBooking, navigate, showOnlinePaymentProcessing,
+    breakdownFinalTotal, finalTotal, updateBooking, navigate, showRazorpayPaymentRail,
     convenienceFeePercent, touristTaxLineAmount, serverGstMatchesSelection, serverPriceBreakdown,
     resolvedCancellationWindowHours, resolvedGraceHours,
     selectedRatePlanId, selectedRatePlan, effectiveRatePlanCancellationTier, isSelectedRatePlanNonRefundable,
@@ -5383,14 +5385,21 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       {/* GUEST-023: Branded Book Direct Perks (hidden when guest pays on atlastays.com, GUEST-211) */}
       {!paidOnAtlastays && <BookDirectPerks className="mt-3.5" />}
 
-      {/* TASK-7428: Razorpay pay rail only when an online payment provider is configured */}
-      {showOnlinePaymentProcessing && (
+      {/* TASK-7428 / TASK-10300106: Visa/RuPay/Razorpay pay rail ONLY when Razorpay is active;
+          UPI_QR-only hosts show an honest UPI-only trust line with zero Razorpay/card claims. */}
+      {showRazorpayPaymentRail && (
       <div className="lv-pay-rail" data-testid="bw-payment-trust-logos">
         <span className="lv-pay-label">{t('bookingWidget.payWith')}</span>
         <img src="/icons/upi.svg" alt="UPI" className="lv-pay-icon lv-pay-icon-upi" loading="lazy" decoding="async" width={32} height={20} />
         <img src="/icons/visa.svg" alt="Visa" className="lv-pay-icon" loading="lazy" decoding="async" width={32} height={20} />
         <img src="/icons/rupay.svg" alt="RuPay" className="lv-pay-icon" loading="lazy" decoding="async" width={32} height={20} />
         <span className="lv-pay-secure">{t('bookingWidget.securedByRazorpay')}</span>
+      </div>
+      )}
+      {showDirectUpiQrRail && (
+      <div className="lv-pay-rail" data-testid="bw-payment-trust-upi-only">
+        <img src="/icons/upi.svg" alt="UPI" className="lv-pay-icon lv-pay-icon-upi" loading="lazy" decoding="async" width={32} height={20} />
+        <span className="lv-pay-secure">{t('bookingWidget.directUpiZeroFee')}</span>
       </div>
       )}
     </form>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { buildApiUrl, getApiHeaders } from '../api/client';
 import { getTenantContext } from '../tenant/tenantContext';
-import { hasOnlinePaymentRail } from '../tenant/paymentRail';
+import { hasDirectUpiQrRail, hasOnlinePaymentRail, hasRazorpayRail } from '../tenant/paymentRail';
 import { feePercent } from '../utils/paymentFeeCopy';
 
 type Entry = { expiresAt: number; result: Promise<number | null> };
@@ -27,8 +27,15 @@ function readFee(url: string, tenant: string): Promise<number | null> {
 export function useTenantProcessingFee(enabled = true): number | null {
   const tenant = getApiHeaders()['X-Tenant-Slug'] ?? '';
   const context = getTenantContext();
-  const online = hasOnlinePaymentRail(context);
-  const offline = context?.bookingMode === 'MANUAL' || context?.bookingMode === 'WHATSAPP' || context?.paymentProvider === 'MANUAL';
+  // TASK-10300106: Only Razorpay card-gateway hosts carry a payment-processing fee; UPI_QR / UPI_DEEPLINK
+  // hosts have ₹0 gateway fee so /search and cards never fabricate "1% payment processing".
+  const online = typeof hasRazorpayRail === 'function' ? hasRazorpayRail(context) : hasOnlinePaymentRail(context);
+  const directUpi = typeof hasDirectUpiQrRail === 'function' ? hasDirectUpiQrRail(context) : false;
+  const offline =
+    directUpi ||
+    context?.bookingMode === 'MANUAL' ||
+    context?.bookingMode === 'WHATSAPP' ||
+    context?.paymentProvider === 'MANUAL';
   const url = buildApiUrl('/tenant/settings/pricing');
   const key = `${url}\n${tenant}\n${online}`;
   const [resolved, setResolved] = useState<{ key: string; percent: number | null } | null>(null);
