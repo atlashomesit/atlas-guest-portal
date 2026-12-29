@@ -60,6 +60,7 @@ export type EmbedPartySelection = {
   adults: number;
   children: number;
   infants: number;
+  childAges?: number[];
 };
 
 type EmbedConfig = {
@@ -622,7 +623,7 @@ export function DateGuestPicker({
   );
 }
 
-function GuestDetailsForm({
+export function GuestDetailsForm({
   listing,
   tenantName,
   tenantSlug,
@@ -790,22 +791,42 @@ function GuestDetailsForm({
   const checkOutStr = toCalendarISO(checkOut);
   const nights = calculateNights(checkIn, checkOut);
 
+  const quoteNotBookable = pricing?.isBookable === false;
+
   useEffect(() => {
     let cancelled = false;
     setLoadingPricing(true);
-    const infantsArg = party?.infants && party.infants > 0 ? { infants: party.infants } : undefined;
+    setError(null);
+    const hasInfants = Boolean(party?.infants && party.infants > 0);
+    const hasChildren = Boolean(party?.children && party.children > 0);
+    const breakdownOptions = hasInfants || hasChildren
+      ? {
+          ...(hasInfants ? { infants: party!.infants } : {}),
+          ...(hasChildren ? { children: party!.children } : {}),
+        }
+      : undefined;
+    const validChildAges = Array.isArray(party?.childAges) && party.childAges.length > 0 ? party.childAges : undefined;
     fetchGuestPriceBreakdown(
       listing.id, checkInStr, checkOutStr, undefined, undefined, guests,
-      undefined, undefined, undefined, undefined, infantsArg,
+      undefined, undefined, undefined, validChildAges, breakdownOptions,
     )
       .then((p) => { if (!cancelled) setPricing(p); })
       // 409 PRICING_NOT_CONFIGURED (founder-ruled 2026-11-03): the host has not set this room's pricing yet - say that, in the API's words.
-      .catch((err: unknown) => { if (!cancelled) setError(isPricingNotConfiguredError(err) ? err.message : t('sweep.couldNotLoadPricingPleaseTry')); })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setPricing(null);
+          setError(isPricingNotConfiguredError(err) ? err.message : guestErrorText(err, t('sweep.couldNotLoadPricingPleaseTry')));
+        }
+      })
       .finally(() => { if (!cancelled) setLoadingPricing(false); });
     return () => { cancelled = true; };
-  }, [listing.id, checkInStr, checkOutStr, guests, party?.infants]);
+  }, [listing.id, checkInStr, checkOutStr, guests, party?.children, party?.infants, party?.childAges]);
 
   const handleSubmit = async () => {
+    if (quoteNotBookable) {
+      setError(pricing?.restrictionReason || t('sweep.someOfTheSelectedNightsAren'));
+      return;
+    }
     if (!name.trim() || !email.trim() || !phone.trim()) {
       setError(t('sweep.pleaseFillInAllGuestDetails'));
       return;
@@ -849,8 +870,9 @@ function GuestDetailsForm({
               checkinDate: checkInStr,
               checkoutDate: checkOutStr,
               guests,
-              ...(party && party.children > 0 ? { adults: party.adults, childrenCount: party.children } : {}),
-              ...(party && party.infants > 0 ? { infantsCount: party.infants } : {}),
+              ...(party && party.children > 0 ? { children: party.children } : {}),
+              ...(party && party.infants > 0 ? { infants: party.infants } : {}),
+              ...(party?.childAges && party.childAges.length > 0 ? { childAges: party.childAges } : {}),
               ...(originHost ? { originHost } : {}),
             },
             ...(originHost ? { originHost } : {}),
@@ -1066,6 +1088,14 @@ function GuestDetailsForm({
 
       {loadingPricing ? (
         <div className="py-4 text-center text-sm text-text-muted">{t('sweep.loadingPricing')}</div>
+      ) : quoteNotBookable ? (
+        <div
+          role="alert"
+          data-testid="embed-pricing-unbookable"
+          className="mb-3 rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-700"
+        >
+          {pricing?.restrictionReason || t('sweep.someOfTheSelectedNightsAren')}
+        </div>
       ) : pricing && pricing.finalAmount != null ? (
         <div className="mb-3 rounded-lg border border-border-subtle p-3 text-sm">
           <div className="mb-1 font-medium">{t('checkout.priceBreakdown')}</div>
@@ -1279,7 +1309,7 @@ function GuestDetailsForm({
       ) : (
         <button
           type="button"
-          disabled={submitting || !name.trim() || !email.trim() || !phone.trim() || !consentAccepted || (depositRequired && !depositAccepted) || (houseRulesRequired && !houseRulesAccepted)}
+          disabled={quoteNotBookable || submitting || !name.trim() || !email.trim() || !phone.trim() || !consentAccepted || (depositRequired && !depositAccepted) || (houseRulesRequired && !houseRulesAccepted)}
           onClick={handleSubmit}
           className="w-full rounded-lg px-4 py-2.5 text-sm font-semibold transition-opacity disabled:opacity-50"
           style={ctaStyle(brand)}

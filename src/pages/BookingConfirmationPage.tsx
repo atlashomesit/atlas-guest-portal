@@ -3158,7 +3158,7 @@ export default function BookingConfirmationPage() {
             bookingId={booking.bookingId ?? bookingId}
             token={token}
             propertyName={booking.propertyName}
-            maxCoTravellers={Math.max(1, (booking.maxGuests ?? 4) - 1)}
+            maxCoTravellers={Math.max(0, (booking.maxGuests ?? 4) - 1)}
             initialCoTravellers={booking.coTravellers}
           />
         )}

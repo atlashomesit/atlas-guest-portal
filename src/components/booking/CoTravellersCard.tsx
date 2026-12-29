@@ -34,7 +34,7 @@ export const CoTravellersCard: React.FC<CoTravellersCardProps> = ({
   initialCoTravellers,
 }) => {
   const { t } = useTranslation();
-  const cap = Math.max(1, maxCoTravellers);
+  const cap = Math.max(0, maxCoTravellers);
   const [coTravellers, setCoTravellers] = useState<BookingCoTraveller[]>(
     Array.isArray(initialCoTravellers) ? initialCoTravellers : [],
   );

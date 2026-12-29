@@ -74,7 +74,7 @@ import { PartyTooBigNote } from './PartyTooBigNote';
 import { getWhatsAppLink, hasHostContact } from '@/config/contact';
 import { splitDormBeds, splitPartyAcrossRooms } from '@/utils/splitParty';
 import { useMultiRoomQuotes, type RoomQuoteRequest } from './useMultiRoomQuotes';
-import { createMultiRoomOrder, fetchMultiRoomOptions, type MultiRoomOption, type MultiRoomOptionsResponse } from '@/api/multiRoomClient';
+import { allocateChildrenAcrossMultiRooms, createMultiRoomOrder, fetchMultiRoomOptions, type MultiRoomOption, type MultiRoomOptionsResponse } from '@/api/multiRoomClient';
 import { fetchClusterChildrenAvailability, type ClusterChildrenAvailability } from '@/api/clusterChildrenClient';
 import { fetchSisterAvailability, type SisterPartyParams, type SisterSpillover } from '@/api/sisterAvailabilityClient';
 import SisterPropertySpillover from './SisterPropertySpillover';
@@ -2975,7 +2975,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           : isDorm && bunkPreference === 'upper'
             ? 'Upper'
             : undefined;
-      const roomsPayload = [
+      const baseRooms = [
         ...(isParentOfCluster
           ? []
           : [{
@@ -2993,6 +2993,16 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
         })),
       ];
+      const childAllocations = allocateChildrenAcrossMultiRooms(
+        baseRooms.map((r) => r.guests),
+        activeChildAges,
+        booking.children,
+      );
+      const roomsPayload = baseRooms.map((room, idx) => ({
+        ...room,
+        ...(childAllocations[idx]?.childAges?.length ? { childAges: childAllocations[idx].childAges } : {}),
+        ...(childAllocations[idx]?.children ? { children: childAllocations[idx].children } : {}),
+      }));
       const originHost = getCurrentOriginHost();
       const orderResp = await createMultiRoomOrder(
         {
@@ -3000,6 +3010,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           checkinDate: checkinIst,
           checkoutDate: checkoutIst,
           currency: 'INR',
+          ...(activeInfants > 0 ? { infants: activeInfants } : {}),
           ...(originHost ? { originHost } : {}),
           guestConsentAccepted: false,
         },
@@ -3007,6 +3018,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       );
 
       const nightsCount = Math.max(1, Math.round((dateRange.endDate.getTime() - dateRange.startDate.getTime()) / 86400000));
+      const payloadByListingId = new Map(roomsPayload.map((rp) => [rp.listingId, rp]));
       updateBooking({
         bunkPreference: isDorm ? bunkPreference : 'any',
         dormGenderKind: isFlexibleDorm ? dormGenderKind : null,
@@ -3020,14 +3032,23 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         holdListingId: orderResp.rooms[0]?.listingId ?? idNum,
         holdListingName: orderResp.rooms.map((r) => r.listingName).join(' + '),
         holdGroupReference: orderResp.groupReference,
-        holdMultiRoomSelections: orderResp.rooms.map((r) => ({
-          listingId: r.listingId,
-          listingName: r.listingName,
-          guests: r.guests,
-          finalAmount: r.finalAmount,
-          ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
-          ...(isFlexibleDorm && r.listingId === idNum ? { dormGenderKind } : {}),
-        })),
+        holdMultiRoomSelections: orderResp.rooms.map((r) => {
+          const sent = payloadByListingId.get(r.listingId);
+          return {
+            listingId: r.listingId,
+            listingName: r.listingName,
+            guests: r.guests,
+            finalAmount: r.finalAmount,
+            ...(sent && 'includeBreakfast' in sent && sent.includeBreakfast !== undefined ? { includeBreakfast: sent.includeBreakfast } : {}),
+            ...(sent && 'hasPets' in sent && sent.hasPets !== undefined ? { hasPets: sent.hasPets } : {}),
+            ...(sent && 'listingRatePlanId' in sent && sent.listingRatePlanId !== undefined ? { listingRatePlanId: sent.listingRatePlanId } : {}),
+            ...(sent?.childAges?.length ? { childAges: sent.childAges } : {}),
+            ...(sent?.children ? { children: sent.children } : {}),
+            ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
+            ...(isFlexibleDorm && r.listingId === idNum ? { dormGenderKind } : {}),
+          };
+        }),
+        ...(activeInfants > 0 ? { infants: activeInfants } : {}),
         holdPriceBreakdown: {
           baseAmount: orderResp.rooms.reduce((s, r) => s + r.baseAmount, 0),
           discountAmount: 0,
@@ -3047,7 +3068,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     } finally {
       setMultiRoomSubmitting(false);
     }
-  }, [dateRange, multiRoomSubmitting, listingId, verifiedTenantSlug, isParentOfCluster, guests, includeBreakfast, selectedRatePlanId, updateBooking, propertySlug, unitSlug, navigate, shareRooms, isDorm, bunkPreference, isFlexibleDorm, dormGenderKind]);
+  }, [dateRange, multiRoomSubmitting, listingId, verifiedTenantSlug, isParentOfCluster, guests, includeBreakfast, selectedRatePlanId, activeChildAges, booking.children, activeInfants, updateBooking, propertySlug, unitSlug, navigate, shareRooms, isDorm, bunkPreference, isFlexibleDorm, dormGenderKind]);
 
   // TASK-2612: handleReserve replaces the old handleSubmit.
   // FOUNDER RULED 2026-10-19: Reserve no longer calls the API or starts a hold. It stores the stay draft in context and
