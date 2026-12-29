@@ -362,17 +362,32 @@ function printViaHiddenIframe(html: string): Window | null {
       }
     };
 
-    if ("srcdoc" in iframe) {
+    if (typeof iframe.srcdoc === "string") {
       iframe.addEventListener("load", triggerPrint, { once: true });
       iframe.srcdoc = html;
       return frameWin;
     }
 
-    if (frameWin?.document) {
-      frameWin.document.open();
-      frameWin.document.write(html);
-      frameWin.document.close();
-      setTimeout(triggerPrint, 50);
+    if (typeof Blob !== "undefined" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+      const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      const blobUrl = URL.createObjectURL(blob);
+      iframe.addEventListener(
+        "load",
+        () => {
+          triggerPrint();
+          if (typeof URL.revokeObjectURL === "function") {
+            setTimeout(() => {
+              try {
+                URL.revokeObjectURL(blobUrl);
+              } catch {
+                /* ignore */
+              }
+            }, BLOB_REVOKE_DELAY_MS);
+          }
+        },
+        { once: true },
+      );
+      iframe.src = blobUrl;
       return frameWin;
     }
 

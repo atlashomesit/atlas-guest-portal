@@ -4,6 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import noAtlasStringLeak from './eslint-rules/no-atlas-string-leak.js'
+import noBlankWindowDocumentWrite from './eslint-rules/no-blank-window-document-write.js'
 import noCoerceNumericOnchange from './eslint-rules/no-coerce-numeric-onchange.cjs'
 import noOpacityZeroImgWithoutCompleteSync from './eslint-rules/no-opacity-zero-img-without-complete-sync.js'
 import noUtcToday from './eslint-rules/no-utc-today.cjs'
@@ -26,6 +27,7 @@ export default tseslint.config(
       'atlas-brand': { rules: { 'no-atlas-string-leak': noAtlasStringLeak } },
       atlas: {
         rules: {
+          'no-blank-window-document-write': noBlankWindowDocumentWrite,
           'no-coerce-numeric-onchange': noCoerceNumericOnchange,
           'no-opacity-zero-img-without-complete-sync': noOpacityZeroImgWithoutCompleteSync,
           'no-utc-today': noUtcToday,
@@ -36,6 +38,7 @@ export default tseslint.config(
     },
     rules: {
       'atlas-brand/no-atlas-string-leak': 'error',
+      'atlas/no-blank-window-document-write': 'error',
       'atlas/no-coerce-numeric-onchange': 'error',
       'atlas/no-opacity-zero-img-without-complete-sync': 'error',
       'atlas/no-utc-today': 'error',
@@ -76,6 +79,7 @@ export default tseslint.config(
     // the clock) — exempt them from atlas custom rules, mirroring the admin portal.
     files: ['**/*.test.ts', '**/*.test.tsx', '**/*.spec.ts', '**/*.spec.tsx', 'tests/**'],
     rules: {
+      'atlas/no-blank-window-document-write': 'off',
       'atlas/no-coerce-numeric-onchange': 'off',
       'atlas/no-opacity-zero-img-without-complete-sync': 'off',
       'atlas/no-utc-today': 'off',
