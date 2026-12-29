@@ -41,7 +41,7 @@ vi.mock('@/components/ReviewSummary', () => ({ default: () => null }));
 vi.mock('@/components/OwnerShareBadge', () => ({ default: () => null }));
 vi.mock('@/components/apartments/SkeletonCard', () => ({ default: () => null }));
 vi.mock('@/utils/guestHistory', () => ({ getFavoriteIds: () => [], toggleFavorite: () => false }));
-vi.mock('@/tenant/paymentRail', () => ({ hasOnlinePaymentRail: () => true }));
+vi.mock('@/tenant/paymentRail', () => ({ hasOnlinePaymentRail: () => true, hasRazorpayRail: () => true, hasDirectUpiQrRail: () => false }));
 vi.mock('@/utils/marketplaceListingCover', () => ({
   enrichMarketplaceCoverItems: async <T,>(items: T[]) => items,
 }));

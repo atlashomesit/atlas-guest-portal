@@ -33,7 +33,7 @@ vi.mock('@/utils/guestHistory', () => ({
   getFavoriteIds: () => [],
   toggleFavorite: () => true,
 }));
-vi.mock('@/tenant/paymentRail', () => ({ hasOnlinePaymentRail: () => true }));
+vi.mock('@/tenant/paymentRail', () => ({ hasOnlinePaymentRail: () => true, hasRazorpayRail: () => true, hasDirectUpiQrRail: () => false }));
 vi.mock('@/utils/marketplaceListingCover', () => ({
   enrichMarketplaceCoverItems: async <T,>(items: T[]) => items,
 }));
