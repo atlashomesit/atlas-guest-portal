@@ -8,7 +8,7 @@ import { helpNav, moreNav, primaryNav, resolveNavTo } from '../../../config/navi
 import { isWordmarkLogo, resolveGuestLogoUrl } from '../../../config/branding';
 import { TrustBanner } from './TrustBanner';
 import { getTenantContext } from '../../../tenant/tenantContext';
-import { hasOnlinePaymentRail } from '../../../tenant/paymentRail';
+import { hasRazorpayRail } from '../../../tenant/paymentRail';
 import { getTenantBrandName } from '../../../tenant/displayBrand';
 import { getTenantOverrides, shouldHideAtlasBranding } from '../../../tenant/tenantOverrides';
 import { getTenantSlug, isMarketplaceMode } from '../../../tenant/tenantResolver';
@@ -83,8 +83,8 @@ const Footer = () => {
         FaYoutube: t('footer.visitOnPlatform', { brand: brandName, platform: 'YouTube' }),
         ImGithub: t('footer.visitOnPlatform', { brand: brandName, platform: 'GitHub' }),
     };
-    // TASK-7428: gate only the payment-processor half of the TASK-4161 MOR disclosure.
-    const showPaymentProcessorCredit = hasOnlinePaymentRail(tenant);
+    // TASK-7428 / TASK-10300106: gate only the Razorpay payment-processor credit strictly on hasRazorpayRail.
+    const showPaymentProcessorCredit = hasRazorpayRail(tenant);
     const slug =
         tenant?.slug ||
         getTenantSlug({

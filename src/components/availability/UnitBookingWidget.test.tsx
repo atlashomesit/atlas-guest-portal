@@ -349,7 +349,7 @@ describe('UnitBookingWidget - TASK-4331: GST slab sourced from server, not a pre
   it('finalTotal prefers server FinalAmount when it matches the current selection (TASK-5184)', () => {
     const content = readFileSync(filePath, 'utf-8');
     expect(content).toMatch(
-      /const finalTotal =\s*\n\s*showOnlinePaymentProcessing &&\s*\n\s*serverGstMatchesSelection &&\s*\n\s*typeof (?:effectiveServerFinalAmount|serverFinalAmount) === 'number' &&\s*\n\s*(?:effectiveServerFinalAmount|serverFinalAmount) > 0/,
+      /const finalTotal =\s*\n\s*(?:showRazorpayPaymentRail|showOnlinePaymentProcessing) &&\s*\n\s*serverGstMatchesSelection &&\s*\n\s*typeof (?:effectiveServerFinalAmount|serverFinalAmount) === 'number' &&\s*\n\s*(?:effectiveServerFinalAmount|serverFinalAmount) > 0/,
     );
   });
 });
@@ -1359,11 +1359,13 @@ describe('UnitBookingWidget - TASK-7428: hide payment processing when no online 
   // `hasOnlinePaymentRail` gate rather than re-deriving its own tenant-payment condition, and must
   // keep both the fee row and the pay rail behind it. Asserting the predicate's text here would
   // red-line any future centralising refactor of the gate itself.
-  it('source: delegates the gate to hasOnlinePaymentRail and keeps both surfaces behind it', () => {
+  it('source: delegates online vs Razorpay/UPI rails to tenant/paymentRail', () => {
     const content = readFileSync(resolve(__dirname, './UnitBookingWidget.tsx'), 'utf-8');
     expect(content).toContain("from '@/tenant/paymentRail'");
     expect(content).toContain('const showOnlinePaymentProcessing = hasOnlinePaymentRail(');
-    expect(content).toContain('{showOnlinePaymentProcessing && (');
+    expect(content).toContain('const showRazorpayPaymentRail = hasRazorpayRail(');
+    expect(content).toContain('const showDirectUpiQrRail = hasDirectUpiQrRail(');
+    expect(content).toContain('{showRazorpayPaymentRail && (');
     // The fee must never be re-derived from a locally reinvented tenant-payment condition.
     expect(content).not.toContain("bookingMode !== 'WHATSAPP'");
   });

@@ -143,7 +143,8 @@
     "viewPrivateRooms": "View private rooms",
     "wholeDormJustYourGroup": "The whole dorm, just your group",
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm.",
-    "multiRoomChildrenNote": "La réservation de plusieurs chambres ensemble n'est pas encore disponible avec des enfants — veuillez réserver chaque chambre séparément afin que les tarifs enfants s'appliquent correctement."
+    "multiRoomChildrenNote": "La réservation de plusieurs chambres ensemble n'est pas encore disponible avec des enfants — veuillez réserver chaque chambre séparément afin que les tarifs enfants s'appliquent correctement.",
+    "directUpiZeroFee": "Payez directement par UPI QR · ₹0 frais"
   },
   "checkout": {
     "messageTheHost": "Contacter l’hôte",
@@ -1555,7 +1556,8 @@
     "allAmenitiesListAria": "Liste de tous les équipements",
     "askTheHost": "Demander à l'hôte",
     "closeLabel": "Fermer",
-    "loadingLabel": "Chargement..."
+    "loadingLabel": "Chargement...",
+    "payHostDirectUpiSub": "Vous payez directement l’hôte par UPI QR. Aucun frais de passerelle."
   },
   "rebookingAssist": {
     "seoTitle": "Aide au relogement, séjours équivalents",

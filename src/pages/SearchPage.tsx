@@ -13,7 +13,7 @@ import { useDailyPricingSummary } from "../hooks/useDailyPricingSummary";
 import { allInTotalLabel, directSavingsLabel, type DirectPriceDisplay } from "../utils/directBookingPrice";
 import { isGroupHome, isSmallParty, sizedForPartyFirst } from "../utils/smallParty";
 import { useMarketplaceCardPrices, type MarketplaceCardPriceItem } from "../hooks/useMarketplaceCardPrices";
-import { hasOnlinePaymentRail } from "../tenant/paymentRail";
+import { hasOnlinePaymentRail, hasRazorpayRail } from "../tenant/paymentRail";
 import { parseDate } from "../utils/formatting";
 import { toCalendarISO, getIstCalendarDate } from "../utils/date";
 import { useCurrency } from "../contexts/CurrencyContext";
@@ -1093,7 +1093,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     const seenIds = new Set(baseScope.map((u) => u.numericId));
     const suggestionsToQuote = emptyStateSuggestions.filter((u) => !seenIds.has(u.numericId));
     const scope = [...baseScope, ...suggestionsToQuote];
-    const defaultFeeCharged = isMarketplaceSearch ? true : hasOnlinePaymentRail(getTenantContext());
+    const defaultFeeCharged = isMarketplaceSearch ? true : hasRazorpayRail(getTenantContext());
     return scope.map((unit) => ({
       id: unit.numericId,
       tenantSlug: new URLSearchParams(unit.canonicalPath.split("?")[1] ?? "").get("tenant") ?? tenant?.slug ?? "",
