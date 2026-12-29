@@ -24,6 +24,7 @@ import {
   type RazorpayCheckoutResult,
 } from '../api/payLink';
 import { openPayLinkCheckout, PayLinkCheckoutError } from '../utils/payLinkCheckout';
+import { reportPayLinkPaymentFailure, toSafeRazorpayHostedUrl } from '../api/paymentFailureClient';
 import { reportUpiPaid } from '../api/payment';
 import { isUpiProvider, type UpiOrder } from '../utils/upiCheckout';
 import { brandButtonStyle } from '../utils/brandButtonStyle';
@@ -107,6 +108,7 @@ export default function PayLinkPage() {
   const [busy, setBusy] = useState(false);
   const [saveUpi, setSaveUpi] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [hostedFallbackUrl, setHostedFallbackUrl] = useState<string | null>(null);
   const [upi, setUpi] = useState<{ order: UpiOrder; raw: PayLinkOrder } | null>(null);
   const [reporting, setReporting] = useState(false);
   /** Razorpay Checkout returned but the API has not confirmed it yet: kept so "check again" never makes the guest pay twice. */
@@ -132,6 +134,7 @@ export default function PayLinkPage() {
     setLoadError(null);
     setLoadErrorTransient(false);
     setActionError(null);
+    setHostedFallbackUrl(null);
     setUpi(null);
     setUnconfirmed(null);
     setUpsellPaidReceipt(null);
@@ -297,6 +300,7 @@ export default function PayLinkPage() {
     }
     setBusy(true);
     setActionError(null);
+    setHostedFallbackUrl(null);
     try {
       if (customFields.length > 0 && summary?.customFieldsScopeKey && sanitizedCustomFields) {
         const refId = `paylink:${summary.bookingId}`;
@@ -336,6 +340,7 @@ export default function PayLinkPage() {
               keyId: order.razorpayKeyId,
               orderId: order.razorpayOrderId,
               amountPaise: order.amountPaise,
+              payLinkToken: token,
               ...(allowedMethods ? { allowedCheckoutMethods: allowedMethods } : {}),
               ...(summary?.savedUpiVpa ? { upiVpa: summary.savedUpiVpa } : {}),
             },
@@ -343,9 +348,17 @@ export default function PayLinkPage() {
             t('payLink.bookingNumber', { id: order.bookingId }),
           );
         } catch (e) {
-          const safePaymentUrl = toSafeHttpsUrl(order.paymentUrl);
-          if (e instanceof PayLinkCheckoutError && e.code === 'UNAVAILABLE' && safePaymentUrl) {
-            window.location.assign(safePaymentUrl); // the checkout window cannot open here: Razorpay's hosted link still works
+          if (e instanceof PayLinkCheckoutError && !e.telemetryReported && (e.code === 'PAYMENT_FAILED' || e.code === 'UNAVAILABLE')) {
+            reportPayLinkPaymentFailure(
+              token,
+              null,
+              e.details ?? { code: e.code, description: e.message, orderId: order.razorpayOrderId },
+            );
+          }
+          const safePaymentUrl = toSafeRazorpayHostedUrl(order.paymentUrl);
+          if (e instanceof PayLinkCheckoutError && (e.code === 'UNAVAILABLE' || e.isBusinessFailure) && safePaymentUrl) {
+            setHostedFallbackUrl(safePaymentUrl);
+            window.location.assign(safePaymentUrl); // checkout window refused/unavailable: fall back to Razorpay's hosted link
             return;
           }
           setActionError(guestErrorText(e, t('payLink.paymentFailedFallback')));
@@ -861,6 +874,17 @@ export default function PayLinkPage() {
               {checking && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
               <span>{checking ? t('payLink.checkingPayment') : t('payLink.checkPaymentAgain')}</span>
             </button>
+          )}
+
+          {hostedFallbackUrl && !upi && !summary.alreadyPaid && !isLinkExpired && (
+            <a
+              href={hostedFallbackUrl}
+              rel="noopener noreferrer"
+              className="mt-3 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-emerald-700 px-4 py-3 text-base font-semibold text-white no-underline shadow-level1 hover:bg-emerald-800"
+              data-testid="pay-link-hosted-fallback"
+            >
+              Continue on Secure Razorpay Page
+            </a>
           )}
 
           {actionError && !upi && (

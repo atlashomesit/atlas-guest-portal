@@ -7,6 +7,7 @@
  */
 import React from 'react';
 import type { HostFailureContactAction } from '@/utils/hostPaymentFailure';
+import { toSafeRazorpayHostedUrl } from '@/api/paymentFailureClient';
 import { useTranslation } from '@/hooks/useTranslation';
 
 interface Props {
@@ -20,6 +21,12 @@ interface Props {
   busy?: boolean;
   /** `details` matches the GuestDetailsPage `.gd-*` look; `embed` uses the embed widget's utility classes. */
   variant?: 'details' | 'embed';
+  /** PAY-1168: Safe Razorpay hosted payment link (`rzp.io` / `*.razorpay.com`) offered on domain/init refusals. */
+  hostedFallbackUrl?: string | null;
+  /** PAY-1168: True while fetching a hosted Razorpay payment link fallback. */
+  hostedFallbackLoading?: boolean;
+  /** Optional callback when the guest follows the hosted Razorpay link (e.g. suppress departure abandon). */
+  onHostedFallbackClick?: () => void;
 }
 
 export const PaymentFailedPanel: React.FC<Props> = ({
@@ -30,9 +37,13 @@ export const PaymentFailedPanel: React.FC<Props> = ({
   onTryAgain,
   busy = false,
   variant = 'details',
+  hostedFallbackUrl,
+  hostedFallbackLoading = false,
+  onHostedFallbackClick,
 }) => {
   const { t } = useTranslation();
   const isEmbed = variant === 'embed';
+  const safeHostedFallbackUrl = toSafeRazorpayHostedUrl(hostedFallbackUrl);
   return (
     <div
       className={isEmbed ? 'mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900' : 'gd-banner gd-fail'}
@@ -51,7 +62,32 @@ export const PaymentFailedPanel: React.FC<Props> = ({
             ? `Your dates are still held for ${countdown}.`
             : 'Your 10 minutes are over, so the dates are open again. Tap Try again and we will check them first.'}
         </span>
+        {!safeHostedFallbackUrl && hostedFallbackLoading && (
+          <span
+            className={isEmbed ? 'mt-1 block text-xs' : 'gd-fail-note'}
+            role="status"
+            data-testid="payment-failed-hosted-fallback-loading"
+          >
+            Preparing a secure Razorpay payment link…
+          </span>
+        )}
         <div className={isEmbed ? 'mt-2 flex flex-wrap items-center gap-2' : 'gd-fail-actions'}>
+          {safeHostedFallbackUrl && (
+            <a
+              href={safeHostedFallbackUrl}
+              target={isEmbed ? '_blank' : undefined}
+              rel="noopener noreferrer"
+              onClick={onHostedFallbackClick}
+              className={
+                isEmbed
+                  ? 'inline-flex items-center rounded-md bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white no-underline hover:bg-emerald-800'
+                  : 'gd-fail-fallback'
+              }
+              data-testid="payment-failed-hosted-fallback"
+            >
+              Continue on Secure Razorpay Page
+            </a>
+          )}
           <button
             type="button"
             onClick={onTryAgain}

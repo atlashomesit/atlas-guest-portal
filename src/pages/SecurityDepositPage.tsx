@@ -12,6 +12,8 @@ import {
 } from "../api/securityDepositClient";
 import SEO from "../components/SEO";
 import { HOLD_ENDS_SENTENCE, coversSentence } from "../components/stay/depositHoldCopy";
+import { failureDetailsFromRazorpayEvent, reportPaymentFailure } from "../api/paymentFailureClient";
+import { isRazorpayDomainOrBusinessFailure, mapRazorpayFailureCode } from "@/utils/razorpayGuestErrors";
 import { useRegisterGuestStayMeta } from "@/contexts/GuestStayContext";
 import { useTranslation } from "@/hooks/useTranslation";
 
@@ -248,8 +250,17 @@ export default function SecurityDepositPage() {
               },
             },
           });
-          checkout.on("payment.failed", () => {
-            setError(t("r5.securityDeposit.cardNotHeld"));
+          checkout.on("payment.failed", (failRes: unknown) => {
+            const details = failureDetailsFromRazorpayEvent(failRes);
+            reportPaymentFailure(bookingId, token, null, {
+              ...details,
+              orderId: order.razorpayOrderId || details.orderId,
+            });
+            setError(
+              isRazorpayDomainOrBusinessFailure(details)
+                ? mapRazorpayFailureCode(details.code ?? undefined, details.description ?? undefined, details.reason, details.source)
+                : t("r5.securityDeposit.cardNotHeld"),
+            );
             setPhase("ready");
           });
           setPhase("paying");
@@ -261,7 +272,7 @@ export default function SecurityDepositPage() {
         },
       );
     },
-    [stay, verify, t],
+    [bookingId, token, stay, verify, t],
   );
 
   // 3) Pay: create the auth-only order (the amount comes from the listing, server side), then open Checkout.

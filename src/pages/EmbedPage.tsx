@@ -11,8 +11,13 @@ import { calculateNights, formatNightCount } from '@/utils/dateHelpers';
 import { formatCurrency } from '@/utils/formatting';
 import { razorpayOrderAmountInrToPaise } from '@/utils/razorpayOrderAmount';
 import CancellationMilestoneTimeline from '@/components/booking/CancellationMilestoneTimeline';
-import { mapRazorpayFailureCode } from '@/utils/razorpayGuestErrors';
-import { failureDetailsFromRazorpayEvent, reportPaymentFailure } from '@/api/paymentFailureClient';
+import { isRazorpayDomainOrBusinessFailure, mapRazorpayFailureCode } from '@/utils/razorpayGuestErrors';
+import {
+  failureDetailsFromRazorpayEvent,
+  reportPaymentFailure,
+  requestHostedPaymentFallback,
+  type PaymentFailureDetails,
+} from '@/api/paymentFailureClient';
 import { createRazorpayWindowWatch, isRazorpayContainerVisible } from '@/utils/razorpayWindowWatch';
 import { fetchListingCheckoutInfo, type ListingCheckoutInfo } from '@/api/checkoutInfoClient';
 import { HouseRulesAcceptance } from '@/components/checkout/HouseRulesAcceptance';
@@ -674,7 +679,12 @@ function GuestDetailsForm({
   // own WhatsApp / phone for the failed-payment fallback, read from the LISTING OWNER (never Atlas's own number).
   const [checkoutInfo, setCheckoutInfo] = useState<ListingCheckoutInfo | null>(null);
   const [houseRulesAccepted, setHouseRulesAccepted] = useState(false);
-  const [paymentFailure, setPaymentFailure] = useState<{ reasonText: string } | null>(null);
+  const [paymentFailure, setPaymentFailure] = useState<{
+    reasonText: string;
+    at: number;
+    hostedFallbackUrl?: string | null;
+    hostedFallbackLoading?: boolean;
+  } | null>(null);
   const houseRulesRequired = Boolean(checkoutInfo?.hasHouseRules);
   // PAY-010: UPI_QR / UPI_DEEPLINK host — UPI link / QR instead of Razorpay; "I have paid" waits for the host.
   const [upiCheckout, setUpiCheckout] = useState<{
@@ -958,12 +968,35 @@ function GuestDetailsForm({
       });
       rzp.on('payment.failed', (resp) => {
         windowSettled = true;
-        const r = resp as { error?: { code?: string; description?: string } };
+        const details = failureDetailsFromRazorpayEvent(resp);
+        const isDomainOrBusiness = isRazorpayDomainOrBusinessFailure(details);
+        const failurePayload: PaymentFailureDetails = { ...details, orderId: order.orderId || details.orderId };
         // GUEST-028: keep what Razorpay said (and which website this ran on), so a refusal that blocks every guest is seen.
-        reportPaymentFailure(order.bookingId, order.bookingToken, null, { ...failureDetailsFromRazorpayEvent(resp), orderId: order.orderId });
+        reportPaymentFailure(order.bookingId, order.bookingToken, tenantSlug, failurePayload);
         // FOUNDER RULED 2026-10-19: "Payment didn't go through" with [Try again] and [Message the host on WhatsApp].
+        const failureAt = Date.now();
         setError(null);
-        setPaymentFailure({ reasonText: mapRazorpayFailureCode(r.error?.code, r.error?.description) });
+        setPaymentFailure({
+          reasonText: mapRazorpayFailureCode(details.code ?? undefined, details.description ?? undefined, details.reason, details.source),
+          at: failureAt,
+          hostedFallbackUrl: null,
+          hostedFallbackLoading: isDomainOrBusiness,
+        });
+        if (isDomainOrBusiness) {
+          void requestHostedPaymentFallback({
+            bookingId: order.bookingId,
+            bookingToken: order.bookingToken,
+            holdToken: hold.prepToken,
+            tenantSlug,
+            failure: failurePayload,
+          }).then((fallback) => {
+            setPaymentFailure((prev) =>
+              prev && prev.at === failureAt
+                ? { ...prev, hostedFallbackLoading: false, hostedFallbackUrl: fallback?.paymentUrl ?? null }
+                : prev,
+            );
+          });
+        }
         setSubmitting(false);
       });
       rzp.open();
@@ -977,13 +1010,33 @@ function GuestDetailsForm({
         if (!windowWatch.tick(isRazorpayContainerVisible(), Date.now())) return;
         window.clearInterval(openWatchdog);
         windowSettled = true;
-        reportPaymentFailure(order.bookingId, order.bookingToken, null, {
+        const watchdogFailure: PaymentFailureDetails = {
           code: 'CHECKOUT_DID_NOT_OPEN',
           description: 'The Razorpay payment window did not open or closed without telling the page',
           orderId: order.orderId,
-        });
+        };
+        reportPaymentFailure(order.bookingId, order.bookingToken, tenantSlug, watchdogFailure);
+        const failureAt = Date.now();
         setError(null);
-        setPaymentFailure({ reasonText: 'The payment window did not open in this browser. Try again, or open this page in Chrome or Safari.' });
+        setPaymentFailure({
+          reasonText: 'The payment window did not open in this browser. Try again, or open this page in Chrome or Safari.',
+          at: failureAt,
+          hostedFallbackUrl: null,
+          hostedFallbackLoading: true,
+        });
+        void requestHostedPaymentFallback({
+          bookingId: order.bookingId,
+          bookingToken: order.bookingToken,
+          holdToken: hold.prepToken,
+          tenantSlug,
+          failure: watchdogFailure,
+        }).then((fallback) => {
+          setPaymentFailure((prev) =>
+            prev && prev.at === failureAt
+              ? { ...prev, hostedFallbackLoading: false, hostedFallbackUrl: fallback?.paymentUrl ?? null }
+              : prev,
+          );
+        });
         setSubmitting(false);
       }, 1000);
     } catch (err) {
@@ -1180,6 +1233,8 @@ function GuestDetailsForm({
             amountInr: pricing?.finalAmount ?? null,
             guestName: name,
           })}
+          hostedFallbackUrl={paymentFailure.hostedFallbackUrl}
+          hostedFallbackLoading={paymentFailure.hostedFallbackLoading}
           onTryAgain={() => { void handleSubmit(); }}
           variant="embed"
         />
