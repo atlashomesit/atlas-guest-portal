@@ -1292,7 +1292,9 @@
     "trustDirectUpi": "Pago UPI directo · Verificado por tu anfitrión",
     "keepWindowOpen": "Mantén esta ventana abierta hasta que confirmemos tu pago.",
     "checkingPayment": "Comprobando tu pago…",
-    "checkPaymentAgain": "Comprobar mi pago de nuevo"
+    "checkPaymentAgain": "Comprobar mi pago de nuevo",
+    "preparingSecureRazorpayLink": "Preparando un enlace de pago seguro de Razorpay…",
+    "continueOnSecureRazorpayPage": "Continuar en la página segura de Razorpay"
   },
   "reviewSubmit": {
     "starAriaLabel": "{{category}}: {{value}} de {{max}} estrellas",

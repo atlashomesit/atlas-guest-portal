@@ -1292,7 +1292,9 @@
     "trustDirectUpi": "நேரடி யுபிஐ கட்டணம் - உங்கள் விருந்தோம்பியால் சரிபார்க்கப்பட்டது",
     "keepWindowOpen": "உங்கள் கட்டணத்தை நாங்கள் உறுதிப்படுத்தும் வரை இந்த சாளரத்தைத் திறந்தே வைக்கவும்.",
     "checkingPayment": "உங்கள் கட்டணம் சரிபார்க்கப்படுகிறது…",
-    "checkPaymentAgain": "என் கட்டணத்தை மீண்டும் சரிபார்"
+    "checkPaymentAgain": "என் கட்டணத்தை மீண்டும் சரிபார்",
+    "preparingSecureRazorpayLink": "பாதுகாப்பான ரேசர்பே கட்டண இணைப்பு தயாராகிறது…",
+    "continueOnSecureRazorpayPage": "பாதுகாப்பான ரேசர்பே பக்கத்தில் தொடரவும்"
   },
   "reviewSubmit": {
     "starAriaLabel": "{{category}} {{max}} இல் {{value}} நட்சத்திரங்கள்",
