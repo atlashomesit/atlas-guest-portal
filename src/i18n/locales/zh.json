@@ -1292,7 +1292,9 @@
     "trustDirectUpi": "直接 UPI 付款 · 由房东核验",
     "keepWindowOpen": "在我们确认您的付款前，请保持此窗口打开。",
     "checkingPayment": "正在核查您的付款…",
-    "checkPaymentAgain": "重新核查我的付款"
+    "checkPaymentAgain": "重新核查我的付款",
+    "preparingSecureRazorpayLink": "正在准备安全的 Razorpay 支付链接…",
+    "continueOnSecureRazorpayPage": "在安全的 Razorpay 页面上继续"
   },
   "reviewSubmit": {
     "starAriaLabel": "{{category}}：{{value}} / {{max}} 星",

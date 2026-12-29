@@ -1292,7 +1292,9 @@
     "trustDirectUpi": "നേരിട്ടുള്ള യുപിഐ പേയ്മെന്റ് - നിങ്ങളുടെ ആതിഥേയൻ പരിശോധിച്ചു",
     "keepWindowOpen": "ഞങ്ങൾ പേയ്മെന്റ് സ്ഥിരീകരിക്കുന്നതുവരെ ദയവായി ഈ വിൻഡോ തുറന്നിടുക.",
     "checkingPayment": "നിങ്ങളുടെ പേയ്മെന്റ് പരിശോധിക്കുന്നു…",
-    "checkPaymentAgain": "എന്റെ പേയ്മെന്റ് വീണ്ടും പരിശോധിക്കുക"
+    "checkPaymentAgain": "എന്റെ പേയ്മെന്റ് വീണ്ടും പരിശോധിക്കുക",
+    "preparingSecureRazorpayLink": "സുരക്ഷിതമായ റേസർപേ പേയ്‌മെന്റ് ലിങ്ക് തയ്യാറാക്കുന്നു…",
+    "continueOnSecureRazorpayPage": "സുരക്ഷിതമായ റേസർപേ പേജിൽ തുടരുക"
   },
   "reviewSubmit": {
     "starAriaLabel": "{{category}} {{max}} ൽ {{value}} നക്ഷത്രങ്ങൾ",

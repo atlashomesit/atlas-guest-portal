@@ -1292,7 +1292,9 @@
     "trustDirectUpi": "सीधा यूपीआई भुगतान - आपके मेज़बान द्वारा सत्यापित",
     "keepWindowOpen": "कृपया भुगतान की पुष्टि होने तक यह विंडो खुली रखें।",
     "checkingPayment": "आपके भुगतान की जाँच हो रही है…",
-    "checkPaymentAgain": "मेरा भुगतान फिर से जाँचें"
+    "checkPaymentAgain": "मेरा भुगतान फिर से जाँचें",
+    "preparingSecureRazorpayLink": "सुरक्षित रेज़रपे भुगतान लिंक तैयार किया जा रहा है…",
+    "continueOnSecureRazorpayPage": "सुरक्षित रेज़रपे पेज पर जारी रखें"
   },
   "reviewSubmit": {
     "starAriaLabel": "{{category}} {{max}} में से {{value}} तारे",

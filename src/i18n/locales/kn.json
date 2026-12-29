@@ -1292,7 +1292,9 @@
     "trustDirectUpi": "ನೇರ ಯುಪಿಐ ಪಾವತಿ - ನಿಮ್ಮ ಹೋಸ್ಟ್ ಮೂಲಕ ಪರಿಶೀಲಿಸಲಾಗಿದೆ",
     "keepWindowOpen": "ನಾವು ನಿಮ್ಮ ಪಾವತಿಯನ್ನು ದೃಢೀಕರಿಸುವವರೆಗೆ ದಯವಿಟ್ಟು ಈ ವಿಂಡೋವನ್ನು ತೆರೆದಿಡಿ.",
     "checkingPayment": "ನಿಮ್ಮ ಪಾವತಿಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…",
-    "checkPaymentAgain": "ನನ್ನ ಪಾವತಿಯನ್ನು ಮತ್ತೆ ಪರಿಶೀಲಿಸಿ"
+    "checkPaymentAgain": "ನನ್ನ ಪಾವತಿಯನ್ನು ಮತ್ತೆ ಪರಿಶೀಲಿಸಿ",
+    "preparingSecureRazorpayLink": "ಸುರಕ್ಷಿತ ರೇಜರ್‌ಪೇ ಪಾವತಿ ಲಿಂಕ್ ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ…",
+    "continueOnSecureRazorpayPage": "ಸುರಕ್ಷಿತ ರೇಜರ್‌ಪೇ ಪುಟದಲ್ಲಿ ಮುಂದುವರಿಯಿರಿ"
   },
   "reviewSubmit": {
     "starAriaLabel": "{{category}} {{max}} ರಲ್ಲಿ {{value}} ನಕ್ಷತ್ರಗಳು",

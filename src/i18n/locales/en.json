@@ -1292,7 +1292,9 @@
     "trustDirectUpi": "Direct UPI payment · Verified by your host",
     "keepWindowOpen": "Please keep this window open until we confirm your payment.",
     "checkingPayment": "Checking your payment…",
-    "checkPaymentAgain": "Check my payment again"
+    "checkPaymentAgain": "Check my payment again",
+    "preparingSecureRazorpayLink": "Preparing a secure Razorpay payment link…",
+    "continueOnSecureRazorpayPage": "Continue on Secure Razorpay Page"
   },
   "reviewSubmit": {
     "starAriaLabel": "{{category}}: {{value}} of {{max}} stars",

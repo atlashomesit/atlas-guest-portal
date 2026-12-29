@@ -883,7 +883,7 @@ export default function PayLinkPage() {
               className="mt-3 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-emerald-700 px-4 py-3 text-base font-semibold text-white no-underline shadow-level1 hover:bg-emerald-800"
               data-testid="pay-link-hosted-fallback"
             >
-              Continue on Secure Razorpay Page
+              {t('payLink.continueOnSecureRazorpayPage')}
             </a>
           )}
 

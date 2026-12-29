@@ -68,7 +68,7 @@ export const PaymentFailedPanel: React.FC<Props> = ({
             role="status"
             data-testid="payment-failed-hosted-fallback-loading"
           >
-            Preparing a secure Razorpay payment link…
+            {t('payLink.preparingSecureRazorpayLink')}
           </span>
         )}
         <div className={isEmbed ? 'mt-2 flex flex-wrap items-center gap-2' : 'gd-fail-actions'}>
@@ -85,7 +85,7 @@ export const PaymentFailedPanel: React.FC<Props> = ({
               }
               data-testid="payment-failed-hosted-fallback"
             >
-              Continue on Secure Razorpay Page
+              {t('payLink.continueOnSecureRazorpayPage')}
             </a>
           )}
           <button

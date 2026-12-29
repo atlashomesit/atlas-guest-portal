@@ -1292,7 +1292,9 @@
     "trustDirectUpi": "నేరుగా యుపిఐ చెల్లింపు - మీ హోస్ట్ ద్వారా ధృవీకరించబడింది",
     "keepWindowOpen": "మేము మీ చెల్లింపును నిర్ధారించే వరకు దయచేసి ఈ విండోను తెరిచి ఉంచండి.",
     "checkingPayment": "మీ చెల్లింపును తనిఖీ చేస్తోంది…",
-    "checkPaymentAgain": "నా చెల్లింపును మళ్లీ తనిఖీ చేయండి"
+    "checkPaymentAgain": "నా చెల్లింపును మళ్లీ తనిఖీ చేయండి",
+    "preparingSecureRazorpayLink": "సురక్షిత రేజర్‌పే చెల్లింపు లింక్‌ను సిద్ధం చేస్తున్నాము…",
+    "continueOnSecureRazorpayPage": "సురక్షిత రేజర్‌పే పేజీలో కొనసాగండి"
   },
   "reviewSubmit": {
     "starAriaLabel": "{{category}} {{max}} లో {{value}} నక్షత్రాలు",

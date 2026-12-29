@@ -1292,7 +1292,9 @@
     "trustDirectUpi": "थेट यूपीआय पेमेंट - तुमच्या यजमानाद्वारे सत्यापित",
     "keepWindowOpen": "कृपया पेमेंटची पुष्टी होईपर्यंत ही विंडो उघडी ठेवा.",
     "checkingPayment": "तुमचे पेमेंट तपासत आहे…",
-    "checkPaymentAgain": "माझे पेमेंट पुन्हा तपासा"
+    "checkPaymentAgain": "माझे पेमेंट पुन्हा तपासा",
+    "preparingSecureRazorpayLink": "सुरक्षित रेझरपे पेमेंट लिंक तयार करत आहोत…",
+    "continueOnSecureRazorpayPage": "सुरक्षित रेझरपे पृष्ठावर सुरू ठेवा"
   },
   "reviewSubmit": {
     "starAriaLabel": "{{category}} {{max}} पैकी {{value}} तारे",

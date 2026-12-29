@@ -1292,7 +1292,9 @@
     "trustDirectUpi": "Прямой платёж UPI · Подтверждается хозяином",
     "keepWindowOpen": "Не закрывайте это окно, пока мы не подтвердим оплату.",
     "checkingPayment": "Проверяем ваш платёж…",
-    "checkPaymentAgain": "Проверить платёж ещё раз"
+    "checkPaymentAgain": "Проверить платёж ещё раз",
+    "preparingSecureRazorpayLink": "Подготовка безопасной ссылки для оплаты Razorpay…",
+    "continueOnSecureRazorpayPage": "Продолжить на защищённой странице Razorpay"
   },
   "reviewSubmit": {
     "starAriaLabel": "{{category}}: {{value}} из {{max}} звёзд",

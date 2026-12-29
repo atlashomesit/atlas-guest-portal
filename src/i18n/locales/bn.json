@@ -1292,7 +1292,9 @@
     "trustDirectUpi": "সরাসরি ইউপিআই পেমেন্ট - আপনার হোস্ট দ্বারা যাচাইকৃত",
     "keepWindowOpen": "আমরা আপনার পেমেন্ট নিশ্চিত না করা পর্যন্ত অনুগ্রহ করে এই উইন্ডোটি খোলা রাখুন.",
     "checkingPayment": "আপনার পেমেন্ট যাচাই করা হচ্ছে…",
-    "checkPaymentAgain": "আমার পেমেন্ট আবার যাচাই করুন"
+    "checkPaymentAgain": "আমার পেমেন্ট আবার যাচাই করুন",
+    "preparingSecureRazorpayLink": "একটি নিরাপদ রেজারপে পেমেন্ট লিঙ্ক তৈরি করা হচ্ছে…",
+    "continueOnSecureRazorpayPage": "নিরাপদ রেজারপে পেজে চালিয়ে যান"
   },
   "reviewSubmit": {
     "starAriaLabel": "{{category}} {{max}} এর মধ্যে {{value}} তারা",
