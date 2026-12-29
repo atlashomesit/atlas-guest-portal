@@ -318,7 +318,8 @@ interface BookingSummary {
   googleMapsUrl?: string | null;
   /** GUEST-086: Co-travellers with shareable arrival-hub links. */
   coTravellers?: BookingCoTraveller[] | null;
-  maxGuests?: number;
+  maxGuests?: number | null;
+  maxAllowedCoTravellers?: number | null;
   /** GUEST-087: Timestamp when guest tapped "I have checked out". */
   guestReportedCheckoutAtUtc?: string | null;
   /** GUEST-089: Booking channel/source and online payment rail flag for self-service stay extension. */
@@ -1116,6 +1117,16 @@ export default function BookingConfirmationPage() {
           hostBrandName: b.hostBrandName ?? null,
           tripSummaryShareToken: b.tripSummaryShareToken ?? null,
           coTravellers: b.coTravellers ?? null,
+          maxGuests:
+            typeof b.maxGuests === "number" && Number.isFinite(b.maxGuests) && b.maxGuests > 0
+              ? b.maxGuests
+              : null,
+          maxAllowedCoTravellers:
+            typeof b.maxAllowedCoTravellers === "number"
+            && Number.isFinite(b.maxAllowedCoTravellers)
+            && b.maxAllowedCoTravellers >= 0
+              ? b.maxAllowedCoTravellers
+              : null,
           houseRulesText:
             typeof b.houseRulesText === "string" && b.houseRulesText.trim() ? b.houseRulesText.trim() : null,
           securityDepositAmount:
@@ -1171,6 +1182,8 @@ export default function BookingConfirmationPage() {
               propertyTimezoneId: normalized.propertyTimezoneId ?? null,
               tripSummaryShareToken: normalized.tripSummaryShareToken ?? null,
               coTravellers: normalized.coTravellers ?? null,
+              maxGuests: normalized.maxGuests ?? null,
+              maxAllowedCoTravellers: normalized.maxAllowedCoTravellers ?? null,
               companyName: normalized.companyName ?? null,
               guestGstin: normalized.guestGstin ?? null,
               gstLocked: normalized.gstLocked,
@@ -3158,7 +3171,7 @@ export default function BookingConfirmationPage() {
             bookingId={booking.bookingId ?? bookingId}
             token={token}
             propertyName={booking.propertyName}
-            maxCoTravellers={Math.max(0, (booking.maxGuests ?? 4) - 1)}
+            maxCoTravellers={booking.maxAllowedCoTravellers ?? Math.max(0, (booking.maxGuests ?? 4) - 1)}
             initialCoTravellers={booking.coTravellers}
           />
         )}
