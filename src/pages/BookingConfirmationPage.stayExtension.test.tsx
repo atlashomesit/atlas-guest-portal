@@ -121,9 +121,9 @@ describe('GUEST-089 self-service stay extension', () => {
     expect(screen.queryByTestId('extend-stay-pay-btn')).not.toBeInTheDocument();
   });
 
-  test('hides self-service extension for OTA bookings (keeps host-request path)', async () => {
+  test('hides self-service extension and direct date-modification link for OTA bookings', async () => {
     await renderBooking({ bookingSource: 'Airbnb', isOtaBooking: true });
     expect(screen.queryByTestId('extend-stay-trigger')).not.toBeInTheDocument();
-    expect(screen.getByTestId('modify-dates-link')).toBeInTheDocument();
+    expect(screen.queryByTestId('modify-dates-link')).not.toBeInTheDocument();
   });
 });
