@@ -32,6 +32,8 @@ export interface MultiRoomSelectionPayload {
   dormGenderKind?: 'Mixed' | 'FemaleOnly';
   /** GCP-086: optional child ages (0..17) for child-tier pricing & dorm minimum-age checks. */
   childAges?: number[];
+  /** R12-B7 Row 8: optional explicit child count when childAges is omitted or shorter. */
+  children?: number;
 }
 
 export interface MultiRoomOrderRequestPayload {
@@ -91,6 +93,64 @@ export interface MultiRoomOrderResponse {
   leadBookingId: number;
   bookingIds: number[];
   rooms: MultiRoomQuoteLine[];
+}
+
+/**
+ * R12-B7 Row 8: Deterministically allocates a multi-room party's childAges / explicit children count across the
+ * selected rooms (leaving >=1 adult per room when possible and never dropping children on overflow).
+ */
+export function allocateChildrenAcrossMultiRooms(
+  roomGuestCounts: number[],
+  childAges?: number[] | null,
+  explicitChildrenCount?: number | null,
+): Array<{ childAges?: number[]; children?: number }> {
+  const normalizedAges = Array.isArray(childAges)
+    ? childAges
+        .filter((age) => Number.isFinite(age) && age >= 0 && age <= 17)
+        .map((age) => Math.floor(age))
+    : [];
+  const totalChildren = Math.max(
+    normalizedAges.length,
+    explicitChildrenCount != null && Number.isFinite(explicitChildrenCount) && explicitChildrenCount > 0
+      ? Math.floor(explicitChildrenCount)
+      : 0,
+  );
+  if (totalChildren <= 0 || roomGuestCounts.length === 0) {
+    return roomGuestCounts.map(() => ({}));
+  }
+
+  const assigned = roomGuestCounts.map(() => 0);
+  let remaining = totalChildren;
+
+  // Pass 1: leave at least 1 adult in each room where possible.
+  for (let i = 0; i < roomGuestCounts.length && remaining > 0; i += 1) {
+    const capacityForKids = Math.max(0, Math.floor(roomGuestCounts[i] ?? 0) - 1);
+    const give = Math.min(remaining, capacityForKids);
+    assigned[i] += give;
+    remaining -= give;
+  }
+  // Pass 2: fill any remaining guest slots in each room.
+  for (let i = 0; i < roomGuestCounts.length && remaining > 0; i += 1) {
+    const freeSlots = Math.max(0, Math.floor(roomGuestCounts[i] ?? 0) - assigned[i]);
+    const give = Math.min(remaining, freeSlots);
+    assigned[i] += give;
+    remaining -= give;
+  }
+  // Pass 3: fail-closed — never silently drop excess children; attach to anchor room so the server rejects.
+  if (remaining > 0) {
+    assigned[0] += remaining;
+  }
+
+  let ageCursor = 0;
+  return assigned.map((count) => {
+    if (count <= 0) return {};
+    const slice = normalizedAges.slice(ageCursor, ageCursor + count);
+    ageCursor += slice.length;
+    return {
+      ...(slice.length > 0 ? { childAges: slice } : {}),
+      children: count,
+    };
+  });
 }
 
 export async function fetchMultiRoomOptions(

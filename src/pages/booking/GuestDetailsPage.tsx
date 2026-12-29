@@ -123,7 +123,7 @@ import { DormGenderAcknowledgement } from '@/components/hostel/DormGenderAcknowl
 import { DormAgeAcknowledgement } from '@/components/hostel/DormAgeAcknowledgement';
 import { fetchSignedInGuestProfile, type VerifiedIdSummary } from '@/api/guestAuthProfileClient';
 import { PaymentPlanSelector, type PaymentPlanChoice } from '@/components/checkout/PaymentPlanSelector';
-import { createMultiRoomOrder } from '@/api/multiRoomClient';
+import { allocateChildrenAcrossMultiRooms, createMultiRoomOrder } from '@/api/multiRoomClient';
 import { ageYearsFromDob, dormNeedsAgeAcknowledgement, dormNeedsGenderAcknowledgement, readDormListingFields, type DormGenderPolicy } from '@/utils/dormListing';
 import { hostCallDigits } from '@/utils/hostCallDigits';
 import { PaymentFailedPanel } from '@/components/checkout/PaymentFailedPanel';
@@ -2920,23 +2920,43 @@ const GuestDetailsPage: React.FC = () => {
           if (isMultiRoomCheckout && booking.holdMultiRoomSelections) {
             const mrCheckIn = toCalendarISO(getIstCalendarDate(new Date(booking.checkIn!)));
             const mrCheckOut = toCalendarISO(getIstCalendarDate(new Date(booking.checkOut!)));
+            const selectionsHaveExplicitChildren = booking.holdMultiRoomSelections.some(
+              (r) => (Array.isArray(r.childAges) && r.childAges.length > 0) || (typeof r.children === 'number' && r.children > 0),
+            );
+            const fallbackChildAllocations = selectionsHaveExplicitChildren
+              ? null
+              : allocateChildrenAcrossMultiRooms(
+                  booking.holdMultiRoomSelections.map((r) => r.guests),
+                  booking.childAges,
+                  booking.children,
+                );
             const mrResp = await createMultiRoomOrder(
               {
-                rooms: booking.holdMultiRoomSelections.map((r) => ({
-                  listingId: r.listingId,
-                  guests: r.guests,
-                  includeBreakfast: r.includeBreakfast,
-                  hasPets: r.hasPets,
-                  listingRatePlanId: r.listingRatePlanId,
-                  ...(r.bunkPreference && r.bunkPreference !== 'Any'
-                    ? { bunkPreference: r.bunkPreference }
-                    : resolvedBunkPreference === 'lower'
-                      ? { bunkPreference: 'Lower' as const }
-                      : resolvedBunkPreference === 'upper'
-                        ? { bunkPreference: 'Upper' as const }
-                        : {}),
-                  ...(r.dormGenderKind ? { dormGenderKind: r.dormGenderKind } : {}),
-                })),
+                rooms: booking.holdMultiRoomSelections.map((r, idx) => {
+                  const roomChildAges = Array.isArray(r.childAges) && r.childAges.length > 0
+                    ? r.childAges
+                    : fallbackChildAllocations?.[idx]?.childAges;
+                  const roomChildrenCount = typeof r.children === 'number' && r.children > 0
+                    ? r.children
+                    : fallbackChildAllocations?.[idx]?.children;
+                  return {
+                    listingId: r.listingId,
+                    guests: r.guests,
+                    includeBreakfast: r.includeBreakfast,
+                    hasPets: r.hasPets,
+                    listingRatePlanId: r.listingRatePlanId,
+                    ...(roomChildAges && roomChildAges.length > 0 ? { childAges: roomChildAges } : {}),
+                    ...(roomChildrenCount && roomChildrenCount > 0 ? { children: roomChildrenCount } : {}),
+                    ...(r.bunkPreference && r.bunkPreference !== 'Any'
+                      ? { bunkPreference: r.bunkPreference }
+                      : resolvedBunkPreference === 'lower'
+                        ? { bunkPreference: 'Lower' as const }
+                        : resolvedBunkPreference === 'upper'
+                          ? { bunkPreference: 'Upper' as const }
+                          : {}),
+                    ...(r.dormGenderKind ? { dormGenderKind: r.dormGenderKind } : {}),
+                  };
+                }),
                 checkinDate: mrCheckIn,
                 checkoutDate: mrCheckOut,
                 currency: currency || 'INR',
