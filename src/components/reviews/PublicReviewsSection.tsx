@@ -50,7 +50,7 @@ export default function PublicReviewsSection({ keyword, topic, onKeywordChange, 
         className="w-full rounded-lg border border-border-subtle px-3 py-2 text-sm mb-2 min-h-[44px]"
         data-testid="review-keyword-input"
       />
-      <div className="flex flex-wrap gap-2" role="group" aria-label={t('sweep.reviewTopics')}>
+      <div className="flex flex-wrap gap-2 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:p-1 max-sm:pr-8 max-sm:[scrollbar-width:none] max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-32px),transparent)]" role="group" aria-label={t('sweep.reviewTopics')}>
         {REVIEW_TOPIC_CHIPS.map((chip) => {
           const active = topic === chip;
           return (
@@ -58,7 +58,7 @@ export default function PublicReviewsSection({ keyword, topic, onKeywordChange, 
               key={chip}
               type="button"
               onClick={() => onTopicChange(active ? null : chip)}
-              className={`px-3 py-1.5 rounded-full text-xs font-medium border min-h-[44px] capitalize ${
+              className={`px-3 py-1.5 rounded-full text-xs font-medium border min-h-[44px] capitalize max-sm:shrink-0 max-sm:whitespace-nowrap ${
                 active ? "bg-brand-primary text-white border-transparent" : "border-border-subtle text-text-secondary"
               }`}
               data-testid={`review-topic-${chip.replace(/\s+/g, "-")}`}
