@@ -323,7 +323,7 @@ export default function MyBookingsPage() {
         </div>
 
         {bookings.length > 0 && (
-          <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("myBookings.filterLabel")}>
+          <div className="flex flex-wrap gap-2 max-sm:flex-nowrap max-sm:gap-1.5" role="tablist" aria-label={t("myBookings.filterLabel")}>
             {BOOKINGS_TABS.map((id) => (
               <button
                 key={id}
@@ -337,7 +337,7 @@ export default function MyBookingsPage() {
                 onKeyDown={(event) => handleTabKeyDown(event, id)}
                 onClick={() => setTab(id)}
                 data-count={formatNumber(tabCounts[id])}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold capitalize transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 after:content-[attr(data-count)] after:inline-flex after:min-w-[20px] after:items-center after:justify-center after:rounded-full after:px-1.5 after:py-0.5 after:text-xs after:font-semibold ${
+                className={`inline-flex min-h-11 items-center gap-2 max-sm:gap-1.5 rounded-full px-4 max-sm:px-3 max-sm:whitespace-nowrap py-2 text-sm font-semibold capitalize transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 after:content-[attr(data-count)] after:inline-flex after:min-w-[20px] after:items-center after:justify-center after:rounded-full after:px-1.5 after:py-0.5 after:text-xs after:font-semibold ${
                   tab === id
                     ? "bg-brand-primary text-white border-brand-primary shadow-level1 after:bg-white/20 after:text-white"
                     : "bg-bg-surface text-text-primary border-border-subtle hover:bg-bg-muted after:bg-bg-muted after:text-text-secondary"
