@@ -1,20 +1,23 @@
 import { useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 import LegalLayout from "../components/legal/LegalLayout";
 import LegalSearch from "../components/legal/LegalSearch";
 import SectionNav from "../components/legal/SectionNav";
 import SEO from "../components/SEO";
 import { policyMetadata, policySections } from "../content/legal/policies";
 import { termsSections } from "../content/legal/terms";
-import { CONTACT } from "../config/contact";
+import { getWhatsAppPhone } from "../config/contact";
 import { buildWaLink, defaultPrefill } from "../utils/whatsapp";
-import { getSiteBrandName, MARKETPLACE_BRAND_BASELINE } from "../tenant/displayBrand";
+import { getSiteBrandName, isMarketplaceSite, MARKETPLACE_BRAND_BASELINE } from "../tenant/displayBrand";
 import { useTranslation } from "@/hooks/useTranslation";
 
 import "./Policies.css";
 
 const Policies = () => {
   const { t } = useTranslation();
+  const location = useLocation();
   const brandName = getSiteBrandName();
+  const isMarketplace = isMarketplaceSite() || (location.search ?? "").includes("brand=atlastays");
   const localizedPolicies = useMemo(
     () =>
       policySections.map((section) => ({
@@ -25,13 +28,15 @@ const Policies = () => {
     [brandName],
   );
   const [search, setSearch] = useState("");
-  const [open, setOpen] = useState<Set<string>>(new Set());
+  // Keep Cancellation & Refunds expanded by default so refund timelines are immediately visible on load.
+  const [open, setOpen] = useState<Set<string>>(() => new Set(["cancellation-refunds"]));
 
   const whatsappLink = useMemo(() => {
     const href = typeof window !== "undefined" ? window.location.href : "";
     const prefill = defaultPrefill({ href, context: "Policies", brandName });
-    return buildWaLink({ phoneE164: CONTACT.business.whatsapp, text: prefill });
-  }, [brandName]);
+    const phone = getWhatsAppPhone("business", isMarketplace ? { marketplace: true } : undefined);
+    return buildWaLink({ phoneE164: phone, text: prefill });
+  }, [brandName, isMarketplace]);
 
   const filteredPolicies = useMemo(() => {
     const term = search.trim().toLowerCase();

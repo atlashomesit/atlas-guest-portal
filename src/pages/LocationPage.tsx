@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import SEO from "../components/SEO";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
@@ -6,9 +7,10 @@ import OptimizedImage from "../components/ui/OptimizedImage";
 import { Typography } from "../components/ui/Typography";
 import { GOOGLE_MAPS_API_KEY } from "../config/googleMaps";
 import { getTenantOverrides } from "../tenant/tenantOverrides";
-import { getTenantBrandName } from "../tenant/displayBrand";
+import { getTenantBrandName, isMarketplaceSite } from "../tenant/displayBrand";
 import { getTenantContext } from "../tenant/tenantContext";
 import MultiPinMap, { type MapPin } from "../components/map/MultiPinMap";
+import MarketplaceLocationView from "../components/marketplace/MarketplaceLocationView";
 import { usePropertyListings } from "../hooks/usePropertyListings";
 import { useTenantListings } from "../hooks/useTenantListings";
 import { collectListingCities, formatCityList } from "../utils/listingCities";
@@ -20,7 +22,7 @@ const FALLBACK_STATIC_MAP_URL = "/images/static-map-preview.svg";
 
 type MapStatus = "loading" | "ready" | "failed";
 
-const LocationPage = () => {
+const TenantLocationPage = () => {
   const { t } = useTranslation();
   const tenant = getTenantContext();
   const overrides = getTenantOverrides(tenant?.slug);
@@ -179,7 +181,15 @@ const LocationPage = () => {
     script.addEventListener("error", handleError);
     document.head.appendChild(script);
 
+    const loadTimeout = window.setTimeout(() => {
+      if (!hasInitializedMap.current) {
+        logMapFailure("Google Maps script timed out, switching to static preview");
+        setMapStatus("failed");
+      }
+    }, 8000);
+
     return () => {
+      window.clearTimeout(loadTimeout);
       script.removeEventListener("load", handleLoad);
       script.removeEventListener("error", handleError);
     };
@@ -424,6 +434,15 @@ const LocationPage = () => {
       </div>
     </div>
   );
+};
+
+const LocationPage = () => {
+  const location = useLocation();
+  const isMarketplace = isMarketplaceSite() || (location.search ?? "").includes("brand=atlastays");
+  if (isMarketplace) {
+    return <MarketplaceLocationView />;
+  }
+  return <TenantLocationPage />;
 };
 
 export default LocationPage;
