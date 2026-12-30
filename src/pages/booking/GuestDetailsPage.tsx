@@ -96,7 +96,8 @@ import { useStickyBarOffset } from '@/hooks/useStickyBarOffset';
 import CookieConsentBanner from '@/components/CookieConsentBanner';
 import { FeeInfoTip } from '@/components/ui/FeeInfoTip';
 import BookDirectPerks from '@/components/trust/BookDirectPerks';
-import PhonePriceDetails, { PHONE_QUERY } from './PhonePriceDetails';
+import PhonePriceDetails from './PhonePriceDetails';
+import { useIsPhone } from '@/hooks/useIsPhone';
 import DirectBookingTrustCallout from '@/components/booking/DirectBookingTrustCallout';
 import CancellationMilestoneTimeline from '@/components/booking/CancellationMilestoneTimeline';
 import PricingTierDisplay from '@/components/pricing/PricingTierDisplay';
@@ -490,13 +491,7 @@ const GuestDetailsPage: React.FC = () => {
   const [holdHydrationDone, setHoldHydrationDone] = useState(false);
   // Phones only: the side column (and so the price breakdown) is hidden, so the same rows move into the form.
   const [priceSlot, setPriceSlot] = useState<HTMLDivElement | null>(null);
-  const [isPhone, setIsPhone] = useState(() => window.matchMedia?.(PHONE_QUERY)?.matches ?? false);
-  useEffect(() => {
-    const mql = window.matchMedia?.(PHONE_QUERY);
-    const onChange = () => setIsPhone(Boolean(mql?.matches));
-    mql?.addEventListener?.('change', onChange);
-    return () => mql?.removeEventListener?.('change', onChange);
-  }, []);
+  const isPhone = useIsPhone();
 
   // TASK-10298987: Parse direct deep-link URL search params from router location.search (or window.location.search fallback)
   const urlParams = useMemo(() => {

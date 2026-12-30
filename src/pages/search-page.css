@@ -472,3 +472,25 @@
     max-width: 172px;
   }
 }
+
+/* Mobile UX r2: phones only (below 640px). */
+@media (max-width: 639px) {
+  .search-secondary-region .search-filters { padding: 0; border: 0; box-shadow: none; background: transparent; }
+  .search-count-slot .search-filters__row--meta { border: 0; padding: 0; font-size: 13px; line-height: 18px; min-height: 18px; }
+  .search-count-slot .search-filters__row--meta span { font-size: 13px; line-height: 18px; }
+  .search-secondary-region button { min-height: 44px; min-width: 44px; }
+  .search-page .search-results-controls select { max-width: none; min-width: 200px; }
+  .search-page .search-results-controls [data-testid="search-view-list"],
+  .search-page .search-results-controls [data-testid="search-view-map"] { padding-inline: 0.625rem; }
+  .search-support-slot:empty { display: none; }
+  .search-card__body { gap: 0.5rem; padding: 0.75rem; }
+  .search-card__foot { gap: 0.5rem; padding-top: 0.5rem; }
+  .search-card__price { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.375rem; }
+  .search-card__price > * { flex-basis: 100%; margin-top: 0; }
+  .search-card__price > .search-card__price-amt,
+  .search-card__price > [data-testid="guest-listing-unit-label"] { flex-basis: auto; }
+  .search-card__price-amt { font-size: 22px; }
+  .search-card__price > [data-testid="guest-listing-unit-label"] { font-size: 13px; }
+  .search-card__price > .text-xs { line-height: 16px; }
+  .search-card__foot > .search-card__price + div .search-card__cta { flex: 1 1 0; width: auto; }
+}
