@@ -75,7 +75,7 @@ describe("B01 My Bookings accessible local filters", () => {
     await mount();
     const link = screen.getByRole("link", { name: /Upcoming suite Unread messages Synthetic House/ });
     expect(within(link).getAllByText("Unread messages")).toHaveLength(1);
-    expect(link).toHaveAccessibleName(/2099-01-01.*2099-01-03.*SYN-BK-991.*12,000/);
+    expect(link).toHaveAccessibleName(/1 Jan,? 2099.*3 Jan,? 2099.*SYN-BK-991.*12,000/);
     expect(link).toHaveAttribute("href", "/booking/991?t=synthetic%2Fa%2Bb");
     expect(screen.getByTestId("my-bookings-unread-dot")).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByTestId("my-bookings-unread-dot")).toHaveClass("w-2", "h-2", "bg-blue-500");

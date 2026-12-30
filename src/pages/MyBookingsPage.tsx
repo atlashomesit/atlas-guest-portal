@@ -94,6 +94,12 @@ function parseBookingDate(s: string): Date {
   return parseDate(dateOnly) ?? new Date(0);
 }
 
+// Card dates read like the booking page ("Tue, 12 Jan 2027"). A value that is not a date stays as sent.
+function formatStayDate(value: string, locale: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}/.test(value.trim())) return value;
+  return parseBookingDate(value).toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+}
+
 export default function MyBookingsPage() {
   const { t, intlLocale, formatNumber } = useTranslation();
   const brandName = getTenantBrandName();
@@ -378,7 +384,9 @@ export default function MyBookingsPage() {
               });
               const statusLabel = inStay
                 ? t("myBookings.inProgressCheckout", { date: checkoutFormatted })
-                : b.status;
+                : b.status === "CheckedOut"
+                  ? t("r5.bookingConfirm.statusCheckedOut")
+                  : b.status;
               // TASK-4360: funnel in-portal browsers of completed stays to the review page.
               // Eligibility is derived client-side (Past tab = checkout passed, non-cancelled);
               // ReviewSubmitPage's server check (`checkedOut`/`alreadyReviewed`) stays the source
@@ -441,7 +449,7 @@ export default function MyBookingsPage() {
                     </span>
                   </div>
                   <div className="mt-3 pt-3 border-t border-border-subtle flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-text-secondary">
-                    <span className="font-medium text-text-primary">{b.checkinDate} → {b.checkoutDate}</span>
+                    <span className="font-medium text-text-primary">{formatStayDate(b.checkinDate, intlLocale)} → {formatStayDate(b.checkoutDate, intlLocale)}</span>
                     <span className="font-mono text-xs text-text-muted">#{b.bookingRef}</span>
                     <span className="ml-auto font-semibold text-text-primary">{formatCurrency(b.totalAmount ?? 0, { locale: intlLocale })}</span>
                   </div>
