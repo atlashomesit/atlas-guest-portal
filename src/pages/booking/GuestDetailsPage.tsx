@@ -5337,7 +5337,7 @@ const GuestDetailsPage: React.FC = () => {
             {!messageHost && <FamilyHomestayPolicyNotice />}
 
             {/* Phones: the price breakdown lands here (see PhonePriceDetails). */}
-            <div ref={setPriceSlot} />
+            {isPhone && <div ref={setPriceSlot} />}
 
             {/* Native consent controls keep one focus stop per choice and independent policy links. */}
             <div className="gd-consent">
