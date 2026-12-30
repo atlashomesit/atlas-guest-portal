@@ -15,7 +15,7 @@ import { paymentFeeCopy } from "../utils/paymentFeeCopy";
 import { useEffect } from 'react';
 import { getTenantContext } from '@/tenant/tenantContext';
 import { getTenantBrandName } from '@/tenant/displayBrand';
-import { hasOnlinePaymentRail } from '@/tenant/paymentRail';
+import { hasDirectUpiQrRail, hasRazorpayRail } from '@/tenant/paymentRail';
 import { getContactPhone, getContactEmail } from '@/config/contact';
 import { getAvailableLanguages } from '@/i18n/i18n';
 
@@ -99,9 +99,10 @@ export const TenantJsonLd: React.FC = () => {
 
     // ── FAQPage JSON-LD ──────────────────────────────────────────────────────────
     // Replace "Atlas Homestays" in the FAQ question with the tenant's brand name.
-    // TASK-8055: omit fee / Razorpay claims when there is no online payment rail —
-    // structured data cannot be caveated and must not invent a processor fee.
-    const showProcessingFee = hasOnlinePaymentRail(tenantInfo);
+    // TASK-8055 / TASK-10300106: omit Razorpay & fee claims when the tenant is not on Razorpay
+    // (UPI_QR / UPI_DEEPLINK / WHATSAPP / MANUAL).
+    const showProcessingFee = hasRazorpayRail(tenantInfo);
+    const showDirectUpi = hasDirectUpiQrRail(tenantInfo);
     const faqEntities: Record<string, unknown>[] = [
       {
         '@type': 'Question',
@@ -112,7 +113,7 @@ export const TenantJsonLd: React.FC = () => {
             typeof window !== 'undefined'
               ? window.location.hostname
               : 'your property site'
-          }, select your dates, and complete booking${showProcessingFee ? ' via UPI or card' : ' with the host'}. You will receive an instant confirmation.`,
+          }, select your dates, and complete booking${showProcessingFee ? ' via UPI or card' : showDirectUpi ? ' directly via UPI QR' : ' with the host'}. You will receive an instant confirmation.`,
         },
       },
       {
@@ -139,6 +140,23 @@ export const TenantJsonLd: React.FC = () => {
         acceptedAnswer: {
           '@type': 'Answer',
           text: 'UPI, credit card, debit card, and net banking via Razorpay. UPI payment is instant with immediate booking confirmation.',
+        },
+      });
+    } else if (showDirectUpi) {
+      faqEntities.push({
+        '@type': 'Question',
+        name: `Is there a booking fee at ${brandName}?`,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: `Direct booking — no OTA commission and zero payment gateway fee.`,
+        },
+      });
+      faqEntities.push({
+        '@type': 'Question',
+        name: 'What payment methods are accepted?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Direct UPI QR payment to the host with zero payment gateway fee.',
         },
       });
     } else {
