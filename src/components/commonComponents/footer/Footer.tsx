@@ -201,7 +201,7 @@ const Footer = () => {
         <>
         <TrustBanner />
         <footer
-            className='pt-14 md:pt-20 pb-[calc(7rem+var(--safe-area-bottom,env(safe-area-inset-bottom,0px)))] md:pb-[calc(6rem+var(--safe-area-bottom,env(safe-area-inset-bottom,0px)))] px-[max(5%,env(safe-area-inset-left,0px))] text-[var(--footer-text)] border-t border-[color:var(--border-subtle)]'
+            className='pt-14 md:pt-20 pb-[calc(7rem+var(--safe-area-bottom,env(safe-area-inset-bottom,0px)))] md:pb-[calc(6rem+var(--safe-area-bottom,env(safe-area-inset-bottom,0px)))] max-sm:pb-[calc(12rem+var(--safe-area-bottom,env(safe-area-inset-bottom,0px))+var(--pp-sticky-bar-offset,0px)+var(--atlas-cookie-bar-h,0px))] px-[max(5%,env(safe-area-inset-left,0px))] text-[var(--footer-text)] border-t border-[color:var(--border-subtle)]'
             style={{ background: 'var(--footer-bg)' }}
         >
             <div className='max-w-luxury mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-10 lg:items-start'>
