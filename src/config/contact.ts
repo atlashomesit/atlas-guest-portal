@@ -1,9 +1,11 @@
 import { getMarketplaceSupportEmail } from '../tenant/displayBrand';
 import { getTenantContext } from '../tenant/tenantContext';
 import { getTenantOverrides } from '../tenant/tenantOverrides';
+import { isMarketplaceHostname, isMarketplaceMode } from '../tenant/tenantResolver';
 import { currentUrlTenantInput, isUrlTenantOverridingHost } from '../tenant/urlTenantGuard';
 
 export type ContactChannel = "business" | "owner";
+export type ContactPhoneOptions = { marketplace?: boolean };
 
 // eslint-disable-next-line atlas-brand/no-atlas-string-leak -- canonical marketplace fallback; getContactPhone() guards against leaking to white-label tenants (returns "" when isWhiteLabelTenant())
 const DEFAULT_BUSINESS_PHONE = "7032493290";
@@ -51,22 +53,30 @@ function toNationalDigits(raw?: string | null): string | null {
   return d.length === 10 ? d : null;
 }
 
+function isMarketplacePhoneSurface(options?: ContactPhoneOptions): boolean {
+  if (options?.marketplace === true) return true;
+  if (isUrlTenantOverridingHost(currentUrlTenantInput())) return false;
+  if (getTenantContext()?.isMarketplaceRoot) return true;
+  return (isMarketplaceMode() || isMarketplaceHostname()) && !isWhiteLabelTenant();
+}
+
 /**
  * TASK-7192: single guest-facing phone precedence for tel: and WhatsApp surfaces.
  * WhatsApp booking number wins when configured so voice CTAs match the booking handoff.
- * 1. Override whatsappPhone → API whatsappBookingPhone
- * 2. Override businessPhone → API contactPhone
- * 3. Atlas marketplace default (non-white-label only)
+ * 1. Marketplace surface (`atlastays.com` / `brand=atlastays`) -> canonical marketplace support line (`7032493290`)
+ * 2. Override whatsappPhone → API whatsappBookingPhone
+ * 3. Override businessPhone → API contactPhone
+ * 4. Atlas marketplace default (non-white-label only)
  */
-export function getGuestFacingPhone(channel: ContactChannel = "business"): string {
+export function getGuestFacingPhone(channel: ContactChannel = "business", options?: ContactPhoneOptions): string {
   if (channel === "business") {
-    const whatsapp = getWhatsAppPhone(channel);
+    const whatsapp = getWhatsAppPhone(channel, options);
     if (whatsapp) return whatsapp;
   }
-  return getContactPhone(channel);
+  return getContactPhone(channel, options);
 }
 
-export function getContactPhone(channel: ContactChannel = "business"): string {
+export function getContactPhone(channel: ContactChannel = "business", options?: ContactPhoneOptions): string {
   const overrides = tenantContact();
   if (channel === "owner") {
     // GUEST-008: explicit override → API legalContactPack.ownerPhone → (white-label: "" : default)
@@ -74,6 +84,11 @@ export function getContactPhone(channel: ContactChannel = "business"): string {
     const fromApiOwner = toNationalDigits(getTenantContext()?.legalContactPack?.ownerPhone);
     if (fromApiOwner) return fromApiOwner;
     return isWhiteLabelTenant() ? "" : DEFAULT_OWNER_PHONE;
+  }
+  // Founder ruling (2026-12-30): on atlastays.com (marketplace mode) use ONLY 7032493290 —
+  // never the legacy admin/booking number (9502244053) that the marketplace root tenant record may return.
+  if (isMarketplacePhoneSurface(options)) {
+    return DEFAULT_BUSINESS_PHONE;
   }
   // Precedence: explicit override → the tenant's own number from the API →
   // Atlas default (marketplace only — never on a white-label custom domain).
@@ -85,20 +100,23 @@ export function getContactPhone(channel: ContactChannel = "business"): string {
   return fromApi ?? (isWhiteLabelTenant() ? "" : DEFAULT_BUSINESS_PHONE);
 }
 
-export function getWhatsAppPhone(channel: ContactChannel = "business"): string {
+export function getWhatsAppPhone(channel: ContactChannel = "business", options?: ContactPhoneOptions): string {
   const overrides = tenantContact();
   if (channel === "business") {
+    if (isMarketplacePhoneSurface(options)) {
+      return DEFAULT_BUSINESS_PHONE;
+    }
     if (overrides?.whatsappPhone) return overrides.whatsappPhone;
     const fromApi = toNationalDigits(getTenantContext()?.whatsappBookingPhone);
     if (fromApi) return fromApi;
   }
   // Falls through to getContactPhone which itself applies the white-label guard.
-  return getContactPhone(channel);
+  return getContactPhone(channel, options);
 }
 
-export function getContactEmail(): string {
+export function getContactEmail(options?: ContactPhoneOptions): string {
   // GUEST-204: atlastays.com shows one support address.
-  if (getTenantContext()?.isMarketplaceRoot) return getMarketplaceSupportEmail();
+  if (options?.marketplace === true || getTenantContext()?.isMarketplaceRoot) return getMarketplaceSupportEmail();
   const override = tenantContact()?.email?.trim();
   if (override) return override;
   const fromApi = getTenantContext()?.legalContactPack?.contactEmail?.trim();
@@ -113,8 +131,8 @@ export function getContactEmail(): string {
  * no number is available (white-label tenant with no configured phone, or empty
  * override) and the CTA should be hidden rather than pointing to a blank wa.me link.
  */
-export function hasHostContact(channel: ContactChannel = "business"): boolean {
-  return getGuestFacingPhone(channel).length > 0;
+export function hasHostContact(channel: ContactChannel = "business", options?: ContactPhoneOptions): boolean {
+  return getGuestFacingPhone(channel, options).length > 0;
 }
 
 /**
@@ -143,20 +161,20 @@ export const CONTACT = {
 
 export const DEFAULT_CONTACT_CHANNEL: ContactChannel = "business";
 
-export function getTelLink(channel: ContactChannel = DEFAULT_CONTACT_CHANNEL) {
-  const p = getGuestFacingPhone(channel);
+export function getTelLink(channel: ContactChannel = DEFAULT_CONTACT_CHANNEL, options?: ContactPhoneOptions) {
+  const p = getGuestFacingPhone(channel, options);
   return p ? `tel:+91${p}` : "";
 }
 
-export function getWhatsAppLink(channel: ContactChannel = DEFAULT_CONTACT_CHANNEL) {
-  const p = getWhatsAppPhone(channel);
+export function getWhatsAppLink(channel: ContactChannel = DEFAULT_CONTACT_CHANNEL, options?: ContactPhoneOptions) {
+  const p = getWhatsAppPhone(channel, options);
   // TASK-4300: wa.me requires the full international number. getWhatsAppPhone returns
   // a 10-digit Indian national number (country code stripped), so prepend 91 here —
   // without it the link resolves to "phone number is incorrect" / the wrong country.
   return p ? `https://wa.me/91${p}` : "";
 }
 
-export function formatDisplayNumber(channel: ContactChannel = DEFAULT_CONTACT_CHANNEL) {
-  const p = getGuestFacingPhone(channel);
+export function formatDisplayNumber(channel: ContactChannel = DEFAULT_CONTACT_CHANNEL, options?: ContactPhoneOptions) {
+  const p = getGuestFacingPhone(channel, options);
   return p ? `+91-${p}` : "";
 }

@@ -28,6 +28,7 @@ import { getTenantContext } from "./tenant/tenantContext"
 import { isTenantNotTakingBookings, NOT_TAKING_BOOKINGS_COPY } from "./tenant/paymentRail"
 import { CITY_LANDING_SLUGS } from "./content/cities/cityLandingSlugs"
 import InternalTenantRobotsMeta from "./components/InternalTenantRobotsMeta"
+import MarketplaceLocationView from "./components/marketplace/MarketplaceLocationView"
 import { SupportTriggerSlotProvider } from "./components/support-drawer/SupportTriggerSlot"
 // TASK-4903 (ADR-0081): the theme mount point. Sole allowed import of `./themes/registry`
 // outside `src/themes/` itself (ESLint boundary rule, eslint.config.js) — resolves which
@@ -252,6 +253,12 @@ export function PrivacyPolicyAliasRedirect() {
   return <Navigate to={`/privacy${location.search}${location.hash}`} replace />;
 }
 
+/** Razorpay compliance: `/refund` and `/refund-policy` redirect cleanly to `/policies`, preserving query string (e.g. `?brand=atlastays`) and hash. */
+export function RefundPolicyAliasRedirect() {
+  const location = useLocation();
+  return <Navigate to={`/policies${location.search}${location.hash}`} replace />;
+}
+
 /** Redirects legacy `/property_details/:id`, `/properties/:id`, `/property/:id`, and `/listings/:id` routes to `/homes/:propertySlug/:id`, preserving query and hash (`#reviews`). */
 export function LegacyPropertyRedirect() {
   const { id } = useParams();
@@ -448,7 +455,19 @@ function AppWrapper() {
           <Route path="/apartments" element={withBoundary(<Navigate to="/#our-homes" replace />, "apartments-redirect")} />
           <Route path="/homes" element={withBoundary(<Navigate to="/#our-homes" replace />, "homes-redirect")} />
           <Route path="/amenities" element={withBoundary(<Suspense fallback={<LazyFallback />}><Amenities /></Suspense>, "amenities-route")} />
-          <Route path="/location" element={withBoundary(<Suspense fallback={<LazyFallback />}><LocationPage /></Suspense>, "location-route")} />
+          <Route
+            path="/location"
+            element={withBoundary(
+              isMarketplaceSite() || (location.search ?? "").includes("brand=atlastays") ? (
+                <MarketplaceLocationView />
+              ) : (
+                <Suspense fallback={<LazyFallback />}>
+                  <LocationPage />
+                </Suspense>
+              ),
+              "location-route",
+            )}
+          />
           <Route path="/gallery" element={withBoundary(<Suspense fallback={<LazyFallback />}><GalleryPage /></Suspense>, "gallery-route")} />
           <Route path="/offers" element={withBoundary(<Suspense fallback={<LazyFallback />}><OffersPage /></Suspense>, "offers-route")} />
           <Route path="/corporate-stays" element={withBoundary(<Suspense fallback={<LazyFallback />}><CorporateStaysPage /></Suspense>, "corporate-stays-route")} />
@@ -493,6 +512,8 @@ function AppWrapper() {
           <Route path="/blog/:category/:slug" element={withBoundary(<Suspense fallback={<LazyFallback />}><BlogPostPage /></Suspense>, "blog-post-route")} />
           <Route path="/quote/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><ClusterQuotePage /></Suspense>, "cluster-quote-route")} />
           <Route path="/policies" element={withBoundary(<Suspense fallback={<LazyFallback />}><Policies /></Suspense>, "policies-route")} />
+          <Route path="/refund" element={withBoundary(<RefundPolicyAliasRedirect />, "refund-redirect-route")} />
+          <Route path="/refund-policy" element={withBoundary(<RefundPolicyAliasRedirect />, "refund-policy-redirect-route")} />
           <Route path="/privacy" element={withBoundary(<Suspense fallback={<LazyFallback />}><PrivacyPage /></Suspense>, "privacy-route")} />
           <Route path="/privacy-policy" element={withBoundary(<PrivacyPolicyAliasRedirect />, "privacy-policy-redirect-route")} />
           <Route path="/terms" element={withBoundary(<Suspense fallback={<LazyFallback />}><Terms /></Suspense>, "terms-route")} />
