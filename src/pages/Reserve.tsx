@@ -196,7 +196,7 @@ const Reserve = () => {
                 aria-label={t('reserve.decreaseChildren')}
                 onClick={() => handleChildCountChange(childAges.length - 1)}
                 disabled={childAges.length <= 0}
-                className="h-9 w-9 max-sm:h-11 max-sm:w-11 rounded-lg border border-border-subtle text-base font-semibold disabled:opacity-40"
+                className="h-9 w-9 max-sm:relative max-sm:-m-1 max-sm:h-11 max-sm:w-11 max-sm:border-0 max-sm:before:absolute max-sm:before:inset-1 max-sm:before:rounded-lg max-sm:before:border max-sm:before:border-border-subtle max-sm:before:content-[''] rounded-lg border border-border-subtle text-base font-semibold disabled:opacity-40"
               >
                 −
               </button>
@@ -208,7 +208,7 @@ const Reserve = () => {
                 aria-label={t('reserve.increaseChildren')}
                 onClick={() => handleChildCountChange(childAges.length + 1)}
                 disabled={childAges.length >= 6}
-                className="h-9 w-9 max-sm:h-11 max-sm:w-11 rounded-lg border border-border-subtle text-base font-semibold disabled:opacity-40"
+                className="h-9 w-9 max-sm:relative max-sm:-m-1 max-sm:h-11 max-sm:w-11 max-sm:border-0 max-sm:before:absolute max-sm:before:inset-1 max-sm:before:rounded-lg max-sm:before:border max-sm:before:border-border-subtle max-sm:before:content-[''] rounded-lg border border-border-subtle text-base font-semibold disabled:opacity-40"
               >
                 +
               </button>
