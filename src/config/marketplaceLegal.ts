@@ -9,8 +9,9 @@ export const MARKETPLACE_LEGAL = {
   headOfficeAddress: "LIG 165, KPHB 7th Phase, KPHB Colony, Kukatpally, Hyderabad, Telangana 500072",
   complaintsOfficerName: "Sreekar Atla",
   complaintsOfficerEmail: "privacy@atlastays.com",
+  customerCarePhone: "+91-70324-31991",
+  secondaryPhone: "+91-70324-93290",
   complaintsOfficerPhone: "+91-70324-93290",
-  customerCarePhone: "+91-70324-93290",
 };
 /* eslint-enable atlas-brand/no-atlas-string-leak */
 
