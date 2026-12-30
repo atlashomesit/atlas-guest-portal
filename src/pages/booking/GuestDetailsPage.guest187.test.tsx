@@ -7,7 +7,7 @@ import { FeeInfoTip } from '@/components/ui/FeeInfoTip';
 import { BookingProvider } from '@/contexts/BookingContext';
 import { CurrencyProvider } from '@/contexts/CurrencyContext';
 import { _setTenantContextForTests, type TenantInfo } from '@/tenant/tenantContext';
-import { _resetTenantResolutionForTests } from '@/tenant/tenantResolver';
+import { _resetTenantResolutionForTests, setMarketplaceMode } from '@/tenant/tenantResolver';
 import { formatDisplayNumber, getContactPhone, getWhatsAppPhone } from '@/config/contact';
 import { resetCookieConsent } from '@/utils/cookieConsent';
 import { istInstantFromCalendarDate } from '@/utils/date';
@@ -162,6 +162,81 @@ describe('GUEST-187 — Checkout exit-search suppression, single <main>, fee %, 
 
     // Checkout TrustBand displays the single canonical Tenant 1 number (+91 70324 93290), never conflicting 9502244053
     expect(container.textContent).toContain('70324 93290');
+    expect(container.textContent).not.toContain('95022');
+    expect(container.innerHTML).not.toContain('9502244053');
+  });
+
+  it('on atlastays.com marketplace checkout (/book/atlas202/4/details?tenant=atlas), Stuck? WhatsApp link uses primary +91 70324 31991 (zero 9502244053)', async () => {
+    setMarketplaceMode(true);
+    _setTenantContextForTests({
+      slug: 'marketplace',
+      name: 'Atlastays',
+      brandName: 'Atlastays',
+      isMarketplaceRoot: true,
+      paymentProvider: 'RAZORPAY',
+      bookingMode: 'ONLINE',
+      whatsappBookingPhone: '919502244053',
+      legalContactPack: {
+        displayName: 'Atlastays',
+        legalName: 'Atlastays',
+        contactPhone: '+91 95022 44053',
+        isCustomDomain: false,
+        showAtlasFooterCredit: true,
+      },
+    } as TenantInfo);
+
+    mocks.checkoutInfo = {
+      listingId: 4,
+      hostName: 'Atlas Homes',
+      hasHouseRules: false,
+      houseRulesText: null,
+      houseRulesPdfUrl: null,
+      houseRulesStructuredJson: null,
+      hostWhatsAppDigits: '919502244053',
+      hostPhoneDigits: '919502244053',
+      bookingMode: 'ONLINE',
+      onlinePaymentsAvailable: true,
+    };
+
+    window.sessionStorage.setItem(
+      CHECKOUT_HOLD_KEY,
+      JSON.stringify({
+        savedAt: Date.now(),
+        holdListingId: 4,
+        holdPropertySlug: 'atlas202',
+        holdUnitSlug: '4',
+        holdTenantSlug: 'atlas',
+        holdListingName: 'Atlas 202',
+        holdPriceBreakdown: {
+          paymentFeeDisplay: { percent: 3, amount: 150 },
+          baseAmount: 5000,
+          discountAmount: 0,
+          convenienceFeeAmount: 150,
+          convenienceFeePercent: 3,
+          finalAmount: 5150,
+          nights: 1,
+          currency: 'INR',
+        },
+        checkIn: istInstantFromCalendarDate(new Date(2027, 2, 10)).toISOString(),
+        checkOut: istInstantFromCalendarDate(new Date(2027, 2, 11)).toISOString(),
+        guests: 2,
+      }),
+    );
+
+    const { container } = render(
+      <MemoryRouter initialEntries={['/book/atlas202/4/details?tenant=atlas']}>
+        <CurrencyProvider>
+          <BookingProvider>
+            <GuestDetailsPage />
+          </BookingProvider>
+        </CurrencyProvider>
+      </MemoryRouter>,
+    );
+    await settle();
+    await settle();
+
+    expect(container.textContent).toContain('70324 31991');
+    expect(container.innerHTML).toContain('https://wa.me/917032431991');
     expect(container.textContent).not.toContain('95022');
     expect(container.innerHTML).not.toContain('9502244053');
   });

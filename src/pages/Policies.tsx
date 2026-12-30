@@ -12,7 +12,13 @@ import {
   marketplaceTermsSections,
 } from "../content/legal/marketplaceLegalDraft";
 import { isMarketplaceLegalDraftEnabled } from "../config/marketplaceLegal";
-import { getWhatsAppPhone } from "../config/contact";
+import {
+  formatDisplayNumber,
+  formatMarketplaceSecondaryNumber,
+  getMarketplaceSecondaryTelLink,
+  getTelLink,
+  getWhatsAppPhone,
+} from "../config/contact";
 import { buildWaLink, defaultPrefill } from "../utils/whatsapp";
 import { getSiteBrandName, isMarketplaceSite, MARKETPLACE_BRAND_BASELINE } from "../tenant/displayBrand";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -41,6 +47,12 @@ const Policies = () => {
   const [search, setSearch] = useState("");
   // Keep Cancellation & Refunds expanded by default so refund timelines are immediately visible on load.
   const [open, setOpen] = useState<Set<string>>(() => new Set(["cancellation-refunds"]));
+
+  const marketplacePhoneOpts = isMarketplace ? { marketplace: true } : undefined;
+  const marketplacePrimaryDisplay = isMarketplace ? formatDisplayNumber("business", marketplacePhoneOpts) : "";
+  const marketplacePrimaryTel = isMarketplace ? getTelLink("business", marketplacePhoneOpts) : "";
+  const marketplaceSecondaryDisplay = isMarketplace ? formatMarketplaceSecondaryNumber(marketplacePhoneOpts) : "";
+  const marketplaceSecondaryTel = isMarketplace ? getMarketplaceSecondaryTelLink(marketplacePhoneOpts) : "";
 
   const whatsappLink = useMemo(() => {
     const href = typeof window !== "undefined" ? window.location.href : "";
@@ -164,6 +176,21 @@ const Policies = () => {
               <div>
                 <h3 className="text-xl font-bold">{t("stayPage.needHelp")}</h3>
                 <p className="text-[color-mix(in_srgb,var(--text-contrast)_90%,transparent)]">{t("policiesPage.chatClarifications")}</p>
+                {isMarketplace && marketplacePrimaryTel && marketplacePrimaryDisplay && (
+                  <p className="mt-2 text-sm text-[color-mix(in_srgb,var(--text-contrast)_92%,transparent)] flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <a href={marketplacePrimaryTel} className="underline underline-offset-2 font-semibold">
+                      {marketplacePrimaryDisplay} (Primary)
+                    </a>
+                    {marketplaceSecondaryTel && marketplaceSecondaryDisplay && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <a href={marketplaceSecondaryTel} className="underline underline-offset-2 font-medium">
+                          {marketplaceSecondaryDisplay} (Secondary)
+                        </a>
+                      </>
+                    )}
+                  </p>
+                )}
               </div>
               <a
                 href={whatsappLink}

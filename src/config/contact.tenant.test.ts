@@ -13,6 +13,10 @@ import {
   getTelLink,
   getWhatsAppLink,
   formatDisplayNumber,
+  getMarketplaceSecondaryPhone,
+  getMarketplaceSecondaryTelLink,
+  getMarketplaceSecondaryWhatsAppLink,
+  formatMarketplaceSecondaryNumber,
   hasHostContact,
   isWhiteLabelTenant,
 } from "./contact";
@@ -268,5 +272,46 @@ describe("TASK-7192: getGuestFacingPhone precedence", () => {
     );
     expect(getWhatsAppPhone("business")).toBe("7620184596");
     expect(getGuestFacingPhone("business")).toBe("7620184596");
+  });
+});
+
+describe("atlastays.com marketplace primary (7032431991) & secondary (7032493290) phones with white-label isolation", () => {
+  it("returns 7032431991 primary and 7032493290 secondary on marketplace surfaces", () => {
+    ovr.mockReturnValue({});
+    ctx.mockReturnValue(
+      tenant({
+        slug: "marketplace",
+        isMarketplaceRoot: true,
+        whatsappBookingPhone: "919502244053",
+        legalContactPack: { contactPhone: "+91 95022 44053", showAtlasFooterCredit: true, isCustomDomain: false },
+      }),
+    );
+    expect(getContactPhone("business")).toBe("7032431991");
+    expect(getWhatsAppPhone("business")).toBe("7032431991");
+    expect(getTelLink("business")).toBe("tel:+917032431991");
+    expect(getWhatsAppLink("business")).toBe("https://wa.me/917032431991");
+    expect(formatDisplayNumber("business")).toBe("+91-7032431991");
+
+    expect(getMarketplaceSecondaryPhone()).toBe("7032493290");
+    expect(getMarketplaceSecondaryTelLink()).toBe("tel:+917032493290");
+    expect(getMarketplaceSecondaryWhatsAppLink()).toBe("https://wa.me/917032493290");
+    expect(formatMarketplaceSecondaryNumber()).toBe("+91-7032493290");
+  });
+
+  it("returns empty secondary marketplace phone on white-label host sites", () => {
+    ovr.mockReturnValue({});
+    ctx.mockReturnValue(
+      tenant({
+        slug: "sunrise-villa",
+        isMarketplaceRoot: false,
+        guestCommsBrandingMode: "Neutral",
+        legalContactPack: { contactPhone: "+919876543210", isCustomDomain: true, showAtlasFooterCredit: false },
+      }),
+    );
+    expect(getContactPhone("business")).toBe("9876543210");
+    expect(getMarketplaceSecondaryPhone()).toBe("");
+    expect(getMarketplaceSecondaryTelLink()).toBe("");
+    expect(getMarketplaceSecondaryWhatsAppLink()).toBe("");
+    expect(formatMarketplaceSecondaryNumber()).toBe("");
   });
 });
