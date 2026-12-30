@@ -1,18 +1,21 @@
 /**
- * Razorpay website-approval compliance suite for `https://atlastays.com` (operated by `Atlas Homes`).
+ * Razorpay website-approval & Meta OBA compliance suite for `https://atlastays.com` (operated by `Atlas Homes`).
  *
  * Covers:
- * 1. `MarketplaceLegalBlock` renders `"Atlas Homes"` + `"LIG 165, KPHB 7th Phase"` + `"+91-70324-93290"`
- *    on marketplace Footer and `/contact`, and returns `null` on a non-marketplace white-label tenant site.
- * 2. Marketplace phone hygiene: `9502244053` NEVER appears on marketplace Footer or `/contact` (even when the
- *    marketplace root tenant API record returns it); `7032493290` appears instead, while non-marketplace host
- *    sites preserve their own phone numbers intact.
+ * 1. `MarketplaceLegalBlock` renders `"Atlas Homes"` + `"LIG 165, KPHB 7th Phase"` + `"+91-70324-31991"` (Primary)
+ *    and `"+91-70324-93290"` (Secondary) on marketplace Footer and `/contact`, and returns `null` on a non-marketplace white-label tenant site.
+ * 2. Marketplace phone hygiene: `9502244053` NEVER appears on marketplace Footer, `/contact`, `/policies`, `/privacy`, or `/location`
+ *    (even when the marketplace root tenant API record returns it); `7032431991` (Primary) appears first and `7032493290` (Secondary)
+ *    appears second, while non-marketplace host sites preserve their own phone numbers intact.
  * 3. `/policies` expands `"Cancellation & Refunds"` by default so `"7–10 business days"` and
- *    `"initiated within 24 hours"` are visible immediately on load without clicking `"Read details"`.
+ *    `"initiated within 24 hours"` are visible immediately on load without clicking `"Read details"`,
+ *    and uses `7032431991` as primary WhatsApp/support phone with `7032493290` as secondary.
  * 4. `/refund` and `/refund-policy` redirect cleanly to `/policies` preserving query string (`?brand=atlastays`).
  * 5. `/terms` and `/privacy` state `"Atlastays, operated by Atlas Homes"` and `"Hyderabad, Telangana, India"`
- *    ONLY in marketplace browsing mode (never on white-label host sites or `?stayHost=` links).
- * 6. `/location?brand=atlastays` renders cleanly and immediately without hanging on `"Loading page..."`.
+ *    ONLY in marketplace browsing mode (never on white-label host sites or `?stayHost=` links), and `/privacy`
+ *    uses `7032431991` as primary WhatsApp/support with `7032493290` as secondary/grievance.
+ * 6. `/location?brand=atlastays` renders cleanly and immediately without hanging on `"Loading page..."`
+ *    with `7032431991` (Primary) first and `7032493290` (Secondary) second.
  */
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen } from '@testing-library/react';
@@ -97,8 +100,8 @@ describe('Razorpay website-approval compliance for atlastays.com', () => {
     vi.restoreAllMocks();
   });
 
-  it('MarketplaceLegalBlock renders Atlas Homes + KPHB address + 7032493290 on marketplace Footer and /contact, and never renders 9502244053', () => {
-    expect(MARKETPLACE_LEGAL.customerCarePhone).toBe('+91-70324-93290');
+  it('MarketplaceLegalBlock renders Atlas Homes + KPHB address + primary 7032431991 and secondary 7032493290 on marketplace Footer and /contact, and never renders 9502244053', () => {
+    expect(MARKETPLACE_LEGAL.customerCarePhone).toBe('+91-70324-31991');
     expect(MARKETPLACE_LEGAL.complaintsOfficerPhone).toBe('+91-70324-93290');
     expect(JSON.stringify(MARKETPLACE_LEGAL)).not.toContain(LEGACY_PHONE);
 
@@ -116,10 +119,16 @@ describe('Razorpay website-approval compliance for atlastays.com', () => {
     expect(footerLegal).toHaveTextContent('LIG 165, KPHB 7th Phase');
     expect(footerLegal).toHaveTextContent('Sreekar Atla');
     expect(footerLegal).toHaveTextContent('privacy@atlastays.com');
+    expect(footerLegal).toHaveTextContent('+91-70324-31991');
     expect(footerLegal).toHaveTextContent('+91-70324-93290');
-    expect(footerRender.container.textContent).toContain('7032493290');
+    expect(footerLegal.textContent!.indexOf('+91-70324-31991')).toBeLessThan(footerLegal.textContent!.indexOf('+91-70324-93290'));
+    const footerText = footerRender.container.textContent ?? '';
+    expect(footerText).toContain('7032431991');
+    expect(footerText).toContain('7032493290');
+    expect(footerText.indexOf('7032431991')).toBeLessThan(footerText.indexOf('7032493290'));
+    expect(footerRender.container.innerHTML).toContain('tel:+917032431991');
     expect(footerRender.container.innerHTML).toContain('tel:+917032493290');
-    expect(footerRender.container.textContent).not.toContain('95022');
+    expect(footerText).not.toContain('95022');
     expect(footerRender.container.innerHTML).not.toContain(LEGACY_PHONE);
     cleanup();
 
@@ -132,12 +141,19 @@ describe('Razorpay website-approval compliance for atlastays.com', () => {
     const contactLegal = screen.getByTestId('marketplace-legal-block');
     expect(contactLegal).toHaveTextContent('Atlas Homes');
     expect(contactLegal).toHaveTextContent('LIG 165, KPHB 7th Phase');
+    expect(contactLegal).toHaveTextContent('+91-70324-31991');
+    expect(contactLegal).toHaveTextContent('+91-70324-93290');
     expect(screen.getByTestId('contact-marketplace-registered-office')).toHaveTextContent('Atlas Homes');
     expect(screen.getByTestId('contact-marketplace-registered-office')).toHaveTextContent('LIG 165, KPHB 7th Phase');
-    expect(contactRender.container.textContent).toContain('7032493290');
+    const contactText = contactRender.container.textContent ?? '';
+    expect(contactText).toContain('7032431991');
+    expect(contactText).toContain('7032493290');
+    expect(contactText.indexOf('7032431991')).toBeLessThan(contactText.indexOf('7032493290'));
+    expect(contactRender.container.innerHTML).toContain('tel:+917032431991');
+    expect(contactRender.container.innerHTML).toContain('https://wa.me/917032431991');
     expect(contactRender.container.innerHTML).toContain('tel:+917032493290');
     expect(contactRender.container.innerHTML).toContain('https://wa.me/917032493290');
-    expect(contactRender.container.textContent).not.toContain('95022');
+    expect(contactText).not.toContain('95022');
     expect(contactRender.container.innerHTML).not.toContain(LEGACY_PHONE);
   });
 
@@ -158,6 +174,7 @@ describe('Razorpay website-approval compliance for atlastays.com', () => {
     expect(footerRender.container.textContent).not.toContain('Atlas Homes');
     expect(footerRender.container.textContent).not.toContain('LIG 165, KPHB 7th Phase');
     expect(footerRender.container.textContent).toContain('9876543210');
+    expect(footerRender.container.textContent).not.toContain('7032431991');
     expect(footerRender.container.textContent).not.toContain('7032493290');
     cleanup();
 
@@ -171,10 +188,11 @@ describe('Razorpay website-approval compliance for atlastays.com', () => {
     expect(contactRender.container.textContent).not.toContain('Atlas Homes');
     expect(contactRender.container.textContent).not.toContain('LIG 165, KPHB 7th Phase');
     expect(contactRender.container.textContent).toContain('9876543210');
+    expect(contactRender.container.textContent).not.toContain('7032431991');
     expect(contactRender.container.textContent).not.toContain('7032493290');
   });
 
-  it('/policies expands Cancellation & Refunds by default so 7–10 business days is visible on load without clicking Read details', () => {
+  it('/policies expands Cancellation & Refunds by default and uses primary 7032431991 + secondary 7032493290 in marketplace mode', () => {
     setMarketplaceMode(true);
     _setTenantContextForTests(MARKETPLACE_ROOT_WITH_LEGACY_PHONE);
 
@@ -189,6 +207,9 @@ describe('Razorpay website-approval compliance for atlastays.com', () => {
     expect(cancelDetails).toHaveTextContent('within 24 hours');
     expect(cancelDetails).toHaveTextContent('7–10 business days');
     expect(cancelDetails).toHaveTextContent('original payment method');
+    expect(container.innerHTML).toContain('https://wa.me/917032431991');
+    expect(container.innerHTML).toContain('tel:+917032431991');
+    expect(container.innerHTML).toContain('tel:+917032493290');
     expect(container.innerHTML).not.toContain(LEGACY_PHONE);
   });
 
@@ -236,6 +257,10 @@ describe('Razorpay website-approval compliance for atlastays.com', () => {
     );
     expect(marketPrivacy.container.textContent).toContain('Atlastays, operated by Atlas Homes');
     expect(marketPrivacy.container.textContent).toContain('Hyderabad, Telangana, India');
+    expect(marketPrivacy.container.innerHTML).toContain('https://wa.me/917032431991');
+    expect(marketPrivacy.container.innerHTML).toContain('tel:+917032431991');
+    expect(marketPrivacy.container.innerHTML).toContain('tel:+917032493290');
+    expect(marketPrivacy.container.textContent).toContain('+91-70324-93290');
     expect(marketPrivacy.container.innerHTML).not.toContain(LEGACY_PHONE);
     cleanup();
 
@@ -263,10 +288,12 @@ describe('Razorpay website-approval compliance for atlastays.com', () => {
     );
     expect(hostPrivacy.container.textContent).not.toContain('Atlas Homes');
     expect(hostPrivacy.container.textContent).not.toContain('Hyderabad, Telangana, India');
+    expect(hostPrivacy.container.textContent).not.toContain('7032431991');
+    expect(hostPrivacy.container.textContent).not.toContain('7032493290');
     expect(hostPrivacy.container.textContent).toContain('Sunrise Villa Hospitality Pvt Ltd');
   });
 
-  it('/location?brand=atlastays renders cleanly without hanging on "Loading page..."', async () => {
+  it('/location?brand=atlastays renders cleanly without hanging on "Loading page..." with primary 7032431991 first and secondary 7032493290 second', async () => {
     setMarketplaceMode(true);
     _setTenantContextForTests(MARKETPLACE_ROOT_WITH_LEGACY_PHONE);
     window.history.pushState({}, '', '/location?brand=atlastays');
@@ -280,7 +307,13 @@ describe('Razorpay website-approval compliance for atlastays.com', () => {
     expect(view).toBeInTheDocument();
     expect(view).toHaveTextContent('Atlas Homes');
     expect(view).toHaveTextContent('LIG 165, KPHB 7th Phase');
+    expect(view).toHaveTextContent('+91-7032431991');
     expect(view).toHaveTextContent('+91-7032493290');
+    expect(view.textContent!.indexOf('7032431991')).toBeLessThan(view.textContent!.indexOf('7032493290'));
+    expect(view.innerHTML).toContain('tel:+917032431991');
+    expect(view.innerHTML).toContain('https://wa.me/917032431991');
+    expect(view.innerHTML).toContain('tel:+917032493290');
+    expect(view.innerHTML).toContain('https://wa.me/917032493290');
     expect(view.innerHTML).not.toContain(LEGACY_PHONE);
   });
 });

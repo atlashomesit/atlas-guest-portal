@@ -1,7 +1,15 @@
 import CommonBanner from "../../components/commonComponents/banner/CommonBanner";
 import React, { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { formatDisplayNumber, getContactEmail, getTelLink, getWhatsAppLink } from "../../config/contact";
+import {
+    formatDisplayNumber,
+    formatMarketplaceSecondaryNumber,
+    getContactEmail,
+    getMarketplaceSecondaryTelLink,
+    getMarketplaceSecondaryWhatsAppLink,
+    getTelLink,
+    getWhatsAppLink,
+} from "../../config/contact";
 import { ctaNav } from "../../config/navigation";
 import { Card } from "../../components/ui/Card";
 import { Typography } from "../../components/ui/Typography";
@@ -37,6 +45,9 @@ const ContactUs = () => {
     const displayNumber = formatDisplayNumber("business", phoneOpts);
     const telHref = getTelLink("business", phoneOpts);
     const whatsappHref = getWhatsAppLink("business", phoneOpts);
+    const secondaryDisplayNumber = isMarketplace ? formatMarketplaceSecondaryNumber(phoneOpts) : "";
+    const secondaryTelHref = isMarketplace ? getMarketplaceSecondaryTelLink(phoneOpts) : "";
+    const secondaryWhatsappHref = isMarketplace ? getMarketplaceSecondaryWhatsAppLink(phoneOpts) : "";
     const contactEmail = isMarketplace ? getMarketplaceSupportEmail() : getContactEmail();
     // G2: a host with no saved address gets no e-mail rows at all (they were a dead "mailto:" link and an empty block).
     const hasEmail = contactEmail.trim().length > 0;
@@ -289,11 +300,29 @@ const ContactUs = () => {
                             <div className="space-y-6">
                                 <div className="space-y-2">
                                     <Typography variant="muted" className="text-xs font-semibold uppercase">{t("contactUs.callLabel")}</Typography>
-                                    <a className="inline-flex min-h-[44px] items-center font-semibold text-lg text-cta-primary hover:text-cta-primary/80 transition" href={telHref}>{displayNumber}</a>
+                                    <div className="flex flex-col items-start">
+                                        <a className="inline-flex min-h-[44px] items-center font-semibold text-lg text-cta-primary hover:text-cta-primary/80 transition" href={telHref}>
+                                            {displayNumber}{isMarketplace && secondaryDisplayNumber ? " (Primary)" : ""}
+                                        </a>
+                                        {isMarketplace && secondaryTelHref && secondaryDisplayNumber && (
+                                            <a className="inline-flex min-h-[44px] items-center font-semibold text-base text-cta-primary hover:text-cta-primary/80 transition" href={secondaryTelHref}>
+                                                {secondaryDisplayNumber} (Secondary)
+                                            </a>
+                                        )}
+                                    </div>
                                 </div>
                                 <div className="space-y-2">
                                     <Typography variant="muted" className="text-xs font-semibold uppercase">WhatsApp</Typography>
-                                    <a className="inline-flex min-h-[44px] items-center font-semibold text-lg text-cta-primary hover:text-cta-primary/80 transition" href={whatsappHref} target="_blank" rel="noopener noreferrer">{displayNumber}</a>
+                                    <div className="flex flex-col items-start">
+                                        <a className="inline-flex min-h-[44px] items-center font-semibold text-lg text-cta-primary hover:text-cta-primary/80 transition" href={whatsappHref} target="_blank" rel="noopener noreferrer">
+                                            {displayNumber}{isMarketplace && secondaryDisplayNumber ? " (Primary)" : ""}
+                                        </a>
+                                        {isMarketplace && secondaryWhatsappHref && secondaryDisplayNumber && (
+                                            <a className="inline-flex min-h-[44px] items-center font-semibold text-base text-cta-primary hover:text-cta-primary/80 transition" href={secondaryWhatsappHref} target="_blank" rel="noopener noreferrer">
+                                                {secondaryDisplayNumber} (Secondary)
+                                            </a>
+                                        )}
+                                    </div>
                                 </div>
                                 {hasEmail && (
                                 <div className="space-y-2">

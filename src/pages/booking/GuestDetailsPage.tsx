@@ -70,7 +70,14 @@ import {
   isServerTotalConfirmRequired,
   razorpayOrderAmountInrToPaise,
 } from '@/utils/razorpayOrderAmount';
-import { formatDisplayNumber, getContactEmail, getTelLink, getWhatsAppLink } from '@/config/contact';
+import {
+  formatDisplayNumber,
+  getContactEmail,
+  getTelLink,
+  getWhatsAppLink,
+  isLegacyAtlasAdminPhone,
+  MARKETPLACE_PRIMARY_PHONE,
+} from '@/config/contact';
 import { StayPreferenceChips } from '@/components/booking/StayPreferenceChips';
 import {
   addOnGuestFee,
@@ -4038,9 +4045,21 @@ const GuestDetailsPage: React.FC = () => {
   // GUEST-187: honor explicit per-tenant support-line overrides (e.g. Tenant 1 canonical +91-7032493290)
   // strictly when the checkout listing belongs to the active direct site's own tenant — never on the
   // marketplace or when booking another host's listing.
+  // Founder ruling (2026-12-30): on atlastays.com (marketplace surface), Atlas-owned checkouts
+  // (e.g. ?tenant=atlas) and any legacy Atlas admin number returned by /checkout-info resolve to the
+  // canonical marketplace primary OBA line (+91-70324-31991), while other hosts keep their own numbers.
+  const isMarketplaceSurface =
+    isMarketplaceMode() ||
+    isMarketplaceHostname() ||
+    Boolean(tenantCtx?.isMarketplaceRoot) ||
+    urlParams.isMarketplaceBrand;
   const ownerSlugForContact = (
     effectiveTenantSlug || (!isMarketplaceMode() ? tenantCtx?.slug : null) || ''
   ).trim().toLowerCase();
+  const isAtlasOwnedListing =
+    ownerSlugForContact === 'atlas' ||
+    ownerSlugForContact === 'marketplace' ||
+    ownerSlugForContact === 'marketplace-root';
   const isDirectSiteSameOwner =
     !isMarketplaceMode() &&
     Boolean(ownerSlugForContact) &&
@@ -4048,11 +4067,21 @@ const GuestDetailsPage: React.FC = () => {
   const ownerContactOverride = isDirectSiteSameOwner
     ? getTenantOverrides(ownerSlugForContact).contact
     : undefined;
-  const overrideHostWhatsAppDigits = ownerContactOverride?.whatsappPhone
-    ? hostCallDigits(ownerContactOverride.whatsappPhone)
-    : null;
-  const overrideHostPhoneDigits =
-    ownerContactOverride?.businessPhone || ownerContactOverride?.whatsappPhone
+  const marketplacePrimaryDigits = hostCallDigits(MARKETPLACE_PRIMARY_PHONE);
+  const useMarketplacePrimaryWhatsApp =
+    isMarketplaceSurface &&
+    (isAtlasOwnedListing || isLegacyAtlasAdminPhone(checkoutInfo?.hostWhatsAppDigits));
+  const useMarketplacePrimaryPhone =
+    isMarketplaceSurface &&
+    (isAtlasOwnedListing || isLegacyAtlasAdminPhone(checkoutInfo?.hostPhoneDigits));
+  const overrideHostWhatsAppDigits = useMarketplacePrimaryWhatsApp
+    ? marketplacePrimaryDigits
+    : ownerContactOverride?.whatsappPhone
+      ? hostCallDigits(ownerContactOverride.whatsappPhone)
+      : null;
+  const overrideHostPhoneDigits = useMarketplacePrimaryPhone
+    ? marketplacePrimaryDigits
+    : ownerContactOverride?.businessPhone || ownerContactOverride?.whatsappPhone
       ? hostCallDigits(ownerContactOverride.businessPhone ?? ownerContactOverride.whatsappPhone)
       : null;
 

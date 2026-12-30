@@ -15,7 +15,17 @@ import { getTenantSlug, isMarketplaceHostname, isMarketplaceMode } from '../../.
 import PoweredByAtlasLink from '../../PoweredByAtlasLink';
 import { getPoweredBySlug } from '../../../tenant/poweredByAtlas';
 import { hasRuntimeConfig, getRuntimeConfig } from '../../../runtime-config';
-import { formatDisplayNumber, getContactEmail, getTelLink, getWhatsAppLink, getGuestFacingPhone, getWhatsAppPhone } from '../../../config/contact';
+import {
+    formatDisplayNumber,
+    formatMarketplaceSecondaryNumber,
+    getContactEmail,
+    getTelLink,
+    getWhatsAppLink,
+    getGuestFacingPhone,
+    getWhatsAppPhone,
+    getMarketplaceSecondaryPhone,
+    getMarketplaceSecondaryTelLink,
+} from '../../../config/contact';
 import { useGiftCertificatesEnabled } from '../../../utils/giftCertificateConfig';
 import { useTranslation } from '@/hooks/useTranslation';
 import MarketplaceLegalBlock from '../../marketplace/MarketplaceLegalBlock';
@@ -122,6 +132,7 @@ const Footer = () => {
     // TASK-7192: single guest-facing phone so tel: matches the WhatsApp booking handoff.
     const phoneOpts = isMarketplaceNav ? { marketplace: true } : undefined;
     const businessPhone = getGuestFacingPhone("business", phoneOpts);
+    const secondaryPhone = isMarketplaceNav ? getMarketplaceSecondaryPhone(phoneOpts) : "";
     const whatsappDigits = getWhatsAppPhone("business", phoneOpts);
     const showWhatsAppRow = Boolean(whatsappDigits) && whatsappDigits !== businessPhone;
     // eslint-disable-next-line atlas-brand/no-atlas-string-leak -- marketplace root support email; gated on isMarketplaceNav so white-label tenant sites always use getContactEmail()
@@ -153,7 +164,18 @@ const Footer = () => {
             icon: <IoIosCall className="shrink-0 text-lg" aria-hidden />,
             content: (
                 <a href={getTelLink("business", phoneOpts)} className="inline-flex min-h-11 items-center text-left hover:text-[var(--footer-link-hover)]">
-                    {formatDisplayNumber("business", phoneOpts)}
+                    {formatDisplayNumber("business", phoneOpts)}{isMarketplaceNav && secondaryPhone ? " (Primary)" : ""}
+                </a>
+            ),
+        });
+    }
+    if (isMarketplaceNav && secondaryPhone && secondaryPhone !== businessPhone) {
+        locateRows.push({
+            key: "phone-secondary",
+            icon: <IoIosCall className="shrink-0 text-lg" aria-hidden />,
+            content: (
+                <a href={getMarketplaceSecondaryTelLink(phoneOpts)} className="inline-flex min-h-11 items-center text-left hover:text-[var(--footer-link-hover)]">
+                    {formatMarketplaceSecondaryNumber(phoneOpts)} (Secondary)
                 </a>
             ),
         });

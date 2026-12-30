@@ -28,6 +28,7 @@ const clearLegal = () =>
     complaintsOfficerEmail: '',
     complaintsOfficerPhone: '',
     customerCarePhone: '',
+    secondaryPhone: '',
   });
 
 const fill = () =>
@@ -38,14 +39,15 @@ const fill = () =>
   });
 
 describe('GUEST-200: legal block', () => {
-  it('ships with founder-confirmed Atlas Homes marketplace legal facts and canonical 7032493290 phone', () => {
+  it('ships with founder-confirmed Atlas Homes marketplace legal facts, primary 7032431991 and secondary 7032493290 phones', () => {
     setMarketplaceMode(true);
     expect(INITIAL.legalName).toBe('Atlas Homes');
     expect(INITIAL.headOfficeAddress).toContain('LIG 165, KPHB 7th Phase');
     expect(INITIAL.complaintsOfficerName).toBe('Sreekar Atla');
     expect(INITIAL.complaintsOfficerEmail).toBe('privacy@atlastays.com');
+    expect(INITIAL.customerCarePhone).toBe('+91-70324-31991');
+    expect(INITIAL.secondaryPhone).toBe('+91-70324-93290');
     expect(INITIAL.complaintsOfficerPhone).toBe('+91-70324-93290');
-    expect(INITIAL.customerCarePhone).toBe('+91-70324-93290');
     expect(JSON.stringify(INITIAL)).not.toContain('9502244053');
 
     render(<MarketplaceLegalBlock />);
@@ -54,7 +56,9 @@ describe('GUEST-200: legal block', () => {
     expect(block).toHaveTextContent('LIG 165, KPHB 7th Phase');
     expect(block).toHaveTextContent('Sreekar Atla');
     expect(block).toHaveTextContent('support@atlastays.com');
+    expect(block).toHaveTextContent('+91-70324-31991');
     expect(block).toHaveTextContent('+91-70324-93290');
+    expect(block.textContent!.indexOf('+91-70324-31991')).toBeLessThan(block.textContent!.indexOf('+91-70324-93290'));
     expect(block.textContent).not.toContain('95022');
   });
 

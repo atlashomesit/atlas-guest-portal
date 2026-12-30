@@ -2,7 +2,14 @@ import { Link } from "react-router-dom";
 import SEO from "../SEO";
 import { Card } from "../ui/Card";
 import { Typography } from "../ui/Typography";
-import { formatDisplayNumber, getTelLink, getWhatsAppLink } from "@/config/contact";
+import {
+  formatDisplayNumber,
+  formatMarketplaceSecondaryNumber,
+  getMarketplaceSecondaryTelLink,
+  getMarketplaceSecondaryWhatsAppLink,
+  getTelLink,
+  getWhatsAppLink,
+} from "@/config/contact";
 import { MARKETPLACE_LEGAL } from "@/config/marketplaceLegal";
 import { getMarketplaceSupportEmail, MARKETPLACE_BRAND_BASELINE } from "@/tenant/displayBrand";
 import { buildGoogleMapsHref } from "@/utils/mapsUrl";
@@ -21,6 +28,9 @@ export default function MarketplaceLocationView() {
   const phoneDisplay = formatDisplayNumber("business", { marketplace: true });
   const telHref = getTelLink("business", { marketplace: true });
   const whatsappHref = getWhatsAppLink("business", { marketplace: true });
+  const secondaryPhoneDisplay = formatMarketplaceSecondaryNumber({ marketplace: true });
+  const secondaryTelHref = getMarketplaceSecondaryTelLink({ marketplace: true });
+  const secondaryWhatsappHref = getMarketplaceSecondaryWhatsAppLink({ marketplace: true });
   const mapsHref = buildGoogleMapsHref({
     propertyAddress: address,
     propertyName: legalName || MARKETPLACE_BRAND_BASELINE,
@@ -69,7 +79,15 @@ export default function MarketplaceLocationView() {
                 href={telHref}
                 className="inline-flex min-h-[44px] items-center justify-center px-2 font-medium text-cta-primary underline underline-offset-2"
               >
-                {phoneDisplay}
+                {phoneDisplay} (Primary)
+              </a>
+            )}
+            {secondaryTelHref && secondaryPhoneDisplay && (
+              <a
+                href={secondaryTelHref}
+                className="inline-flex min-h-[44px] items-center justify-center px-2 font-medium text-cta-primary underline underline-offset-2"
+              >
+                {secondaryPhoneDisplay} (Secondary)
               </a>
             )}
             {supportEmail && (
@@ -87,7 +105,17 @@ export default function MarketplaceLocationView() {
                 rel="noopener noreferrer"
                 className="inline-flex min-h-[44px] items-center justify-center px-2 font-medium text-cta-primary underline underline-offset-2"
               >
-                WhatsApp {phoneDisplay}
+                WhatsApp {phoneDisplay} (Primary)
+              </a>
+            )}
+            {secondaryWhatsappHref && secondaryPhoneDisplay && (
+              <a
+                href={secondaryWhatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center justify-center px-2 font-medium text-cta-primary underline underline-offset-2"
+              >
+                WhatsApp {secondaryPhoneDisplay} (Secondary)
               </a>
             )}
           </div>

@@ -23,6 +23,7 @@ const BANNED_PATTERNS = [
   /\batlas\s+homes\b/i,
   /book\s+with\s+atlas/i,
   // Platform phone numbers — match with/without +91 prefix, spaces or dashes
+  /(\+?91[\s-]?)?7032431991/,
   /(\+?91[\s-]?)?7032493290/,
   /(\+?91[\s-]?)?7416261981/,
   /(\+?91[\s-]?)?9502244053/,
