@@ -251,7 +251,7 @@ const Footer = () => {
 
                 <div className='text-center lg:text-left'>
                     <h2 className='font-display text-lg font-semibold mb-2 text-[var(--footer-heading)] leading-tight' style={{ fontFamily: 'var(--font-family-display)' }}>{t('footer.quickLinks')}</h2>
-                    <div className='flex flex-col gap-0.5 text-base'>
+                    <div className='flex flex-col gap-0.5 text-base max-sm:grid max-sm:grid-cols-2'>
                         {primaryNav.filter((item) => !item.hidden).map((item) => (
                             <Link key={item.label} to={resolveNavTo(item, navCtx)} className='inline-flex min-h-11 items-center justify-center lg:justify-start text-[var(--footer-link)] hover:text-[var(--footer-link-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--footer-link-hover)] rounded transition-colors'>
                                 {translateNavLabel(item.label)}
