@@ -113,8 +113,9 @@ export function getSiteBrandName(): string {
 }
 
 /**
- * GUEST-204: the API's atlastays.com tenant record still carries the Atlas Homes business (name, email, address,
- * logo), a separate business. Drop those so no atlastays.com page presents Atlas Homes as the seller.
+ * GUEST-204: the API's atlastays.com tenant record still carries the Atlas Homes host record (name, email, phone,
+ * address, logo). Drop those so atlastays.com speaks as the marketplace brand and uses the canonical marketplace
+ * support email & phone (`+91-70324-93290`) instead of a host admin line.
  */
 export function applyMarketplaceBrand<T extends {
   isMarketplaceRoot?: boolean;
@@ -122,7 +123,15 @@ export function applyMarketplaceBrand<T extends {
   brandName?: string;
   brandNameLong?: string;
   logoUrl?: string;
-  legalContactPack?: { legalName?: string; displayName?: string; contactEmail?: string; registeredAddress?: string };
+  whatsappBookingPhone?: string;
+  legalContactPack?: {
+    legalName?: string;
+    displayName?: string;
+    contactEmail?: string;
+    contactPhone?: string;
+    ownerPhone?: string;
+    registeredAddress?: string;
+  };
 }>(info: T): T {
   if (!info.isMarketplaceRoot) return info;
   return {
@@ -131,11 +140,14 @@ export function applyMarketplaceBrand<T extends {
     brandName: MARKETPLACE_BRAND_BASELINE,
     brandNameLong: MARKETPLACE_BRAND_BASELINE,
     logoUrl: undefined,
+    whatsappBookingPhone: undefined,
     legalContactPack: info.legalContactPack && {
       ...info.legalContactPack,
       legalName: MARKETPLACE_BRAND_BASELINE,
       displayName: MARKETPLACE_BRAND_BASELINE,
       contactEmail: undefined,
+      contactPhone: undefined,
+      ownerPhone: undefined,
       registeredAddress: undefined,
     },
   };

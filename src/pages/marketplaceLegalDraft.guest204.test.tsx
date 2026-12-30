@@ -116,7 +116,9 @@ describe('GUEST-204: draft marketplace terms, refund and privacy text behind one
     expect(text).toContain('Complaints, Payout Holds & Grievance Redressal');
     expect(text).toContain('48 hours');
     expect(text).toContain('support@atlastays.com');
-    expect(`${document.title} ${text}`).not.toMatch(/atlas ?homes(?!tays\.com)/i);
+    expect(text).toContain('Atlastays, operated by Atlas Homes');
+    expect(document.title).not.toMatch(/atlas ?homes(?!tays\.com)/i);
+    expect(text).not.toContain('owner@atlashomes.example');
   });
 
   it('shows marketplace Refund/Policies (seller, money holding, refunds, complaints) on atlastays.com when flag is enabled', () => {
@@ -128,7 +130,9 @@ describe('GUEST-204: draft marketplace terms, refund and privacy text behind one
     expect(screen.getByRole('heading', { name: 'Who Sells the Stay & Who Holds the Money' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Complaints & Grievance Redressal' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /read details.*cancellation & refunds/i }));
+    // Cancellation & Refunds is expanded by default so refund timelines are visible immediately on load.
+    expect(container.textContent ?? '').toContain('original payment method');
+
     fireEvent.click(screen.getByRole('button', { name: /read details.*who sells the stay/i }));
     fireEvent.click(screen.getByRole('button', { name: /read details.*complaints & grievance/i }));
 
@@ -157,7 +161,9 @@ describe('GUEST-204: draft marketplace terms, refund and privacy text behind one
     expect(text).toContain("stored in that host's Atlas inbox");
     expect(text).toContain('no deletion period is set');
     expect(text).toContain('support@atlastays.com');
-    expect(`${document.title} ${text}`).not.toMatch(/atlas ?homes(?!tays\.com)/i);
+    expect(text).toContain('Atlastays, operated by Atlas Homes');
+    expect(document.title).not.toMatch(/atlas ?homes(?!tays\.com)/i);
+    expect(text).not.toContain('owner@atlashomes.example');
   });
 
   it("never alters a host's own website or stay-context links even when the flag is enabled", () => {

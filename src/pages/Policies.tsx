@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 import LegalLayout from "../components/legal/LegalLayout";
 import LegalSearch from "../components/legal/LegalSearch";
 import SectionNav from "../components/legal/SectionNav";
@@ -11,7 +12,7 @@ import {
   marketplaceTermsSections,
 } from "../content/legal/marketplaceLegalDraft";
 import { isMarketplaceLegalDraftEnabled } from "../config/marketplaceLegal";
-import { CONTACT } from "../config/contact";
+import { getWhatsAppPhone } from "../config/contact";
 import { buildWaLink, defaultPrefill } from "../utils/whatsapp";
 import { getSiteBrandName, isMarketplaceSite, MARKETPLACE_BRAND_BASELINE } from "../tenant/displayBrand";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -20,9 +21,11 @@ import "./Policies.css";
 
 const Policies = () => {
   const { t } = useTranslation();
+  const location = useLocation();
   const brandName = getSiteBrandName();
+  const isMarketplace = isMarketplaceSite() || (location.search ?? "").includes("brand=atlastays");
   // GUEST-204: draft marketplace refund/policies behind one default-off flag, on atlastays.com only.
-  const useMarketplaceDraft = isMarketplaceSite() && isMarketplaceLegalDraftEnabled();
+  const useMarketplaceDraft = isMarketplace && isMarketplaceLegalDraftEnabled();
   const activePolicyMetadata = useMarketplaceDraft ? marketplacePolicyMetadata : policyMetadata;
   const activePolicySections = useMarketplaceDraft ? marketplacePolicySections : policySections;
   const activeTermsSections = useMarketplaceDraft ? marketplaceTermsSections : termsSections;
@@ -36,13 +39,15 @@ const Policies = () => {
     [activePolicySections, brandName],
   );
   const [search, setSearch] = useState("");
-  const [open, setOpen] = useState<Set<string>>(new Set());
+  // Keep Cancellation & Refunds expanded by default so refund timelines are immediately visible on load.
+  const [open, setOpen] = useState<Set<string>>(() => new Set(["cancellation-refunds"]));
 
   const whatsappLink = useMemo(() => {
     const href = typeof window !== "undefined" ? window.location.href : "";
     const prefill = defaultPrefill({ href, context: "Policies", brandName });
-    return buildWaLink({ phoneE164: CONTACT.business.whatsapp, text: prefill });
-  }, [brandName]);
+    const phone = getWhatsAppPhone("business", isMarketplace ? { marketplace: true } : undefined);
+    return buildWaLink({ phoneE164: phone, text: prefill });
+  }, [brandName, isMarketplace]);
 
   const filteredPolicies = useMemo(() => {
     const term = search.trim().toLowerCase();

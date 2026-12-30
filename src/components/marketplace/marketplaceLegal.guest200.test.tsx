@@ -11,14 +11,24 @@ import { MARKETPLACE_LEGAL } from '../../config/marketplaceLegal';
 import { _resetTenantResolutionForTests, setMarketplaceMode } from '../../tenant/tenantResolver';
 import { settle } from '../../test/settle';
 
-const EMPTY = { ...MARKETPLACE_LEGAL };
+const INITIAL = { ...MARKETPLACE_LEGAL };
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  Object.assign(MARKETPLACE_LEGAL, EMPTY);
+  Object.assign(MARKETPLACE_LEGAL, INITIAL);
   _resetTenantResolutionForTests();
 });
+
+const clearLegal = () =>
+  Object.assign(MARKETPLACE_LEGAL, {
+    legalName: '',
+    headOfficeAddress: '',
+    complaintsOfficerName: '',
+    complaintsOfficerEmail: '',
+    complaintsOfficerPhone: '',
+    customerCarePhone: '',
+  });
 
 const fill = () =>
   Object.assign(MARKETPLACE_LEGAL, {
@@ -28,9 +38,29 @@ const fill = () =>
   });
 
 describe('GUEST-200: legal block', () => {
-  it('ships empty and shows nothing until the facts are set', () => {
+  it('ships with founder-confirmed Atlas Homes marketplace legal facts and canonical 7032493290 phone', () => {
     setMarketplaceMode(true);
-    expect(Object.values(EMPTY).every((v) => v === '')).toBe(true);
+    expect(INITIAL.legalName).toBe('Atlas Homes');
+    expect(INITIAL.headOfficeAddress).toContain('LIG 165, KPHB 7th Phase');
+    expect(INITIAL.complaintsOfficerName).toBe('Sreekar Atla');
+    expect(INITIAL.complaintsOfficerEmail).toBe('privacy@atlastays.com');
+    expect(INITIAL.complaintsOfficerPhone).toBe('+91-70324-93290');
+    expect(INITIAL.customerCarePhone).toBe('+91-70324-93290');
+    expect(JSON.stringify(INITIAL)).not.toContain('9502244053');
+
+    render(<MarketplaceLegalBlock />);
+    const block = screen.getByTestId('marketplace-legal-block');
+    expect(block).toHaveTextContent('Atlas Homes');
+    expect(block).toHaveTextContent('LIG 165, KPHB 7th Phase');
+    expect(block).toHaveTextContent('Sreekar Atla');
+    expect(block).toHaveTextContent('support@atlastays.com');
+    expect(block).toHaveTextContent('+91-70324-93290');
+    expect(block.textContent).not.toContain('95022');
+  });
+
+  it('shows nothing when required legal facts are cleared', () => {
+    setMarketplaceMode(true);
+    clearLegal();
     const { container } = render(<MarketplaceLegalBlock />);
     expect(container).toBeEmptyDOMElement();
   });

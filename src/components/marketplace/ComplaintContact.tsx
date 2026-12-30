@@ -8,13 +8,14 @@ import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 
 /** GUEST-200/206: a complaint about atlastays.com goes to the Atlas team and gets a ticket number. */
-export default function ComplaintContact() {
+export default function ComplaintContact({ marketplace }: { marketplace?: boolean } = {}) {
   const { t } = useTranslation();
   const [form, setForm] = useState({ name: "", email: "", description: "" });
   const [ticket, setTicket] = useState("");
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
-  if (!isMarketplaceSite()) return null;
+  const isMarketplace = marketplace ?? isMarketplaceSite();
+  if (!isMarketplace) return null;
   const email = getMarketplaceSupportEmail();
 
   const change = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>

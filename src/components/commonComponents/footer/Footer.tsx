@@ -11,7 +11,7 @@ import { getTenantContext } from '../../../tenant/tenantContext';
 import { hasRazorpayRail } from '../../../tenant/paymentRail';
 import { getTenantBrandName } from '../../../tenant/displayBrand';
 import { getTenantOverrides, shouldHideAtlasBranding } from '../../../tenant/tenantOverrides';
-import { getTenantSlug, isMarketplaceMode } from '../../../tenant/tenantResolver';
+import { getTenantSlug, isMarketplaceHostname, isMarketplaceMode } from '../../../tenant/tenantResolver';
 import PoweredByAtlasLink from '../../PoweredByAtlasLink';
 import { getPoweredBySlug } from '../../../tenant/poweredByAtlas';
 import { hasRuntimeConfig, getRuntimeConfig } from '../../../runtime-config';
@@ -72,7 +72,7 @@ const Footer = () => {
     const tenant = getTenantContext();
     const location = useLocation();
     // TASK-10299142: same marketplace predicate the Navbar uses, so the Stays link behaves alike in both places.
-    const isMarketplaceNav = location.search.includes('brand=atlastays') || isMarketplaceMode();
+    const isMarketplaceNav = (location.search ?? '').includes('brand=atlastays') || isMarketplaceMode() || isMarketplaceHostname();
     const navCtx = { marketplace: isMarketplaceNav, search: location.search };
     const navTo = (to: string) => resolveNavTo({ label: to, to }, navCtx);
     const brandName = isMarketplaceNav ? 'Atlastays' : getTenantBrandName();
@@ -120,8 +120,9 @@ const Footer = () => {
     const socialLinks = Array.isArray(footerData?.socialLinks) ? footerData.socialLinks : [];
 
     // TASK-7192: single guest-facing phone so tel: matches the WhatsApp booking handoff.
-    const businessPhone = getGuestFacingPhone("business");
-    const whatsappDigits = getWhatsAppPhone("business");
+    const phoneOpts = isMarketplaceNav ? { marketplace: true } : undefined;
+    const businessPhone = getGuestFacingPhone("business", phoneOpts);
+    const whatsappDigits = getWhatsAppPhone("business", phoneOpts);
     const showWhatsAppRow = Boolean(whatsappDigits) && whatsappDigits !== businessPhone;
     // eslint-disable-next-line atlas-brand/no-atlas-string-leak -- marketplace root support email; gated on isMarketplaceNav so white-label tenant sites always use getContactEmail()
     const email = isMarketplaceNav ? "support@atlastays.com" : getContactEmail();
@@ -151,8 +152,8 @@ const Footer = () => {
             key: "phone",
             icon: <IoIosCall className="shrink-0 text-lg" aria-hidden />,
             content: (
-                <a href={getTelLink()} className="inline-flex min-h-11 items-center text-left hover:text-[var(--footer-link-hover)]">
-                    {formatDisplayNumber()}
+                <a href={getTelLink("business", phoneOpts)} className="inline-flex min-h-11 items-center text-left hover:text-[var(--footer-link-hover)]">
+                    {formatDisplayNumber("business", phoneOpts)}
                 </a>
             ),
         });
@@ -163,7 +164,7 @@ const Footer = () => {
             icon: <FaWhatsapp className="shrink-0 text-lg" aria-hidden />,
             content: (
                 <a
-                    href={getWhatsAppLink()}
+                    href={getWhatsAppLink("business", phoneOpts)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex min-h-11 items-center text-left hover:text-[var(--footer-link-hover)]"
@@ -311,7 +312,7 @@ const Footer = () => {
             </div>
 
             {/* GUEST-200: who runs atlastays.com (hidden on host sites and until the facts are set) */}
-            <MarketplaceLegalBlock className="mt-6 text-[var(--footer-link)]" />
+            <MarketplaceLegalBlock marketplace={isMarketplaceNav} className="mt-6 text-[var(--footer-link)]" />
 
             {/* TASK-10298995: Legal disclaimer with valid route links */}
             <div

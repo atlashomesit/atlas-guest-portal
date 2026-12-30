@@ -3,12 +3,19 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { getMarketplaceSupportEmail, isMarketplaceSite } from "@/tenant/displayBrand";
 
 /** GUEST-200: who runs atlastays.com. Renders nothing on a host's own site, or until the founder's facts are set. */
-export default function MarketplaceLegalBlock({ className = "" }: { className?: string }) {
+export default function MarketplaceLegalBlock({
+  className = "",
+  marketplace,
+}: {
+  className?: string;
+  marketplace?: boolean;
+}) {
   const { t } = useTranslation();
+  const isMarketplace = marketplace ?? isMarketplaceSite();
   const legalName = MARKETPLACE_LEGAL.legalName.trim();
   const address = MARKETPLACE_LEGAL.headOfficeAddress.trim();
   const officer = MARKETPLACE_LEGAL.complaintsOfficerName.trim();
-  if (!isMarketplaceSite() || !legalName || !address || !officer) return null;
+  if (!isMarketplace || !legalName || !address || !officer) return null;
 
   const officerContact = [MARKETPLACE_LEGAL.complaintsOfficerEmail, MARKETPLACE_LEGAL.complaintsOfficerPhone]
     .map((v) => v.trim())
