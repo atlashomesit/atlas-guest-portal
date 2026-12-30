@@ -115,7 +115,7 @@ export function AirbnbGuestSelector({
           ref={dialogRef}
           role="dialog"
           aria-label={t('sweep.guestSelector')}
-          className={`absolute left-0 top-full z-50 mt-2 min-w-[300px] rounded-2xl border border-border bg-bg-surface p-4 shadow-lg${inFlowOnPhones ? ' max-sm:static max-sm:w-[calc(100%+3.75rem)] max-sm:min-w-0 max-sm:p-3' : ''}`}
+          className={`absolute left-0 top-full z-50 mt-2 min-w-[300px] rounded-2xl border border-border bg-bg-surface p-4 shadow-lg ${inFlowOnPhones ? 'max-sm:static max-sm:w-[calc(100%+3.75rem)] max-sm:min-w-0 max-sm:p-3' : ''}`}
         >
           <GuestRow
             label={t('sweep.adults')}
