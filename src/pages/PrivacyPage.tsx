@@ -11,7 +11,11 @@ import {
   marketplacePrivacySections,
 } from "../content/legal/marketplaceLegalDraft";
 import { isMarketplaceLegalDraftEnabled, MARKETPLACE_LEGAL } from "../config/marketplaceLegal";
-import { getWhatsAppPhone } from "../config/contact";
+import {
+  getMarketplaceSecondaryTelLink,
+  getTelLink,
+  getWhatsAppPhone,
+} from "../config/contact";
 import { buildWaLink, defaultPrefill } from "../utils/whatsapp";
 import { resetCookieConsent } from "../utils/cookieConsent";
 import { MARKETPLACE_BRAND_BASELINE, getSiteBrandName, isMarketplaceSite } from "../tenant/displayBrand";
@@ -142,6 +146,10 @@ const PrivacyPage = () => {
   const isMarketplaceBrowsing = !pack.isHostScoped && (isMarketplaceSite() || (location.search ?? "").includes("brand=atlastays"));
   const marketplaceLegalName = MARKETPLACE_LEGAL.legalName.trim();
   const marketplaceHeadOffice = MARKETPLACE_LEGAL.headOfficeAddress.trim();
+  const marketplacePrimaryPhoneLabel = MARKETPLACE_LEGAL.customerCarePhone.trim();
+  const marketplaceSecondaryPhoneLabel = MARKETPLACE_LEGAL.secondaryPhone.trim();
+  const marketplacePrimaryTel = isMarketplaceBrowsing ? getTelLink("business", { marketplace: true }) : "";
+  const marketplaceSecondaryTel = isMarketplaceBrowsing ? getMarketplaceSecondaryTelLink({ marketplace: true }) : "";
   const dataFiduciaryDisplay =
     isMarketplaceBrowsing && marketplaceLegalName
       ? `${MARKETPLACE_BRAND_BASELINE}, operated by ${marketplaceLegalName}`
@@ -264,10 +272,28 @@ const PrivacyPage = () => {
                     : t('sweep.grievanceOfficerNoEmail', { grievanceName: pack.grievanceName })}
                 </p>
                 {isMarketplaceBrowsing && marketplaceLegalName && (
-                  <p className="text-xs text-text-muted" data-testid="marketplace-privacy-jurisdiction">
-                    {marketplaceHeadOffice ? `Registered office: ${marketplaceHeadOffice}. ` : ""}
-                    Governing law &amp; jurisdiction: India (courts in Hyderabad, Telangana, India).
-                  </p>
+                  <>
+                    <p className="text-xs text-text-muted" data-testid="marketplace-privacy-jurisdiction">
+                      {marketplaceHeadOffice ? `Registered office: ${marketplaceHeadOffice}. ` : ""}
+                      Governing law &amp; jurisdiction: India (courts in Hyderabad, Telangana, India).
+                    </p>
+                    {marketplacePrimaryTel && marketplacePrimaryPhoneLabel && (
+                      <p className="text-xs text-text-muted" data-testid="marketplace-privacy-phones">
+                        Support:{" "}
+                        <a href={marketplacePrimaryTel} className="font-semibold text-primary-dark underline">
+                          {marketplacePrimaryPhoneLabel} (Primary)
+                        </a>
+                        {marketplaceSecondaryTel && marketplaceSecondaryPhoneLabel && (
+                          <>
+                            {" · "}
+                            <a href={marketplaceSecondaryTel} className="font-semibold text-primary-dark underline">
+                              {marketplaceSecondaryPhoneLabel} (Secondary / Grievance)
+                            </a>
+                          </>
+                        )}
+                      </p>
+                    )}
+                  </>
                 )}
               </div>
             </div>

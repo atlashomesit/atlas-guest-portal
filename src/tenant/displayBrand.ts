@@ -115,7 +115,7 @@ export function getSiteBrandName(): string {
 /**
  * GUEST-204: the API's atlastays.com tenant record still carries the Atlas Homes host record (name, email, phone,
  * address, logo). Drop those so atlastays.com speaks as the marketplace brand and uses the canonical marketplace
- * support email & phone (`+91-70324-93290`) instead of a host admin line.
+ * support email & phones (`+91-70324-31991` primary, `+91-70324-93290` secondary) instead of a host admin line.
  */
 export function applyMarketplaceBrand<T extends {
   isMarketplaceRoot?: boolean;

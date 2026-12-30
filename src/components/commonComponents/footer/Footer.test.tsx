@@ -191,6 +191,46 @@ describe('TASK-7428: MOR footer disclosure is gated by half', () => {
       expect(link.getAttribute('href')).toContain('brand=atlastays');
     }
   });
+
+  it('atlastays.com marketplace footer renders primary 7032431991 first and secondary 7032493290 second, while white-label footer keeps host phone only', async () => {
+    tenantCtxMock.getTenantContext.mockReturnValue(
+      customDomainTenant({
+        isMarketplaceRoot: false,
+        legalContactPack: {
+          legalName: 'Sunrise Villas Hospitality Pvt Ltd',
+          displayName: 'Sunrise Villas',
+          contactEmail: 'grievance@sunrisevillas.com',
+          contactPhone: '+919876543210',
+          showAtlasFooterCredit: false,
+          isCustomDomain: true,
+        },
+      }),
+    );
+
+    const { default: Footer } = await import('./Footer');
+    const market = render(
+      <MemoryRouter initialEntries={['/?brand=atlastays']}>
+        <Footer />
+      </MemoryRouter>,
+    );
+    const marketText = market.container.textContent ?? '';
+    expect(marketText).toContain('+91-7032431991');
+    expect(marketText).toContain('+91-7032493290');
+    expect(marketText.indexOf('7032431991')).toBeLessThan(marketText.indexOf('7032493290'));
+    expect(market.container.innerHTML).toContain('tel:+917032431991');
+    expect(market.container.innerHTML).toContain('tel:+917032493290');
+    expect(market.container.innerHTML).not.toContain('9502244053');
+    cleanup();
+
+    const host = render(
+      <MemoryRouter initialEntries={['/']}>
+        <Footer />
+      </MemoryRouter>,
+    );
+    expect(host.container.textContent).toContain('9876543210');
+    expect(host.container.textContent).not.toContain('7032431991');
+    expect(host.container.textContent).not.toContain('7032493290');
+  });
 });
 
 describe('renderEmailWrappableAfterAt', () => {
