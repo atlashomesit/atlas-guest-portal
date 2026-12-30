@@ -1,6 +1,6 @@
 import CommonBanner from "../../components/commonComponents/banner/CommonBanner";
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { formatDisplayNumber, getContactEmail, getTelLink, getWhatsAppLink } from "../../config/contact";
 import { ctaNav } from "../../config/navigation";
 import { Card } from "../../components/ui/Card";
@@ -20,6 +20,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 
 import "./ContactUs.css";
 import { guestErrorText } from "@/utils/serverReason";
+import { MARKETPLACE_LEGAL } from "../../config/marketplaceLegal";
 import MarketplaceLegalBlock from "../../components/marketplace/MarketplaceLegalBlock";
 import ComplaintContact from "../../components/marketplace/ComplaintContact";
 
@@ -30,7 +31,13 @@ type StatusMessage = {
 
 const ContactUs = () => {
     const { t } = useTranslation();
-    const contactEmail = isMarketplaceSite() ? getMarketplaceSupportEmail() : getContactEmail();
+    const location = useLocation();
+    const isMarketplace = isMarketplaceSite() || (location.search ?? "").includes("brand=atlastays");
+    const phoneOpts = isMarketplace ? { marketplace: true } : undefined;
+    const displayNumber = formatDisplayNumber("business", phoneOpts);
+    const telHref = getTelLink("business", phoneOpts);
+    const whatsappHref = getWhatsAppLink("business", phoneOpts);
+    const contactEmail = isMarketplace ? getMarketplaceSupportEmail() : getContactEmail();
     // G2: a host with no saved address gets no e-mail rows at all (they were a dead "mailto:" link and an empty block).
     const hasEmail = contactEmail.trim().length > 0;
     const tenantLabel = getSiteBrandName();
@@ -77,7 +84,7 @@ const ContactUs = () => {
 
         try {
             // GUEST-206: on atlastays.com the message goes to the Atlas team, not to a host.
-            const response = isMarketplaceSite()
+            const response = isMarketplace
                 ? await postPlatformComplaint({
                     kind: "message",
                     name: formData.name,
@@ -148,20 +155,20 @@ const ContactUs = () => {
 <a className="contact-note-jump" href="#name" onClick={(event) => { if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); const input = document.getElementById("name"); input?.focus({ preventScroll: true }); input?.scrollIntoView({ block: "center" }); window.history.replaceState(null, "", "#name"); }}>{t("contactUs.sendUsNote")} ↓</a>
                             <div className="flex flex-col sm:flex-row gap-4">
                                 <a
-                                    href={getWhatsAppLink()}
-                                    aria-label={t('r5.contact.whatsappAria', { number: formatDisplayNumber(), tenant: tenantLabel })}
+                                    href={whatsappHref}
+                                    aria-label={t('r5.contact.whatsappAria', { number: displayNumber, tenant: tenantLabel })}
                                     className="inline-flex items-center justify-center gap-2 rounded-lg bg-cta-secondary text-[var(--text-on-cta)] px-6 py-3 font-semibold shadow-md hover:shadow-lg transition-all duration-250 hover:scale-105"
                                     target="_blank"
                                     rel="noopener noreferrer"
                                 >
-                                    WhatsApp {formatDisplayNumber()}
+                                    WhatsApp {displayNumber}
                                 </a>
                                 <a
-                                    href={getTelLink()}
-                                    aria-label={t('r5.contact.callAria', { number: formatDisplayNumber(), tenant: tenantLabel })}
+                                    href={telHref}
+                                    aria-label={t('r5.contact.callAria', { number: displayNumber, tenant: tenantLabel })}
                                     className="inline-flex items-center justify-center gap-2 rounded-lg bg-cta-primary text-[var(--text-on-cta)] px-6 py-3 font-semibold shadow-md hover:shadow-lg transition-all duration-250 hover:scale-105"
                                 >
-                                    {t("contactUs.callLabel")} {formatDisplayNumber()}
+                                    {t("contactUs.callLabel")} {displayNumber}
                                 </a>
                                 {hasEmail && (
                                 <a
@@ -282,11 +289,11 @@ const ContactUs = () => {
                             <div className="space-y-6">
                                 <div className="space-y-2">
                                     <Typography variant="muted" className="text-xs font-semibold uppercase">{t("contactUs.callLabel")}</Typography>
-                                    <a className="inline-flex min-h-[44px] items-center font-semibold text-lg text-cta-primary hover:text-cta-primary/80 transition" href={getTelLink()}>{formatDisplayNumber()}</a>
+                                    <a className="inline-flex min-h-[44px] items-center font-semibold text-lg text-cta-primary hover:text-cta-primary/80 transition" href={telHref}>{displayNumber}</a>
                                 </div>
                                 <div className="space-y-2">
                                     <Typography variant="muted" className="text-xs font-semibold uppercase">WhatsApp</Typography>
-                                    <a className="inline-flex min-h-[44px] items-center font-semibold text-lg text-cta-primary hover:text-cta-primary/80 transition" href={getWhatsAppLink()} target="_blank" rel="noopener noreferrer">{formatDisplayNumber()}</a>
+                                    <a className="inline-flex min-h-[44px] items-center font-semibold text-lg text-cta-primary hover:text-cta-primary/80 transition" href={whatsappHref} target="_blank" rel="noopener noreferrer">{displayNumber}</a>
                                 </div>
                                 {hasEmail && (
                                 <div className="space-y-2">
@@ -294,6 +301,13 @@ const ContactUs = () => {
                                     <a className="inline-flex min-h-[44px] items-center font-semibold text-lg text-cta-primary hover:text-cta-primary/80 transition break-all" href={`mailto:${contactEmail}`}>
                                         {contactEmail}
                                     </a>
+                                </div>
+                                )}
+                                {isMarketplace && MARKETPLACE_LEGAL.legalName.trim() && MARKETPLACE_LEGAL.headOfficeAddress.trim() && (
+                                <div className="space-y-1 pt-2 border-t border-border-subtle" data-testid="contact-marketplace-registered-office">
+                                    <Typography variant="muted" className="text-xs font-semibold uppercase">{t("marketplaceLegal.headOffice")}</Typography>
+                                    <p className="font-semibold text-text-primary">{MARKETPLACE_LEGAL.legalName.trim()}</p>
+                                    <p className="text-sm text-text-muted">{MARKETPLACE_LEGAL.headOfficeAddress.trim()}</p>
                                 </div>
                                 )}
                             </div>
@@ -315,12 +329,15 @@ const ContactUs = () => {
                         </div>
                         <div className="bg-bg-surface border border-dashed border-cta-primary/30 rounded-lg p-5 text-sm text-text-muted space-y-2">
                             <p className="font-semibold text-text-primary">{t("contactUs.quickResponse")}</p>
-                            <p>{t("contactUs.whatsappForConfirmations", { phone: formatDisplayNumber() })}</p>
+                            <p>{t("contactUs.whatsappForConfirmations", { phone: displayNumber })}</p>
                         </div>
                     </Card>
             </div>
-            <MarketplaceLegalBlock className="mt-8 text-text-muted" />
-            <ComplaintContact />
+            <MarketplaceLegalBlock
+                marketplace={isMarketplace}
+                className="mx-4 sm:mx-auto mt-6 max-w-2xl rounded-2xl border border-border-subtle bg-bg-surface p-5 text-text-muted shadow-level1"
+            />
+            <ComplaintContact marketplace={isMarketplace} />
         </section>
     );
 };
