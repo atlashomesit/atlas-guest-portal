@@ -860,9 +860,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
             maxGuests: effectiveMaxGuests,
             listingType,
             listingName,
-            effectiveMaxGuests: effectiveMaxGuestsProp = null,
-  isDorm: isDormProp = null,
-  accommodationType,
+            accommodationType,
           })
         : null,
     [isDorm, effectiveMaxGuests, listingType, listingName, accommodationType],
