@@ -7212,7 +7212,7 @@ const gdStyles = `
 .gd-aside-stay-dates { font-size: 12.5px; color: var(--gd-muted); margin-top: 2px; }
 
 /* Price rows */
-.gd-price-details { margin-bottom: 14px; border: 1px solid var(--gd-line); border-radius: 14px; background: #fff; padding: 0 12px; }
+.gd-price-details { margin-bottom: 14px; border: 1px solid var(--gd-line); border-radius: 14px; background: var(--bg-surface); padding: 0 12px; }
 .gd-price-details > summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; font-size: 13px; font-weight: 700; color: var(--gd-ink); }
 .gd-price-details > summary::before { content: '▸'; }
 .gd-price-details[open] > summary::before { content: '▾'; }
