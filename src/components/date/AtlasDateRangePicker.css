@@ -106,3 +106,11 @@
 @media (max-width: 639px) {
   .atlas-date-range-picker > .overflow-y-auto { padding-bottom: 24px; }
 }
+
+/* Mobile UX r2: on phones the quick picks are one sliding row; the fade shows there is more to the right. */
+@media (max-width: 639px) {
+  .atlas-date-range-picker .adr-presets,
+  .atlas-date-range-picker [aria-label="Quick date presets"] { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; gap: 8px; padding-right: 32px; flex-shrink: 0; scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, black calc(100% - 32px), transparent); mask-image: linear-gradient(to right, black calc(100% - 32px), transparent); }
+  .atlas-date-range-picker .adr-presets button,
+  .atlas-date-range-picker [aria-label="Quick date presets"] button { flex-shrink: 0; white-space: nowrap; }
+}
