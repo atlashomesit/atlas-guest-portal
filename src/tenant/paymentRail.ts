@@ -28,6 +28,9 @@ import { paymentFeeCopy } from '@/utils/paymentFeeCopy';
 /** Providers that never produce an online gateway charge for the guest. */
 const OFFLINE_PROVIDERS = new Set(['MANUAL']);
 
+/** TASK-10300106: Direct host-to-guest UPI QR / deeplink providers (online checkout, zero card/Razorpay gateway fee). */
+const DIRECT_UPI_PROVIDERS = new Set(['UPI_QR', 'UPI_DEEPLINK']);
+
 /** TASK-10298791: Canonical guest-facing message when a tenant is in the Blocked lifecycle stage. */
 export const NOT_TAKING_BOOKINGS_COPY = 'This property is not taking bookings right now.';
 
@@ -60,10 +63,9 @@ export function isTenantNotTakingBookings(ctx: TenantInfo | null = getTenantCont
 }
 
 /**
- * True when an online payment gateway will actually charge this guest — i.e. when it is honest to
- * quote a payment-processing fee, render the Razorpay pay rail, or credit Razorpay as the
- * processor. Defaults to the resolved tenant context; pass one explicitly to test or to reuse an
- * already-read context.
+ * True when an online checkout flow is available on this site — covers BOTH Razorpay and direct
+ * `UPI_QR` / `UPI_DEEPLINK`. Use `hasRazorpayRail` (not this helper) before rendering Razorpay
+ * branding, Visa/RuPay card logos, or payment-processing fee claims (TASK-10300106).
  */
 export function hasOnlinePaymentRail(ctx: TenantInfo | null = getTenantContext()): boolean {
   if (!ctx) return false;
@@ -75,6 +77,31 @@ export function hasOnlinePaymentRail(ctx: TenantInfo | null = getTenantContext()
   return provider.length > 0 && !OFFLINE_PROVIDERS.has(provider);
 }
 
+/**
+ * TASK-10300106: True when the tenant takes direct UPI QR / UPI deeplink payments online (no
+ * Razorpay gateway, no Visa/RuPay card checkout, zero payment-processing fee).
+ */
+export function hasDirectUpiQrRail(ctx: TenantInfo | null = getTenantContext()): boolean {
+  if (!hasOnlinePaymentRail(ctx)) return false;
+  const provider = (ctx?.paymentProvider ?? '').trim().toUpperCase();
+  return DIRECT_UPI_PROVIDERS.has(provider);
+}
+
+/**
+ * TASK-10300106: True ONLY when the tenant is routed through Razorpay (cards / netbanking / UPI
+ * gateway). Strictly false for `UPI_QR`, `UPI_DEEPLINK`, `MANUAL`, `WHATSAPP`, `Trial`, and
+ * `Blocked`. Gate all "Secured by Razorpay", Visa/RuPay logos, card/netbanking copy, and gateway
+ * processing-fee estimates on this predicate.
+ */
+export function hasRazorpayRail(ctx: TenantInfo | null = getTenantContext()): boolean {
+  if (!hasOnlinePaymentRail(ctx)) return false;
+  const provider = (ctx?.paymentProvider ?? '').trim().toUpperCase();
+  return provider === 'RAZORPAY';
+}
+
+/** Semantic alias for card-gateway checkouts (Razorpay). */
+export const hasCardGatewayRail = hasRazorpayRail;
+
 /** Shared copy when an online rail exists (TASK-8055). */
 export const DIRECT_BOOKING_PRICE_WITH_FEE =
   'The host keeps more when you book direct. Any payment-processing fee is shown before payment.';
@@ -84,11 +111,12 @@ export const DIRECT_BOOKING_PRICE_NO_FEE =
   'Book direct with the host. The total shown at checkout is what you pay — no surprise OTA markups.';
 
 /**
- * TASK-8055: one helper for the "what does the price include?" claim so homepage / theme /
- * marketplace surfaces cannot re-invent a 3% fee when `bookingMode` is WHATSAPP/MANUAL.
+ * TASK-8055 / TASK-10300106: one helper for the "what does the price include?" claim so homepage /
+ * theme / marketplace surfaces only cite a payment-processing fee when `hasRazorpayRail(ctx)` is
+ * true — never on `UPI_QR`, `UPI_DEEPLINK`, `WHATSAPP`, or `MANUAL`.
  */
 export function directBookingPriceClaim(ctx: TenantInfo | null = getTenantContext(), percent: number | null = null): string {
-  return hasOnlinePaymentRail(ctx)
+  return hasRazorpayRail(ctx)
     ? `The host keeps more when you book direct. ${paymentFeeCopy({ percent })}`
     : DIRECT_BOOKING_PRICE_NO_FEE;
 }

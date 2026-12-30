@@ -143,7 +143,8 @@
     "viewPrivateRooms": "View private rooms",
     "wholeDormJustYourGroup": "The whole dorm, just your group",
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm.",
-    "multiRoomChildrenNote": "携带儿童时暂不支持同时预订多间客房 — 请分别预订每间客房，以确保准确适用儿童价格。"
+    "multiRoomChildrenNote": "携带儿童时暂不支持同时预订多间客房 — 请分别预订每间客房，以确保准确适用儿童价格。",
+    "directUpiZeroFee": "通过 UPI QR 直接付款 · ₹0 通道费"
   },
   "checkout": {
     "messageTheHost": "给房东发消息",
@@ -1555,7 +1556,8 @@
     "allAmenitiesListAria": "全部设施列表",
     "askTheHost": "咨询房东",
     "closeLabel": "关闭",
-    "loadingLabel": "加载中..."
+    "loadingLabel": "加载中...",
+    "payHostDirectUpiSub": "通过 UPI QR 直接向房东付款，零支付通道费。"
   },
   "rebookingAssist": {
     "seoTitle": "改订协助，同等房源",

@@ -96,6 +96,18 @@ describe('TASK-7428: MOR footer disclosure is gated by half', () => {
     expect(container.textContent).not.toMatch(/razorpay/i);
   });
 
+  it('TASK-10300106: UPI_QR-only tenant drops the Razorpay payment credit from MOR disclosure', async () => {
+    tenantCtxMock.getTenantContext.mockReturnValue(
+      customDomainTenant({ paymentProvider: 'UPI_QR', bookingMode: 'ONLINE' }),
+    );
+
+    const { container } = await renderFooter();
+
+    const disclosure = screen.getByTestId('mor-disclosure');
+    expect(disclosure.textContent).toContain('Atlas PMS');
+    expect(container.textContent).not.toMatch(/razorpay/i);
+  });
+
   it('TASK-10298995: footer legal disclaimer and terms/privacy/contact links point to valid routes', async () => {
     tenantCtxMock.getTenantContext.mockReturnValue(
       customDomainTenant({ paymentProvider: 'RAZORPAY', bookingMode: 'ONLINE' }),

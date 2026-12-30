@@ -6,9 +6,13 @@ import { settle } from '../test/settle';
 import { useTenantProcessingFee } from './useTenantProcessingFee';
 
 let sequence = 0;
-function tenant(slug: string, bookingMode: 'ONLINE' | 'WHATSAPP' = 'ONLINE') {
+function tenant(
+  slug: string,
+  bookingMode: 'ONLINE' | 'WHATSAPP' = 'ONLINE',
+  paymentProvider: string | undefined = bookingMode === 'ONLINE' ? 'RAZORPAY' : undefined,
+) {
   setDomainResolvedSlug(slug);
-  _setTenantContextForTests({ slug, name: slug, bookingMode });
+  _setTenantContextForTests({ slug, name: slug, bookingMode, paymentProvider });
 }
 
 describe('tenant-scoped fee metadata', () => {
@@ -54,10 +58,14 @@ describe('tenant-scoped fee metadata', () => {
     expect(hook.result.current).toBeNull();
   });
 
-  it('does not fetch an online fee for manual/WhatsApp rails or disabled marketplace consumers', () => {
+  it('does not fetch an online fee for manual/WhatsApp rails, UPI_QR-only hosts, or disabled marketplace consumers', () => {
     const fetcher = vi.fn();
     vi.stubGlobal('fetch', fetcher);
     tenant(`fee-offline-${sequence}`, 'WHATSAPP');
+    expect(renderHook(() => useTenantProcessingFee()).result.current).toBe(0);
+    tenant(`fee-upiqr-${sequence}`, 'ONLINE', 'UPI_QR');
+    expect(renderHook(() => useTenantProcessingFee()).result.current).toBe(0);
+    tenant(`fee-upideeplink-${sequence}`, 'ONLINE', 'UPI_DEEPLINK');
     expect(renderHook(() => useTenantProcessingFee()).result.current).toBe(0);
     tenant(`fee-disabled-${sequence}`);
     expect(renderHook(() => useTenantProcessingFee(false)).result.current).toBeNull();

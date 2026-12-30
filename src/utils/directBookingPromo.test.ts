@@ -32,13 +32,23 @@ describe("resolveDirectBookingPromo (TASK-101158)", () => {
     expect(resolved.sub).not.toMatch(/\bUPI\b/i);
   });
 
-  it("ONLINE tenant: default subline keeps the Razorpay/UPI claim", () => {
+  it("ONLINE Razorpay tenant: default subline keeps the Razorpay/UPI claim", () => {
     const resolved = resolveDirectBookingPromo(
       tenant({ paymentProvider: "RAZORPAY", bookingMode: "ONLINE" }),
       noOverrides,
     );
     expect(resolved.sub).toMatch(/razorpay/i);
     expect(resolved.sub).toMatch(/\bUPI\b/i);
+  });
+
+  it("TASK-10300106: UPI_QR-only ONLINE tenant shows UPI QR copy with ZERO Razorpay or card claim", () => {
+    const resolved = resolveDirectBookingPromo(
+      tenant({ paymentProvider: "UPI_QR", bookingMode: "ONLINE" }),
+      noOverrides,
+    );
+    expect(resolved.sub).toMatch(/UPI QR/i);
+    expect(resolved.sub).not.toMatch(/razorpay/i);
+    expect(resolved.sub).not.toMatch(/cards/i);
   });
 
   it("a tenant-authored subline override wins over the WHATSAPP/no-rail default", () => {

@@ -143,7 +143,8 @@
     "viewPrivateRooms": "View private rooms",
     "wholeDormJustYourGroup": "The whole dorm, just your group",
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm.",
-    "multiRoomChildrenNote": "お子様連れでの複数室の同時予約はまだご利用いただけません。お子様料金を正確に適用するため、1室ずつご予約ください。"
+    "multiRoomChildrenNote": "お子様連れでの複数室の同時予約はまだご利用いただけません。お子様料金を正確に適用するため、1室ずつご予約ください。",
+    "directUpiZeroFee": "UPI QRで直接お支払い · 決済手数料₹0"
   },
   "checkout": {
     "messageTheHost": "ホストにメッセージを送る",
@@ -1555,7 +1556,8 @@
     "allAmenitiesListAria": "すべての設備一覧",
     "askTheHost": "ホストに質問する",
     "closeLabel": "閉じる",
-    "loadingLabel": "読み込み中..."
+    "loadingLabel": "読み込み中...",
+    "payHostDirectUpiSub": "UPI QRでホストへ直接お支払い。決済ゲートウェイ手数料はかかりません。"
   },
   "rebookingAssist": {
     "seoTitle": "再予約サポート、同等の宿泊先",
