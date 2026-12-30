@@ -479,9 +479,10 @@
   .search-count-slot .search-filters__row--meta { border: 0; padding: 0; font-size: 13px; line-height: 18px; min-height: 18px; }
   .search-count-slot .search-filters__row--meta span { font-size: 13px; line-height: 18px; }
   .search-secondary-region button { min-height: 44px; min-width: 44px; }
-  .search-page .search-results-controls select { max-width: none; min-width: 200px; }
+  .search-page .search-results-controls { gap: 8px; }
+  .search-page .search-results-controls select { max-width: none; min-width: 0; padding-inline: 0.25rem; }
   .search-page .search-results-controls [data-testid="search-view-list"],
-  .search-page .search-results-controls [data-testid="search-view-map"] { padding-inline: 0.625rem; }
+  .search-page .search-results-controls [data-testid="search-view-map"] { min-width: 44px; padding-inline: 0.5rem; }
   .search-support-slot:empty { display: none; }
   .search-support-group > .search-filter-summary:not(:has(button)) { display: none; }
   .search-card__body { gap: 0.5rem; padding: 0.75rem; }
