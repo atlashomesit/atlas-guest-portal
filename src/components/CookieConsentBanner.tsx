@@ -332,7 +332,7 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
               {bannerTitle}
             </h2>
             {useCompactCopy || inline ? (
-              <p id="cookie-consent-desc" className={inline ? "text-xs text-text-muted max-w-full break-words" : "text-[11px] leading-snug md:text-xs text-text-muted max-w-full break-words"}>
+              <p id="cookie-consent-desc" className={inline ? "text-xs text-text-muted max-w-full break-words" : "text-[11px] max-sm:text-xs leading-snug md:text-xs text-text-muted max-w-full break-words"}>
                 {useCompactCopy && !inline && (
                   <span className={isCheckoutRoute ? undefined : "md:hidden"} data-testid="cookie-consent-compact-copy">
                     {compactText}

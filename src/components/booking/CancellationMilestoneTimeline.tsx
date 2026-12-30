@@ -171,7 +171,7 @@ const CancellationMilestoneTimeline: React.FC<CancellationMilestoneTimelineProps
           </div>
           <div>
             <div className="text-xs font-semibold text-text-primary">{t('sweep.nonRefundableRatePlan')}</div>
-            <div className="text-[11px] text-text-secondary mt-0.5">
+            <div className="text-[11px] max-sm:text-xs text-text-secondary mt-0.5">
               {t('sweep.thisBookingIsNonRefundableUpon')}
             </div>
           </div>
@@ -217,7 +217,7 @@ const CancellationMilestoneTimeline: React.FC<CancellationMilestoneTimelineProps
           </div>
           <div>
             <div className="text-xs font-semibold text-text-primary">{t('sweep.todayBookingConfirmed')}</div>
-            <div className="text-[11px] text-text-muted">
+            <div className="text-[11px] max-sm:text-xs text-text-muted">
               {isActive ? 'Full refund window begins upon booking.' : 'Standard policy applied.'}
             </div>
           </div>
@@ -234,7 +234,7 @@ const CancellationMilestoneTimeline: React.FC<CancellationMilestoneTimelineProps
                 <span>{t('sweep.fullRefundCutoff')}</span>
                 <span className="font-bold text-[color:var(--status-positive-text)]">{deadlineFormatted}</span>
               </div>
-              <div className="text-[11px] text-text-secondary mt-0.5">
+              <div className="text-[11px] max-sm:text-xs text-text-secondary mt-0.5">
                 {effectiveTier === 'Strict' && (
                   <span>{t('sweep.cancelBeforeThisCutoffForA')}</span>
                 )}
@@ -254,7 +254,7 @@ const CancellationMilestoneTimeline: React.FC<CancellationMilestoneTimelineProps
             </div>
             <div>
               <div className="text-xs font-semibold text-text-primary">{t('sweep.fullRefundWindowPassed')}</div>
-              <div className="text-[11px] text-text-secondary mt-0.5">{cutoffPassedSummary}</div>
+              <div className="text-[11px] max-sm:text-xs text-text-secondary mt-0.5">{cutoffPassedSummary}</div>
             </div>
           </div>
         )}
@@ -271,7 +271,7 @@ const CancellationMilestoneTimeline: React.FC<CancellationMilestoneTimelineProps
                 {effectiveTier === 'Strict' ? (isActive ? deadlineFormatted : 'Effective immediately') : checkInFormatted}
               </span>
             </div>
-            <div className="text-[11px] text-text-secondary mt-0.5">
+            <div className="text-[11px] max-sm:text-xs text-text-secondary mt-0.5">
               {effectiveTier === 'Strict'
                 ? isActive
                   ? 'After the cutoff, 0% refund (100% retention).'

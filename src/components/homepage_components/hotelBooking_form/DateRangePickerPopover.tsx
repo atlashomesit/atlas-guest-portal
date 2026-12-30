@@ -209,7 +209,7 @@ export const DateRangePickerPopover: React.FC<DateRangePickerPopoverProps> = ({
                   {heading}
                 </p>
                 <span
-                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[10px] font-semibold text-[var(--text-muted)]"
+                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[10px] max-sm:text-xs font-semibold text-[var(--text-muted)]"
                   title={t('sweep.clickADateForCheckIn')}
                   aria-label={instructionAriaLabel ?? t('sweep.clickADateForCheckIn')}
                 >
@@ -276,7 +276,7 @@ export const DateRangePickerPopover: React.FC<DateRangePickerPopoverProps> = ({
             {heading}
           </p>
           <span
-            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[10px] font-semibold text-[var(--text-muted)]"
+            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[10px] max-sm:text-xs font-semibold text-[var(--text-muted)]"
             title={t('sweep.clickADateForCheckIn')}
             aria-label={instructionAriaLabel ?? t('sweep.clickADateForCheckIn')}
           >

@@ -783,3 +783,34 @@ html { scroll-behavior: smooth; }
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Mobile UX r2 (w203-g1): nothing on the home, property and checkout pages is under 12px on phones. Map text is Google's. */
+@media (max-width: 639px) {
+  html body .atlas-date-range-picker .rdrWeekDay,
+  html body .atlas-date-range-picker .adr-selection span,
+  html body .pp-root .pp-review-verified,
+  html body .pp-root .pp-v2-review-date,
+  html body .pp-root .pp-v2-knowcard small,
+  html body .pp-root .pp-m-sticky-price span,
+  html body .pp-root .pp-m-sticky-price .pp-m-sticky-taxes,
+  html body .bw-legend-label,
+  html body .bw-legend-desc,
+  html body .bc-popover .bc-selection span,
+  html body .bc-popover .bc-dow,
+  html body .bc-popover .bc-price,
+  html body .bc-popover .bc-legend,
+  html body .bc-popover .bc-legend-item,
+  html body .bc-popover .bc-price-note,
+  html body .gd-hold-sub,
+  html body .gd-input-help,
+  html body .gd-consent-tag,
+  html body .gd-pay-rail .gd-pay-mark,
+  html body .gd-sec .gd-sec-pill,
+  html body .num-sub { font-size: 12px; }
+  html body .pp-root .lv-date-cell small,
+  html body .pp-root .lv-guest-cell small,
+  html body .pp-root .lv-pay-label,
+  html body .pp-root .lv-pay-secure,
+  html body .gd-pay-rail-label,
+  html body .gd-sec-label { font-size: 12px; letter-spacing: 0.02em; }
+}

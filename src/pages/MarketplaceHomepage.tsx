@@ -3597,14 +3597,14 @@ export default function MarketplaceHomepage() {
                           <span className="uppercase tracking-wide truncate max-w-[55%]">{item.tenantName}</span>
                           <span aria-hidden="true">·</span>
                           <span
-                            className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-neutral-100 text-neutral-800 border border-neutral-200"
+                            className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] max-sm:text-xs font-semibold bg-neutral-100 text-neutral-800 border border-neutral-200"
                             data-testid="property-type-badge"
                           >
                             {propertyTypeBadge}
                           </span>
                           {item.city && (
                             <span
-                              className="w-fit rounded-full bg-bg-muted px-2 py-0.5 text-[11px] font-medium text-text-secondary"
+                              className="w-fit rounded-full bg-bg-muted px-2 py-0.5 text-[11px] max-sm:text-xs font-medium text-text-secondary"
                               data-testid="marketplace-city-badge"
                             >
                               {item.city}
