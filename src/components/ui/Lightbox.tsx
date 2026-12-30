@@ -69,11 +69,14 @@ export default function Lightbox({ images, initialIndex = 0, onClose }: Lightbox
   return createPortal(
     <div
       ref={dialogRef}
-      className="fixed inset-0 z-[9999] bg-black/95 max-sm:bg-black flex items-center justify-center overscroll-none"
+      className="fixed inset-0 z-[9999] bg-black/95 flex items-center justify-center overscroll-none"
       role="dialog"
       aria-modal="true"
       aria-label={t('sweep.imageLightbox')}
     >
+      {/* Phones: opaque, so nothing of the page or site header shows through. */}
+      <div className="absolute inset-0 -z-10 bg-black sm:hidden" aria-hidden />
+
       {/* Header */}
       <div className="absolute top-0 left-0 right-0 p-4 flex items-center justify-between text-white z-10 bg-gradient-to-b from-black/50 to-transparent">
         <div className="text-sm font-medium">
