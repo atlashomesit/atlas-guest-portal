@@ -26,6 +26,7 @@ import {
 import { useGuestBookingQrToken } from "../hooks/useGuestBookingQrToken";
 import ArrivalPassCard from "../components/booking/ArrivalPassCard"; // GUEST-140
 import { formatCurrency } from "../utils/formatting";
+import { formatPackageItemBasis } from "../utils/packageBasisLabel";
 import { DormGenderAckLine } from "../components/hostel/DormGenderAckLine";
 import { resolveBookingPlanTerms } from "../utils/bookingPlanTerms";
 import GuestMessageThread from "../components/messaging/GuestMessageThread";
@@ -2386,7 +2387,7 @@ export default function BookingConfirmationPage() {
                 {booking.includedPackage.items.map((item, idx) => (
                   <li key={idx}>
                     {item.quantity > 1 ? `${item.quantity}× ` : ''}{item.label}
-                    {item.basis === 'per_night' ? ' (per night)' : ' (per stay)'}
+                    {formatPackageItemBasis(item.basis)}
                   </li>
                 ))}
               </ul>

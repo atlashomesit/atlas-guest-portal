@@ -1,4 +1,5 @@
 import { feeAmount, feePercent, paymentFeeCopy } from "../../utils/paymentFeeCopy";
+import { formatPackageItemBasis } from '@/utils/packageBasisLabel';
 /**
  * TASK-2612: GuestDetailsPage — step 2 of the two-step booking flow.
  *
@@ -4852,7 +4853,7 @@ const GuestDetailsPage: React.FC = () => {
                       {booking.holdPackage.items.map((item, idx) => (
                         <li key={idx}>
                           {item.quantity > 1 ? `${item.quantity}× ` : ''}{item.label}
-                          {item.basis === 'per_night' ? ' (per night)' : ' (per stay)'}
+                          {formatPackageItemBasis(item.basis)}
                         </li>
                       ))}
                     </ul>
