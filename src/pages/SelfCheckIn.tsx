@@ -1859,8 +1859,8 @@ function SelfCheckInBooking() {
             })()}
 
             <div className="grid grid-cols-2 gap-3 mb-5 text-sm">
-              <InfoRow label={t("searchPage.checkIn")} value={`${stayDate(details.checkinDate)} at ${details.checkinTime}`} />
-              <InfoRow label={t("searchPage.checkOut")} value={`${stayDate(details.checkoutDate)} at ${details.checkoutTime}`} />
+              <InfoRow label={t("searchPage.checkIn")} value={`${stayDate(details.checkinDate)} at${isPhone ? "\u00a0" : " "}${details.checkinTime}`} />
+              <InfoRow label={t("searchPage.checkOut")} value={`${stayDate(details.checkoutDate)} at${isPhone ? "\u00a0" : " "}${details.checkoutTime}`} />
               {details.emergencyContactPhone && <InfoRow label={t("selfCheckIn.emergencyContact")} value={details.emergencyContactPhone} />}
             </div>
             <StayAccessBlock
