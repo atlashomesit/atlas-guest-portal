@@ -1092,10 +1092,25 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     return { checkIn: toCalendarISO(checkIn), checkOut: toCalendarISO(checkOut), guests };
   }, [checkIn, checkOut, hasInvalidDates, guests]);
   const priceDrivenView = Boolean(minPrice || maxPrice || sortBy === "price_asc" || sortBy === "price_desc");
+  // Non-price sort order matches sortedUnits so quoteItems always covers the exact visibleCount
+  // cards rendered on screen (e.g. sizedForPartyFirst for 1-2 guests, rating_desc, newest) instead
+  // of quoting unsorted indices and leaving reordered visible cards stuck on a loading skeleton.
+  const nonPriceOrderedUnits = useMemo(() => {
+    const s = [...unitsBeforePriceFilter];
+    switch (sortBy) {
+      case "rating_desc": return s.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+      case "newest": return s.sort((a, b) => b.numericId - a.numericId);
+      case "price_asc":
+      case "price_desc":
+        return s;
+      default:
+        return sizedForPartyFirst(s, guests);
+    }
+  }, [unitsBeforePriceFilter, sortBy, guests]);
   const quoteItems = useMemo<MarketplaceCardPriceItem[]>(() => {
     if (!quoteStay) return [];
     // Price filter/sort needs every candidate's number; otherwise one quote per VISIBLE card.
-    const baseScope = priceDrivenView ? unitsBeforePriceFilter : unitsBeforePriceFilter.slice(0, visibleCount);
+    const baseScope = priceDrivenView ? unitsBeforePriceFilter : nonPriceOrderedUnits.slice(0, visibleCount);
     // TASK-10299183: also quote emptyStateSuggestions so suggestion cards calculate rate for searched dates
     const seenIds = new Set(baseScope.map((u) => u.numericId));
     const suggestionsToQuote = emptyStateSuggestions.filter((u) => !seenIds.has(u.numericId));
@@ -1106,7 +1121,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       tenantSlug: new URLSearchParams(unit.canonicalPath.split("?")[1] ?? "").get("tenant") ?? tenant?.slug ?? "",
       chargesOnlinePaymentFee: unit.chargesOnlinePaymentFee ?? defaultFeeCharged,
     }));
-  }, [quoteStay, priceDrivenView, unitsBeforePriceFilter, visibleCount, emptyStateSuggestions, isMarketplaceSearch, tenant?.slug]);
+  }, [quoteStay, priceDrivenView, unitsBeforePriceFilter, nonPriceOrderedUnits, visibleCount, emptyStateSuggestions, isMarketplaceSearch, tenant?.slug]);
   const stayPrices = useMarketplaceCardPrices(quoteItems, quoteStay ?? { checkIn: null, checkOut: null, guests: null });
   /** The quote for the searched stay, when we have one for this home. */
   const stayDisplayFor = (id: number): DirectPriceDisplay | null => {

@@ -441,7 +441,7 @@
   background: transparent !important;
 }
 
-.rdrInRange ~ .rdrDayNumber span {
+.rdrDay:not(.rdrDayPassive) .rdrInRange ~ .rdrDayNumber span {
   background: #ffe4d6 !important;
   color: #111827 !important;
   border: none !important;
@@ -458,12 +458,12 @@
   padding: 0 !important;
 }
 
-.rdrStartEdge ~ .rdrDayNumber span,
-.rdrDay.rdrStartEdge ~ .rdrDayNumber span,
-.rdrEndEdge ~ .rdrDayNumber span,
-.rdrDay.rdrEndEdge ~ .rdrDayNumber span,
-.rdrSelected ~ .rdrDayNumber span,
-.rdrDaySelected ~ .rdrDayNumber span {
+.rdrDay:not(.rdrDayPassive) .rdrStartEdge ~ .rdrDayNumber span,
+.rdrDay:not(.rdrDayPassive).rdrStartEdge ~ .rdrDayNumber span,
+.rdrDay:not(.rdrDayPassive) .rdrEndEdge ~ .rdrDayNumber span,
+.rdrDay:not(.rdrDayPassive).rdrEndEdge ~ .rdrDayNumber span,
+.rdrDay:not(.rdrDayPassive) .rdrSelected ~ .rdrDayNumber span,
+.rdrDay:not(.rdrDayPassive) .rdrDaySelected ~ .rdrDayNumber span {
   background: var(--cta-primary, #b8472f) !important;
   color: var(--text-on-cta, #fff) !important;
   font-weight: 600 !important;
@@ -500,10 +500,22 @@
   opacity: 1;
 }
 
-/* Passive dates (other months) - muted, NO backgrounds */
-.rdrDayPassive .rdrDayNumber span {
-  color: #64748b;
-  font-weight: 400;
+/* Passive dates (other months) - muted, NO duplicate active-selection pills or range bands */
+.rdrDay.rdrDayPassive .rdrStartEdge,
+.rdrDay.rdrDayPassive .rdrEndEdge,
+.rdrDay.rdrDayPassive .rdrInRange,
+.rdrDay.rdrDayPassive .rdrSelected,
+.rdrDay.rdrDayPassive .hero-endpoint-pill,
+.rdrDay.rdrDayPassive .hero-band {
+  display: none !important;
+}
+
+.rdrDay.rdrDayPassive .rdrDayNumber span,
+.rdrDay.rdrDayPassive .rdrDayNumber span.hero-date-text,
+.rdrDay.rdrDayPassive .rdrDayNumber span.hero-date-text.hero-date-endpoint,
+.rdrDay.rdrDayPassive .rdrDayNumber span.hero-date-text.hero-date-inrange {
+  color: #64748b !important;
+  font-weight: 400 !important;
   background: transparent !important;
   box-shadow: none !important;
   border-radius: 0 !important;
