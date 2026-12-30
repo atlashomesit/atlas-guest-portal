@@ -315,7 +315,7 @@ const Footer = () => {
 
             <div className='flex flex-col sm:flex-row items-center justify-center gap-2 text-sm text-center mt-12 md:mt-16 pt-8 border-t border-white/10 text-[var(--footer-link)]'>
                 <div className='flex items-center gap-x-2 gap-y-1 flex-wrap justify-center'>
-                    <span className='inline-flex min-h-11 items-center'>
+                    <span className='inline-flex min-h-11 items-center max-sm:basis-full max-sm:justify-center'>
                         © {year} {footerBrand}
                     </span>
                     <span className='hidden sm:inline' aria-hidden='true'>|</span>
@@ -327,7 +327,7 @@ const Footer = () => {
                     <span aria-hidden='true'>|</span>
                     <Link to={navTo('/contact')} className='inline-flex min-h-11 items-center px-1 hover:text-[var(--footer-link-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--footer-link-hover)] rounded transition-colors'>{t('footer.contact')}</Link>
                     {showPoweredBy && (<>
-                        <span aria-hidden='true'>|</span>
+                        <span className='max-sm:hidden' aria-hidden='true'>|</span>
                         <PoweredByAtlasLink slug={poweredBySlug} medium="tenant-site" />
                     </>)}
                 </div>
