@@ -2559,7 +2559,7 @@ export default function BookingConfirmationPage() {
                 {t("confirmation.whatsappPendingNote", { bookingId: String(booking.bookingId) })}
               </p>
             )}
-            <div className="flex flex-wrap gap-2.5">
+            <div className="flex flex-wrap gap-2.5 max-sm:flex-col">
               {hasWhatsAppContact && (
                 <a
                   href={messageHostWhatsappUrl || whatsappUrl}
