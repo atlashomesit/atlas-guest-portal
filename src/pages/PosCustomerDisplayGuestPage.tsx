@@ -3,6 +3,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { getApiBaseUrl } from "@/runtime-config";
 import { useTranslation } from '@/hooks/useTranslation';
+import { useIsPhone } from '@/hooks/useIsPhone';
+import { useBottomObstruction } from '@/hooks/useBottomObstruction';
 
 export interface PosCustomerDisplayLineItem {
   name: string;
@@ -74,6 +76,8 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
       return true;
     }
   }, []);
+
+  const covered = useBottomObstruction(useIsPhone());
 
   useEffect(() => {
     setCodeInput(activeCode);
@@ -223,6 +227,8 @@ export default function PosCustomerDisplayGuestPage(): React.ReactElement {
         background: "var(--gradient-section, linear-gradient(180deg, #fefcf9 0%, #fde0c8 100%))",
         color: "var(--text-primary, #3b1f1e)",
         padding: "24px 16px 48px",
+        // Phones: room to scroll the QR clear of the cookie banner and chat button.
+        ...(covered ? { paddingBottom: covered + 16 } : null),
         boxSizing: "border-box",
       }}
     >
