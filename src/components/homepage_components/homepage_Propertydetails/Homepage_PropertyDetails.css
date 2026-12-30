@@ -1298,3 +1298,11 @@
 @media (prefers-reduced-motion: reduce) {
   .pp-gallery-skeleton::after { animation: none; display: none; }
 }
+
+/* Mobile UX r2: phones only. */
+.pp-actions-slot { display: none; }
+@media (max-width: 639px) {
+  .pp-actions-slot { display: block; margin-top: 8px; }
+  .pp-actions-slot:empty { display: none; }
+  .pp-root .lv-booking-total b { font-family: inherit; font-weight: 700; font-variant-numeric: tabular-nums lining-nums; }
+}
