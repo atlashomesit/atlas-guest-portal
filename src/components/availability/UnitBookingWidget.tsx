@@ -1,4 +1,5 @@
 import { feePercent, feeAmount } from "../../utils/paymentFeeCopy";
+import { formatPackageItemBasis } from '@/utils/packageBasisLabel';
 
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { forgetSavedDayEvent } from '@/utils/savedDayEvent';
@@ -4537,7 +4538,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                   {openPackageModal.items.map((item, idx) => (
                     <li key={idx}>
                       {item.quantity > 1 ? `${item.quantity}× ` : ''}{item.label}
-                      {item.basis === 'per_night' ? ' (per night)' : ' (per stay)'}
+                      {formatPackageItemBasis(item.basis)}
                     </li>
                   ))}
                 </ul>
