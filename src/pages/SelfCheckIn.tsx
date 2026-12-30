@@ -2326,7 +2326,7 @@ function SelfCheckInBooking() {
 
         {/* ── Step: ID ───────────────────────────────────────────── */}
         {step === "id-upload" && (
-          <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 max-sm:pb-[68px] shadow-level1">
+          <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 max-sm:pb-[60px] shadow-level1">
             {details && (
               <CheckinVerificationBanner
                 bookingRef={details.bookingRef || bookingRef}

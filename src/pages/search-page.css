@@ -483,6 +483,7 @@
   .search-page .search-results-controls [data-testid="search-view-list"],
   .search-page .search-results-controls [data-testid="search-view-map"] { padding-inline: 0.625rem; }
   .search-support-slot:empty { display: none; }
+  .search-support-group > .search-filter-summary:not(:has(button)) { display: none; }
   .search-card__body { gap: 0.5rem; padding: 0.75rem; }
   .search-card__foot { gap: 0.5rem; padding-top: 0.5rem; }
   .search-card__price { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.375rem; }

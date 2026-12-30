@@ -54,7 +54,7 @@ export default function DpdpFiduciaryNotice({
         : `${fiduciary} collects your contact details for mandatory local guest registration (Form III for foreign/OCI guests) and stay updates.`}{" "}
       <a
         href={privacyHref}
-        className="underline underline-offset-2 text-brand-primary hover:opacity-80"
+        className="underline underline-offset-2 text-brand-primary hover:opacity-80 max-sm:py-3.5"
         data-testid={`${testId}-privacy-link`}
       >
         {translate("footer.privacyPolicyTitle")}
