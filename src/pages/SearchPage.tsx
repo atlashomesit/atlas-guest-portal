@@ -1481,7 +1481,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       <div className={`search-page__shell ${MOBILE_393_CLASSNAMES.pageContainer}`}>
         {isMarketplaceSearch ? (
           <div className="py-1 max-sm:pb-0 md:p-0" data-testid="search-marketplace-bar-wrap">
-            <AirbnbSearchBar compactMobile />
+            <AirbnbSearchBar compactMobile inFlowGuestsOnPhones />
           </div>
         ) : null}
 
