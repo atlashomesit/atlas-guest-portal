@@ -19,6 +19,10 @@ export function formatBedType(type?: string | null): string {
 export interface HostelDormBadgeProps {
   accommodationType?: string | null;
   propertyType?: string | null;
+  /** GCP-138: total sellable units/beds so legacy Hostel (qty > 1) renders as dorm while Hostel qty=1 stays private. */
+  quantity?: number | null;
+  /** GCP-138: canonical server isDorm boolean when supplied. */
+  isDorm?: boolean | null;
   /**
    * HSL-011: `Listing.DormGenderPolicy` straight from the API. Missing / unrecognised = the host has not
    * stated a rule, so NO gender chip is shown (the listing name is never read to guess one).
@@ -46,8 +50,10 @@ export interface HostelDormBadgeProps {
 export function isHostelDorm(props: {
   accommodationType?: string | null;
   propertyType?: string | null;
+  quantity?: number | null;
+  isDorm?: boolean | null;
 }): boolean {
-  return isHostelDormType(props.accommodationType);
+  return isHostelDormType(props.accommodationType, props.quantity, props.isDorm);
 }
 
 /** The API's own value, or null when it states none. Never inferred from the listing name. */
@@ -59,6 +65,8 @@ export function resolveGenderPolicy(policy?: string | null): GenderPolicy | null
 export const HostelDormBadge: React.FC<HostelDormBadgeProps> = ({
   accommodationType,
   propertyType,
+  quantity,
+  isDorm: isDormProp,
   genderPolicy,
   bedType,
   bedTypes,
@@ -66,7 +74,7 @@ export const HostelDormBadge: React.FC<HostelDormBadgeProps> = ({
   className = '',
 }) => {
   const { t } = useTranslation();
-  const isDorm = isHostelDorm({ accommodationType, propertyType });
+  const isDorm = isHostelDorm({ accommodationType, propertyType, quantity, isDorm: isDormProp });
 
   if (!isDorm) {
     return null;

@@ -41,6 +41,9 @@ type EmbedListingSummary = {
   propertyId: number;
   propertyName: string | null;
   maxGuests: number;
+  effectiveMaxGuests?: number;
+  roomCapacity?: number;
+  isDorm?: boolean;
   maxAdults?: number | null;
   maxChildren?: number | null;
   infantsCountTowardGuestLimit?: boolean;
@@ -203,13 +206,25 @@ function normalizeConfig(raw: Record<string, unknown>): EmbedConfig {
     isLiveEligible: Boolean(g('isLiveEligible', 'IsLiveEligible')),
     publishedListingsCount: Number(g('publishedListingsCount', 'PublishedListingsCount') ?? 0),
     listings: listingsRaw.map((r) => {
-      const rawMaxGuests = Number(r.maxGuests ?? r.MaxGuests ?? 2);
       const accommodationType = ((r.accommodationType ?? r.AccommodationType) as string | null) ?? null;
       const rawQuantity = r.quantity ?? r.Quantity;
       const quantity = rawQuantity != null && Number.isFinite(Number(rawQuantity)) ? Number(rawQuantity) : null;
+      const serverIsDorm = r.isDorm ?? r.IsDorm;
       const acctLower = (accommodationType ?? '').trim().toLowerCase();
-      const isDorm = acctLower === 'hosteldorm' || (acctLower === 'hostel' && (quantity ?? 0) > 1);
-      const maxGuests = isDorm && quantity != null && quantity > rawMaxGuests ? quantity : rawMaxGuests;
+      const isDorm =
+        typeof serverIsDorm === 'boolean'
+          ? serverIsDorm
+          : acctLower === 'hosteldorm' || (acctLower === 'hostel' && (quantity ?? 0) > 1);
+      const rawCanonicalMax = r.effectiveMaxGuests ?? r.EffectiveMaxGuests ?? r.roomCapacity ?? r.RoomCapacity;
+      const parsedCanonicalMax = rawCanonicalMax != null && Number.isFinite(Number(rawCanonicalMax)) && Number(rawCanonicalMax) > 0
+        ? Math.floor(Number(rawCanonicalMax))
+        : null;
+      const rawMaxGuests = r.maxGuests ?? r.MaxGuests;
+      const parsedMaxGuests = rawMaxGuests != null && Number.isFinite(Number(rawMaxGuests)) && Number(rawMaxGuests) > 0
+        ? Math.floor(Number(rawMaxGuests))
+        : 1;
+      const effectiveMaxGuests =
+        parsedCanonicalMax ?? (isDorm && quantity != null && quantity > parsedMaxGuests ? quantity : parsedMaxGuests);
       const rawMaxAdults = r.maxAdults ?? r.MaxAdults;
       const rawMaxChildren = r.maxChildren ?? r.MaxChildren;
       const rawInfantsCount = r.infantsCountTowardGuestLimit ?? r.InfantsCountTowardGuestLimit;
@@ -218,7 +233,10 @@ function normalizeConfig(raw: Record<string, unknown>): EmbedConfig {
         name: String(r.name ?? r.Name ?? ''),
         propertyId: Number(r.propertyId ?? r.PropertyId),
         propertyName: (r.propertyName ?? r.PropertyName) as string | null,
-        maxGuests,
+        maxGuests: effectiveMaxGuests,
+        effectiveMaxGuests,
+        roomCapacity: effectiveMaxGuests,
+        isDorm,
         maxAdults: rawMaxAdults != null && Number.isFinite(Number(rawMaxAdults)) ? Number(rawMaxAdults) : null,
         maxChildren: rawMaxChildren != null && Number.isFinite(Number(rawMaxChildren)) ? Number(rawMaxChildren) : null,
         infantsCountTowardGuestLimit: Boolean(rawInfantsCount),
@@ -363,8 +381,15 @@ export function DateGuestPicker({
   // maxChildren (0 = adults-only), and infantsCountTowardGuestLimit through the same capacity
   // bounds as UnitBookingWidget & ListingCapacity.ValidateParty.
   const acctLower = (listing.accommodationType ?? '').trim().toLowerCase();
-  const isDorm = acctLower === 'hosteldorm' || (acctLower === 'hostel' && (listing.quantity ?? 0) > 1);
-  const effectiveMaxGuests = Math.max(listing.maxGuests, isDorm ? (listing.quantity ?? 0) : 0, 1);
+  const isDorm =
+    typeof listing.isDorm === 'boolean'
+      ? listing.isDorm
+      : acctLower === 'hosteldorm' || (acctLower === 'hostel' && (listing.quantity ?? 0) > 1);
+  const effectiveMaxGuests = Math.max(
+    listing.effectiveMaxGuests ?? listing.roomCapacity ?? listing.maxGuests,
+    isDorm ? (listing.quantity ?? 0) : 0,
+    1,
+  );
   const normalizedMaxAdults =
     listing.maxAdults != null && Number.isFinite(listing.maxAdults) && listing.maxAdults > 0
       ? Math.floor(listing.maxAdults)

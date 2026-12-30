@@ -15,6 +15,8 @@ interface PreArrivalContext {
   checkOutDate?: string | null;
   estimatedArrivalTime?: string | null;
   guestCount?: number | null;
+  effectiveMaxGuests?: number | null;
+  roomCapacity?: number | null;
   roomPreference?: string | null;
   dietaryNotes?: string | null;
 }
@@ -55,7 +57,7 @@ export default function PreArrivalFormPage() {
   const [saved, setSaved] = useState(false);
 
   const [estimatedArrivalTime, setEstimatedArrivalTime] = useState('');
-  const [guestCount, setGuestCount] = useState('2');
+  const [guestCount, setGuestCount] = useState('');
   const [roomPreference, setRoomPreference] = useState('');
   const [dietaryNotes, setDietaryNotes] = useState('');
 
@@ -83,7 +85,7 @@ export default function PreArrivalFormPage() {
         if (!active) return;
         setContext(data);
         setEstimatedArrivalTime(data.estimatedArrivalTime ?? '');
-        setGuestCount(data.guestCount && data.guestCount > 0 ? String(data.guestCount) : '2');
+        setGuestCount(data.guestCount && data.guestCount > 0 ? String(data.guestCount) : '');
         setRoomPreference(data.roomPreference ?? '');
         setDietaryNotes(data.dietaryNotes ?? '');
       })
@@ -105,7 +107,14 @@ export default function PreArrivalFormPage() {
     setSaving(true);
     setError(null);
     try {
-      const parsedCount = Math.max(1, Math.min(50, Math.floor(Number(guestCount) || 1)));
+      const serverMax =
+        (context?.roomCapacity && context.roomCapacity > 0 ? context.roomCapacity : null) ??
+        (context?.effectiveMaxGuests && context.effectiveMaxGuests > 0 ? context.effectiveMaxGuests : null);
+      const rawNum = Math.floor(Number(guestCount));
+      const parsedCount =
+        Number.isFinite(rawNum) && rawNum >= 1
+          ? (serverMax != null ? Math.min(serverMax, rawNum) : rawNum)
+          : null;
       const res = await fetch(buildApiUrl('/api/public/pre-arrival'), {
         method: 'POST',
         headers: { ...getApiHeaders(), 'Content-Type': 'application/json' },
@@ -205,7 +214,10 @@ export default function PreArrivalFormPage() {
               <input
                 type="number"
                 min={1}
-                max={50}
+                max={
+                  (context?.roomCapacity && context.roomCapacity > 0 ? context.roomCapacity : null) ??
+                  (context?.effectiveMaxGuests && context.effectiveMaxGuests > 0 ? context.effectiveMaxGuests : undefined)
+                }
                 value={guestCount}
                 onChange={(e) => setGuestCount(e.target.value)}
                 className="mt-1.5 block min-h-[44px] w-full rounded-xl border border-border-subtle bg-bg-surface px-3.5 py-2.5 text-base text-text-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"

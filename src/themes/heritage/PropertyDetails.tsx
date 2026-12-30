@@ -91,7 +91,7 @@ import {
 } from '@/utils/marketplaceBackHref';
 import { propertySlugMatchesListing } from '@/utils/propertySlugMatch';
 import { centroidForCity } from '@/utils/mapCoords';
-import { readDormListingFields, type DormGenderPolicy } from '@/utils/dormListing';
+import { readCanonicalIsDorm, readDormListingFields, type DormGenderPolicy } from '@/utils/dormListing';
 import { readClusterListingFields } from '@/utils/clusterListing';
 import { useBooking } from '@/contexts/BookingContext';
 import { resolveListing } from '@/utils/listingResolver';
@@ -907,13 +907,21 @@ const PropertyDetails = () => {
                 const psFromResolve = (listing as { publishStatus?: unknown }).publishStatus;
                 if (typeof psFromResolve === 'string') setPublishStatus(psFromResolve);
                 const mgFromResolve = parseMaxGuestsFromPayload(listing as Record<string, unknown>);
+                const resolveDorm = readDormListingFields(listing as Record<string, unknown>);
+                const resolveIsDorm = readCanonicalIsDorm(listing as Record<string, unknown>);
                 if (mgFromResolve != null) {
-                    // TASK-2635: converge on the largest known capacity so the static-catalog
-                    // default (homes.ts `?? 2`) can never clobber the API's real max-occupancy.
-                    // Math.max is order-independent, so competing write paths can't make the
-                    // displayed "Sleeps" flip between renders of the same URL.
+                    // GCP-138 (map row 67): API canonical effectiveMaxGuests always wins over static catalog defaults.
                     setData((prev) =>
-                        prev ? { ...prev, maxGuests: Math.max(prev.maxGuests ?? 0, mgFromResolve) } : prev,
+                        prev
+                            ? {
+                                  ...prev,
+                                  maxGuests: mgFromResolve,
+                                  effectiveMaxGuests: mgFromResolve,
+                                  isDorm: resolveIsDorm,
+                                  ...(resolveDorm.accommodationType != null ? { accommodationType: resolveDorm.accommodationType } : {}),
+                                  ...(resolveDorm.bedCount != null ? { dormBedCount: resolveDorm.bedCount } : {}),
+                              }
+                            : prev,
                     );
                 }
             } catch {
@@ -1000,10 +1008,14 @@ const PropertyDetails = () => {
                         if (typeof d.hostAbout === 'string' && d.hostAbout.trim()) updates.hostAbout = d.hostAbout.trim();
                         if (typeof d.houseRulesText === 'string' && d.houseRulesText.trim()) updates.houseRulesText = d.houseRulesText.trim();
                     }
-                    // TASK-2635: raise to the API's max-occupancy when it exceeds what we have
-                    // (e.g. the static default of 2); never downgrade. Keeps "Sleeps" stable.
-                    if (mg != null && mg > (typeof prev.maxGuests === 'number' ? prev.maxGuests : 0)) {
+                    // GCP-138 (map row 67): API canonical effectiveMaxGuests always wins over static catalog defaults.
+                    if (mg != null && (mg !== prev.maxGuests || mg !== (prev as { effectiveMaxGuests?: number }).effectiveMaxGuests)) {
                         updates.maxGuests = mg;
+                        (updates as { effectiveMaxGuests?: number }).effectiveMaxGuests = mg;
+                    }
+                    const detailIsDorm = readCanonicalIsDorm(d);
+                    if (detailIsDorm !== Boolean((prev as { isDorm?: boolean | null }).isDorm)) {
+                        (updates as { isDorm?: boolean | null }).isDorm = detailIsDorm;
                     }
                     const rawInfantsLimit = d.infantsCountTowardGuestLimit ?? d.InfantsCountTowardGuestLimit;
                     if (typeof rawInfantsLimit === 'boolean' && rawInfantsLimit !== Boolean(prev.infantsCountTowardGuestLimit)) {
@@ -3291,7 +3303,9 @@ useEffect(() => {
                         listingName={getListingDisplayName(data.id ?? data.listingId, data.property_name) || 'This property'}
                         timezoneId={data.timezoneId}
                         coverPhotoUrl={primaryImage}
-                        maxGuests={data.maxGuests}
+                        maxGuests={(data as { effectiveMaxGuests?: number }).effectiveMaxGuests ?? data.maxGuests}
+                        effectiveMaxGuests={(data as { effectiveMaxGuests?: number }).effectiveMaxGuests ?? data.maxGuests ?? null}
+                        isDorm={(data as { isDorm?: boolean | null }).isDorm ?? null}
                         maxAdults={data.maxAdults ?? null}
                         maxChildren={data.maxChildren ?? null}
                         infantsCountTowardGuestLimit={Boolean(data.infantsCountTowardGuestLimit)}
