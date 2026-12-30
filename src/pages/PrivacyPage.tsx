@@ -6,7 +6,8 @@ import LegalSearch from "../components/legal/LegalSearch";
 import SectionNav from "../components/legal/SectionNav";
 import SEO from "../components/SEO";
 import { privacyMetadata, privacySections } from "../content/legal/privacy";
-import { CONTACT } from "../config/contact";
+import { MARKETPLACE_LEGAL } from "../config/marketplaceLegal";
+import { getWhatsAppPhone } from "../config/contact";
 import { buildWaLink, defaultPrefill } from "../utils/whatsapp";
 import { resetCookieConsent } from "../utils/cookieConsent";
 import { MARKETPLACE_BRAND_BASELINE, getSiteBrandName, isMarketplaceSite } from "../tenant/displayBrand";
@@ -75,7 +76,7 @@ const PrivacyPage = () => {
     const isStayPrivacyVisit = Boolean(
       stayHostParam || stayFlag || activeStayMeta?.hostBrandName || storedStay?.isStayContext,
     );
-    const isMarketplace = isMarketplaceSite();
+    const isMarketplace = isMarketplaceSite() || (location.search ?? "").includes("brand=atlastays");
     const isPlatformAtlasTenant =
       !tenant ||
       tenant.isMarketplaceRoot === true ||
@@ -134,15 +135,23 @@ const PrivacyPage = () => {
   const legalize = (s: string) => legalizeText(s, pack);
   const tenantTitle = `Privacy Notice | ${pack.legalName}`;
 
+  const isMarketplaceBrowsing = !pack.isHostScoped && (isMarketplaceSite() || (location.search ?? "").includes("brand=atlastays"));
+  const marketplaceLegalName = MARKETPLACE_LEGAL.legalName.trim();
+  const marketplaceHeadOffice = MARKETPLACE_LEGAL.headOfficeAddress.trim();
+  const dataFiduciaryDisplay =
+    isMarketplaceBrowsing && marketplaceLegalName
+      ? `${MARKETPLACE_BRAND_BASELINE}, operated by ${marketplaceLegalName}`
+      : pack.legalName;
+
   const whatsappLink = useMemo(() => {
     const href = typeof window !== "undefined" ? window.location.href : "";
     const prefill = defaultPrefill({ href, context: "Privacy", brandName: pack.legalName });
     const phoneDigits = pack.isHostScoped
       ? pack.grievancePhone.replace(/\D/g, "")
-      : CONTACT.business.whatsapp;
+      : getWhatsAppPhone("business", isMarketplaceBrowsing ? { marketplace: true } : undefined);
     if (!phoneDigits) return "";
     return buildWaLink({ phoneE164: phoneDigits, text: prefill });
-  }, [pack.isHostScoped, pack.grievancePhone, pack.legalName]);
+  }, [isMarketplaceBrowsing, pack.isHostScoped, pack.grievancePhone, pack.legalName]);
 
   const filteredSections = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -238,13 +247,19 @@ const PrivacyPage = () => {
           <div className="bg-bg-surface border border-border-subtle rounded-2xl p-4 sm:p-6 shadow-level1 space-y-4">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <LegalSearch value={search} onChange={setSearch} placeholder={t('sweep.searchPrivacyNotice')} />
-              <div className="bg-[color:color-mix(in_srgb,var(--accent-soft)_65%,var(--bg-surface))] text-text-primary border border-border-subtle rounded-xl p-4 text-sm break-words md:max-w-md">
-                <p className="font-semibold">{t('sweep.dataFiduciary', { legalName: pack.legalName })}</p>
+              <div className="bg-[color:color-mix(in_srgb,var(--accent-soft)_65%,var(--bg-surface))] text-text-primary border border-border-subtle rounded-xl p-4 text-sm break-words md:max-w-md space-y-1">
+                <p className="font-semibold">{t('sweep.dataFiduciary', { legalName: dataFiduciaryDisplay })}</p>
                 <p>
                   {pack.contactEmail
                     ? t('sweep.grievanceOfficer', { grievanceName: pack.grievanceName, contactEmail: pack.contactEmail })
                     : t('sweep.grievanceOfficerNoEmail', { grievanceName: pack.grievanceName })}
                 </p>
+                {isMarketplaceBrowsing && marketplaceLegalName && (
+                  <p className="text-xs text-text-muted" data-testid="marketplace-privacy-jurisdiction">
+                    {marketplaceHeadOffice ? `Registered office: ${marketplaceHeadOffice}. ` : ""}
+                    Governing law &amp; jurisdiction: India (courts in Hyderabad, Telangana, India).
+                  </p>
+                )}
               </div>
             </div>
           </div>

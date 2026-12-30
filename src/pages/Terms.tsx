@@ -5,8 +5,9 @@ import LegalLayout from "../components/legal/LegalLayout";
 import SectionNav from "../components/legal/SectionNav";
 import SEO from "../components/SEO";
 import { paymentDataSharingNote, termsMetadata, termsSections } from "../content/legal/terms";
+import { MARKETPLACE_LEGAL } from "../config/marketplaceLegal";
 import { readStoredGuestStayMeta, useGuestStayMeta } from "../contexts/GuestStayContext";
-import { getSiteBrandName, MARKETPLACE_BRAND_BASELINE } from "../tenant/displayBrand";
+import { getSiteBrandName, isMarketplaceSite, MARKETPLACE_BRAND_BASELINE } from "../tenant/displayBrand";
 import { useTranslation } from '@/hooks/useTranslation';
 
 const Terms = () => {
@@ -45,14 +46,31 @@ const Terms = () => {
     };
   }, [brandName, isStayTermsVisit]);
 
+  const isMarketplace = !isStayTermsVisit && (isMarketplaceSite() || (location.search ?? "").includes("brand=atlastays"));
+  const marketplaceLegalName = MARKETPLACE_LEGAL.legalName.trim();
+  const marketplaceHeadOffice = MARKETPLACE_LEGAL.headOfficeAddress.trim();
+
   const localizedSections = useMemo(
     () =>
-      termsSections.map((section) => ({
-        ...section,
-        body: section.body?.map(rewriteBrandCopy),
-        bullets: section.bullets?.map(rewriteBrandCopy),
-      })),
-    [rewriteBrandCopy],
+      termsSections.map((section) => {
+        const body = section.body?.map(rewriteBrandCopy);
+        if (isMarketplace && marketplaceLegalName && section.id === "force-majeure-disputes" && body) {
+          return {
+            ...section,
+            body: [
+              ...body,
+              `${MARKETPLACE_BRAND_BASELINE}, operated by ${marketplaceLegalName}, is governed by the laws of India, with exclusive jurisdiction of the courts in Hyderabad, Telangana, India.`,
+            ],
+            bullets: section.bullets?.map(rewriteBrandCopy),
+          };
+        }
+        return {
+          ...section,
+          body,
+          bullets: section.bullets?.map(rewriteBrandCopy),
+        };
+      }),
+    [isMarketplace, marketplaceLegalName, rewriteBrandCopy],
   );
   const localizedPaymentNote = useMemo(
     () => rewriteBrandCopy(paymentDataSharingNote),
@@ -122,6 +140,23 @@ const Terms = () => {
         </details>
 
         <div className="space-y-6 min-w-0">
+          {isMarketplace && marketplaceLegalName && (
+            <div
+              data-testid="marketplace-terms-operator-notice"
+              className="bg-bg-surface border border-border-subtle rounded-2xl p-4 sm:p-5 shadow-level1 text-sm text-text-primary space-y-1"
+            >
+              <p className="font-semibold">
+                {MARKETPLACE_BRAND_BASELINE}, operated by {marketplaceLegalName}
+              </p>
+              {marketplaceHeadOffice && (
+                <p className="text-text-muted">Registered office: {marketplaceHeadOffice}</p>
+              )}
+              <p className="text-text-muted">
+                Governing law &amp; jurisdiction: Laws of India (courts in Hyderabad, Telangana, India).
+              </p>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5 items-center" data-testid="terms-actions-bar">
             <button
               type="button"
