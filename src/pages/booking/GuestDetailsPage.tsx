@@ -96,6 +96,7 @@ import { useStickyBarOffset } from '@/hooks/useStickyBarOffset';
 import CookieConsentBanner from '@/components/CookieConsentBanner';
 import { FeeInfoTip } from '@/components/ui/FeeInfoTip';
 import BookDirectPerks from '@/components/trust/BookDirectPerks';
+import PhonePriceDetails, { PHONE_QUERY } from './PhonePriceDetails';
 import DirectBookingTrustCallout from '@/components/booking/DirectBookingTrustCallout';
 import CancellationMilestoneTimeline from '@/components/booking/CancellationMilestoneTimeline';
 import PricingTierDisplay from '@/components/pricing/PricingTierDisplay';
@@ -487,6 +488,15 @@ const GuestDetailsPage: React.FC = () => {
   const brandName = getTenantBrandName();
   const { currency, formatINR } = useCurrency();
   const [holdHydrationDone, setHoldHydrationDone] = useState(false);
+  // Phones only: the side column (and so the price breakdown) is hidden, so the same rows move into the form.
+  const [priceSlot, setPriceSlot] = useState<HTMLDivElement | null>(null);
+  const [isPhone, setIsPhone] = useState(() => window.matchMedia?.(PHONE_QUERY)?.matches ?? false);
+  useEffect(() => {
+    const mql = window.matchMedia?.(PHONE_QUERY);
+    const onChange = () => setIsPhone(Boolean(mql?.matches));
+    mql?.addEventListener?.('change', onChange);
+    return () => mql?.removeEventListener?.('change', onChange);
+  }, []);
 
   // TASK-10298987: Parse direct deep-link URL search params from router location.search (or window.location.search fallback)
   const urlParams = useMemo(() => {
@@ -5331,6 +5341,9 @@ const GuestDetailsPage: React.FC = () => {
             {/* Warm, non-blocking expectation notice for small independent homestays */}
             {!messageHost && <FamilyHomestayPolicyNotice />}
 
+            {/* Phones: the price breakdown lands here (see PhonePriceDetails). */}
+            <div ref={setPriceSlot} />
+
             {/* Native consent controls keep one focus stop per choice and independent policy links. */}
             <div className="gd-consent">
               <div
@@ -5729,6 +5742,11 @@ const GuestDetailsPage: React.FC = () => {
               {t('checkout.priceBreakdown')}
             </h3>
           </div>
+          <PhonePriceDetails
+            slot={isPhone ? priceSlot : null}
+            heading={t('checkout.priceBreakdown')}
+            total={checkoutPriceKnown ? displayPrice(chargeInr) : '—'}
+          >
           <div className="gd-price-rows">
             {/* TASK-1039948 / TASK-10299208: Direct booking pricing tier public display (plain words only, never internal plan names) */}
             {(booking.ratePlanMealPlan || booking.ratePlanCancellationPolicy) && (
@@ -5939,6 +5957,7 @@ const GuestDetailsPage: React.FC = () => {
               </small>
             </div>
           </div>
+          </PhonePriceDetails>
 
           {(!isMarketplaceCheckout || booking.holdPriceBreakdown?.pricingAnchorMode === 'NetDirectBase') && checkoutPriceKnown && displayTotal > 0 && (
             <div className="mt-2.5 w-full min-w-0" data-testid="checkout-direct-booking-callout">
@@ -7198,6 +7217,20 @@ const gdStyles = `
 .gd-aside-stay-dates { font-size: 12.5px; color: var(--gd-muted); margin-top: 2px; }
 
 /* Price rows */
+.gd-price-details { margin-bottom: 14px; border: 1px solid var(--gd-line); border-radius: 14px; background: #fff; padding: 0 12px; }
+.gd-price-details > summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; font-size: 13px; font-weight: 700; color: var(--gd-ink); }
+.gd-price-details > summary::before { content: '▸'; }
+.gd-price-details[open] > summary::before { content: '▾'; }
+.gd-price-details > summary > span { flex: 1; }
+.gd-price-details .gd-price-total { padding-bottom: 12px; }
+@media (max-width: 639px) {
+  .gd-page .gd-page-title { font-size: 22px; line-height: 28px; }
+  .gd-page .gd-page-sub { font-size: 13px; line-height: 18px; }
+  .gd-page .gd-recap { padding: 12px; grid-template-columns: 56px 1fr; }
+  .gd-page .gd-recap-thumb { width: 56px; height: 56px; }
+  .gd-page [data-testid="book-direct-perks"] { padding: 10px 12px; }
+  .gd-page [data-testid="book-direct-perks"] .grid { font-size: 13px; line-height: 18px; }
+}
 .gd-price-rows { display: grid; gap: 10px; font-size: 13.5px; color: var(--gd-muted); }
 .gd-price-row {
   display: flex;

@@ -32,7 +32,7 @@ export const BookingProgressSteps: React.FC<BookingProgressStepsProps> = ({
 
   return (
     <nav aria-label={t("bookingSteps.progressLabel")} data-testid="booking-progress-steps">
-      <ol className="flex flex-wrap items-center gap-2">
+      <ol className="flex flex-wrap items-center gap-2 max-sm:flex-nowrap max-sm:items-stretch max-sm:gap-1">
         {BOOKING_STEP_KEYS.map((labelKey, index) => {
           const label = t(labelKey);
           const step = index + 1;
@@ -44,14 +44,14 @@ export const BookingProgressSteps: React.FC<BookingProgressStepsProps> = ({
               key={labelKey}
               data-testid={`booking-progress-step-${step}`}
               data-state={isActive ? "active" : isCompleted ? "completed" : "upcoming"}
-              className="flex items-center gap-2"
+              className="flex items-center gap-2 max-sm:min-w-0 max-sm:flex-1 max-sm:items-stretch"
             >
               {clickable ? (
                 <button
                   type="button"
                   onClick={() => onStepClick?.(step)}
                   aria-label={t("bookingSteps.backToStep", { step, label })}
-                  className="flex items-center gap-2 rounded-full border border-border-subtle bg-bg-surface px-3 py-1.5 text-sm font-semibold text-cta-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cta-primary"
+                  className="max-sm:w-full max-sm:flex-col max-sm:justify-start max-sm:gap-0.5 max-sm:rounded-xl max-sm:px-1 max-sm:text-center max-sm:text-xs max-sm:leading-tight max-sm:min-h-[44px] flex items-center gap-2 rounded-full border border-border-subtle bg-bg-surface px-3 py-1.5 text-sm font-semibold text-cta-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cta-primary"
                 >
                   <span
                     aria-hidden
@@ -64,7 +64,7 @@ export const BookingProgressSteps: React.FC<BookingProgressStepsProps> = ({
               ) : (
                 <span
                   aria-current={isActive ? "step" : undefined}
-                  className={`flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold ${
+                  className={`max-sm:w-full max-sm:flex-col max-sm:justify-start max-sm:gap-0.5 max-sm:rounded-xl max-sm:px-1 max-sm:text-center max-sm:text-xs max-sm:leading-tight max-sm:min-h-[44px] flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold ${
                     isActive
                       ? "bg-cta-primary text-[var(--text-on-cta)]"
                       : "bg-bg-muted text-text-muted"
@@ -82,7 +82,7 @@ export const BookingProgressSteps: React.FC<BookingProgressStepsProps> = ({
                 </span>
               )}
               {step < BOOKING_STEP_KEYS.length && (
-                <span aria-hidden className="text-text-muted">
+                <span aria-hidden className="text-text-muted max-sm:hidden">
                   →
                 </span>
               )}
