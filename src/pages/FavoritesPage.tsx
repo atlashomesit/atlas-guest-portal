@@ -613,7 +613,7 @@ export default function FavoritesPage() {
                       listingId={l.id}
                       listingName={l.name ?? l.propertyName ?? `Listing ${l.id}`}
                       nightlyRateInr={displayedPrice}
-                      maxGuests={l.maxGuests || 6}
+                      maxGuests={l.effectiveMaxGuests ?? (l.maxGuests > 0 ? l.maxGuests : undefined)}
                       initialEmail={knownEmail}
                     />
                   </div>

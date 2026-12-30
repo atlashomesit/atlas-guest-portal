@@ -5,15 +5,35 @@ import { getAccessibilityDeclarations } from '@/utils/amenityCodes';
 import { getTenantContext } from '@/tenant/tenantContext';
 import { getTenantOverrides, getTenantListingAddress } from '@/tenant/tenantOverrides';
 import { resolveEffectiveListingAddress } from '@/utils/listingAddress';
-import { readDormListingFields } from '@/utils/dormListing';
+import { readCanonicalIsDorm, readDormListingFields } from '@/utils/dormListing';
 import { sanitizeGuestImageUrl } from '@/utils/guestImageUrl';
 import { serverReason } from '@/utils/serverReason';
 
-/** Parse maxGuests from listing JSON (camelCase or PascalCase). Returns undefined if missing/invalid. */
+/**
+ * GCP-138: Parse canonical guest limit from listing JSON (camelCase or PascalCase).
+ * Prefers server-computed `effectiveMaxGuests` / `roomCapacity`; falls back to `maxGuests`
+ * (folding quantity when legacy `Hostel` dorm payload omits `effectiveMaxGuests`).
+ */
 export function parseMaxGuestsFromPayload(payload: Record<string, unknown>): number | undefined {
+  const canonicalRaw =
+    payload.effectiveMaxGuests ??
+    payload.EffectiveMaxGuests ??
+    payload.roomCapacity ??
+    payload.RoomCapacity;
+  const canonicalNum = Number(canonicalRaw);
+  if (canonicalRaw != null && canonicalRaw !== '' && Number.isFinite(canonicalNum) && canonicalNum >= 1) {
+    return Math.min(100, Math.floor(canonicalNum));
+  }
   const raw = payload.maxGuests ?? payload.MaxGuests;
   const n = Number(raw);
-  return Number.isFinite(n) && n >= 1 ? Math.min(100, Math.floor(n)) : undefined;
+  const base = Number.isFinite(n) && n >= 1 ? Math.min(100, Math.floor(n)) : undefined;
+  if (readCanonicalIsDorm(payload)) {
+    const qty = Number(payload.quantity ?? payload.Quantity);
+    if (Number.isFinite(qty) && qty >= 1) {
+      return Math.min(100, Math.max(base ?? 0, Math.floor(qty)));
+    }
+  }
+  return base;
 }
 
 /** Static catalog rows: prefer API-shaped maxGuests, else numeric maxCapacity (capped at 100). */
@@ -166,6 +186,14 @@ export type PublicListing = {
   checkOutTime?: string | null;
   status?: string;
   maxGuests: number;
+  /** GCP-138: canonical maximum guests served by the API (dorm = max(maxGuests, quantity)). */
+  effectiveMaxGuests?: number;
+  /** GCP-138: canonical single-room guest capacity matching `effectiveMaxGuests`. */
+  roomCapacity?: number;
+  /** GCP-138: canonical quantity-aware dorm flag (HostelDorm, or legacy Hostel with quantity > 1). */
+  isDorm?: boolean;
+  /** Total sellable rooms/beds on this listing (`Listing.Quantity`). */
+  quantity?: number | null;
   /** NEW-GCP-113/114: Optional per-room maximum adults (null = no separate cap beyond maxGuests). */
   maxAdults?: number | null;
   /** NEW-GCP-113/114: Optional per-room maximum children (0 = adults-only; null = no separate cap). */
@@ -287,7 +315,11 @@ export type PublicListing = {
 
 function normalizePublicListing(payload: Record<string, unknown>): PublicListing {
   const id = Number(payload.id);
-  const maxGuests = Number(payload.maxGuests ?? payload.MaxGuests ?? 0);
+  const dormInfo = readDormListingFields(payload);
+  const isDorm = readCanonicalIsDorm(payload);
+  const canonicalMax = parseMaxGuestsFromPayload(payload);
+  const rawMax = Number(payload.maxGuests ?? payload.MaxGuests ?? 0);
+  const maxGuests = canonicalMax ?? (Number.isFinite(rawMax) ? rawMax : 0);
   const rawRate = payload.baseNightlyRate;
   const photos = payload.photoUrls;
   const minStay = payload.minStay != null ? Number(payload.minStay) : null;
@@ -335,6 +367,10 @@ function normalizePublicListing(payload: Record<string, unknown>): PublicListing
         : undefined,
     status: typeof payload.status === 'string' ? payload.status : undefined,
     maxGuests: Number.isFinite(maxGuests) ? maxGuests : 0,
+    effectiveMaxGuests: Number.isFinite(maxGuests) && maxGuests > 0 ? maxGuests : undefined,
+    roomCapacity: Number.isFinite(maxGuests) && maxGuests > 0 ? maxGuests : undefined,
+    isDorm,
+    quantity: dormInfo.bedCount,
     maxAdults: (() => {
       const raw = payload.maxAdults ?? payload.MaxAdults;
       if (raw == null || raw === '') return null;

@@ -178,6 +178,10 @@ export interface UnitBookingWidgetProps {
   clusterRole?: string | null;
   /** CLU-011: `PublicListingDto.ClusterId` - a Parent only has Children to offer when it belongs to a cluster. */
   clusterId?: number | null;
+  /** GCP-138: canonical maximum guests from API (preferred over raw maxGuests). */
+  effectiveMaxGuests?: number | null;
+  /** GCP-138: canonical quantity-aware dorm flag from API. */
+  isDorm?: boolean | null;
   accommodationType?: string | null;
   /** HSL-011: `Listing.DormGenderPolicy` from the API (HostelDorm only). Never guessed from the listing name. */
   dormGenderPolicy?: DormGenderPolicy | null;
@@ -396,6 +400,8 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   isParentCluster,
   clusterRole,
   clusterId,
+  effectiveMaxGuests: effectiveMaxGuestsProp = null,
+  isDorm: isDormProp = null,
   accommodationType,
   dormGenderPolicy = null,
   dormBedCount = null,
@@ -617,7 +623,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   // CFB-009 / BNB-009 / BNB-010: Optional "Add breakfast" toggle on Room-Only (EP) direct bookings.
   const [includeBreakfast, setIncludeBreakfast] = useState(false);
   const [guests, setGuests] = useState<number>(() => {
-    const cap = Math.max(1, maxGuests);
+    const cap = Math.max(1, effectiveMaxGuestsProp ?? maxGuests);
     if (typeof booking.guests === 'number' && booking.guests >= 1) {
       return Math.min(cap, Math.floor(booking.guests));
     }
@@ -810,9 +816,13 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
     [perDateMinStayMap, minStayNights],
   );
   const effectiveMinStayNights = getEffectiveMinStayForDate(dateRange.startDate);
-  const effectiveMaxGuests = maxGuests;
-  // HSL-011: a HostelDorm sells BEDS. The type comes from the listing API only (never the listing name).
-  const isDorm = isHostelDormType(accommodationType);
+  const effectiveMaxGuests =
+    effectiveMaxGuestsProp != null && Number.isFinite(effectiveMaxGuestsProp) && effectiveMaxGuestsProp > 0
+      ? effectiveMaxGuestsProp
+      : maxGuests;
+  // GCP-138 / HSL-011: quantity-aware dorm detection (prefers canonical API isDorm; handles legacy Hostel with bedCount > 1,
+  // while keeping whole-dorm private rooms Hostel qty=1 as private rooms).
+  const isDorm = isHostelDormType(accommodationType, dormBedCount, isDormProp);
   // GCP-079 (F4): When host opted in per room, infants count toward maxGuests (never priced).
   const urlInfantsInitial = useMemo(() => {
     if (typeof window === 'undefined') return 0;
@@ -850,7 +860,9 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
             maxGuests: effectiveMaxGuests,
             listingType,
             listingName,
-            accommodationType,
+            effectiveMaxGuests: effectiveMaxGuestsProp = null,
+  isDorm: isDormProp = null,
+  accommodationType,
           })
         : null,
     [isDorm, effectiveMaxGuests, listingType, listingName, accommodationType],

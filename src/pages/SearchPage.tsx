@@ -108,6 +108,12 @@ type NormalizedListing = {
   location: string;
   pricePerNight: number;
   maxGuests: number;
+  /** GCP-138: canonical maximum guests from API (`effectiveMaxGuests` / `roomCapacity`). */
+  effectiveMaxGuests?: number | null;
+  /** GCP-138: canonical quantity-aware dorm flag from API. */
+  isDorm?: boolean;
+  /** Total sellable rooms/beds (`Listing.Quantity`). */
+  quantity?: number | null;
   /** NEW-GCP-114: optional per-room adult & child ceilings (maxChildren === 0 = adults-only). */
   maxAdults?: number | null;
   maxChildren?: number | null;
@@ -194,7 +200,23 @@ function buildStaticListings(allowedIds?: Set<number>): NormalizedListing[] {
         title: getListingDisplayName(id, property.property_name),
         location: dedupeLocationCity(property.property_location ?? ""),
         pricePerNight: property.property_price ?? 0,
-        maxGuests: resolveStaticMaxGuests(property as Record<string, unknown>) ?? property.maxCapacity ?? 4,
+        maxGuests:
+          resolveStaticMaxGuests(property as Record<string, unknown>) ??
+          (typeof property.maxCapacity === "number" && property.maxCapacity > 0 ? property.maxCapacity : 0),
+        effectiveMaxGuests:
+          resolveStaticMaxGuests(property as Record<string, unknown>) ??
+          (typeof property.maxCapacity === "number" && property.maxCapacity > 0 ? property.maxCapacity : null),
+        quantity:
+          typeof (property as Record<string, unknown>).quantity === "number"
+            ? ((property as Record<string, unknown>).quantity as number)
+            : null,
+        isDorm: isHostelDormType(
+          (property as Record<string, unknown>).accommodationType,
+          (property as Record<string, unknown>).quantity,
+          typeof (property as Record<string, unknown>).isDorm === "boolean"
+            ? ((property as Record<string, unknown>).isDorm as boolean)
+            : null,
+        ),
         imageUrl:
           sanitizeGuestImageUrl(property.property_img?.[0]) ?? getPropertyDesignImage(id),
         amenities: property.property_amenities?.slice(0, 3) ?? [],
@@ -239,13 +261,19 @@ function apiToNormalized(listings: PublicListing[]): NormalizedListing[] {
       const overrides = getTenantOverrides(getTenantContext()?.slug);
       const unitAddress = resolveEffectiveListingAddress(l, getTenantListingAddress(overrides, l.id)) ?? "";
 
+      const canonicalMaxGuests = l.effectiveMaxGuests ?? l.roomCapacity ?? l.maxGuests;
+      const canonicalIsDorm = isHostelDormType(l.accommodationType, l.quantity, l.isDorm);
+
       return {
         id: `api-${l.id}`,
         numericId: l.id,
         title: getListingDisplayName(l.id, l.name || l.propertyName, l.displayName),
         location: dedupeLocationCity(unitAddress),
         pricePerNight: l.baseNightlyRate ?? 0,
-        maxGuests: l.maxGuests,
+        maxGuests: canonicalMaxGuests,
+        effectiveMaxGuests: canonicalMaxGuests,
+        isDorm: canonicalIsDorm,
+        quantity: l.quantity ?? null,
         maxAdults: l.maxAdults ?? null,
         maxChildren: l.maxChildren ?? null,
         infantsCountTowardGuestLimit: l.infantsCountTowardGuestLimit === true,
@@ -299,6 +327,10 @@ type MarketplaceApiItem = {
   city?: string;
   pricePerNight: number;
   maxGuests: number;
+  effectiveMaxGuests?: number | null;
+  roomCapacity?: number | null;
+  isDorm?: boolean;
+  quantity?: number | null;
   maxAdults?: number | null;
   maxChildren?: number | null;
   infantsCountTowardGuestLimit?: boolean;
@@ -323,13 +355,20 @@ function marketplaceToNormalized(items: MarketplaceApiItem[]): NormalizedListing
       ) || item.title;
     const propertySlug = getPropertySlug({ property_name: displayTitle });
     const canonicalPath = `${buildHomeUnitPath(propertySlug, item.id)}?tenant=${encodeURIComponent(item.tenantSlug)}`;
+    const canonicalMaxGuests = item.effectiveMaxGuests ?? item.roomCapacity ?? item.maxGuests;
+    const itemAccommodationType = (item as Record<string, unknown>).accommodationType as string ?? null;
+    const itemQuantity = item.quantity ?? (typeof (item as Record<string, unknown>).quantity === "number" ? ((item as Record<string, unknown>).quantity as number) : null);
+    const canonicalIsDorm = isHostelDormType(itemAccommodationType, itemQuantity, item.isDorm);
     return {
     id: `mp-${item.id}`,
     numericId: item.id,
     title: displayTitle,
     location: item.city ?? "",
     pricePerNight: item.pricePerNight,
-    maxGuests: item.maxGuests,
+    maxGuests: canonicalMaxGuests,
+    effectiveMaxGuests: canonicalMaxGuests,
+    isDorm: canonicalIsDorm,
+    quantity: itemQuantity,
     maxAdults: item.maxAdults ?? null,
     maxChildren: item.maxChildren ?? null,
     infantsCountTowardGuestLimit: item.infantsCountTowardGuestLimit === true,
@@ -953,7 +992,8 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       if (!unit) return true;
       const countedInfants = unit.infantsCountTowardGuestLimit && searchedInfants != null ? searchedInfants : 0;
       const effectiveGuestsForLimit = (guests ?? (countedInfants > 0 ? 1 : 0)) + countedInfants;
-      if (effectiveGuestsForLimit > 0 && effectiveGuestsForLimit > unit.maxGuests) return false;
+      const unitMaxGuests = unit.effectiveMaxGuests ?? unit.maxGuests;
+      if (effectiveGuestsForLimit > 0 && unitMaxGuests > 0 && effectiveGuestsForLimit > unitMaxGuests) return false;
       if (effectiveSearchedAdults != null && unit.maxAdults != null && effectiveSearchedAdults > unit.maxAdults) return false;
       if (searchedChildren != null && unit.maxChildren != null && searchedChildren > unit.maxChildren) return false;
       return true;
@@ -972,7 +1012,8 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       }
       const countedInfants = unit.infantsCountTowardGuestLimit && searchedInfants != null ? searchedInfants : 0;
       const effectiveGuestsForLimit = (guests ?? (countedInfants > 0 ? 1 : 0)) + countedInfants;
-      if (effectiveGuestsForLimit > 0 && effectiveGuestsForLimit > unit.maxGuests) return false;
+      const unitMaxGuests = unit.effectiveMaxGuests ?? unit.maxGuests;
+      if (effectiveGuestsForLimit > 0 && unitMaxGuests > 0 && effectiveGuestsForLimit > unitMaxGuests) return false;
       if (effectiveSearchedAdults != null && unit.maxAdults != null && effectiveSearchedAdults > unit.maxAdults) return false;
       if (searchedChildren != null && unit.maxChildren != null && searchedChildren > unit.maxChildren) return false;
       // TASK-1865 / TASK-1040101: exclude listings confirmed unavailable for selected dates on single-tenant search
@@ -1805,7 +1846,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
             ))}
           </div>
 
-          {listings.some((u) => isHostelDormType(u.accommodationType)) && (
+          {listings.some((u) => isHostelDormType(u.accommodationType, u.quantity, u.isDorm)) && (
             <div className="search-filters__chips" data-testid="search-dorm-bunk-filters">
               <span className="search-filters__chip-label">{t("searchPage.dormBunk")}</span>
               {Object.entries(DORM_BUNK_LABELS).map(([code, label]) => (
@@ -2336,7 +2377,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               // GUEST-034: with dates searched the card shows the quote for those dates and guests.
               const stayQuote = stayDisplayFor(unit.numericId);
               // TASK-10299109: per-bed wording only for a listing that really sells beds (accommodationType), not for every room of a Hostel property.
-              const isHostel = isHostelDormType(unit.accommodationType);
+              const isHostel = isHostelDormType(unit.accommodationType, unit.quantity, unit.isDorm);
               const stayPriceLoading = Boolean(quoteStay) && stayPrices.get(unit.numericId)?.status !== "ready"
                 && stayPrices.get(unit.numericId)?.status !== "unavailable";
               const displayedPrice = stayQuote

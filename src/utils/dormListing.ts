@@ -60,9 +60,39 @@ export function parseDormGenderPolicy(raw: unknown): DormGenderPolicy | null {
   return null;
 }
 
-/** `Listing.AccommodationType === "HostelDorm"` - a bed is sold, not a room. */
-export function isHostelDormType(accommodationType: unknown): boolean {
-  return typeof accommodationType === 'string' && accommodationType.trim().toLowerCase() === 'hosteldorm';
+/**
+ * GCP-138 / HSL-011: quantity-aware dorm test matching the API's `AccommodationTypes.IsDorm(type, quantity)`.
+ * - If canonical server `isDorm` is supplied, honors it directly.
+ * - `"HostelDorm"` is always a bed dorm.
+ * - Legacy `"Hostel"` is a bed dorm only when `quantity > 1`; `"Hostel"` with `quantity === 1` is a whole-dorm private room.
+ */
+export function isHostelDormType(
+  accommodationType: unknown,
+  quantity?: unknown,
+  canonicalIsDorm?: boolean | null,
+): boolean {
+  if (typeof canonicalIsDorm === 'boolean') return canonicalIsDorm;
+  if (typeof accommodationType !== 'string') return false;
+  const normalized = accommodationType.trim().toLowerCase();
+  if (normalized === 'hosteldorm') return true;
+  if (normalized === 'hostel') {
+    const qty = Number(quantity);
+    return Number.isFinite(qty) && qty > 1;
+  }
+  return false;
+}
+
+/**
+ * GCP-138: resolves canonical `isDorm` from an API listing payload (prefers server `isDorm`,
+ * falls back to quantity-aware `isHostelDormType(accommodationType, quantity)`).
+ */
+export function readCanonicalIsDorm(raw: Record<string, unknown> | null | undefined): boolean {
+  if (!raw) return false;
+  const serverFlag = raw.isDorm ?? raw.IsDorm;
+  if (typeof serverFlag === 'boolean') return serverFlag;
+  const acc = raw.accommodationType ?? raw.AccommodationType;
+  const qty = raw.quantity ?? raw.Quantity;
+  return isHostelDormType(acc, qty);
 }
 
 /** A women-only / men-only dorm makes the guest acknowledge the rule before paying. */
