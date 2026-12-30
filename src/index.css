@@ -814,3 +814,11 @@ html { scroll-behavior: smooth; }
   html body .gd-pay-rail-label,
   html body .gd-sec-label { font-size: 12px; letter-spacing: 0.02em; }
 }
+
+/* Mobile UX r2 (w203-g1): tap areas of at least 44px on the booking pages on phones.
+   Buttons, chips and fields get taller; text links get a taller tap area without moving the text. */
+@media (max-width: 639px) {
+  :is([data-testid="booking-confirmation-page"], [data-testid="your-booking-page"]) :is(button:not(.underline), select, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), a[class*="rounded-"]) { min-height: 44px; }
+  :is([data-testid="booking-confirmation-page"], [data-testid="your-booking-page"]) :is(a.underline, button.underline, [data-testid="host-phone-link"], [data-testid="guest-message-urgent-call"], [data-testid="powered-by-atlas"]) { padding-block: 14px; margin-block: -14px; }
+  [data-testid="your-booking-page"] a.underline.mt-3 { margin-top: -2px; }
+}
