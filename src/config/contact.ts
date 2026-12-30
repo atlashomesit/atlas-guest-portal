@@ -7,7 +7,14 @@ import { currentUrlTenantInput, isUrlTenantOverridingHost } from '../tenant/urlT
 export type ContactChannel = "business" | "owner";
 export type ContactPhoneOptions = { marketplace?: boolean };
 
-// eslint-disable-next-line atlas-brand/no-atlas-string-leak -- canonical marketplace fallback; getContactPhone() guards against leaking to white-label tenants (returns "" when isWhiteLabelTenant())
+// eslint-disable-next-line atlas-brand/no-atlas-string-leak -- canonical atlastays.com marketplace primary support/OBA phone; gated strictly on isMarketplacePhoneSurface()
+export const MARKETPLACE_PRIMARY_PHONE = "7032431991";
+// eslint-disable-next-line atlas-brand/no-atlas-string-leak -- canonical atlastays.com marketplace secondary support phone; gated strictly on isMarketplacePhoneSurface()
+export const MARKETPLACE_SECONDARY_PHONE = "7032493290";
+// eslint-disable-next-line atlas-brand/no-atlas-string-leak -- legacy Atlas admin phone that must never appear on atlastays.com marketplace surfaces; normalized comparison only
+const LEGACY_ATLAS_ADMIN_PHONE = "9502244053";
+
+// eslint-disable-next-line atlas-brand/no-atlas-string-leak -- canonical non-marketplace Atlas fallback; getContactPhone() guards against leaking to white-label tenants (returns "" when isWhiteLabelTenant())
 const DEFAULT_BUSINESS_PHONE = "7032493290";
 const DEFAULT_OWNER_PHONE = "9177773290";
 // eslint-disable-next-line atlas-brand/no-atlas-string-leak -- canonical marketplace fallback; getContactEmail() guards against leaking to white-label tenants (returns "" when isWhiteLabelTenant())
@@ -53,6 +60,11 @@ function toNationalDigits(raw?: string | null): string | null {
   return d.length === 10 ? d : null;
 }
 
+/** True when a phone string normalizes to the legacy Atlas admin number that must never appear on atlastays.com. */
+export function isLegacyAtlasAdminPhone(raw?: string | null): boolean {
+  return toNationalDigits(raw) === LEGACY_ATLAS_ADMIN_PHONE;
+}
+
 function isMarketplacePhoneSurface(options?: ContactPhoneOptions): boolean {
   if (options?.marketplace === true) return true;
   if (isUrlTenantOverridingHost(currentUrlTenantInput())) return false;
@@ -63,10 +75,10 @@ function isMarketplacePhoneSurface(options?: ContactPhoneOptions): boolean {
 /**
  * TASK-7192: single guest-facing phone precedence for tel: and WhatsApp surfaces.
  * WhatsApp booking number wins when configured so voice CTAs match the booking handoff.
- * 1. Marketplace surface (`atlastays.com` / `brand=atlastays`) -> canonical marketplace support line (`7032493290`)
+ * 1. Marketplace surface (`atlastays.com` / `brand=atlastays`) -> canonical marketplace primary OBA line (`7032431991`)
  * 2. Override whatsappPhone → API whatsappBookingPhone
  * 3. Override businessPhone → API contactPhone
- * 4. Atlas marketplace default (non-white-label only)
+ * 4. Atlas default (non-white-label only)
  */
 export function getGuestFacingPhone(channel: ContactChannel = "business", options?: ContactPhoneOptions): string {
   if (channel === "business") {
@@ -85,10 +97,11 @@ export function getContactPhone(channel: ContactChannel = "business", options?: 
     if (fromApiOwner) return fromApiOwner;
     return isWhiteLabelTenant() ? "" : DEFAULT_OWNER_PHONE;
   }
-  // Founder ruling (2026-12-30): on atlastays.com (marketplace mode) use ONLY 7032493290 —
-  // never the legacy admin/booking number (9502244053) that the marketplace root tenant record may return.
+  // Founder ruling (2026-12-30): on atlastays.com (marketplace mode) primary business/WhatsApp
+  // line is 7032431991 (Meta OBA) with 7032493290 as secondary — never the legacy admin/booking
+  // number (9502244053) that the marketplace root tenant record may return.
   if (isMarketplacePhoneSurface(options)) {
-    return DEFAULT_BUSINESS_PHONE;
+    return MARKETPLACE_PRIMARY_PHONE;
   }
   // Precedence: explicit override → the tenant's own number from the API →
   // Atlas default (marketplace only — never on a white-label custom domain).
@@ -104,7 +117,7 @@ export function getWhatsAppPhone(channel: ContactChannel = "business", options?:
   const overrides = tenantContact();
   if (channel === "business") {
     if (isMarketplacePhoneSurface(options)) {
-      return DEFAULT_BUSINESS_PHONE;
+      return MARKETPLACE_PRIMARY_PHONE;
     }
     if (overrides?.whatsappPhone) return overrides.whatsappPhone;
     const fromApi = toNationalDigits(getTenantContext()?.whatsappBookingPhone);
@@ -176,5 +189,25 @@ export function getWhatsAppLink(channel: ContactChannel = DEFAULT_CONTACT_CHANNE
 
 export function formatDisplayNumber(channel: ContactChannel = DEFAULT_CONTACT_CHANNEL, options?: ContactPhoneOptions) {
   const p = getGuestFacingPhone(channel, options);
+  return p ? `+91-${p}` : "";
+}
+
+/** Secondary marketplace phone (`7032493290`), strictly gated on marketplace surfaces (returns "" on white-label host sites). */
+export function getMarketplaceSecondaryPhone(options?: ContactPhoneOptions): string {
+  return isMarketplacePhoneSurface(options) ? MARKETPLACE_SECONDARY_PHONE : "";
+}
+
+export function getMarketplaceSecondaryTelLink(options?: ContactPhoneOptions): string {
+  const p = getMarketplaceSecondaryPhone(options);
+  return p ? `tel:+91${p}` : "";
+}
+
+export function getMarketplaceSecondaryWhatsAppLink(options?: ContactPhoneOptions): string {
+  const p = getMarketplaceSecondaryPhone(options);
+  return p ? `https://wa.me/91${p}` : "";
+}
+
+export function formatMarketplaceSecondaryNumber(options?: ContactPhoneOptions): string {
+  const p = getMarketplaceSecondaryPhone(options);
   return p ? `+91-${p}` : "";
 }

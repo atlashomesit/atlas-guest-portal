@@ -17,10 +17,16 @@ export default function MarketplaceLegalBlock({
   const officer = MARKETPLACE_LEGAL.complaintsOfficerName.trim();
   if (!isMarketplace || !legalName || !address || !officer) return null;
 
+  const primaryPhone = MARKETPLACE_LEGAL.customerCarePhone.trim();
+  const secondaryPhone = MARKETPLACE_LEGAL.secondaryPhone.trim();
   const officerContact = [MARKETPLACE_LEGAL.complaintsOfficerEmail, MARKETPLACE_LEGAL.complaintsOfficerPhone]
     .map((v) => v.trim())
     .filter(Boolean);
-  const care = [getMarketplaceSupportEmail(), MARKETPLACE_LEGAL.customerCarePhone.trim()].filter(Boolean);
+  const carePhones = [
+    primaryPhone ? `${primaryPhone} (Primary)` : "",
+    secondaryPhone && secondaryPhone !== primaryPhone ? `${secondaryPhone} (Secondary)` : "",
+  ].filter(Boolean);
+  const care = [getMarketplaceSupportEmail(), ...carePhones].filter(Boolean);
 
   return (
     <div data-testid="marketplace-legal-block" className={`text-xs text-center space-y-1 break-words ${className}`}>

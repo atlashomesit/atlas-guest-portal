@@ -198,11 +198,12 @@ describe('MKT-011: Marketplace detail page listing tenant context resolution', (
     expect(screen.getByText('Instant book')).toBeInTheDocument();
     expect(screen.getByText(/Secure payment via Razorpay/i)).toBeInTheDocument();
 
-    // 3. WhatsApp button uses Atlas phone (7032493290)
+    // 3. WhatsApp button uses marketplace primary Atlas phone (7032431991), never legacy 9502244053
     const chatBtns = screen.getAllByTestId('chat-with-host-btn');
     expect(chatBtns.length).toBeGreaterThan(0);
     chatBtns.forEach((btn) => {
-      expect(btn.getAttribute('href')).toContain('wa.me/917032493290');
+      expect(btn.getAttribute('href')).toContain('wa.me/917032431991');
+      expect(btn.getAttribute('href')).not.toContain('9502244053');
     });
 
     // 4. UnitBookingWidget received online bookingMode
