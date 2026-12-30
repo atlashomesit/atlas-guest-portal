@@ -84,7 +84,7 @@ export default function PriceRangeHistogram({
   }, [histogram, parsedMin, parsedMax, domainMin, domainMax]);
 
   return (
-    <div className="flex flex-col gap-2" data-testid="price-range-histogram">
+    <div className="flex flex-col gap-2 max-sm:w-full" data-testid="price-range-histogram">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label htmlFor="marketplace-min-price" className="text-sm font-medium text-text-muted">
           {t('sweep.priceNight')}
@@ -101,7 +101,7 @@ export default function PriceRangeHistogram({
       </div>
 
       {histogram && histogram.buckets.length > 0 && (
-        <div className="w-full max-w-md">
+        <div className="w-full max-w-md max-sm:max-w-none">
           <div
             role="img"
             aria-label={t('sweep.priceDistributionFromTo', { domainMin, domainMax })}
@@ -174,7 +174,7 @@ export default function PriceRangeHistogram({
           placeholder={t('sweep.minShort')}
           value={minPriceInput}
           onChange={(e) => onMinPriceChange(e.target.value)}
-          className="min-h-[44px] w-24 rounded-lg border border-border px-3 py-1.5 text-base sm:text-sm"
+          className="min-h-[44px] w-24 max-sm:flex-1 max-sm:basis-0 max-sm:min-w-0 rounded-lg border border-border px-3 py-1.5 text-base sm:text-sm"
         />
         <span aria-hidden className="text-text-muted">–</span>
         <input
@@ -186,13 +186,13 @@ export default function PriceRangeHistogram({
           aria-label={t('sweep.maxPrice')}
           value={maxPriceInput}
           onChange={(e) => onMaxPriceChange(e.target.value)}
-          className="min-h-[44px] w-24 rounded-lg border border-border px-3 py-1.5 text-base sm:text-sm"
+          className="min-h-[44px] w-24 max-sm:flex-1 max-sm:basis-0 max-sm:min-w-0 rounded-lg border border-border px-3 py-1.5 text-base sm:text-sm"
         />
         {(minPriceInput !== '' || maxPriceInput !== '') && (
           <button
             type="button"
             onClick={onClear}
-            className="min-h-[44px] rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-text-primary hover:bg-bg-muted"
+            className="min-h-[44px] max-sm:basis-full rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-text-primary hover:bg-bg-muted"
           >
             {t('sweep.clearPrice')}
           </button>
