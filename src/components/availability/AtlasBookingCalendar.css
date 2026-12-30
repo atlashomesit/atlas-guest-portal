@@ -710,3 +710,8 @@
 @media (max-width: 639px) {
   .bc-popover .bc-heading { padding: 4px 4px 0 0; }
 }
+
+/* Mobile UX r2: on phones the open guest picker is exactly as wide as the booking box (it sits inside the cell border otherwise). */
+@media (max-width: 639px) {
+  .lv-guest-cell .bw-guests-pop { left: -1.5px; right: -1.5px; }
+}
