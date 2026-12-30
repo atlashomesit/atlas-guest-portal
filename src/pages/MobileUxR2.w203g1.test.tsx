@@ -16,4 +16,9 @@ describe("w203-g1 checkout rows", () => {
     expect(page).toMatch(/\.gd-disclosure-trigger \{ display: grid; grid-template-columns: minmax\(0, 1fr\) auto;/);
     expect(page).toMatch(/\.gd-disc-side \{ display: contents; \}/);
   });
+
+  test("D2: on phones the label covers the whole consent row and links stay on top", () => {
+    expect(page).toContain(".gd-consent-row label::after { content: ''; position: absolute; inset: 0; }");
+    expect(page).toContain(".gd-consent-row :is(a, button, input, summary) { position: relative; z-index: 1; }");
+  });
 });
