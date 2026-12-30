@@ -94,11 +94,13 @@ type AirbnbSearchBarProps = {
   preserveFlowPointerTargets?: boolean;
   /** MKT-056: collapse the 3-row mobile form into a single compact pill until tapped. */
   compactMobile?: boolean;
+  inFlowGuestsOnPhones?: boolean;
 };
 
 export default function AirbnbSearchBar({
   preserveFlowPointerTargets = false,
   compactMobile = false,
+  inFlowGuestsOnPhones = false,
 }: AirbnbSearchBarProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -787,6 +789,7 @@ export default function AirbnbSearchBar({
               onChange={setGuestCounts}
               maxCapacity={MAX_GUESTS}
               preserveFlowPointerTargets={preserveFlowPointerTargets}
+              inFlowOnPhones={inFlowGuestsOnPhones}
               isOpen={isGuestsOpen}
               onToggle={() => {
                 setIsGuestsOpen((v) => !v);
@@ -801,7 +804,7 @@ export default function AirbnbSearchBar({
           <button
             type="submit"
             aria-label={t('searchPage.search')}
-            className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--cta-primary,#222)] text-[var(--text-on-cta,#fff)] shadow-md transition hover:scale-105 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cta-primary,#222)] md:h-14 md:w-14"
+            className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--cta-primary,#222)] text-[var(--text-on-cta,#fff)] shadow-md transition hover:scale-105 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cta-primary,#222)] md:h-14 md:w-14 ${inFlowGuestsOnPhones ? 'max-sm:mt-1.5 max-sm:self-start' : ''}`}
             data-testid="airbnb-search-submit"
           >
             <Search className="h-5 w-5" aria-hidden />

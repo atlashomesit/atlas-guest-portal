@@ -24,6 +24,8 @@ import BnbCustomQuestionsSection from "../components/checkin/BnbCustomQuestionsS
 import ArrivalSlotPickerCard from "../components/checkin/ArrivalSlotPickerCard"; // BNB-134
 import CheckinVerificationBanner from "../components/checkin/CheckinVerificationBanner"; // GUEST-177 & GUEST-180
 import { useTranslation } from "../i18n";
+import { useIsPhone } from "@/hooks/useIsPhone";
+import { formatDateInTimezone } from "@/utils/dateHelpers";
 import { IndianPinAddressFields } from "@/components/forms/IndianPinAddressFields";
 import { lookupIndianPinCode, normalizeIndianPinInput } from "@/utils/indianPinCodeLookup";
 import CompanionIdCheckIn from "../components/booking/CompanionIdCheckIn"; // GUEST-137
@@ -380,6 +382,10 @@ export default function SelfCheckIn() {
 
 function SelfCheckInBooking() {
   const { t } = useTranslation();
+  // Phones: readable stay dates and ID status; wider screens keep the existing text.
+  const isPhone = useIsPhone();
+  const stayDate = (iso: string) =>
+    isPhone && !Number.isNaN(Date.parse(iso)) ? formatDateInTimezone(new Date(iso), "Asia/Kolkata") : iso;
   const navigate = useNavigate();
   const isGuestLinkPage = useIsGuestLinkPage();
   const tenantBrandName = getTenantBrandName();
@@ -1835,7 +1841,7 @@ function SelfCheckInBooking() {
                       rel="noopener noreferrer"
                       data-testid="checkin-open-maps"
                       data-maps-precision={checkinMaps.precision}
-                      className="text-sm font-medium text-brand-primary underline underline-offset-2"
+                      className="text-sm font-medium text-brand-primary underline underline-offset-2 max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center"
                     >
                       {t("confirmation.openInGoogleMaps")}
                     </a>
@@ -1853,8 +1859,8 @@ function SelfCheckInBooking() {
             })()}
 
             <div className="grid grid-cols-2 gap-3 mb-5 text-sm">
-              <InfoRow label={t("searchPage.checkIn")} value={`${details.checkinDate} at ${details.checkinTime}`} />
-              <InfoRow label={t("searchPage.checkOut")} value={`${details.checkoutDate} at ${details.checkoutTime}`} />
+              <InfoRow label={t("searchPage.checkIn")} value={`${stayDate(details.checkinDate)} at${isPhone ? "\u00a0" : " "}${details.checkinTime}`} />
+              <InfoRow label={t("searchPage.checkOut")} value={`${stayDate(details.checkoutDate)} at${isPhone ? "\u00a0" : " "}${details.checkoutTime}`} />
               {details.emergencyContactPhone && <InfoRow label={t("selfCheckIn.emergencyContact")} value={details.emergencyContactPhone} />}
             </div>
             <StayAccessBlock
@@ -2320,7 +2326,7 @@ function SelfCheckInBooking() {
 
         {/* ── Step: ID ───────────────────────────────────────────── */}
         {step === "id-upload" && (
-          <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1">
+          <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 max-sm:pb-[60px] shadow-level1">
             {details && (
               <CheckinVerificationBanner
                 bookingRef={details.bookingRef || bookingRef}
@@ -2602,7 +2608,7 @@ function SelfCheckInBooking() {
                                 ? "bg-red-100 text-red-800"
                                 : "bg-neutral-100 text-neutral-700"
                         }`}>
-                          OCR: {g.documentExtractionStatus ?? "NotScanned"}
+                          OCR: {isPhone && (g.documentExtractionStatus ?? "NotScanned") === "NotScanned" ? t("selfCheckIn.documentNotScanned") : g.documentExtractionStatus ?? "NotScanned"}
                         </span>
                         {/* Tier 2: Identity Verification Status */}
                         <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
@@ -2858,7 +2864,7 @@ function SelfCheckInBooking() {
                                   el?.click();
                                 }}
                                 data-testid={isFirst ? "aadhaar-photo-fallback-link" : undefined}
-                                className="text-xs text-text-muted underline block text-center mx-auto py-1"
+                                className="max-sm:min-h-[44px] text-xs text-text-muted underline block text-center mx-auto py-1"
                               >
                                 {t("selfCheckIn.cantScanUploadAadhaar")}
                               </button>

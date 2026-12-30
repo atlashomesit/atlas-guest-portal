@@ -101,3 +101,8 @@
   .atlas-date-range-picker .adr-presets button,
   .atlas-date-range-picker [aria-label="Quick date presets"] button { min-height: 44px; }
 }
+
+/* Mobile UX r2: room to scroll the last chips clear of the Clear/Use dates row on phones. */
+@media (max-width: 639px) {
+  .atlas-date-range-picker > .overflow-y-auto { padding-bottom: 24px; }
+}

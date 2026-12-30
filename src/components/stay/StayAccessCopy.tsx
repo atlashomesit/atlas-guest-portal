@@ -69,7 +69,7 @@ export const CopyButton: React.FC<CopyButtonProps> = ({ value, label = "Copy", a
       onClick={onClick}
       data-testid={testId}
       aria-label={ariaLabel}
-      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border-subtle bg-bg-page px-3 py-1.5 text-xs font-medium text-text-primary hover:bg-bg-surface transition-colors"
+      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border-subtle bg-bg-page px-3 py-1.5 max-sm:min-h-[44px] max-sm:justify-center text-xs font-medium text-text-primary hover:bg-bg-surface transition-colors"
     >
       <span aria-live="polite">{copied ? "Copied! ✓" : label}</span>
     </button>
@@ -115,7 +115,7 @@ export const WifiScanToConnect: React.FC<{ ssid: string; passphrase?: string | n
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         data-testid="wifi-scan-to-connect-btn"
-        className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-page px-3 py-1.5 text-xs font-medium text-text-primary hover:bg-bg-surface transition-colors"
+        className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-page px-3 py-1.5 max-sm:min-h-[44px] max-sm:justify-center text-xs font-medium text-text-primary hover:bg-bg-surface transition-colors"
       >
         {open ? "Hide QR code" : "Scan to Connect"}
       </button>

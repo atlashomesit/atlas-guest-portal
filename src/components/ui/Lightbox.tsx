@@ -74,6 +74,9 @@ export default function Lightbox({ images, initialIndex = 0, onClose }: Lightbox
       aria-modal="true"
       aria-label={t('sweep.imageLightbox')}
     >
+      {/* Phones: opaque, so nothing of the page or site header shows through. */}
+      <div className="absolute inset-0 -z-10 bg-black sm:hidden" aria-hidden />
+
       {/* Header */}
       <div className="absolute top-0 left-0 right-0 p-4 flex items-center justify-between text-white z-10 bg-gradient-to-b from-black/50 to-transparent">
         <div className="text-sm font-medium">

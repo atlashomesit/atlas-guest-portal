@@ -319,15 +319,15 @@ const Footer = () => {
                 className="mt-3 text-xs text-center text-[var(--footer-link)] max-w-2xl mx-auto"
             >
                 {t('footer.legalAgreePrefix')}{' '}
-                <Link to={navTo('/terms')} className="underline hover:text-[var(--footer-link-hover)] transition-colors">
+                <Link to={navTo('/terms')} className="underline max-sm:py-3.5 hover:text-[var(--footer-link-hover)] transition-colors">
                     {t('footer.termsAndConditions')}
                 </Link>{' '}
                 {t('footer.andWord')}{' '}
-                <Link to={navTo('/privacy')} className="underline hover:text-[var(--footer-link-hover)] transition-colors">
+                <Link to={navTo('/privacy')} className="underline max-sm:py-3.5 hover:text-[var(--footer-link-hover)] transition-colors">
                     {t('footer.privacyPolicyTitle')}
                 </Link>
                 . {t('footer.legalInquiriesPrefix')}{' '}
-                <Link to={navTo('/contact')} className="underline hover:text-[var(--footer-link-hover)] transition-colors">
+                <Link to={navTo('/contact')} className="underline max-sm:py-3.5 hover:text-[var(--footer-link-hover)] transition-colors">
                     {t('footer.contactPage')}
                 </Link>
                 .

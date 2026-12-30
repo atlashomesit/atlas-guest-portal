@@ -1,5 +1,7 @@
 import { useTenantProcessingFee } from "../hooks/useTenantProcessingFee";
-import { lazy, Suspense, useMemo, useState, useEffect, useCallback, useRef } from "react";
+import { lazy, Suspense, useMemo, useState, useEffect, useCallback, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { useIsPhone } from "../hooks/useIsPhone";
 import { Link, useSearchParams } from "react-router-dom";
 import { AlertTriangle, Briefcase, CalendarDays, CalendarRange, Wifi } from "lucide-react";
 
@@ -427,6 +429,11 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
   const [paidPlacementOn, setPaidPlacementOn] = useState(false);
   const [loadingTimeoutReached, setLoadingTimeoutReached] = useState(false);
   const [imageSearchOpen, setImageSearchOpen] = useState(false);
+  // Phones: the Filters card sits inside "More filters" and the found-count line above List/Map.
+  const isPhone = useIsPhone();
+  const [filtersSlot, setFiltersSlot] = useState<HTMLDivElement | null>(null);
+  const [countSlot, setCountSlot] = useState<HTMLDivElement | null>(null);
+  const onPhone = (slot: HTMLDivElement | null, node: ReactNode) => (isPhone && slot ? createPortal(node, slot) : node);
   const [compareIds, setCompareIds] = useState<number[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
 
@@ -1278,6 +1285,8 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
   const clearOptionalFilters = () => resetFilters(true);
   const focusSearchDates = () => {
     const input = document.getElementById("filter-checkin");
+    // On phones the date fields sit inside the closed "More filters" disclosure.
+    input?.closest("details")?.setAttribute("open", "");
     input?.focus({ preventScroll: true });
     input?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
@@ -1471,12 +1480,12 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       />
       <div className={`search-page__shell ${MOBILE_393_CLASSNAMES.pageContainer}`}>
         {isMarketplaceSearch ? (
-          <div className="py-1 md:p-0" data-testid="search-marketplace-bar-wrap">
-            <AirbnbSearchBar compactMobile />
+          <div className="py-1 max-sm:pb-0 md:p-0" data-testid="search-marketplace-bar-wrap">
+            <AirbnbSearchBar compactMobile inFlowGuestsOnPhones />
           </div>
         ) : null}
 
-        <header className="space-y-2">
+        <header className="space-y-2 max-sm:-my-0.5">
           <p className="text-sm font-semibold uppercase tracking-wide text-text-muted">{t("searchPage.resultsHeading")}</p>
           {collection && (
             <p className="text-base font-semibold text-text-primary break-words" data-testid="search-collection-title">
@@ -1511,7 +1520,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
         <div className={!showEmptyState || isMarketplaceSearch ? "search-support-group" : "search-support-group search-support-group--empty"}>
         <div className="search-filter-summary">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold text-text-primary">{t("searchPage.filters")}</span>
+          <span className="text-sm font-semibold text-text-primary max-sm:hidden">{t("searchPage.filters")}</span>
           {searchByImageEnabled && !isMarketplaceSearch ? (
             <button
               type="button"
@@ -1564,7 +1573,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
             result-card "View home" link below the fold was unclickable, and the panel's own
             top 52px sat behind the position:fixed 116px navbar (--nav-height), hiding the
             price inputs. Capping max-height cannot fix this — see search-page.css. */}
-        <div className="search-filters">
+        {onPhone(filtersSlot, <div className="search-filters">
           <div className="search-filters__row search-filters__row--scope">
             <div className="search-filters__field">
               <label htmlFor="filter-checkin">{t("searchPage.checkIn")}</label>
@@ -1634,7 +1643,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
           )}
 
 
-          <div className="search-filters__row search-filters__row--meta">
+          {onPhone(countSlot, <div className="search-filters__row search-filters__row--meta">
             <span className="text-sm text-text-muted">
               {!isLoading && !dateAvailLoading && listings.length > 0
                 ? filteredUnits.length === 0 && hasActiveFilters
@@ -1653,9 +1662,9 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
             ) : (
               <span />
             )}
-          </div>
+          </div>)}
 
-        </div>
+        </div>)}
 
         {(!showEmptyState || isMarketplaceSearch) && <SupportTriggerSlot />}
         </div>
@@ -1664,6 +1673,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
           <aside className="search-secondary-region" aria-label={t("r5.search.refineResults")}>          <details className="search-filters__secondary" data-testid="search-secondary-filters">
             <summary>{t("searchPage.moreFilters")} <span className="search-filters__summary-hint">{t("searchPage.moreFiltersHint")}</span></summary>
             <div className="search-filters__secondary-content">
+              <div ref={setFiltersSlot} className="empty:hidden" />
               <div className="search-filters__row search-filters__row--prices">
             <div className="search-filters__field">
               <label htmlFor="filter-min-price">{t("searchPage.minPricePerNight")}</label>
@@ -1869,6 +1879,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
             </div>
           </details></aside>
           <div className="search-results-workspace">
+        <div ref={setCountSlot} className="search-count-slot empty:hidden" />
         {/* TASK-1457: list/map toggle · TASK-1714: sort */}
         <div className="search-results-controls flex flex-wrap items-center justify-between gap-3">
           <div
@@ -1920,7 +1931,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
 
         {/* GUEST-200/208: the ranking explained beside "Recommended". Matches RankingScoreService and sizedForPartyFirst. */}
         {isMarketplaceSearch && sortBy === "recommended" && (
-          <p className="text-xs text-text-muted" data-testid="search-ranking-explained">
+          <p className="text-xs max-sm:leading-4 text-text-muted" data-testid="search-ranking-explained">
             <strong>{t("marketplaceLegal.rankingTitle")}:</strong> {t("marketplaceLegal.rankingBody")}
             {paidPlacementOn && <> {t("marketplaceLegal.rankingPaid")}</>}
           </p>
@@ -2336,6 +2347,17 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               // `displayedPrice` is already that charged value, so the default (no override)
               // banding basis below is correct.
 
+              const ratingChip = (unit.reviewCount ?? 0) > 0 && unit.rating != null && unit.rating >= 4 && (
+                <span className="mt-1.5 max-sm:mt-0 inline-flex items-center gap-1 rounded-full bg-yellow-50 border border-yellow-200 px-2 py-0.5 text-xs font-semibold text-yellow-800">
+                  <span aria-hidden>★</span>
+                  <span>{unit.rating.toFixed(1)}</span>
+                  <span className="font-normal">({(unit.reviewCount ?? 0).toLocaleString()})</span>
+                </span>
+              );
+              const ownerShareBadge = (
+                <OwnerShareBadge className="self-start max-sm:self-center" processingFeePercent={isMessageHostOnly(unit.messageHostOnly) ? 0 : undefined} paidOnAtlastays={isPaidOnAtlastays(unit.paymentCollectedBy)} />
+              );
+
               return (
               <article key={unit.id} data-testid="guest-listing-card" className="search-card">
                 <div className="search-card__media">
@@ -2358,7 +2380,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                   />
                 </div>
                 <div className="search-card__body">
-                  <div className="min-h-6" data-testid="search-listing-availability-slot">
+                  <div className="min-h-6 max-sm:min-h-0 max-sm:empty:hidden" data-testid="search-listing-availability-slot">
                     {explicitDateSearch ? (
                       dateAvailLoading ? (
                         <span className="inline-block h-5 w-16 rounded-full bg-bg-muted" aria-hidden />
@@ -2388,18 +2410,18 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                   <div className="search-card__title-row">
                     <div className="min-w-0">
                       <h2 className="search-card__title">{unit.title}</h2>
-                      {(unit.reviewCount ?? 0) > 0 && unit.rating != null && unit.rating >= 4 && (
-                        <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-yellow-50 border border-yellow-200 px-2 py-0.5 text-xs font-semibold text-yellow-800">
-                          <span aria-hidden>★</span>
-                          <span>{unit.rating.toFixed(1)}</span>
-                          <span className="font-normal">({(unit.reviewCount ?? 0).toLocaleString()})</span>
-                        </span>
-                      )}
+                      {!isPhone && ratingChip}
                     </div>
                     <span className="search-card__loc" title={unit.location}>{unit.location}</span>
+                    {isPhone && (
+                      <div className="col-span-2 flex flex-wrap items-center gap-2 empty:hidden">
+                        {ratingChip}
+                        {ownerShareBadge}
+                      </div>
+                    )}
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-1.5 max-sm:empty:hidden">
                     {unit.wifiSpeedMbps && unit.wifiSpeedMbps >= 25 && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">
                         <Wifi className="h-3 w-3" /> {t("searchPage.wifiSpeedMbps", { speed: unit.wifiSpeedMbps })}
@@ -2454,7 +2476,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                     </div>
                   )}
 
-                  <OwnerShareBadge className="self-start" processingFeePercent={isMessageHostOnly(unit.messageHostOnly) ? 0 : undefined} paidOnAtlastays={isPaidOnAtlastays(unit.paymentCollectedBy)} />
+                  {!isPhone && ownerShareBadge}
 
                   {amenityLabels.length > 0 ? (
                     <ul className="search-card__amenities">

@@ -21,6 +21,7 @@ import { SupportDrawerFlagsProvider, useSupportDrawerFlags } from "./SupportDraw
 import SupportDrawer, { useSupportDrawerView } from "./SupportDrawer";
 import SupportWidgetTrigger from "./SupportWidgetTrigger";
 import { useSupportTriggerSlot } from "./SupportTriggerSlot";
+import { useIsPhone } from "@/hooks/useIsPhone";
 import StayIssueActions from "./StayIssueActions";
 import { CallbackStatus, SupportAnalyticsMetadata } from "./supportDrawer.types";
 
@@ -44,7 +45,10 @@ function rectsOverlap(a: DOMRect, b: DOMRect, bufferPx: number): boolean {
 
 type SupportWidgetProps = { placement?: "floating" | "inline" | "search" };
 
-const SupportWidgetContent = ({ placement = "floating" }: SupportWidgetProps) => {
+const SupportWidgetContent = ({ placement: requestedPlacement = "floating" }: SupportWidgetProps) => {
+  // Phones: Search gets the same floating launcher as the other guest pages, not an in-flow row.
+  const isPhone = useIsPhone();
+  const placement = requestedPlacement === "search" && isPhone ? "floating" : requestedPlacement;
   const brandName = getTenantBrandName();
   const location = useLocation();
   const matchPropertyDetails =

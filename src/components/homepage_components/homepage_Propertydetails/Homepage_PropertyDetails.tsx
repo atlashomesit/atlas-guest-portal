@@ -52,6 +52,8 @@ import { trackMetaViewContent } from '../../../utils/metaPixel';
 import { track } from '@/lib/events';
 import { Button } from '../../ui/Button';
 import { PriceDropAlertControl } from '../../PriceDropAlertModal';
+import { createPortal } from 'react-dom';
+import { useIsPhone } from '@/hooks/useIsPhone';
 import Lightbox from '../../ui/Lightbox';
 import { calculateNightlyPrice, inferUnitType } from '../../../utils/pricing';
 import { appendQuerySuffix, buildHomeUnitPath } from '../../../utils/navigation';
@@ -807,6 +809,9 @@ const PropertyDetails = () => {
     const [amenityCategoryMaster, setAmenityCategoryMaster] = useState<Map<string, string>>(new Map());
 
     // Lightbox state
+    const isPhone = useIsPhone();
+    const [actionsSlot, setActionsSlot] = useState<HTMLDivElement | null>(null);
+    const onPhone = (slot: HTMLDivElement | null, node: React.ReactNode) => (isPhone && slot ? createPortal(node, slot) : node);
     const [showLightbox, setShowLightbox] = useState(false);
     const [lightboxIndex, setLightboxIndex] = useState(0);
     // REV-017: Review photos lightbox state
@@ -2516,7 +2521,7 @@ useEffect(() => {
                   )}
                 </div>
               </div>
-              <div className="pp-title-actions">
+              {onPhone(actionsSlot, <div className="pp-title-actions">
                 <button
                   type="button"
                   className="pp-btn pp-btn-ghost pp-btn-sm"
@@ -2578,7 +2583,7 @@ useEffect(() => {
                     {t('propertyDetails.askTheHost')}
                   </button>
                 )}
-              </div>
+              </div>)}
             </div>
 
             {/* ---- Gallery mosaic ---- */}
@@ -2661,6 +2666,9 @@ useEffect(() => {
                 </button>
               )}
             </div>
+
+            {/* Phones: the Share / Save / Ask row sits under the photo. */}
+            <div ref={setActionsSlot} className="pp-actions-slot" />
 
             {showLightbox && (
               <Lightbox
