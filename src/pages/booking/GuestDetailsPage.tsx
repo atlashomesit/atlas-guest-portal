@@ -6966,6 +6966,14 @@ const gdStyles = `
 }
 .gd-disclosure.open .gd-disclosure-panel { display: block; }
 .gd-disclosure-panel-pad-top { padding-top: 14px; }
+/* Phones: title on one line, hint under it, arrow at the right. The hint and arrow leave their wrapper to join the row grid. */
+@media (max-width: 639px) {
+  .gd-disclosure-trigger { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; align-content: center; min-height: 44px; }
+  .gd-disclosure-trigger > span:first-child { grid-column: 1; grid-row: 1; }
+  .gd-disclosure-trigger .gd-disc-side { display: contents; }
+  .gd-disclosure-trigger .gd-disc-side > span { grid-column: 1; grid-row: 2; padding-left: 24px; font-size: 12.5px; font-weight: 500; line-height: 18px; color: var(--gd-faint); }
+  .gd-disclosure-trigger .gd-disc-side > svg { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+}
 
 /* Pill badge */
 .gd-pill {
