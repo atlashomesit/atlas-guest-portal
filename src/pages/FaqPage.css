@@ -36,7 +36,8 @@
   .faq-search > div { gap: 8px; }
   .faq-search input { width: 100%; }
 }
-/* Phones: the same two-by-two page switcher as Policies, Terms and Privacy. */
+/* Phones: the same one-row page switcher as Policies, Terms and Privacy. */
 @media (max-width: 639px) {
-  .faq-page .legal-layout-header nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .faq-page .legal-layout-header nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .faq-page .legal-layout-header nav a { padding-left: 0; padding-right: 0; }
 }

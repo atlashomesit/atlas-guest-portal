@@ -5,14 +5,19 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { QrMenuLanguageSwitcher } from "../../components/pos/QrMenuLanguageSwitcher";
 
 const read = (file: string) => fs.readFileSync(path.join(process.cwd(), "src/pages", file), "utf8");
 
 describe("Mobile UX R2 w204-g1", () => {
-  it("/faq lays the page switcher out two by two on phones", () => {
+  it("the legal page switcher is one row of four on phones", () => {
+    const layout = fs.readFileSync(path.join(process.cwd(), "src/components/legal/LegalLayout.tsx"), "utf8");
+    expect(layout).toContain("max-sm:grid-cols-4 max-sm:gap-0.5 max-sm:p-1");
+    expect(layout).toContain("max-sm:min-w-0 max-sm:px-0 max-sm:whitespace-nowrap");
     expect(read("FaqPage.css")).toMatch(
-      /@media \(max-width: 639px\) \{\s*\.faq-page \.legal-layout-header nav \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/,
+      /@media \(max-width: 639px\) \{\s*\.faq-page \.legal-layout-header nav \{ display: grid; grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); \}/,
     );
   });
 
@@ -27,6 +32,25 @@ describe("Mobile UX R2 w204-g1", () => {
     const src = read("PrivacyPage.tsx");
     expect(src.match(/underline max-sm:flex max-sm:min-h-11 max-sm:items-center/g)).toHaveLength(2);
     expect(src).toContain('underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center" href="#purposes-of-processing"');
+  });
+
+  it("/privacy sticks the topics bar under the header on phones", () => {
+    expect(read("PrivacyPage.css")).toContain(
+      ".privacy-page .privacy-topics { position: sticky; top: var(--measured-nav-height, var(--nav-height)); z-index: calc(var(--z-sticky) - 1);",
+    );
+  });
+
+  it("the QR menu language chips fade only the edge with hidden chips on phones", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    render(<QrMenuLanguageSwitcher value="en" onChange={() => {}} />);
+    const row = screen.getByTestId("qr-menu-language-switcher");
+    Object.defineProperties(row, { scrollWidth: { value: 500 }, clientWidth: { value: 300 } });
+    fireEvent.scroll(row);
+    expect(row.style.maskImage).toBe("linear-gradient(to right, black, black calc(100% - 32px), transparent)");
+    row.scrollLeft = 200;
+    fireEvent.scroll(row);
+    expect(row.style.maskImage).toBe("linear-gradient(to right, transparent, black 32px, black)");
+    vi.unstubAllGlobals();
   });
 
   it("/policies stacks the phone links at a 44px tap height on phones", () => {
