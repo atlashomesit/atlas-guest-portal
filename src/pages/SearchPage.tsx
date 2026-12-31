@@ -1,5 +1,5 @@
 import { useTenantProcessingFee } from "../hooks/useTenantProcessingFee";
-import { lazy, Suspense, useMemo, useState, useEffect, useCallback, useRef, type ReactNode } from "react";
+import { Fragment, lazy, Suspense, useMemo, useState, useEffect, useCallback, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { Link, useSearchParams } from "react-router-dom";
@@ -471,6 +471,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
   // Phones: the Filters card sits inside "More filters" and the found-count line above List/Map.
   const isPhone = useIsPhone();
   const [rankingOpen, setRankingOpen] = useState(false);
+  const [bannerSlot, setBannerSlot] = useState<HTMLDivElement | null>(null);
   const [filtersSlot, setFiltersSlot] = useState<HTMLDivElement | null>(null);
   const [countSlot, setCountSlot] = useState<HTMLDivElement | null>(null);
   const onPhone = (slot: HTMLDivElement | null, node: ReactNode) => (isPhone && slot ? createPortal(node, slot) : node);
@@ -1998,7 +1999,8 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
         ))}
 
         {/* TASK-1708: Direct booking discount nudge — shows for direct traffic only */}
-        <DirectDiscountBanner />
+        {/* Proposal P15: on phones the banner is drawn in the slot after the first home. */}
+        {onPhone(bannerSlot, <DirectDiscountBanner />)}
 
         {/* TASK-1648: directional GPU shimmer skeleton while resolving date-based availability */}
         {explicitDateSearch && !hasInvalidDates && dateAvailLoading && !mapView && (
@@ -2419,7 +2421,8 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               );
 
               return (
-              <article key={unit.id} data-testid="guest-listing-card" className="search-card">
+              <Fragment key={unit.id}>
+              <article data-testid="guest-listing-card" className="search-card">
                 <div className="search-card__media">
                   <OptimizedImage
                     src={unit.imageUrl?.trim() ? unit.imageUrl : getPropertyDesignImage(unit.numericId)}
@@ -2734,6 +2737,8 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                   </div>
                 </div>
               </article>
+              {isPhone && unit.id === visibleUnits[0].id && <div ref={setBannerSlot} className="empty:hidden" />}
+              </Fragment>
               );
             })}
             {hasMore && (
