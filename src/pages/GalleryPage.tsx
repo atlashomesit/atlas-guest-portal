@@ -209,12 +209,12 @@ const GalleryPage = () => {
 
         <div className="bg-bg-surface border border-border-subtle shadow-level1 rounded-2xl p-4 sm:p-6 md:p-8 space-y-4 sm:space-y-6">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div className="flex flex-wrap gap-2 sm:gap-3">
+            <div className="flex flex-wrap gap-2 sm:gap-3 max-sm:flex-nowrap max-sm:w-0 max-sm:min-w-full max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:p-1 max-sm:pr-8 max-sm:[scrollbar-width:none] max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-32px),transparent)]" data-testid="gallery-segment-chips">
               {segments.map((segment) => (
                 <button
                   key={segment.id}
                   onClick={() => setActiveSegment(segment.id)}
-                  className={`rounded-full border px-3.5 py-2 sm:px-4 sm:py-2.5 min-h-[44px] text-sm sm:text-base font-semibold transition shadow-sm ${
+                  className={`rounded-full border px-3.5 py-2 sm:px-4 sm:py-2.5 max-sm:shrink-0 max-sm:whitespace-nowrap min-h-[44px] text-sm sm:text-base font-semibold transition shadow-sm ${
                     activeSegment === segment.id
                       ? "bg-primary text-[var(--text-on-cta)] border-primary"
                       : "bg-bg-muted text-text-primary border-border-subtle hover:border-primary"
