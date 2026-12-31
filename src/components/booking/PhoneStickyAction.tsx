@@ -1,10 +1,10 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import { useIsPhone } from "@/hooks/useIsPhone";
 import { STICKY_BAR_OFFSET_VAR } from "@/components/property/propertyHelpEvents";
 import { observeElementResize } from "@/utils/safeResizeObserver";
 
 /**
- * Proposal P32: on phones the step's main button stays stuck to the bottom of the screen. The bar publishes
+ * Proposal P32: on phones the step's main button (with the notice or tick box above it) stays stuck to the bottom of the screen. The bar publishes
  * its height the way the Reserve and Pay bars do, so the cookie banner and "Chat with us" sit above it.
  * Laptop: `contents`, so the button is laid out exactly as before.
  */
@@ -32,9 +32,9 @@ export function PhoneStickyAction({ children }: { children: ReactNode }) {
   }, [isPhone]);
 
   // The tap can now come from anywhere on the page, so an error it raises may be off screen: bring it into view.
-  const revealError = () => {
+  const revealError = (event: MouseEvent) => {
     const card = barRef.current?.closest(".rounded-2xl");
-    if (!isPhone || !card) return;
+    if (!isPhone || !card || !(event.target as Element).closest("button")) return;
     const alerts = () => [...card.querySelectorAll<HTMLElement>('[role="alert"]')];
     const before = new Set(alerts());
     window.setTimeout(() => {
