@@ -249,6 +249,17 @@ describe("P32 self check-in summary: the DPDP notice travels with Continue", () 
     expect(before(notice, within(bar).getByRole("button"))).toBe(true);
   });
 
+  it.each([[true, 1], [false, 0]])("phone %s: a step change scrolls to the top %i time", async (phone, times) => {
+    onPhone(phone);
+    await show();
+    const scroll = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    fireEvent.click(within(screen.getByTestId("phone-sticky-action")).getByRole("button"));
+    await settle();
+    expect(screen.queryByTestId("checkin-dpdp-notice")).toBeNull();
+    expect(scroll.mock.calls.filter(([arg]) => (arg as ScrollToOptions).top === 0)).toHaveLength(times);
+    scroll.mockRestore();
+  });
+
   it("laptop: the wrapper draws no box around notice and button", async () => {
     const notice = await show();
     expect(notice.parentElement).toHaveClass("contents");
