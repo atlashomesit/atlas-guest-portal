@@ -25,6 +25,7 @@ import ArrivalSlotPickerCard from "../components/checkin/ArrivalSlotPickerCard";
 import CheckinVerificationBanner from "../components/checkin/CheckinVerificationBanner"; // GUEST-177 & GUEST-180
 import { useTranslation } from "../i18n";
 import { useIsPhone } from "@/hooks/useIsPhone";
+import { PhoneStickyAction } from "@/components/booking/PhoneStickyAction";
 import { formatDateInTimezone } from "@/utils/dateHelpers";
 import { IndianPinAddressFields } from "@/components/forms/IndianPinAddressFields";
 import { lookupIndianPinCode, normalizeIndianPinInput } from "@/utils/indianPinCodeLookup";
@@ -1701,7 +1702,7 @@ function SelfCheckInBooking() {
   );
 
   return (
-    <div className="min-h-screen bg-bg-page px-4 py-10">
+    <div className="min-h-screen bg-bg-page px-4 py-10 max-sm:pb-[calc(var(--pp-sticky-bar-offset,0px)+2.5rem)]">
       <SEO
         title={t("r5.selfCheckIn.seoTitle", { brand: brandName })}
         description={`Complete web check-in for your ${brandName} booking — arrival details, ID, and house rules.`}
@@ -2315,12 +2316,15 @@ function SelfCheckInBooking() {
               className="mb-4"
             />
 
-            <button
-              onClick={handleContinueFromSummary}
-              className="w-full rounded-xl bg-brand-primary py-3 text-sm font-semibold text-white transition hover:opacity-90"
-            >
-              {t("selfCheckIn.continueLabel")} →
-            </button>
+            {/* Proposal P32: stuck to the bottom on phones. */}
+            <PhoneStickyAction>
+              <button
+                onClick={handleContinueFromSummary}
+                className="w-full rounded-xl bg-brand-primary py-3 text-sm font-semibold text-white transition hover:opacity-90"
+              >
+                {t("selfCheckIn.continueLabel")} →
+              </button>
+            </PhoneStickyAction>
           </div>
         )}
 
@@ -3138,12 +3142,14 @@ function SelfCheckInBooking() {
               >
                 {t("selfCheckIn.skip")}
               </button>
-              <button
-                onClick={handleContinueFromIdUpload}
-                className="flex-1 rounded-xl bg-brand-primary py-3 text-sm font-semibold text-white transition hover:opacity-90"
-              >
-                {t("selfCheckIn.continueLabel")} →
-              </button>
+              <PhoneStickyAction>
+                <button
+                  onClick={handleContinueFromIdUpload}
+                  className="flex-1 max-sm:w-full rounded-xl bg-brand-primary py-3 text-sm font-semibold text-white transition hover:opacity-90"
+                >
+                  {t("selfCheckIn.continueLabel")} →
+                </button>
+              </PhoneStickyAction>
             </div>
           </div>
         )}
@@ -3193,17 +3199,19 @@ function SelfCheckInBooking() {
             ) : null}
 
             {error && (
-              <p className="rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 mb-4">{error}</p>
+              <p role="alert" className="rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 mb-4">{error}</p>
             )}
 
-            <button
-              onClick={() => void proceedFromHouseRules()}
-              disabled={busy || (!alreadySigned && !rulesAccepted)}
-              data-testid="checkin-house-rules-continue"
-              className="w-full rounded-xl bg-brand-primary py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
-            >
-              {busy ? "Loading…" : "Continue →"}
-            </button>
+            <PhoneStickyAction>
+              <button
+                onClick={() => void proceedFromHouseRules()}
+                disabled={busy || (!alreadySigned && !rulesAccepted)}
+                data-testid="checkin-house-rules-continue"
+                className="w-full rounded-xl bg-brand-primary py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+              >
+                {busy ? "Loading…" : "Continue →"}
+              </button>
+            </PhoneStickyAction>
           </div>
         )}
 
