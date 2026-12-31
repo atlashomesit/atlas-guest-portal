@@ -1130,7 +1130,10 @@
     "propertiesCountSingular": "{{count}} property",
     "propertiesCountPlural": "{{count}} properties",
     "moreBadges": "more",
-    "applyFilters": "Apply"
+    "applyFilters": "Apply",
+    "chooseAvailableLocation": "利用可能なエリアを選んで宿泊先を探すか、すべての滞在先をご覧ください。",
+    "availableLocations": "利用可能なエリア",
+    "exploreAllHomes": "すべての宿泊先を見る"
   },
   "qrMenu": {
     "liveMenu": "Live Digital Menu",
@@ -4328,7 +4331,15 @@
     "complaintTitle": "苦情を送る",
     "complaintEmailUs": "苦情はメールでお送りください。",
     "complaintPromise": "苦情は48時間以内に受付をお知らせし、1か月以内の解決を目指します。",
-    "complaintTicket": "受付番号は {{ticket}} です。お問い合わせの際に必要ですので保管してください。"
+    "complaintTicket": "受付番号は {{ticket}} です。お問い合わせの際に必要ですので保管してください。",
+    "primaryPhoneLabel": "メイン",
+    "secondaryPhoneLabel": "サブ",
+    "grievanceLabel": "苦情窓口",
+    "supportLabel": "サポート",
+    "registeredOffice": "登記上の事務所",
+    "operatedBy": "{{brand}}（運営：{{legalName}}）",
+    "governingLawPrivacy": "準拠法および管轄裁判所：インド（インド・テランガーナ州ハイデラバードの裁判所）。",
+    "governingLawTerms": "準拠法および管轄裁判所：インド法（インド・テランガーナ州ハイデラバードの裁判所）。"
   },
   "refundDetails": {
     "title": "返金の受取先を教えてください",

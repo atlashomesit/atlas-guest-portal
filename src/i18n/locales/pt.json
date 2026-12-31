@@ -1130,7 +1130,10 @@
     "propertiesCountSingular": "{{count}} property",
     "propertiesCountPlural": "{{count}} properties",
     "moreBadges": "more",
-    "applyFilters": "Apply"
+    "applyFilters": "Apply",
+    "chooseAvailableLocation": "Escolha um local disponível para explorar casas ativas ou ver todas as estadias.",
+    "availableLocations": "Locais disponíveis",
+    "exploreAllHomes": "Explorar todas as casas"
   },
   "qrMenu": {
     "liveMenu": "Live Digital Menu",
@@ -4328,7 +4331,15 @@
     "complaintTitle": "Fazer uma reclamação",
     "complaintEmailUs": "Para fazer uma reclamação, envie-nos um e-mail.",
     "complaintPromise": "Confirmamos as reclamações em 48 horas e procuramos resolvê-las num mês.",
-    "complaintTicket": "O número do seu pedido é {{ticket}}. Guarde-o para acompanhamento."
+    "complaintTicket": "O número do seu pedido é {{ticket}}. Guarde-o para acompanhamento.",
+    "primaryPhoneLabel": "Principal",
+    "secondaryPhoneLabel": "Secundário",
+    "grievanceLabel": "Reclamações",
+    "supportLabel": "Suporte",
+    "registeredOffice": "Sede registrada",
+    "operatedBy": "{{brand}}, operado por {{legalName}}",
+    "governingLawPrivacy": "Lei aplicável e jurisdição: Índia (tribunais de Hyderabad, Telangana, Índia).",
+    "governingLawTerms": "Lei aplicável e jurisdição: Leis da Índia (tribunais de Hyderabad, Telangana, Índia)."
   },
   "refundDetails": {
     "title": "Para onde enviar o seu reembolso?",

@@ -1130,7 +1130,10 @@
     "propertiesCountSingular": "{{count}} property",
     "propertiesCountPlural": "{{count}} properties",
     "moreBadges": "more",
-    "applyFilters": "Apply"
+    "applyFilters": "Apply",
+    "chooseAvailableLocation": "Выберите доступную локацию, чтобы посмотреть жильё, или откройте все варианты.",
+    "availableLocations": "Доступные локации",
+    "exploreAllHomes": "Посмотреть все варианты"
   },
   "qrMenu": {
     "liveMenu": "Live Digital Menu",
@@ -4328,7 +4331,15 @@
     "complaintTitle": "Подать жалобу",
     "complaintEmailUs": "Чтобы подать жалобу, напишите нам на почту.",
     "complaintPromise": "Мы подтверждаем получение жалоб в течение 48 часов и стремимся решить их в течение месяца.",
-    "complaintTicket": "Номер вашего обращения: {{ticket}}. Сохраните его для связи."
+    "complaintTicket": "Номер вашего обращения: {{ticket}}. Сохраните его для связи.",
+    "primaryPhoneLabel": "Основной",
+    "secondaryPhoneLabel": "Дополнительный",
+    "grievanceLabel": "Жалобы",
+    "supportLabel": "Поддержка",
+    "registeredOffice": "Юридический адрес",
+    "operatedBy": "{{brand}}, оператор {{legalName}}",
+    "governingLawPrivacy": "Применимое право и юрисдикция: Индия (суды в Хайдарабаде, Телангана, Индия).",
+    "governingLawTerms": "Применимое право и юрисдикция: Законы Индии (суды в Хайдарабаде, Телангана, Индия)."
   },
   "refundDetails": {
     "title": "Куда отправить возврат?",

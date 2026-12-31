@@ -1130,7 +1130,10 @@
     "propertiesCountSingular": "{{count}} প্রপার্টি",
     "propertiesCountPlural": "{{count}} প্রপার্টি",
     "moreBadges": "আরও",
-    "applyFilters": "প্রয়োগ করুন"
+    "applyFilters": "প্রয়োগ করুন",
+    "chooseAvailableLocation": "উপলব্ধ বাড়ি দেখতে একটি লোকেশন বেছে নিন, অথবা সব থাকার জায়গা দেখুন.",
+    "availableLocations": "উপলব্ধ লোকেশন",
+    "exploreAllHomes": "সব বাড়ি দেখুন"
   },
   "qrMenu": {
     "liveMenu": "লাইভ ডিজিটাল মেনু",
@@ -4328,7 +4331,15 @@
     "complaintTitle": "অভিযোগ জানান",
     "complaintEmailUs": "অভিযোগ জানাতে আমাদের ইমেল করুন.",
     "complaintPromise": "আমরা ৪৮ ঘণ্টার মধ্যে অভিযোগ প্রাপ্তি স্বীকার করি এবং এক মাসের মধ্যে সমাধানের চেষ্টা করি.",
-    "complaintTicket": "আপনার টিকিট নম্বর {{ticket}}. পরবর্তী যোগাযোগের জন্য এটি রাখুন."
+    "complaintTicket": "আপনার টিকিট নম্বর {{ticket}}. পরবর্তী যোগাযোগের জন্য এটি রাখুন.",
+    "primaryPhoneLabel": "প্রাথমিক",
+    "secondaryPhoneLabel": "দ্বিতীয়",
+    "grievanceLabel": "অভিযোগ",
+    "supportLabel": "সহায়তা",
+    "registeredOffice": "নিবন্ধিত কার্যালয়",
+    "operatedBy": "{{brand}}, {{legalName}} দ্বারা পরিচালিত",
+    "governingLawPrivacy": "প্রযোজ্য আইন ও বিচারব্যবস্থা - ভারত, হায়দ্রাবাদ, তেলেঙ্গানা, ভারতের আদালত.",
+    "governingLawTerms": "প্রযোজ্য আইন ও বিচারব্যবস্থা - ভারতের আইন, হায়দ্রাবাদ, তেলেঙ্গানা, ভারতের আদালত."
   },
   "refundDetails": {
     "title": "আপনার রিফান্ড কোথায় পাঠানো হবে?",
