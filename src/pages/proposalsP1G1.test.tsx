@@ -162,6 +162,18 @@ describe("P30 booking page: check-in first, optional forms fold", () => {
   });
 });
 
+describe("P30 rows open on a late error", () => {
+  it("a closed row opens when an error appears inside it", async () => {
+    onPhone(true);
+    const { rerender } = render(<PhoneFold title="Row" testId="fold"><span>form</span></PhoneFold>);
+    const row = screen.getByRole("button", { name: "Row" });
+    expect(row).toHaveAttribute("aria-expanded", "false");
+    rerender(<PhoneFold title="Row" testId="fold"><p role="alert">could not save</p></PhoneFold>);
+    await settle();
+    expect(row).toHaveAttribute("aria-expanded", "true");
+  });
+});
+
 describe("P32 self check-in: Continue stays in view", () => {
   const show = (go: () => void) => render(<PhoneStickyAction><button type="button" onClick={go} disabled={false}>Continue</button></PhoneStickyAction>);
 

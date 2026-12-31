@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { useIsPhone } from "@/hooks/useIsPhone";
 
@@ -23,6 +23,17 @@ export function PhoneFold({ title, state, testId, children }: {
   const holdsWork = () =>
     Boolean(bodyRef.current?.querySelector('[role="alert"]')) ||
     [...typed.current].some((el) => el.isConnected && el.value !== "");
+
+  // A save can fail after the row was closed: an error opens its row.
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!isPhone || !body) return undefined;
+    const observer = new MutationObserver(() => {
+      if (body.querySelector('[role="alert"]')) setOpen(true);
+    });
+    observer.observe(body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [isPhone]);
 
   return (
     <div data-testid={testId}>
