@@ -21,6 +21,8 @@ export interface CoTravellersCardProps {
   propertyName?: string;
   maxCoTravellers?: number;
   initialCoTravellers?: BookingCoTraveller[] | null;
+  /** The phone fold row on the booking page shows this count. */
+  onCountChange?: (count: number) => void;
 }
 
 /**
@@ -32,6 +34,7 @@ export const CoTravellersCard: React.FC<CoTravellersCardProps> = ({
   propertyName,
   maxCoTravellers = 4,
   initialCoTravellers,
+  onCountChange,
 }) => {
   const { t } = useTranslation();
   const cap = Math.max(0, maxCoTravellers);
@@ -50,6 +53,10 @@ export const CoTravellersCard: React.FC<CoTravellersCardProps> = ({
       setCoTravellers(initialCoTravellers);
     }
   }, [initialCoTravellers]);
+
+  useEffect(() => {
+    onCountChange?.(coTravellers.length);
+  }, [coTravellers.length, onCountChange]);
 
   const hasShareLink = (ct: BookingCoTraveller): boolean =>
     Boolean(ct.shareUrl?.trim() || ct.token?.trim() || ct.accessToken?.trim());

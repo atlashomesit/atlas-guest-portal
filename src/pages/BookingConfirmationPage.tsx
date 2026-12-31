@@ -43,6 +43,7 @@ import { getAvailableLanguages, getLanguageName, translate, type Language } from
 import { useTranslation } from "../i18n";
 import { BookingGstDetailsCard } from "../components/booking/BookingGstDetailsCard"; // GUEST-084
 import { CoTravellersCard, type BookingCoTraveller } from "../components/booking/CoTravellersCard"; // GUEST-086
+import { PhoneFold } from "../components/booking/PhoneFold";
 import { SelfCheckoutCard } from "../components/booking/SelfCheckoutCard"; // GUEST-087 / GUEST-105
 import { GiftCertificateRedeemCard } from "../components/booking/GiftCertificateRedeemCard"; // BNB-085
 import { ArrivalPhotoGuideCard, type ArrivalGuidePhoto } from "../components/booking/ArrivalPhotoGuideCard"; // GUEST-113
@@ -571,6 +572,7 @@ function sanitizeOfflineCachedBooking(cached: BookingSummary): BookingSummary {
 
 export default function BookingConfirmationPage() {
   const { t, language, intlLocale, formatNumber } = useTranslation();
+  const [coTravellerCount, setCoTravellerCount] = useState<number | null>(null);
   const location = useLocation();
   const { bookingId } = useParams<{ bookingId: string }>();
   const [searchParams] = useSearchParams();
@@ -2009,13 +2011,14 @@ export default function BookingConfirmationPage() {
         siteName={seoHostBrand || undefined}
         robots="noindex, nofollow"
       />
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 py-10 space-y-6" data-testid="booking-confirmation-page">
+      <div className="max-w-2xl mx-auto px-4 sm:px-6 py-10 space-y-6 max-sm:flex max-sm:flex-col max-sm:gap-6 max-sm:space-y-0" data-testid="booking-confirmation-page">
+        {/* Proposal P30: on phones the order is set by `max-sm:order-*`: header, payment notices, arrival hub (check-in), stay facts, then the rest. */}
 
         {isOfflineCachedCopy && (
           <div
             data-testid="confirmation-offline-cache-banner"
             role="status"
-            className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex items-center justify-between gap-3 flex-wrap"
+            className="max-sm:order-[-6] rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex items-center justify-between gap-3 flex-wrap"
           >
             <span>{t("confirmation.offlineBanner")}</span>
             <button
@@ -2029,7 +2032,7 @@ export default function BookingConfirmationPage() {
         )}
 
         {/* Header */}
-        <div className="space-y-1">
+        <div className="space-y-1 max-sm:order-[-6]">
           {isGuestLinkPage && hostHeaderBrand && (
             <p data-testid="guest-link-host-name" className="text-sm font-semibold uppercase tracking-widest text-text-muted">{hostHeaderBrand}</p>
           )}
@@ -2096,7 +2099,7 @@ export default function BookingConfirmationPage() {
         </div>
 
         {isCancelled && (
-          <div className="rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-700 space-y-3">
+          <div className="max-sm:order-[-6] rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-700 space-y-3">
             <p>{t("confirmation.cancelledBanner")}</p>
             {booking.rebookingAssistUrl && (
               <a
@@ -2163,7 +2166,7 @@ export default function BookingConfirmationPage() {
         <RefundStatusTracker refunds={booking.refunds} currency={booking.currency} />
 
         {awaitingApproval && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-1" role="status" data-testid="awaiting-host-approval">
+          <div className="max-sm:order-[-5] rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-1" role="status" data-testid="awaiting-host-approval">
             <p className="text-sm text-amber-900 font-semibold">{t("confirmation.awaitingApprovalTitle")}</p>
             <p className="text-sm text-amber-800">
               {t("confirmation.awaitingApprovalBody", { deadline: approvalDeadline })}
@@ -2217,7 +2220,7 @@ export default function BookingConfirmationPage() {
         {/* PAY-010: direct-UPI payment the guest says they made — only the host can confirm it arrived. */}
         {booking.awaitingHostPaymentConfirmation && !isCancelled && (
           <div
-            className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-1"
+            className="max-sm:order-[-5] rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-1"
             role="status"
             data-testid="upi-awaiting-host-confirmation"
           >
@@ -2231,7 +2234,7 @@ export default function BookingConfirmationPage() {
         {/* A booking-site guest paid Booking.com or Airbnb, or pays at the property: there is no payment here to confirm. */}
         {booking.isOtaBooking !== true && paymentStatus === "pending" && !booking.awaitingHostPaymentConfirmation && !awaitingApproval && (
           <div
-            className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-1"
+            className="max-sm:order-[-5] rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-1"
             data-testid="payment-polling-status"
             data-poll-attempt={paymentPollAttempt}
           >
@@ -2261,7 +2264,7 @@ export default function BookingConfirmationPage() {
         )}
 
         {paymentStatus === "failed" && !awaitingApproval && (
-          <div className="rounded-xl border border-red-200 bg-red-50 p-4 space-y-3" data-testid="payment-failed-card">
+          <div className="max-sm:order-[-5] rounded-xl border border-red-200 bg-red-50 p-4 space-y-3" data-testid="payment-failed-card">
             <h2 className="text-sm font-semibold text-red-800">{t("confirmation.paymentFailed")}</h2>
             <p className="text-sm text-red-700">
               {t("confirmation.paymentFailed")}: {paymentFailureReason ?? "Your payment could not be completed."}
@@ -2329,7 +2332,7 @@ export default function BookingConfirmationPage() {
         )}
 
         {/* Stay dates */}
-        <div className="rounded-2xl border border-border-subtle bg-bg-surface shadow-level1 p-5 space-y-0 divide-y divide-border-subtle">
+        <div className="max-sm:order-[-3] rounded-2xl border border-border-subtle bg-bg-surface shadow-level1 p-5 space-y-0 divide-y divide-border-subtle">
           <div className="pb-4 flex items-start gap-3">
             <span className="text-2xl">🏠</span>
             <div>
@@ -2454,7 +2457,7 @@ export default function BookingConfirmationPage() {
             Trip Preparation and Calendar cards. Check-in CTA keeps the GUEST-030 token deep-link. */}
         {!isCancelled && (
           <section
-            className="rounded-2xl border border-brand-primary/40 bg-brand-primary/5 p-5 space-y-4"
+            className="max-sm:order-[-4] rounded-2xl border border-brand-primary/40 bg-brand-primary/5 p-5 space-y-4"
             data-testid="stay-arrival-hub"
             aria-labelledby="stay-arrival-hub-title"
           >
@@ -3168,13 +3171,20 @@ export default function BookingConfirmationPage() {
 
         {/* GUEST-086: Add/remove co-travellers with shareable arrival-hub link (hidden in companion view) */}
         {!isCancelled && !searchParams.get("ct") && (
-          <CoTravellersCard
-            bookingId={booking.bookingId ?? bookingId}
-            token={token}
-            propertyName={booking.propertyName}
-            maxCoTravellers={booking.maxAllowedCoTravellers ?? Math.max(0, (booking.maxGuests ?? 4) - 1)}
-            initialCoTravellers={booking.coTravellers}
-          />
+          <PhoneFold
+            testId="fold-co-travellers"
+            title={t("sweep.whoSTravellingWithYou")}
+            state={`${coTravellerCount ?? booking.coTravellers?.length ?? 0}/${Math.max(0, booking.maxAllowedCoTravellers ?? Math.max(0, (booking.maxGuests ?? 4) - 1))}`}
+          >
+            <CoTravellersCard
+              bookingId={booking.bookingId ?? bookingId}
+              token={token}
+              propertyName={booking.propertyName}
+              maxCoTravellers={booking.maxAllowedCoTravellers ?? Math.max(0, (booking.maxGuests ?? 4) - 1)}
+              initialCoTravellers={booking.coTravellers}
+              onCountChange={setCoTravellerCount}
+            />
+          </PhoneFold>
         )}
 
         {!isCancelled && (
@@ -3519,7 +3529,9 @@ export default function BookingConfirmationPage() {
 
         {/* GUEST-127: Early bag drop / post-checkout luggage storage */}
         {!isCancelled && (booking.bookingId ?? bookingId) > 0 && (
-          <LuggageRequestCard bookingId={Number(booking.bookingId ?? bookingId)} bookingToken={token} />
+          <PhoneFold testId="fold-luggage" title={t("sweep.luggageBagDrop")}>
+            <LuggageRequestCard bookingId={Number(booking.bookingId ?? bookingId)} bookingToken={token} />
+          </PhoneFold>
         )}
 
         {/* GUEST-129: Per-adult private check-in links */}
@@ -3532,7 +3544,9 @@ export default function BookingConfirmationPage() {
 
         {/* GUEST-130: Register daytime visitor or add overnight guest */}
         {!isCancelled && (booking.bookingId ?? bookingId) > 0 && (
-          <RegisterExtraGuestCard bookingId={Number(booking.bookingId ?? bookingId)} bookingToken={token} />
+          <PhoneFold testId="fold-extra-guest" title={t("sweep.addGuestOrVisitor")}>
+            <RegisterExtraGuestCard bookingId={Number(booking.bookingId ?? bookingId)} bookingToken={token} />
+          </PhoneFold>
         )}
 
         {/* GUEST-161..165 / GUEST-173: Remote smart-lock unlock, arrival condition photos, email opt-in/receipt forwarding & signed registration PDF */}
@@ -3557,10 +3571,12 @@ export default function BookingConfirmationPage() {
               bookingToken={token}
               checkinDate={booking.checkinDate}
             />
-            <SpecialRequestsEditorCard
-              bookingRef={deviceTrustBookingRef || effectiveBookingRef}
-              bookingToken={token}
-            />
+            <PhoneFold testId="fold-special-requests" title={t("w4d3.specialRequestsTitle")}>
+              <SpecialRequestsEditorCard
+                bookingRef={deviceTrustBookingRef || effectiveBookingRef}
+                bookingToken={token}
+              />
+            </PhoneFold>
           </>
         )}
 
