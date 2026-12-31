@@ -1,6 +1,7 @@
 import React from 'react';
 import type { MultiRoomOption, MultiRoomOptionsResponse } from '@/api/multiRoomClient';
 import { useTranslation } from '@/hooks/useTranslation';
+import { isHostelDormType } from '@/utils/dormListing';
 import type { MultiRoomLine } from './useMultiRoomQuotes';
 
 interface MultiRoomDrawerProps {
@@ -203,7 +204,7 @@ export const MultiRoomDrawer: React.FC<MultiRoomDrawerProps> = ({
               {options.rooms.map((room) => {
                 const isSelected = selectedExtraRooms.some((r) => r.listingId === room.listingId);
                 const freeCap = getRoomFreeCapacity(room);
-                const isDormOption = (room.accommodationType ?? '').toLowerCase() === 'hosteldorm';
+                const isDormOption = isHostelDormType(room.accommodationType, room.quantity, room.isDorm);
                 const disabled = (!isSelected && atLimit) || freeCap <= 0;
                 return (
                   <div
