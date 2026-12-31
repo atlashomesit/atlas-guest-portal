@@ -5,6 +5,7 @@
  * sheet (AtlasBookingCalendar via the UnitBookingWidget check-in trigger) directly.
  */
 import React from "react";
+import { observeElementResize } from "@/utils/safeResizeObserver";
 import { formatCurrency } from "@/utils/formatting";
 import type { BookingStickySummary } from "@/components/availability/UnitBookingWidget";
 import { useBookingContentVisible } from "@/hooks/useBookingContentVisible";
@@ -121,15 +122,18 @@ export const PropertyMobileStickyBar: React.FC<Props> = ({
     const apply = () => {
       const height = isVisible && bar ? Math.round(bar.getBoundingClientRect().height) : 0;
       const value = `${height}px`;
-      root.style.setProperty(STICKY_BAR_OFFSET_VAR, value);
-      body.style.setProperty(STICKY_BAR_OFFSET_VAR, value);
+      if (root.style.getPropertyValue(STICKY_BAR_OFFSET_VAR) !== value) {
+        root.style.setProperty(STICKY_BAR_OFFSET_VAR, value);
+      }
+      if (body.style.getPropertyValue(STICKY_BAR_OFFSET_VAR) !== value) {
+        body.style.setProperty(STICKY_BAR_OFFSET_VAR, value);
+      }
     };
     apply();
-    const observer = typeof ResizeObserver !== "undefined" && bar ? new ResizeObserver(apply) : null;
-    if (observer && bar) observer.observe(bar);
+    const stopObserving = observeElementResize(bar, apply);
     window.addEventListener("resize", apply);
     return () => {
-      observer?.disconnect();
+      stopObserving();
       window.removeEventListener("resize", apply);
       root.style.setProperty(STICKY_BAR_OFFSET_VAR, "0px");
       body.style.removeProperty(STICKY_BAR_OFFSET_VAR);

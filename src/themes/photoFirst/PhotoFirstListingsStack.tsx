@@ -83,7 +83,10 @@ const PhotoFirstListingsStack = () => {
             >
               <OptimizedImage
                 src={resolveCoverImage(property)}
+                fallbackSrcs={[getPropertyDesignImage(property.id)]}
                 alt={title}
+                width={1200}
+                height={800}
                 className="photofirst-stack-photo"
                 wrapperClassName="photofirst-stack-photo-inner"
                 sizes="100vw"

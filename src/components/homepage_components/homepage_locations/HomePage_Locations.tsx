@@ -466,24 +466,19 @@ const HomePage_Locations: React.FC<HomePageLocationsProps> = ({ listings }) => {
                   <OptimizedImage
                     key={`${model.listing.id}-${activeIndex}`}
                     src={imageSrc}
+                    fallbackSrcs={[
+                      ...photos.filter((_, photoIdx) => photoIdx !== activeIndex),
+                      getPropertyDesignImage(model.listing.id),
+                    ]}
                     alt={cardTitle}
+                    width={800}
+                    height={600}
                     className="ahv2-card-photo"
                     wrapperClassName="ahv2-card-photo-inner"
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     loading={index < 3 ? "eager" : undefined}
                     fetchPriority={index === 0 ? "high" : undefined}
                     showSkeleton={false}
-                    onError={() => {
-                      if (photos.length > 1) {
-                        setActiveImageIndex((prev) => {
-                          const current = prev[model.listing.id] ?? 0;
-                          return {
-                            ...prev,
-                            [model.listing.id]: (current + 1) % photos.length,
-                          };
-                        });
-                      }
-                    }}
                   />
                   {photos.length > 1 && (
                     <div className="ahv2-card-dots" aria-hidden="true">

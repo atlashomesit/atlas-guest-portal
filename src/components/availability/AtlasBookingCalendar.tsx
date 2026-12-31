@@ -20,6 +20,7 @@ import { addDays, differenceInCalendarDays, format, isSameDay, startOfMonth } fr
 import { type AtlasDateRangePickerValue } from '@/components/date/AtlasDateRangePicker';
 import { toCalendarISO } from '@/utils/date';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
+import { observeElementResize } from '@/utils/safeResizeObserver';
 import './AtlasBookingCalendar.css';
 import { useTranslation } from '@/hooks/useTranslation';
 import { translate } from '@/i18n/i18n';
@@ -579,15 +580,13 @@ export const AtlasBookingCalendar: React.FC<AtlasBookingCalendarProps> = ({
     const raf = requestAnimationFrame(reposition);
 
     // Month navigation can add or remove a week row; re-fit when the popover's size changes.
-    const resizeObserver =
-      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => reposition());
-    if (resizeObserver && popoverRef.current) resizeObserver.observe(popoverRef.current);
+    const stopObserving = observeElementResize(popoverRef.current, reposition);
 
     window.addEventListener('resize', reposition);
     window.addEventListener('scroll', reposition, true);
     return () => {
       cancelAnimationFrame(raf);
-      resizeObserver?.disconnect();
+      stopObserving();
       window.removeEventListener('resize', reposition);
       window.removeEventListener('scroll', reposition, true);
     };

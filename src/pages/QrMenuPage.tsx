@@ -21,6 +21,7 @@ import { useTranslation } from "../i18n";
 import SEO from "../components/SEO";
 import ModifierPicker from "../components/qrmenu/ModifierPicker";
 import OptimizedImage from "../components/ui/OptimizedImage";
+import { observeElementResize } from "@/utils/safeResizeObserver";
 import { sanitizeGuestImageUrl } from "../utils/guestImageUrl";
 import {
   DIETARY_FILTER_CHIPS,
@@ -976,12 +977,12 @@ export default function QrMenuPage() {
       setOrderSheetHeight(0);
       return undefined;
     }
-    const measure = () => setOrderSheetHeight(sheet.offsetHeight);
+    const measure = () => {
+      const next = sheet.offsetHeight;
+      setOrderSheetHeight((prev) => (prev === next ? prev : next));
+    };
     measure();
-    if (typeof ResizeObserver === "undefined") return undefined;
-    const observer = new ResizeObserver(measure);
-    observer.observe(sheet);
-    return () => observer.disconnect();
+    return observeElementResize(sheet, measure);
   }, [orderSheetOpen]);
 
   // Submit Order

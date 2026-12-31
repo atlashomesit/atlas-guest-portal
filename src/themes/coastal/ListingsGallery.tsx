@@ -93,7 +93,10 @@ const CoastalListingsGallery = () => {
               >
                 <OptimizedImage
                   src={resolveCoverImage(property)}
+                  fallbackSrcs={[getPropertyDesignImage(property.id)]}
                   alt={title}
+                  width={640}
+                  height={480}
                   className="coastal-gallery-photo"
                   wrapperClassName="coastal-gallery-photo-inner"
                   sizes="(max-width: 640px) 80vw, 360px"

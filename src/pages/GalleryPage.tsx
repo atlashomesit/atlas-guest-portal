@@ -278,16 +278,18 @@ const GalleryPage = () => {
                       srcSet={buildGuestImageSrcSet(item.url, GUEST_IMAGE_SRCSET_WIDTHS)}
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                       alt={`${item.propertyName} photo ${item.order + 1}`}
+                      width={640}
+                      height={480}
                       loading="lazy"
                       decoding="async"
                       onError={() =>
                         setBrokenUrls((prev) => (prev[item.url] ? prev : { ...prev, [item.url]: true }))
                       }
-                      className="h-60 w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+                      className="block aspect-[4/3] h-60 w-full object-cover transition duration-300 group-hover:scale-[1.02]"
                     />
                   ) : (
                     <div
-                      className="h-60 w-full bg-bg-muted bg-[linear-gradient(135deg,color-mix(in_srgb,var(--border-subtle)_55%,transparent)_0%,color-mix(in_srgb,var(--bg-muted)_92%,transparent)_100%)]"
+                      className="aspect-[4/3] h-60 w-full bg-bg-muted bg-[linear-gradient(135deg,color-mix(in_srgb,var(--border-subtle)_55%,transparent)_0%,color-mix(in_srgb,var(--bg-muted)_92%,transparent)_100%)]"
                       role="img"
                       aria-label={t('sweep.noPhoto', { propertyName: item.propertyName })}
                     />

@@ -20,6 +20,7 @@ import { useBooking } from '../../../contexts/BookingContext';
 import { useTranslation } from '../../../hooks/useTranslation';
 import { LANGUAGE_SWITCHER_ENABLED } from '../../../i18n/i18n'; // TASK-4517
 import { useGiftCertificatesEnabled } from '../../../utils/giftCertificateConfig';
+import { observeElementResize } from '../../../utils/safeResizeObserver';
 
 const Navbar = () => {
   const headerRef = useRef<HTMLElement>(null);
@@ -36,16 +37,16 @@ const Navbar = () => {
       // and freeze --measured-nav-height while isMenuOpen is true so expanding .mobile-menu
       // inside <header> never feeds back into .mobile-menu's calc(100dvh - var(--measured-nav-height)).
       if (isMenuOpenRef.current) return;
-      document.documentElement.style.setProperty(
-        '--measured-nav-height',
-        `${topBar.getBoundingClientRect().height}px`,
-      );
+      const nextHeight = `${Math.round(topBar.getBoundingClientRect().height)}px`;
+      // GUEST-217: skip redundant :root writes and defer ResizeObserver callbacks onto rAF so
+      // observing .navbar-topbar never causes synchronous ResizeObserver loop errors on <html>.
+      if (document.documentElement.style.getPropertyValue('--measured-nav-height') === nextHeight) return;
+      document.documentElement.style.setProperty('--measured-nav-height', nextHeight);
     };
     measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(topBar);
+    const stopObserving = observeElementResize(topBar, measure);
     return () => {
-      observer.disconnect();
+      stopObserving();
       document.documentElement.style.removeProperty('--measured-nav-height');
     };
   }, []);
@@ -55,10 +56,10 @@ const Navbar = () => {
     if (isMenuOpen) return;
     const topBar = topBarRef.current;
     if (!topBar || typeof ResizeObserver === 'undefined') return;
-    document.documentElement.style.setProperty(
-      '--measured-nav-height',
-      `${topBar.getBoundingClientRect().height}px`,
-    );
+    const nextHeight = `${Math.round(topBar.getBoundingClientRect().height)}px`;
+    if (document.documentElement.style.getPropertyValue('--measured-nav-height') !== nextHeight) {
+      document.documentElement.style.setProperty('--measured-nav-height', nextHeight);
+    }
   }, [isMenuOpen]);
   const tenant = getTenantContext();
   // When /tenants/from-domain fails locally, tenant context is null — still honour

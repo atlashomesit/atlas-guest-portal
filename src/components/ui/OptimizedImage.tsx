@@ -193,11 +193,16 @@ export const OptimizedImage = React.forwardRef<HTMLImageElement, OptimizedImageP
     }, [resetKey, displaySrc, computedSrcSet, candidateIndex]);
 
     const showPlaceholder = !safeSrc || loadFailed;
+    const hasPositionOverride = Boolean(
+      wrapperClassName && /\b(absolute|fixed|sticky|static)\b/.test(wrapperClassName),
+    );
+    const wrapperPositionClass = hasPositionOverride ? "" : "relative";
 
     if (showPlaceholder) {
       return (
         <div
-          className={`relative flex items-center justify-center overflow-hidden ${PLACEHOLDER_CLASS} ${wrapperClassName ?? ""} ${className ?? ""}`.trim()}
+          data-testid="optimized-image-fallback"
+          className={`${wrapperPositionClass} flex h-full w-full items-center justify-center overflow-hidden ${PLACEHOLDER_CLASS} ${wrapperClassName ?? ""} ${className ?? ""}`.trim()}
           role={alt ? "img" : undefined}
           aria-label={alt || undefined}
         >
@@ -220,7 +225,7 @@ export const OptimizedImage = React.forwardRef<HTMLImageElement, OptimizedImageP
     }
 
     return (
-      <div className={`relative block overflow-hidden bg-[color:color-mix(in_srgb,var(--bg-muted)_85%,transparent)] ${wrapperClassName ?? ""}`}>
+      <div className={`${wrapperPositionClass} block overflow-hidden bg-[color:color-mix(in_srgb,var(--bg-muted)_85%,transparent)] ${wrapperClassName ?? ""}`.trim()}>
         {showSkeleton && (
           <div
             className={`absolute inset-0 bg-[color:color-mix(in_srgb,var(--border-subtle)_55%,var(--bg-surface)_45%)] ${
@@ -233,7 +238,7 @@ export const OptimizedImage = React.forwardRef<HTMLImageElement, OptimizedImageP
           {...props}
           ref={setImgNode}
           alt={alt}
-          className={`${!showSkeleton || isLoaded ? "opacity-100" : "opacity-0"} ${className ?? ""}`}
+          className={`block ${!showSkeleton || isLoaded ? "opacity-100" : "opacity-0"} ${className ?? ""}`.trim()}
           decoding={decoding}
           fetchPriority={fetchPriority}
           loading={loading}
