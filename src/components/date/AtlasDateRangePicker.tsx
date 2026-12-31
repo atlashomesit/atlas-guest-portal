@@ -232,6 +232,7 @@ export const AtlasDateRangePicker: React.FC<AtlasDateRangePickerProps> = ({
 
   /** TASK-1712: Apply a quick-preset range and close the popover. */
   const handlePresetClick = (start: Date, end: Date) => {
+    autoAdvancedEndRef.current = null;
     if (applySelection(start, end)) {
       setSelectionState('RANGE_SELECTED');
       setInternalShownDate(normalizeToStartOfMonth(start));
@@ -320,14 +321,19 @@ export const AtlasDateRangePicker: React.FC<AtlasDateRangePickerProps> = ({
 
     if (selectionState === 'CHECK_IN_SELECTED') {
       if (!existingCheckIn) {
+        autoAdvancedEndRef.current = null;
         if (applySelection(startDate, null)) {
           setSelectionState('CHECK_IN_SELECTED');
         }
         return;
       }
 
-      // If we have a valid range (endDate provided and > startDate), complete it
+      // If we have a valid range (endDate provided and > startDate), complete it.
+      // Clear any provisional auto-advance marker BEFORE applySelection so clicking the
+      // auto-populated check-out date (e.g. Jan 4 after picking Jan 3) transitions cleanly
+      // to RANGE_SELECTED and enables "Use dates" instead of reverting to step 2.
       if (endDate && startDate && endDate > startDate) {
+        autoAdvancedEndRef.current = null;
         if (applySelection(startDate, endDate)) {
           setSelectionState('RANGE_SELECTED');
         }
@@ -336,6 +342,7 @@ export const AtlasDateRangePicker: React.FC<AtlasDateRangePickerProps> = ({
 
       // User clicked a date before check-in - reset with new check-in
       if (startDate < existingCheckIn) {
+        autoAdvancedEndRef.current = null;
         if (applySelection(startDate, null)) {
           setSelectionState('CHECK_IN_SELECTED');
         }
@@ -344,8 +351,11 @@ export const AtlasDateRangePicker: React.FC<AtlasDateRangePickerProps> = ({
 
       // User clicked same date or a date after check-in - treat as checkout
       const checkoutDate = endDate && endDate > existingCheckIn ? endDate : startDate;
-      if (checkoutDate > existingCheckIn && applySelection(existingCheckIn, checkoutDate)) {
-        setSelectionState('RANGE_SELECTED');
+      if (checkoutDate > existingCheckIn) {
+        autoAdvancedEndRef.current = null;
+        if (applySelection(existingCheckIn, checkoutDate)) {
+          setSelectionState('RANGE_SELECTED');
+        }
       }
       return;
     }
