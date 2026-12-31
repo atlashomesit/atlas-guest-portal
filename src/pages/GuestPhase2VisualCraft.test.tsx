@@ -22,6 +22,9 @@ vi.mock('@/hooks/useBookingContentVisible', () => ({
 const readRepo = (relPath: string) =>
   fs.readFileSync(path.resolve(__dirname, '../..', relPath), 'utf8');
 
+// The phone Reserve bar is solid since guest PR #1091 (30-12-2026): the page must not show through it.
+const SOLID_STICKY_BAR = /\.pp-m-sticky\s*\{[^}]*background-color:\s*#f{6};[^}]*[^-]backdrop-filter:\s*none;/;
+
 describe('Phase 2 Visual Craft — UX-MKT-B1, UX-GP-B1, UX-GP-B2 & Performance Polish', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -64,7 +67,7 @@ describe('Phase 2 Visual Craft — UX-MKT-B1, UX-GP-B1, UX-GP-B2 & Performance P
     expect(trigger.innerHTML).toContain('sr-only md:not-sr-only');
   });
 
-  it('UX-GP-B1: formats mobile sticky Reserve bar price with space before / night and frosted backdrop blur + tabular-nums', () => {
+  it('UX-GP-B1: formats mobile sticky Reserve bar price with space before / night on a solid bar + tabular-nums', () => {
     render(
       <PropertyMobileStickyBar
         bookable
@@ -79,7 +82,7 @@ describe('Phase 2 Visual Craft — UX-MKT-B1, UX-GP-B1, UX-GP-B2 & Performance P
     expect(bar.textContent).not.toContain('₹7,272/ night');
 
     const stickyCss = readRepo('src/components/property/PropertyMobileStickyBar.css');
-    expect(stickyCss).toContain('backdrop-filter: blur(16px)');
+    expect(stickyCss).toMatch(SOLID_STICKY_BAR);
     expect(stickyCss).toContain('font-variant-numeric: tabular-nums');
   });
 
@@ -90,7 +93,7 @@ describe('Phase 2 Visual Craft — UX-MKT-B1, UX-GP-B1, UX-GP-B2 & Performance P
     ]) {
       const css = readRepo(rel);
       expect(css).toMatch(/@media\s*\(max-width:\s*767px\)[\s\S]*?\.pp-eyebrow\s*\{\s*display:\s*none;/);
-      expect(css).toContain('backdrop-filter: blur(16px)');
+      expect(css).toMatch(SOLID_STICKY_BAR);
     }
 
     const classicDetails = readRepo('src/components/homepage_components/homepage_Propertydetails/Homepage_PropertyDetails.tsx');
