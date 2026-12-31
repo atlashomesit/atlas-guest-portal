@@ -156,13 +156,13 @@ const Terms = () => {
               className="bg-bg-surface border border-border-subtle rounded-2xl p-4 sm:p-5 shadow-level1 text-sm text-text-primary space-y-1"
             >
               <p className="font-semibold">
-                {MARKETPLACE_BRAND_BASELINE}, operated by {marketplaceLegalName}
+                {MARKETPLACE_BRAND_BASELINE}{", operated by "}{marketplaceLegalName}
               </p>
               {marketplaceHeadOffice && (
-                <p className="text-text-muted">Registered office: {marketplaceHeadOffice}</p>
+                <p className="text-text-muted">{"Registered office: "}{marketplaceHeadOffice}</p>
               )}
               <p className="text-text-muted">
-                Governing law &amp; jurisdiction: Laws of India (courts in Hyderabad, Telangana, India).
+                {"Governing law & jurisdiction: Laws of India (courts in Hyderabad, Telangana, India)."}
               </p>
             </div>
           )}

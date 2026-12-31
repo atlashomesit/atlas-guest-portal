@@ -19,6 +19,7 @@ vi.mock("../src/hooks/useTenantListings", () => ({
 vi.mock("@/api/client", () => ({
   buildApiUrl: (path: string) => `https://api.test${path}`,
   getApiHeaders: () => ({ "X-Tenant-Slug": "atlas" }),
+  isMarketplacePricingSurface: () => false,
 }));
 
 describe("TASK-8016 advertised promo choke-point", () => {

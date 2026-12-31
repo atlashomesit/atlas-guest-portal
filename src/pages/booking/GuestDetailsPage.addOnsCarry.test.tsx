@@ -14,7 +14,8 @@ import { settle } from '@/test/settle';
 window.HTMLElement.prototype.scrollIntoView = vi.fn();
 
 const createMultiRoomOrderMock = vi.fn();
-vi.mock('@/api/multiRoomClient', () => ({
+vi.mock('@/api/multiRoomClient', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/api/multiRoomClient')>()),
   createMultiRoomOrder: (...args: unknown[]) => createMultiRoomOrderMock(...args),
   createMultiRoomHold: vi.fn(),
   releaseMultiRoomHold: vi.fn(),

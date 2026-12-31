@@ -306,7 +306,7 @@ const ContactUs = () => {
                                         </a>
                                         {isMarketplace && secondaryTelHref && secondaryDisplayNumber && (
                                             <a className="inline-flex min-h-[44px] items-center font-semibold text-base text-cta-primary hover:text-cta-primary/80 transition" href={secondaryTelHref}>
-                                                {secondaryDisplayNumber} (Secondary)
+                                                {secondaryDisplayNumber}{" (Secondary)"}
                                             </a>
                                         )}
                                     </div>
@@ -319,7 +319,7 @@ const ContactUs = () => {
                                         </a>
                                         {isMarketplace && secondaryWhatsappHref && secondaryDisplayNumber && (
                                             <a className="inline-flex min-h-[44px] items-center font-semibold text-base text-cta-primary hover:text-cta-primary/80 transition" href={secondaryWhatsappHref} target="_blank" rel="noopener noreferrer">
-                                                {secondaryDisplayNumber} (Secondary)
+                                                {secondaryDisplayNumber}{" (Secondary)"}
                                             </a>
                                         )}
                                     </div>
