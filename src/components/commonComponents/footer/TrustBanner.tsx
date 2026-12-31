@@ -48,7 +48,7 @@ export const TrustBanner: React.FC = () => {
                 <div className={`grid ${gridClass} gap-6 max-sm:grid-cols-1 max-sm:w-fit max-sm:mx-auto max-sm:gap-3`}>
                     {items.map((item) => (
                         <div key={item.title} data-testid="trust-banner-item" className="flex flex-col items-center text-center gap-3 max-sm:flex-row max-sm:text-left">
-                            <div className="flex h-12 w-12 max-sm:h-6 max-sm:w-6 shrink-0 items-center justify-center rounded-full bg-primary-light text-primary-dark">
+                            <div className="flex h-12 w-12 max-sm:h-6 max-sm:w-6 max-sm:shrink-0 items-center justify-center rounded-full bg-primary-light text-primary-dark">
                                 <item.icon className="h-6 w-6 max-sm:h-5 max-sm:w-5" aria-hidden />
                             </div>
                             <span className="text-sm font-semibold text-text-primary leading-snug max-w-[150px] max-sm:max-w-none">
