@@ -261,8 +261,12 @@ function apiToNormalized(listings: PublicListing[]): NormalizedListing[] {
       const overrides = getTenantOverrides(getTenantContext()?.slug);
       const unitAddress = resolveEffectiveListingAddress(l, getTenantListingAddress(overrides, l.id)) ?? "";
 
-      const canonicalMaxGuests = l.effectiveMaxGuests ?? l.roomCapacity ?? l.maxGuests;
       const canonicalIsDorm = isHostelDormType(l.accommodationType, l.quantity, l.isDorm);
+      const baseMaxGuests = l.effectiveMaxGuests ?? l.roomCapacity ?? l.maxGuests;
+      const canonicalMaxGuests =
+        canonicalIsDorm && typeof l.quantity === "number" && l.quantity > 1
+          ? Math.max(baseMaxGuests ?? 0, l.quantity)
+          : baseMaxGuests;
 
       return {
         id: `api-${l.id}`,
@@ -355,10 +359,14 @@ function marketplaceToNormalized(items: MarketplaceApiItem[]): NormalizedListing
       ) || item.title;
     const propertySlug = getPropertySlug({ property_name: displayTitle });
     const canonicalPath = `${buildHomeUnitPath(propertySlug, item.id)}?tenant=${encodeURIComponent(item.tenantSlug)}`;
-    const canonicalMaxGuests = item.effectiveMaxGuests ?? item.roomCapacity ?? item.maxGuests;
     const itemAccommodationType = (item as Record<string, unknown>).accommodationType as string ?? null;
     const itemQuantity = item.quantity ?? (typeof (item as Record<string, unknown>).quantity === "number" ? ((item as Record<string, unknown>).quantity as number) : null);
     const canonicalIsDorm = isHostelDormType(itemAccommodationType, itemQuantity, item.isDorm);
+    const baseMaxGuests = item.effectiveMaxGuests ?? item.roomCapacity ?? item.maxGuests;
+    const canonicalMaxGuests =
+      canonicalIsDorm && typeof itemQuantity === "number" && itemQuantity > 1
+        ? Math.max(baseMaxGuests ?? 0, itemQuantity)
+        : baseMaxGuests;
     return {
     id: `mp-${item.id}`,
     numericId: item.id,
@@ -637,15 +645,19 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     const fromTotal = Number(guestsParam) || 0;
     const total = Math.max(fromBreakdown, fromTotal);
     // A hand-edited URL (?guests=-2) must not become a nonsense filter.
-    return total > 0 ? Math.min(Math.floor(total), MAX_GUESTS_FILTER) : null;
+    // GCP-165: never clamp URL guest counts downward before evaluating unit.effectiveMaxGuests,
+    // so /search?guests=25 (or >100) never matches a smaller room or downgrades /api/availability/flexible.
+    return Number.isFinite(total) && total > 0 ? Math.floor(total) : null;
   }, [adultsParam, childrenParam, guestsParam]);
   const searchedAdults = useMemo(() => {
-    const n = Math.floor(Number(adultsParam) || 0);
-    return n > 0 ? Math.min(n, MAX_GUESTS_FILTER) : null;
+    const raw = Number(adultsParam);
+    const n = Number.isFinite(raw) ? Math.floor(raw) : 0;
+    return n > 0 ? n : null;
   }, [adultsParam]);
   const searchedChildren = useMemo(() => {
-    const n = Math.floor(Number(childrenParam) || 0);
-    return n > 0 ? Math.min(n, MAX_GUESTS_FILTER) : null;
+    const raw = Number(childrenParam);
+    const n = Number.isFinite(raw) ? Math.floor(raw) : 0;
+    return n > 0 ? n : null;
   }, [childrenParam]);
   // R11-P35 Row 8: When searching with ?guests=N alone (no children breakdown), treat all guests
   // as adults for maxAdults filtering (matching AvailabilityService, PricingService & MarketplaceController).
@@ -655,8 +667,9 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     return null;
   }, [searchedAdults, guests, searchedChildren]);
   const searchedInfants = useMemo(() => {
-    const n = Math.floor(Number(infantsParam) || 0);
-    return n > 0 ? Math.min(n, MAX_GUESTS_FILTER) : null;
+    const raw = Number(infantsParam);
+    const n = Number.isFinite(raw) ? Math.floor(raw) : 0;
+    return n > 0 ? n : null;
   }, [infantsParam]);
   const minPrice = useMemo(() => Number(minPriceParam) || null, [minPriceParam]);
   const maxPrice = useMemo(() => Number(maxPriceParam) || null, [maxPriceParam]);
@@ -1091,12 +1104,12 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     if (!guests) return null;
     if (isMarketplaceSearch) return guests >= 2 ? t("guestCounts.marketplaceOnePlace", { count: guests }) : null;
     if (listings.length === 0) return null;
-    if (listings.some((l) => l.maxGuests >= guests)) {
+    if (listings.some((l) => (l.effectiveMaxGuests ?? l.maxGuests) >= guests)) {
       if (
         (effectiveSearchedAdults != null || searchedChildren != null) &&
         !listings.some(
           (l) =>
-            l.maxGuests >= guests &&
+            (l.effectiveMaxGuests ?? l.maxGuests) >= guests &&
             (effectiveSearchedAdults == null || l.maxAdults == null || effectiveSearchedAdults <= l.maxAdults) &&
             (searchedChildren == null || l.maxChildren == null || searchedChildren <= l.maxChildren),
         )
@@ -1109,7 +1122,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     for (const l of listings) {
       if (l.propertyId == null) continue;
       const key = String(l.propertyId);
-      byProperty.set(key, [...(byProperty.get(key) ?? []), l.maxGuests]);
+      byProperty.set(key, [...(byProperty.get(key) ?? []), l.effectiveMaxGuests ?? l.maxGuests]);
     }
     const twoRooms = [...byProperty.values()].some((caps) => {
       const [first = 0, second = 0] = [...caps].sort((a, b) => b - a);

@@ -34,7 +34,7 @@ describe('GUEST-118 / TASK-1040433 / TASK-1040434 helpers', () => {
     expect(resolveNavTo({ label: 'Location', to: '/location' }, { marketplace: false, search: '' })).toBe('/location');
   });
 
-  it('shares MAX_GUESTS = 20 across search bar and search filter', () => {
-    expect(MAX_GUESTS).toBe(20);
+  it('shares MAX_GUESTS = 100 across search bar and search filter', () => {
+    expect(MAX_GUESTS).toBe(100);
   });
 });

@@ -28,7 +28,8 @@ import {
 } from '@/utils/flexibleSearch';
 import { useTranslation } from '@/hooks/useTranslation';
 
-export const MAX_GUESTS = 20;
+// GCP-165: Match canonical platform guest ceiling (ListingsController.cs & listingClient.ts = 100).
+export const MAX_GUESTS = 100;
 const DEBOUNCE_MS = 300;
 
 // BOUNDARY: `?checkIn=YYYY-MM-DD` parses as a UTC-midnight INSTANT, so it needs converting to
