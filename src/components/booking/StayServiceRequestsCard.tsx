@@ -268,18 +268,18 @@ export const StayServiceRequestsCard: React.FC<StayServiceRequestsCardProps> = (
             className="sm:col-span-2 rounded-xl border border-border-subtle bg-bg-surface px-3 py-2 text-xs text-text-primary"
           />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 max-sm:flex-col max-sm:items-stretch">
           <input
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder={t('serviceRequests.optionalNotePlaceholder')}
-            className="flex-1 rounded-xl border border-border-subtle bg-bg-surface px-3 py-2 text-xs text-text-primary"
+            className="flex-1 max-sm:flex-none max-sm:min-h-11 rounded-xl border border-border-subtle bg-bg-surface px-3 py-2 text-xs text-text-primary"
           />
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-brand-primary px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+            className="inline-flex min-h-9 max-sm:min-h-11 max-sm:justify-center max-sm:whitespace-nowrap items-center gap-1.5 rounded-xl bg-brand-primary px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
           >
             <Send className="w-3.5 h-3.5" aria-hidden="true" />
             {t('serviceRequests.submit')}

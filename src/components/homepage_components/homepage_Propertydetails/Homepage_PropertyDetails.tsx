@@ -2727,7 +2727,7 @@ useEffect(() => {
               >
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-2 min-h-[44px]">
                   <div className="min-w-0">
-                    <div className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">
+                    <div className="text-[11px] font-semibold uppercase tracking-wide max-sm:text-xs max-sm:tracking-normal text-text-muted">
                       {t('propertyDetails.yourStayPriceBreakdown')}
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5 tabular-nums">
@@ -2916,7 +2916,7 @@ useEffect(() => {
             )}
 
             {/* ---- Two-column main ---- */}
-            <div className="pp-main pb-40 md:pb-8">
+            <div className="pp-main pb-40 max-sm:pb-0 md:pb-8">
 
               {/* ===== LEFT COLUMN ===== */}
               <div>

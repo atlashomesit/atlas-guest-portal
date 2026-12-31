@@ -2559,7 +2559,7 @@ export default function BookingConfirmationPage() {
                 {t("confirmation.whatsappPendingNote", { bookingId: String(booking.bookingId) })}
               </p>
             )}
-            <div className="flex flex-wrap gap-2.5">
+            <div className="flex flex-wrap gap-2.5 max-sm:flex-col">
               {hasWhatsAppContact && (
                 <a
                   href={messageHostWhatsappUrl || whatsappUrl}
@@ -2671,7 +2671,7 @@ export default function BookingConfirmationPage() {
         {/* TASK-1476: QR check-in code — guests can scan on arrival to confirm identity
             TASK-4437: only show QR once the rotating qrToken is available; show loading state until then */}
         {!isCancelled && token && (
-          <div className="rounded-2xl border border-border-subtle bg-bg-surface shadow-level1 p-5 flex flex-col items-center gap-3" data-testid="confirmation-qr-section">
+          <div className="rounded-2xl border border-border-subtle bg-bg-surface shadow-level1 p-5 flex flex-col items-center gap-3 max-sm:empty:hidden" data-testid="confirmation-qr-section">
             {qrTokenLoading ? (
               <>
                 <div className="w-[180px] h-[180px] bg-gray-100 rounded-lg flex items-center justify-center animate-pulse">

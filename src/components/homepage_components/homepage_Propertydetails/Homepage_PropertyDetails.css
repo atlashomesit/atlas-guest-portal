@@ -1306,3 +1306,9 @@
   .pp-actions-slot:empty { display: none; }
   .pp-root .lv-booking-total b { font-family: inherit; font-weight: 700; font-variant-numeric: tabular-nums lining-nums; }
 }
+
+/* Mobile UX r2 (w203-g1 L2): on phones .pp-root alone keeps the room for the sticky bar; the inner two paddings only stacked into a blank screen. */
+@media (max-width: 639px) {
+  .pp-root .pp-booking-col,
+  .pp-root .pp-booking-col > :last-child { padding-bottom: 0; }
+}

@@ -38,7 +38,7 @@ export default function GuestLinkFooter() {
   const termsTo = `/terms${stayQuery}`;
 
   return (
-    <footer data-testid="guest-link-footer" className="flex flex-wrap justify-center gap-2 px-4 pb-24 pt-4 text-sm text-text-muted">
+    <footer data-testid="guest-link-footer" className="flex flex-wrap justify-center gap-2 px-4 pb-24 pt-4 text-sm text-text-muted max-sm:pb-28">
       {whatsapp && (
         <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={LINK_CLASS} data-testid="guest-link-help">
           {t("guestLink.chatSupport")}

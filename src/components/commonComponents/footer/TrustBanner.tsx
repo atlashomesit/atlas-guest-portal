@@ -43,15 +43,15 @@ export const TrustBanner: React.FC = () => {
         : 'grid-cols-2 lg:grid-cols-4';
 
     return (
-        <div className="bg-bg-surface border-y border-border-subtle py-8">
+        <div className="bg-bg-surface border-y border-border-subtle py-8 max-sm:py-6">
             <div className="mx-auto max-w-[1240px] px-4 md:px-8">
-                <div className={`grid ${gridClass} gap-6`}>
+                <div className={`grid ${gridClass} gap-6 max-sm:grid-cols-1 max-sm:w-fit max-sm:mx-auto max-sm:gap-3`}>
                     {items.map((item) => (
-                        <div key={item.title} data-testid="trust-banner-item" className="flex flex-col items-center text-center gap-3">
-                            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-light text-primary-dark">
-                                <item.icon className="h-6 w-6" aria-hidden />
+                        <div key={item.title} data-testid="trust-banner-item" className="flex flex-col items-center text-center gap-3 max-sm:flex-row max-sm:text-left">
+                            <div className="flex h-12 w-12 max-sm:h-6 max-sm:w-6 max-sm:shrink-0 items-center justify-center rounded-full bg-primary-light text-primary-dark">
+                                <item.icon className="h-6 w-6 max-sm:h-5 max-sm:w-5" aria-hidden />
                             </div>
-                            <span className="text-sm font-semibold text-text-primary leading-snug max-w-[150px]">
+                            <span className="text-sm font-semibold text-text-primary leading-snug max-w-[150px] max-sm:max-w-none">
                                 {item.title}
                             </span>
                         </div>

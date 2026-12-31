@@ -201,7 +201,7 @@ const Footer = () => {
         <>
         <TrustBanner />
         <footer
-            className='pt-14 md:pt-20 pb-[calc(7rem+var(--safe-area-bottom,env(safe-area-inset-bottom,0px)))] md:pb-[calc(6rem+var(--safe-area-bottom,env(safe-area-inset-bottom,0px)))] px-[max(5%,env(safe-area-inset-left,0px))] text-[var(--footer-text)] border-t border-[color:var(--border-subtle)]'
+            className='pt-14 md:pt-20 pb-[calc(7rem+var(--safe-area-bottom,env(safe-area-inset-bottom,0px)))] md:pb-[calc(6rem+var(--safe-area-bottom,env(safe-area-inset-bottom,0px)))] max-sm:pb-[calc(13rem+var(--safe-area-bottom,env(safe-area-inset-bottom,0px))+var(--pp-sticky-bar-offset,0px)+var(--atlas-cookie-bar-h,0px))] px-[max(5%,env(safe-area-inset-left,0px))] text-[var(--footer-text)] border-t border-[color:var(--border-subtle)]'
             style={{ background: 'var(--footer-bg)' }}
         >
             <div className='max-w-luxury mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-10 lg:items-start'>
@@ -251,7 +251,7 @@ const Footer = () => {
 
                 <div className='text-center lg:text-left'>
                     <h2 className='font-display text-lg font-semibold mb-2 text-[var(--footer-heading)] leading-tight' style={{ fontFamily: 'var(--font-family-display)' }}>{t('footer.quickLinks')}</h2>
-                    <div className='flex flex-col gap-0.5 text-base'>
+                    <div className='flex flex-col gap-0.5 text-base max-sm:grid max-sm:grid-cols-2'>
                         {primaryNav.filter((item) => !item.hidden).map((item) => (
                             <Link key={item.label} to={resolveNavTo(item, navCtx)} className='inline-flex min-h-11 items-center justify-center lg:justify-start text-[var(--footer-link)] hover:text-[var(--footer-link-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--footer-link-hover)] rounded transition-colors'>
                                 {translateNavLabel(item.label)}
@@ -315,7 +315,7 @@ const Footer = () => {
 
             <div className='flex flex-col sm:flex-row items-center justify-center gap-2 text-sm text-center mt-12 md:mt-16 pt-8 border-t border-white/10 text-[var(--footer-link)]'>
                 <div className='flex items-center gap-x-2 gap-y-1 flex-wrap justify-center'>
-                    <span className='inline-flex min-h-11 items-center'>
+                    <span className='inline-flex min-h-11 items-center max-sm:basis-full max-sm:justify-center'>
                         © {year} {footerBrand}
                     </span>
                     <span className='hidden sm:inline' aria-hidden='true'>|</span>
@@ -327,7 +327,7 @@ const Footer = () => {
                     <span aria-hidden='true'>|</span>
                     <Link to={navTo('/contact')} className='inline-flex min-h-11 items-center px-1 hover:text-[var(--footer-link-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--footer-link-hover)] rounded transition-colors'>{t('footer.contact')}</Link>
                     {showPoweredBy && (<>
-                        <span aria-hidden='true'>|</span>
+                        <span className='max-sm:hidden' aria-hidden='true'>|</span>
                         <PoweredByAtlasLink slug={poweredBySlug} medium="tenant-site" />
                     </>)}
                 </div>
