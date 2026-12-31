@@ -24,7 +24,7 @@ import BnbCustomQuestionsSection from "../components/checkin/BnbCustomQuestionsS
 import ArrivalSlotPickerCard from "../components/checkin/ArrivalSlotPickerCard"; // BNB-134
 import CheckinVerificationBanner from "../components/checkin/CheckinVerificationBanner"; // GUEST-177 & GUEST-180
 import { useTranslation } from "../i18n";
-import { useIsPhone } from "@/hooks/useIsPhone";
+import { PHONE_QUERY, useIsPhone } from "@/hooks/useIsPhone";
 import { PhoneStickyAction } from "@/components/booking/PhoneStickyAction";
 import { formatDateInTimezone } from "@/utils/dateHelpers";
 import { IndianPinAddressFields } from "@/components/forms/IndianPinAddressFields";
@@ -403,6 +403,11 @@ function SelfCheckInBooking() {
   const [lastName, setLastName] = useState("");
   const [details, setDetails] = useState<CheckinDetails | null>(null);
   const [step, setStep] = useState<Step>(urlRef ? "auth" : "auth");
+  // Proposal P32: with the tick box and Continue in the phone bar, a step must open at its top, not where the last one ended.
+  // "instant": the site sets `html { scroll-behavior: smooth }`, which "auto" would follow.
+  useEffect(() => {
+    if (window.matchMedia?.(PHONE_QUERY)?.matches) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [step]);
   const continueFromIdUploadRef = useRef<() => void>(() => {});
   const digilockerOutcome = (searchParams.get("digilocker") ?? "").trim().toLowerCase();
   const [scannerGuestIndex, setScannerGuestIndex] = useState<number | null>(null);
