@@ -418,10 +418,10 @@ export default function MyBookingsPage() {
                   ? `/booking/${b.id}?t=${encodeURIComponent(b.token)}&tenant=${encodeURIComponent(b.tenantSlug)}`
                   : `/booking/${b.id}?t=${encodeURIComponent(b.token)}`;
               return (
-                <div key={b.id} className="space-y-2">
+                <div key={b.id} className="rounded-2xl border border-border-subtle bg-bg-surface shadow-level1 hover:border-brand-primary/40 hover:shadow-level2 transition-all">
                 <Link
                   to={bookingDetailHref}
-                  className="group block rounded-2xl border border-border-subtle bg-bg-surface px-4 sm:px-5 py-4 shadow-level1 hover:border-brand-primary/40 hover:shadow-level2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
+                  className="group block rounded-2xl px-4 sm:px-5 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-0.5 flex-1 min-w-0">
@@ -460,7 +460,7 @@ export default function MyBookingsPage() {
                   )}
                 </Link>
                 {(canReview || alreadyReviewed || (canRebook && rebookHref)) && (
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 px-4 sm:px-5 pb-4">
                   {canReview && (
                     <Link
                       to={`/review/${b.id}?t=${encodeURIComponent(b.token)}`}

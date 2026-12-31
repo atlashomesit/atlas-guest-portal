@@ -355,12 +355,17 @@ export default function FavoritesPage() {
     }
   };
 
+  // Proposal P31: on phones your own saved homes come straight after the heading; a shared link opens as before.
+  const homesFirst = !shareToken && !searchParams.get("data") && !boardToken;
+  const headerOrder = homesFirst ? "max-sm:order-[-2]" : "";
+  const homesOrder = homesFirst ? "max-sm:order-[-1]" : "";
+
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-10 space-y-4 sm:space-y-6">
+    <div className={`max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-10 space-y-4 sm:space-y-6 ${homesFirst ? "max-sm:flex max-sm:flex-col max-sm:gap-4 max-sm:space-y-0" : ""}`}>
       <SEO title={t('r5.favorites.seoTitle', { brand: brandName })} description={t('r5.favorites.seoDescription', { brand: brandName })} />
       {/* TASK-1299: Shared wishlist banner */}
       {sharedWishlistIds && (
-        <div className="rounded-xl border border-brand-primary/30 bg-brand-primary/5 px-4 py-3 text-sm text-text-primary">
+        <div className={`rounded-xl border border-brand-primary/30 bg-brand-primary/5 px-4 py-3 text-sm text-text-primary ${headerOrder}`}>
           👥{" "}
           {sharedWishlistIds.length === 1
             ? t("favorites.sharedBannerSingle", { count: sharedWishlistIds.length })
@@ -368,7 +373,7 @@ export default function FavoritesPage() {
           <Link to="/favorites" className="ml-2 inline-flex min-h-[44px] items-center text-brand-primary underline underline-offset-2">{t("favorites.viewOwnWishlist")}</Link>
         </div>
       )}
-      <div className="flex items-center justify-between gap-2 flex-wrap">
+      <div className={`flex items-center justify-between gap-2 flex-wrap ${headerOrder}`}>
         <h1 className="text-2xl font-bold text-text-primary">{t("favorites.savedHomesHeading")}</h1>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {/* TASK-4010 / MKT-124: Sync status indicator */}
@@ -465,9 +470,11 @@ export default function FavoritesPage() {
       />
 
       {loading ? (
-        <LoadingState kind="skeleton-grid" count={6} message={t("favorites.loadingSavedHomes")} />
+        <div className={homesOrder}>
+          <LoadingState kind="skeleton-grid" count={6} message={t("favorites.loadingSavedHomes")} />
+        </div>
       ) : error ? (
-        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 space-y-3">
+        <div className={`rounded-2xl border border-border-subtle bg-bg-surface p-6 space-y-3 ${homesOrder}`}>
           <p className="text-text-secondary">{error}</p>
           <button
             type="button"
@@ -478,7 +485,7 @@ export default function FavoritesPage() {
           </button>
         </div>
       ) : favorites.length === 0 ? (
-        <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 sm:p-10 text-center space-y-4 shadow-level1">
+        <div className={`rounded-2xl border border-border-subtle bg-bg-surface p-6 sm:p-10 text-center space-y-4 shadow-level1 ${homesOrder}`}>
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-primary/10 text-brand-primary" aria-hidden="true">
             <FaHeart className="h-5 w-5" />
           </div>
@@ -508,7 +515,7 @@ export default function FavoritesPage() {
             listingIds={favorites.map((listing) => listing.id)}
           />
         )}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div data-testid="favorites-grid" className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 ${homesOrder}`}>
           {favorites.map((l) => {
             const path = listingPath(l);
             const dailyBreakdown = getDailyListingPricing(l.id);
