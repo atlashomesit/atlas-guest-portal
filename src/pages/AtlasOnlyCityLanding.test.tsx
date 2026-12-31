@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { render } from "@testing-library/react";
 
 import AtlasOnlyCityLanding from "./AtlasOnlyCityLanding";
@@ -20,22 +20,32 @@ vi.mock("@/tenant/tenantOverrides", () => ({
 import { getTenantContext } from "@/tenant/tenantContext";
 import { shouldHideAtlasBranding } from "@/tenant/tenantOverrides";
 
-describe("AtlasOnlyCityLanding (TASK-7194)", () => {
+function LocationProbe() {
+  const loc = useLocation();
+  return <div data-testid="current-path">{loc.pathname}</div>;
+}
+
+describe("AtlasOnlyCityLanding (GUEST-217)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("redirects white-label tenants away from Atlas SEO city guides", () => {
-    vi.mocked(getTenantContext).mockReturnValue({ slug: "staybycf", name: "Stay by CF" });
+  it("renders CityLandingPage instead of silently redirecting white-label or showcase tenants to /", () => {
+    vi.mocked(getTenantContext).mockReturnValue({ slug: "atlas-showcase", name: "Atlas Showcase" });
     vi.mocked(shouldHideAtlasBranding).mockReturnValue(true);
 
-    const { container } = render(
+    const { getByTestId } = render(
       <MemoryRouter initialEntries={["/homestays-in-hyderabad"]}>
-        <AtlasOnlyCityLanding citySlug="hyderabad" />
+        <LocationProbe />
+        <Routes>
+          <Route path="/homestays-in-hyderabad" element={<AtlasOnlyCityLanding citySlug="hyderabad" />} />
+          <Route path="/" element={<div data-testid="home-fallback">Home</div>} />
+        </Routes>
       </MemoryRouter>,
     );
 
-    expect(container.querySelector('[data-testid="city-landing"]')).toBeNull();
+    expect(getByTestId("current-path")).toHaveTextContent("/homestays-in-hyderabad");
+    expect(getByTestId("city-landing")).toHaveTextContent("hyderabad");
   });
 
   it("renders city landing for atlas marketplace surfaces", () => {
@@ -43,7 +53,7 @@ describe("AtlasOnlyCityLanding (TASK-7194)", () => {
     vi.mocked(shouldHideAtlasBranding).mockReturnValue(false);
 
     const { getByTestId } = render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={["/homestays-in-hyderabad"]}>
         <AtlasOnlyCityLanding citySlug="hyderabad" />
       </MemoryRouter>,
     );

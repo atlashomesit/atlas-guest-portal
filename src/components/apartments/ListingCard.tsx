@@ -277,13 +277,16 @@ const ListingCard: React.FC<ListingCardProps> = ({
         <a
           href={href}
           aria-label={t('sweep.viewPhotosAndRoom', { resolvedDisplayName })}
-          className="relative h-56 w-full shrink-0 overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[color:var(--accent-primary)]"
+          className="relative block aspect-[4/3] h-56 w-full shrink-0 overflow-hidden bg-bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[color:var(--accent-primary)]"
         >
           <OptimizedImage
             src={image?.trim() ? image : getPropertyDesignImage(id)}
+            fallbackSrcs={[getPropertyDesignImage(id)]}
             alt={resolvedDisplayName}
-            className="h-full w-full object-cover transition duration-200 md:group-hover:scale-105"
-            wrapperClassName="h-full"
+            width={640}
+            height={480}
+            className="block h-full w-full object-cover transition duration-200 md:group-hover:scale-105"
+            wrapperClassName="h-full w-full"
             sizes="(max-width: 768px) 100vw, 33vw"
           />
           <span className="absolute left-3 top-3 rounded-full bg-[color:color-mix(in_srgb,var(--bg-surface)_90%,transparent)] px-3 py-1 text-xs font-semibold text-text-primary">
@@ -291,12 +294,15 @@ const ListingCard: React.FC<ListingCardProps> = ({
           </span>
         </a>
       ) : (
-        <button type="button" onClick={onClick} aria-label={t('sweep.viewPhotosAndRoom', { resolvedDisplayName })} className="relative h-56 w-full shrink-0 overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[color:var(--accent-primary)]">
+        <button type="button" onClick={onClick} aria-label={t('sweep.viewPhotosAndRoom', { resolvedDisplayName })} className="relative block aspect-[4/3] h-56 w-full shrink-0 overflow-hidden bg-bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[color:var(--accent-primary)]">
           <OptimizedImage
             src={image?.trim() ? image : getPropertyDesignImage(id)}
+            fallbackSrcs={[getPropertyDesignImage(id)]}
             alt={resolvedDisplayName}
-            className="h-full w-full object-cover transition duration-200 md:group-hover:scale-105"
-            wrapperClassName="h-full"
+            width={640}
+            height={480}
+            className="block h-full w-full object-cover transition duration-200 md:group-hover:scale-105"
+            wrapperClassName="h-full w-full"
             sizes="(max-width: 768px) 100vw, 33vw"
           />
           <span className="absolute left-3 top-3 rounded-full bg-[color:color-mix(in_srgb,var(--bg-surface)_90%,transparent)] px-3 py-1 text-xs font-semibold text-text-primary">

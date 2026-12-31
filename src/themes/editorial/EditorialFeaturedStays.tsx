@@ -102,8 +102,12 @@ const EditorialFeaturedStays = () => {
                 <div className="editorial-chapter-media">
                   <OptimizedImage
                     src={resolveCoverImage(property)}
+                    fallbackSrcs={[getPropertyDesignImage(property.id)]}
                     alt={title}
+                    width={800}
+                    height={600}
                     className="editorial-chapter-photo"
+                    wrapperClassName="h-full w-full"
                     sizes="(max-width: 768px) 100vw, 50vw"
                     loading={index < 1 ? "eager" : undefined}
                     showSkeleton={false}

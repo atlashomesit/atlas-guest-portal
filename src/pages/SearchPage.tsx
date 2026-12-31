@@ -268,7 +268,7 @@ function apiToNormalized(listings: PublicListing[]): NormalizedListing[] {
         id: `api-${l.id}`,
         numericId: l.id,
         title: getListingDisplayName(l.id, l.name || l.propertyName, l.displayName),
-        location: dedupeLocationCity(unitAddress),
+        location: dedupeLocationCity(unitAddress) || (l.city ?? ""),
         pricePerNight: l.baseNightlyRate ?? 0,
         maxGuests: canonicalMaxGuests,
         effectiveMaxGuests: canonicalMaxGuests,
@@ -1005,7 +1005,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     if (hasInvalidDates) return [];
 
     return listings.filter((unit) => {
-      if (isMarketplaceSearch && destinationParam?.trim()) {
+      if (destinationParam?.trim()) {
         const dest = destinationParam.trim().toLowerCase();
         const haystack = `${unit.location} ${unit.title}`.toLowerCase();
         if (!haystack.includes(dest)) return false;
@@ -1539,8 +1539,8 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
             </p>
           )}
           <h1 className="text-3xl font-bold text-text-primary sm:text-4xl" data-testid="search-results-h1">
-            {isMarketplaceSearch && destinationParam
-              ? `Stays in ${destinationParam}`
+            {destinationParam?.trim()
+              ? `Stays in ${destinationParam.trim()}`
               : checkIn && checkOut
               ? !hasInvalidDates && (isLoading || dateAvailLoading)
                 ? `${t("searchPage.checkingAvailability")}…`
@@ -2404,9 +2404,10 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                 <div className="search-card__media">
                   <OptimizedImage
                     src={unit.imageUrl?.trim() ? unit.imageUrl : getPropertyDesignImage(unit.numericId)}
+                    fallbackSrcs={[getPropertyDesignImage(unit.numericId)]}
                     alt={unit.title ?? t("r5.search.propertyListing")}
-                    className="h-full w-full object-cover"
-                    wrapperClassName="h-full"
+                    className="block h-full w-full object-cover"
+                    wrapperClassName="h-full w-full"
                     sizes="(max-width: 640px) 100vw, 50vw"
                     // [img-opt-6] CLS fix (2026-09-26): `.search-card__media` already reserves a
                     // fixed 12.5rem height via CSS (search-page.css), but the <img> itself carried

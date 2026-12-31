@@ -12,6 +12,7 @@ import { formatCurrency } from '@/utils/formatting';
 import { razorpayOrderAmountInrToPaise } from '@/utils/razorpayOrderAmount';
 import CancellationMilestoneTimeline from '@/components/booking/CancellationMilestoneTimeline';
 import { isRazorpayDomainOrBusinessFailure, mapRazorpayFailureCode } from '@/utils/razorpayGuestErrors';
+import { observeElementResize } from '@/utils/safeResizeObserver';
 import {
   failureDetailsFromRazorpayEvent,
   reportPaymentFailure,
@@ -1468,16 +1469,18 @@ export default function EmbedPage() {
   // Height postMessage
   useEffect(() => {
     if (!embedKey || !config) return;
+    let lastSentHeight = -1;
     const send = () => {
       const h = containerRef.current?.scrollHeight ?? document.body.scrollHeight;
+      if (h === lastSentHeight) return;
+      lastSentHeight = h;
       try { window.parent.postMessage({ type: 'atlas-embed-resize', embedKey, height: h }, '*'); } catch { /* noop */ }
     };
     send();
-    const ro = new ResizeObserver(send);
-    if (containerRef.current) ro.observe(containerRef.current);
+    const stopObserving = observeElementResize(containerRef.current, send);
     window.addEventListener('resize', send);
     const id = window.setInterval(send, 1000);
-    return () => { ro.disconnect(); window.removeEventListener('resize', send); window.clearInterval(id); };
+    return () => { stopObserving(); window.removeEventListener('resize', send); window.clearInterval(id); };
   }, [embedKey, config, loading, step, selectedListing, bookingResult]);
 
   const brand = config?.brandColor?.trim() || '#0f766e';

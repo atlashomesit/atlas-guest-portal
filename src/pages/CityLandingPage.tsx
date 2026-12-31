@@ -2,7 +2,7 @@ import { useMarketplaceCardPrices, type MarketplaceCardPriceItem } from '../hook
 import { hasRazorpayRail } from '../tenant/paymentRail';
 import { isPaidOnAtlastays } from '../tenant/paymentCollector';
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import ListingCard from "@/components/apartments/ListingCard";
 import SEO from "@/components/SEO";
@@ -11,11 +11,21 @@ import { buildApiUrl } from "@/api/client";
 import { filterGuestImageUrls, sanitizeGuestImageUrl } from "@/utils/guestImageUrl";
 import { getListingDisplayName } from "@/lib/listingDisplayName";
 import { buildHomeUnitPath, getPropertySlug } from "@/utils/navigation";
-import { listingMatchesCityKeywords, marketplaceListingMatchesCityKeywords } from "@/utils/cityListingFilter";
-import { withTenantBrandInCopy } from "@/tenant/displayBrand";
-import { getTenantContext } from "@/tenant/tenantContext";
-import { getTenantOverrides, getTenantPublicListingIdAllowlist } from "@/tenant/tenantOverrides";
+import {
+  collectAvailableTenantCities,
+  listingMatchesCityKeywords,
+  marketplaceListingMatchesCityKeywords,
+  type AvailableTenantCity,
+} from "@/utils/cityListingFilter";
+import { getTenantBrandName, withTenantBrandInCopy } from "@/tenant/displayBrand";
+import { getInternalTenantRobots, getTenantContext } from "@/tenant/tenantContext";
+import {
+  getTenantOverrides,
+  getTenantPublicListingIdAllowlist,
+  shouldHideAtlasBranding,
+} from "@/tenant/tenantOverrides";
 import { isAtlastaysMarketplaceSurface, isMarketplaceMode } from "@/tenant/tenantResolver";
+import { CITY_DIRECTORY } from "@/content/cities/cityDirectory";
 
 import coorgContent from "@/content/cities/coorg.json";
 import goaContent from "@/content/cities/goa.json";
@@ -344,10 +354,23 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
     return out;
   }, [searchParams]);
   const content = CITY_CONTENT[citySlug];
+  const tenant = getTenantContext();
+  const tenantOverrides = getTenantOverrides(tenant?.slug);
+  const hideAtlasBranding = shouldHideAtlasBranding(tenant, tenantOverrides);
+  const onMarketplaceHost = isMarketplaceMode() && isAtlastaysMarketplaceSurface();
   // MKT-055: on marketplace surfaces, never leak a single host tenant's name into city-guide copy.
   const isMarketplaceSurface =
+    onMarketplaceHost ||
     forwardedParams.get("brand") === "atlastays" ||
-    (typeof window !== "undefined" && window.location.hostname.toLowerCase().includes("atlastays"));
+    (typeof window !== "undefined" &&
+      window.location.hostname.toLowerCase().includes("atlastays") &&
+      !tenant?.slug);
+  // GUEST-217 / TASK-7194: white-label & showcase tenants stay honestly on `/homestays-in-{city}`
+  // with their own city-filtered inventory (or honest empty-city view) without leaking Atlas's
+  // hardcoded Hyderabad/Goa editorial guide prose (KPHB, HITECity, Jubilee Hills, etc.).
+  const isNonAtlasTenant = Boolean(tenant) && hideAtlasBranding && !onMarketplaceHost;
+  const showAtlasEditorialGuide = !isNonAtlasTenant;
+  const tenantBrandName = getTenantBrandName();
   const copyBrandOverride = isMarketplaceSurface ? "Atlastays" : undefined;
   const pageCopy = useMemo(
     () => ({
@@ -363,6 +386,7 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
     [content, copyBrandOverride],
   );
   const [cards, setCards] = useState<CityLandingCard[] | null>(null);
+  const [availableCities, setAvailableCities] = useState<AvailableTenantCity[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
@@ -400,20 +424,23 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
           if (signal.aborted) return;
           const matched = rows.filter((row) => marketplaceListingMatchesCityKeywords(row, content.listingKeywords));
           setCards(matched.map(toMarketplaceCardModel));
+          setAvailableCities([]);
         } else {
           const data = await fetchPublicListings(timeoutAc.signal);
           if (signal.aborted) return;
-          const tenantOverrides = getTenantOverrides(getTenantContext()?.slug);
-          const allow = getTenantPublicListingIdAllowlist(tenantOverrides);
-          let rows = data.filter((row) => listingMatchesCityKeywords(row, content.listingKeywords));
-          if (allow.size > 0) {
-            rows = rows.filter((u) => allow.has(u.id));
-          }
-          setCards(rows.map(toListingCardModel));
+          const activeTenantOverrides = getTenantOverrides(getTenantContext()?.slug);
+          const allow = getTenantPublicListingIdAllowlist(activeTenantOverrides);
+          const allowedRows = allow.size > 0 ? data.filter((u) => allow.has(u.id)) : data;
+          const matchedRows = allowedRows.filter((row) =>
+            listingMatchesCityKeywords(row, content.listingKeywords),
+          );
+          setCards(matchedRows.map(toListingCardModel));
+          setAvailableCities(collectAvailableTenantCities(allowedRows, citySlug));
         }
       } catch (e) {
         if (signal.aborted) return;
         setCards([]);
+        setAvailableCities([]);
         console.error("City landing listings load failed:", e);
         setLoadError(t('sweep.weCouldnTLoadHomestaysFor'));
       } finally {
@@ -422,7 +449,7 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
         if (!signal.aborted) setLoading(false);
       }
     },
-    [content.cityName, content.listingKeywords, t],
+    [citySlug, content.cityName, content.listingKeywords, t],
   );
 
   useEffect(() => {
@@ -533,24 +560,67 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
   }, [cardList, cityVerifiedPhotos, onlyWithGuestPhotos]);
 
   const pagePath = `/homestays-in-${citySlug}`;
+  const forwardedQuery = forwardedParams.toString();
+  const homeHref = forwardedQuery ? `/?${forwardedQuery}` : "/";
+  const searchHref = forwardedQuery ? `/search?${forwardedQuery}` : "/search";
+  const isEmptyCity = !loading && !loadError && cardList.length === 0;
+  // Avoid duplicating `<meta name="robots">` when InternalTenantRobotsMeta already manages it.
+  const shouldNoindexEmptyTenantCity = isNonAtlasTenant && isEmptyCity && !getInternalTenantRobots();
+  const seoTitle = showAtlasEditorialGuide
+    ? pageCopy.metaTitle
+    : `Homestays in ${content.cityName} | ${tenantBrandName}`;
+  const seoDescription = showAtlasEditorialGuide
+    ? pageCopy.metaDescription
+    : isEmptyCity
+      ? `No homestays listed in ${content.cityName} on ${tenantBrandName} yet. Explore available locations on ${tenantBrandName}.`
+      : `Browse ${cardList.length} ${cardList.length === 1 ? "stay" : "stays"} in ${content.cityName} with ${tenantBrandName}. Book direct.`;
+
+  const fallbackCityLinks = useMemo(() => {
+    if (!onMarketplaceHost && availableCities.length > 0) {
+      return availableCities.map((entry) => ({
+        key: entry.city.toLowerCase(),
+        label: entry.city,
+        count: entry.count,
+        href: forwardedQuery
+          ? `${entry.href}${entry.href.includes("?") ? "&" : "?"}${forwardedQuery}`
+          : entry.href,
+      }));
+    }
+    if (onMarketplaceHost) {
+      return CITY_DIRECTORY.filter((entry) => entry.slug !== citySlug).map((entry) => ({
+        key: entry.slug,
+        label: entry.name,
+        count: null as number | null,
+        href: forwardedQuery ? `${entry.path}?${forwardedQuery}` : entry.path,
+      }));
+    }
+    return [];
+  }, [availableCities, citySlug, forwardedQuery, onMarketplaceHost]);
 
   return (
     <div className="mx-auto max-w-5xl px-4 sm:px-6 py-4 sm:py-8 text-text-primary">
       <SEO
-        title={pageCopy.metaTitle}
-        description={pageCopy.metaDescription}
+        title={seoTitle}
+        description={seoDescription}
         url={pagePath}
-        jsonLd={faqJsonLd}
+        jsonLd={showAtlasEditorialGuide ? faqJsonLd : undefined}
+        noindex={shouldNoindexEmptyTenantCity}
       />
 
       {/* MKT-056: compact header + stay count so the first stay card renders above the fold on 393px */}
       <header className="mb-4 sm:mb-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">{t('sweep.destinationGuide')}</p>
-        <h1 className="mt-1 text-2xl sm:text-4xl font-bold text-text-primary">{content.h1}</h1>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
+          {showAtlasEditorialGuide ? t('sweep.destinationGuide') : tenantBrandName}
+        </p>
+        <h1 className="mt-1 text-2xl sm:text-4xl font-bold text-text-primary">
+          {showAtlasEditorialGuide ? content.h1 : `Homestays in ${content.cityName}`}
+        </h1>
         <p className="mt-1.5 text-sm text-text-muted max-w-3xl">
           {!loading && !loadError && cardList.length > 0
-            ? `${cardList.length} ${cardList.length === 1 ? "stay" : "stays"} in ${content.cityName} · Book direct with the owner.`
-            : `Browse available homes in ${content.cityName} and book direct.`}
+            ? `${cardList.length} ${cardList.length === 1 ? "stay" : "stays"} in ${content.cityName} · Book direct with ${showAtlasEditorialGuide ? "the owner" : tenantBrandName}.`
+            : isEmptyCity
+              ? `No stays currently listed in ${content.cityName}.`
+              : `Browse available homes in ${content.cityName} and book direct.`}
           {/* TASK-4516: server-side city filter planned (warm backlog item D4) */}
         </p>
       </header>
@@ -574,25 +644,77 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
             </button>
           </div>
         )}
-        {!loading && !loadError && cardList.length === 0 && (
-          <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 not-prose">
-            <p className="text-text-muted">{t('sweep.noPublishedListingsMatchedOurKeywords', { cityName: content.cityName })}</p>
-            <button
-              type="button"
-              onClick={() => {
-                const cur = new URLSearchParams(window.location.search);
-                const preserved = new URLSearchParams();
-                for (const [k, v] of cur.entries()) {
-                  if (k === "brand" || k.startsWith("utm_")) preserved.set(k, v);
-                }
-                const qs = preserved.toString();
-                const isMarketplace = preserved.get("brand") === "atlastays" || window.location.hostname.toLowerCase().includes("atlastays");
-                navigate(isMarketplace ? (qs ? `/?${qs}` : "/") : (qs ? `/search?${qs}` : "/search"));
-              }}
-              className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-cta-primary px-5 py-3 text-sm font-semibold text-[var(--text-on-cta)] shadow hover:bg-cta-secondary"
-            >
-              {t('sweep.openSearch')}
-            </button>
+        {isEmptyCity && (
+          <div
+            className="rounded-2xl border border-border-subtle bg-bg-surface p-6 not-prose space-y-5"
+            data-testid="city-landing-empty"
+          >
+            <div className="space-y-1.5">
+              <p className="text-base font-semibold text-text-primary">
+                {isNonAtlasTenant
+                  ? fallbackCityLinks.length > 0
+                    ? `No homestays listed in ${content.cityName} on ${tenantBrandName} yet — explore our available locations below.`
+                    : `No homestays listed in ${content.cityName} on ${tenantBrandName} yet.`
+                  : t('sweep.noPublishedListingsMatchedOurKeywords', { cityName: content.cityName })}
+              </p>
+              {fallbackCityLinks.length > 0 && (
+                <p className="text-sm text-text-muted">
+                  Choose an available location to browse live homes, or view all stays.
+                </p>
+              )}
+            </div>
+
+            {fallbackCityLinks.length > 0 && (
+              <div className="space-y-2" data-testid="city-landing-available-locations">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-text-muted">
+                  Available locations
+                </p>
+                <ul className="flex flex-wrap gap-2.5 list-none p-0 m-0" role="list">
+                  {fallbackCityLinks.map((loc) => (
+                    <li key={loc.key}>
+                      <Link
+                        to={loc.href}
+                        data-testid={`city-landing-location-link-${loc.key.replace(/[^a-z0-9]+/g, "-")}`}
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-border-subtle bg-bg-primary px-4 py-2 text-sm font-semibold text-text-primary hover:border-cta-primary hover:text-cta-primary transition-colors"
+                      >
+                        <span>{loc.label}</span>
+                        {loc.count != null && (
+                          <span className="text-xs font-normal text-text-muted">
+                            ({loc.count})
+                          </span>
+                        )}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link
+                to={homeHref}
+                data-testid="city-landing-browse-all-homes"
+                className="inline-flex min-h-[44px] items-center rounded-xl bg-cta-primary px-5 py-3 text-sm font-semibold text-[var(--text-on-cta)] shadow hover:bg-cta-secondary no-underline"
+              >
+                Explore all homes
+              </Link>
+              <button
+                type="button"
+                data-testid="city-landing-open-search"
+                onClick={() => {
+                  const cur = new URLSearchParams(window.location.search);
+                  const preserved = new URLSearchParams();
+                  for (const [k, v] of cur.entries()) {
+                    if (k === "brand" || k.startsWith("utm_")) preserved.set(k, v);
+                  }
+                  const qs = preserved.toString();
+                  navigate(onMarketplaceHost ? (qs ? `/?${qs}` : "/") : searchHref);
+                }}
+                className="inline-flex min-h-[44px] items-center rounded-xl border border-border-subtle bg-bg-primary px-5 py-3 text-sm font-semibold text-text-primary hover:border-cta-primary hover:text-cta-primary"
+              >
+                {t('sweep.openSearch')}
+              </button>
+            </div>
           </div>
         )}
         {!loading && cardList.length > 0 && (
@@ -682,41 +804,44 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
           </>
         )}
 
-        {/* MKT-056: editorial guide prose stays in DOM for SEO crawlers & FAQPage JSON-LD, placed below the live stays grid */}
-        <section className="mt-12 not-prose" data-testid="city-landing-guide">
-          <div className="space-y-4 text-base leading-relaxed text-text-primary">
-            {pageCopy.introParagraphs.map((p, i) => (
-              <p key={`intro-${i}`}>{p}</p>
-            ))}
-          </div>
+        {/* MKT-056: editorial guide prose stays in DOM for SEO crawlers & FAQPage JSON-LD, placed below the live stays grid.
+            GUEST-217 / TASK-7194: omitted on non-Atlas / white-label tenants so Atlas Hyderabad/Goa prose never leaks. */}
+        {showAtlasEditorialGuide && (
+          <section className="mt-12 not-prose" data-testid="city-landing-guide">
+            <div className="space-y-4 text-base leading-relaxed text-text-primary">
+              {pageCopy.introParagraphs.map((p, i) => (
+                <p key={`intro-${i}`}>{p}</p>
+              ))}
+            </div>
 
-          <h2 className="text-2xl font-bold text-text-primary mt-12 mb-4">{content.areasTitle}</h2>
-          <ul className="space-y-6 list-none p-0 m-0">
-            {content.areas.map((a) => (
-              <li key={a.title} className="rounded-2xl border border-border-subtle bg-bg-surface p-5 shadow-sm">
-                <h3 className="text-lg font-semibold text-text-primary">{a.title}</h3>
-                <p className="mt-2 text-sm text-text-muted leading-relaxed">{a.body}</p>
-              </li>
-            ))}
-          </ul>
+            <h2 className="text-2xl font-bold text-text-primary mt-12 mb-4">{content.areasTitle}</h2>
+            <ul className="space-y-6 list-none p-0 m-0">
+              {content.areas.map((a) => (
+                <li key={a.title} className="rounded-2xl border border-border-subtle bg-bg-surface p-5 shadow-sm">
+                  <h3 className="text-lg font-semibold text-text-primary">{a.title}</h3>
+                  <p className="mt-2 text-sm text-text-muted leading-relaxed">{a.body}</p>
+                </li>
+              ))}
+            </ul>
 
-          <h2 className="text-2xl font-bold text-text-primary mt-12 mb-4">{content.seasonTitle}</h2>
-          <div className="space-y-3 text-base leading-relaxed text-text-primary">
-            {pageCopy.seasonParagraphs.map((p, i) => (
-              <p key={`season-${i}`}>{p}</p>
-            ))}
-          </div>
+            <h2 className="text-2xl font-bold text-text-primary mt-12 mb-4">{content.seasonTitle}</h2>
+            <div className="space-y-3 text-base leading-relaxed text-text-primary">
+              {pageCopy.seasonParagraphs.map((p, i) => (
+                <p key={`season-${i}`}>{p}</p>
+              ))}
+            </div>
 
-          <h2 className="text-2xl font-bold text-text-primary mt-14 mb-4">{t('sweep.frequentlyAskedQuestions')}</h2>
-          <dl className="space-y-6">
-            {pageCopy.faq.map((item) => (
-              <div key={item.question} className="rounded-2xl border border-border-subtle bg-bg-surface p-5">
-                <dt className="font-semibold text-text-primary">{item.question}</dt>
-                <dd className="mt-2 text-sm text-text-muted leading-relaxed">{item.answer}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+            <h2 className="text-2xl font-bold text-text-primary mt-14 mb-4">{t('sweep.frequentlyAskedQuestions')}</h2>
+            <dl className="space-y-6">
+              {pageCopy.faq.map((item) => (
+                <div key={item.question} className="rounded-2xl border border-border-subtle bg-bg-surface p-5">
+                  <dt className="font-semibold text-text-primary">{item.question}</dt>
+                  <dd className="mt-2 text-sm text-text-muted leading-relaxed">{item.answer}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
       </article>
     </div>
   );
