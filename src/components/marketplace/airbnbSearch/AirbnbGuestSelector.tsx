@@ -63,7 +63,7 @@ type Props = {
 export function AirbnbGuestSelector({
   value,
   onChange,
-  maxCapacity = 20,
+  maxCapacity = 100,
   isOpen,
   onToggle,
   onClose,

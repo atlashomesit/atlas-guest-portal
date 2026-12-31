@@ -6,6 +6,7 @@ import { toISODate } from '@/utils/dateRange';
 import { formatCurrency } from '@/utils/formatting';
 import { clampMin, toEditableInt } from '@/utils/numericInput';
 import { useTranslation } from '@/hooks/useTranslation';
+import { MAX_GUESTS } from '@/components/marketplace/airbnbSearch/AirbnbSearchBar';
 import { guestErrorText, serverReason } from '@/utils/serverReason';
 
 export interface ChainSearchPropertyDto {
@@ -148,7 +149,7 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
     const resolved = Math.max(Number.isFinite(raw) && raw >= 1 ? Math.floor(raw) : 0, fromBreakdown);
     return resolved >= 1 ? resolved : 2;
   });
-  const effectiveGuests = Math.min(20, clampMin(guests, 1));
+  const effectiveGuests = Math.min(MAX_GUESTS, clampMin(guests, 1));
   const [selectedCity, setSelectedCity] = useState<string>(
     initialCity ?? searchParams.get('city') ?? '',
   );
@@ -280,7 +281,7 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
           <input
             type="number"
             min={1}
-            max={20}
+            max={MAX_GUESTS}
             value={guests}
             onChange={(e) => {
               setGuests(toEditableInt(e.target.value));
@@ -288,7 +289,7 @@ export const ChainPropertySearch: React.FC<ChainPropertySearchProps> = ({
                 setPartyBreakdown(partyBreakdown?.infants ? { infants: partyBreakdown.infants } : null);
               }
             }}
-            onBlur={() => setGuests((prev) => Math.min(20, clampMin(prev, 1)))}
+            onBlur={() => setGuests((prev) => Math.min(MAX_GUESTS, clampMin(prev, 1)))}
             className="min-h-[44px] w-full rounded-lg border border-border-subtle px-3 py-2 text-base sm:text-sm text-text-primary bg-bg-surface"
             data-testid="chain-search-guests"
           />

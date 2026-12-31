@@ -23,7 +23,8 @@ import { useTranslation } from '@/i18n';
 type AvailabilityMode = 'search' | 'listing';
 
 const MIN_GUESTS = 1;
-const MAX_GUESTS = 20;
+// GCP-165: Match canonical platform guest ceiling (ListingsController.cs & listingClient.ts = 100).
+const MAX_GUESTS = 100;
 
 interface SearchAvailabilityWidgetProps {
   mode?: AvailabilityMode;
