@@ -3,7 +3,7 @@ import { lazy, Suspense, useMemo, useState, useEffect, useCallback, useRef, type
 import { createPortal } from "react-dom";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { Link, useSearchParams } from "react-router-dom";
-import { AlertTriangle, Briefcase, CalendarDays, CalendarRange, Wifi } from "lucide-react";
+import { AlertTriangle, Briefcase, CalendarDays, CalendarRange, ChevronDown, Wifi } from "lucide-react";
 
 import { propertyData } from "../data";
 import { fetchPublicListings, resolveStaticMaxGuests, type PublicListing } from "../api/listingClient";
@@ -470,6 +470,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
   const [imageSearchOpen, setImageSearchOpen] = useState(false);
   // Phones: the Filters card sits inside "More filters" and the found-count line above List/Map.
   const isPhone = useIsPhone();
+  const [rankingOpen, setRankingOpen] = useState(false);
   const [filtersSlot, setFiltersSlot] = useState<HTMLDivElement | null>(null);
   const [countSlot, setCountSlot] = useState<HTMLDivElement | null>(null);
   const onPhone = (slot: HTMLDivElement | null, node: ReactNode) => (isPhone && slot ? createPortal(node, slot) : node);
@@ -1971,12 +1972,30 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
         </div>
 
         {/* GUEST-200/208: the ranking explained beside "Recommended". Matches RankingScoreService and sizedForPartyFirst. */}
-        {isMarketplaceSearch && sortBy === "recommended" && (
+        {/* Proposal P5: on phones the heading is a 44 px row and the same words open under it. */}
+        {isMarketplaceSearch && sortBy === "recommended" && (isPhone ? (
+          <div className="text-xs leading-4 text-text-muted" data-testid="search-ranking-explained">
+            <button
+              type="button"
+              className="flex min-h-11 w-full items-center justify-between gap-2 text-left"
+              aria-expanded={rankingOpen}
+              aria-controls="search-ranking-body"
+              onClick={() => setRankingOpen((open) => !open)}
+            >
+              <strong>{t("marketplaceLegal.rankingTitle")}</strong>
+              <ChevronDown className={`h-4 w-4 shrink-0 ${rankingOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+            </button>
+            <p id="search-ranking-body" hidden={!rankingOpen}>
+              {t("marketplaceLegal.rankingBody")}
+              {paidPlacementOn && <> {t("marketplaceLegal.rankingPaid")}</>}
+            </p>
+          </div>
+        ) : (
           <p className="text-xs max-sm:leading-4 text-text-muted" data-testid="search-ranking-explained">
             <strong>{t("marketplaceLegal.rankingTitle")}:</strong> {t("marketplaceLegal.rankingBody")}
             {paidPlacementOn && <> {t("marketplaceLegal.rankingPaid")}</>}
           </p>
-        )}
+        ))}
 
         {/* TASK-1708: Direct booking discount nudge — shows for direct traffic only */}
         <DirectDiscountBanner />
