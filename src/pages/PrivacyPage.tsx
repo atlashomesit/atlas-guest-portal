@@ -275,19 +275,19 @@ const PrivacyPage = () => {
                   <>
                     <p className="text-xs text-text-muted" data-testid="marketplace-privacy-jurisdiction">
                       {marketplaceHeadOffice ? `Registered office: ${marketplaceHeadOffice}. ` : ""}
-                      Governing law &amp; jurisdiction: India (courts in Hyderabad, Telangana, India).
+                      {"Governing law & jurisdiction: India (courts in Hyderabad, Telangana, India)."}
                     </p>
                     {marketplacePrimaryTel && marketplacePrimaryPhoneLabel && (
                       <p className="text-xs text-text-muted" data-testid="marketplace-privacy-phones">
-                        Support:{" "}
+                        {"Support: "}
                         <a href={marketplacePrimaryTel} className="font-semibold text-primary-dark underline max-sm:flex max-sm:min-h-11 max-sm:items-center">
-                          {marketplacePrimaryPhoneLabel} (Primary)
+                          {marketplacePrimaryPhoneLabel}{" (Primary)"}
                         </a>
                         {marketplaceSecondaryTel && marketplaceSecondaryPhoneLabel && (
                           <>
                             <span className="max-sm:hidden">{" · "}</span>
                             <a href={marketplaceSecondaryTel} className="font-semibold text-primary-dark underline max-sm:flex max-sm:min-h-11 max-sm:items-center">
-                              {marketplaceSecondaryPhoneLabel} (Secondary / Grievance)
+                              {marketplaceSecondaryPhoneLabel}{" (Secondary / Grievance)"}
                             </a>
                           </>
                         )}

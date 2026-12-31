@@ -175,7 +175,7 @@ const Footer = () => {
             icon: <IoIosCall className="shrink-0 text-lg" aria-hidden />,
             content: (
                 <a href={getMarketplaceSecondaryTelLink(phoneOpts)} className="inline-flex min-h-11 items-center text-left hover:text-[var(--footer-link-hover)]">
-                    {formatMarketplaceSecondaryNumber(phoneOpts)} (Secondary)
+                    {formatMarketplaceSecondaryNumber(phoneOpts)}{" (Secondary)"}
                 </a>
             ),
         });

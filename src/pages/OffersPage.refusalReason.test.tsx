@@ -6,6 +6,7 @@ import { settle } from "@/test/settle";
 vi.mock("@/api/client", () => ({
   buildApiUrl: (path: string) => `https://api.test${path}`,
   getApiHeaders: () => ({ "X-Tenant-Slug": "host-alpha" }),
+  isMarketplacePricingSurface: () => false,
 }));
 vi.mock("@/hooks/useTenantProcessingFee", () => ({ useTenantProcessingFee: () => 0 }));
 vi.mock("@/tenant/tenantContext", () => ({

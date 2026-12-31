@@ -20,6 +20,7 @@ vi.mock("../src/hooks/useTenantListings", () => ({
 vi.mock("@/api/client", () => ({
   buildApiUrl: (path: string) => `https://api.test${path}`,
   getApiHeaders: () => ({ "X-Tenant-Slug": "atlas" }),
+  isMarketplacePricingSurface: () => false,
 }));
 
 describe("OffersPage — listings fetch error state (TASK-4462)", () => {

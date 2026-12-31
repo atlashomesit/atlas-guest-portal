@@ -346,7 +346,7 @@ describe('Guest Portal Pass 2 Anti-Churn UX Fixes (2026-12-19)', () => {
 
       const footerSrc = readSrc('components/commonComponents/footer/Footer.tsx');
       expect(footerSrc).toMatch(/mailto:\$\{email\}[\s\S]*?min-h-11/);
-      expect(footerSrc).toMatch(/href=\{getTelLink\(\)\}[\s\S]*?min-h-11/);
+      expect(footerSrc).toMatch(/href=\{getTelLink\([^)]*\)\}[\s\S]*?min-h-11/);
     });
 
     it('caps Similar stays to 3 balanced cards and resolves canonical listing slugs over generic propertyName', () => {
