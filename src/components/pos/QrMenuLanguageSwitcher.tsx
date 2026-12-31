@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@/hooks/useTranslation';
 export interface QrMenuLocaleOption {
   code: string;
@@ -42,8 +43,31 @@ export function QrMenuLanguageSwitcher({
   locales?: QrMenuLocaleOption[];
 }) {
   const { t } = useTranslation();
+  const rowRef = useRef<HTMLDivElement>(null);
+  // Phones: fade whichever edge has chips hidden past it.
+  const [edges, setEdges] = useState({ left: false, right: false });
+  const updateEdges = useCallback(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const phone = window.matchMedia?.("(max-width: 639px)").matches ?? false;
+    const left = phone && row.scrollLeft > 1;
+    const right = phone && row.scrollWidth - row.clientWidth - row.scrollLeft > 1;
+    setEdges((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
+  }, []);
+  useEffect(() => {
+    updateEdges();
+    window.addEventListener("resize", updateEdges);
+    void document.fonts?.ready.then(updateEdges);
+    return () => window.removeEventListener("resize", updateEdges);
+  }, [updateEdges, locales]);
+  const mask =
+    edges.left || edges.right
+      ? `linear-gradient(to right, ${edges.left ? "transparent, black 32px" : "black"}, ${edges.right ? "black calc(100% - 32px), transparent" : "black"})`
+      : undefined;
   return (
     <div
+      ref={rowRef}
+      onScroll={updateEdges}
       role="group"
       aria-label={t('sweep.menuLanguage')}
       data-testid="qr-menu-language-switcher"
@@ -53,6 +77,8 @@ export function QrMenuLanguageSwitcher({
         overflowX: "auto",
         paddingBottom: 4,
         WebkitOverflowScrolling: "touch",
+        maskImage: mask,
+        WebkitMaskImage: mask,
       }}
     >
       {locales.map((loc) => {

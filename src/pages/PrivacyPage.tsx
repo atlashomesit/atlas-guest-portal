@@ -280,13 +280,13 @@ const PrivacyPage = () => {
                     {marketplacePrimaryTel && marketplacePrimaryPhoneLabel && (
                       <p className="text-xs text-text-muted" data-testid="marketplace-privacy-phones">
                         Support:{" "}
-                        <a href={marketplacePrimaryTel} className="font-semibold text-primary-dark underline">
+                        <a href={marketplacePrimaryTel} className="font-semibold text-primary-dark underline max-sm:flex max-sm:min-h-11 max-sm:items-center">
                           {marketplacePrimaryPhoneLabel} (Primary)
                         </a>
                         {marketplaceSecondaryTel && marketplaceSecondaryPhoneLabel && (
                           <>
-                            {" · "}
-                            <a href={marketplaceSecondaryTel} className="font-semibold text-primary-dark underline">
+                            <span className="max-sm:hidden">{" · "}</span>
+                            <a href={marketplaceSecondaryTel} className="font-semibold text-primary-dark underline max-sm:flex max-sm:min-h-11 max-sm:items-center">
                               {marketplaceSecondaryPhoneLabel} (Secondary / Grievance)
                             </a>
                           </>
@@ -315,7 +315,7 @@ const PrivacyPage = () => {
               <h3 className="text-lg font-semibold text-text-primary">{t('sweep.lawfulPurposes')}</h3>
               <p className="text-text-primary text-sm leading-relaxed">
                 {t('sweep.weProcessYourPersonalDataOnly')}{" "}
-                <a className="text-primary-dark font-semibold underline" href="#purposes-of-processing">
+                <a className="text-primary-dark font-semibold underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center" href="#purposes-of-processing">
                   {t('sweep.whyWeProcessYourPersonalData')}
                 </a>
                 .
