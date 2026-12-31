@@ -106,7 +106,7 @@ export default function SearchResultsMap({ units, formatPrice, querySuffix }: Se
       {withApiCoords < capped.length ? (
         <p className="text-xs text-text-muted">
           {withApiCoords === 0
-            ? `Showing ${placed.length} of ${capped.length} ${unitNoun.plural} with approximate map pins.`
+            ? `Showing ${placed.length} of ${capped.length} ${unitNoun.plural} with approximate map pins (homes without a recognised city are listed below, not pinned).`
             : `${withApiCoords} of ${capped.length} with exact coordinates; others use approximate pins.`}
         </p>
       ) : null}
