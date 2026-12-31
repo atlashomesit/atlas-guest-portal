@@ -4396,7 +4396,8 @@ const GuestDetailsPage: React.FC = () => {
           </div>
 
           {/* GUEST-023: Branded Book Direct Perks (hidden when guest pays on atlastays.com, GUEST-211) */}
-          {!paidOnAtlastays && <BookDirectPerks className="my-4" />}
+          {/* Proposals P16/P29: on phones the card follows the form. */}
+          {!paidOnAtlastays && !isPhone && <BookDirectPerks className="my-4" />}
 
           {/* Guest form */}
           <form onSubmit={handleSubmit} noValidate id="gd-details-form">
@@ -5680,6 +5681,8 @@ const GuestDetailsPage: React.FC = () => {
               </div>
             )}
           </form>
+
+          {!paidOnAtlastays && isPhone && <BookDirectPerks className="my-4" />}
 
           {/* Pay rail (mobile only — desktop in aside). Gated on card-gateway rail:
               never on WhatsApp-handoff or UPI_QR-only hosts. */}
