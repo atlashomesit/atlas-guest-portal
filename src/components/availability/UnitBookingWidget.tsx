@@ -2342,10 +2342,20 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       ? freeCancellationCopy?.applicableGraceHours ?? null
       : resolvedGraceHours;
 
-  const { loading: dailyPricingLoading, error: _dailyPricingError, getListingPricing } = useDailyPricingSummary(listingId);
+  // TASK-10300157: wait for a valid positive listingId before fetching daily-summary so the
+  // booking box never fires the catalog-wide (`*`) request while PropertyDetails is still
+  // resolving its listingId (matching Homepage_PropertyDetails.tsx & PropertyDetails.tsx).
+  const dailySummaryListingId =
+    listingId != null && String(listingId).trim() !== '' ? Number(listingId) : NaN;
+  const hasValidDailySummaryListingId =
+    Number.isFinite(dailySummaryListingId) && dailySummaryListingId > 0;
+  const { loading: dailyPricingLoading, error: _dailyPricingError, getListingPricing } = useDailyPricingSummary(
+    hasValidDailySummaryListingId ? dailySummaryListingId : undefined,
+    { skip: !hasValidDailySummaryListingId },
+  );
   const dailyPricing = useMemo(
-    () => (listingId != null && String(listingId).trim() !== '' ? getListingPricing(listingId) : null),
-    [listingId, getListingPricing],
+    () => (hasValidDailySummaryListingId ? getListingPricing(dailySummaryListingId) : null),
+    [hasValidDailySummaryListingId, dailySummaryListingId, getListingPricing],
   );
 
   /** When API has loaded, use its price (including 0). When API has not loaded or failed, we show 0. */
