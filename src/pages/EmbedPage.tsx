@@ -33,6 +33,7 @@ import PoweredByAtlasLink from '@/components/PoweredByAtlasLink';
 import { useTranslation } from '@/hooks/useTranslation';
 import { getCurrentOriginHost } from '@/lib/originHost';
 import { guestErrorText, serverReason } from '@/utils/serverReason';
+import { isHostelDormType } from '@/utils/dormListing';
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -211,11 +212,11 @@ function normalizeConfig(raw: Record<string, unknown>): EmbedConfig {
       const rawQuantity = r.quantity ?? r.Quantity;
       const quantity = rawQuantity != null && Number.isFinite(Number(rawQuantity)) ? Number(rawQuantity) : null;
       const serverIsDorm = r.isDorm ?? r.IsDorm;
-      const acctLower = (accommodationType ?? '').trim().toLowerCase();
-      const isDorm =
-        typeof serverIsDorm === 'boolean'
-          ? serverIsDorm
-          : acctLower === 'hosteldorm' || (acctLower === 'hostel' && (quantity ?? 0) > 1);
+      const isDorm = isHostelDormType(
+        accommodationType,
+        quantity,
+        typeof serverIsDorm === 'boolean' ? serverIsDorm : undefined,
+      );
       const rawCanonicalMax = r.effectiveMaxGuests ?? r.EffectiveMaxGuests ?? r.roomCapacity ?? r.RoomCapacity;
       const parsedCanonicalMax = rawCanonicalMax != null && Number.isFinite(Number(rawCanonicalMax)) && Number(rawCanonicalMax) > 0
         ? Math.floor(Number(rawCanonicalMax))
@@ -381,11 +382,7 @@ export function DateGuestPicker({
   // TASK-10179 + R11-P35 Row 8: Fold dorm bed pools (max(maxGuests, quantity)), maxAdults,
   // maxChildren (0 = adults-only), and infantsCountTowardGuestLimit through the same capacity
   // bounds as UnitBookingWidget & ListingCapacity.ValidateParty.
-  const acctLower = (listing.accommodationType ?? '').trim().toLowerCase();
-  const isDorm =
-    typeof listing.isDorm === 'boolean'
-      ? listing.isDorm
-      : acctLower === 'hosteldorm' || (acctLower === 'hostel' && (listing.quantity ?? 0) > 1);
+  const isDorm = isHostelDormType(listing.accommodationType, listing.quantity, listing.isDorm);
   const effectiveMaxGuests = Math.max(
     listing.effectiveMaxGuests ?? listing.roomCapacity ?? listing.maxGuests,
     isDorm ? (listing.quantity ?? 0) : 0,

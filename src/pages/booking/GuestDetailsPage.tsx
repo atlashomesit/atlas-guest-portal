@@ -139,7 +139,7 @@ import { DormAgeAcknowledgement } from '@/components/hostel/DormAgeAcknowledgeme
 import { fetchSignedInGuestProfile, type VerifiedIdSummary } from '@/api/guestAuthProfileClient';
 import { PaymentPlanSelector, type PaymentPlanChoice } from '@/components/checkout/PaymentPlanSelector';
 import { allocateChildrenAcrossMultiRooms, createMultiRoomOrder } from '@/api/multiRoomClient';
-import { ageYearsFromDob, dormNeedsAgeAcknowledgement, dormNeedsGenderAcknowledgement, readDormListingFields, type DormGenderPolicy } from '@/utils/dormListing';
+import { ageYearsFromDob, dormNeedsAgeAcknowledgement, dormNeedsGenderAcknowledgement, isHostelDormType, readDormListingFields, type DormGenderPolicy } from '@/utils/dormListing';
 import { hostCallDigits } from '@/utils/hostCallDigits';
 import { PaymentFailedPanel } from '@/components/checkout/PaymentFailedPanel';
 import { UpiPaymentPanel } from '@/components/checkout/UpiPaymentPanel';
@@ -1109,10 +1109,16 @@ const GuestDetailsPage: React.FC = () => {
             setListingSecurityDeposit(val);
           }
           const dorm = readDormListingFields(l as Record<string, unknown>);
-          if (dorm.accommodationType === 'HostelDorm' && dorm.dormGenderPolicy) {
+          const rawIsDorm = l.isDorm ?? (l as Record<string, unknown>).IsDorm;
+          const isDormListing = isHostelDormType(
+            dorm.accommodationType,
+            dorm.bedCount,
+            typeof rawIsDorm === 'boolean' ? rawIsDorm : undefined,
+          );
+          if (isDormListing && dorm.dormGenderPolicy) {
             setListingDormGenderPolicy(dorm.dormGenderPolicy);
           }
-          if (dorm.accommodationType === 'HostelDorm' && dorm.dormMinAge != null) {
+          if (isDormListing && dorm.dormMinAge != null) {
             setListingDormMinAge(dorm.dormMinAge);
           }
           const rawMaxAdults = parseOptionalPositiveInt(l.maxAdults ?? (l as Record<string, unknown>).MaxAdults);

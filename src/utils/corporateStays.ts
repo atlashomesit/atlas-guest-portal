@@ -6,6 +6,7 @@ import {
   normalizeAmenityToken,
   resolveAmenityLabel,
 } from "@/utils/amenityCodes";
+import { isHostelDormType } from "@/utils/dormListing";
 
 export type CorporateTierId = "weekday" | "project14" | "monthly30";
 
@@ -124,7 +125,7 @@ export function deriveCorporateRateSummary(
       l.baseNightlyRate > 0,
   );
   const standardPriced = allPriced.filter(
-    (l) => l.accommodationType !== "HostelDorm" && !l.isParentCluster,
+    (l) => !isHostelDormType(l.accommodationType, l.quantity, l.isDorm) && !l.isParentCluster,
   );
   const ratePool = standardPriced.length > 0 ? standardPriced : allPriced;
 
