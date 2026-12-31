@@ -55,7 +55,8 @@ export function PhoneFold({ title, state, testId, children }: {
       <div
         id={bodyId}
         ref={bodyRef}
-        className={isPhone ? (open ? "mt-2" : "hidden") : undefined}
+        // The row already carries the title (and state), so the card's own heading line is left out on phones.
+        className={isPhone ? `[&_[data-fold-heading]]:hidden ${open ? "mt-2" : "hidden"}` : undefined}
         onInput={(e: FormEvent) => typed.current.add(e.target as Field)}
         // A sent form holds nothing unsaved; a failed one shows an alert, which keeps the row open.
         onSubmit={() => typed.current.clear()}

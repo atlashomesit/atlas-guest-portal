@@ -71,7 +71,7 @@ export const RegisterExtraGuestCard: React.FC<RegisterExtraGuestCardProps> = ({
       aria-label={t('sweep.addGuestOrVisitor')}
       data-testid="register-extra-guest-card"
     >
-      <h3 className="text-base font-semibold text-neutral-900">{t('sweep.addGuestOrVisitor')}</h3>
+      <h3 data-fold-heading className="text-base font-semibold text-neutral-900">{t('sweep.addGuestOrVisitor')}</h3>
       <p className="mt-1 text-xs text-neutral-600">
         {t('sweep.registerADaytimeVisitorOrAdd')}
       </p>

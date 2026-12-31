@@ -169,7 +169,7 @@ export const CoTravellersCard: React.FC<CoTravellersCardProps> = ({
       data-testid="co-travellers-card"
       aria-label="Co-travellers"
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2" data-fold-heading>
         <div className="flex items-center gap-2">
           <Users className="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true" />
           <h2 className="text-sm font-semibold text-text-primary">{t('sweep.whoSTravellingWithYou')}</h2>

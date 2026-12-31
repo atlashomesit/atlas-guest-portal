@@ -284,7 +284,7 @@ export const SpecialRequestsEditorCard: React.FC<SpecialRequestsEditorCardProps>
       data-testid="special-requests-card"
     >
       <div>
-        <h2 className="text-sm font-semibold text-text-primary">{t('w4d3.specialRequestsTitle')}</h2>
+        <h2 data-fold-heading className="text-sm font-semibold text-text-primary">{t('w4d3.specialRequestsTitle')}</h2>
         <p className="mt-1 text-xs text-text-secondary">{t('w4d3.specialRequestsSubtitle')}</p>
       </div>
 

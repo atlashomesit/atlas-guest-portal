@@ -16,6 +16,8 @@ import BookingConfirmationPage from "./BookingConfirmationPage";
 import FavoritesPage from "./FavoritesPage";
 import MyBookingsPage from "./MyBookingsPage";
 import SearchPage from "./SearchPage";
+import SelfCheckIn from "./SelfCheckIn";
+import en from "../i18n/locales/en.json";
 import GuestDetailsPage from "./booking/GuestDetailsPage";
 import { settle } from "../test/settle";
 
@@ -136,6 +138,10 @@ describe("P30 booking page: check-in first, optional forms fold", () => {
       expect(within(screen.getByTestId(id)).getAllByRole("button")[0]).toHaveAttribute("aria-expanded", "false");
     }
     expect(screen.getByTestId("fold-co-travellers")).toHaveTextContent("0/3");
+    for (const id of ["fold-co-travellers", "fold-luggage", "fold-extra-guest"]) {
+      const heading = screen.getByTestId(id).querySelector("[data-fold-heading]");
+      expect(heading?.closest("[class*='[data-fold-heading]]:hidden']")).not.toBeNull();
+    }
   });
 
   it("laptop: no fold rows", async () => {
@@ -219,8 +225,38 @@ describe("P32 self check-in: Continue stays in view", () => {
   });
 });
 
+describe("P32 self check-in summary: the DPDP notice travels with Continue", () => {
+  async function show() {
+    serve([
+      ["/upgrade-offers", []],
+      ["/api/public/checkin/", { bookingId: 1, bookingRef: "REF-1", listingName: "Room", propertyBrandName: "Test Stay", propertyAddress: "Road", checkinDate: "2099-01-01", checkoutDate: "2099-01-03", checkinTime: "14:00", checkoutTime: "11:00", houseRulesText: "No smoking.", guestCount: 2, guestName: "Test Guest" }],
+    ]);
+    render(
+      <MemoryRouter initialEntries={["/check-in/REF-1?t=tok"]}>
+        <Routes><Route path="/check-in/:bookingRef" element={<SelfCheckIn />} /></Routes>
+      </MemoryRouter>,
+    );
+    await settle();
+    return screen.getByTestId("checkin-dpdp-notice");
+  }
+
+  it("phone: one notice, in the bar, above the button", async () => {
+    onPhone(true);
+    const notice = await show();
+    const bar = screen.getByTestId("phone-sticky-action");
+    expect(screen.getAllByTestId("checkin-dpdp-notice")).toHaveLength(1);
+    expect(bar).toContainElement(notice);
+    expect(before(notice, within(bar).getByRole("button"))).toBe(true);
+  });
+
+  it("laptop: the wrapper draws no box around notice and button", async () => {
+    const notice = await show();
+    expect(notice.parentElement).toHaveClass("contents");
+  });
+});
+
 describe("P6 map view: no note meant for hosts", () => {
-  it("says the pins are approximate and nothing about the admin", () => {
+  it("keeps the line for guests and drops the instruction for hosts", () => {
     render(
       <MemoryRouter>
         <SearchResultsMap
@@ -231,15 +267,15 @@ describe("P6 map view: no note meant for hosts", () => {
       </MemoryRouter>,
     );
     const note = screen.getByTestId("search-results-map").querySelector("p");
-    expect(note?.textContent).toMatch(/^Showing 1 of 1 .+ with approximate map pins\.$/);
+    expect(note?.textContent).toMatch(/^Showing 1 of 1 .+ with approximate map pins \(homes without a recognised city are listed below, not pinned\)\.$/);
   });
 });
 
 describe("P5 and P15 search", () => {
-  async function show() {
+  async function show(paidPlacementOn = false) {
     window.history.replaceState({}, "", "/?brand=atlastays");
     serve([
-      ["/marketplace/listings", { items: [1, 2].map((id) => ({ id, tenantSlug: "grove", title: `Home ${id}`, slug: String(id), city: "Goa", pricePerNight: 5000, maxGuests: 2 })), total: 2 }],
+      ["/marketplace/listings", { items: [1, 2].map((id) => ({ id, tenantSlug: "grove", title: `Home ${id}`, slug: String(id), city: "Goa", pricePerNight: 5000, maxGuests: 2 })), total: 2, paidPlacementOn }],
       ["/marketplace/properties", []],
       ["/api/promo-codes/validate", { valid: true }],
     ]);
@@ -264,6 +300,19 @@ describe("P5 and P15 search", () => {
     expect(ranking).toHaveTextContent("This is a mix, not a strict order.");
     expect(before(homes[0], banner)).toBe(true);
     expect(before(banner, homes[1])).toBe(true);
+  });
+
+  it("phone: the paid placement sentence stays visible with the row closed, and open reads as on a laptop", async () => {
+    onPhone(true);
+    const { ranking } = await show(true);
+    const general = within(ranking).getByText(en.marketplaceLegal.rankingBody);
+    const paid = () => ranking.querySelector("p") as HTMLElement;
+    expect(paid()).toBeVisible();
+    expect(paid()).toHaveTextContent(en.marketplaceLegal.rankingPaid);
+    expect(general).not.toBeVisible();
+    fireEvent.click(within(ranking).getByRole("button"));
+    expect(general).toBeVisible();
+    expect(paid().textContent).toBe(`${en.marketplaceLegal.rankingBody} ${en.marketplaceLegal.rankingPaid}`);
   });
 
   it("laptop: the paragraph is open and the banner is above the homes", async () => {
