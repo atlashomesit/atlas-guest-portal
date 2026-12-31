@@ -1986,8 +1986,9 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               <strong>{t("marketplaceLegal.rankingTitle")}</strong>
               <ChevronDown className={`h-4 w-4 shrink-0 ${rankingOpen ? "rotate-180" : ""}`} aria-hidden="true" />
             </button>
-            <p id="search-ranking-body" hidden={!rankingOpen}>
-              {t("marketplaceLegal.rankingBody")}
+            {/* The paid-placement disclosure never folds; open, the paragraph reads as on a laptop. */}
+            <p id="search-ranking-body" hidden={!rankingOpen && !paidPlacementOn}>
+              <span hidden={!rankingOpen}>{t("marketplaceLegal.rankingBody")}</span>
               {paidPlacementOn && <> {t("marketplaceLegal.rankingPaid")}</>}
             </p>
           </div>
