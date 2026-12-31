@@ -1130,7 +1130,10 @@
     "propertiesCountSingular": "{{count}} property",
     "propertiesCountPlural": "{{count}} properties",
     "moreBadges": "more",
-    "applyFilters": "Apply"
+    "applyFilters": "Apply",
+    "chooseAvailableLocation": "이용 가능한 지역을 선택해 숙소를 둘러보거나 모든 숙소를 확인하세요.",
+    "availableLocations": "이용 가능한 지역",
+    "exploreAllHomes": "모든 숙소 둘러보기"
   },
   "qrMenu": {
     "liveMenu": "Live Digital Menu",
@@ -4328,7 +4331,15 @@
     "complaintTitle": "불만 접수",
     "complaintEmailUs": "불만 사항은 이메일로 보내 주세요.",
     "complaintPromise": "민원은 48시간 이내에 접수를 확인하고 한 달 이내에 해결하도록 노력합니다.",
-    "complaintTicket": "접수 번호는 {{ticket}}입니다. 후속 문의를 위해 보관해 주세요."
+    "complaintTicket": "접수 번호는 {{ticket}}입니다. 후속 문의를 위해 보관해 주세요.",
+    "primaryPhoneLabel": "기본",
+    "secondaryPhoneLabel": "보조",
+    "grievanceLabel": "민원",
+    "supportLabel": "지원",
+    "registeredOffice": "등록 사무소",
+    "operatedBy": "{{brand}}, 운영사 {{legalName}}",
+    "governingLawPrivacy": "준거법 및 관할권: 인도(인도 텔랑가나주 하이데라바드 법원).",
+    "governingLawTerms": "준거법 및 관할권: 인도 법률(인도 텔랑가나주 하이데라바드 법원)."
   },
   "refundDetails": {
     "title": "환불금을 어디로 보낼까요?",

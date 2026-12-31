@@ -1130,7 +1130,10 @@
     "propertiesCountSingular": "{{count}} property",
     "propertiesCountPlural": "{{count}} properties",
     "moreBadges": "more",
-    "applyFilters": "Apply"
+    "applyFilters": "Apply",
+    "chooseAvailableLocation": "选择一个可用地点浏览房源，或查看全部住宿。",
+    "availableLocations": "可用地点",
+    "exploreAllHomes": "探索全部房源"
   },
   "qrMenu": {
     "liveMenu": "Live Digital Menu",
@@ -4328,7 +4331,15 @@
     "complaintTitle": "提交投诉",
     "complaintEmailUs": "如需投诉，请给我们发送电子邮件。",
     "complaintPromise": "我们会在48小时内确认收到投诉，并力争在一个月内解决。",
-    "complaintTicket": "您的工单号是 {{ticket}}。请保存以便跟进。"
+    "complaintTicket": "您的工单号是 {{ticket}}。请保存以便跟进。",
+    "primaryPhoneLabel": "主要",
+    "secondaryPhoneLabel": "备用",
+    "grievanceLabel": "投诉",
+    "supportLabel": "支持",
+    "registeredOffice": "注册办公地址",
+    "operatedBy": "{{brand}}，由 {{legalName}} 运营",
+    "governingLawPrivacy": "适用法律与管辖权：印度（印度特伦甘纳邦海得拉巴法院）。",
+    "governingLawTerms": "适用法律与管辖权：印度法律（印度特伦甘纳邦海得拉巴法院）。"
   },
   "refundDetails": {
     "title": "退款应汇到哪里？",

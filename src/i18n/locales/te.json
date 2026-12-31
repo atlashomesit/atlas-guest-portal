@@ -1130,7 +1130,10 @@
     "propertiesCountSingular": "{{count}} ప్రాపర్టీ",
     "propertiesCountPlural": "{{count}} ప్రాపర్టీలు",
     "moreBadges": "మరిన్ని",
-    "applyFilters": "వర్తింపజేయండి"
+    "applyFilters": "వర్తింపజేయండి",
+    "chooseAvailableLocation": "అందుబాటులో ఉన్న గృహాలను చూడటానికి ఒక ప్రాంతాన్ని ఎంచుకోండి, లేదా అన్ని బసలను చూడండి.",
+    "availableLocations": "అందుబాటులో ఉన్న ప్రాంతాలు",
+    "exploreAllHomes": "అన్ని గృహాలను అన్వేషించండి"
   },
   "qrMenu": {
     "liveMenu": "లైవ్ డిజిటల్ మెనూ",
@@ -4328,7 +4331,15 @@
     "complaintTitle": "ఫిర్యాదు చేయండి",
     "complaintEmailUs": "ఫిర్యాదు చేయడానికి మాకు ఇమెయిల్ పంపండి.",
     "complaintPromise": "ఫిర్యాదు అందినట్లు ౪౮ గంటల్లో తెలియజేస్తాము, ఒక నెలలో పరిష్కరించడానికి ప్రయత్నిస్తాము.",
-    "complaintTicket": "మీ టికెట్ నంబర్ {{ticket}}. తదుపరి సంప్రదింపుల కోసం దీన్ని ఉంచుకోండి."
+    "complaintTicket": "మీ టికెట్ నంబర్ {{ticket}}. తదుపరి సంప్రదింపుల కోసం దీన్ని ఉంచుకోండి.",
+    "primaryPhoneLabel": "ప్రాథమిక",
+    "secondaryPhoneLabel": "ద్వితీయ",
+    "grievanceLabel": "ఫిర్యాదు",
+    "supportLabel": "సహాయం",
+    "registeredOffice": "నమోదిత కార్యాలయం",
+    "operatedBy": "{{brand}}, {{legalName}} ద్వారా నిర్వహించబడుతుంది",
+    "governingLawPrivacy": "వర్తించే చట్టం & న్యాయ పరిధి - భారతదేశం, హైదరాబాద్, తెలంగాణ, భారతదేశంలోని న్యాయస్థానాలు.",
+    "governingLawTerms": "వర్తించే చట్టం & న్యాయ పరిధి - భారతదేశ చట్టాలు, హైదరాబాద్, తెలంగాణ, భారతదేశంలోని న్యాయస్థానాలు."
   },
   "refundDetails": {
     "title": "మీ రీఫండ్ ఎక్కడికి పంపాలి?",

@@ -1130,7 +1130,10 @@
     "propertiesCountSingular": "{{count}} मालमत्ता",
     "propertiesCountPlural": "{{count}} मालमत्ता",
     "moreBadges": "अधिक",
-    "applyFilters": "लागू करा"
+    "applyFilters": "लागू करा",
+    "chooseAvailableLocation": "उपलब्ध घरे पाहण्यासाठी एक ठिकाण निवडा, किंवा सर्व निवासस्थाने पहा.",
+    "availableLocations": "उपलब्ध ठिकाणे",
+    "exploreAllHomes": "सर्व घरे पहा"
   },
   "qrMenu": {
     "liveMenu": "लाइव्ह डिजिटल मेनू",
@@ -4328,7 +4331,15 @@
     "complaintTitle": "तक्रार नोंदवा",
     "complaintEmailUs": "तक्रार करण्यासाठी आम्हाला ईमेल करा.",
     "complaintPromise": "आम्ही ४८ तासांत तक्रार मिळाल्याचे कळवतो आणि एका महिन्यात ती सोडवण्याचा प्रयत्न करतो.",
-    "complaintTicket": "तुमचा तिकीट क्रमांक {{ticket}} आहे. पुढील संपर्कासाठी तो जपून ठेवा."
+    "complaintTicket": "तुमचा तिकीट क्रमांक {{ticket}} आहे. पुढील संपर्कासाठी तो जपून ठेवा.",
+    "primaryPhoneLabel": "प्राथमिक",
+    "secondaryPhoneLabel": "दुय्यम",
+    "grievanceLabel": "तक्रार",
+    "supportLabel": "मदत",
+    "registeredOffice": "नोंदणीकृत कार्यालय",
+    "operatedBy": "{{brand}}, {{legalName}} द्वारे संचालित",
+    "governingLawPrivacy": "लागू कायदा आणि अधिकार क्षेत्र - भारत, हैदराबाद, तेलंगणा, भारतातील न्यायालये.",
+    "governingLawTerms": "लागू कायदा आणि अधिकार क्षेत्र - भारताचे कायदे, हैदराबाद, तेलंगणा, भारतातील न्यायालये."
   },
   "refundDetails": {
     "title": "तुमचा परतावा कुठे पाठवायचा?",

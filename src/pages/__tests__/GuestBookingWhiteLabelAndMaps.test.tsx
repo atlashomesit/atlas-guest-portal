@@ -24,6 +24,12 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
+function futureIsoDate(daysFromToday: number): string {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + daysFromToday);
+  return date.toISOString().slice(0, 10);
+}
+
 const baseSummary = {
   bookingId: 272836,
   listingId: 88,
@@ -32,8 +38,8 @@ const baseSummary = {
   propertyName: "Destiny Leisure Resort",
   listingName: "Garden Pool Villa",
   hostBrandName: "Destiny Leisure",
-  checkinDate: "2027-12-28",
-  checkoutDate: "2027-12-30",
+  checkinDate: futureIsoDate(10),
+  checkoutDate: futureIsoDate(12),
   nights: 2,
   status: "Confirmed",
   propertyAddress: "Survey No. 364, Gachibowli, Hyderabad",

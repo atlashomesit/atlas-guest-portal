@@ -152,7 +152,7 @@ const PrivacyPage = () => {
   const marketplaceSecondaryTel = isMarketplaceBrowsing ? getMarketplaceSecondaryTelLink({ marketplace: true }) : "";
   const dataFiduciaryDisplay =
     isMarketplaceBrowsing && marketplaceLegalName
-      ? `${MARKETPLACE_BRAND_BASELINE}, operated by ${marketplaceLegalName}`
+      ? t("marketplaceLegal.operatedBy", { brand: MARKETPLACE_BRAND_BASELINE, legalName: marketplaceLegalName })
       : pack.legalName;
 
   const whatsappLink = useMemo(() => {
@@ -274,20 +274,20 @@ const PrivacyPage = () => {
                 {isMarketplaceBrowsing && marketplaceLegalName && (
                   <>
                     <p className="text-xs text-text-muted" data-testid="marketplace-privacy-jurisdiction">
-                      {marketplaceHeadOffice ? `Registered office: ${marketplaceHeadOffice}. ` : ""}
-                      {"Governing law & jurisdiction: India (courts in Hyderabad, Telangana, India)."}
+                      {marketplaceHeadOffice ? `${t("marketplaceLegal.registeredOffice")}: ${marketplaceHeadOffice}. ` : ""}
+                      {t("marketplaceLegal.governingLawPrivacy")}
                     </p>
                     {marketplacePrimaryTel && marketplacePrimaryPhoneLabel && (
                       <p className="text-xs text-text-muted" data-testid="marketplace-privacy-phones">
-                        {"Support: "}
+                        {t("marketplaceLegal.supportLabel")}:{" "}
                         <a href={marketplacePrimaryTel} className="font-semibold text-primary-dark underline max-sm:flex max-sm:min-h-11 max-sm:items-center">
-                          {marketplacePrimaryPhoneLabel}{" (Primary)"}
+                          {marketplacePrimaryPhoneLabel} ({t("marketplaceLegal.primaryPhoneLabel")})
                         </a>
                         {marketplaceSecondaryTel && marketplaceSecondaryPhoneLabel && (
                           <>
                             <span className="max-sm:hidden">{" · "}</span>
                             <a href={marketplaceSecondaryTel} className="font-semibold text-primary-dark underline max-sm:flex max-sm:min-h-11 max-sm:items-center">
-                              {marketplaceSecondaryPhoneLabel}{" (Secondary / Grievance)"}
+                              {marketplaceSecondaryPhoneLabel} ({t("marketplaceLegal.secondaryPhoneLabel")} / {t("marketplaceLegal.grievanceLabel")})
                             </a>
                           </>
                         )}

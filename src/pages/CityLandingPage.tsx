@@ -659,7 +659,7 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
               </p>
               {fallbackCityLinks.length > 0 && (
                 <p className="text-sm text-text-muted">
-                  {"Choose an available location to browse live homes, or view all stays."}
+                  {t("marketplace.chooseAvailableLocation")}
                 </p>
               )}
             </div>
@@ -667,7 +667,7 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
             {fallbackCityLinks.length > 0 && (
               <div className="space-y-2" data-testid="city-landing-available-locations">
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-text-muted">
-                  {"Available locations"}
+                  {t("marketplace.availableLocations")}
                 </p>
                 <ul className="flex flex-wrap gap-2.5 list-none p-0 m-0" role="list">
                   {fallbackCityLinks.map((loc) => (
@@ -696,7 +696,7 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
                 data-testid="city-landing-browse-all-homes"
                 className="inline-flex min-h-[44px] items-center rounded-xl bg-cta-primary px-5 py-3 text-sm font-semibold text-[var(--text-on-cta)] shadow hover:bg-cta-secondary no-underline"
               >
-                {"Explore all homes"}
+                {t("marketplace.exploreAllHomes")}
               </Link>
               <button
                 type="button"

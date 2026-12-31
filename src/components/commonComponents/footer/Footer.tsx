@@ -164,7 +164,7 @@ const Footer = () => {
             icon: <IoIosCall className="shrink-0 text-lg" aria-hidden />,
             content: (
                 <a href={getTelLink("business", phoneOpts)} className="inline-flex min-h-11 items-center text-left hover:text-[var(--footer-link-hover)]">
-                    {formatDisplayNumber("business", phoneOpts)}{isMarketplaceNav && secondaryPhone ? " (Primary)" : ""}
+                    {formatDisplayNumber("business", phoneOpts)}{isMarketplaceNav && secondaryPhone ? ` (${t("marketplaceLegal.primaryPhoneLabel")})` : ""}
                 </a>
             ),
         });
@@ -175,7 +175,7 @@ const Footer = () => {
             icon: <IoIosCall className="shrink-0 text-lg" aria-hidden />,
             content: (
                 <a href={getMarketplaceSecondaryTelLink(phoneOpts)} className="inline-flex min-h-11 items-center text-left hover:text-[var(--footer-link-hover)]">
-                    {formatMarketplaceSecondaryNumber(phoneOpts)}{" (Secondary)"}
+                    {formatMarketplaceSecondaryNumber(phoneOpts)} ({t("marketplaceLegal.secondaryPhoneLabel")})
                 </a>
             ),
         });

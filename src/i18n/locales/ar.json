@@ -1130,7 +1130,10 @@
     "propertiesCountSingular": "{{count}} property",
     "propertiesCountPlural": "{{count}} properties",
     "moreBadges": "more",
-    "applyFilters": "Apply"
+    "applyFilters": "Apply",
+    "chooseAvailableLocation": "اختر موقعًا متاحًا لتصفح المنازل المتوفرة أو عرض جميع الإقامات.",
+    "availableLocations": "المواقع المتاحة",
+    "exploreAllHomes": "استكشف جميع المنازل"
   },
   "qrMenu": {
     "liveMenu": "Live Digital Menu",
@@ -4328,7 +4331,15 @@
     "complaintTitle": "قدّم شكوى",
     "complaintEmailUs": "لتقديم شكوى، راسلنا بالبريد الإلكتروني.",
     "complaintPromise": "نؤكد استلام الشكاوى خلال 48 ساعة ونسعى إلى حلها خلال شهر واحد.",
-    "complaintTicket": "رقم تذكرتك هو {{ticket}}. احتفظ به للمتابعة."
+    "complaintTicket": "رقم تذكرتك هو {{ticket}}. احتفظ به للمتابعة.",
+    "primaryPhoneLabel": "أساسي",
+    "secondaryPhoneLabel": "ثانوي",
+    "grievanceLabel": "الشكاوى",
+    "supportLabel": "الدعم",
+    "registeredOffice": "المكتب المسجل",
+    "operatedBy": "{{brand}}، تديره {{legalName}}",
+    "governingLawPrivacy": "القانون المعمول به والاختصاص القضائي: الهند (محاكم حيدر آباد، تيلانغانا، الهند).",
+    "governingLawTerms": "القانون المعمول به والاختصاص القضائي: قوانين الهند (محاكم حيدر آباد، تيلانغانا، الهند)."
   },
   "refundDetails": {
     "title": "إلى أين نرسل المبلغ المسترد؟",

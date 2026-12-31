@@ -1130,7 +1130,10 @@
     "propertiesCountSingular": "{{count}} ಆಸ್ತಿ",
     "propertiesCountPlural": "{{count}} ಆಸ್ತಿಗಳು",
     "moreBadges": "ಇನ್ನಷ್ಟು",
-    "applyFilters": "ಅನ್ವಯಿಸಿ"
+    "applyFilters": "ಅನ್ವಯಿಸಿ",
+    "chooseAvailableLocation": "ಲಭ್ಯವಿರುವ ಮನೆಗಳನ್ನು ನೋಡಲು ಒಂದು ಸ್ಥಳವನ್ನು ಆಯ್ಕೆಮಾಡಿ, ಅಥವಾ ಎಲ್ಲಾ ವಸತಿಗಳನ್ನು ವೀಕ್ಷಿಸಿ.",
+    "availableLocations": "ಲಭ್ಯವಿರುವ ಸ್ಥಳಗಳು",
+    "exploreAllHomes": "ಎಲ್ಲಾ ಮನೆಗಳನ್ನು ಅನ್ವೇಷಿಸಿ"
   },
   "qrMenu": {
     "liveMenu": "ಲೈವ್ ಡಿಜಿಟಲ್ ಮೆನು",
@@ -4328,7 +4331,15 @@
     "complaintTitle": "ದೂರು ನೀಡಿ",
     "complaintEmailUs": "ದೂರು ನೀಡಲು ನಮಗೆ ಇಮೇಲ್ ಮಾಡಿ.",
     "complaintPromise": "ನಾವು ೪೮ ಗಂಟೆಗಳಲ್ಲಿ ದೂರನ್ನು ಸ್ವೀಕರಿಸಿದ್ದೇವೆಂದು ತಿಳಿಸುತ್ತೇವೆ ಮತ್ತು ಒಂದು ತಿಂಗಳಲ್ಲಿ ಪರಿಹರಿಸಲು ಪ್ರಯತ್ನಿಸುತ್ತೇವೆ.",
-    "complaintTicket": "ನಿಮ್ಮ ಟಿಕೆಟ್ ಸಂಖ್ಯೆ {{ticket}}. ಮುಂದಿನ ಸಂಪರ್ಕಕ್ಕಾಗಿ ಇದನ್ನು ಇಟ್ಟುಕೊಳ್ಳಿ."
+    "complaintTicket": "ನಿಮ್ಮ ಟಿಕೆಟ್ ಸಂಖ್ಯೆ {{ticket}}. ಮುಂದಿನ ಸಂಪರ್ಕಕ್ಕಾಗಿ ಇದನ್ನು ಇಟ್ಟುಕೊಳ್ಳಿ.",
+    "primaryPhoneLabel": "ಪ್ರಾಥಮಿಕ",
+    "secondaryPhoneLabel": "ದ್ವಿತೀಯ",
+    "grievanceLabel": "ದೂರು",
+    "supportLabel": "ಬೆಂಬಲ",
+    "registeredOffice": "ನೋಂದಾಯಿತ ಕಚೇರಿ",
+    "operatedBy": "{{brand}}, {{legalName}} ಅವರಿಂದ ನಿರ್ವಹಿಸಲ್ಪಡುತ್ತದೆ",
+    "governingLawPrivacy": "ಅನ್ವಯಿಸುವ ಕಾನೂನು ಮತ್ತು ನ್ಯಾಯವ್ಯಾಪ್ತಿ - ಭಾರತ, ಹೈದರಾಬಾದ್, ತೆಲಂಗಾಣ, ಭಾರತದ ನ್ಯಾಯಾಲಯಗಳು.",
+    "governingLawTerms": "ಅನ್ವಯಿಸುವ ಕಾನೂನು ಮತ್ತು ನ್ಯಾಯವ್ಯಾಪ್ತಿ - ಭಾರತದ ಕಾನೂನುಗಳು, ಹೈದರಾಬಾದ್, ತೆಲಂಗಾಣ, ಭಾರತದ ನ್ಯಾಯಾಲಯಗಳು."
   },
   "refundDetails": {
     "title": "ನಿಮ್ಮ ಮರುಪಾವತಿ ಎಲ್ಲಿಗೆ ಹೋಗಬೇಕು?",

@@ -302,11 +302,11 @@ const ContactUs = () => {
                                     <Typography variant="muted" className="text-xs font-semibold uppercase">{t("contactUs.callLabel")}</Typography>
                                     <div className="flex flex-col items-start">
                                         <a className="inline-flex min-h-[44px] items-center font-semibold text-lg text-cta-primary hover:text-cta-primary/80 transition" href={telHref}>
-                                            {displayNumber}{isMarketplace && secondaryDisplayNumber ? " (Primary)" : ""}
+                                            {displayNumber}{isMarketplace && secondaryDisplayNumber ? ` (${t("marketplaceLegal.primaryPhoneLabel")})` : ""}
                                         </a>
                                         {isMarketplace && secondaryTelHref && secondaryDisplayNumber && (
                                             <a className="inline-flex min-h-[44px] items-center font-semibold text-base text-cta-primary hover:text-cta-primary/80 transition" href={secondaryTelHref}>
-                                                {secondaryDisplayNumber}{" (Secondary)"}
+                                                {secondaryDisplayNumber} ({t("marketplaceLegal.secondaryPhoneLabel")})
                                             </a>
                                         )}
                                     </div>
@@ -315,11 +315,11 @@ const ContactUs = () => {
                                     <Typography variant="muted" className="text-xs font-semibold uppercase">WhatsApp</Typography>
                                     <div className="flex flex-col items-start">
                                         <a className="inline-flex min-h-[44px] items-center font-semibold text-lg text-cta-primary hover:text-cta-primary/80 transition" href={whatsappHref} target="_blank" rel="noopener noreferrer">
-                                            {displayNumber}{isMarketplace && secondaryDisplayNumber ? " (Primary)" : ""}
+                                            {displayNumber}{isMarketplace && secondaryDisplayNumber ? ` (${t("marketplaceLegal.primaryPhoneLabel")})` : ""}
                                         </a>
                                         {isMarketplace && secondaryWhatsappHref && secondaryDisplayNumber && (
                                             <a className="inline-flex min-h-[44px] items-center font-semibold text-base text-cta-primary hover:text-cta-primary/80 transition" href={secondaryWhatsappHref} target="_blank" rel="noopener noreferrer">
-                                                {secondaryDisplayNumber}{" (Secondary)"}
+                                                {secondaryDisplayNumber} ({t("marketplaceLegal.secondaryPhoneLabel")})
                                             </a>
                                         )}
                                     </div>
