@@ -50,7 +50,7 @@ export default function PublicReviewsSection({ keyword, topic, onKeywordChange, 
         className="w-full rounded-lg border border-border-subtle px-3 py-2 text-sm mb-2 min-h-[44px]"
         data-testid="review-keyword-input"
       />
-      <div className="flex flex-wrap gap-2 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:p-1 max-sm:pr-8 max-sm:[scrollbar-width:none] max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-32px),transparent)]" role="group" aria-label={t('sweep.reviewTopics')}>
+      <div className="flex flex-wrap gap-2 max-sm:flex-nowrap max-sm:w-0 max-sm:min-w-full max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:p-1 max-sm:pr-8 max-sm:[scrollbar-width:none] max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-32px),transparent)]" role="group" aria-label={t('sweep.reviewTopics')}>
         {REVIEW_TOPIC_CHIPS.map((chip) => {
           const active = topic === chip;
           return (
