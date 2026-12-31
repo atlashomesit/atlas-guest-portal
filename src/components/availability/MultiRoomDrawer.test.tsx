@@ -137,4 +137,62 @@ describe('MultiRoomDrawer (CLU-038)', () => {
     expect((screen.getByTestId('multi-room-book-together') as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByTestId('multi-room-party-too-big').textContent).toBe('Add one more room');
   });
+
+  it('R14 GCP-153 (GCP8-P2-R13-04): recognizes legacy Hostel (quantity > 1) as a bed dorm while keeping Hostel (quantity === 1) as a private room', () => {
+    const legacyDorm = {
+      listingId: 301,
+      name: '6-Bed Legacy Hostel Dorm',
+      maxGuests: 6,
+      availableBeds: 4,
+      accommodationType: 'Hostel',
+      quantity: 6,
+      nightlyRate: 600,
+      totalStayAmount: 1200,
+    };
+    const wholeRoomPrivate = {
+      listingId: 302,
+      name: 'Private Whole Dorm Room',
+      maxGuests: 6,
+      availableBeds: 6,
+      accommodationType: 'Hostel',
+      quantity: 1,
+      nightlyRate: 3500,
+      totalStayAmount: 7000,
+    };
+
+    render(
+      <MultiRoomDrawer
+        open
+        onClose={vi.fn()}
+        anchorListingName="Primary Room"
+        anchorGuests={2}
+        anchorTotal={4000}
+        anchorLine={{ guests: 2, amount: 4000, failed: false }}
+        roomLines={{
+          301: { guests: 2, amount: 1200, failed: false },
+          302: { guests: 4, amount: 7000, failed: false },
+        }}
+        loading={false}
+        options={{
+          enabled: true,
+          maxRoomsPerBooking: 4,
+          propertyId: 12,
+          propertyName: 'Nomad Hostel',
+          currency: 'INR',
+          rooms: [legacyDorm, wholeRoomPrivate],
+        }}
+        selectedExtraRooms={[legacyDorm]}
+        onToggleRoom={vi.fn()}
+        onBookTogether={vi.fn()}
+      />,
+    );
+
+    const legacyOption = screen.getByTestId('multi-room-option-301');
+    expect(legacyOption.textContent).toContain('4 free beds');
+    expect(screen.getByTestId('multi-room-line-301').textContent).toContain('2 beds');
+
+    const wholeOption = screen.getByTestId('multi-room-option-302');
+    expect(wholeOption.textContent).toContain('Up to 6 guests');
+    expect(screen.getByTestId('multi-room-line-302').textContent).toContain('4 guests');
+  });
 });

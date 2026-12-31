@@ -8,6 +8,8 @@ export interface MultiRoomOption {
   maxGuests: number;
   availableBeds?: number;
   accommodationType?: string | null;
+  quantity?: number | null;
+  isDorm?: boolean | null;
   nightlyRate: number;
   totalStayAmount: number;
   photoUrl?: string | null;
