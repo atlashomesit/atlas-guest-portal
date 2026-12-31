@@ -2008,7 +2008,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
     isDorm && dormBedsLeft != null && !multiRoomLoading && multiRoomOptions != null
       ? dormBedsLeft +
         (multiRoomOptions.enabled ? multiRoomOptions.rooms : [])
-          .filter((room) => (room.accommodationType ?? '').toLowerCase() === 'hosteldorm')
+          .filter((room) => isHostelDormType(room.accommodationType, room.quantity, room.isDorm))
           .map(getRoomFreeCapacity)
           .sort((a, b) => b - a)
           .slice(0, Math.max(0, (multiRoomOptions.maxRoomsPerBooking ?? 4) - 1))
@@ -2952,7 +2952,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       const index = selectedExtraRooms.findIndex((r) => r.listingId === room.listingId);
       const share = index >= 0 ? picked?.extras[index] : previewShares([...selectedExtraRooms, room])?.extras[selectedExtraRooms.length];
       if (!share) continue;
-      const isDormOption = (room.accommodationType ?? '').toLowerCase() === 'hosteldorm';
+      const isDormOption = isHostelDormType(room.accommodationType, room.quantity, room.isDorm);
       multiRoomQuoteRequests.push({
         listingId: room.listingId,
         guests: share,

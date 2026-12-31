@@ -208,4 +208,32 @@ describe('GuestDetailsPage - HSL-011 dorm gender rule tick before Pay', () => {
     expect(screen.getByTestId('guest-booking-submit')).toBeEnabled();
     spy.mockRestore();
   });
+
+  it('resolves dormGenderPolicy for legacy Hostel (quantity=6) dorms and ignores whole-dorm private rooms (Hostel, quantity=1)', async () => {
+    const legacySpy = vi.spyOn(listingClient, 'fetchListingById').mockResolvedValueOnce({
+      id: 637,
+      name: 'Legacy 6-Bed Women Dorm',
+      accommodationType: 'Hostel',
+      quantity: 6,
+      dormGenderPolicy: 'FemaleOnly',
+    } as never);
+    seedDraft(null);
+    await renderPage();
+    expect(screen.getByTestId('dorm-gender-ack-card')).toHaveTextContent('Women-only dorm');
+    legacySpy.mockRestore();
+
+    cleanup();
+    window.sessionStorage.clear();
+    const privateSpy = vi.spyOn(listingClient, 'fetchListingById').mockResolvedValueOnce({
+      id: 637,
+      name: 'Private Hostel Room',
+      accommodationType: 'Hostel',
+      quantity: 1,
+      dormGenderPolicy: 'FemaleOnly',
+    } as never);
+    seedDraft(null);
+    await renderPage();
+    expect(screen.queryByTestId('dorm-gender-ack-card')).toBeNull();
+    privateSpy.mockRestore();
+  });
 });
