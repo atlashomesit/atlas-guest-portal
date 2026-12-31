@@ -177,14 +177,14 @@ const Policies = () => {
                 <h3 className="text-xl font-bold">{t("stayPage.needHelp")}</h3>
                 <p className="text-[color-mix(in_srgb,var(--text-contrast)_90%,transparent)]">{t("policiesPage.chatClarifications")}</p>
                 {isMarketplace && marketplacePrimaryTel && marketplacePrimaryDisplay && (
-                  <p className="mt-2 text-sm text-[color-mix(in_srgb,var(--text-contrast)_92%,transparent)] flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <a href={marketplacePrimaryTel} className="underline underline-offset-2 font-semibold">
+                  <p className="mt-2 text-sm text-[color-mix(in_srgb,var(--text-contrast)_92%,transparent)] flex flex-wrap items-center gap-x-2 gap-y-1 max-sm:flex-col max-sm:items-start max-sm:gap-y-0">
+                    <a href={marketplacePrimaryTel} className="underline underline-offset-2 font-semibold max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">
                       {marketplacePrimaryDisplay} (Primary)
                     </a>
                     {marketplaceSecondaryTel && marketplaceSecondaryDisplay && (
                       <>
-                        <span aria-hidden="true">·</span>
-                        <a href={marketplaceSecondaryTel} className="underline underline-offset-2 font-medium">
+                        <span aria-hidden="true" className="max-sm:hidden">·</span>
+                        <a href={marketplaceSecondaryTel} className="underline underline-offset-2 font-medium max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">
                           {marketplaceSecondaryDisplay} (Secondary)
                         </a>
                       </>
