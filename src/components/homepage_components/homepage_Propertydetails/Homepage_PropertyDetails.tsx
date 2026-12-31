@@ -2916,7 +2916,7 @@ useEffect(() => {
             )}
 
             {/* ---- Two-column main ---- */}
-            <div className="pp-main pb-40 md:pb-8">
+            <div className="pp-main pb-40 max-sm:pb-0 md:pb-8">
 
               {/* ===== LEFT COLUMN ===== */}
               <div>
