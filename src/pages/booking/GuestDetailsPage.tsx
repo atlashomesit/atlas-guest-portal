@@ -4153,10 +4153,11 @@ const GuestDetailsPage: React.FC = () => {
   const ownerSlugForContact = (
     effectiveTenantSlug || (!isMarketplaceMode() ? tenantCtx?.slug : null) || ''
   ).trim().toLowerCase();
-  const isAtlasOwnedListing =
-    ownerSlugForContact === 'atlas' ||
-    ownerSlugForContact === 'marketplace' ||
-    ownerSlugForContact === 'marketplace-root';
+  // Only an explicit 'atlas' listing slug identifies an Atlas-owned listing. The marketplace root
+  // sentinel ('marketplace' / 'marketplace-root') means no listing-owner slug was in the URL, so a
+  // third-party host's own /checkout-info WhatsApp/phone must never be overwritten with Atlas's OBA
+  // line (legacy Atlas numbers in /checkout-info are still caught by isLegacyAtlasAdminPhone below).
+  const isAtlasOwnedListing = ownerSlugForContact === 'atlas';
   const isDirectSiteSameOwner =
     !isMarketplaceMode() &&
     Boolean(ownerSlugForContact) &&
