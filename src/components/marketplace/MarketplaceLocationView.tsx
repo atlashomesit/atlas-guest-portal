@@ -79,7 +79,7 @@ export default function MarketplaceLocationView() {
                 href={telHref}
                 className="inline-flex min-h-[44px] items-center justify-center px-2 font-medium text-cta-primary underline underline-offset-2"
               >
-                {phoneDisplay} (Primary)
+                {phoneDisplay} ({t("marketplaceLegal.primaryPhoneLabel")})
               </a>
             )}
             {secondaryTelHref && secondaryPhoneDisplay && (
@@ -87,7 +87,7 @@ export default function MarketplaceLocationView() {
                 href={secondaryTelHref}
                 className="inline-flex min-h-[44px] items-center justify-center px-2 font-medium text-cta-primary underline underline-offset-2"
               >
-                {secondaryPhoneDisplay} (Secondary)
+                {secondaryPhoneDisplay} ({t("marketplaceLegal.secondaryPhoneLabel")})
               </a>
             )}
             {supportEmail && (
@@ -105,7 +105,7 @@ export default function MarketplaceLocationView() {
                 rel="noopener noreferrer"
                 className="inline-flex min-h-[44px] items-center justify-center px-2 font-medium text-cta-primary underline underline-offset-2"
               >
-                WhatsApp {phoneDisplay} (Primary)
+                {t("footer.whatsappLabel")} {phoneDisplay} ({t("marketplaceLegal.primaryPhoneLabel")})
               </a>
             )}
             {secondaryWhatsappHref && secondaryPhoneDisplay && (
@@ -115,7 +115,7 @@ export default function MarketplaceLocationView() {
                 rel="noopener noreferrer"
                 className="inline-flex min-h-[44px] items-center justify-center px-2 font-medium text-cta-primary underline underline-offset-2"
               >
-                WhatsApp {secondaryPhoneDisplay} (Secondary)
+                {t("footer.whatsappLabel")} {secondaryPhoneDisplay} ({t("marketplaceLegal.secondaryPhoneLabel")})
               </a>
             )}
           </div>
@@ -135,7 +135,7 @@ export default function MarketplaceLocationView() {
               to="/destinations?brand=atlastays"
               className="rb-button rb-button--primary inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center"
             >
-              Explore destinations
+              {t("sweep.exploreDestinations")}
             </Link>
             <Link
               to="/contact?brand=atlastays"

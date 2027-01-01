@@ -144,6 +144,7 @@
     "wholeDormJustYourGroup": "മുഴുവൻ ഡോമും, നിങ്ങളുടെ സംഘത്തിന് മാത്രം",
     "wholeRoomUnavailable": "ചില ബെഡുകൾ ബുക്ക് ചെയ്തതിനാൽ ഈ തീയതികളിൽ ഒഴിവില്ല. പങ്കിട്ട ഡോമിൽ ഇപ്പോഴും ബെഡുകൾ ലഭ്യമാണ്.",
     "multiRoomChildrenNote": "കുട്ടികളോടൊപ്പം ഒന്നിലധികം മുറികൾ ഒരുമിച്ച് ബുക്ക് ചെയ്യുന്നത് ഇതുവരെ ലഭ്യമല്ല - കുട്ടികളുടെ നിരക്കുകൾ കൃത്യമായി ബാധകമാകാൻ ദയവായി ഓരോ മുറിയും പ്രത്യേകം ബുക്ക് ചെയ്യുക.",
+    "adults": "മുതിർന്നവർ",
     "directUpiZeroFee": "നേരിട്ട് യുപിഐ ക്യുആർ വഴി പണമടയ്ക്കുക - ഗേറ്റ്‌വേ നിരക്കില്ല"
   },
   "checkout": {
@@ -648,6 +649,7 @@
     "uploadBack": "പിൻഭാഗം അപ്‌ലോഡ് ചെയ്യുക",
     "uploadFile": "ഫയൽ അപ്‌ലോഡ് ചെയ്യുക",
     "uploadFreshIdInstead": "പകരം പുതിയ തിരിച്ചറിയൽ രേഖ അപ്‌ലോഡ് ചെയ്യുക",
+    "documentNotScanned": "സ്കാൻ ചെയ്തിട്ടില്ല",
     "uploadingIdDocument": "തിരിച്ചറിയൽ രേഖ അപ്‌ലോഡ് ചെയ്യുന്നു…",
     "usedToSendInvoice": "നിങ്ങളുടെ താമസ ഇൻവോയ്സ് അയക്കാൻ ഉപയോഗിക്കുന്നു.",
     "verifyOtp": "ഒടിപി പരിശോധിക്കുക",
@@ -997,7 +999,13 @@
     "downloadBillOfSupplyPdf": "ബിൽ ഓഫ് സപ്ലൈ ഡൗൺലോഡ് ചെയ്യുക",
     "downloadPosReceiptPdf": "പിഒഎസ് രസീത് ഡൗൺലോഡ് ചെയ്യുക",
     "downloadSplitBillPdf": "സ്പ്ലിറ്റ് ബിൽ {{slot}} ഡൗൺലോഡ് ചെയ്യുക",
-    "downloadSplitBillNamedPdf": "സ്പ്ലിറ്റ് ബിൽ {{slot}} - {{name}} ഡൗൺലോഡ് ചെയ്യുക"
+    "downloadSplitBillNamedPdf": "സ്പ്ലിറ്റ് ബിൽ {{slot}} - {{name}} ഡൗൺലോഡ് ചെയ്യുക",
+    "houseRulesTitle": "വീട്ടുനിയമങ്ങൾ",
+    "securityDepositTitle": "തിരികെ ലഭിക്കുന്ന സുരക്ഷാ നിക്ഷേപം",
+    "securityDepositWithAmount": "തിരികെ ലഭിക്കുന്ന സുരക്ഷാ നിക്ഷേപം - {{amount}}",
+    "securityDepositAtPropertyNote": "ചെക്ക്-ഇൻ സമയത്ത് ഹോസ്റ്റ് ശേഖരിക്കുകയും ചെക്ക്-ഔട്ട് പരിശോധനയ്ക്ക് ശേഷം തിരികെ നൽകുകയും ചെയ്യും.",
+    "securityDepositOnlineNote": "ഹോസ്റ്റ് നയമനുസരിച്ച് ഓൺലൈനായി ശേഖരിക്കുകയോ തടഞ്ഞുവയ്ക്കുകയോ ചെയ്യുകയും ചെക്ക്-ഔട്ട് പരിശോധനയ്ക്ക് ശേഷം തിരികെ നൽകുകയും ചെയ്യും.",
+    "securityDepositGenericNote": "ഹോസ്റ്റ് നയമനുസരിച്ച് ചെക്ക്-ഔട്ട് പരിശോധനയ്ക്ക് ശേഷം തിരികെ നൽകും."
   },
   "marketplace": {
     "title": "അറ്റ്ലസ്സ്റ്റേസ് മാർക്കറ്റ്പ്ലേസ്",
@@ -1122,7 +1130,10 @@
     "propertiesCountSingular": "{{count}} പ്രോപ്പർട്ടി",
     "propertiesCountPlural": "{{count}} പ്രോപ്പർട്ടികൾ",
     "moreBadges": "കൂടുതൽ",
-    "applyFilters": "പ്രയോഗിക്കുക"
+    "applyFilters": "പ്രയോഗിക്കുക",
+    "chooseAvailableLocation": "ലഭ്യമായ വീടുകൾ കാണാൻ ഒരു സ്ഥലം തിരഞ്ഞെടുക്കുക, അല്ലെങ്കിൽ എല്ലാ താമസസ്ഥലങ്ങളും കാണുക.",
+    "availableLocations": "ലഭ്യമായ സ്ഥലങ്ങൾ",
+    "exploreAllHomes": "എല്ലാ വീടുകളും കാണുക"
   },
   "qrMenu": {
     "liveMenu": "ലൈവ് ഡിജിറ്റൽ മെനു",
@@ -1285,7 +1296,9 @@
     "trustDirectUpi": "നേരിട്ടുള്ള യുപിഐ പേയ്മെന്റ് - നിങ്ങളുടെ ആതിഥേയൻ പരിശോധിച്ചു",
     "keepWindowOpen": "ഞങ്ങൾ പേയ്മെന്റ് സ്ഥിരീകരിക്കുന്നതുവരെ ദയവായി ഈ വിൻഡോ തുറന്നിടുക.",
     "checkingPayment": "നിങ്ങളുടെ പേയ്മെന്റ് പരിശോധിക്കുന്നു…",
-    "checkPaymentAgain": "എന്റെ പേയ്മെന്റ് വീണ്ടും പരിശോധിക്കുക"
+    "checkPaymentAgain": "എന്റെ പേയ്മെന്റ് വീണ്ടും പരിശോധിക്കുക",
+    "preparingSecureRazorpayLink": "സുരക്ഷിതമായ റേസർപേ പേയ്‌മെന്റ് ലിങ്ക് തയ്യാറാക്കുന്നു…",
+    "continueOnSecureRazorpayPage": "സുരക്ഷിതമായ റേസർപേ പേജിൽ തുടരുക"
   },
   "reviewSubmit": {
     "starAriaLabel": "{{category}} {{max}} ൽ {{value}} നക്ഷത്രങ്ങൾ",
@@ -4318,7 +4331,15 @@
     "complaintTitle": "പരാതി നൽകുക",
     "complaintEmailUs": "പരാതി അറിയിക്കാൻ ഞങ്ങൾക്ക് ഇമെയിൽ അയയ്ക്കുക.",
     "complaintPromise": "പരാതികൾ ൪൮ മണിക്കൂറിനുള്ളിൽ ലഭിച്ചതായി അറിയിക്കുകയും ഒരു മാസത്തിനുള്ളിൽ പരിഹരിക്കാൻ ശ്രമിക്കുകയും ചെയ്യുന്നു.",
-    "complaintTicket": "നിങ്ങളുടെ ടിക്കറ്റ് നമ്പർ {{ticket}} ആണ്. തുടർന്നുള്ള ആവശ്യങ്ങൾക്കായി ഇത് സൂക്ഷിക്കുക."
+    "complaintTicket": "നിങ്ങളുടെ ടിക്കറ്റ് നമ്പർ {{ticket}} ആണ്. തുടർന്നുള്ള ആവശ്യങ്ങൾക്കായി ഇത് സൂക്ഷിക്കുക.",
+    "primaryPhoneLabel": "പ്രാഥമികം",
+    "secondaryPhoneLabel": "ദ്വിതീയം",
+    "grievanceLabel": "പരാതി",
+    "supportLabel": "പിന്തുണ",
+    "registeredOffice": "രജിസ്റ്റർ ചെയ്ത ഓഫീസ്",
+    "operatedBy": "{{brand}}, {{legalName}} നടത്തുന്നത്",
+    "governingLawPrivacy": "ബാധകമായ നിയമവും അധികാരപരിധിയും - ഇന്ത്യ, ഹൈദരാബാദ്, തെലങ്കാന, ഇന്ത്യയിലെ കോടതികൾ.",
+    "governingLawTerms": "ബാധകമായ നിയമവും അധികാരപരിധിയും - ഇന്ത്യൻ നിയമങ്ങൾ, ഹൈദരാബാദ്, തെലങ്കാന, ഇന്ത്യയിലെ കോടതികൾ."
   },
   "refundDetails": {
     "title": "നിങ്ങളുടെ റീഫണ്ട് എവിടേക്ക് അയയ്ക്കണം?",
@@ -4395,7 +4416,15 @@
     "cotFreeCountOne": "നിങ്ങളുടെ തീയതികൾക്ക് {{count}} ലഭ്യമാണ്",
     "cotFreeCountMany": "നിങ്ങളുടെ തീയതികൾക്ക് {{count}} ലഭ്യമാണ്",
     "cotNoneFreeForDates": "ഈ തീയതികളിൽ ബേബി കോട്ട് ലഭ്യമല്ല",
-    "requestBabyCot": "ബേബി കോട്ട് ആവശ്യപ്പെടുക"
+    "requestBabyCot": "ബേബി കോട്ട് ആവശ്യപ്പെടുക",
+    "decreaseChildren": "കുട്ടികളുടെ എണ്ണം കുറയ്ക്കുക",
+    "increaseChildren": "കുട്ടികളുടെ എണ്ണം കൂട്ടുക",
+    "decreaseInfants": "കൈക്കുഞ്ഞുങ്ങളുടെ എണ്ണം കുറയ്ക്കുക",
+    "increaseInfants": "കൈക്കുഞ്ഞുങ്ങളുടെ എണ്ണം കൂട്ടുക",
+    "childrenWithAgeRange": "കുട്ടികൾ - {{range}}",
+    "maxLimit": "പരമാവധി {{count}}",
+    "infantsUnderAge": "കൈക്കുഞ്ഞുങ്ങൾ - {{age}} വയസ്സിൽ താഴെ",
+    "countsTowardLimit": "പരിധിയിൽ കണക്കാക്കുന്നു"
   },
   "walletPass": {
     "preparingPass": "പാസ് തയ്യാറാക്കുന്നു…",

@@ -1,7 +1,9 @@
 import { useTenantProcessingFee } from "../hooks/useTenantProcessingFee";
-import { lazy, Suspense, useMemo, useState, useEffect, useCallback, useRef } from "react";
+import { Fragment, lazy, Suspense, useMemo, useState, useEffect, useCallback, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { useIsPhone } from "../hooks/useIsPhone";
 import { Link, useSearchParams } from "react-router-dom";
-import { AlertTriangle, Briefcase, CalendarDays, CalendarRange, Wifi } from "lucide-react";
+import { AlertTriangle, Briefcase, CalendarDays, CalendarRange, ChevronDown, Wifi } from "lucide-react";
 
 import { propertyData } from "../data";
 import { fetchPublicListings, resolveStaticMaxGuests, type PublicListing } from "../api/listingClient";
@@ -106,6 +108,12 @@ type NormalizedListing = {
   location: string;
   pricePerNight: number;
   maxGuests: number;
+  /** GCP-138: canonical maximum guests from API (`effectiveMaxGuests` / `roomCapacity`). */
+  effectiveMaxGuests?: number | null;
+  /** GCP-138: canonical quantity-aware dorm flag from API. */
+  isDorm?: boolean;
+  /** Total sellable rooms/beds (`Listing.Quantity`). */
+  quantity?: number | null;
   /** NEW-GCP-114: optional per-room adult & child ceilings (maxChildren === 0 = adults-only). */
   maxAdults?: number | null;
   maxChildren?: number | null;
@@ -192,7 +200,23 @@ function buildStaticListings(allowedIds?: Set<number>): NormalizedListing[] {
         title: getListingDisplayName(id, property.property_name),
         location: dedupeLocationCity(property.property_location ?? ""),
         pricePerNight: property.property_price ?? 0,
-        maxGuests: resolveStaticMaxGuests(property as Record<string, unknown>) ?? property.maxCapacity ?? 4,
+        maxGuests:
+          resolveStaticMaxGuests(property as Record<string, unknown>) ??
+          (typeof property.maxCapacity === "number" && property.maxCapacity > 0 ? property.maxCapacity : 0),
+        effectiveMaxGuests:
+          resolveStaticMaxGuests(property as Record<string, unknown>) ??
+          (typeof property.maxCapacity === "number" && property.maxCapacity > 0 ? property.maxCapacity : null),
+        quantity:
+          typeof (property as Record<string, unknown>).quantity === "number"
+            ? ((property as Record<string, unknown>).quantity as number)
+            : null,
+        isDorm: isHostelDormType(
+          (property as Record<string, unknown>).accommodationType,
+          (property as Record<string, unknown>).quantity,
+          typeof (property as Record<string, unknown>).isDorm === "boolean"
+            ? ((property as Record<string, unknown>).isDorm as boolean)
+            : null,
+        ),
         imageUrl:
           sanitizeGuestImageUrl(property.property_img?.[0]) ?? getPropertyDesignImage(id),
         amenities: property.property_amenities?.slice(0, 3) ?? [],
@@ -237,13 +261,23 @@ function apiToNormalized(listings: PublicListing[]): NormalizedListing[] {
       const overrides = getTenantOverrides(getTenantContext()?.slug);
       const unitAddress = resolveEffectiveListingAddress(l, getTenantListingAddress(overrides, l.id)) ?? "";
 
+      const canonicalIsDorm = isHostelDormType(l.accommodationType, l.quantity, l.isDorm);
+      const baseMaxGuests = l.effectiveMaxGuests ?? l.roomCapacity ?? l.maxGuests;
+      const canonicalMaxGuests =
+        canonicalIsDorm && typeof l.quantity === "number" && l.quantity > 1
+          ? Math.max(baseMaxGuests ?? 0, l.quantity)
+          : baseMaxGuests;
+
       return {
         id: `api-${l.id}`,
         numericId: l.id,
         title: getListingDisplayName(l.id, l.name || l.propertyName, l.displayName),
-        location: dedupeLocationCity(unitAddress),
+        location: dedupeLocationCity(unitAddress) || (l.city ?? ""),
         pricePerNight: l.baseNightlyRate ?? 0,
-        maxGuests: l.maxGuests,
+        maxGuests: canonicalMaxGuests,
+        effectiveMaxGuests: canonicalMaxGuests,
+        isDorm: canonicalIsDorm,
+        quantity: l.quantity ?? null,
         maxAdults: l.maxAdults ?? null,
         maxChildren: l.maxChildren ?? null,
         infantsCountTowardGuestLimit: l.infantsCountTowardGuestLimit === true,
@@ -297,6 +331,10 @@ type MarketplaceApiItem = {
   city?: string;
   pricePerNight: number;
   maxGuests: number;
+  effectiveMaxGuests?: number | null;
+  roomCapacity?: number | null;
+  isDorm?: boolean;
+  quantity?: number | null;
   maxAdults?: number | null;
   maxChildren?: number | null;
   infantsCountTowardGuestLimit?: boolean;
@@ -321,13 +359,24 @@ function marketplaceToNormalized(items: MarketplaceApiItem[]): NormalizedListing
       ) || item.title;
     const propertySlug = getPropertySlug({ property_name: displayTitle });
     const canonicalPath = `${buildHomeUnitPath(propertySlug, item.id)}?tenant=${encodeURIComponent(item.tenantSlug)}`;
+    const itemAccommodationType = (item as Record<string, unknown>).accommodationType as string ?? null;
+    const itemQuantity = item.quantity ?? (typeof (item as Record<string, unknown>).quantity === "number" ? ((item as Record<string, unknown>).quantity as number) : null);
+    const canonicalIsDorm = isHostelDormType(itemAccommodationType, itemQuantity, item.isDorm);
+    const baseMaxGuests = item.effectiveMaxGuests ?? item.roomCapacity ?? item.maxGuests;
+    const canonicalMaxGuests =
+      canonicalIsDorm && typeof itemQuantity === "number" && itemQuantity > 1
+        ? Math.max(baseMaxGuests ?? 0, itemQuantity)
+        : baseMaxGuests;
     return {
     id: `mp-${item.id}`,
     numericId: item.id,
     title: displayTitle,
     location: item.city ?? "",
     pricePerNight: item.pricePerNight,
-    maxGuests: item.maxGuests,
+    maxGuests: canonicalMaxGuests,
+    effectiveMaxGuests: canonicalMaxGuests,
+    isDorm: canonicalIsDorm,
+    quantity: itemQuantity,
     maxAdults: item.maxAdults ?? null,
     maxChildren: item.maxChildren ?? null,
     infantsCountTowardGuestLimit: item.infantsCountTowardGuestLimit === true,
@@ -427,6 +476,13 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
   const [paidPlacementOn, setPaidPlacementOn] = useState(false);
   const [loadingTimeoutReached, setLoadingTimeoutReached] = useState(false);
   const [imageSearchOpen, setImageSearchOpen] = useState(false);
+  // Phones: the Filters card sits inside "More filters" and the found-count line above List/Map.
+  const isPhone = useIsPhone();
+  const [rankingOpen, setRankingOpen] = useState(false);
+  const [bannerSlot, setBannerSlot] = useState<HTMLDivElement | null>(null);
+  const [filtersSlot, setFiltersSlot] = useState<HTMLDivElement | null>(null);
+  const [countSlot, setCountSlot] = useState<HTMLDivElement | null>(null);
+  const onPhone = (slot: HTMLDivElement | null, node: ReactNode) => (isPhone && slot ? createPortal(node, slot) : node);
   const [compareIds, setCompareIds] = useState<number[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
 
@@ -589,19 +645,31 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     const fromTotal = Number(guestsParam) || 0;
     const total = Math.max(fromBreakdown, fromTotal);
     // A hand-edited URL (?guests=-2) must not become a nonsense filter.
-    return total > 0 ? Math.min(Math.floor(total), MAX_GUESTS_FILTER) : null;
+    // GCP-165: never clamp URL guest counts downward before evaluating unit.effectiveMaxGuests,
+    // so /search?guests=25 (or >100) never matches a smaller room or downgrades /api/availability/flexible.
+    return Number.isFinite(total) && total > 0 ? Math.floor(total) : null;
   }, [adultsParam, childrenParam, guestsParam]);
   const searchedAdults = useMemo(() => {
-    const n = Math.floor(Number(adultsParam) || 0);
-    return n > 0 ? Math.min(n, MAX_GUESTS_FILTER) : null;
+    const raw = Number(adultsParam);
+    const n = Number.isFinite(raw) ? Math.floor(raw) : 0;
+    return n > 0 ? n : null;
   }, [adultsParam]);
   const searchedChildren = useMemo(() => {
-    const n = Math.floor(Number(childrenParam) || 0);
-    return n > 0 ? Math.min(n, MAX_GUESTS_FILTER) : null;
+    const raw = Number(childrenParam);
+    const n = Number.isFinite(raw) ? Math.floor(raw) : 0;
+    return n > 0 ? n : null;
   }, [childrenParam]);
+  // R11-P35 Row 8: When searching with ?guests=N alone (no children breakdown), treat all guests
+  // as adults for maxAdults filtering (matching AvailabilityService, PricingService & MarketplaceController).
+  const effectiveSearchedAdults = useMemo(() => {
+    if (searchedAdults != null) return searchedAdults;
+    if (guests != null) return Math.max(0, guests - (searchedChildren ?? 0));
+    return null;
+  }, [searchedAdults, guests, searchedChildren]);
   const searchedInfants = useMemo(() => {
-    const n = Math.floor(Number(infantsParam) || 0);
-    return n > 0 ? Math.min(n, MAX_GUESTS_FILTER) : null;
+    const raw = Number(infantsParam);
+    const n = Number.isFinite(raw) ? Math.floor(raw) : 0;
+    return n > 0 ? n : null;
   }, [infantsParam]);
   const minPrice = useMemo(() => Number(minPriceParam) || null, [minPriceParam]);
   const maxPrice = useMemo(() => Number(maxPriceParam) || null, [maxPriceParam]);
@@ -939,27 +1007,29 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       if (!unit) return true;
       const countedInfants = unit.infantsCountTowardGuestLimit && searchedInfants != null ? searchedInfants : 0;
       const effectiveGuestsForLimit = (guests ?? (countedInfants > 0 ? 1 : 0)) + countedInfants;
-      if (effectiveGuestsForLimit > 0 && effectiveGuestsForLimit > unit.maxGuests) return false;
-      if (searchedAdults != null && unit.maxAdults != null && searchedAdults > unit.maxAdults) return false;
+      const unitMaxGuests = unit.effectiveMaxGuests ?? unit.maxGuests;
+      if (effectiveGuestsForLimit > 0 && unitMaxGuests > 0 && effectiveGuestsForLimit > unitMaxGuests) return false;
+      if (effectiveSearchedAdults != null && unit.maxAdults != null && effectiveSearchedAdults > unit.maxAdults) return false;
       if (searchedChildren != null && unit.maxChildren != null && searchedChildren > unit.maxChildren) return false;
       return true;
     });
-  }, [flexMatchesByListingId, listings, guests, searchedAdults, searchedChildren, searchedInfants]);
+  }, [flexMatchesByListingId, listings, guests, effectiveSearchedAdults, searchedChildren, searchedInfants]);
 
   /** Every filter except price: the price filter needs the stay quote, which is fetched for these homes. */
   const unitsBeforePriceFilter = useMemo(() => {
     if (hasInvalidDates) return [];
 
     return listings.filter((unit) => {
-      if (isMarketplaceSearch && destinationParam?.trim()) {
+      if (destinationParam?.trim()) {
         const dest = destinationParam.trim().toLowerCase();
         const haystack = `${unit.location} ${unit.title}`.toLowerCase();
         if (!haystack.includes(dest)) return false;
       }
       const countedInfants = unit.infantsCountTowardGuestLimit && searchedInfants != null ? searchedInfants : 0;
       const effectiveGuestsForLimit = (guests ?? (countedInfants > 0 ? 1 : 0)) + countedInfants;
-      if (effectiveGuestsForLimit > 0 && effectiveGuestsForLimit > unit.maxGuests) return false;
-      if (searchedAdults != null && unit.maxAdults != null && searchedAdults > unit.maxAdults) return false;
+      const unitMaxGuests = unit.effectiveMaxGuests ?? unit.maxGuests;
+      if (effectiveGuestsForLimit > 0 && unitMaxGuests > 0 && effectiveGuestsForLimit > unitMaxGuests) return false;
+      if (effectiveSearchedAdults != null && unit.maxAdults != null && effectiveSearchedAdults > unit.maxAdults) return false;
       if (searchedChildren != null && unit.maxChildren != null && searchedChildren > unit.maxChildren) return false;
       // TASK-1865 / TASK-1040101: exclude listings confirmed unavailable for selected dates on single-tenant search
       if (!isMarketplaceSearch && checkIn && checkOut && !dateAvailLoading && dateAvailableIds !== null) {
@@ -1021,7 +1091,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     nomadWifi,
     nomadWorkspace,
     remoteWork,
-    searchedAdults,
+    effectiveSearchedAdults,
     searchedChildren,
     searchedInfants,
     selectedAmenities,
@@ -1034,13 +1104,13 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     if (!guests) return null;
     if (isMarketplaceSearch) return guests >= 2 ? t("guestCounts.marketplaceOnePlace", { count: guests }) : null;
     if (listings.length === 0) return null;
-    if (listings.some((l) => l.maxGuests >= guests)) {
+    if (listings.some((l) => (l.effectiveMaxGuests ?? l.maxGuests) >= guests)) {
       if (
-        (searchedAdults != null || searchedChildren != null) &&
+        (effectiveSearchedAdults != null || searchedChildren != null) &&
         !listings.some(
           (l) =>
-            l.maxGuests >= guests &&
-            (searchedAdults == null || l.maxAdults == null || searchedAdults <= l.maxAdults) &&
+            (l.effectiveMaxGuests ?? l.maxGuests) >= guests &&
+            (effectiveSearchedAdults == null || l.maxAdults == null || effectiveSearchedAdults <= l.maxAdults) &&
             (searchedChildren == null || l.maxChildren == null || searchedChildren <= l.maxChildren),
         )
       ) {
@@ -1052,7 +1122,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     for (const l of listings) {
       if (l.propertyId == null) continue;
       const key = String(l.propertyId);
-      byProperty.set(key, [...(byProperty.get(key) ?? []), l.maxGuests]);
+      byProperty.set(key, [...(byProperty.get(key) ?? []), l.effectiveMaxGuests ?? l.maxGuests]);
     }
     const twoRooms = [...byProperty.values()].some((caps) => {
       const [first = 0, second = 0] = [...caps].sort((a, b) => b - a);
@@ -1063,7 +1133,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       ? canMessage ? "guestCounts.searchNoRoomTwoOrMessage" : "guestCounts.searchNoRoomTwo"
       : canMessage ? "guestCounts.searchNoRoomMessage" : "guestCounts.searchNoRoom";
     return t(key, { count: guests });
-  }, [guests, isMarketplaceSearch, listings, searchedAdults, searchedChildren, t]);
+  }, [guests, isMarketplaceSearch, listings, effectiveSearchedAdults, searchedChildren, t]);
 
   /** TASK-1451 / TASK-2572 / TASK-4092: cheapest 3 available listings — excludes date-unavailable homes. */
   const emptyStateSuggestions = useMemo(() => {
@@ -1085,10 +1155,25 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     return { checkIn: toCalendarISO(checkIn), checkOut: toCalendarISO(checkOut), guests };
   }, [checkIn, checkOut, hasInvalidDates, guests]);
   const priceDrivenView = Boolean(minPrice || maxPrice || sortBy === "price_asc" || sortBy === "price_desc");
+  // Non-price sort order matches sortedUnits so quoteItems always covers the exact visibleCount
+  // cards rendered on screen (e.g. sizedForPartyFirst for 1-2 guests, rating_desc, newest) instead
+  // of quoting unsorted indices and leaving reordered visible cards stuck on a loading skeleton.
+  const nonPriceOrderedUnits = useMemo(() => {
+    const s = [...unitsBeforePriceFilter];
+    switch (sortBy) {
+      case "rating_desc": return s.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+      case "newest": return s.sort((a, b) => b.numericId - a.numericId);
+      case "price_asc":
+      case "price_desc":
+        return s;
+      default:
+        return sizedForPartyFirst(s, guests);
+    }
+  }, [unitsBeforePriceFilter, sortBy, guests]);
   const quoteItems = useMemo<MarketplaceCardPriceItem[]>(() => {
     if (!quoteStay) return [];
     // Price filter/sort needs every candidate's number; otherwise one quote per VISIBLE card.
-    const baseScope = priceDrivenView ? unitsBeforePriceFilter : unitsBeforePriceFilter.slice(0, visibleCount);
+    const baseScope = priceDrivenView ? unitsBeforePriceFilter : nonPriceOrderedUnits.slice(0, visibleCount);
     // TASK-10299183: also quote emptyStateSuggestions so suggestion cards calculate rate for searched dates
     const seenIds = new Set(baseScope.map((u) => u.numericId));
     const suggestionsToQuote = emptyStateSuggestions.filter((u) => !seenIds.has(u.numericId));
@@ -1099,7 +1184,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       tenantSlug: new URLSearchParams(unit.canonicalPath.split("?")[1] ?? "").get("tenant") ?? tenant?.slug ?? "",
       chargesOnlinePaymentFee: unit.chargesOnlinePaymentFee ?? defaultFeeCharged,
     }));
-  }, [quoteStay, priceDrivenView, unitsBeforePriceFilter, visibleCount, emptyStateSuggestions, isMarketplaceSearch, tenant?.slug]);
+  }, [quoteStay, priceDrivenView, unitsBeforePriceFilter, nonPriceOrderedUnits, visibleCount, emptyStateSuggestions, isMarketplaceSearch, tenant?.slug]);
   const stayPrices = useMarketplaceCardPrices(quoteItems, quoteStay ?? { checkIn: null, checkOut: null, guests: null });
   /** The quote for the searched stay, when we have one for this home. */
   const stayDisplayFor = (id: number): DirectPriceDisplay | null => {
@@ -1271,6 +1356,8 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
   const clearOptionalFilters = () => resetFilters(true);
   const focusSearchDates = () => {
     const input = document.getElementById("filter-checkin");
+    // On phones the date fields sit inside the closed "More filters" disclosure.
+    input?.closest("details")?.setAttribute("open", "");
     input?.focus({ preventScroll: true });
     input?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
@@ -1376,7 +1463,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
     nomadWifi,
     nomadWorkspace,
     remoteWork,
-    searchedAdults,
+    effectiveSearchedAdults,
     searchedChildren,
     searchedInfants,
     selectedAmenities,
@@ -1423,6 +1510,10 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
   /** TASK-4070: only true once the availability fetch resolved with real data. */
   const dateAvailConfirmed =
     explicitDateSearch && !hasInvalidDates && (isMarketplaceSearch ? (!isLoading && !apiError) : (!dateAvailLoading && dateAvailableIds !== null));
+  const confirmedAvailableListingIds = useMemo(
+    () => (explicitDateSearch && dateAvailConfirmed ? new Set(filteredUnits.map((u) => u.numericId)) : null),
+    [explicitDateSearch, dateAvailConfirmed, filteredUnits],
+  );
   const queryString = searchParams.toString();
   const querySuffix = queryString ? `?${queryString}` : "";
   const approximatePinHint = useMemo(
@@ -1460,12 +1551,12 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
       />
       <div className={`search-page__shell ${MOBILE_393_CLASSNAMES.pageContainer}`}>
         {isMarketplaceSearch ? (
-          <div className="py-1 md:p-0" data-testid="search-marketplace-bar-wrap">
-            <AirbnbSearchBar compactMobile />
+          <div className="py-1 max-sm:pb-0 md:p-0" data-testid="search-marketplace-bar-wrap">
+            <AirbnbSearchBar compactMobile inFlowGuestsOnPhones />
           </div>
         ) : null}
 
-        <header className="space-y-2">
+        <header className="space-y-2 max-sm:-my-0.5">
           <p className="text-sm font-semibold uppercase tracking-wide text-text-muted">{t("searchPage.resultsHeading")}</p>
           {collection && (
             <p className="text-base font-semibold text-text-primary break-words" data-testid="search-collection-title">
@@ -1478,10 +1569,12 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
             </p>
           )}
           <h1 className="text-3xl font-bold text-text-primary sm:text-4xl" data-testid="search-results-h1">
-            {isMarketplaceSearch && destinationParam
-              ? `Stays in ${destinationParam}`
+            {destinationParam?.trim()
+              ? `Stays in ${destinationParam.trim()}`
               : checkIn && checkOut
-              ? `${filteredUnits.length} ${filteredUnits.length === 1 ? "home" : "homes"}${dateAvailConfirmed ? " for your dates" : dateAvailLoading ? " — checking availability" : ""}`
+              ? !hasInvalidDates && (isLoading || dateAvailLoading)
+                ? `${t("searchPage.checkingAvailability")}…`
+                : `${filteredUnits.length} ${filteredUnits.length === 1 ? "home" : "homes"}${dateAvailConfirmed ? " for your dates" : ""}`
               : isMarketplaceSearch
               ? "Atlastays"
               : getTenantBrandName()}
@@ -1490,17 +1583,15 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
             {checkIn && checkOut && !hasInvalidDates
               ? (dateAvailUnconfirmed
                   ? "We couldn't confirm live availability for these dates, so we're showing all homes — please reconfirm with the host before booking. Refine with price, guests, and amenities below."
-                  : "Homes below are filtered to those available for your dates when our live check succeeds. You can still refine with price, guests, and amenities.")
+                  : "Live availability and all-inclusive prices for your dates.")
               : "Browse all homes. Filter by price, guests and amenities below."}
           </p>
         </header>
 
-        <RecentlyViewedStrip />
-
         <div className={!showEmptyState || isMarketplaceSearch ? "search-support-group" : "search-support-group search-support-group--empty"}>
         <div className="search-filter-summary">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold text-text-primary">{t("searchPage.filters")}</span>
+          <span className="text-sm font-semibold text-text-primary max-sm:hidden">{t("searchPage.filters")}</span>
           {searchByImageEnabled && !isMarketplaceSearch ? (
             <button
               type="button"
@@ -1553,7 +1644,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
             result-card "View home" link below the fold was unclickable, and the panel's own
             top 52px sat behind the position:fixed 116px navbar (--nav-height), hiding the
             price inputs. Capping max-height cannot fix this — see search-page.css. */}
-        <div className="search-filters">
+        {onPhone(filtersSlot, <div className="search-filters">
           <div className="search-filters__row search-filters__row--scope">
             <div className="search-filters__field">
               <label htmlFor="filter-checkin">{t("searchPage.checkIn")}</label>
@@ -1623,9 +1714,9 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
           )}
 
 
-          <div className="search-filters__row search-filters__row--meta">
+          {onPhone(countSlot, <div className="search-filters__row search-filters__row--meta">
             <span className="text-sm text-text-muted">
-              {!isLoading && listings.length > 0
+              {!isLoading && !dateAvailLoading && listings.length > 0
                 ? filteredUnits.length === 0 && hasActiveFilters
                   ? "No properties match your filters"
                   : `${filteredUnits.length} ${filteredUnits.length === 1 ? "property" : "properties"} found`
@@ -1642,9 +1733,9 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
             ) : (
               <span />
             )}
-          </div>
+          </div>)}
 
-        </div>
+        </div>)}
 
         {(!showEmptyState || isMarketplaceSearch) && <SupportTriggerSlot />}
         </div>
@@ -1653,6 +1744,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
           <aside className="search-secondary-region" aria-label={t("r5.search.refineResults")}>          <details className="search-filters__secondary" data-testid="search-secondary-filters">
             <summary>{t("searchPage.moreFilters")} <span className="search-filters__summary-hint">{t("searchPage.moreFiltersHint")}</span></summary>
             <div className="search-filters__secondary-content">
+              <div ref={setFiltersSlot} className="empty:hidden" />
               <div className="search-filters__row search-filters__row--prices">
             <div className="search-filters__field">
               <label htmlFor="filter-min-price">{t("searchPage.minPricePerNight")}</label>
@@ -1784,7 +1876,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
             ))}
           </div>
 
-          {listings.some((u) => isHostelDormType(u.accommodationType)) && (
+          {listings.some((u) => isHostelDormType(u.accommodationType, u.quantity, u.isDorm)) && (
             <div className="search-filters__chips" data-testid="search-dorm-bunk-filters">
               <span className="search-filters__chip-label">{t("searchPage.dormBunk")}</span>
               {Object.entries(DORM_BUNK_LABELS).map(([code, label]) => (
@@ -1858,6 +1950,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
             </div>
           </details></aside>
           <div className="search-results-workspace">
+        <div ref={setCountSlot} className="search-count-slot empty:hidden" />
         {/* TASK-1457: list/map toggle · TASK-1714: sort */}
         <div className="search-results-controls flex flex-wrap items-center justify-between gap-3">
           <div
@@ -1908,15 +2001,35 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
         </div>
 
         {/* GUEST-200/208: the ranking explained beside "Recommended". Matches RankingScoreService and sizedForPartyFirst. */}
-        {isMarketplaceSearch && sortBy === "recommended" && (
-          <p className="text-xs text-text-muted" data-testid="search-ranking-explained">
+        {/* Proposal P5: on phones the heading is a 44 px row and the same words open under it. */}
+        {isMarketplaceSearch && sortBy === "recommended" && (isPhone ? (
+          <div className="text-xs leading-4 text-text-muted" data-testid="search-ranking-explained">
+            <button
+              type="button"
+              className="flex min-h-11 w-full items-center justify-between gap-2 text-left"
+              aria-expanded={rankingOpen}
+              aria-controls="search-ranking-body"
+              onClick={() => setRankingOpen((open) => !open)}
+            >
+              <strong>{t("marketplaceLegal.rankingTitle")}</strong>
+              <ChevronDown className={`h-4 w-4 shrink-0 ${rankingOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+            </button>
+            {/* The paid-placement disclosure never folds; open, the paragraph reads as on a laptop. */}
+            <p id="search-ranking-body" hidden={!rankingOpen && !paidPlacementOn}>
+              <span hidden={!rankingOpen}>{t("marketplaceLegal.rankingBody")}</span>
+              {paidPlacementOn && <> {t("marketplaceLegal.rankingPaid")}</>}
+            </p>
+          </div>
+        ) : (
+          <p className="text-xs max-sm:leading-4 text-text-muted" data-testid="search-ranking-explained">
             <strong>{t("marketplaceLegal.rankingTitle")}:</strong> {t("marketplaceLegal.rankingBody")}
             {paidPlacementOn && <> {t("marketplaceLegal.rankingPaid")}</>}
           </p>
-        )}
+        ))}
 
         {/* TASK-1708: Direct booking discount nudge — shows for direct traffic only */}
-        <DirectDiscountBanner />
+        {/* Proposal P15: on phones the banner is drawn in the slot after the first home. */}
+        {onPhone(bannerSlot, <DirectDiscountBanner />)}
 
         {/* TASK-1648: directional GPU shimmer skeleton while resolving date-based availability */}
         {explicitDateSearch && !hasInvalidDates && dateAvailLoading && !mapView && (
@@ -2314,7 +2427,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               // GUEST-034: with dates searched the card shows the quote for those dates and guests.
               const stayQuote = stayDisplayFor(unit.numericId);
               // TASK-10299109: per-bed wording only for a listing that really sells beds (accommodationType), not for every room of a Hostel property.
-              const isHostel = isHostelDormType(unit.accommodationType);
+              const isHostel = isHostelDormType(unit.accommodationType, unit.quantity, unit.isDorm);
               const stayPriceLoading = Boolean(quoteStay) && stayPrices.get(unit.numericId)?.status !== "ready"
                 && stayPrices.get(unit.numericId)?.status !== "unavailable";
               const displayedPrice = stayQuote
@@ -2325,14 +2438,27 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
               // `displayedPrice` is already that charged value, so the default (no override)
               // banding basis below is correct.
 
+              const ratingChip = (unit.reviewCount ?? 0) > 0 && unit.rating != null && unit.rating >= 4 && (
+                <span className="mt-1.5 max-sm:mt-0 inline-flex items-center gap-1 rounded-full bg-yellow-50 border border-yellow-200 px-2 py-0.5 text-xs font-semibold text-yellow-800">
+                  <span aria-hidden>★</span>
+                  <span>{unit.rating.toFixed(1)}</span>
+                  <span className="font-normal">({(unit.reviewCount ?? 0).toLocaleString()})</span>
+                </span>
+              );
+              const ownerShareBadge = (
+                <OwnerShareBadge className="self-start max-sm:self-center" processingFeePercent={isMessageHostOnly(unit.messageHostOnly) ? 0 : undefined} paidOnAtlastays={isPaidOnAtlastays(unit.paymentCollectedBy)} />
+              );
+
               return (
-              <article key={unit.id} data-testid="guest-listing-card" className="search-card">
+              <Fragment key={unit.id}>
+              <article data-testid="guest-listing-card" className="search-card">
                 <div className="search-card__media">
                   <OptimizedImage
                     src={unit.imageUrl?.trim() ? unit.imageUrl : getPropertyDesignImage(unit.numericId)}
+                    fallbackSrcs={[getPropertyDesignImage(unit.numericId)]}
                     alt={unit.title ?? t("r5.search.propertyListing")}
-                    className="h-full w-full object-cover"
-                    wrapperClassName="h-full"
+                    className="block h-full w-full object-cover"
+                    wrapperClassName="h-full w-full"
                     sizes="(max-width: 640px) 100vw, 50vw"
                     // [img-opt-6] CLS fix (2026-09-26): `.search-card__media` already reserves a
                     // fixed 12.5rem height via CSS (search-page.css), but the <img> itself carried
@@ -2347,7 +2473,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                   />
                 </div>
                 <div className="search-card__body">
-                  <div className="min-h-6" data-testid="search-listing-availability-slot">
+                  <div className="min-h-6 max-sm:min-h-0 max-sm:empty:hidden" data-testid="search-listing-availability-slot">
                     {explicitDateSearch ? (
                       dateAvailLoading ? (
                         <span className="inline-block h-5 w-16 rounded-full bg-bg-muted" aria-hidden />
@@ -2377,18 +2503,18 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                   <div className="search-card__title-row">
                     <div className="min-w-0">
                       <h2 className="search-card__title">{unit.title}</h2>
-                      {(unit.reviewCount ?? 0) > 0 && unit.rating != null && unit.rating >= 4 && (
-                        <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-yellow-50 border border-yellow-200 px-2 py-0.5 text-xs font-semibold text-yellow-800">
-                          <span aria-hidden>★</span>
-                          <span>{unit.rating.toFixed(1)}</span>
-                          <span className="font-normal">({(unit.reviewCount ?? 0).toLocaleString()})</span>
-                        </span>
-                      )}
+                      {!isPhone && ratingChip}
                     </div>
                     <span className="search-card__loc" title={unit.location}>{unit.location}</span>
+                    {isPhone && (
+                      <div className="col-span-2 flex flex-wrap items-center gap-2 empty:hidden">
+                        {ratingChip}
+                        {ownerShareBadge}
+                      </div>
+                    )}
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-1.5 max-sm:empty:hidden">
                     {unit.wifiSpeedMbps && unit.wifiSpeedMbps >= 25 && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">
                         <Wifi className="h-3 w-3" /> {t("searchPage.wifiSpeedMbps", { speed: unit.wifiSpeedMbps })}
@@ -2443,7 +2569,7 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                     </div>
                   )}
 
-                  <OwnerShareBadge className="self-start" processingFeePercent={isMessageHostOnly(unit.messageHostOnly) ? 0 : undefined} paidOnAtlastays={isPaidOnAtlastays(unit.paymentCollectedBy)} />
+                  {!isPhone && ownerShareBadge}
 
                   {amenityLabels.length > 0 ? (
                     <ul className="search-card__amenities">
@@ -2640,6 +2766,8 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
                   </div>
                 </div>
               </article>
+              {isPhone && unit.id === visibleUnits[0].id && <div ref={setBannerSlot} className="empty:hidden" />}
+              </Fragment>
               );
             })}
             {hasMore && (
@@ -2657,6 +2785,14 @@ const SearchPage = ({ onEmptyStateChange }: { onEmptyStateChange?: (empty: boole
         )}
           </div>
         </div>
+
+        {!(explicitDateSearch && !hasInvalidDates && (isLoading || dateAvailLoading)) && (
+          <RecentlyViewedStrip
+            availableListingIds={confirmedAvailableListingIds}
+            availabilityConfirmed={dateAvailConfirmed}
+            querySuffix={querySuffix}
+          />
+        )}
       </div>
       <SearchByImageModal
         isOpen={imageSearchOpen}

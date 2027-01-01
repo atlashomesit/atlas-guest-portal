@@ -697,5 +697,26 @@
 .bc-popover { scroll-padding-bottom: 80px; }
 .bc-popover .bc-cell:focus-visible { outline-offset: -2px; }
 
+/* Mobile UX r2: on phones the quick picks are one sliding row; the fade shows there is more to the right. */
+@media (max-width: 639px) {
+  .bc-popover .bc-presets { flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding-right: 32px; -webkit-mask-image: linear-gradient(to right, black calc(100% - 32px), transparent); mask-image: linear-gradient(to right, black calc(100% - 32px), transparent); }
+  .bc-popover .bc-chip { white-space: nowrap; }
+}
+
 /* GUEST-074: the refusal for the pick just made, shown inside the sheet (it covers the booking box on a phone). */
 .bc-popover .bc-notice { margin: 0 0 8px; padding: 8px 12px; border-radius: 8px; font-size: 13px; line-height: 1.4; color: var(--support-error, #b42318); background: var(--bg-error-subtle, #fef3f2); border: 1px solid var(--support-error, #b42318); }
+
+/* Mobile UX r2: room around the close button so its focus ring is drawn whole inside the clipped sheet. */
+@media (max-width: 639px) {
+  .bc-popover .bc-heading { padding: 4px 4px 0 0; }
+}
+
+/* Mobile UX r2: on phones the open guest picker is exactly as wide as the booking box (it sits inside the cell border otherwise). */
+@media (max-width: 639px) {
+  .lv-guest-cell .bw-guests-pop { left: -1.5px; right: -1.5px; }
+}
+
+/* Mobile UX r2 (w203-g1 H1b): the one-row quick picks made the sheet shorter; keep its former height, with the room above Clear dates / Use dates. */
+@media (max-width: 639px) {
+  .bc-popover .bc-footer { margin-top: 47px; }
+}

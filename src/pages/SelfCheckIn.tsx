@@ -24,6 +24,9 @@ import BnbCustomQuestionsSection from "../components/checkin/BnbCustomQuestionsS
 import ArrivalSlotPickerCard from "../components/checkin/ArrivalSlotPickerCard"; // BNB-134
 import CheckinVerificationBanner from "../components/checkin/CheckinVerificationBanner"; // GUEST-177 & GUEST-180
 import { useTranslation } from "../i18n";
+import { PHONE_QUERY, useIsPhone } from "@/hooks/useIsPhone";
+import { PhoneStickyAction } from "@/components/booking/PhoneStickyAction";
+import { formatDateInTimezone } from "@/utils/dateHelpers";
 import { IndianPinAddressFields } from "@/components/forms/IndianPinAddressFields";
 import { lookupIndianPinCode, normalizeIndianPinInput } from "@/utils/indianPinCodeLookup";
 import CompanionIdCheckIn from "../components/booking/CompanionIdCheckIn"; // GUEST-137
@@ -380,6 +383,10 @@ export default function SelfCheckIn() {
 
 function SelfCheckInBooking() {
   const { t } = useTranslation();
+  // Phones: readable stay dates and ID status; wider screens keep the existing text.
+  const isPhone = useIsPhone();
+  const stayDate = (iso: string) =>
+    isPhone && !Number.isNaN(Date.parse(iso)) ? formatDateInTimezone(new Date(iso), "Asia/Kolkata") : iso;
   const navigate = useNavigate();
   const isGuestLinkPage = useIsGuestLinkPage();
   const tenantBrandName = getTenantBrandName();
@@ -396,6 +403,11 @@ function SelfCheckInBooking() {
   const [lastName, setLastName] = useState("");
   const [details, setDetails] = useState<CheckinDetails | null>(null);
   const [step, setStep] = useState<Step>(urlRef ? "auth" : "auth");
+  // Proposal P32: with the tick box and Continue in the phone bar, a step must open at its top, not where the last one ended.
+  // "instant": the site sets `html { scroll-behavior: smooth }`, which "auto" would follow.
+  useEffect(() => {
+    if (window.matchMedia?.(PHONE_QUERY)?.matches) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [step]);
   const continueFromIdUploadRef = useRef<() => void>(() => {});
   const digilockerOutcome = (searchParams.get("digilocker") ?? "").trim().toLowerCase();
   const [scannerGuestIndex, setScannerGuestIndex] = useState<number | null>(null);
@@ -1694,6 +1706,38 @@ function SelfCheckInBooking() {
       : null,
   );
 
+  // Proposal P32: a tick box that sits directly above a step's Continue travels with it into the phone bar.
+  const idCollectedElsewhereBox = (
+    <label className="flex items-start gap-3 cursor-pointer mb-5 max-sm:min-h-11">
+      <input
+        type="checkbox"
+        checked={idCollectedElsewhere}
+        onChange={(e) => setIdCollectedElsewhere(e.target.checked)}
+        className="mt-0.5 h-4 w-4 accent-brand-primary"
+        data-testid="checkin-id-collected-elsewhere"
+      />
+      <span className="text-sm text-text-secondary">
+        {t("selfCheckIn.idCollectedElsewhere")}
+      </span>
+    </label>
+  );
+  const consentInBar = isPhone && customQuestions.length === 0;
+  const rulesConsent = alreadySigned ? (
+    <p className="text-sm text-green-700 font-medium mb-4">✓ {t("selfCheckIn.alreadyAcknowledgedRules")}</p>
+  ) : (
+    <label className="flex items-start gap-3 cursor-pointer mb-5 max-sm:min-h-11">
+      <input
+        type="checkbox"
+        checked={rulesAccepted}
+        onChange={e => setRulesAccepted(e.target.checked)}
+        className="mt-0.5 h-4 w-4 accent-brand-primary"
+      />
+      <span className="text-sm text-text-secondary">
+        {t("selfCheckIn.agreeHouseRulesLabel")}
+      </span>
+    </label>
+  );
+
   return (
     <div className="min-h-screen bg-bg-page px-4 py-10">
       <SEO
@@ -1835,7 +1879,7 @@ function SelfCheckInBooking() {
                       rel="noopener noreferrer"
                       data-testid="checkin-open-maps"
                       data-maps-precision={checkinMaps.precision}
-                      className="text-sm font-medium text-brand-primary underline underline-offset-2"
+                      className="text-sm font-medium text-brand-primary underline underline-offset-2 max-sm:inline-flex max-sm:min-h-[44px] max-sm:items-center"
                     >
                       {t("confirmation.openInGoogleMaps")}
                     </a>
@@ -1853,8 +1897,8 @@ function SelfCheckInBooking() {
             })()}
 
             <div className="grid grid-cols-2 gap-3 mb-5 text-sm">
-              <InfoRow label={t("searchPage.checkIn")} value={`${details.checkinDate} at ${details.checkinTime}`} />
-              <InfoRow label={t("searchPage.checkOut")} value={`${details.checkoutDate} at ${details.checkoutTime}`} />
+              <InfoRow label={t("searchPage.checkIn")} value={`${stayDate(details.checkinDate)} at${isPhone ? "\u00a0" : " "}${details.checkinTime}`} />
+              <InfoRow label={t("searchPage.checkOut")} value={`${stayDate(details.checkoutDate)} at${isPhone ? "\u00a0" : " "}${details.checkoutTime}`} />
               {details.emergencyContactPhone && <InfoRow label={t("selfCheckIn.emergencyContact")} value={details.emergencyContactPhone} />}
             </div>
             <StayAccessBlock
@@ -2302,25 +2346,27 @@ function SelfCheckInBooking() {
               <p role="alert" className="rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 mb-4">{error}</p>
             )}
 
-            <DpdpFiduciaryNotice
-              hostName={details.hostFiduciaryName || details.propertyBrandName || details.listingName}
-              includesIdRetention={true}
-              testId="checkin-dpdp-notice"
-              className="mb-4"
-            />
-
-            <button
-              onClick={handleContinueFromSummary}
-              className="w-full rounded-xl bg-brand-primary py-3 text-sm font-semibold text-white transition hover:opacity-90"
-            >
-              {t("selfCheckIn.continueLabel")} →
-            </button>
+            {/* Proposal P32: on phones the bar holds the DPDP notice and Continue, stuck to the bottom. */}
+            <PhoneStickyAction>
+              <DpdpFiduciaryNotice
+                hostName={details.hostFiduciaryName || details.propertyBrandName || details.listingName}
+                includesIdRetention={true}
+                testId="checkin-dpdp-notice"
+                className="mb-4"
+              />
+              <button
+                onClick={handleContinueFromSummary}
+                className="w-full rounded-xl bg-brand-primary py-3 text-sm font-semibold text-white transition hover:opacity-90"
+              >
+                {t("selfCheckIn.continueLabel")} →
+              </button>
+            </PhoneStickyAction>
           </div>
         )}
 
         {/* ── Step: ID ───────────────────────────────────────────── */}
         {step === "id-upload" && (
-          <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 shadow-level1">
+          <div className="rounded-2xl border border-border-subtle bg-bg-surface p-6 max-sm:pb-[60px] shadow-level1">
             {details && (
               <CheckinVerificationBanner
                 bookingRef={details.bookingRef || bookingRef}
@@ -2602,7 +2648,7 @@ function SelfCheckInBooking() {
                                 ? "bg-red-100 text-red-800"
                                 : "bg-neutral-100 text-neutral-700"
                         }`}>
-                          OCR: {g.documentExtractionStatus ?? "NotScanned"}
+                          OCR: {isPhone && (g.documentExtractionStatus ?? "NotScanned") === "NotScanned" ? t("selfCheckIn.documentNotScanned") : g.documentExtractionStatus ?? "NotScanned"}
                         </span>
                         {/* Tier 2: Identity Verification Status */}
                         <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
@@ -2858,7 +2904,7 @@ function SelfCheckInBooking() {
                                   el?.click();
                                 }}
                                 data-testid={isFirst ? "aadhaar-photo-fallback-link" : undefined}
-                                className="text-xs text-text-muted underline block text-center mx-auto py-1"
+                                className="max-sm:min-h-[44px] text-xs text-text-muted underline block text-center mx-auto py-1"
                               >
                                 {t("selfCheckIn.cantScanUploadAadhaar")}
                               </button>
@@ -3112,18 +3158,7 @@ function SelfCheckInBooking() {
               <p id="checkin-id-error" data-testid="checkin-id-error" role="alert" className="rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 mb-4">{error}</p>
             )}
 
-            <label className="flex items-start gap-3 cursor-pointer mb-5">
-              <input
-                type="checkbox"
-                checked={idCollectedElsewhere}
-                onChange={(e) => setIdCollectedElsewhere(e.target.checked)}
-                className="mt-0.5 h-4 w-4 accent-brand-primary"
-                data-testid="checkin-id-collected-elsewhere"
-              />
-              <span className="text-sm text-text-secondary">
-                {t("selfCheckIn.idCollectedElsewhere")}
-              </span>
-            </label>
+            {!isPhone && idCollectedElsewhereBox}
 
             <div className="flex gap-3">
               <button
@@ -3132,12 +3167,15 @@ function SelfCheckInBooking() {
               >
                 {t("selfCheckIn.skip")}
               </button>
-              <button
-                onClick={handleContinueFromIdUpload}
-                className="flex-1 rounded-xl bg-brand-primary py-3 text-sm font-semibold text-white transition hover:opacity-90"
-              >
-                {t("selfCheckIn.continueLabel")} →
-              </button>
+              <PhoneStickyAction>
+                {isPhone && idCollectedElsewhereBox}
+                <button
+                  onClick={handleContinueFromIdUpload}
+                  className="flex-1 max-sm:w-full rounded-xl bg-brand-primary py-3 text-sm font-semibold text-white transition hover:opacity-90"
+                >
+                  {t("selfCheckIn.continueLabel")} →
+                </button>
+              </PhoneStickyAction>
             </div>
           </div>
         )}
@@ -3156,21 +3194,7 @@ function SelfCheckInBooking() {
               <p className="text-sm text-text-muted italic mb-5">{t("selfCheckIn.noSpecificRulesFromHost")}</p>
             )}
 
-            {alreadySigned ? (
-              <p className="text-sm text-green-700 font-medium mb-4">✓ {t("selfCheckIn.alreadyAcknowledgedRules")}</p>
-            ) : (
-              <label className="flex items-start gap-3 cursor-pointer mb-5">
-                <input
-                  type="checkbox"
-                  checked={rulesAccepted}
-                  onChange={e => setRulesAccepted(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-brand-primary"
-                />
-                <span className="text-sm text-text-secondary">
-                  {t("selfCheckIn.agreeHouseRulesLabel")}
-                </span>
-              </label>
-            )}
+            {!consentInBar && rulesConsent}
 
             {customQuestions.length > 0 && (
               <div className="mb-5">
@@ -3187,17 +3211,20 @@ function SelfCheckInBooking() {
             ) : null}
 
             {error && (
-              <p className="rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 mb-4">{error}</p>
+              <p role="alert" className="rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 mb-4">{error}</p>
             )}
 
-            <button
-              onClick={() => void proceedFromHouseRules()}
-              disabled={busy || (!alreadySigned && !rulesAccepted)}
-              data-testid="checkin-house-rules-continue"
-              className="w-full rounded-xl bg-brand-primary py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
-            >
-              {busy ? "Loading…" : "Continue →"}
-            </button>
+            <PhoneStickyAction>
+              {consentInBar && rulesConsent}
+              <button
+                onClick={() => void proceedFromHouseRules()}
+                disabled={busy || (!alreadySigned && !rulesAccepted)}
+                data-testid="checkin-house-rules-continue"
+                className="w-full rounded-xl bg-brand-primary py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+              >
+                {busy ? "Loading…" : "Continue →"}
+              </button>
+            </PhoneStickyAction>
           </div>
         )}
 

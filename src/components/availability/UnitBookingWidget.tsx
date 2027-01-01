@@ -1,6 +1,7 @@
 import { feePercent, feeAmount } from "../../utils/paymentFeeCopy";
+import { formatPackageItemBasis } from '@/utils/packageBasisLabel';
 
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { forgetSavedDayEvent } from '@/utils/savedDayEvent';
 import { addDays, differenceInCalendarDays, format, startOfMonth } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
@@ -74,7 +75,7 @@ import { PartyTooBigNote } from './PartyTooBigNote';
 import { getWhatsAppLink, hasHostContact } from '@/config/contact';
 import { splitDormBeds, splitPartyAcrossRooms } from '@/utils/splitParty';
 import { useMultiRoomQuotes, type RoomQuoteRequest } from './useMultiRoomQuotes';
-import { createMultiRoomOrder, fetchMultiRoomOptions, type MultiRoomOption, type MultiRoomOptionsResponse } from '@/api/multiRoomClient';
+import { allocateChildrenAcrossMultiRooms, createMultiRoomOrder, fetchMultiRoomOptions, type MultiRoomOption, type MultiRoomOptionsResponse } from '@/api/multiRoomClient';
 import { fetchClusterChildrenAvailability, type ClusterChildrenAvailability } from '@/api/clusterChildrenClient';
 import { fetchSisterAvailability, type SisterPartyParams, type SisterSpillover } from '@/api/sisterAvailabilityClient';
 import SisterPropertySpillover from './SisterPropertySpillover';
@@ -171,11 +172,17 @@ export interface UnitBookingWidgetProps {
   tenantContext?: TenantInfo | null;
   /** GUEST-199: set on atlastays.com when this host has not accepted the terms: no online payment, "Message the host". */
   messageHost?: MessageHostContact | null;
+  /** GUEST-201 / GUEST-211: true on atlastays.com when Atlastays collects payment instead of the host directly. */
+  paidOnAtlastays?: boolean;
   /** CLU-004: parent cluster indicator for child room cross-sell */
   isParentCluster?: boolean;
   clusterRole?: string | null;
   /** CLU-011: `PublicListingDto.ClusterId` - a Parent only has Children to offer when it belongs to a cluster. */
   clusterId?: number | null;
+  /** GCP-138: canonical maximum guests from API (preferred over raw maxGuests). */
+  effectiveMaxGuests?: number | null;
+  /** GCP-138: canonical quantity-aware dorm flag from API. */
+  isDorm?: boolean | null;
   accommodationType?: string | null;
   /** HSL-011: `Listing.DormGenderPolicy` from the API (HostelDorm only). Never guessed from the listing name. */
   dormGenderPolicy?: DormGenderPolicy | null;
@@ -271,18 +278,37 @@ const PRICE_TRY_AGAIN_STYLE = { background: 'transparent', color: '#c2410c', bor
 export const BookingCoverPreview: React.FC<{ src: string; alt: string }> = ({ src, alt }) => {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    setLoaded(false);
-    setFailed(false);
+  const prevSrcRef = useRef(src);
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  // TASK-10300104: Never reset loaded on initial mount, and sync already-cached images
+  // via img.complete && img.naturalWidth > 0 so browser-cached covers never stay hidden.
+  useLayoutEffect(() => {
+    const img = imgRef.current ?? wrapperRef.current?.querySelector('img');
+    const alreadyLoaded = Boolean(img && img.complete && img.naturalWidth > 0);
+    if (prevSrcRef.current !== src) {
+      prevSrcRef.current = src;
+      setFailed(false);
+      setLoaded(alreadyLoaded);
+      return;
+    }
+    if (alreadyLoaded) {
+      setLoaded(true);
+      setFailed(false);
+    }
   }, [src]);
+
   if (failed) return null;
   return (
     <div
+      ref={wrapperRef}
       className="lv-booking-preview overflow-hidden rounded-xl border border-border-subtle mb-2"
       style={{ marginTop: 'var(--lv-preview-mt, -4px)', display: loaded ? undefined : 'none' }}
       data-testid="bw-cover-preview"
     >
       <OptimizedImage
+        ref={imgRef}
         src={src}
         alt={alt}
         className="w-full h-36 sm:h-40 object-cover"
@@ -371,9 +397,12 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   lookupFailed = false,
   tenantContext,
   messageHost = null,
+  paidOnAtlastays = false,
   isParentCluster,
   clusterRole,
   clusterId,
+  effectiveMaxGuests: effectiveMaxGuestsProp = null,
+  isDorm: isDormProp = null,
   accommodationType,
   dormGenderPolicy = null,
   dormBedCount = null,
@@ -595,7 +624,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   // CFB-009 / BNB-009 / BNB-010: Optional "Add breakfast" toggle on Room-Only (EP) direct bookings.
   const [includeBreakfast, setIncludeBreakfast] = useState(false);
   const [guests, setGuests] = useState<number>(() => {
-    const cap = Math.max(1, maxGuests);
+    const cap = Math.max(1, effectiveMaxGuestsProp ?? maxGuests);
     if (typeof booking.guests === 'number' && booking.guests >= 1) {
       return Math.min(cap, Math.floor(booking.guests));
     }
@@ -788,9 +817,13 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
     [perDateMinStayMap, minStayNights],
   );
   const effectiveMinStayNights = getEffectiveMinStayForDate(dateRange.startDate);
-  const effectiveMaxGuests = maxGuests;
-  // HSL-011: a HostelDorm sells BEDS. The type comes from the listing API only (never the listing name).
-  const isDorm = isHostelDormType(accommodationType);
+  const effectiveMaxGuests =
+    effectiveMaxGuestsProp != null && Number.isFinite(effectiveMaxGuestsProp) && effectiveMaxGuestsProp > 0
+      ? effectiveMaxGuestsProp
+      : maxGuests;
+  // GCP-138 / HSL-011: quantity-aware dorm detection (prefers canonical API isDorm; handles legacy Hostel with bedCount > 1,
+  // while keeping whole-dorm private rooms Hostel qty=1 as private rooms).
+  const isDorm = isHostelDormType(accommodationType, dormBedCount, isDormProp);
   // GCP-079 (F4): When host opted in per room, infants count toward maxGuests (never priced).
   const urlInfantsInitial = useMemo(() => {
     if (typeof window === 'undefined') return 0;
@@ -1975,7 +2008,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
     isDorm && dormBedsLeft != null && !multiRoomLoading && multiRoomOptions != null
       ? dormBedsLeft +
         (multiRoomOptions.enabled ? multiRoomOptions.rooms : [])
-          .filter((room) => (room.accommodationType ?? '').toLowerCase() === 'hosteldorm')
+          .filter((room) => isHostelDormType(room.accommodationType, room.quantity, room.isDorm))
           .map(getRoomFreeCapacity)
           .sort((a, b) => b - a)
           .slice(0, Math.max(0, (multiRoomOptions.maxRoomsPerBooking ?? 4) - 1))
@@ -2309,10 +2342,20 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       ? freeCancellationCopy?.applicableGraceHours ?? null
       : resolvedGraceHours;
 
-  const { loading: dailyPricingLoading, error: _dailyPricingError, getListingPricing } = useDailyPricingSummary(listingId);
+  // TASK-10300157: wait for a valid positive listingId before fetching daily-summary so the
+  // booking box never fires the catalog-wide (`*`) request while PropertyDetails is still
+  // resolving its listingId (matching Homepage_PropertyDetails.tsx & PropertyDetails.tsx).
+  const dailySummaryListingId =
+    listingId != null && String(listingId).trim() !== '' ? Number(listingId) : NaN;
+  const hasValidDailySummaryListingId =
+    Number.isFinite(dailySummaryListingId) && dailySummaryListingId > 0;
+  const { loading: dailyPricingLoading, error: _dailyPricingError, getListingPricing } = useDailyPricingSummary(
+    hasValidDailySummaryListingId ? dailySummaryListingId : undefined,
+    { skip: !hasValidDailySummaryListingId },
+  );
   const dailyPricing = useMemo(
-    () => (listingId != null && String(listingId).trim() !== '' ? getListingPricing(listingId) : null),
-    [listingId, getListingPricing],
+    () => (hasValidDailySummaryListingId ? getListingPricing(dailySummaryListingId) : null),
+    [hasValidDailySummaryListingId, dailySummaryListingId, getListingPricing],
   );
 
   /** When API has loaded, use its price (including 0). When API has not loaded or failed, we show 0. */
@@ -2919,7 +2962,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       const index = selectedExtraRooms.findIndex((r) => r.listingId === room.listingId);
       const share = index >= 0 ? picked?.extras[index] : previewShares([...selectedExtraRooms, room])?.extras[selectedExtraRooms.length];
       if (!share) continue;
-      const isDormOption = (room.accommodationType ?? '').toLowerCase() === 'hosteldorm';
+      const isDormOption = isHostelDormType(room.accommodationType, room.quantity, room.isDorm);
       multiRoomQuoteRequests.push({
         listingId: room.listingId,
         guests: share,
@@ -2953,7 +2996,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           : isDorm && bunkPreference === 'upper'
             ? 'Upper'
             : undefined;
-      const roomsPayload = [
+      const baseRooms = [
         ...(isParentOfCluster
           ? []
           : [{
@@ -2971,6 +3014,16 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
         })),
       ];
+      const childAllocations = allocateChildrenAcrossMultiRooms(
+        baseRooms.map((r) => r.guests),
+        activeChildAges,
+        booking.children,
+      );
+      const roomsPayload = baseRooms.map((room, idx) => ({
+        ...room,
+        ...(childAllocations[idx]?.childAges?.length ? { childAges: childAllocations[idx].childAges } : {}),
+        ...(childAllocations[idx]?.children ? { children: childAllocations[idx].children } : {}),
+      }));
       const originHost = getCurrentOriginHost();
       const orderResp = await createMultiRoomOrder(
         {
@@ -2978,6 +3031,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           checkinDate: checkinIst,
           checkoutDate: checkoutIst,
           currency: 'INR',
+          ...(activeInfants > 0 ? { infants: activeInfants } : {}),
           ...(originHost ? { originHost } : {}),
           guestConsentAccepted: false,
         },
@@ -2985,6 +3039,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       );
 
       const nightsCount = Math.max(1, Math.round((dateRange.endDate.getTime() - dateRange.startDate.getTime()) / 86400000));
+      const payloadByListingId = new Map(roomsPayload.map((rp) => [rp.listingId, rp]));
       updateBooking({
         bunkPreference: isDorm ? bunkPreference : 'any',
         dormGenderKind: isFlexibleDorm ? dormGenderKind : null,
@@ -2998,14 +3053,23 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         holdListingId: orderResp.rooms[0]?.listingId ?? idNum,
         holdListingName: orderResp.rooms.map((r) => r.listingName).join(' + '),
         holdGroupReference: orderResp.groupReference,
-        holdMultiRoomSelections: orderResp.rooms.map((r) => ({
-          listingId: r.listingId,
-          listingName: r.listingName,
-          guests: r.guests,
-          finalAmount: r.finalAmount,
-          ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
-          ...(isFlexibleDorm && r.listingId === idNum ? { dormGenderKind } : {}),
-        })),
+        holdMultiRoomSelections: orderResp.rooms.map((r) => {
+          const sent = payloadByListingId.get(r.listingId);
+          return {
+            listingId: r.listingId,
+            listingName: r.listingName,
+            guests: r.guests,
+            finalAmount: r.finalAmount,
+            ...(sent && 'includeBreakfast' in sent && sent.includeBreakfast !== undefined ? { includeBreakfast: sent.includeBreakfast } : {}),
+            ...(sent && 'hasPets' in sent && sent.hasPets !== undefined ? { hasPets: sent.hasPets } : {}),
+            ...(sent && 'listingRatePlanId' in sent && sent.listingRatePlanId !== undefined ? { listingRatePlanId: sent.listingRatePlanId } : {}),
+            ...(sent?.childAges?.length ? { childAges: sent.childAges } : {}),
+            ...(sent?.children ? { children: sent.children } : {}),
+            ...(normalizedBunkPref ? { bunkPreference: normalizedBunkPref } : {}),
+            ...(isFlexibleDorm && r.listingId === idNum ? { dormGenderKind } : {}),
+          };
+        }),
+        ...(activeInfants > 0 ? { infants: activeInfants } : {}),
         holdPriceBreakdown: {
           baseAmount: orderResp.rooms.reduce((s, r) => s + r.baseAmount, 0),
           discountAmount: 0,
@@ -3025,7 +3089,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     } finally {
       setMultiRoomSubmitting(false);
     }
-  }, [dateRange, multiRoomSubmitting, listingId, verifiedTenantSlug, isParentOfCluster, guests, includeBreakfast, selectedRatePlanId, updateBooking, propertySlug, unitSlug, navigate, shareRooms, isDorm, bunkPreference, isFlexibleDorm, dormGenderKind]);
+  }, [dateRange, multiRoomSubmitting, listingId, verifiedTenantSlug, isParentOfCluster, guests, includeBreakfast, selectedRatePlanId, activeChildAges, booking.children, activeInfants, updateBooking, propertySlug, unitSlug, navigate, shareRooms, isDorm, bunkPreference, isFlexibleDorm, dormGenderKind]);
 
   // TASK-2612: handleReserve replaces the old handleSubmit.
   // FOUNDER RULED 2026-10-19: Reserve no longer calls the API or starts a hold. It stores the stay draft in context and
@@ -4484,7 +4548,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                   {openPackageModal.items.map((item, idx) => (
                     <li key={idx}>
                       {item.quantity > 1 ? `${item.quantity}× ` : ''}{item.label}
-                      {item.basis === 'per_night' ? ' (per night)' : ' (per stay)'}
+                      {formatPackageItemBasis(item.basis)}
                     </li>
                   ))}
                 </ul>
@@ -5000,6 +5064,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                       ? `Host direct discount saves ${displayPrice(directDiscountAmount)} on this stay`
                       : null
                   }
+                  paidOnAtlastays={paidOnAtlastays}
                   formatAmount={displayPrice}
                 />
               ) : (
@@ -5015,6 +5080,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                       ? `Host direct discount saves ${displayPrice(directDiscountAmount)} on this stay`
                       : null
                   }
+                  paidOnAtlastays={paidOnAtlastays}
                 />
               )}
             </div>
@@ -5358,8 +5424,8 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
         </div>
       ) : null}
 
-      {/* GUEST-023: Branded Book Direct Perks */}
-      <BookDirectPerks className="mt-3.5" />
+      {/* GUEST-023: Branded Book Direct Perks (hidden when guest pays on atlastays.com, GUEST-211) */}
+      {!paidOnAtlastays && <BookDirectPerks className="mt-3.5" />}
 
       {/* TASK-7428 / TASK-10300106: Visa/RuPay/Razorpay pay rail ONLY when Razorpay is active;
           UPI_QR-only hosts show an honest UPI-only trust line with zero Razorpay/card claims. */}

@@ -144,6 +144,7 @@
     "wholeDormJustYourGroup": "The whole dorm, just your group",
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm.",
     "multiRoomChildrenNote": "حجز عدة غرف معاً غير متاح مع الأطفال بعد — يرجى حجز كل غرفة بشكل منفصل لتطبيق أسعار الأطفال بدقة.",
+    "adults": "البالغون",
     "directUpiZeroFee": "ادفع مباشرة عبر UPI QR · رسوم ₹0"
   },
   "checkout": {
@@ -648,6 +649,7 @@
     "uploadBack": "Upload back",
     "uploadFile": "Upload File",
     "uploadFreshIdInstead": "Upload fresh ID instead",
+    "documentNotScanned": "Not scanned",
     "uploadingIdDocument": "Uploading ID document…",
     "usedToSendInvoice": "Used to send your stay invoice.",
     "verifyOtp": "Verify OTP",
@@ -997,7 +999,13 @@
     "downloadBillOfSupplyPdf": "تنزيل فاتورة التوريد (PDF)",
     "downloadPosReceiptPdf": "تنزيل إيصال نقطة البيع (PDF)",
     "downloadSplitBillPdf": "تنزيل الفاتورة المقسمة {{slot}} (PDF)",
-    "downloadSplitBillNamedPdf": "تنزيل الفاتورة المقسمة {{slot}} - {{name}} (PDF)"
+    "downloadSplitBillNamedPdf": "تنزيل الفاتورة المقسمة {{slot}} - {{name}} (PDF)",
+    "houseRulesTitle": "قواعد المنزل",
+    "securityDepositTitle": "مبلغ تأمين قابل للاسترداد",
+    "securityDepositWithAmount": "مبلغ تأمين قابل للاسترداد - {{amount}}",
+    "securityDepositAtPropertyNote": "يُحصّله المضيف عند تسجيل الوصول ويُسترد بعد فحص المغادرة.",
+    "securityDepositOnlineNote": "يُحجز أو يُحصّل عبر الإنترنت وفق سياسة المضيف ويُسترد بعد فحص المغادرة.",
+    "securityDepositGenericNote": "قابل للاسترداد بعد فحص المغادرة وفق سياسة المضيف."
   },
   "marketplace": {
     "title": "Atlastays Marketplace",
@@ -1122,7 +1130,10 @@
     "propertiesCountSingular": "{{count}} property",
     "propertiesCountPlural": "{{count}} properties",
     "moreBadges": "more",
-    "applyFilters": "Apply"
+    "applyFilters": "Apply",
+    "chooseAvailableLocation": "اختر موقعًا متاحًا لتصفح المنازل المتوفرة أو عرض جميع الإقامات.",
+    "availableLocations": "المواقع المتاحة",
+    "exploreAllHomes": "استكشف جميع المنازل"
   },
   "qrMenu": {
     "liveMenu": "Live Digital Menu",
@@ -1285,7 +1296,9 @@
     "trustDirectUpi": "دفع UPI مباشر · يتحقق منه مضيفك",
     "keepWindowOpen": "يرجى إبقاء هذه النافذة مفتوحة حتى نؤكد دفعتك.",
     "checkingPayment": "جارٍ التحقق من دفعتك…",
-    "checkPaymentAgain": "تحقق من دفعتي مجدداً"
+    "checkPaymentAgain": "تحقق من دفعتي مجدداً",
+    "preparingSecureRazorpayLink": "جارٍ تجهيز رابط دفع آمن عبر Razorpay…",
+    "continueOnSecureRazorpayPage": "المتابعة على صفحة Razorpay الآمنة"
   },
   "reviewSubmit": {
     "starAriaLabel": "{{category}}: {{value}} من {{max}} نجوم",
@@ -4318,7 +4331,15 @@
     "complaintTitle": "قدّم شكوى",
     "complaintEmailUs": "لتقديم شكوى، راسلنا بالبريد الإلكتروني.",
     "complaintPromise": "نؤكد استلام الشكاوى خلال 48 ساعة ونسعى إلى حلها خلال شهر واحد.",
-    "complaintTicket": "رقم تذكرتك هو {{ticket}}. احتفظ به للمتابعة."
+    "complaintTicket": "رقم تذكرتك هو {{ticket}}. احتفظ به للمتابعة.",
+    "primaryPhoneLabel": "أساسي",
+    "secondaryPhoneLabel": "ثانوي",
+    "grievanceLabel": "الشكاوى",
+    "supportLabel": "الدعم",
+    "registeredOffice": "المكتب المسجل",
+    "operatedBy": "{{brand}}، تديره {{legalName}}",
+    "governingLawPrivacy": "القانون المعمول به والاختصاص القضائي: الهند (محاكم حيدر آباد، تيلانغانا، الهند).",
+    "governingLawTerms": "القانون المعمول به والاختصاص القضائي: قوانين الهند (محاكم حيدر آباد، تيلانغانا، الهند)."
   },
   "refundDetails": {
     "title": "إلى أين نرسل المبلغ المسترد؟",
@@ -4395,7 +4416,15 @@
     "cotFreeCountOne": "متاح {{count}} لتواريخك",
     "cotFreeCountMany": "متاح {{count}} لتواريخك",
     "cotNoneFreeForDates": "لا توجد أسرّة أطفال متاحة لهذه التواريخ",
-    "requestBabyCot": "طلب سرير أطفال"
+    "requestBabyCot": "طلب سرير أطفال",
+    "decreaseChildren": "تقليل عدد الأطفال",
+    "increaseChildren": "زيادة عدد الأطفال",
+    "decreaseInfants": "تقليل عدد الرضع",
+    "increaseInfants": "زيادة عدد الرضع",
+    "childrenWithAgeRange": "الأطفال ({{range}})",
+    "maxLimit": "الحد الأقصى {{count}}",
+    "infantsUnderAge": "الرضع (أقل من {{age}})",
+    "countsTowardLimit": "يُحتسب ضمن الحد الأقصى"
   },
   "walletPass": {
     "preparingPass": "جارٍ تجهيز البطاقة…",

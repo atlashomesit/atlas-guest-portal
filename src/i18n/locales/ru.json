@@ -144,6 +144,7 @@
     "wholeDormJustYourGroup": "The whole dorm, just your group",
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm.",
     "multiRoomChildrenNote": "Бронирование нескольких номеров одновременно с детьми пока недоступно — пожалуйста, бронируйте каждый номер отдельно для точного расчёта детских тарифов.",
+    "adults": "Взрослые",
     "directUpiZeroFee": "Прямая оплата по UPI QR · комиссия ₹0"
   },
   "checkout": {
@@ -648,6 +649,7 @@
     "uploadBack": "Upload back",
     "uploadFile": "Upload File",
     "uploadFreshIdInstead": "Upload fresh ID instead",
+    "documentNotScanned": "Not scanned",
     "uploadingIdDocument": "Uploading ID document…",
     "usedToSendInvoice": "Used to send your stay invoice.",
     "verifyOtp": "Verify OTP",
@@ -997,7 +999,13 @@
     "downloadBillOfSupplyPdf": "Скачать акт оказания услуг (PDF)",
     "downloadPosReceiptPdf": "Скачать чек POS (PDF)",
     "downloadSplitBillPdf": "Скачать раздельный счёт {{slot}} (PDF)",
-    "downloadSplitBillNamedPdf": "Скачать раздельный счёт {{slot}} - {{name}} (PDF)"
+    "downloadSplitBillNamedPdf": "Скачать раздельный счёт {{slot}} - {{name}} (PDF)",
+    "houseRulesTitle": "Правила дома",
+    "securityDepositTitle": "Возвратный страховой депозит",
+    "securityDepositWithAmount": "Возвратный страховой депозит - {{amount}}",
+    "securityDepositAtPropertyNote": "Взимается хозяином при заезде и возвращается после проверки при выезде.",
+    "securityDepositOnlineNote": "Блокируется или взимается онлайн по правилам хозяина и возвращается после проверки при выезде.",
+    "securityDepositGenericNote": "Возвращается после проверки при выезде согласно правилам хозяина."
   },
   "marketplace": {
     "title": "Atlastays Marketplace",
@@ -1122,7 +1130,10 @@
     "propertiesCountSingular": "{{count}} property",
     "propertiesCountPlural": "{{count}} properties",
     "moreBadges": "more",
-    "applyFilters": "Apply"
+    "applyFilters": "Apply",
+    "chooseAvailableLocation": "Выберите доступную локацию, чтобы посмотреть жильё, или откройте все варианты.",
+    "availableLocations": "Доступные локации",
+    "exploreAllHomes": "Посмотреть все варианты"
   },
   "qrMenu": {
     "liveMenu": "Live Digital Menu",
@@ -1285,7 +1296,9 @@
     "trustDirectUpi": "Прямой платёж UPI · Подтверждается хозяином",
     "keepWindowOpen": "Не закрывайте это окно, пока мы не подтвердим оплату.",
     "checkingPayment": "Проверяем ваш платёж…",
-    "checkPaymentAgain": "Проверить платёж ещё раз"
+    "checkPaymentAgain": "Проверить платёж ещё раз",
+    "preparingSecureRazorpayLink": "Подготовка безопасной ссылки для оплаты Razorpay…",
+    "continueOnSecureRazorpayPage": "Продолжить на защищённой странице Razorpay"
   },
   "reviewSubmit": {
     "starAriaLabel": "{{category}}: {{value}} из {{max}} звёзд",
@@ -4318,7 +4331,15 @@
     "complaintTitle": "Подать жалобу",
     "complaintEmailUs": "Чтобы подать жалобу, напишите нам на почту.",
     "complaintPromise": "Мы подтверждаем получение жалоб в течение 48 часов и стремимся решить их в течение месяца.",
-    "complaintTicket": "Номер вашего обращения: {{ticket}}. Сохраните его для связи."
+    "complaintTicket": "Номер вашего обращения: {{ticket}}. Сохраните его для связи.",
+    "primaryPhoneLabel": "Основной",
+    "secondaryPhoneLabel": "Дополнительный",
+    "grievanceLabel": "Жалобы",
+    "supportLabel": "Поддержка",
+    "registeredOffice": "Юридический адрес",
+    "operatedBy": "{{brand}}, оператор {{legalName}}",
+    "governingLawPrivacy": "Применимое право и юрисдикция: Индия (суды в Хайдарабаде, Телангана, Индия).",
+    "governingLawTerms": "Применимое право и юрисдикция: Законы Индии (суды в Хайдарабаде, Телангана, Индия)."
   },
   "refundDetails": {
     "title": "Куда отправить возврат?",
@@ -4395,7 +4416,15 @@
     "cotFreeCountOne": "Доступно {{count}} на ваши даты",
     "cotFreeCountMany": "Доступно {{count}} на ваши даты",
     "cotNoneFreeForDates": "На эти даты нет свободных детских кроваток",
-    "requestBabyCot": "Запросить детскую кроватку"
+    "requestBabyCot": "Запросить детскую кроватку",
+    "decreaseChildren": "Уменьшить число детей",
+    "increaseChildren": "Увеличить число детей",
+    "decreaseInfants": "Уменьшить число младенцев",
+    "increaseInfants": "Увеличить число младенцев",
+    "childrenWithAgeRange": "Дети ({{range}})",
+    "maxLimit": "макс. {{count}}",
+    "infantsUnderAge": "Младенцы (до {{age}} лет)",
+    "countsTowardLimit": "учитывается в лимите"
   },
   "walletPass": {
     "preparingPass": "Подготовка пропуска…",

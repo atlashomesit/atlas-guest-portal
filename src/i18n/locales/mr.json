@@ -144,6 +144,7 @@
     "wholeDormJustYourGroup": "संपूर्ण डॉर्म, फक्त तुमच्या गटासाठी",
     "wholeRoomUnavailable": "काही बेड बुक झाल्यामुळे या तारखांना रिकामे नाही. सामायिक डॉर्ममध्ये अजूनही बेड उपलब्ध आहेत.",
     "multiRoomChildrenNote": "मुलांसह एकाच वेळी अनेक खोल्या बुक करणे अद्याप उपलब्ध नाही - मुलांचे दर अचूक लागू होण्यासाठी कृपया प्रत्येक खोली स्वतंत्रपणे बुक करा.",
+    "adults": "प्रौढ",
     "directUpiZeroFee": "थेट यूपीआय क्यूआरद्वारे पैसे भरा - शून्य गेटवे शुल्क"
   },
   "checkout": {
@@ -648,6 +649,7 @@
     "uploadBack": "मागील बाजू अपलोड करा",
     "uploadFile": "फाईल अपलोड करा",
     "uploadFreshIdInstead": "त्याऐवजी नवीन ओळखपत्र अपलोड करा",
+    "documentNotScanned": "स्कॅन केलेले नाही",
     "uploadingIdDocument": "ओळखपत्र अपलोड होत आहे…",
     "usedToSendInvoice": "तुमच्या मुक्कामाचे बिल पाठवण्यासाठी वापरले जाते.",
     "verifyOtp": "ओटीपी सत्यापित करा",
@@ -997,7 +999,13 @@
     "downloadBillOfSupplyPdf": "बिल ऑफ सप्लाय डाउनलोड करा",
     "downloadPosReceiptPdf": "पीओएस पावती डाउनलोड करा",
     "downloadSplitBillPdf": "स्प्लिट बिल {{slot}} डाउनलोड करा",
-    "downloadSplitBillNamedPdf": "स्प्लिट बिल {{slot}} - {{name}} डाउनलोड करा"
+    "downloadSplitBillNamedPdf": "स्प्लिट बिल {{slot}} - {{name}} डाउनलोड करा",
+    "houseRulesTitle": "घराचे नियम",
+    "securityDepositTitle": "परत मिळणारी सुरक्षा ठेव",
+    "securityDepositWithAmount": "परत मिळणारी सुरक्षा ठेव - {{amount}}",
+    "securityDepositAtPropertyNote": "चेक-इनच्या वेळी होस्टकडे जमा केली जाते आणि चेक-आउट तपासणीनंतर परत केली जाते.",
+    "securityDepositOnlineNote": "होस्टच्या धोरणानुसार ऑनलाइन जमा किंवा राखून ठेवली जाते आणि चेक-आउट तपासणीनंतर परत केली जाते.",
+    "securityDepositGenericNote": "होस्टच्या धोरणानुसार चेक-आउट तपासणीनंतर परत केली जाते."
   },
   "marketplace": {
     "title": "अॅटलसस्टेज मार्केटप्लेस",
@@ -1122,7 +1130,10 @@
     "propertiesCountSingular": "{{count}} मालमत्ता",
     "propertiesCountPlural": "{{count}} मालमत्ता",
     "moreBadges": "अधिक",
-    "applyFilters": "लागू करा"
+    "applyFilters": "लागू करा",
+    "chooseAvailableLocation": "उपलब्ध घरे पाहण्यासाठी एक ठिकाण निवडा, किंवा सर्व निवासस्थाने पहा.",
+    "availableLocations": "उपलब्ध ठिकाणे",
+    "exploreAllHomes": "सर्व घरे पहा"
   },
   "qrMenu": {
     "liveMenu": "लाइव्ह डिजिटल मेनू",
@@ -1285,7 +1296,9 @@
     "trustDirectUpi": "थेट यूपीआय पेमेंट - तुमच्या यजमानाद्वारे सत्यापित",
     "keepWindowOpen": "कृपया पेमेंटची पुष्टी होईपर्यंत ही विंडो उघडी ठेवा.",
     "checkingPayment": "तुमचे पेमेंट तपासत आहे…",
-    "checkPaymentAgain": "माझे पेमेंट पुन्हा तपासा"
+    "checkPaymentAgain": "माझे पेमेंट पुन्हा तपासा",
+    "preparingSecureRazorpayLink": "सुरक्षित रेझरपे पेमेंट लिंक तयार करत आहोत…",
+    "continueOnSecureRazorpayPage": "सुरक्षित रेझरपे पृष्ठावर सुरू ठेवा"
   },
   "reviewSubmit": {
     "starAriaLabel": "{{category}} {{max}} पैकी {{value}} तारे",
@@ -4318,7 +4331,15 @@
     "complaintTitle": "तक्रार नोंदवा",
     "complaintEmailUs": "तक्रार करण्यासाठी आम्हाला ईमेल करा.",
     "complaintPromise": "आम्ही ४८ तासांत तक्रार मिळाल्याचे कळवतो आणि एका महिन्यात ती सोडवण्याचा प्रयत्न करतो.",
-    "complaintTicket": "तुमचा तिकीट क्रमांक {{ticket}} आहे. पुढील संपर्कासाठी तो जपून ठेवा."
+    "complaintTicket": "तुमचा तिकीट क्रमांक {{ticket}} आहे. पुढील संपर्कासाठी तो जपून ठेवा.",
+    "primaryPhoneLabel": "प्राथमिक",
+    "secondaryPhoneLabel": "दुय्यम",
+    "grievanceLabel": "तक्रार",
+    "supportLabel": "मदत",
+    "registeredOffice": "नोंदणीकृत कार्यालय",
+    "operatedBy": "{{brand}}, {{legalName}} द्वारे संचालित",
+    "governingLawPrivacy": "लागू कायदा आणि अधिकार क्षेत्र - भारत, हैदराबाद, तेलंगणा, भारतातील न्यायालये.",
+    "governingLawTerms": "लागू कायदा आणि अधिकार क्षेत्र - भारताचे कायदे, हैदराबाद, तेलंगणा, भारतातील न्यायालये."
   },
   "refundDetails": {
     "title": "तुमचा परतावा कुठे पाठवायचा?",
@@ -4395,7 +4416,15 @@
     "cotFreeCountOne": "तुमच्या तारखांसाठी {{count}} उपलब्ध",
     "cotFreeCountMany": "तुमच्या तारखांसाठी {{count}} उपलब्ध",
     "cotNoneFreeForDates": "या तारखांसाठी कोणताही बेबी कॉट उपलब्ध नाही",
-    "requestBabyCot": "बेबी कॉटची विनंती करा"
+    "requestBabyCot": "बेबी कॉटची विनंती करा",
+    "decreaseChildren": "मुलांची संख्या कमी करा",
+    "increaseChildren": "मुलांची संख्या वाढवा",
+    "decreaseInfants": "अर्भकांची संख्या कमी करा",
+    "increaseInfants": "अर्भकांची संख्या वाढवा",
+    "childrenWithAgeRange": "मुले - {{range}}",
+    "maxLimit": "कमाल {{count}}",
+    "infantsUnderAge": "अर्भके - {{age}} वर्षांखालील",
+    "countsTowardLimit": "मर्यादेत मोजले जाते"
   },
   "walletPass": {
     "preparingPass": "पास तयार होत आहे…",

@@ -144,6 +144,7 @@
     "wholeDormJustYourGroup": "The whole dorm, just your group",
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm.",
     "multiRoomChildrenNote": "Das gleichzeitige Buchen mehrerer Zimmer ist mit Kindern noch nicht verfügbar — bitte buchen Sie jedes Zimmer einzeln, damit die Kinderpreise korrekt angewendet werden.",
+    "adults": "Erwachsene",
     "directUpiZeroFee": "Direkt per UPI QR zahlen · ₹0 Gebühr"
   },
   "checkout": {
@@ -648,6 +649,7 @@
     "uploadBack": "Upload back",
     "uploadFile": "Upload File",
     "uploadFreshIdInstead": "Upload fresh ID instead",
+    "documentNotScanned": "Not scanned",
     "uploadingIdDocument": "Uploading ID document…",
     "usedToSendInvoice": "Used to send your stay invoice.",
     "verifyOtp": "Verify OTP",
@@ -997,7 +999,13 @@
     "downloadBillOfSupplyPdf": "Leistungsbeleg herunterladen (PDF)",
     "downloadPosReceiptPdf": "POS-Beleg herunterladen (PDF)",
     "downloadSplitBillPdf": "Geteilte Rechnung {{slot}} herunterladen (PDF)",
-    "downloadSplitBillNamedPdf": "Geteilte Rechnung {{slot}} - {{name}} herunterladen (PDF)"
+    "downloadSplitBillNamedPdf": "Geteilte Rechnung {{slot}} - {{name}} herunterladen (PDF)",
+    "houseRulesTitle": "Hausregeln",
+    "securityDepositTitle": "Erstattbare Kaution",
+    "securityDepositWithAmount": "Erstattbare Kaution - {{amount}}",
+    "securityDepositAtPropertyNote": "Wird beim Check-in vom Gastgeber erhoben und nach der Abreiseprüfung erstattet.",
+    "securityDepositOnlineNote": "Wird gemäß Richtlinie des Gastgebers online einbehalten oder eingezogen und nach der Abreiseprüfung erstattet.",
+    "securityDepositGenericNote": "Nach der Abreiseprüfung gemäß Richtlinie des Gastgebers erstattbar."
   },
   "marketplace": {
     "title": "Atlastays Marketplace",
@@ -1122,7 +1130,10 @@
     "propertiesCountSingular": "{{count}} property",
     "propertiesCountPlural": "{{count}} properties",
     "moreBadges": "more",
-    "applyFilters": "Apply"
+    "applyFilters": "Apply",
+    "chooseAvailableLocation": "Wählen Sie einen verfügbaren Ort, um Unterkünfte zu durchsuchen, oder alle Aufenthalte anzeigen.",
+    "availableLocations": "Verfügbare Orte",
+    "exploreAllHomes": "Alle Unterkünfte entdecken"
   },
   "qrMenu": {
     "liveMenu": "Live Digital Menu",
@@ -1285,7 +1296,9 @@
     "trustDirectUpi": "Direkte UPI-Zahlung · Von Ihrem Gastgeber verifiziert",
     "keepWindowOpen": "Bitte lassen Sie dieses Fenster geöffnet, bis wir Ihre Zahlung bestätigt haben.",
     "checkingPayment": "Ihre Zahlung wird geprüft…",
-    "checkPaymentAgain": "Meine Zahlung erneut prüfen"
+    "checkPaymentAgain": "Meine Zahlung erneut prüfen",
+    "preparingSecureRazorpayLink": "Sicherer Razorpay-Zahlungslink wird vorbereitet…",
+    "continueOnSecureRazorpayPage": "Auf der sicheren Razorpay-Seite fortfahren"
   },
   "reviewSubmit": {
     "starAriaLabel": "{{category}}: {{value}} von {{max}} Sternen",
@@ -4318,7 +4331,15 @@
     "complaintTitle": "Beschwerde einreichen",
     "complaintEmailUs": "Für eine Beschwerde schreiben Sie uns eine E-Mail.",
     "complaintPromise": "Wir bestätigen Beschwerden innerhalb von 48 Stunden und wollen sie innerhalb eines Monats lösen.",
-    "complaintTicket": "Ihre Ticketnummer ist {{ticket}}. Bitte bewahren Sie sie für Rückfragen auf."
+    "complaintTicket": "Ihre Ticketnummer ist {{ticket}}. Bitte bewahren Sie sie für Rückfragen auf.",
+    "primaryPhoneLabel": "Primär",
+    "secondaryPhoneLabel": "Sekundär",
+    "grievanceLabel": "Beschwerden",
+    "supportLabel": "Kundendienst",
+    "registeredOffice": "Eingetragener Sitz",
+    "operatedBy": "{{brand}}, betrieben von {{legalName}}",
+    "governingLawPrivacy": "Geltendes Recht und Gerichtsstand: Indien (Gerichte in Hyderabad, Telangana, Indien).",
+    "governingLawTerms": "Geltendes Recht und Gerichtsstand: Gesetze Indiens (Gerichte in Hyderabad, Telangana, Indien)."
   },
   "refundDetails": {
     "title": "Wohin soll deine Rückerstattung gehen?",
@@ -4395,7 +4416,15 @@
     "cotFreeCountOne": "{{count}} frei für Ihre Daten",
     "cotFreeCountMany": "{{count}} frei für Ihre Daten",
     "cotNoneFreeForDates": "Keine Babybetten für diese Daten verfügbar",
-    "requestBabyCot": "Babybett anfragen"
+    "requestBabyCot": "Babybett anfragen",
+    "decreaseChildren": "Anzahl der Kinder verringern",
+    "increaseChildren": "Anzahl der Kinder erhöhen",
+    "decreaseInfants": "Anzahl der Kleinkinder verringern",
+    "increaseInfants": "Anzahl der Kleinkinder erhöhen",
+    "childrenWithAgeRange": "Kinder ({{range}})",
+    "maxLimit": "max. {{count}}",
+    "infantsUnderAge": "Kleinkinder (unter {{age}})",
+    "countsTowardLimit": "zählt zum Limit"
   },
   "walletPass": {
     "preparingPass": "Pass wird vorbereitet…",

@@ -28,7 +28,7 @@ const QrPayNow: React.FC<Props> = ({ tenantSlug, tenantName, orderNumber, amount
       const order = await createPayNowOrder(tenantSlug, orderNumber);
       await loadRazorpayCheckout();
       setPhase("paying");
-      const result = await openCheckout(order, tenantName);
+      const result = await openCheckout(order, tenantName, tenantSlug);
       setPhase("verifying");
       await verifyPayNow(tenantSlug, order, result);
       setPhase("paid");

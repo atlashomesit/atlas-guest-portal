@@ -7,6 +7,12 @@ import SEO from "../components/SEO";
 import { policyMetadata, policySections } from "../content/legal/policies";
 import { termsSections } from "../content/legal/terms";
 import {
+  marketplacePolicyMetadata,
+  marketplacePolicySections,
+  marketplaceTermsSections,
+} from "../content/legal/marketplaceLegalDraft";
+import { isMarketplaceLegalDraftEnabled } from "../config/marketplaceLegal";
+import {
   formatDisplayNumber,
   formatMarketplaceSecondaryNumber,
   getMarketplaceSecondaryTelLink,
@@ -24,14 +30,19 @@ const Policies = () => {
   const location = useLocation();
   const brandName = getSiteBrandName();
   const isMarketplace = isMarketplaceSite() || (location.search ?? "").includes("brand=atlastays");
+  // GUEST-204: draft marketplace refund/policies behind one default-off flag, on atlastays.com only.
+  const useMarketplaceDraft = isMarketplace && isMarketplaceLegalDraftEnabled();
+  const activePolicyMetadata = useMarketplaceDraft ? marketplacePolicyMetadata : policyMetadata;
+  const activePolicySections = useMarketplaceDraft ? marketplacePolicySections : policySections;
+  const activeTermsSections = useMarketplaceDraft ? marketplaceTermsSections : termsSections;
   const localizedPolicies = useMemo(
     () =>
-      policySections.map((section) => ({
+      activePolicySections.map((section) => ({
         ...section,
         summary: section.summary.replaceAll(MARKETPLACE_BRAND_BASELINE, brandName),
         details: section.details.map((d) => d.replaceAll(MARKETPLACE_BRAND_BASELINE, brandName)),
       })),
-    [brandName],
+    [activePolicySections, brandName],
   );
   const [search, setSearch] = useState("");
   // Keep Cancellation & Refunds expanded by default so refund timelines are immediately visible on load.
@@ -80,7 +91,7 @@ const Policies = () => {
       current="policies"
       title={t("policiesPage.title")}
       description={t("policiesPage.description")}
-      lastUpdated={policyMetadata.effectiveDate}
+      lastUpdated={activePolicyMetadata.effectiveDate}
     >
       <SEO
         title={t('r5.policies.seoTitle', { brandName })}
@@ -117,7 +128,7 @@ const Policies = () => {
                   </div>
                   <div className="flex flex-wrap gap-2 items-center">
                     {section.termsRefs.map((ref) => {
-                      const term = termsSections.find((item) => item.id === ref);
+                      const term = activeTermsSections.find((item) => item.id === ref);
                       return (
                         <a
                           key={ref}
@@ -166,15 +177,15 @@ const Policies = () => {
                 <h3 className="text-xl font-bold">{t("stayPage.needHelp")}</h3>
                 <p className="text-[color-mix(in_srgb,var(--text-contrast)_90%,transparent)]">{t("policiesPage.chatClarifications")}</p>
                 {isMarketplace && marketplacePrimaryTel && marketplacePrimaryDisplay && (
-                  <p className="mt-2 text-sm text-[color-mix(in_srgb,var(--text-contrast)_92%,transparent)] flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <a href={marketplacePrimaryTel} className="underline underline-offset-2 font-semibold">
-                      {marketplacePrimaryDisplay} (Primary)
+                  <p className="mt-2 text-sm text-[color-mix(in_srgb,var(--text-contrast)_92%,transparent)] flex flex-wrap items-center gap-x-2 gap-y-1 max-sm:flex-col max-sm:items-start max-sm:gap-y-0">
+                    <a href={marketplacePrimaryTel} className="underline underline-offset-2 font-semibold max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">
+                      {marketplacePrimaryDisplay} ({t("marketplaceLegal.primaryPhoneLabel")})
                     </a>
                     {marketplaceSecondaryTel && marketplaceSecondaryDisplay && (
                       <>
-                        <span aria-hidden="true">·</span>
-                        <a href={marketplaceSecondaryTel} className="underline underline-offset-2 font-medium">
-                          {marketplaceSecondaryDisplay} (Secondary)
+                        <span aria-hidden="true" className="max-sm:hidden">·</span>
+                        <a href={marketplaceSecondaryTel} className="underline underline-offset-2 font-medium max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">
+                          {marketplaceSecondaryDisplay} ({t("marketplaceLegal.secondaryPhoneLabel")})
                         </a>
                       </>
                     )}

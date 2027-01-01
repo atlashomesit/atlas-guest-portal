@@ -17,11 +17,12 @@ import { ThemeProvider } from './theme/ThemeProvider'
 import { loadRuntimeConfig, setRuntimeConfig, getApiBaseUrl } from './runtime-config'
 import { getApiHeaders } from './api/client'
 import { getTenantSlug, isAtlastaysMarketplaceSurface, isMarketplaceMode, setMarketplaceMode } from './tenant/tenantResolver'
-import { validateTenant, resolveFromDomain, getTenantContext, SubdomainNotActivatedError, type TenantInfo } from './tenant/tenantContext'
+import { validateTenant, resolveFromDomain, getTenantContext, SubdomainNotActivatedError, UnknownSubdomainError, type TenantInfo } from './tenant/tenantContext'
 import { currentUrlTenantInput, isUrlTenantOverridingHost, resolveHonoredUrlTenant } from './tenant/urlTenantGuard'
 import { loadUrlTenantChrome } from './tenant/urlTenantBoot'
 import TenantLookupRetryScreen from './components/TenantLookupRetryScreen'
 import SubdomainNotActivatedScreen from './components/SubdomainNotActivatedScreen'
+import UnknownSubdomainScreen from './components/UnknownSubdomainScreen'
 import { applyTenantBranding } from './tenant/tenantBranding'
 import { ConfigErrorScreen } from './runtime-config/ConfigErrorScreen'
 import TenantJsonLd from './components/TenantJsonLd'
@@ -179,6 +180,13 @@ const bootstrapApp = async () => {
       // which would leak Atlas branding onto a stranger's branded subdomain.
       if (e instanceof SubdomainNotActivatedError) {
         root.render(<SubdomainNotActivatedScreen notTakingBookings={e.notTakingBookings} />);
+        return;
+      }
+      // No tenant owns this <label>.atlastays.com host: stop before the tenantKey fallback below.
+      if (e instanceof UnknownSubdomainError) {
+        // Capped like the ?tenant= retry screen: a stalled locale download must not keep the page blank.
+        await Promise.race([loadLocale(getCurrentLanguage()).catch(() => {}), new Promise((done) => setTimeout(done, 1500))]);
+        root.render(<UnknownSubdomainScreen />);
         return;
       }
       throw e;

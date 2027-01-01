@@ -6,6 +6,8 @@ export type DirectBookingTrustCalloutProps = {
   pricingAnchorMode?: 'NetDirectBase' | 'LegacyOtaBase' | null;
   /** DYN-165: Server-resolved storefront channel ('DirectSite' | 'AtlastaysMarketplace'). */
   storefrontChannel?: 'DirectSite' | 'AtlastaysMarketplace' | null;
+  /** GUEST-201 / GUEST-211: true on atlastays.com when Atlastays collects payment instead of the host directly. */
+  paidOnAtlastays?: boolean;
 };
 
 import enLocale from '@/i18n/locales/en.json';
@@ -24,12 +26,17 @@ export default function DirectBookingTrustCallout({
   directDiscountLabel,
   pricingAnchorMode,
   storefrontChannel,
+  paidOnAtlastays = false,
 }: DirectBookingTrustCalloutProps) {
   const { t } = useTranslation();
 
   if (pricingAnchorMode === 'NetDirectBase') {
     const isMarketplace = storefrontChannel === 'AtlastaysMarketplace';
-    const headline = isMarketplace ? NET_ANCHOR_MARKETPLACE_BADGE_COPY : NET_ANCHOR_DIRECT_BADGE_COPY;
+    const headline = paidOnAtlastays
+      ? t('propertyDetails.payOnAtlastays', { site: 'atlastays.com' })
+      : isMarketplace
+        ? NET_ANCHOR_MARKETPLACE_BADGE_COPY
+        : NET_ANCHOR_DIRECT_BADGE_COPY;
     return (
       <div
         className="w-full min-w-0 break-words rounded-xl border border-emerald-200/80 bg-emerald-50/90 px-3 py-2.5 text-left"
@@ -45,7 +52,7 @@ export default function DirectBookingTrustCallout({
           {headline}
         </p>
         <p className="mt-1 text-[11px] text-emerald-900/90 sm:text-xs" data-testid="direct-booking-ota-fee-line">
-          {isMarketplace
+          {isMarketplace || paidOnAtlastays
             ? `All-in total ${allInTotalLabel} — zero checkout service fees.`
             : `All-in direct total ${allInTotalLabel} — booked straight with the host.`}
         </p>
@@ -59,7 +66,11 @@ export default function DirectBookingTrustCallout({
       data-testid="direct-booking-trust-callout"
       role="note"
     >
-      <p className="text-xs font-semibold text-emerald-900 leading-snug">{t('sweep.bookDirectAllIn', { allInTotalLabel })}</p>
+      <p className="text-xs font-semibold text-emerald-900 leading-snug">
+        {paidOnAtlastays
+          ? t('propertyDetails.payOnAtlastays', { site: 'atlastays.com' })
+          : t('sweep.bookDirectAllIn', { allInTotalLabel })}
+      </p>
       <ul className="mt-1 space-y-0.5 text-[11px] text-emerald-900/90 sm:text-xs">
         <li data-testid="direct-booking-ota-fee-line">{t('sweep.otaGuestServiceFeeOnThis')}</li>
         {directDiscountLabel ? (

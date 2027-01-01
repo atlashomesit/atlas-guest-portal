@@ -1,4 +1,5 @@
 import { feeAmount, feePercent, paymentFeeCopy } from "../../utils/paymentFeeCopy";
+import { formatPackageItemBasis } from '@/utils/packageBasisLabel';
 /**
  * TASK-2612: GuestDetailsPage — step 2 of the two-step booking flow.
  *
@@ -63,8 +64,13 @@ import { formatCurrency } from '@/utils/formatting';
 import { formatDateInTimezone } from '@/utils/dateHelpers';
 import { TerminalCheckoutOutcomeEvents, track } from '@/lib/events';
 import { trackMetaInitiateCheckout, trackMetaPurchase } from '@/utils/metaPixel';
-import { mapRazorpayFailureCode } from '@/utils/razorpayGuestErrors';
-import { failureDetailsFromRazorpayEvent, reportPaymentFailure } from '@/api/paymentFailureClient';
+import { isRazorpayDomainOrBusinessFailure, mapRazorpayFailureCode } from '@/utils/razorpayGuestErrors';
+import {
+  failureDetailsFromRazorpayEvent,
+  reportPaymentFailure,
+  requestHostedPaymentFallback,
+  type PaymentFailureDetails,
+} from '@/api/paymentFailureClient';
 import { createRazorpayWindowWatch, isRazorpayContainerVisible } from '@/utils/razorpayWindowWatch';
 import {
   isServerTotalConfirmRequired,
@@ -98,6 +104,8 @@ import { useStickyBarOffset } from '@/hooks/useStickyBarOffset';
 import CookieConsentBanner from '@/components/CookieConsentBanner';
 import { FeeInfoTip } from '@/components/ui/FeeInfoTip';
 import BookDirectPerks from '@/components/trust/BookDirectPerks';
+import PhonePriceDetails from './PhonePriceDetails';
+import { useIsPhone } from '@/hooks/useIsPhone';
 import DirectBookingTrustCallout from '@/components/booking/DirectBookingTrustCallout';
 import CancellationMilestoneTimeline from '@/components/booking/CancellationMilestoneTimeline';
 import PricingTierDisplay from '@/components/pricing/PricingTierDisplay';
@@ -106,6 +114,7 @@ import { useListingPhotosFromApi } from '@/contexts/ListingPhotosContext';
 import { fetchGuestPriceBreakdown } from '@/api/pricingClient';
 import { fetchListingCheckoutInfo, type ListingCheckoutInfo } from '@/api/checkoutInfoClient';
 import { isMessageHostOnly } from '@/tenant/messageHost';
+import { isPaidOnAtlastays } from '@/tenant/paymentCollector';
 import {
   fetchCustomCheckoutFields,
   normalizeCustomCheckoutFields,
@@ -129,8 +138,8 @@ import { DormGenderAcknowledgement } from '@/components/hostel/DormGenderAcknowl
 import { DormAgeAcknowledgement } from '@/components/hostel/DormAgeAcknowledgement';
 import { fetchSignedInGuestProfile, type VerifiedIdSummary } from '@/api/guestAuthProfileClient';
 import { PaymentPlanSelector, type PaymentPlanChoice } from '@/components/checkout/PaymentPlanSelector';
-import { createMultiRoomOrder } from '@/api/multiRoomClient';
-import { ageYearsFromDob, dormNeedsAgeAcknowledgement, dormNeedsGenderAcknowledgement, readDormListingFields, type DormGenderPolicy } from '@/utils/dormListing';
+import { allocateChildrenAcrossMultiRooms, createMultiRoomOrder } from '@/api/multiRoomClient';
+import { ageYearsFromDob, dormNeedsAgeAcknowledgement, dormNeedsGenderAcknowledgement, isHostelDormType, readDormListingFields, type DormGenderPolicy } from '@/utils/dormListing';
 import { hostCallDigits } from '@/utils/hostCallDigits';
 import { PaymentFailedPanel } from '@/components/checkout/PaymentFailedPanel';
 import { UpiPaymentPanel } from '@/components/checkout/UpiPaymentPanel';
@@ -488,6 +497,9 @@ const GuestDetailsPage: React.FC = () => {
   const brandName = getTenantBrandName();
   const { currency, formatINR } = useCurrency();
   const [holdHydrationDone, setHoldHydrationDone] = useState(false);
+  // Phones only: the side column (and so the price breakdown) is hidden, so the same rows move into the form.
+  const [priceSlot, setPriceSlot] = useState<HTMLDivElement | null>(null);
+  const isPhone = useIsPhone();
 
   // TASK-10298987: Parse direct deep-link URL search params from router location.search (or window.location.search fallback)
   const urlParams = useMemo(() => {
@@ -1097,10 +1109,16 @@ const GuestDetailsPage: React.FC = () => {
             setListingSecurityDeposit(val);
           }
           const dorm = readDormListingFields(l as Record<string, unknown>);
-          if (dorm.accommodationType === 'HostelDorm' && dorm.dormGenderPolicy) {
+          const rawIsDorm = l.isDorm ?? (l as Record<string, unknown>).IsDorm;
+          const isDormListing = isHostelDormType(
+            dorm.accommodationType,
+            dorm.bedCount,
+            typeof rawIsDorm === 'boolean' ? rawIsDorm : undefined,
+          );
+          if (isDormListing && dorm.dormGenderPolicy) {
             setListingDormGenderPolicy(dorm.dormGenderPolicy);
           }
-          if (dorm.accommodationType === 'HostelDorm' && dorm.dormMinAge != null) {
+          if (isDormListing && dorm.dormMinAge != null) {
             setListingDormMinAge(dorm.dormMinAge);
           }
           const rawMaxAdults = parseOptionalPositiveInt(l.maxAdults ?? (l as Record<string, unknown>).MaxAdults);
@@ -1470,6 +1488,8 @@ const GuestDetailsPage: React.FC = () => {
   // Raw hold metadata drives only visible rows; total/payment calculation stays unchanged.
   // GUEST-199: atlastays.com "Message the host" listing: no payment of any kind on this page.
   const messageHost = isMessageHostOnly(checkoutInfo?.messageHostOnly);
+  // GUEST-201 / GUEST-211: on atlastays.com when Atlastays collects payment, show the Atlastays collector copy.
+  const paidOnAtlastays = isPaidOnAtlastays(checkoutInfo?.paymentCollectedBy);
   const isDirectUpiTenant = typeof hasDirectUpiQrRail === 'function' && hasDirectUpiQrRail(getTenantContext());
   const displayedFeeAmount = (messageHost || isDirectUpiTenant) ? 0 : feeAmount(priceBreakdown?.paymentFeeDisplay?.amount) ?? convenienceFeeAmount;
   const displayedFeePercent = (() => {
@@ -1792,7 +1812,13 @@ const GuestDetailsPage: React.FC = () => {
   const [phoneVerifiedBanner, setPhoneVerifiedBanner] = useState(false);
   const [paymentCancelled, setPaymentCancelled] = useState(false);
   /** FOUNDER RULED 2026-10-19: set by the first `payment.failed`; drives the "Payment didn't go through" panel. */
-  const [paymentFailure, setPaymentFailure] = useState<{ reasonText: string; code: string; at: number } | null>(null);
+  const [paymentFailure, setPaymentFailure] = useState<{
+    reasonText: string;
+    code: string;
+    at: number;
+    hostedFallbackUrl?: string | null;
+    hostedFallbackLoading?: boolean;
+  } | null>(null);
   /** True once the order API said this listing's host cannot take an online payment (422 provider not configured). */
   const [hostOffline, setHostOffline] = useState(false);
   /** Funnel: `enter_contact` fires once per page visit, the first time the guest gets through the form and taps Pay. */
@@ -2924,23 +2950,43 @@ const GuestDetailsPage: React.FC = () => {
           if (isMultiRoomCheckout && booking.holdMultiRoomSelections) {
             const mrCheckIn = toCalendarISO(getIstCalendarDate(new Date(booking.checkIn!)));
             const mrCheckOut = toCalendarISO(getIstCalendarDate(new Date(booking.checkOut!)));
+            const selectionsHaveExplicitChildren = booking.holdMultiRoomSelections.some(
+              (r) => (Array.isArray(r.childAges) && r.childAges.length > 0) || (typeof r.children === 'number' && r.children > 0),
+            );
+            const fallbackChildAllocations = selectionsHaveExplicitChildren
+              ? null
+              : allocateChildrenAcrossMultiRooms(
+                  booking.holdMultiRoomSelections.map((r) => r.guests),
+                  booking.childAges,
+                  booking.children,
+                );
             const mrResp = await createMultiRoomOrder(
               {
-                rooms: booking.holdMultiRoomSelections.map((r) => ({
-                  listingId: r.listingId,
-                  guests: r.guests,
-                  includeBreakfast: r.includeBreakfast,
-                  hasPets: r.hasPets,
-                  listingRatePlanId: r.listingRatePlanId,
-                  ...(r.bunkPreference && r.bunkPreference !== 'Any'
-                    ? { bunkPreference: r.bunkPreference }
-                    : resolvedBunkPreference === 'lower'
-                      ? { bunkPreference: 'Lower' as const }
-                      : resolvedBunkPreference === 'upper'
-                        ? { bunkPreference: 'Upper' as const }
-                        : {}),
-                  ...(r.dormGenderKind ? { dormGenderKind: r.dormGenderKind } : {}),
-                })),
+                rooms: booking.holdMultiRoomSelections.map((r, idx) => {
+                  const roomChildAges = Array.isArray(r.childAges) && r.childAges.length > 0
+                    ? r.childAges
+                    : fallbackChildAllocations?.[idx]?.childAges;
+                  const roomChildrenCount = typeof r.children === 'number' && r.children > 0
+                    ? r.children
+                    : fallbackChildAllocations?.[idx]?.children;
+                  return {
+                    listingId: r.listingId,
+                    guests: r.guests,
+                    includeBreakfast: r.includeBreakfast,
+                    hasPets: r.hasPets,
+                    listingRatePlanId: r.listingRatePlanId,
+                    ...(roomChildAges && roomChildAges.length > 0 ? { childAges: roomChildAges } : {}),
+                    ...(roomChildrenCount && roomChildrenCount > 0 ? { children: roomChildrenCount } : {}),
+                    ...(r.bunkPreference && r.bunkPreference !== 'Any'
+                      ? { bunkPreference: r.bunkPreference }
+                      : resolvedBunkPreference === 'lower'
+                        ? { bunkPreference: 'Lower' as const }
+                        : resolvedBunkPreference === 'upper'
+                          ? { bunkPreference: 'Upper' as const }
+                          : {}),
+                    ...(r.dormGenderKind ? { dormGenderKind: r.dormGenderKind } : {}),
+                  };
+                }),
                 checkinDate: mrCheckIn,
                 checkoutDate: mrCheckOut,
                 currency: currency || 'INR',
@@ -3232,7 +3278,7 @@ const GuestDetailsPage: React.FC = () => {
                   ? { amount: Math.round(rawOrder.amount * 100) }
                   : {}),
                 currency: checkoutCurrency,
-                name: getTenantContext()?.displayMerchantName ?? brandName,
+                name: paidOnAtlastays ? 'Atlastays' : (getTenantContext()?.displayMerchantName ?? brandName),
                 description: t('r5.guestDetails.bookingConfirmationDesc'),
                 order_id: orderId,
                 prefill: {
@@ -3464,9 +3510,14 @@ const GuestDetailsPage: React.FC = () => {
               rzp.on('payment.failed', (failRes: unknown) => {
                 clearTimers();
                 paymentCompleted = true;
-                const fr = failRes as { error?: { code?: string; description?: string } };
-                const code = String(fr?.error?.code ?? '');
-                const desc = String(fr?.error?.description ?? '');
+                const details = failureDetailsFromRazorpayEvent(failRes);
+                const code = details.code ?? '';
+                const desc = details.description ?? '';
+                const isDomainOrBusiness = isRazorpayDomainOrBusinessFailure(details);
+                const failurePayload: PaymentFailureDetails = {
+                  ...details,
+                  orderId: orderId || details.orderId,
+                };
 
                 // Do NOT abandon-checkout here: the guest may tap Pay again on the same hold
                 // (TASK-2906 resume / re-order). Inventory is released on modal dismiss (handleClose)
@@ -3474,14 +3525,38 @@ const GuestDetailsPage: React.FC = () => {
                 // TASK-10087: terminal outcome — anonymous identifiers only, no PII.
                 track(TerminalCheckoutOutcomeEvents.PaymentFailed, holdListingId ? Number(holdListingId) : 0);
                 // GUEST-028: keep what Razorpay said (and which website this ran on), so a refusal that blocks every guest is seen.
-                reportPaymentFailure(bookingId, bookingToken ?? pendingBookingTokenRef.current, effectiveTenantSlug, {
-                  ...failureDetailsFromRazorpayEvent(failRes),
-                  orderId: orderId,
-                });
+                reportPaymentFailure(
+                  bookingId,
+                  bookingToken ?? pendingBookingTokenRef.current,
+                  effectiveTenantSlug,
+                  failurePayload,
+                );
                 // FOUNDER RULED 2026-10-19: after the FIRST failed payment show "Payment didn't go through" with
                 // [Try again] and [Message the host on WhatsApp]. The dates stay held until the 10-minute mark.
+                const failureAt = Date.now();
                 setOrderError(null);
-                setPaymentFailure({ reasonText: mapRazorpayFailureCode(code, desc), code, at: Date.now() });
+                setPaymentFailure({
+                  reasonText: mapRazorpayFailureCode(code, desc, details.reason, details.source),
+                  code,
+                  at: failureAt,
+                  hostedFallbackUrl: null,
+                  hostedFallbackLoading: isDomainOrBusiness,
+                });
+                if (isDomainOrBusiness) {
+                  void requestHostedPaymentFallback({
+                    bookingId,
+                    bookingToken: bookingToken ?? pendingBookingTokenRef.current,
+                    holdToken: activeHoldToken ?? latestHoldRef.current.holdToken,
+                    tenantSlug: effectiveTenantSlug,
+                    failure: failurePayload,
+                  }).then((fallback) => {
+                    setPaymentFailure((prev) =>
+                      prev && prev.at === failureAt
+                        ? { ...prev, hostedFallbackLoading: false, hostedFallbackUrl: fallback?.paymentUrl ?? null }
+                        : prev,
+                    );
+                  });
+                }
                 // TASK-2906: Store the order ID and amount so "Try again" can reuse the same order inside the window
                 setRazorpayOrderId(orderId);
                 setRazorpayAmountPaise(amountPaise);
@@ -3513,16 +3588,38 @@ const GuestDetailsPage: React.FC = () => {
                 clearTimers();
                 paymentCompleted = true;
                 track(TerminalCheckoutOutcomeEvents.PaymentFailed, holdListingId ? Number(holdListingId) : 0);
-                reportPaymentFailure(bookingId, bookingToken ?? pendingBookingTokenRef.current, effectiveTenantSlug, {
+                const watchdogFailure: PaymentFailureDetails = {
                   code: 'CHECKOUT_DID_NOT_OPEN',
                   description: 'The Razorpay payment window did not open or closed without telling the page',
                   orderId,
-                });
+                };
+                reportPaymentFailure(
+                  bookingId,
+                  bookingToken ?? pendingBookingTokenRef.current,
+                  effectiveTenantSlug,
+                  watchdogFailure,
+                );
+                const failureAt = Date.now();
                 setOrderError(null);
                 setPaymentFailure({
                   reasonText: t('r5.guestDetails.paymentWindowNotOpen'),
                   code: 'CHECKOUT_DID_NOT_OPEN',
-                  at: Date.now(),
+                  at: failureAt,
+                  hostedFallbackUrl: null,
+                  hostedFallbackLoading: true,
+                });
+                void requestHostedPaymentFallback({
+                  bookingId,
+                  bookingToken: bookingToken ?? pendingBookingTokenRef.current,
+                  holdToken: activeHoldToken ?? latestHoldRef.current.holdToken,
+                  tenantSlug: effectiveTenantSlug,
+                  failure: watchdogFailure,
+                }).then((fallback) => {
+                  setPaymentFailure((prev) =>
+                    prev && prev.at === failureAt
+                      ? { ...prev, hostedFallbackLoading: false, hostedFallbackUrl: fallback?.paymentUrl ?? null }
+                      : prev,
+                  );
                 });
                 // The order Razorpay's window refused is not reused: "Try again" starts a fresh order on the SAME hold.
                 setRazorpayOrderId(null);
@@ -3745,7 +3842,7 @@ const GuestDetailsPage: React.FC = () => {
     [
       isSubmitting, checkoutAccent, validateForm, holdId, holdToken, holdExpiresAt, phoneDialCode, formData,
       availableAddOns, selectedAddOns, referralCode, promoCode, whatsappOptIn, marketingOptIn, adsMeasurementOptIn, consentAccepted,
-      houseRulesAccepted, dormAckAccepted, depositRequired, depositAccepted, checkoutInfo, hasDraft, startHoldAtPay,
+      houseRulesAccepted, dormAckAccepted, depositRequired, depositAccepted, checkoutInfo, paidOnAtlastays, hasDraft, startHoldAtPay,
       holdListingId, updateBooking, navigate, booking.checkIn, booking.checkOut, booking.listingRatePlanId, resolvedBunkPreference, booking.dormGenderKind,
       isMarketplaceCheckout, isAiReceptionistCheckout, isInstagramLinkCheckout, displayTotal,
       checkInDisplay, checkOutDisplay, brandName, effectiveTenantSlug,
@@ -4056,10 +4153,11 @@ const GuestDetailsPage: React.FC = () => {
   const ownerSlugForContact = (
     effectiveTenantSlug || (!isMarketplaceMode() ? tenantCtx?.slug : null) || ''
   ).trim().toLowerCase();
-  const isAtlasOwnedListing =
-    ownerSlugForContact === 'atlas' ||
-    ownerSlugForContact === 'marketplace' ||
-    ownerSlugForContact === 'marketplace-root';
+  // Only an explicit 'atlas' listing slug identifies an Atlas-owned listing. The marketplace root
+  // sentinel ('marketplace' / 'marketplace-root') means no listing-owner slug was in the URL, so a
+  // third-party host's own /checkout-info WhatsApp/phone must never be overwritten with Atlas's OBA
+  // line (legacy Atlas numbers in /checkout-info are still caught by isLegacyAtlasAdminPhone below).
+  const isAtlasOwnedListing = ownerSlugForContact === 'atlas';
   const isDirectSiteSameOwner =
     !isMarketplaceMode() &&
     Boolean(ownerSlugForContact) &&
@@ -4304,8 +4402,9 @@ const GuestDetailsPage: React.FC = () => {
             </div>
           </div>
 
-          {/* GUEST-023: Branded Book Direct Perks */}
-          <BookDirectPerks className="my-4" />
+          {/* GUEST-023: Branded Book Direct Perks (hidden when guest pays on atlastays.com, GUEST-211) */}
+          {/* Proposals P16/P29: on phones the card follows the form. */}
+          {!paidOnAtlastays && !isPhone && <BookDirectPerks className="my-4" />}
 
           {/* Guest form */}
           <form onSubmit={handleSubmit} noValidate id="gd-details-form">
@@ -4762,7 +4861,7 @@ const GuestDetailsPage: React.FC = () => {
                       {booking.holdPackage.items.map((item, idx) => (
                         <li key={idx}>
                           {item.quantity > 1 ? `${item.quantity}× ` : ''}{item.label}
-                          {item.basis === 'per_night' ? ' (per night)' : ' (per stay)'}
+                          {formatPackageItemBasis(item.basis)}
                         </li>
                       ))}
                     </ul>
@@ -5275,6 +5374,9 @@ const GuestDetailsPage: React.FC = () => {
             {/* Warm, non-blocking expectation notice for small independent homestays */}
             {!messageHost && <FamilyHomestayPolicyNotice />}
 
+            {/* Phones: the price breakdown lands here (see PhonePriceDetails). */}
+            {isPhone && <div ref={setPriceSlot} />}
+
             {/* Native consent controls keep one focus stop per choice and independent policy links. */}
             <div className="gd-consent">
               <div
@@ -5378,7 +5480,14 @@ const GuestDetailsPage: React.FC = () => {
                 countdown={countdown}
                 holdActive={holdLive}
                 contact={failedPaymentContact}
+                hostedFallbackUrl={paymentFailure.hostedFallbackUrl}
+                hostedFallbackLoading={paymentFailure.hostedFallbackLoading}
+                onHostedFallbackClick={() => {
+                  // Once the guest leaves for Razorpay's hosted payment link, never abandon the hold from pagehide.
+                  checkoutSettledRef.current = true;
+                }}
                 onTryAgain={() => {
+                  checkoutSettledRef.current = false;
                   setPaymentFailure(null);
                   // Same hold, same window: handleSubmit reuses a live hold and starts a new one only after the 10 minutes ended.
                   void handleSubmit({ preventDefault: () => {} } as React.FormEvent);
@@ -5580,6 +5689,8 @@ const GuestDetailsPage: React.FC = () => {
             )}
           </form>
 
+          {!paidOnAtlastays && isPhone && <BookDirectPerks className="my-4" />}
+
           {/* Pay rail (mobile only — desktop in aside). Gated on card-gateway rail:
               never on WhatsApp-handoff or UPI_QR-only hosts. */}
           {hasCardGatewayBadges && (
@@ -5598,6 +5709,7 @@ const GuestDetailsPage: React.FC = () => {
           <TrustBand
             feeCopy={feeCopyStr}
             noOnlinePayment={messageHost}
+            paidOnAtlastays={paidOnAtlastays}
             freeCancellationCopy={freeCancellationCopy}
             brandName={brandName}
             whatsappNumber={whatsappNumber}
@@ -5665,6 +5777,11 @@ const GuestDetailsPage: React.FC = () => {
               {t('checkout.priceBreakdown')}
             </h3>
           </div>
+          <PhonePriceDetails
+            slot={isPhone ? priceSlot : null}
+            heading={t('checkout.priceBreakdown')}
+            total={checkoutPriceKnown ? displayPrice(chargeInr) : '—'}
+          >
           <div className="gd-price-rows">
             {/* TASK-1039948 / TASK-10299208: Direct booking pricing tier public display (plain words only, never internal plan names) */}
             {(booking.ratePlanMealPlan || booking.ratePlanCancellationPolicy) && (
@@ -5875,11 +5992,13 @@ const GuestDetailsPage: React.FC = () => {
               </small>
             </div>
           </div>
+          </PhonePriceDetails>
 
           {(!isMarketplaceCheckout || booking.holdPriceBreakdown?.pricingAnchorMode === 'NetDirectBase') && checkoutPriceKnown && displayTotal > 0 && (
             <div className="mt-2.5 w-full min-w-0" data-testid="checkout-direct-booking-callout">
               <DirectBookingTrustCallout
                 allInTotalLabel={displayPrice(displayTotal)}
+                paidOnAtlastays={paidOnAtlastays}
                 pricingAnchorMode={booking.holdPriceBreakdown?.pricingAnchorMode ?? null}
                 storefrontChannel={
                   booking.holdPriceBreakdown?.storefrontChannel
@@ -5926,7 +6045,7 @@ const GuestDetailsPage: React.FC = () => {
           )}
 
           {/* TASK-4161 / TASK-10300106: Razorpay on-behalf-of disclosure strictly when Razorpay is active. */}
-          {tenantCtx?.legalContactPack?.isCustomDomain && hasRazorpayGateway && (
+          {tenantCtx?.legalContactPack?.isCustomDomain && !paidOnAtlastays && hasRazorpayGateway && (
             <p
               data-testid="razorpay-mor-disclosure"
               style={{ fontSize: 11, color: '#64748b', textAlign: 'center', marginBottom: 8, lineHeight: 1.5 }}
@@ -6119,6 +6238,7 @@ const GuestDetailsPage: React.FC = () => {
           <TrustBand
             feeCopy={feeCopyStr}
             noOnlinePayment={messageHost}
+            paidOnAtlastays={paidOnAtlastays}
             freeCancellationCopy={freeCancellationCopy}
             brandName={brandName}
             whatsappNumber={whatsappNumber}
@@ -6220,8 +6340,9 @@ interface TrustBandProps {
   whatsappNumber: string;
   className?: string;
   noOnlinePayment?: boolean;
+  paidOnAtlastays?: boolean;
 }
-const TrustBand: React.FC<TrustBandProps> = React.memo(({ freeCancellationCopy, brandName, whatsappNumber, className, feeCopy, noOnlinePayment }) => {
+const TrustBand: React.FC<TrustBandProps> = React.memo(({ freeCancellationCopy, brandName, whatsappNumber, className, feeCopy, noOnlinePayment, paidOnAtlastays = false }) => {
   const { t } = useTranslation();
   return (
   <div className={`gd-trust${className ? ` ${className}` : ''}`}>
@@ -6256,15 +6377,18 @@ const TrustBand: React.FC<TrustBandProps> = React.memo(({ freeCancellationCopy, 
     </div>
     <div className="gd-trust-row">
       <IconLock size={14}/>
-      {/* TASK-7428: Payment copy only when an online payment provider is configured. */}
+      {/* TASK-7428 / GUEST-211: Payment copy only when an online payment provider is configured,
+          and ATLASTAYS-collected listings say the guest pays on atlastays.com rather than direct to the host. */}
       <span>
-        {!noOnlinePayment && (typeof hasRazorpayRail === 'function' ? hasRazorpayRail() : hasOnlinePaymentRail())
-          ? <>{t('checkout.directBookingRazorpayPrefix')} <b>{t('checkout.noOtaFee')}</b> · {feeCopy}</>
-          : !noOnlinePayment && typeof hasDirectUpiQrRail === 'function' && hasDirectUpiQrRail()
-            ? <>{t('payLink.trustDirectUpi')} · <b>{t('checkout.noOtaFee')}</b></>
-            : !noOnlinePayment && hasOnlinePaymentRail()
-              ? <>{t('checkout.directBookingHostPrefix')} <b>{t('checkout.noOtaFee')}</b> · {feeCopy}</>
-              : <>{t('checkout.directBookingHostPrefix')} <b>{t('checkout.noOtaFee')}</b></>}
+        {paidOnAtlastays && !noOnlinePayment
+          ? t('propertyDetails.payOnAtlastays', { site: 'atlastays.com' })
+          : !noOnlinePayment && (typeof hasRazorpayRail === 'function' ? hasRazorpayRail() : hasOnlinePaymentRail())
+            ? <>{t('checkout.directBookingRazorpayPrefix')} <b>{t('checkout.noOtaFee')}</b> · {feeCopy}</>
+            : !noOnlinePayment && typeof hasDirectUpiQrRail === 'function' && hasDirectUpiQrRail()
+              ? <>{t('payLink.trustDirectUpi')} · <b>{t('checkout.noOtaFee')}</b></>
+              : !noOnlinePayment && hasOnlinePaymentRail()
+                ? <>{t('checkout.directBookingHostPrefix')} <b>{t('checkout.noOtaFee')}</b> · {feeCopy}</>
+                : <>{t('checkout.directBookingHostPrefix')} <b>{t('checkout.noOtaFee')}</b></>}
       </span>
     </div>
     {(() => {
@@ -6852,6 +6976,14 @@ const gdStyles = `
 }
 .gd-disclosure.open .gd-disclosure-panel { display: block; }
 .gd-disclosure-panel-pad-top { padding-top: 14px; }
+/* Phones: title on one line, hint under it, arrow at the right. The hint and arrow leave their wrapper to join the row grid. */
+@media (max-width: 639px) {
+  .gd-disclosure-trigger { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; align-content: center; min-height: 44px; }
+  .gd-disclosure-trigger > span:first-child { grid-column: 1; grid-row: 1; }
+  .gd-disclosure-trigger .gd-disc-side { display: contents; }
+  .gd-disclosure-trigger .gd-disc-side > span { grid-column: 1; grid-row: 2; padding-left: 24px; font-size: 12.5px; font-weight: 500; line-height: 18px; color: var(--gd-faint); }
+  .gd-disclosure-trigger .gd-disc-side > svg { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+}
 
 /* Pill badge */
 .gd-pill {
@@ -7030,6 +7162,11 @@ const gdStyles = `
 .gd-consent-row input { width: 22px; height: 22px; accent-color: var(--gd-coral); cursor: pointer; }
 .gd-consent-row label { cursor: pointer; display: inline-block; min-height: 44px; align-content: center; }
 .gd-consent-row:focus-within { outline: 2px solid var(--gd-ink); outline-offset: 3px; }
+/* Phones: the label's hit area covers the whole row, so every consent row ticks wherever it is tapped. Links and buttons stay on top and only do their own job. */
+@media (max-width: 639px) {
+  .gd-consent-row label::after { content: ''; position: absolute; inset: 0; }
+  .gd-consent-row :is(a, button, input, summary) { position: relative; z-index: 1; }
+}
 .gd-consent-row.required { border-color: var(--gd-accent-text); background: #fff8f2; }
 .gd-consent-row.checked { border-color: var(--gd-success); background: var(--gd-success-bg); }
 .gd-consent-flash { animation: gd-consent-flash 1.2s ease-out; }
@@ -7128,6 +7265,20 @@ const gdStyles = `
 .gd-aside-stay-dates { font-size: 12.5px; color: var(--gd-muted); margin-top: 2px; }
 
 /* Price rows */
+.gd-price-details { margin-bottom: 14px; border: 1px solid var(--gd-line); border-radius: 14px; background: var(--bg-surface); padding: 0 12px; }
+.gd-price-details > summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; font-size: 13px; font-weight: 700; color: var(--gd-ink); }
+.gd-price-details > summary::before { content: '▸'; }
+.gd-price-details[open] > summary::before { content: '▾'; }
+.gd-price-details > summary > span { flex: 1; }
+.gd-price-details .gd-price-total { padding-bottom: 12px; }
+@media (max-width: 639px) {
+  .gd-page .gd-page-title { font-size: 22px; line-height: 28px; }
+  .gd-page .gd-page-sub { font-size: 13px; line-height: 18px; }
+  .gd-page .gd-recap { padding: 12px; grid-template-columns: 56px 1fr; }
+  .gd-page .gd-recap-thumb { width: 56px; height: 56px; }
+  .gd-page [data-testid="book-direct-perks"] { padding: 10px 12px; }
+  .gd-page [data-testid="book-direct-perks"] .grid { font-size: 13px; line-height: 18px; }
+}
 .gd-price-rows { display: grid; gap: 10px; font-size: 13.5px; color: var(--gd-muted); }
 .gd-price-row {
   display: flex;
@@ -7381,6 +7532,10 @@ const gdStyles = `
   background: var(--gd-coral); color: #fff; font-weight: 700; font-size: 14px;
 }
 .gd-fail-try:disabled { opacity: .6; cursor: default; }
+.gd-banner a.gd-fail-fallback {
+  min-height: 44px; padding: 0 20px; border-radius: 10px; display: inline-flex; align-items: center;
+  background: #047857; color: #fff; text-decoration: none; font-weight: 700; font-size: 14px;
+}
 .gd-banner a.gd-fail-host {
   min-height: 44px; padding: 0 18px; border-radius: 10px; display: inline-flex; align-items: center;
   border: 1.5px solid var(--gd-ink); color: var(--gd-ink); background: #fff; text-decoration: none; font-weight: 700; font-size: 14px;

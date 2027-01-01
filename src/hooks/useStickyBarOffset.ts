@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { STICKY_BAR_OFFSET_VAR } from '@/components/property/propertyHelpEvents';
+import { observeElementResize } from '@/utils/safeResizeObserver';
 
 /**
  * G2 journey 25: a bar fixed to the bottom edge of a phone screen (the checkout page's Pay bar) publishes its live height in
@@ -15,14 +16,16 @@ export function useStickyBarOffset(bar: HTMLElement | null): void {
     const apply = () => {
       // A bar laid out in the page (tablet checkout) covers nothing, so it needs no room kept for it.
       const inFlow = window.getComputedStyle(bar).position === 'static';
-      body.style.setProperty(STICKY_BAR_OFFSET_VAR, `${inFlow ? 0 : Math.round(bar.getBoundingClientRect().height)}px`);
+      const nextValue = `${inFlow ? 0 : Math.round(bar.getBoundingClientRect().height)}px`;
+      if (body.style.getPropertyValue(STICKY_BAR_OFFSET_VAR) !== nextValue) {
+        body.style.setProperty(STICKY_BAR_OFFSET_VAR, nextValue);
+      }
     };
     apply();
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(apply) : null;
-    observer?.observe(bar);
+    const stopObserving = observeElementResize(bar, apply);
     window.addEventListener('resize', apply);
     return () => {
-      observer?.disconnect();
+      stopObserving();
       window.removeEventListener('resize', apply);
       body.style.removeProperty(STICKY_BAR_OFFSET_VAR);
     };

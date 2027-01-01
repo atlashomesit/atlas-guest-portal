@@ -24,6 +24,7 @@ export default function RoomTaggedPhotoGallery({ photos }: RoomTaggedPhotoGaller
   }, [photos]);
 
   const [selectedRoom, setSelectedRoom] = useState("All rooms");
+  const [brokenPhotoIds, setBrokenPhotoIds] = useState<Record<string, boolean>>({});
 
   const visiblePhotos = useMemo(() => {
     if (selectedRoom === "All rooms") return photos;
@@ -70,13 +71,30 @@ export default function RoomTaggedPhotoGallery({ photos }: RoomTaggedPhotoGaller
             key={photo.id}
             className="group m-0 bg-bg-surface border border-border-subtle rounded-xl overflow-hidden shadow-level1 transition-shadow hover:shadow-md flex flex-col"
           >
-            <div className="aspect-[4/3] overflow-hidden bg-bg-muted">
-              <img
-                src={photo.url}
-                alt={photo.caption || `${photo.roomLabel}${photo.bedSetupLabel ? ` — ${photo.bedSetupLabel}` : ""}`}
-                loading="lazy"
-                className="w-full h-full object-cover block transition-transform duration-300 ease-out group-hover:scale-[1.03]"
-              />
+            <div className="aspect-[4/3] w-full overflow-hidden bg-bg-muted">
+              {brokenPhotoIds[photo.id] ? (
+                <div
+                  role="img"
+                  aria-label={photo.caption || photo.roomLabel}
+                  data-testid={`room-tagged-photo-fallback-${photo.id}`}
+                  className="flex h-full w-full items-center justify-center bg-bg-muted text-xs text-text-muted"
+                >
+                  {photo.roomLabel}
+                </div>
+              ) : (
+                <img
+                  src={photo.url}
+                  alt={photo.caption || `${photo.roomLabel}${photo.bedSetupLabel ? ` — ${photo.bedSetupLabel}` : ""}`}
+                  width={640}
+                  height={480}
+                  loading="lazy"
+                  decoding="async"
+                  onError={() =>
+                    setBrokenPhotoIds((prev) => (prev[photo.id] ? prev : { ...prev, [photo.id]: true }))
+                  }
+                  className="w-full h-full object-cover block transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+                />
+              )}
             </div>
             <figcaption className="px-3.5 py-3 flex-1 flex flex-col gap-1">
               <div className="font-semibold text-sm text-text-primary">{photo.roomLabel}</div>

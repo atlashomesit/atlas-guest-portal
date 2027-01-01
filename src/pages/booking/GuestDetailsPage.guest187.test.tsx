@@ -62,6 +62,7 @@ describe('GUEST-187 — Checkout exit-search suppression, single <main>, fee %, 
     resetCookieConsent();
     _resetTenantResolutionForTests();
     _setTenantContextForTests(null);
+    window.history.replaceState({}, '', '/');
     mocks.checkoutInfo = null;
   });
 
@@ -72,6 +73,7 @@ describe('GUEST-187 — Checkout exit-search suppression, single <main>, fee %, 
     window.sessionStorage.clear();
     _resetTenantResolutionForTests();
     _setTenantContextForTests(null);
+    window.history.replaceState({}, '', '/');
   });
 
   it('suppresses both MobileSearchPill and desktop navbar-search-pill on /book/ checkout routes while preserving them on inner pages', () => {
@@ -239,6 +241,81 @@ describe('GUEST-187 — Checkout exit-search suppression, single <main>, fee %, 
     expect(container.innerHTML).toContain('https://wa.me/917032431991');
     expect(container.textContent).not.toContain('95022');
     expect(container.innerHTML).not.toContain('9502244053');
+  });
+
+  it('on atlastays.com marketplace checkout when holdTenantSlug falls back to marketplace sentinel, preserves third-party host WhatsApp from /checkout-info', async () => {
+    setMarketplaceMode(true);
+    _setTenantContextForTests({
+      slug: 'marketplace',
+      name: 'Atlastays',
+      brandName: 'Atlastays',
+      isMarketplaceRoot: true,
+      paymentProvider: 'RAZORPAY',
+      bookingMode: 'ONLINE',
+      whatsappBookingPhone: '917032493290',
+      legalContactPack: {
+        displayName: 'Atlastays',
+        legalName: 'Atlastays',
+        contactPhone: '+91 70324 93290',
+        isCustomDomain: false,
+        showAtlasFooterCredit: true,
+      },
+    } as TenantInfo);
+
+    mocks.checkoutInfo = {
+      listingId: 40,
+      hostName: 'Grove & Co',
+      hasHouseRules: false,
+      houseRulesText: null,
+      houseRulesPdfUrl: null,
+      houseRulesStructuredJson: null,
+      hostWhatsAppDigits: '919123456789',
+      hostPhoneDigits: '919123456780',
+      bookingMode: 'WHATSAPP',
+      onlinePaymentsAvailable: false,
+    };
+
+    window.sessionStorage.setItem(
+      CHECKOUT_HOLD_KEY,
+      JSON.stringify({
+        savedAt: Date.now(),
+        holdListingId: 40,
+        holdPropertySlug: 'grove-villa',
+        holdUnitSlug: '40',
+        holdTenantSlug: 'marketplace',
+        holdListingName: 'Garden Suite',
+        holdPriceBreakdown: {
+          paymentFeeDisplay: { percent: 1, amount: 45 },
+          baseAmount: 4500,
+          discountAmount: 0,
+          convenienceFeeAmount: 45,
+          convenienceFeePercent: 1,
+          finalAmount: 4545,
+          nights: 3,
+          currency: 'INR',
+        },
+        checkIn: istInstantFromCalendarDate(new Date(2027, 4, 29)).toISOString(),
+        checkOut: istInstantFromCalendarDate(new Date(2027, 5, 1)).toISOString(),
+        guests: 2,
+      }),
+    );
+
+    render(
+      <MemoryRouter initialEntries={['/book/grove-villa/40/details?tenant=marketplace']}>
+        <CurrencyProvider>
+          <BookingProvider>
+            <GuestDetailsPage />
+          </BookingProvider>
+        </CurrencyProvider>
+      </MemoryRouter>,
+    );
+    await settle();
+    await settle();
+
+    const cta = screen.getByTestId('guest-booking-whatsapp-cta') as HTMLAnchorElement;
+    expect(cta.href).toContain('https://wa.me/919123456789');
+    expect(cta.href).not.toContain('7032431991');
+    expect(cta.href).not.toContain('7032493290');
   });
 
   it('raises CookieConsentBanner dismiss/CTA controls and FeeInfoTip button to >=44px touch targets', () => {

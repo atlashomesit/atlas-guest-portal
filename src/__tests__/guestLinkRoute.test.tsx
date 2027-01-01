@@ -8,6 +8,7 @@
 
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
+import { toast } from "react-toastify";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
 import { _resetTenantResolutionForTests, setMarketplaceMode } from "../tenant/tenantResolver";
@@ -77,6 +78,8 @@ const json = (body: unknown) =>
   new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
 
 beforeEach(() => {
+  toast.dismiss();
+  toast.clearWaitingQueue();
   // jsdom has no scrollTo; the app scrolls to the top on every route change.
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -94,6 +97,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  toast.dismiss();
+  toast.clearWaitingQueue();
   cleanup();
   vi.restoreAllMocks();
   _resetTenantResolutionForTests();

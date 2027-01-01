@@ -6,7 +6,11 @@ import LegalSearch from "../components/legal/LegalSearch";
 import SectionNav from "../components/legal/SectionNav";
 import SEO from "../components/SEO";
 import { privacyMetadata, privacySections } from "../content/legal/privacy";
-import { MARKETPLACE_LEGAL } from "../config/marketplaceLegal";
+import {
+  marketplacePrivacyMetadata,
+  marketplacePrivacySections,
+} from "../content/legal/marketplaceLegalDraft";
+import { isMarketplaceLegalDraftEnabled, MARKETPLACE_LEGAL } from "../config/marketplaceLegal";
 import {
   getMarketplaceSecondaryTelLink,
   getTelLink,
@@ -148,7 +152,7 @@ const PrivacyPage = () => {
   const marketplaceSecondaryTel = isMarketplaceBrowsing ? getMarketplaceSecondaryTelLink({ marketplace: true }) : "";
   const dataFiduciaryDisplay =
     isMarketplaceBrowsing && marketplaceLegalName
-      ? `${MARKETPLACE_BRAND_BASELINE}, operated by ${marketplaceLegalName}`
+      ? t("marketplaceLegal.operatedBy", { brand: MARKETPLACE_BRAND_BASELINE, legalName: marketplaceLegalName })
       : pack.legalName;
 
   const whatsappLink = useMemo(() => {
@@ -161,14 +165,19 @@ const PrivacyPage = () => {
     return buildWaLink({ phoneE164: phoneDigits, text: prefill });
   }, [isMarketplaceBrowsing, pack.isHostScoped, pack.grievancePhone, pack.legalName]);
 
+  // GUEST-204: draft marketplace privacy notice behind one default-off flag, on atlastays.com browsing routes only.
+  const useMarketplaceDraft = isMarketplaceBrowsing && isMarketplaceLegalDraftEnabled();
+  const activePrivacyMetadata = useMarketplaceDraft ? marketplacePrivacyMetadata : privacyMetadata;
+  const activePrivacySections = useMarketplaceDraft ? marketplacePrivacySections : privacySections;
+
   const filteredSections = useMemo(() => {
     const term = search.trim().toLowerCase();
-    if (!term) return privacySections;
-    return privacySections.filter((section) => {
+    if (!term) return activePrivacySections;
+    return activePrivacySections.filter((section) => {
       const haystack = `${section.title} ${section.summary} ${section.details.join(" ")}`.toLowerCase();
       return haystack.includes(term);
     });
-  }, [search]);
+  }, [activePrivacySections, search]);
 
   const toggle = (id: string) => {
     setOpen((prev) => {
@@ -235,7 +244,7 @@ const PrivacyPage = () => {
       className="privacy-page"
       title={tenantTitle}
       description="How we collect, use, store, and share your personal data — and the rights you have under India's Digital Personal Data Protection Act, 2023."
-      lastUpdated={privacyMetadata.effectiveDate}
+      lastUpdated={activePrivacyMetadata.effectiveDate}
     >
       <SEO
         title={tenantTitle}
@@ -265,20 +274,20 @@ const PrivacyPage = () => {
                 {isMarketplaceBrowsing && marketplaceLegalName && (
                   <>
                     <p className="text-xs text-text-muted" data-testid="marketplace-privacy-jurisdiction">
-                      {marketplaceHeadOffice ? `Registered office: ${marketplaceHeadOffice}. ` : ""}
-                      Governing law &amp; jurisdiction: India (courts in Hyderabad, Telangana, India).
+                      {marketplaceHeadOffice ? `${t("marketplaceLegal.registeredOffice")}: ${marketplaceHeadOffice}. ` : ""}
+                      {t("marketplaceLegal.governingLawPrivacy")}
                     </p>
                     {marketplacePrimaryTel && marketplacePrimaryPhoneLabel && (
                       <p className="text-xs text-text-muted" data-testid="marketplace-privacy-phones">
-                        Support:{" "}
-                        <a href={marketplacePrimaryTel} className="font-semibold text-primary-dark underline">
-                          {marketplacePrimaryPhoneLabel} (Primary)
+                        {t("marketplaceLegal.supportLabel")}:{" "}
+                        <a href={marketplacePrimaryTel} className="font-semibold text-primary-dark underline max-sm:flex max-sm:min-h-11 max-sm:items-center">
+                          {marketplacePrimaryPhoneLabel} ({t("marketplaceLegal.primaryPhoneLabel")})
                         </a>
                         {marketplaceSecondaryTel && marketplaceSecondaryPhoneLabel && (
                           <>
-                            {" · "}
-                            <a href={marketplaceSecondaryTel} className="font-semibold text-primary-dark underline">
-                              {marketplaceSecondaryPhoneLabel} (Secondary / Grievance)
+                            <span className="max-sm:hidden">{" · "}</span>
+                            <a href={marketplaceSecondaryTel} className="font-semibold text-primary-dark underline max-sm:flex max-sm:min-h-11 max-sm:items-center">
+                              {marketplaceSecondaryPhoneLabel} ({t("marketplaceLegal.secondaryPhoneLabel")} / {t("marketplaceLegal.grievanceLabel")})
                             </a>
                           </>
                         )}
@@ -306,7 +315,7 @@ const PrivacyPage = () => {
               <h3 className="text-lg font-semibold text-text-primary">{t('sweep.lawfulPurposes')}</h3>
               <p className="text-text-primary text-sm leading-relaxed">
                 {t('sweep.weProcessYourPersonalDataOnly')}{" "}
-                <a className="text-primary-dark font-semibold underline" href="#purposes-of-processing">
+                <a className="text-primary-dark font-semibold underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center" href="#purposes-of-processing">
                   {t('sweep.whyWeProcessYourPersonalData')}
                 </a>
                 .

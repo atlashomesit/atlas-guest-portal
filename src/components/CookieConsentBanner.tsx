@@ -13,6 +13,7 @@ import { isMarketplaceHostname, isMarketplaceMode } from "../tenant/tenantResolv
 import { readStoredGuestStayMeta, useGuestStayMeta, writeStoredGuestStayMeta } from "../contexts/GuestStayContext";
 import { isGuestStayRoutePath } from "../utils/guestLinkPage";
 import { COOKIE_BAR_OFFSET_VAR, STICKY_BAR_OFFSET_VAR } from "./property/propertyHelpEvents";
+import { observeElementResize } from "../utils/safeResizeObserver";
 import { useTranslation } from '@/hooks/useTranslation'; // GUEST-065 / GUEST-152
 
 const DISMISS_KEY = "atlas:cookie-banner-dismissed";
@@ -143,23 +144,40 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
       rootStyle.scrollPaddingBottom = "";
       return undefined;
     }
+    let rafId = 0;
     const publish = () => {
       const target = wrapperRef.current ?? barRef.current;
       const h = Math.round(target?.getBoundingClientRect().height || 52);
-      rootStyle.setProperty(COOKIE_BAR_OFFSET_VAR, `${h}px`);
-      rootStyle.scrollPaddingBottom = `calc(var(${COOKIE_BAR_OFFSET_VAR}, 0px) + var(${STICKY_BAR_OFFSET_VAR}, 0px) + 24px)`;
+      const nextValue = `${h}px`;
+      if (rootStyle.getPropertyValue(COOKIE_BAR_OFFSET_VAR) !== nextValue) {
+        rootStyle.setProperty(COOKIE_BAR_OFFSET_VAR, nextValue);
+      }
+      const nextScrollPadding = `calc(var(${COOKIE_BAR_OFFSET_VAR}, 0px) + var(${STICKY_BAR_OFFSET_VAR}, 0px) + 24px)`;
+      if (rootStyle.scrollPaddingBottom !== nextScrollPadding) {
+        rootStyle.scrollPaddingBottom = nextScrollPadding;
+      }
+    };
+    const schedulePublish = () => {
+      if (typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
+        if (rafId) return;
+        rafId = window.requestAnimationFrame(() => {
+          rafId = 0;
+          publish();
+        });
+      } else {
+        publish();
+      }
     };
     publish();
-    const ro =
-      typeof ResizeObserver !== "undefined" && (wrapperRef.current ?? barRef.current)
-        ? new ResizeObserver(publish)
-        : null;
-    if (ro && wrapperRef.current) ro.observe(wrapperRef.current);
-    else if (ro && barRef.current) ro.observe(barRef.current);
-    window.addEventListener("resize", publish);
+    const observedTarget = wrapperRef.current ?? barRef.current;
+    const stopObserving = observeElementResize(observedTarget, publish);
+    window.addEventListener("resize", schedulePublish);
     return () => {
-      ro?.disconnect();
-      window.removeEventListener("resize", publish);
+      stopObserving();
+      if (rafId && typeof window !== "undefined" && typeof window.cancelAnimationFrame === "function") {
+        window.cancelAnimationFrame(rafId);
+      }
+      window.removeEventListener("resize", schedulePublish);
       rootStyle.setProperty(COOKIE_BAR_OFFSET_VAR, "0px");
       rootStyle.scrollPaddingBottom = "";
     };
@@ -314,7 +332,7 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
               {bannerTitle}
             </h2>
             {useCompactCopy || inline ? (
-              <p id="cookie-consent-desc" className={inline ? "text-xs text-text-muted max-w-full break-words" : "text-[11px] leading-snug md:text-xs text-text-muted max-w-full break-words"}>
+              <p id="cookie-consent-desc" className={inline ? "text-xs text-text-muted max-w-full break-words" : "text-[11px] max-sm:text-xs leading-snug md:text-xs text-text-muted max-w-full break-words"}>
                 {useCompactCopy && !inline && (
                   <span className={isCheckoutRoute ? undefined : "md:hidden"} data-testid="cookie-consent-compact-copy">
                     {compactText}

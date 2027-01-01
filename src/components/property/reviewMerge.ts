@@ -185,21 +185,35 @@ export function reviewSourceBadgeColor(source: string): string {
 }
 
 /**
- * TASK-10298750 / TASK-10299094: Strips raw OTA scraper prefixes ("Public review:", "Headline:", "Positive:", "Negative:")
- * and HTML tags while preserving heart emoticons ('<3') and math/comparison signs ('< 20 sqm').
+ * TASK-10298750 / TASK-10299094: Strips raw OTA scraper prefixes ("Public review:", "Headline:", "Positive:", "Negative:",
+ * "Title:", "Body:") and HTML tags while preserving heart emoticons ('<3') and math/comparison signs ('< 20 sqm').
  */
 export function stripReviewScraperBoilerplate(raw?: string | null): string {
   if (!raw) return '';
   const sanitized = stripHtmlPreservingEmoticons(raw);
   return sanitized
     .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
     .split('\n')
-    .map((line) =>
-      line
-        .replace(/^\s*(?:public\s+review|headline)\s*:\s*/i, '')
-        .replace(/^\s*(?:positive|negative)\s*:\s*/i, '')
-        .trim(),
-    )
+    .flatMap((line) => {
+      const startsWithTitle = /^\s*title\s*:/i.test(line);
+      let cleaned = line.trim();
+      while (/^\s*(?:public\s+review|headline|positive|negative|title|body)\s*:\s*/i.test(cleaned)) {
+        cleaned = cleaned
+          .replace(/^\s*(?:public\s+review|headline|positive|negative|title|body)\s*:\s*/i, '')
+          .trim();
+      }
+      if (startsWithTitle && cleaned) {
+        cleaned = cleaned.replace(/\s+body\s*:\s*$/i, '').trim();
+        if (/\s+body\s*:\s+/i.test(cleaned)) {
+          return cleaned
+            .split(/\s+body\s*:\s+/i)
+            .map((part) => part.trim())
+            .filter((part) => part.length > 0);
+        }
+      }
+      return cleaned ? [cleaned] : [];
+    })
     .filter((line) => line.length > 0)
     .join('\n')
     .trim();
@@ -253,12 +267,12 @@ export function mergeListingAndExternalReviews(
     if (isNaN(rating) || rating < 4) return false;
     const rawBody = (r.body || (r as { comment?: string | null }).comment || '').trim();
     if (!rawBody) return false;
-    const body = stripHtmlPreservingEmoticons(rawBody).trim();
+    const body = stripReviewScraperBoilerplate(rawBody).trim();
     return body.length > 0;
   });
 
   const nativeRows: DisplayReviewRow[] = validNative.map((r) => {
-    const sanitizedBody = stripHtmlPreservingEmoticons(r.body || (r as { comment?: string | null }).comment).trim();
+    const sanitizedBody = stripReviewScraperBoilerplate(r.body || (r as { comment?: string | null }).comment).trim();
     const safeGuestName = isPhoneLikeReviewerName(r.guestName)
       ? VERIFIED_GUEST_FALLBACK_NAME
       : r.guestName;

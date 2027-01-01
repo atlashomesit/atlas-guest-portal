@@ -49,7 +49,7 @@ type CheckoutOptions = {
   handler: (r: typeof CHECKOUT_RESULT) => void; modal: { ondismiss: () => void };
 };
 let opened: CheckoutOptions | null;
-let failedHandler: (() => void) | null;
+let failedHandler: ((res?: unknown) => void) | null;
 let fetchMock: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
@@ -61,7 +61,7 @@ beforeEach(() => {
   loadCheckout.mockImplementation(async () => {
     (window as unknown as { Razorpay: unknown }).Razorpay = class {
       constructor(options: CheckoutOptions) { opened = options; }
-      on(event: string, handler: () => void) { if (event === 'payment.failed') failedHandler = handler; }
+      on(event: string, handler: (res?: unknown) => void) { if (event === 'payment.failed') failedHandler = handler; }
       open() { /* the test drives the handler */ }
     };
   });
@@ -149,16 +149,49 @@ describe('PayLinkPage Razorpay in-page checkout (PAY-016)', () => {
     expect(screen.getByTestId('pay-link-razorpay-pay')).toBeInTheDocument();   // free to try again
   });
 
-  it('a failed payment says the guest was not charged and confirms nothing', async () => {
+  it('a failed payment says the guest was not charged, confirms nothing, and reports pay-link telemetry', async () => {
     serve(() => json(200, { success: true, bookingId: 77 }));
     renderPage();
 
     fireEvent.click(await find('pay-link-razorpay-pay'));
     await settle();
     expect(failedHandler).not.toBeNull();
-    failedHandler!();
+    failedHandler!({ error: { code: 'BAD_REQUEST_ERROR', source: 'bank', description: 'Card declined' } });
 
     expect(await find('pay-link-action-error')).toHaveTextContent('did not go through');
+    expect(verifyCalls()).toHaveLength(0);
+    const telemetryCall = fetchMock.mock.calls.find((c) => String(c[0]).includes('/payment-failure'));
+    expect(telemetryCall).toBeDefined();
+    expect(String(telemetryCall![0])).toContain('/api/guest/payments/link/the-token/payment-failure');
+    expect(JSON.parse(String((telemetryCall![1] as RequestInit).body))).toMatchObject({
+      razorpayOrderId: 'order_123',
+      errorCode: 'BAD_REQUEST_ERROR',
+      errorDescription: 'Card declined',
+    });
+  });
+
+  it('PAY-1168: falls back automatically to the safe rzp.io link when Razorpay blocks checkout for website mismatch', async () => {
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, assign });
+    serve(() => json(200, { success: true, bookingId: 77 }));
+    renderPage();
+
+    fireEvent.click(await find('pay-link-razorpay-pay'));
+    await settle();
+    expect(failedHandler).not.toBeNull();
+    failedHandler!({
+      error: {
+        code: 'BAD_REQUEST_ERROR',
+        source: 'business',
+        reason: 'payment_risk_check_failed',
+        description: 'Payment blocked as website does not match registered website(s)',
+      },
+    });
+
+    await settle();
+    expect(assign).toHaveBeenCalledWith('https://rzp.io/i/backup');
+    expect(screen.getByTestId('pay-link-hosted-fallback')).toHaveAttribute('href', 'https://rzp.io/i/backup');
+    expect(fetchMock.mock.calls.some((c) => String(c[0]).includes('/payment-failure'))).toBe(true);
     expect(verifyCalls()).toHaveLength(0);
   });
 

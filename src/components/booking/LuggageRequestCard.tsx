@@ -61,7 +61,7 @@ export const LuggageRequestCard: React.FC<LuggageRequestCardProps> = ({
       aria-label={t('sweep.luggageAndBagDrop')}
       data-testid="luggage-request-card"
     >
-      <h3 className="text-base font-semibold text-neutral-900">{t('sweep.luggageBagDrop')}</h3>
+      <h3 data-fold-heading className="text-base font-semibold text-neutral-900">{t('sweep.luggageBagDrop')}</h3>
       <p className="mt-1 text-xs text-neutral-600">
         {t('sweep.arrivingEarlyOrDepartingLateLet')}
       </p>

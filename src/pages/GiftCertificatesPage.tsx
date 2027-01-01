@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { buildApiUrl, getApiHeaders } from '@/api/client';
 import SEO from '@/components/SEO';
 import { loadRazorpayCheckout } from '@/components/qrmenu/payNow';
+import { failureDetailsFromRazorpayEvent, reportOrderPaymentFailure } from '@/api/paymentFailureClient';
+import { isRazorpayDomainOrBusinessFailure, mapRazorpayFailureCode } from '@/utils/razorpayGuestErrors';
 import { getTenantContext } from '@/tenant/tenantContext';
 import { getTenantSlug } from '@/tenant/tenantResolver';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -204,7 +206,7 @@ export default function GiftCertificatesPage() {
       const RazorpayCtor = (window as unknown as {
         Razorpay?: new (opts: Record<string, unknown>) => {
           open: () => void;
-          on?: (event: string, cb: () => void) => void;
+          on?: (event: string, cb: (res: unknown) => void) => void;
         };
       }).Razorpay;
 
@@ -288,9 +290,18 @@ export default function GiftCertificatesPage() {
       });
 
       if (typeof checkout.on === 'function') {
-        checkout.on('payment.failed', () => {
+        checkout.on('payment.failed', (failRes: unknown) => {
+          const details = failureDetailsFromRazorpayEvent(failRes);
+          reportOrderPaymentFailure(effectiveSlug, 'gift-certificates', {
+            ...details,
+            orderId: orderData.orderId || details.orderId,
+          });
           setSubmitting(false);
-          setError(t('r5.gift.paymentFailed'));
+          setError(
+            isRazorpayDomainOrBusinessFailure(details)
+              ? mapRazorpayFailureCode(details.code ?? undefined, details.description ?? undefined, details.reason, details.source)
+              : t('r5.gift.paymentFailed'),
+          );
         });
       }
 

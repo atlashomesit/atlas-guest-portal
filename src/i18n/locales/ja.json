@@ -144,6 +144,7 @@
     "wholeDormJustYourGroup": "The whole dorm, just your group",
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm.",
     "multiRoomChildrenNote": "お子様連れでの複数室の同時予約はまだご利用いただけません。お子様料金を正確に適用するため、1室ずつご予約ください。",
+    "adults": "大人",
     "directUpiZeroFee": "UPI QRで直接お支払い · 決済手数料₹0"
   },
   "checkout": {
@@ -648,6 +649,7 @@
     "uploadBack": "Upload back",
     "uploadFile": "Upload File",
     "uploadFreshIdInstead": "Upload fresh ID instead",
+    "documentNotScanned": "Not scanned",
     "uploadingIdDocument": "Uploading ID document…",
     "usedToSendInvoice": "Used to send your stay invoice.",
     "verifyOtp": "Verify OTP",
@@ -997,7 +999,13 @@
     "downloadBillOfSupplyPdf": "供給明細書をダウンロード (PDF)",
     "downloadPosReceiptPdf": "POS領収書をダウンロード (PDF)",
     "downloadSplitBillPdf": "分割請求書 {{slot}} をダウンロード (PDF)",
-    "downloadSplitBillNamedPdf": "分割請求書 {{slot}} - {{name}} をダウンロード (PDF)"
+    "downloadSplitBillNamedPdf": "分割請求書 {{slot}} - {{name}} をダウンロード (PDF)",
+    "houseRulesTitle": "ハウスルール",
+    "securityDepositTitle": "返金可能なデポジット",
+    "securityDepositWithAmount": "返金可能なデポジット - {{amount}}",
+    "securityDepositAtPropertyNote": "チェックイン時にホストがお預かりし、チェックアウト時の確認後に返金されます。",
+    "securityDepositOnlineNote": "ホストのポリシーに従いオンラインで仮押さえまたはお支払いいただき、チェックアウト時の確認後に返金されます。",
+    "securityDepositGenericNote": "ホストのポリシーに従い、チェックアウト時の確認後に返金されます。"
   },
   "marketplace": {
     "title": "Atlastays Marketplace",
@@ -1122,7 +1130,10 @@
     "propertiesCountSingular": "{{count}} property",
     "propertiesCountPlural": "{{count}} properties",
     "moreBadges": "more",
-    "applyFilters": "Apply"
+    "applyFilters": "Apply",
+    "chooseAvailableLocation": "利用可能なエリアを選んで宿泊先を探すか、すべての滞在先をご覧ください。",
+    "availableLocations": "利用可能なエリア",
+    "exploreAllHomes": "すべての宿泊先を見る"
   },
   "qrMenu": {
     "liveMenu": "Live Digital Menu",
@@ -1285,7 +1296,9 @@
     "trustDirectUpi": "直接UPI決済 · ホストが直接確認",
     "keepWindowOpen": "お支払いの確認が完了するまでこの画面を閉じないでください。",
     "checkingPayment": "お支払いを確認中…",
-    "checkPaymentAgain": "支払い状況を再確認する"
+    "checkPaymentAgain": "支払い状況を再確認する",
+    "preparingSecureRazorpayLink": "安全なRazorpay決済リンクを準備しています…",
+    "continueOnSecureRazorpayPage": "安全なRazorpayページで続行"
   },
   "reviewSubmit": {
     "starAriaLabel": "{{category}}: {{max}}点中{{value}}点",
@@ -4318,7 +4331,15 @@
     "complaintTitle": "苦情を送る",
     "complaintEmailUs": "苦情はメールでお送りください。",
     "complaintPromise": "苦情は48時間以内に受付をお知らせし、1か月以内の解決を目指します。",
-    "complaintTicket": "受付番号は {{ticket}} です。お問い合わせの際に必要ですので保管してください。"
+    "complaintTicket": "受付番号は {{ticket}} です。お問い合わせの際に必要ですので保管してください。",
+    "primaryPhoneLabel": "メイン",
+    "secondaryPhoneLabel": "サブ",
+    "grievanceLabel": "苦情窓口",
+    "supportLabel": "サポート",
+    "registeredOffice": "登記上の事務所",
+    "operatedBy": "{{brand}}（運営：{{legalName}}）",
+    "governingLawPrivacy": "準拠法および管轄裁判所：インド（インド・テランガーナ州ハイデラバードの裁判所）。",
+    "governingLawTerms": "準拠法および管轄裁判所：インド法（インド・テランガーナ州ハイデラバードの裁判所）。"
   },
   "refundDetails": {
     "title": "返金の受取先を教えてください",
@@ -4395,7 +4416,15 @@
     "cotFreeCountOne": "ご希望の日程で残り{{count}}台",
     "cotFreeCountMany": "ご希望の日程で残り{{count}}台",
     "cotNoneFreeForDates": "この日程で利用可能なベビーベッドはありません",
-    "requestBabyCot": "ベビーベッドをリクエストする"
+    "requestBabyCot": "ベビーベッドをリクエストする",
+    "decreaseChildren": "子どもの人数を減らす",
+    "increaseChildren": "子どもの人数を増やす",
+    "decreaseInfants": "乳幼児の人数を減らす",
+    "increaseInfants": "乳幼児の人数を増やす",
+    "childrenWithAgeRange": "子ども ({{range}})",
+    "maxLimit": "最大 {{count}}",
+    "infantsUnderAge": "乳幼児 ({{age}}歳未満)",
+    "countsTowardLimit": "定員に含まれます"
   },
   "walletPass": {
     "preparingPass": "パスを準備中…",

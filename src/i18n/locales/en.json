@@ -144,6 +144,7 @@
     "viewPrivateRooms": "View private rooms",
     "wholeDormJustYourGroup": "The whole dorm, just your group",
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm.",
+    "adults": "Adults",
     "directUpiZeroFee": "Pay directly via UPI QR · ₹0 gateway fee"
   },
   "checkout": {
@@ -648,6 +649,7 @@
     "uploadBack": "Upload back",
     "uploadFile": "Upload File",
     "uploadFreshIdInstead": "Upload fresh ID instead",
+    "documentNotScanned": "Not scanned",
     "uploadingIdDocument": "Uploading ID document…",
     "usedToSendInvoice": "Used to send your stay invoice.",
     "verifyOtp": "Verify OTP",
@@ -997,7 +999,13 @@
     "downloadBillOfSupplyPdf": "Download Bill of Supply (PDF)",
     "downloadPosReceiptPdf": "Download POS Receipt (PDF)",
     "downloadSplitBillPdf": "Download Split Bill {{slot}} (PDF)",
-    "downloadSplitBillNamedPdf": "Download Split Bill {{slot}} - {{name}} (PDF)"
+    "downloadSplitBillNamedPdf": "Download Split Bill {{slot}} - {{name}} (PDF)",
+    "houseRulesTitle": "House rules",
+    "securityDepositTitle": "Refundable security deposit",
+    "securityDepositWithAmount": "Refundable security deposit - {{amount}}",
+    "securityDepositAtPropertyNote": "Collected by your host at check-in and refunded after check-out inspection.",
+    "securityDepositOnlineNote": "Held or collected online per host policy and refunded after check-out inspection.",
+    "securityDepositGenericNote": "Refundable after check-out inspection per host policy."
   },
   "marketplace": {
     "title": "Atlastays Marketplace",
@@ -1122,7 +1130,10 @@
     "propertiesCountSingular": "{{count}} property",
     "propertiesCountPlural": "{{count}} properties",
     "moreBadges": "more",
-    "applyFilters": "Apply"
+    "applyFilters": "Apply",
+    "chooseAvailableLocation": "Choose an available location to browse live homes, or view all stays.",
+    "availableLocations": "Available locations",
+    "exploreAllHomes": "Explore all homes"
   },
   "qrMenu": {
     "liveMenu": "Live Digital Menu",
@@ -1285,7 +1296,9 @@
     "trustDirectUpi": "Direct UPI payment · Verified by your host",
     "keepWindowOpen": "Please keep this window open until we confirm your payment.",
     "checkingPayment": "Checking your payment…",
-    "checkPaymentAgain": "Check my payment again"
+    "checkPaymentAgain": "Check my payment again",
+    "preparingSecureRazorpayLink": "Preparing a secure Razorpay payment link…",
+    "continueOnSecureRazorpayPage": "Continue on Secure Razorpay Page"
   },
   "reviewSubmit": {
     "starAriaLabel": "{{category}}: {{value}} of {{max}} stars",
@@ -4318,7 +4331,15 @@
     "complaintTitle": "Make a complaint",
     "complaintEmailUs": "To make a complaint, email us.",
     "complaintPromise": "We acknowledge complaints within 48 hours and aim to resolve them within one month.",
-    "complaintTicket": "Your ticket number is {{ticket}}. Keep it for any follow-up."
+    "complaintTicket": "Your ticket number is {{ticket}}. Keep it for any follow-up.",
+    "primaryPhoneLabel": "Primary",
+    "secondaryPhoneLabel": "Secondary",
+    "grievanceLabel": "Grievance",
+    "supportLabel": "Support",
+    "registeredOffice": "Registered office",
+    "operatedBy": "{{brand}}, operated by {{legalName}}",
+    "governingLawPrivacy": "Governing law & jurisdiction: India (courts in Hyderabad, Telangana, India).",
+    "governingLawTerms": "Governing law & jurisdiction: Laws of India (courts in Hyderabad, Telangana, India)."
   },
   "refundDetails": {
     "title": "Where should your refund go?",
@@ -4395,7 +4416,15 @@
     "cotFreeCountOne": "{{count}} free for your dates",
     "cotFreeCountMany": "{{count}} free for your dates",
     "cotNoneFreeForDates": "No baby cots free for these dates",
-    "requestBabyCot": "Request a baby cot"
+    "requestBabyCot": "Request a baby cot",
+    "decreaseChildren": "Decrease children",
+    "increaseChildren": "Increase children",
+    "decreaseInfants": "Decrease infants",
+    "increaseInfants": "Increase infants",
+    "childrenWithAgeRange": "Children ({{range}})",
+    "maxLimit": "max {{count}}",
+    "infantsUnderAge": "Infants (under {{age}})",
+    "countsTowardLimit": "counts toward limit"
   },
   "walletPass": {
     "preparingPass": "Preparing pass…",

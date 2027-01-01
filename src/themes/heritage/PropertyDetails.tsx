@@ -74,6 +74,8 @@ import { trackEvent } from '@/utils/analytics';
 import { trackMetaViewContent } from '@/utils/metaPixel';
 import { track } from '@/lib/events';
 import { Button } from '@/components/ui/Button';
+import { createPortal } from 'react-dom';
+import { useIsPhone } from '@/hooks/useIsPhone';
 import Lightbox from '@/components/ui/Lightbox';
 import { calculateNightlyPrice, inferUnitType } from '@/utils/pricing';
 import { buildHomeUnitPath } from '@/utils/navigation';
@@ -89,7 +91,7 @@ import {
 } from '@/utils/marketplaceBackHref';
 import { propertySlugMatchesListing } from '@/utils/propertySlugMatch';
 import { centroidForCity } from '@/utils/mapCoords';
-import { readDormListingFields, type DormGenderPolicy } from '@/utils/dormListing';
+import { readCanonicalIsDorm, readDormListingFields, type DormGenderPolicy } from '@/utils/dormListing';
 import { readClusterListingFields } from '@/utils/clusterListing';
 import { useBooking } from '@/contexts/BookingContext';
 import { resolveListing } from '@/utils/listingResolver';
@@ -555,6 +557,7 @@ import {
     mergeListingAndExternalReviews,
     reviewSourceBadgeColor,
     normalizeReviewSource,
+    stripReviewScraperBoilerplate,
     type ExternalReviewRow,
 } from '@/components/property/reviewMerge';
 // REV-046: QR "Guest feedback" notes. Own list, own block, never merged into the reviews above.
@@ -740,6 +743,9 @@ const PropertyDetails = () => {
     const [amenityCategoryMaster, setAmenityCategoryMaster] = useState<Map<string, string>>(new Map());
 
     // Lightbox state
+    const isPhone = useIsPhone();
+    const [actionsSlot, setActionsSlot] = useState<HTMLDivElement | null>(null);
+    const onPhone = (slot: HTMLDivElement | null, node: React.ReactNode) => (isPhone && slot ? createPortal(node, slot) : node);
     const [showLightbox, setShowLightbox] = useState(false);
     const [lightboxIndex, setLightboxIndex] = useState(0);
     // REV-017: Review photos lightbox state
@@ -901,13 +907,21 @@ const PropertyDetails = () => {
                 const psFromResolve = (listing as { publishStatus?: unknown }).publishStatus;
                 if (typeof psFromResolve === 'string') setPublishStatus(psFromResolve);
                 const mgFromResolve = parseMaxGuestsFromPayload(listing as Record<string, unknown>);
+                const resolveDorm = readDormListingFields(listing as Record<string, unknown>);
+                const resolveIsDorm = readCanonicalIsDorm(listing as Record<string, unknown>);
                 if (mgFromResolve != null) {
-                    // TASK-2635: converge on the largest known capacity so the static-catalog
-                    // default (homes.ts `?? 2`) can never clobber the API's real max-occupancy.
-                    // Math.max is order-independent, so competing write paths can't make the
-                    // displayed "Sleeps" flip between renders of the same URL.
+                    // GCP-138 (map row 67): API canonical effectiveMaxGuests always wins over static catalog defaults.
                     setData((prev) =>
-                        prev ? { ...prev, maxGuests: Math.max(prev.maxGuests ?? 0, mgFromResolve) } : prev,
+                        prev
+                            ? {
+                                  ...prev,
+                                  maxGuests: mgFromResolve,
+                                  effectiveMaxGuests: mgFromResolve,
+                                  isDorm: resolveIsDorm,
+                                  ...(resolveDorm.accommodationType != null ? { accommodationType: resolveDorm.accommodationType } : {}),
+                                  ...(resolveDorm.bedCount != null ? { dormBedCount: resolveDorm.bedCount } : {}),
+                              }
+                            : prev,
                     );
                 }
             } catch {
@@ -994,10 +1008,14 @@ const PropertyDetails = () => {
                         if (typeof d.hostAbout === 'string' && d.hostAbout.trim()) updates.hostAbout = d.hostAbout.trim();
                         if (typeof d.houseRulesText === 'string' && d.houseRulesText.trim()) updates.houseRulesText = d.houseRulesText.trim();
                     }
-                    // TASK-2635: raise to the API's max-occupancy when it exceeds what we have
-                    // (e.g. the static default of 2); never downgrade. Keeps "Sleeps" stable.
-                    if (mg != null && mg > (typeof prev.maxGuests === 'number' ? prev.maxGuests : 0)) {
+                    // GCP-138 (map row 67): API canonical effectiveMaxGuests always wins over static catalog defaults.
+                    if (mg != null && (mg !== prev.maxGuests || mg !== (prev as { effectiveMaxGuests?: number }).effectiveMaxGuests)) {
                         updates.maxGuests = mg;
+                        (updates as { effectiveMaxGuests?: number }).effectiveMaxGuests = mg;
+                    }
+                    const detailIsDorm = readCanonicalIsDorm(d);
+                    if (detailIsDorm !== Boolean((prev as { isDorm?: boolean | null }).isDorm)) {
+                        (updates as { isDorm?: boolean | null }).isDorm = detailIsDorm;
                     }
                     const rawInfantsLimit = d.infantsCountTowardGuestLimit ?? d.InfantsCountTowardGuestLimit;
                     if (typeof rawInfantsLimit === 'boolean' && rawInfantsLimit !== Boolean(prev.infantsCountTowardGuestLimit)) {
@@ -2227,7 +2245,7 @@ useEffect(() => {
                   )}
                 </div>
               </div>
-              <div className="pp-title-actions">
+              {onPhone(actionsSlot, <div className="pp-title-actions">
                 <button
                   type="button"
                   className="pp-btn pp-btn-ghost pp-btn-sm"
@@ -2281,7 +2299,7 @@ useEffect(() => {
                   <Heart size={14} fill={fav ? 'currentColor' : 'none'} aria-hidden="true" />
                   {fav ? 'Saved' : 'Save'}
                 </button>
-              </div>
+              </div>)}
             </div>
 
             {/* ---- Gallery mosaic ---- */}
@@ -2366,6 +2384,9 @@ useEffect(() => {
                 </button>
               )}
             </div>
+
+            {/* Phones: the Share / Save / Ask row sits under the photo. */}
+            <div ref={setActionsSlot} className="pp-actions-slot" />
 
             {showLightbox && (
               <Lightbox
@@ -2938,7 +2959,10 @@ useEffect(() => {
                                     {'★'.repeat(Math.min(5, r.rating))}{'☆'.repeat(Math.max(0, 5 - r.rating))}
                                   </div>
                                 )}
-                                {r.body && r.body.trim() !== "" && <p className="pp-v2-review-body">{r.body}</p>}
+                                {(() => {
+                                  const cleanBody = stripReviewScraperBoilerplate(r.body);
+                                  return cleanBody ? <p className="pp-v2-review-body">{cleanBody}</p> : null;
+                                })()}
                                 {r.photoUrls && r.photoUrls.length > 0 && (
                                   <div className="pp-review-photos" style={{ display: 'flex', gap: 8, margin: '8px 0', flexWrap: 'wrap' }} data-testid="review-photos">
                                     {r.photoUrls.map((url, pIdx) => (
@@ -3279,7 +3303,9 @@ useEffect(() => {
                         listingName={getListingDisplayName(data.id ?? data.listingId, data.property_name) || 'This property'}
                         timezoneId={data.timezoneId}
                         coverPhotoUrl={primaryImage}
-                        maxGuests={data.maxGuests}
+                        maxGuests={(data as { effectiveMaxGuests?: number }).effectiveMaxGuests ?? data.maxGuests}
+                        effectiveMaxGuests={(data as { effectiveMaxGuests?: number }).effectiveMaxGuests ?? data.maxGuests ?? null}
+                        isDorm={(data as { isDorm?: boolean | null }).isDorm ?? null}
                         maxAdults={data.maxAdults ?? null}
                         maxChildren={data.maxChildren ?? null}
                         infantsCountTowardGuestLimit={Boolean(data.infantsCountTowardGuestLimit)}
@@ -3323,6 +3349,7 @@ useEffect(() => {
                         onStickySummaryChange={setStickyBookingSummary}
                         tenantContext={effectiveTenantCtx}
                         messageHost={messageHost}
+                        paidOnAtlastays={ppPaidOnAtlastays}
                       />
                       {resolvedListingId != null && !messageHost && (
                         <DayUseBookingCard
@@ -3357,7 +3384,9 @@ useEffect(() => {
                   <div className="pp-trust-row">
                     <CreditCard className="pp-trust-ic" size={18} aria-hidden="true" />
                     <div>
-                      <div className="pp-trust-t">Direct booking · no OTA fees</div>
+                      <div className="pp-trust-t">
+                        {ppPaidOnAtlastays ? t('checkout.securePayment') : 'Direct booking · no OTA fees'}
+                      </div>
                       <div className="pp-trust-s">
                         {ppPaidOnAtlastays
                           ? t('propertyDetails.payOnAtlastays', { site: 'atlastays.com' })

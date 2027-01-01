@@ -137,6 +137,7 @@
     background: var(--bg-surface, #ffffff);
   }
   .marketplace-refinements { align-items: stretch; }
+  @media (max-width: 639px) { .marketplace-refinements > input { width: 100%; } }
   .marketplace-primary-controls { margin-top: 6px; gap: 6px; }
   /* MKT-136 / GUEST-190: wrap category chips cleanly at 360px/390px with >=44px tap targets and zero overflow. */
   .marketplace-category-pills { flex-wrap: wrap; overflow-x: visible; gap: 6px; width: 100%; padding-right: 0; -webkit-mask-image: none; mask-image: none; }

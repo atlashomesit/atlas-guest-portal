@@ -144,6 +144,7 @@
     "wholeDormJustYourGroup": "The whole dorm, just your group",
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm.",
     "multiRoomChildrenNote": "携带儿童时暂不支持同时预订多间客房 — 请分别预订每间客房，以确保准确适用儿童价格。",
+    "adults": "成人",
     "directUpiZeroFee": "通过 UPI QR 直接付款 · ₹0 通道费"
   },
   "checkout": {
@@ -648,6 +649,7 @@
     "uploadBack": "Upload back",
     "uploadFile": "Upload File",
     "uploadFreshIdInstead": "Upload fresh ID instead",
+    "documentNotScanned": "Not scanned",
     "uploadingIdDocument": "Uploading ID document…",
     "usedToSendInvoice": "Used to send your stay invoice.",
     "verifyOtp": "Verify OTP",
@@ -997,7 +999,13 @@
     "downloadBillOfSupplyPdf": "下载供应单据 (PDF)",
     "downloadPosReceiptPdf": "下载 POS 收据 (PDF)",
     "downloadSplitBillPdf": "下载分摊账单 {{slot}} (PDF)",
-    "downloadSplitBillNamedPdf": "下载分摊账单 {{slot}} - {{name}} (PDF)"
+    "downloadSplitBillNamedPdf": "下载分摊账单 {{slot}} - {{name}} (PDF)",
+    "houseRulesTitle": "入住须知",
+    "securityDepositTitle": "可退还押金",
+    "securityDepositWithAmount": "可退还押金 - {{amount}}",
+    "securityDepositAtPropertyNote": "由房东在办理入住时收取，并在退房检查后退还。",
+    "securityDepositOnlineNote": "按房东政策在线预授权或收取，并在退房检查后退还。",
+    "securityDepositGenericNote": "按房东政策在退房检查后退还。"
   },
   "marketplace": {
     "title": "Atlastays Marketplace",
@@ -1122,7 +1130,10 @@
     "propertiesCountSingular": "{{count}} property",
     "propertiesCountPlural": "{{count}} properties",
     "moreBadges": "more",
-    "applyFilters": "Apply"
+    "applyFilters": "Apply",
+    "chooseAvailableLocation": "选择一个可用地点浏览房源，或查看全部住宿。",
+    "availableLocations": "可用地点",
+    "exploreAllHomes": "探索全部房源"
   },
   "qrMenu": {
     "liveMenu": "Live Digital Menu",
@@ -1285,7 +1296,9 @@
     "trustDirectUpi": "直接 UPI 付款 · 由房东核验",
     "keepWindowOpen": "在我们确认您的付款前，请保持此窗口打开。",
     "checkingPayment": "正在核查您的付款…",
-    "checkPaymentAgain": "重新核查我的付款"
+    "checkPaymentAgain": "重新核查我的付款",
+    "preparingSecureRazorpayLink": "正在准备安全的 Razorpay 支付链接…",
+    "continueOnSecureRazorpayPage": "在安全的 Razorpay 页面上继续"
   },
   "reviewSubmit": {
     "starAriaLabel": "{{category}}：{{value}} / {{max}} 星",
@@ -4318,7 +4331,15 @@
     "complaintTitle": "提交投诉",
     "complaintEmailUs": "如需投诉，请给我们发送电子邮件。",
     "complaintPromise": "我们会在48小时内确认收到投诉，并力争在一个月内解决。",
-    "complaintTicket": "您的工单号是 {{ticket}}。请保存以便跟进。"
+    "complaintTicket": "您的工单号是 {{ticket}}。请保存以便跟进。",
+    "primaryPhoneLabel": "主要",
+    "secondaryPhoneLabel": "备用",
+    "grievanceLabel": "投诉",
+    "supportLabel": "支持",
+    "registeredOffice": "注册办公地址",
+    "operatedBy": "{{brand}}，由 {{legalName}} 运营",
+    "governingLawPrivacy": "适用法律与管辖权：印度（印度特伦甘纳邦海得拉巴法院）。",
+    "governingLawTerms": "适用法律与管辖权：印度法律（印度特伦甘纳邦海得拉巴法院）。"
   },
   "refundDetails": {
     "title": "退款应汇到哪里？",
@@ -4395,7 +4416,15 @@
     "cotFreeCountOne": "您的日期还有{{count}}张可用",
     "cotFreeCountMany": "您的日期还有{{count}}张可用",
     "cotNoneFreeForDates": "所选日期暂无可用婴儿床",
-    "requestBabyCot": "申请婴儿床"
+    "requestBabyCot": "申请婴儿床",
+    "decreaseChildren": "减少儿童人数",
+    "increaseChildren": "增加儿童人数",
+    "decreaseInfants": "减少婴幼儿人数",
+    "increaseInfants": "增加婴幼儿人数",
+    "childrenWithAgeRange": "儿童 ({{range}})",
+    "maxLimit": "最多 {{count}}",
+    "infantsUnderAge": "婴幼儿（{{age}}岁以下）",
+    "countsTowardLimit": "计入人数上限"
   },
   "walletPass": {
     "preparingPass": "正在准备通行证…",

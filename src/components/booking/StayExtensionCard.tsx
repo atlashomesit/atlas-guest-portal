@@ -6,6 +6,8 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { guestSentence, serverReason } from "@/utils/serverReason";
 import { loadRazorpayCheckout } from "../qrmenu/payNow";
 import { razorpayOrderAmountInrToPaise } from '@/utils/razorpayOrderAmount';
+import { failureDetailsFromRazorpayEvent, reportPaymentFailure } from '@/api/paymentFailureClient';
+import { mapRazorpayFailureCode } from '@/utils/razorpayGuestErrors';
 
 export interface ExtendQuoteResponse {
   available: boolean;
@@ -205,13 +207,17 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
 
       const rzpOrderId = data.orderId || data.razorpayOrderId;
       const rzpKeyId = data.keyId || data.razorpayKeyId;
+      type StayExtensionRazorpay = {
+        open: () => void;
+        on?: (event: string, handler: (res: unknown) => void) => void;
+      };
       let RazorpayCtor = (
-        window as unknown as { Razorpay?: new (opts: Record<string, unknown>) => { open: () => void } }
+        window as unknown as { Razorpay?: new (opts: Record<string, unknown>) => StayExtensionRazorpay }
       ).Razorpay;
       if (!RazorpayCtor && rzpOrderId && rzpKeyId) {
         await loadRazorpayCheckout().catch(() => {});
         RazorpayCtor = (
-          window as unknown as { Razorpay?: new (opts: Record<string, unknown>) => { open: () => void } }
+          window as unknown as { Razorpay?: new (opts: Record<string, unknown>) => StayExtensionRazorpay }
         ).Razorpay;
       }
 
@@ -292,6 +298,24 @@ export const StayExtensionCard: React.FC<StayExtensionCardProps> = ({
             }
           },
         });
+        if (typeof rzp.on === "function") {
+          rzp.on("payment.failed", (failRes: unknown) => {
+            const details = failureDetailsFromRazorpayEvent(failRes);
+            reportPaymentFailure(bookingId, token, null, {
+              ...details,
+              orderId: rzpOrderId || details.orderId,
+            });
+            setPayError(
+              mapRazorpayFailureCode(
+                details.code ?? undefined,
+                details.description ?? undefined,
+                details.reason,
+                details.source,
+              ),
+            );
+            setPaying(false);
+          });
+        }
         rzp.open();
         return;
       }

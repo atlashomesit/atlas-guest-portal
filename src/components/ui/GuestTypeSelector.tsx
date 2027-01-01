@@ -134,7 +134,7 @@ const GuestTypeRow: React.FC<GuestTypeRowProps> = ({
 export const GuestTypeSelector: React.FC<GuestTypeSelectorProps> = ({
   value,
   onChange,
-  maxCapacity = 20,
+  maxCapacity = 100,
   maxAdults = null,
   maxChildren = null,
   isOpen,

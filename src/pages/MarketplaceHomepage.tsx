@@ -14,6 +14,7 @@ import {
   toggleListingInTripWishlist,
 } from '@/utils/tripWishlists'; // MKT-069
 import OptimizedImage from '@/components/ui/OptimizedImage'; // TASK-1874
+import { getPropertyDesignImage } from '@/config/branding';
 import SkeletonCard from '@/components/apartments/SkeletonCard'; // TASK-1875
 import SEO from '@/components/SEO'; // TASK-1876
 import MultiPinMap, { type MapBounds, type MapPin, type MapPolygonPoint } from '@/components/map/MultiPinMap'; // TL-PROP
@@ -3081,14 +3082,16 @@ export default function MarketplaceHomepage() {
                   }
                 }}
               >
-                {/* TASK-1874 / GUEST-189: OptimizedImage proxies muscache/blob + falls back to secondary photos on ORB/load error */}
-                <div className="h-48 w-full overflow-hidden bg-bg-muted">
+                {/* TASK-1874 / GUEST-189 / GUEST-217: OptimizedImage proxies muscache/blob + deterministic 4:3 dimensions + graceful fallback */}
+                <div className="aspect-[4/3] h-48 w-full shrink-0 overflow-hidden bg-bg-muted">
                   <OptimizedImage
-                    src={sanitizeGuestImageUrl(item.coverImageUrl) ?? ''}
-                    fallbackSrcs={item.photoUrls ?? undefined}
+                    src={sanitizeGuestImageUrl(item.coverImageUrl) ?? getPropertyDesignImage(item.id)}
+                    fallbackSrcs={[...(item.photoUrls ?? []), getPropertyDesignImage(item.id)]}
                     alt={cardTitle || t('r5.mkt.listingPhoto')}
-                    className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-                    wrapperClassName="h-full"
+                    width={640}
+                    height={480}
+                    className="block h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                    wrapperClassName="h-full w-full"
                     sizes="(max-width: 639px) 100vw, (max-width: 959px) 50vw, (max-width: 1279px) 33vw, (max-width: 1599px) 25vw, (max-width: 2099px) 20vw, 330px"
                   />
                 </div>
@@ -3594,14 +3597,14 @@ export default function MarketplaceHomepage() {
                           <span className="uppercase tracking-wide truncate max-w-[55%]">{item.tenantName}</span>
                           <span aria-hidden="true">·</span>
                           <span
-                            className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-neutral-100 text-neutral-800 border border-neutral-200"
+                            className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] max-sm:text-xs font-semibold bg-neutral-100 text-neutral-800 border border-neutral-200"
                             data-testid="property-type-badge"
                           >
                             {propertyTypeBadge}
                           </span>
                           {item.city && (
                             <span
-                              className="w-fit rounded-full bg-bg-muted px-2 py-0.5 text-[11px] font-medium text-text-secondary"
+                              className="w-fit rounded-full bg-bg-muted px-2 py-0.5 text-[11px] max-sm:text-xs font-medium text-text-secondary"
                               data-testid="marketplace-city-badge"
                             >
                               {item.city}

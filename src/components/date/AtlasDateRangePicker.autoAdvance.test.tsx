@@ -14,10 +14,10 @@ import { format } from 'date-fns';
  * by the date printed on the cell, and selection commits on mousedown+mouseup.
  */
 
-// The popover portals in production; render it inline so the calendar grid is queryable.
+// The popover portals in production; render it inline so the calendar grid and footer are queryable.
 vi.mock('../homepage_components/hotelBooking_form/DateRangePickerPopover', () => ({
-  DateRangePickerPopover: ({ children, open }: { children: React.ReactNode; open: boolean }) =>
-    open ? <div data-testid="date-picker-popover">{children}</div> : null,
+  DateRangePickerPopover: ({ children, footer, open }: { children: React.ReactNode; footer?: React.ReactNode; open: boolean }) =>
+    open ? <div data-testid="date-picker-popover">{children}{footer}</div> : null,
 }));
 
 import { AtlasDateRangePicker, type AtlasDateRangePickerValue } from './AtlasDateRangePicker';
@@ -142,5 +142,29 @@ describe('AtlasDateRangePicker — TASK-102076 check-out auto-advance', () => {
     expect(isoOf(last.endDate)).toBe('2026-05-28');
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByText('Range selected: 3 nights')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Use dates' })).toBeEnabled();
+  });
+
+  it('clicking the auto-populated +1 night check-out date cleanly completes the 1-night stay and enables "Use dates"', () => {
+    const onChange = vi.fn();
+    const onActiveFieldChange = vi.fn();
+    render(<Harness onChange={onChange} onActiveFieldChange={onActiveFieldChange} />);
+
+    selectDay(CHECK_IN);
+    selectDay(CHECK_OUT);
+
+    // Pick a new check-in after held check-out → auto-populates May 26, holds step 2, "Use dates" disabled.
+    selectDay('2026-05-25');
+    expect(screen.getByText('Step 2: Select your check-out date')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Use dates' })).toBeDisabled();
+
+    // Clicking the auto-populated check-out date (May 26) must complete the 1-night range and enable "Use dates".
+    selectDay('2026-05-26');
+    const last = onChange.mock.calls.at(-1)![0] as AtlasDateRangePickerValue;
+    expect(isoOf(last.startDate)).toBe('2026-05-25');
+    expect(isoOf(last.endDate)).toBe('2026-05-26');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText('Range selected: 1 night')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Use dates' })).toBeEnabled();
   });
 });

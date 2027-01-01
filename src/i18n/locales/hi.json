@@ -144,6 +144,7 @@
     "wholeDormJustYourGroup": "पूरा डॉर्म, सिर्फ़ आपके समूह के लिए",
     "wholeRoomUnavailable": "इन तिथियों पर खाली नहीं है क्योंकि कुछ बेड बुक हो चुके हैं। साझा डॉर्म में अभी भी बेड उपलब्ध हैं।",
     "multiRoomChildrenNote": "बच्चों के साथ एक साथ कई कमरे बुक करना अभी उपलब्ध नहीं है - कृपया हर कमरा अलग से बुक करें ताकि बच्चों की कीमत सही लागू हो।",
+    "adults": "वयस्क",
     "directUpiZeroFee": "सीधे यूपीआई क्यूआर से भुगतान करें - शून्य गेटवे शुल्क"
   },
   "checkout": {
@@ -648,6 +649,7 @@
     "uploadBack": "पिछला भाग अपलोड करें",
     "uploadFile": "फ़ाइल अपलोड करें",
     "uploadFreshIdInstead": "इसके बजाय नया पहचान पत्र अपलोड करें",
+    "documentNotScanned": "स्कैन नहीं हुआ",
     "uploadingIdDocument": "पहचान दस्तावेज़ अपलोड हो रहा है…",
     "usedToSendInvoice": "आपका प्रवास चालान भेजने के लिए उपयोग होता है।",
     "verifyOtp": "ओटीपी सत्यापित करें",
@@ -997,7 +999,13 @@
     "downloadBillOfSupplyPdf": "बिल ऑफ़ सप्लाई डाउनलोड करें",
     "downloadPosReceiptPdf": "पीओएस रसीद डाउनलोड करें",
     "downloadSplitBillPdf": "स्प्लिट बिल {{slot}} डाउनलोड करें",
-    "downloadSplitBillNamedPdf": "स्प्लिट बिल {{slot}} - {{name}} डाउनलोड करें"
+    "downloadSplitBillNamedPdf": "स्प्लिट बिल {{slot}} - {{name}} डाउनलोड करें",
+    "houseRulesTitle": "घर के नियम",
+    "securityDepositTitle": "वापस मिलने वाली सुरक्षा जमा",
+    "securityDepositWithAmount": "वापस मिलने वाली सुरक्षा जमा - {{amount}}",
+    "securityDepositAtPropertyNote": "चेक-इन के समय होस्ट द्वारा ली जाती है और चेक-आउट जांच के बाद वापस की जाती है।",
+    "securityDepositOnlineNote": "होस्ट की नीति के अनुसार ऑनलाइन ली या रोकी जाती है और चेक-आउट जांच के बाद वापस की जाती है।",
+    "securityDepositGenericNote": "होस्ट की नीति के अनुसार चेक-आउट जांच के बाद वापस की जाती है।"
   },
   "marketplace": {
     "title": "एटलसस्टेज़ मार्केटप्लेस",
@@ -1122,7 +1130,10 @@
     "propertiesCountSingular": "{{count}} प्रॉपर्टी",
     "propertiesCountPlural": "{{count}} प्रॉपर्टी",
     "moreBadges": "और",
-    "applyFilters": "लागू करें"
+    "applyFilters": "लागू करें",
+    "chooseAvailableLocation": "लाइव घर देखने के लिए कोई उपलब्ध स्थान चुनें, या सभी ठहराव देखें।",
+    "availableLocations": "उपलब्ध स्थान",
+    "exploreAllHomes": "सभी घर देखें"
   },
   "qrMenu": {
     "liveMenu": "लाइव डिजिटल मेनू",
@@ -1285,7 +1296,9 @@
     "trustDirectUpi": "सीधा यूपीआई भुगतान - आपके मेज़बान द्वारा सत्यापित",
     "keepWindowOpen": "कृपया भुगतान की पुष्टि होने तक यह विंडो खुली रखें।",
     "checkingPayment": "आपके भुगतान की जाँच हो रही है…",
-    "checkPaymentAgain": "मेरा भुगतान फिर से जाँचें"
+    "checkPaymentAgain": "मेरा भुगतान फिर से जाँचें",
+    "preparingSecureRazorpayLink": "सुरक्षित रेज़रपे भुगतान लिंक तैयार किया जा रहा है…",
+    "continueOnSecureRazorpayPage": "सुरक्षित रेज़रपे पेज पर जारी रखें"
   },
   "reviewSubmit": {
     "starAriaLabel": "{{category}} {{max}} में से {{value}} तारे",
@@ -4318,7 +4331,15 @@
     "complaintTitle": "शिकायत दर्ज करें",
     "complaintEmailUs": "शिकायत करने के लिए हमें ईमेल करें.",
     "complaintPromise": "हम ४८ घंटों में शिकायत की पावती देते हैं और एक महीने के भीतर उसे सुलझाने का प्रयास करते हैं।",
-    "complaintTicket": "आपका टिकट नंबर {{ticket}} है। आगे की बातचीत के लिए इसे रखें।"
+    "complaintTicket": "आपका टिकट नंबर {{ticket}} है। आगे की बातचीत के लिए इसे रखें।",
+    "primaryPhoneLabel": "प्राथमिक",
+    "secondaryPhoneLabel": "द्वितीयक",
+    "grievanceLabel": "शिकायत",
+    "supportLabel": "सहायता",
+    "registeredOffice": "पंजीकृत कार्यालय",
+    "operatedBy": "{{brand}}, {{legalName}} द्वारा संचालित",
+    "governingLawPrivacy": "शासी कानून और अधिकार क्षेत्र - भारत, हैदराबाद, तेलंगाना, भारत के न्यायालय।",
+    "governingLawTerms": "शासी कानून और अधिकार क्षेत्र - भारत के कानून, हैदराबाद, तेलंगाना, भारत के न्यायालय।"
   },
   "refundDetails": {
     "title": "आपका रिफ़ंड कहाँ भेजा जाए?",
@@ -4395,7 +4416,15 @@
     "cotFreeCountOne": "आपकी तारीखों के लिए {{count}} उपलब्ध",
     "cotFreeCountMany": "आपकी तारीखों के लिए {{count}} उपलब्ध",
     "cotNoneFreeForDates": "इन तारीखों के लिए कोई बेबी कॉट उपलब्ध नहीं है",
-    "requestBabyCot": "बेबी कॉट का अनुरोध करें"
+    "requestBabyCot": "बेबी कॉट का अनुरोध करें",
+    "decreaseChildren": "बच्चों की संख्या घटाएँ",
+    "increaseChildren": "बच्चों की संख्या बढ़ाएँ",
+    "decreaseInfants": "शिशुओं की संख्या घटाएँ",
+    "increaseInfants": "शिशुओं की संख्या बढ़ाएँ",
+    "childrenWithAgeRange": "बच्चे - {{range}}",
+    "maxLimit": "अधिकतम {{count}}",
+    "infantsUnderAge": "शिशु - {{age}} वर्ष से कम",
+    "countsTowardLimit": "अतिथि सीमा में गिना जाता है"
   },
   "walletPass": {
     "preparingPass": "पास तैयार हो रहा है…",

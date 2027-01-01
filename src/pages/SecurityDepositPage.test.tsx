@@ -45,7 +45,7 @@ type RazorpayOptions = {
 
 let lastOptions: RazorpayOptions | null = null;
 let openSpy: ReturnType<typeof vi.fn>;
-let failedHandler: (() => void) | null = null;
+let failedHandler: ((res?: unknown) => void) | null = null;
 
 class FakeRazorpay {
   constructor(options: RazorpayOptions) {
@@ -54,7 +54,7 @@ class FakeRazorpay {
 
   open = () => openSpy();
 
-  on = (event: string, handler: () => void) => {
+  on = (event: string, handler: (res?: unknown) => void) => {
     if (event === 'payment.failed') failedHandler = handler;
   };
 }
@@ -211,18 +211,26 @@ describe('SecurityDepositPage (TASK-10299239)', () => {
     expect(calls.some((c) => c.url.includes('/public-verify/'))).toBe(false);
   });
 
-  it('keeps the Pay button as the retry control after a failed card', async () => {
+  it('keeps the Pay button as the retry control after a failed card and reports payment-failure telemetry', async () => {
     stubApi();
     renderPage();
     await settle();
     fireEvent.click(screen.getByTestId('deposit-pay'));
     await settle();
 
-    failedHandler!();
+    failedHandler!({ error: { code: 'BAD_REQUEST_ERROR', source: 'bank', description: 'Card declined' } });
     await settle();
 
     expect(screen.getByTestId('deposit-error')).toHaveTextContent(/could not be held/i);
     expect(screen.getByTestId('deposit-pay')).toBeEnabled();
+    const failureCall = calls.find((c) => c.url.includes('/api/guest/bookings/42/payment-failure'));
+    expect(failureCall).toBeDefined();
+    expect(failureCall?.url).toContain('t=NONCE-1');
+    expect(failureCall?.body).toMatchObject({
+      razorpayOrderId: 'order_TEST1',
+      errorCode: 'BAD_REQUEST_ERROR',
+      errorDescription: 'Card declined',
+    });
   });
 
   it('does not show success when verification is refused', async () => {

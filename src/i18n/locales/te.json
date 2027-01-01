@@ -144,6 +144,7 @@
     "wholeDormJustYourGroup": "మొత్తం డార్మ్, కేవలం మీ బృందానికి మాత్రమే",
     "wholeRoomUnavailable": "కొన్ని బెడ్‌లు బుక్ అయినందున ఈ తేదీలలో ఖాళీ లేదు. షేర్డ్ డార్మ్‌లో ఇంకా బెడ్‌లు అందుబాటులో ఉన్నాయి.",
     "multiRoomChildrenNote": "పిల్లలతో కలిసి ఒకేసారి అనేక గదులను బుక్ చేయడం ఇంకా అందుబాటులో లేదు - పిల్లల ధరలు సరిగ్గా వర్తించేలా దయచేసి ప్రతి గదిని విడిగా బుక్ చేయండి.",
+    "adults": "పెద్దవారు",
     "directUpiZeroFee": "నేరుగా యుపిఐ క్యూఆర్ ద్వారా చెల్లించండి - సున్నా గేట్‌వే రుసుము"
   },
   "checkout": {
@@ -648,6 +649,7 @@
     "uploadBack": "వెనుక భాగాన్ని అప్‌లోడ్ చేయండి",
     "uploadFile": "ఫైల్ అప్‌లోడ్ చేయండి",
     "uploadFreshIdInstead": "బదులుగా కొత్త గుర్తింపు కార్డు అప్‌లోడ్ చేయండి",
+    "documentNotScanned": "స్కాన్ చేయలేదు",
     "uploadingIdDocument": "గుర్తింపు పత్రం అప్‌లోడ్ అవుతోంది…",
     "usedToSendInvoice": "మీ బస ఇన్‌వాయిస్ పంపడానికి ఉపయోగించబడుతుంది.",
     "verifyOtp": "ఓటీపీ ధృవీకరించండి",
@@ -997,7 +999,13 @@
     "downloadBillOfSupplyPdf": "బిల్ ఆఫ్ సప్లై డౌన్‌లోడ్ చేయండి",
     "downloadPosReceiptPdf": "పిఒఎస్ రసీదు డౌన్‌లోడ్ చేయండి",
     "downloadSplitBillPdf": "స్ప్లిట్ బిల్ {{slot}} డౌన్‌లోడ్ చేయండి",
-    "downloadSplitBillNamedPdf": "స్ప్లిట్ బిల్ {{slot}} - {{name}} డౌన్‌లోడ్ చేయండి"
+    "downloadSplitBillNamedPdf": "స్ప్లిట్ బిల్ {{slot}} - {{name}} డౌన్‌లోడ్ చేయండి",
+    "houseRulesTitle": "ఇంటి నియమాలు",
+    "securityDepositTitle": "తిరిగి చెల్లించే సెక్యూరిటీ డిపాజిట్",
+    "securityDepositWithAmount": "తిరిగి చెల్లించే సెక్యూరిటీ డిపాజిట్ - {{amount}}",
+    "securityDepositAtPropertyNote": "చెక్-ఇన్ సమయంలో హోస్ట్ తీసుకుంటారు మరియు చెక్-అవుట్ తనిఖీ తర్వాత తిరిగి చెల్లిస్తారు.",
+    "securityDepositOnlineNote": "హోస్ట్ విధానం ప్రకారం ఆన్‌లైన్‌లో తీసుకోబడుతుంది లేదా నిలిపివేయబడుతుంది మరియు చెక్-అవుట్ తనిఖీ తర్వాత తిరిగి చెల్లించబడుతుంది.",
+    "securityDepositGenericNote": "హోస్ట్ విధానం ప్రకారం చెక్-అవుట్ తనిఖీ తర్వాత తిరిగి చెల్లించబడుతుంది."
   },
   "marketplace": {
     "title": "అట్లాస్‌స్టేస్ మార్కెట్‌ప్లేస్",
@@ -1122,7 +1130,10 @@
     "propertiesCountSingular": "{{count}} ప్రాపర్టీ",
     "propertiesCountPlural": "{{count}} ప్రాపర్టీలు",
     "moreBadges": "మరిన్ని",
-    "applyFilters": "వర్తింపజేయండి"
+    "applyFilters": "వర్తింపజేయండి",
+    "chooseAvailableLocation": "అందుబాటులో ఉన్న గృహాలను చూడటానికి ఒక ప్రాంతాన్ని ఎంచుకోండి, లేదా అన్ని బసలను చూడండి.",
+    "availableLocations": "అందుబాటులో ఉన్న ప్రాంతాలు",
+    "exploreAllHomes": "అన్ని గృహాలను అన్వేషించండి"
   },
   "qrMenu": {
     "liveMenu": "లైవ్ డిజిటల్ మెనూ",
@@ -1285,7 +1296,9 @@
     "trustDirectUpi": "నేరుగా యుపిఐ చెల్లింపు - మీ హోస్ట్ ద్వారా ధృవీకరించబడింది",
     "keepWindowOpen": "మేము మీ చెల్లింపును నిర్ధారించే వరకు దయచేసి ఈ విండోను తెరిచి ఉంచండి.",
     "checkingPayment": "మీ చెల్లింపును తనిఖీ చేస్తోంది…",
-    "checkPaymentAgain": "నా చెల్లింపును మళ్లీ తనిఖీ చేయండి"
+    "checkPaymentAgain": "నా చెల్లింపును మళ్లీ తనిఖీ చేయండి",
+    "preparingSecureRazorpayLink": "సురక్షిత రేజర్‌పే చెల్లింపు లింక్‌ను సిద్ధం చేస్తున్నాము…",
+    "continueOnSecureRazorpayPage": "సురక్షిత రేజర్‌పే పేజీలో కొనసాగండి"
   },
   "reviewSubmit": {
     "starAriaLabel": "{{category}} {{max}} లో {{value}} నక్షత్రాలు",
@@ -4318,7 +4331,15 @@
     "complaintTitle": "ఫిర్యాదు చేయండి",
     "complaintEmailUs": "ఫిర్యాదు చేయడానికి మాకు ఇమెయిల్ పంపండి.",
     "complaintPromise": "ఫిర్యాదు అందినట్లు ౪౮ గంటల్లో తెలియజేస్తాము, ఒక నెలలో పరిష్కరించడానికి ప్రయత్నిస్తాము.",
-    "complaintTicket": "మీ టికెట్ నంబర్ {{ticket}}. తదుపరి సంప్రదింపుల కోసం దీన్ని ఉంచుకోండి."
+    "complaintTicket": "మీ టికెట్ నంబర్ {{ticket}}. తదుపరి సంప్రదింపుల కోసం దీన్ని ఉంచుకోండి.",
+    "primaryPhoneLabel": "ప్రాథమిక",
+    "secondaryPhoneLabel": "ద్వితీయ",
+    "grievanceLabel": "ఫిర్యాదు",
+    "supportLabel": "సహాయం",
+    "registeredOffice": "నమోదిత కార్యాలయం",
+    "operatedBy": "{{brand}}, {{legalName}} ద్వారా నిర్వహించబడుతుంది",
+    "governingLawPrivacy": "వర్తించే చట్టం & న్యాయ పరిధి - భారతదేశం, హైదరాబాద్, తెలంగాణ, భారతదేశంలోని న్యాయస్థానాలు.",
+    "governingLawTerms": "వర్తించే చట్టం & న్యాయ పరిధి - భారతదేశ చట్టాలు, హైదరాబాద్, తెలంగాణ, భారతదేశంలోని న్యాయస్థానాలు."
   },
   "refundDetails": {
     "title": "మీ రీఫండ్ ఎక్కడికి పంపాలి?",
@@ -4395,7 +4416,15 @@
     "cotFreeCountOne": "మీ తేదీలకు {{count}} ఖాళీగా ఉంది",
     "cotFreeCountMany": "మీ తేదీలకు {{count}} ఖాళీగా ఉన్నాయి",
     "cotNoneFreeForDates": "ఈ తేదీలకు బేబీ కాట్ అందుబాటులో లేదు",
-    "requestBabyCot": "బేబీ కాట్ అభ్యర్థించండి"
+    "requestBabyCot": "బేబీ కాట్ అభ్యర్థించండి",
+    "decreaseChildren": "పిల్లల సంఖ్యను తగ్గించండి",
+    "increaseChildren": "పిల్లల సంఖ్యను పెంచండి",
+    "decreaseInfants": "శిశువుల సంఖ్యను తగ్గించండి",
+    "increaseInfants": "శిశువుల సంఖ్యను పెంచండి",
+    "childrenWithAgeRange": "పిల్లలు - {{range}}",
+    "maxLimit": "గరిష్టం {{count}}",
+    "infantsUnderAge": "శిశువులు - {{age}} ఏళ్ల లోపు",
+    "countsTowardLimit": "పరిమితిలో లెక్కించబడుతుంది"
   },
   "walletPass": {
     "preparingPass": "పాస్ సిద్ధం అవుతోంది…",

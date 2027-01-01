@@ -28,7 +28,7 @@ function GuestRow({ label, sublabel, value, min, max, onChange, disabled }: RowP
           aria-label={t('sweep.decrease2', { toLowerCase: label.toLowerCase() })}
           disabled={disabled || value <= min}
           onClick={() => onChange(value - 1)}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border disabled:opacity-40"
+          className="inline-flex h-8 w-8 max-sm:h-11 max-sm:w-11 items-center justify-center rounded-full border border-border disabled:opacity-40"
         >
           <Minus className="h-4 w-4" />
         </button>
@@ -38,7 +38,7 @@ function GuestRow({ label, sublabel, value, min, max, onChange, disabled }: RowP
           aria-label={t('sweep.increase2', { toLowerCase: label.toLowerCase() })}
           disabled={disabled || (max !== undefined && value >= max)}
           onClick={() => onChange(value + 1)}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border disabled:opacity-40"
+          className="inline-flex h-8 w-8 max-sm:h-11 max-sm:w-11 items-center justify-center rounded-full border border-border disabled:opacity-40"
         >
           <Plus className="h-4 w-4" />
         </button>
@@ -56,17 +56,20 @@ type Props = {
   onClose: () => void;
   summary: string;
   preserveFlowPointerTargets?: boolean;
+  /** Phones: open the list in the page flow, full card width, instead of floating over what follows. */
+  inFlowOnPhones?: boolean;
 };
 
 export function AirbnbGuestSelector({
   value,
   onChange,
-  maxCapacity = 20,
+  maxCapacity = 100,
   isOpen,
   onToggle,
   onClose,
   summary,
   preserveFlowPointerTargets = false,
+  inFlowOnPhones = false,
 }: Props) {
   const { t } = useTranslation();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -112,7 +115,7 @@ export function AirbnbGuestSelector({
           ref={dialogRef}
           role="dialog"
           aria-label={t('sweep.guestSelector')}
-          className="absolute left-0 top-full z-50 mt-2 min-w-[300px] rounded-2xl border border-border bg-bg-surface p-4 shadow-lg"
+          className={`absolute left-0 top-full z-50 mt-2 min-w-[300px] rounded-2xl border border-border bg-bg-surface p-4 shadow-lg ${inFlowOnPhones ? 'max-sm:static max-sm:w-[calc(100%+3.75rem)] max-sm:min-w-0 max-sm:p-3' : ''}`}
         >
           <GuestRow
             label={t('sweep.adults')}

@@ -21,6 +21,8 @@ export interface CoTravellersCardProps {
   propertyName?: string;
   maxCoTravellers?: number;
   initialCoTravellers?: BookingCoTraveller[] | null;
+  /** The phone fold row on the booking page shows this count. */
+  onCountChange?: (count: number) => void;
 }
 
 /**
@@ -32,9 +34,10 @@ export const CoTravellersCard: React.FC<CoTravellersCardProps> = ({
   propertyName,
   maxCoTravellers = 4,
   initialCoTravellers,
+  onCountChange,
 }) => {
   const { t } = useTranslation();
-  const cap = Math.max(1, maxCoTravellers);
+  const cap = Math.max(0, maxCoTravellers);
   const [coTravellers, setCoTravellers] = useState<BookingCoTraveller[]>(
     Array.isArray(initialCoTravellers) ? initialCoTravellers : [],
   );
@@ -50,6 +53,10 @@ export const CoTravellersCard: React.FC<CoTravellersCardProps> = ({
       setCoTravellers(initialCoTravellers);
     }
   }, [initialCoTravellers]);
+
+  useEffect(() => {
+    onCountChange?.(coTravellers.length);
+  }, [coTravellers.length, onCountChange]);
 
   const hasShareLink = (ct: BookingCoTraveller): boolean =>
     Boolean(ct.shareUrl?.trim() || ct.token?.trim() || ct.accessToken?.trim());
@@ -162,7 +169,7 @@ export const CoTravellersCard: React.FC<CoTravellersCardProps> = ({
       data-testid="co-travellers-card"
       aria-label="Co-travellers"
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2" data-fold-heading>
         <div className="flex items-center gap-2">
           <Users className="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true" />
           <h2 className="text-sm font-semibold text-text-primary">{t('sweep.whoSTravellingWithYou')}</h2>

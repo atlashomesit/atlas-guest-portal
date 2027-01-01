@@ -204,7 +204,7 @@ export default function YourBookingPage() {
   return (
     <div className="min-h-screen bg-bg-page px-4 py-8">
       <SEO title={t("yourBooking.pageTitle")} robots="noindex, nofollow" />
-      <div className="mx-auto max-w-lg space-y-4">
+      <div className="mx-auto max-w-lg space-y-4" data-testid="your-booking-page">
         {result === null ? (
           <div role="status" className="rounded-2xl border border-border-subtle bg-bg-surface p-8 text-center shadow-level1 flex flex-col items-center gap-3">
             <div className="h-7 w-7 rounded-full border-2 border-border-subtle border-t-brand-primary animate-spin" aria-hidden="true" />

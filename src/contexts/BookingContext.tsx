@@ -172,6 +172,8 @@ type BookingState = {
     listingRatePlanId?: number | null;
     bunkPreference?: 'Lower' | 'Upper' | 'Any';
     dormGenderKind?: 'Mixed' | 'FemaleOnly';
+    childAges?: number[];
+    children?: number;
   }> | null;
 };
 

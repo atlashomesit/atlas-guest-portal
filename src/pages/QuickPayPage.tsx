@@ -168,6 +168,7 @@ export default function QuickPayPage() {
               keyId: data.keyId,
               orderId: data.orderId,
               amountPaise: data.amountPaise,
+              telemetrySurface: 'quick-pay',
             },
             data.propertyName || pkg.propertyName,
             data.title || pkg.title,

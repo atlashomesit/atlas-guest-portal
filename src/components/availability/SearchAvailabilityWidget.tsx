@@ -23,7 +23,8 @@ import { useTranslation } from '@/i18n';
 type AvailabilityMode = 'search' | 'listing';
 
 const MIN_GUESTS = 1;
-const MAX_GUESTS = 20;
+// GCP-165: Match canonical platform guest ceiling (ListingsController.cs & listingClient.ts = 100).
+const MAX_GUESTS = 100;
 
 interface SearchAvailabilityWidgetProps {
   mode?: AvailabilityMode;
@@ -386,10 +387,19 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
   }, [dateRange.endDate, dateRange.startDate, guestCounts, updateBooking]);
 
   React.useEffect(() => {
-    if (dateRange.startDate) {
-      setShownDate(dateRange.startDate);
-    }
-  }, [dateRange.startDate]);
+    if (!dateRange.startDate) return;
+    const targetMonth = startOfMonth(dateRange.startDate);
+    setShownDate((prev) => {
+      const prevMonth = startOfMonth(prev);
+      const monthDiff =
+        (targetMonth.getFullYear() - prevMonth.getFullYear()) * 12 +
+        (targetMonth.getMonth() - prevMonth.getMonth());
+      if (monthDiff >= 0 && monthDiff < monthsToShow) {
+        return prev;
+      }
+      return targetMonth;
+    });
+  }, [dateRange.startDate, monthsToShow]);
 
   React.useEffect(
     () => () => {
@@ -860,14 +870,30 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
           >
             {isSubmitting ? t('searchPage.checking') : t('searchPage.checkAvailability')}
           </button>
-          <button
-            type="button"
-            data-testid="hero-browse-all"
-            onClick={() => navigate('/search')}
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl text-sm text-center text-[color:var(--text-muted)] underline underline-offset-2 hover:text-[color:var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cta-primary)] transition-colors"
-          >
-            {t('confirmation.browseAllHomes')}
-          </button>
+          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5">
+            <button
+              type="button"
+              data-testid="hero-browse-all"
+              onClick={() => navigate('/search')}
+              className="inline-flex min-h-11 items-center justify-center rounded-xl px-2 text-sm text-center text-[color:var(--text-muted)] underline underline-offset-2 hover:text-[color:var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cta-primary)] transition-colors"
+            >
+              {t('confirmation.browseAllHomes')}
+            </button>
+            {hasCustomDates && (
+              <>
+                <span aria-hidden="true" className="text-[color:var(--text-muted)] opacity-50 select-none">·</span>
+                <button
+                  type="button"
+                  onClick={clearDates}
+                  title={t('sweep.clearDates')}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl px-2 text-sm font-medium text-[color:var(--text-muted)] underline underline-offset-2 hover:text-[color:var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cta-primary)] transition-colors"
+                  data-testid="hero-search-clear-dates"
+                >
+                  {t('searchPage.clear')}
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
@@ -880,19 +906,6 @@ export const SearchAvailabilityWidget: React.FC<SearchAvailabilityWidgetProps> =
         <p className="text-left text-sm font-semibold text-text-primary" aria-live="polite">
           {statusMessage}
         </p>
-      )}
-
-      {hasCustomDates && (
-        <div className="flex justify-start">
-          <button
-            type="button"
-            onClick={clearDates}
-            className="min-h-11 rounded-xl border border-border-subtle bg-bg-surface px-4 py-3 text-sm font-semibold text-text-primary hover:bg-bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cta-primary"
-            data-testid="hero-search-clear-dates"
-          >
-            {t('searchPage.clear')}
-          </button>
-        </div>
       )}
 
     </form>

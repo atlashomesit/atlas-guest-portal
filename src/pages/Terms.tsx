@@ -5,7 +5,12 @@ import LegalLayout from "../components/legal/LegalLayout";
 import SectionNav from "../components/legal/SectionNav";
 import SEO from "../components/SEO";
 import { paymentDataSharingNote, termsMetadata, termsSections } from "../content/legal/terms";
-import { MARKETPLACE_LEGAL } from "../config/marketplaceLegal";
+import {
+  marketplacePaymentDataSharingNote,
+  marketplaceTermsMetadata,
+  marketplaceTermsSections,
+} from "../content/legal/marketplaceLegalDraft";
+import { isMarketplaceLegalDraftEnabled, MARKETPLACE_LEGAL } from "../config/marketplaceLegal";
 import { readStoredGuestStayMeta, useGuestStayMeta } from "../contexts/GuestStayContext";
 import { getSiteBrandName, isMarketplaceSite, MARKETPLACE_BRAND_BASELINE } from "../tenant/displayBrand";
 import { useTranslation } from '@/hooks/useTranslation';
@@ -49,10 +54,15 @@ const Terms = () => {
   const isMarketplace = !isStayTermsVisit && (isMarketplaceSite() || (location.search ?? "").includes("brand=atlastays"));
   const marketplaceLegalName = MARKETPLACE_LEGAL.legalName.trim();
   const marketplaceHeadOffice = MARKETPLACE_LEGAL.headOfficeAddress.trim();
+  // GUEST-204: draft marketplace terms behind one default-off flag, on atlastays.com browsing routes only.
+  const useMarketplaceDraft = isMarketplace && isMarketplaceLegalDraftEnabled();
+  const activeTermsMetadata = useMarketplaceDraft ? marketplaceTermsMetadata : termsMetadata;
+  const activeTermsSections = useMarketplaceDraft ? marketplaceTermsSections : termsSections;
+  const activePaymentNote = useMarketplaceDraft ? marketplacePaymentDataSharingNote : paymentDataSharingNote;
 
   const localizedSections = useMemo(
     () =>
-      termsSections.map((section) => {
+      activeTermsSections.map((section) => {
         const body = section.body?.map(rewriteBrandCopy);
         if (isMarketplace && marketplaceLegalName && section.id === "force-majeure-disputes" && body) {
           return {
@@ -70,14 +80,14 @@ const Terms = () => {
           bullets: section.bullets?.map(rewriteBrandCopy),
         };
       }),
-    [isMarketplace, marketplaceLegalName, rewriteBrandCopy],
+    [activeTermsSections, isMarketplace, marketplaceLegalName, rewriteBrandCopy],
   );
   const localizedPaymentNote = useMemo(
-    () => rewriteBrandCopy(paymentDataSharingNote),
-    [rewriteBrandCopy],
+    () => rewriteBrandCopy(activePaymentNote),
+    [activePaymentNote, rewriteBrandCopy],
   );
 
-  const [open, setOpen] = useState<Set<string>>(new Set(termsSections.map((section) => section.id)));
+  const [open, setOpen] = useState<Set<string>>(() => new Set(activeTermsSections.map((section) => section.id)));
   const [desktopTopics, setDesktopTopics] = useState(() => window.matchMedia("(min-width:1024px)").matches);
   const [topicsOpen, setTopicsOpen] = useState(false);
   useEffect(() => {
@@ -115,7 +125,7 @@ const Terms = () => {
       className="terms-page"
       title={headingTitle}
       description="The definitive legal contract governing bookings, payments, conduct, and liabilities."
-      lastUpdated={termsMetadata.lastUpdated}
+      lastUpdated={activeTermsMetadata.lastUpdated}
     >
       <SEO
         title={pageTitle}
@@ -146,13 +156,13 @@ const Terms = () => {
               className="bg-bg-surface border border-border-subtle rounded-2xl p-4 sm:p-5 shadow-level1 text-sm text-text-primary space-y-1"
             >
               <p className="font-semibold">
-                {MARKETPLACE_BRAND_BASELINE}, operated by {marketplaceLegalName}
+                {t("marketplaceLegal.operatedBy", { brand: MARKETPLACE_BRAND_BASELINE, legalName: marketplaceLegalName })}
               </p>
               {marketplaceHeadOffice && (
-                <p className="text-text-muted">Registered office: {marketplaceHeadOffice}</p>
+                <p className="text-text-muted">{t("marketplaceLegal.registeredOffice")}: {marketplaceHeadOffice}</p>
               )}
               <p className="text-text-muted">
-                Governing law &amp; jurisdiction: Laws of India (courts in Hyderabad, Telangana, India).
+                {t("marketplaceLegal.governingLawTerms")}
               </p>
             </div>
           )}

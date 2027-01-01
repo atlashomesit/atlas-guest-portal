@@ -202,6 +202,10 @@ export type GuestPriceBreakdown = {
   gatewayFeeBorneBy?: 'Platform' | 'Host' | 'Guest';
   /** DYN-165: Expected host net-in-hand amount in INR. */
   hostNetInHandAmount?: number;
+  /** R12-B7 Row 8: Whether the quoted stay & party is bookable, plus server refusal reason/code when false. */
+  isBookable?: boolean;
+  restrictionReason?: string | null;
+  capacityErrorCode?: string | null;
 };
 
 export type MonthlyInstalmentPreview = {
@@ -611,7 +615,7 @@ export async function fetchGuestPriceBreakdown(
   includeBreakfast?: boolean | null,
   pets?: number | null,
   childAges?: number[] | null,
-  options?: { bypassCache?: boolean; infants?: number | null },
+  options?: { bypassCache?: boolean; infants?: number | null; children?: number | null },
 ): Promise<GuestPriceBreakdown> {
   const url = new URL(buildApiUrl(GUEST_BREAKDOWN_ENDPOINT));
   url.searchParams.set('listingId', String(listingId));
@@ -642,6 +646,9 @@ export async function fetchGuestPriceBreakdown(
   }
   if (options?.infants != null && Number.isFinite(options.infants) && options.infants > 0) {
     url.searchParams.set('infants', String(Math.floor(options.infants)));
+  }
+  if (options?.children != null && Number.isFinite(options.children) && options.children > 0) {
+    url.searchParams.set('children', String(Math.floor(options.children)));
   }
 
   const headers = getStorefrontPricingHeaders(tenantSlug);
@@ -892,6 +899,20 @@ export function mapGuestPriceBreakdown(raw: Record<string, unknown>): GuestPrice
         ...(platformCommissionAmount > 0 ? { platformCommissionAmount } : {}),
         ...(gatewayFeeBorneBy ? { gatewayFeeBorneBy } : {}),
         ...(hostNetInHandAmount > 0 ? { hostNetInHandAmount } : {}),
+      };
+    })(),
+    ...(() => {
+      const isBookableRaw = raw.isBookable ?? raw.IsBookable;
+      const restrictionReasonRaw = raw.restrictionReason ?? raw.RestrictionReason;
+      const capacityErrorCodeRaw = raw.capacityErrorCode ?? raw.CapacityErrorCode;
+      return {
+        ...(typeof isBookableRaw === 'boolean' ? { isBookable: isBookableRaw } : {}),
+        ...(typeof restrictionReasonRaw === 'string' && restrictionReasonRaw.trim() !== ''
+          ? { restrictionReason: restrictionReasonRaw.trim() }
+          : {}),
+        ...(typeof capacityErrorCodeRaw === 'string' && capacityErrorCodeRaw.trim() !== ''
+          ? { capacityErrorCode: capacityErrorCodeRaw.trim() }
+          : {}),
       };
     })(),
     paymentPlans: mapPaymentPlans(raw.paymentPlans ?? raw.PaymentPlans),

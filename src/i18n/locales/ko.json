@@ -144,6 +144,7 @@
     "wholeDormJustYourGroup": "The whole dorm, just your group",
     "wholeRoomUnavailable": "Not free on these dates because some beds are booked. Beds are still free in the shared dorm.",
     "multiRoomChildrenNote": "어린이와 함께 여러 객실을 동시에 예약하는 기능은 아직 지원되지 않습니다. 어린이 요금이 정확히 적용되도록 각 객실을 개별적으로 예약해 주세요.",
+    "adults": "성인",
     "directUpiZeroFee": "UPI QR로 직접 결제 · 결제 수수료 ₹0"
   },
   "checkout": {
@@ -648,6 +649,7 @@
     "uploadBack": "Upload back",
     "uploadFile": "Upload File",
     "uploadFreshIdInstead": "Upload fresh ID instead",
+    "documentNotScanned": "Not scanned",
     "uploadingIdDocument": "Uploading ID document…",
     "usedToSendInvoice": "Used to send your stay invoice.",
     "verifyOtp": "Verify OTP",
@@ -997,7 +999,13 @@
     "downloadBillOfSupplyPdf": "공급 명세서 다운로드 (PDF)",
     "downloadPosReceiptPdf": "POS 영수증 다운로드 (PDF)",
     "downloadSplitBillPdf": "분할 청구서 {{slot}} 다운로드 (PDF)",
-    "downloadSplitBillNamedPdf": "분할 청구서 {{slot}} - {{name}} 다운로드 (PDF)"
+    "downloadSplitBillNamedPdf": "분할 청구서 {{slot}} - {{name}} 다운로드 (PDF)",
+    "houseRulesTitle": "숙소 이용 규칙",
+    "securityDepositTitle": "환불 가능한 보증금",
+    "securityDepositWithAmount": "환불 가능한 보증금 - {{amount}}",
+    "securityDepositAtPropertyNote": "체크인 시 호스트가 수령하며 체크아웃 점검 후 환불됩니다.",
+    "securityDepositOnlineNote": "호스트 정책에 따라 온라인으로 보류되거나 결제되며 체크아웃 점검 후 환불됩니다.",
+    "securityDepositGenericNote": "호스트 정책에 따라 체크아웃 점검 후 환불됩니다."
   },
   "marketplace": {
     "title": "Atlastays Marketplace",
@@ -1122,7 +1130,10 @@
     "propertiesCountSingular": "{{count}} property",
     "propertiesCountPlural": "{{count}} properties",
     "moreBadges": "more",
-    "applyFilters": "Apply"
+    "applyFilters": "Apply",
+    "chooseAvailableLocation": "이용 가능한 지역을 선택해 숙소를 둘러보거나 모든 숙소를 확인하세요.",
+    "availableLocations": "이용 가능한 지역",
+    "exploreAllHomes": "모든 숙소 둘러보기"
   },
   "qrMenu": {
     "liveMenu": "Live Digital Menu",
@@ -1285,7 +1296,9 @@
     "trustDirectUpi": "직접 UPI 결제 · 호스트가 직접 확인",
     "keepWindowOpen": "결제가 확인될 때까지 이 창을 닫지 마세요.",
     "checkingPayment": "결제 확인 중…",
-    "checkPaymentAgain": "내 결제 다시 확인하기"
+    "checkPaymentAgain": "내 결제 다시 확인하기",
+    "preparingSecureRazorpayLink": "안전한 Razorpay 결제 링크를 준비하고 있습니다…",
+    "continueOnSecureRazorpayPage": "안전한 Razorpay 페이지에서 계속하기"
   },
   "reviewSubmit": {
     "starAriaLabel": "{{category}}: {{max}}점 중 {{value}}점",
@@ -4318,7 +4331,15 @@
     "complaintTitle": "불만 접수",
     "complaintEmailUs": "불만 사항은 이메일로 보내 주세요.",
     "complaintPromise": "민원은 48시간 이내에 접수를 확인하고 한 달 이내에 해결하도록 노력합니다.",
-    "complaintTicket": "접수 번호는 {{ticket}}입니다. 후속 문의를 위해 보관해 주세요."
+    "complaintTicket": "접수 번호는 {{ticket}}입니다. 후속 문의를 위해 보관해 주세요.",
+    "primaryPhoneLabel": "기본",
+    "secondaryPhoneLabel": "보조",
+    "grievanceLabel": "민원",
+    "supportLabel": "지원",
+    "registeredOffice": "등록 사무소",
+    "operatedBy": "{{brand}}, 운영사 {{legalName}}",
+    "governingLawPrivacy": "준거법 및 관할권: 인도(인도 텔랑가나주 하이데라바드 법원).",
+    "governingLawTerms": "준거법 및 관할권: 인도 법률(인도 텔랑가나주 하이데라바드 법원)."
   },
   "refundDetails": {
     "title": "환불금을 어디로 보낼까요?",
@@ -4395,7 +4416,15 @@
     "cotFreeCountOne": "선택한 날짜에 {{count}}개 이용 가능",
     "cotFreeCountMany": "선택한 날짜에 {{count}}개 이용 가능",
     "cotNoneFreeForDates": "선택한 날짜에 이용 가능한 유아용 침대가 없습니다",
-    "requestBabyCot": "유아용 침대 요청"
+    "requestBabyCot": "유아용 침대 요청",
+    "decreaseChildren": "어린이 수 줄이기",
+    "increaseChildren": "어린이 수 늘리기",
+    "decreaseInfants": "유아 수 줄이기",
+    "increaseInfants": "유아 수 늘리기",
+    "childrenWithAgeRange": "어린이 ({{range}})",
+    "maxLimit": "최대 {{count}}",
+    "infantsUnderAge": "유아 (만 {{age}}세 미만)",
+    "countsTowardLimit": "최대 인원에 포함"
   },
   "walletPass": {
     "preparingPass": "패스 준비 중…",

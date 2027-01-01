@@ -29,3 +29,11 @@
   .privacy-page .legal-layout-content > .grid { gap: 12px; }
   .privacy-topics a { min-height: 44px; }
 }
+/* Phones: the topics bar sticks directly under the header, with the header on top.
+   The grid becomes a block so the bar can stay on screen down the whole notice. */
+@media (max-width: 639px) {
+  .privacy-page .legal-layout-content > .grid { display: block; }
+  .privacy-page .legal-layout-content > .grid > * + * { margin-top: 12px; }
+  .privacy-page .privacy-topics { position: sticky; top: var(--measured-nav-height, var(--nav-height)); z-index: calc(var(--z-sticky) - 1); max-height: calc(100dvh - var(--measured-nav-height, var(--nav-height)) - 16px); overflow-y: auto; }
+  .privacy-page section, .privacy-page article, .privacy-page [tabindex="-1"] { scroll-margin-top: calc(var(--measured-nav-height, var(--nav-height)) + 72px); }
+}

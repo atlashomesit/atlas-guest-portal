@@ -244,4 +244,76 @@ describe('GiftCertificatesPage', () => {
     expect(screen.getByRole('alert').textContent).toMatch(/could not start/i);
     expect(razorpaySpy).not.toHaveBeenCalled();
   });
+
+  it('PAY-1169: reports payment.failed telemetry to /api/Razorpay/checkout-failure with surface gift-certificates', async () => {
+    let failedCb: ((res: unknown) => void) | null = null;
+    (window as unknown as { Razorpay: unknown }).Razorpay = class MockRazorpay {
+      on(event: string, cb: (res: unknown) => void) {
+        if (event === 'payment.failed') failedCb = cb;
+      }
+      open() {}
+    };
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/api/public/gift-certificates/config')) {
+        return new Response(
+          JSON.stringify({
+            tenantSlug: 'hillside-bnb',
+            tenantName: 'Hillside B&B',
+            onlinePurchaseEnabled: true,
+            allowedAmounts: [2500],
+            currency: 'INR',
+            unavailableReason: null,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      if (url.includes('/api/public/gift-certificates/orders')) {
+        return new Response(
+          JSON.stringify({
+            orderId: 'order_gc_fail',
+            keyId: 'rzp_test_hillside',
+            amountPaise: 250000,
+            amountInr: 2500,
+            currency: 'INR',
+            tenantSlug: 'hillside-bnb',
+            tenantName: 'Hillside B&B',
+            merchantName: 'Hillside B&B',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response('{}', { status: 200 });
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    render(<GiftCertificatesPage />);
+    await settle();
+
+    fireEvent.change(screen.getByLabelText(/recipient name/i), { target: { value: 'Asha' } });
+    fireEvent.change(screen.getByLabelText(/recipient email/i), { target: { value: 'asha@example.com' } });
+    fireEvent.click(screen.getByTestId('gift-pay-btn'));
+    await settle();
+
+    expect(failedCb).not.toBeNull();
+    failedCb!({
+      error: {
+        code: 'BAD_REQUEST_ERROR',
+        source: 'business',
+        reason: 'payment_risk_check_failed',
+        description: 'Payment blocked as website does not match registered website(s)',
+      },
+    });
+    await settle();
+
+    const telemetry = fetchMock.mock.calls.find((c) => String(c[0]).includes('/api/Razorpay/checkout-failure'));
+    expect(telemetry).toBeDefined();
+    expect(JSON.parse(String((telemetry![1] as RequestInit).body))).toMatchObject({
+      surface: 'gift-certificates',
+      razorpayOrderId: 'order_gc_fail',
+      errorReason: 'payment_risk_check_failed',
+    });
+    expect(screen.getByTestId('gift-certificates-error').textContent).toMatch(/quick payment pop-up is temporarily unavailable/i);
+  });
 });

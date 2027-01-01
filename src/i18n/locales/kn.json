@@ -144,6 +144,7 @@
     "wholeDormJustYourGroup": "ಸಂಪೂರ್ಣ ಡಾರ್ಮ್, ಕೇವಲ ನಿಮ್ಮ ಗುಂಪಿಗಾಗಿ",
     "wholeRoomUnavailable": "ಕೆಲವು ಬೆಡ್‌ಗಳು ಬುಕ್ ಆಗಿರುವುದರಿಂದ ಈ ದಿನಾಂಕಗಳಲ್ಲಿ ಖಾಲಿ ಇಲ್ಲ. ಹಂಚಿದ ಡಾರ್ಮ್‌ನಲ್ಲಿ ಇನ್ನೂ ಬೆಡ್‌ಗಳು ಲಭ್ಯವಿವೆ.",
     "multiRoomChildrenNote": "ಮಕ್ಕಳೊಂದಿಗೆ ಹಲವು ಕೊಠಡಿಗಳನ್ನು ಒಟ್ಟಿಗೆ ಬುಕ್ ಮಾಡುವುದು ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ - ಮಕ್ಕಳ ದರಗಳು ನಿಖರವಾಗಿ ಅನ್ವಯಿಸಲು ದಯವಿಟ್ಟು ಪ್ರತಿ ಕೊಠಡಿಯನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ಬುಕ್ ಮಾಡಿ.",
+    "adults": "ವಯಸ್ಕರು",
     "directUpiZeroFee": "ನೇರವಾಗಿ ಯುಪಿಐ ಕ್ಯೂಆರ್ ಮೂಲಕ ಪಾವತಿಸಿ - ಶೂನ್ಯ ಗೇಟ್‌ವೇ ಶುಲ್ಕ"
   },
   "checkout": {
@@ -648,6 +649,7 @@
     "uploadBack": "ಹಿಂಭಾಗ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ",
     "uploadFile": "ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ",
     "uploadFreshIdInstead": "ಬದಲಿಗೆ ಹೊಸ ಗುರುತಿನ ಚೀಟಿ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ",
+    "documentNotScanned": "ಸ್ಕ್ಯಾನ್ ಮಾಡಿಲ್ಲ",
     "uploadingIdDocument": "ಗುರುತಿನ ದಾಖಲೆ ಅಪ್‌ಲೋಡ್ ಆಗುತ್ತಿದೆ…",
     "usedToSendInvoice": "ನಿಮ್ಮ ವಾಸ್ತವ್ಯದ ಬಿಲ್ ಕಳುಹಿಸಲು ಬಳಸಲಾಗುತ್ತದೆ.",
     "verifyOtp": "ಓಟಿಪಿ ಪರಿಶೀಲಿಸಿ",
@@ -997,7 +999,13 @@
     "downloadBillOfSupplyPdf": "ಬಿಲ್ ಆಫ್ ಸಪ್ಲೈ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
     "downloadPosReceiptPdf": "ಪಿಒಎಸ್ ರಸೀದಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
     "downloadSplitBillPdf": "ಸ್ಪ್ಲಿಟ್ ಬಿಲ್ {{slot}} ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
-    "downloadSplitBillNamedPdf": "ಸ್ಪ್ಲಿಟ್ ಬಿಲ್ {{slot}} - {{name}} ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ"
+    "downloadSplitBillNamedPdf": "ಸ್ಪ್ಲಿಟ್ ಬಿಲ್ {{slot}} - {{name}} ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
+    "houseRulesTitle": "ಮನೆಯ ನಿಯಮಗಳು",
+    "securityDepositTitle": "ಮರುಪಾವತಿಸಬಹುದಾದ ಭದ್ರತಾ ಠೇವಣಿ",
+    "securityDepositWithAmount": "ಮರುಪಾವತಿಸಬಹುದಾದ ಭದ್ರತಾ ಠೇವಣಿ - {{amount}}",
+    "securityDepositAtPropertyNote": "ಚೆಕ್-ಇನ್ ಸಮಯದಲ್ಲಿ ಹೋಸ್ಟ್ ಸಂಗ್ರಹಿಸುತ್ತಾರೆ ಮತ್ತು ಚೆಕ್-ಔಟ್ ಪರಿಶೀಲನೆಯ ನಂತರ ಮರುಪಾವತಿಸಲಾಗುತ್ತದೆ.",
+    "securityDepositOnlineNote": "ಹೋಸ್ಟ್ ನೀತಿಯಂತೆ ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಸಂಗ್ರಹಿಸಲಾಗುತ್ತದೆ ಅಥವಾ ತಡೆಹಿಡಿಯಲಾಗುತ್ತದೆ ಮತ್ತು ಚೆಕ್-ಔಟ್ ಪರಿಶೀಲನೆಯ ನಂತರ ಮರುಪಾವತಿಸಲಾಗುತ್ತದೆ.",
+    "securityDepositGenericNote": "ಹೋಸ್ಟ್ ನೀತಿಯಂತೆ ಚೆಕ್-ಔಟ್ ಪರಿಶೀಲನೆಯ ನಂತರ ಮರುಪಾವತಿಸಲಾಗುತ್ತದೆ."
   },
   "marketplace": {
     "title": "ಅಟ್ಲಾಸ್‌ಸ್ಟೇಸ್ ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್",
@@ -1122,7 +1130,10 @@
     "propertiesCountSingular": "{{count}} ಆಸ್ತಿ",
     "propertiesCountPlural": "{{count}} ಆಸ್ತಿಗಳು",
     "moreBadges": "ಇನ್ನಷ್ಟು",
-    "applyFilters": "ಅನ್ವಯಿಸಿ"
+    "applyFilters": "ಅನ್ವಯಿಸಿ",
+    "chooseAvailableLocation": "ಲಭ್ಯವಿರುವ ಮನೆಗಳನ್ನು ನೋಡಲು ಒಂದು ಸ್ಥಳವನ್ನು ಆಯ್ಕೆಮಾಡಿ, ಅಥವಾ ಎಲ್ಲಾ ವಸತಿಗಳನ್ನು ವೀಕ್ಷಿಸಿ.",
+    "availableLocations": "ಲಭ್ಯವಿರುವ ಸ್ಥಳಗಳು",
+    "exploreAllHomes": "ಎಲ್ಲಾ ಮನೆಗಳನ್ನು ಅನ್ವೇಷಿಸಿ"
   },
   "qrMenu": {
     "liveMenu": "ಲೈವ್ ಡಿಜಿಟಲ್ ಮೆನು",
@@ -1285,7 +1296,9 @@
     "trustDirectUpi": "ನೇರ ಯುಪಿಐ ಪಾವತಿ - ನಿಮ್ಮ ಹೋಸ್ಟ್ ಮೂಲಕ ಪರಿಶೀಲಿಸಲಾಗಿದೆ",
     "keepWindowOpen": "ನಾವು ನಿಮ್ಮ ಪಾವತಿಯನ್ನು ದೃಢೀಕರಿಸುವವರೆಗೆ ದಯವಿಟ್ಟು ಈ ವಿಂಡೋವನ್ನು ತೆರೆದಿಡಿ.",
     "checkingPayment": "ನಿಮ್ಮ ಪಾವತಿಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…",
-    "checkPaymentAgain": "ನನ್ನ ಪಾವತಿಯನ್ನು ಮತ್ತೆ ಪರಿಶೀಲಿಸಿ"
+    "checkPaymentAgain": "ನನ್ನ ಪಾವತಿಯನ್ನು ಮತ್ತೆ ಪರಿಶೀಲಿಸಿ",
+    "preparingSecureRazorpayLink": "ಸುರಕ್ಷಿತ ರೇಜರ್‌ಪೇ ಪಾವತಿ ಲಿಂಕ್ ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ…",
+    "continueOnSecureRazorpayPage": "ಸುರಕ್ಷಿತ ರೇಜರ್‌ಪೇ ಪುಟದಲ್ಲಿ ಮುಂದುವರಿಯಿರಿ"
   },
   "reviewSubmit": {
     "starAriaLabel": "{{category}} {{max}} ರಲ್ಲಿ {{value}} ನಕ್ಷತ್ರಗಳು",
@@ -4318,7 +4331,15 @@
     "complaintTitle": "ದೂರು ನೀಡಿ",
     "complaintEmailUs": "ದೂರು ನೀಡಲು ನಮಗೆ ಇಮೇಲ್ ಮಾಡಿ.",
     "complaintPromise": "ನಾವು ೪೮ ಗಂಟೆಗಳಲ್ಲಿ ದೂರನ್ನು ಸ್ವೀಕರಿಸಿದ್ದೇವೆಂದು ತಿಳಿಸುತ್ತೇವೆ ಮತ್ತು ಒಂದು ತಿಂಗಳಲ್ಲಿ ಪರಿಹರಿಸಲು ಪ್ರಯತ್ನಿಸುತ್ತೇವೆ.",
-    "complaintTicket": "ನಿಮ್ಮ ಟಿಕೆಟ್ ಸಂಖ್ಯೆ {{ticket}}. ಮುಂದಿನ ಸಂಪರ್ಕಕ್ಕಾಗಿ ಇದನ್ನು ಇಟ್ಟುಕೊಳ್ಳಿ."
+    "complaintTicket": "ನಿಮ್ಮ ಟಿಕೆಟ್ ಸಂಖ್ಯೆ {{ticket}}. ಮುಂದಿನ ಸಂಪರ್ಕಕ್ಕಾಗಿ ಇದನ್ನು ಇಟ್ಟುಕೊಳ್ಳಿ.",
+    "primaryPhoneLabel": "ಪ್ರಾಥಮಿಕ",
+    "secondaryPhoneLabel": "ದ್ವಿತೀಯ",
+    "grievanceLabel": "ದೂರು",
+    "supportLabel": "ಬೆಂಬಲ",
+    "registeredOffice": "ನೋಂದಾಯಿತ ಕಚೇರಿ",
+    "operatedBy": "{{brand}}, {{legalName}} ಅವರಿಂದ ನಿರ್ವಹಿಸಲ್ಪಡುತ್ತದೆ",
+    "governingLawPrivacy": "ಅನ್ವಯಿಸುವ ಕಾನೂನು ಮತ್ತು ನ್ಯಾಯವ್ಯಾಪ್ತಿ - ಭಾರತ, ಹೈದರಾಬಾದ್, ತೆಲಂಗಾಣ, ಭಾರತದ ನ್ಯಾಯಾಲಯಗಳು.",
+    "governingLawTerms": "ಅನ್ವಯಿಸುವ ಕಾನೂನು ಮತ್ತು ನ್ಯಾಯವ್ಯಾಪ್ತಿ - ಭಾರತದ ಕಾನೂನುಗಳು, ಹೈದರಾಬಾದ್, ತೆಲಂಗಾಣ, ಭಾರತದ ನ್ಯಾಯಾಲಯಗಳು."
   },
   "refundDetails": {
     "title": "ನಿಮ್ಮ ಮರುಪಾವತಿ ಎಲ್ಲಿಗೆ ಹೋಗಬೇಕು?",
@@ -4395,7 +4416,15 @@
     "cotFreeCountOne": "ನಿಮ್ಮ ದಿನಾಂಕಗಳಿಗೆ {{count}} ಲಭ್ಯವಿದೆ",
     "cotFreeCountMany": "ನಿಮ್ಮ ದಿನಾಂಕಗಳಿಗೆ {{count}} ಲಭ್ಯವಿವೆ",
     "cotNoneFreeForDates": "ಈ ದಿನಾಂಕಗಳಿಗೆ ಯಾವುದೇ ಬೇಬಿ ಕಾಟ್ ಲಭ್ಯವಿಲ್ಲ",
-    "requestBabyCot": "ಬೇಬಿ ಕಾಟ್ ವಿನಂತಿಸಿ"
+    "requestBabyCot": "ಬೇಬಿ ಕಾಟ್ ವಿನಂತಿಸಿ",
+    "decreaseChildren": "ಮಕ್ಕಳ ಸಂಖ್ಯೆಯನ್ನು ಕಡಿಮೆ ಮಾಡಿ",
+    "increaseChildren": "ಮಕ್ಕಳ ಸಂಖ್ಯೆಯನ್ನು ಹೆಚ್ಚಿಸಿ",
+    "decreaseInfants": "ಶಿಶುಗಳ ಸಂಖ್ಯೆಯನ್ನು ಕಡಿಮೆ ಮಾಡಿ",
+    "increaseInfants": "ಶಿಶುಗಳ ಸಂಖ್ಯೆಯನ್ನು ಹೆಚ್ಚಿಸಿ",
+    "childrenWithAgeRange": "ಮಕ್ಕಳು - {{range}}",
+    "maxLimit": "ಗರಿಷ್ಠ {{count}}",
+    "infantsUnderAge": "ಶಿಶುಗಳು - {{age}} ವರ್ಷದೊಳಗಿನ",
+    "countsTowardLimit": "ಮಿತಿಯಲ್ಲಿ ಎಣಿಸಲಾಗುತ್ತದೆ"
   },
   "walletPass": {
     "preparingPass": "ಪಾಸ್ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…",
