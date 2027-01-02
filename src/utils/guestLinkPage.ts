@@ -18,6 +18,7 @@ const GUEST_LINKS: ReadonlyArray<{ path: string; keys?: readonly string[] }> = [
   { path: "/find-booking" },
   { path: "/pay/:token" },
   { path: "/trip-summary/:shareToken" },
+  { path: "/guide/:tenantSlug/:listingId" },
   { path: "/privacy", keys: ["stayHost", "stay"] },
   { path: "/privacy-policy", keys: ["stayHost", "stay"] },
   { path: "/terms", keys: ["stayHost", "stay"] },
@@ -33,6 +34,18 @@ export const GUEST_STAY_ROUTE_REGEX =
 
 export function isGuestStayRoutePath(pathname: string): boolean {
   return GUEST_STAY_ROUTE_REGEX.test(pathname);
+}
+
+const GUIDE_SLUG_REGEX = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+
+/**
+ * TASK-1040769: Extract the validated tenant slug from a public room QR guidebook route
+ * (`/guide/:tenantSlug/:listingId`), or null on any other route.
+ */
+export function extractGuideRouteTenantSlug(pathname: string): string | null {
+  const match = matchPath("/guide/:tenantSlug/:listingId", pathname);
+  const raw = match?.params?.tenantSlug?.trim().toLowerCase() ?? "";
+  return raw && GUIDE_SLUG_REGEX.test(raw) ? raw : null;
 }
 
 export function isGuestLink(pathname: string, search: string): boolean {

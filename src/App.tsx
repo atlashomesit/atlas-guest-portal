@@ -7,7 +7,7 @@ import './App.css'
 import Navbar from "./components/commonComponents/navbar/Navbar"
 import Footer from "./components/commonComponents/footer/Footer"
 import GuestLinkFooter from "./components/commonComponents/footer/GuestLinkFooter"
-import { GuestLinkPageContext, isGuestLink, isGuestStayRoutePath } from "./utils/guestLinkPage"
+import { extractGuideRouteTenantSlug, GuestLinkPageContext, isGuestLink, isGuestStayRoutePath } from "./utils/guestLinkPage"
 import { clearStoredGuestStayMeta, GuestStayProvider, readStoredGuestStayMeta } from "./contexts/GuestStayContext"
 import { isMarketplaceSite } from "./tenant/displayBrand"
 import ScrollToTop from "./ScrollTop"
@@ -313,16 +313,21 @@ function AppWrapper() {
     location.pathname === '/terms' ||
     location.pathname === '/terms-and-conditions';
   const hasStoredStayLegal = isStayLegalRoute && Boolean(readStoredGuestStayMeta()?.isStayContext);
+  const guideRouteSlug = extractGuideRouteTenantSlug(location.pathname);
+  const isGuideRoute = Boolean(guideRouteSlug);
+  const isMismatchedGuideTenant =
+    isGuideRoute && guideRouteSlug !== (getTenantContext()?.slug?.trim().toLowerCase() ?? '');
   const [openedFromGuestLink] = useState(
     () => isGuestLink(location.pathname, location.search) || hasStoredStayLegal,
   );
   const isGuestLinkPage =
-    (openedFromGuestLink || hasStoredStayLegal) &&
-    (isGuestLink(location.pathname, location.search) || hasStoredStayLegal) &&
-    isMarketplaceSite();
+    isGuideRoute ||
+    ((openedFromGuestLink || hasStoredStayLegal) &&
+      (isGuestLink(location.pathname, location.search) || hasStoredStayLegal) &&
+      isMarketplaceSite());
   // index.html's own title sells the marketplace; wipe it without clobbering a host-branded child <SEO> title.
   useEffect(() => {
-    if (isGuestLinkPage && (!document.title || /atlastays|atlas homestays/i.test(document.title))) {
+    if (isGuestLinkPage && (!document.title || /atlastays|atlas homestays|atlas homes|atlas e2e/i.test(document.title))) {
       document.title = t('guestLink.documentTitle');
     }
   }, [isGuestLinkPage, t]);
@@ -396,9 +401,9 @@ function AppWrapper() {
     trackEvent('page_view', { surface: 'router' }, { route: location.pathname });
     trackMetaPageView();
     if (!isEmbedRoute && !isQrMenuRoute && !isReviewQrRoute && !isKioskRoute) {
-      track('site_visit', undefined, { tenantSlug: getTenantContext()?.slug ?? null });
+      track('site_visit', undefined, { tenantSlug: guideRouteSlug ?? getTenantContext()?.slug ?? null });
     }
-  }, [location.pathname, isEmbedRoute, isQrMenuRoute, isReviewQrRoute, isKioskRoute]);
+  }, [location.pathname, isEmbedRoute, isQrMenuRoute, isReviewQrRoute, isKioskRoute, guideRouteSlug]);
 
   // STAY-008-FE: clear stay privacy handoff when navigating to ordinary marketplace/site pages (not stay or legal routes).
   useEffect(() => {
@@ -423,7 +428,7 @@ function AppWrapper() {
         {t('sweep.skipToMainContent')}
       </a>
       {!shouldHideNavbar && <Navbar />}
-      {isTenantNotTakingBookings(getTenantContext()) && (
+      {!isMismatchedGuideTenant && isTenantNotTakingBookings(getTenantContext()) && (
         <div
           role="status"
           data-testid="tenant-not-taking-bookings-banner"

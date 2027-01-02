@@ -16,8 +16,9 @@ import { getCurrentLanguage, loadLocale } from './i18n'
 import { ThemeProvider } from './theme/ThemeProvider'
 import { loadRuntimeConfig, setRuntimeConfig, getApiBaseUrl } from './runtime-config'
 import { getApiHeaders } from './api/client'
-import { getTenantSlug, isAtlastaysMarketplaceSurface, isMarketplaceMode, setMarketplaceMode } from './tenant/tenantResolver'
-import { validateTenant, resolveFromDomain, getTenantContext, SubdomainNotActivatedError, UnknownSubdomainError, type TenantInfo } from './tenant/tenantContext'
+import { getTenantSlug, isAtlastaysMarketplaceSurface, isMarketplaceMode, setDomainResolvedSlug, setMarketplaceMode } from './tenant/tenantResolver'
+import { validateTenant, resolveFromDomain, getTenantContext, clearTenantContext, SubdomainNotActivatedError, UnknownSubdomainError, type TenantInfo } from './tenant/tenantContext'
+import { extractGuideRouteTenantSlug } from './utils/guestLinkPage'
 import { currentUrlTenantInput, isUrlTenantOverridingHost, resolveHonoredUrlTenant } from './tenant/urlTenantGuard'
 import { loadUrlTenantChrome } from './tenant/urlTenantBoot'
 import TenantLookupRetryScreen from './components/TenantLookupRetryScreen'
@@ -170,44 +171,60 @@ const bootstrapApp = async () => {
     // 1. Try domain-based tenant resolution (white-label + default Atlas domains)
     //    Calls /tenants/from-domain?domain=<hostname> — no auth needed.
     //    Sets the resolved slug so all subsequent API calls use X-Tenant-Slug from context.
+    //    TASK-1040769: On public room QR guidebook links (/guide/:tenantSlug/:listingId), resolve
+    //    tenant context directly from :tenantSlug rather than binding the shared host's default
+    //    (Tenant 1 / 'atlas') context, so Tenant 1 branding/logo/contact can never leak.
+    const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+    const guideRouteSlug = extractGuideRouteTenantSlug(pathname);
     const domain = typeof window !== 'undefined' ? window.location.hostname : '';
     let domainResolved = null;
-    try {
-      domainResolved = domain ? await resolveFromDomain(apiBaseUrl, domain) : null;
-    } catch (e) {
-      // TASK-2642: the subdomain belongs to a tenant without the WEBSITE add-on. Render the
-      // brand-neutral "not activated" page and STOP — do not fall back to validateTenant(),
-      // which would leak Atlas branding onto a stranger's branded subdomain.
-      if (e instanceof SubdomainNotActivatedError) {
-        root.render(<SubdomainNotActivatedScreen notTakingBookings={e.notTakingBookings} />);
-        return;
+    if (guideRouteSlug) {
+      clearTenantContext();
+      setDomainResolvedSlug(guideRouteSlug);
+      const guideLoaded = await loadUrlTenantChrome(guideRouteSlug, validateTenant);
+      if (guideLoaded !== 'ok') {
+        // Keep tenantInfo null rather than falling back to Tenant 1; GuestGuidebookPage fetches
+        // /api/public/guide/:tenantSlug/:listingId directly and handles host brand / 404 safely.
+        clearTenantContext();
       }
-      // No tenant owns this <label>.atlastays.com host: stop before the tenantKey fallback below.
-      if (e instanceof UnknownSubdomainError) {
-        // Capped like the ?tenant= retry screen: a stalled locale download must not keep the page blank.
-        await Promise.race([loadLocale(getCurrentLanguage()).catch(() => {}), new Promise((done) => setTimeout(done, 1500))]);
-        root.render(<UnknownSubdomainScreen />);
-        return;
-      }
-      throw e;
-    }
-
-    if (!domainResolved) {
-      // 2. Fall back to runtime config tenantKey (legacy / explicit override)
-      const tenantSlug = getTenantSlug({ fallbackSlug: config.tenantKey });
-      // Skip validateTenant for "marketplace" — it's not a real tenant, just a flag
-      if (tenantSlug && tenantSlug !== 'marketplace') {
-        try {
-          await validateTenant(tenantSlug);
-        } catch (e) {
-          if (import.meta.env.DEV) {
-            console.warn('[Atlas] Tenant validation failed (dev — continuing):', e);
-          } else {
-            throw e;
-          }
+    } else {
+      try {
+        domainResolved = domain ? await resolveFromDomain(apiBaseUrl, domain) : null;
+      } catch (e) {
+        // TASK-2642: the subdomain belongs to a tenant without the WEBSITE add-on. Render the
+        // brand-neutral "not activated" page and STOP — do not fall back to validateTenant(),
+        // which would leak Atlas branding onto a stranger's branded subdomain.
+        if (e instanceof SubdomainNotActivatedError) {
+          root.render(<SubdomainNotActivatedScreen notTakingBookings={e.notTakingBookings} />);
+          return;
         }
-      } else if (!import.meta.env.DEV && tenantSlug !== 'marketplace' && !isAtlastaysMarketplaceSurface()) {
-        throw new Error('Tenant could not be resolved. Check /.well-known/atlas-runtime-config.json (tenantKey) or ensure the domain is registered in the Atlas tenant table.');
+        // No tenant owns this <label>.atlastays.com host: stop before the tenantKey fallback below.
+        if (e instanceof UnknownSubdomainError) {
+          // Capped like the ?tenant= retry screen: a stalled locale download must not keep the page blank.
+          await Promise.race([loadLocale(getCurrentLanguage()).catch(() => {}), new Promise((done) => setTimeout(done, 1500))]);
+          root.render(<UnknownSubdomainScreen />);
+          return;
+        }
+        throw e;
+      }
+
+      if (!domainResolved) {
+        // 2. Fall back to runtime config tenantKey (legacy / explicit override)
+        const tenantSlug = getTenantSlug({ fallbackSlug: config.tenantKey });
+        // Skip validateTenant for "marketplace" — it's not a real tenant, just a flag
+        if (tenantSlug && tenantSlug !== 'marketplace') {
+          try {
+            await validateTenant(tenantSlug);
+          } catch (e) {
+            if (import.meta.env.DEV) {
+              console.warn('[Atlas] Tenant validation failed (dev — continuing):', e);
+            } else {
+              throw e;
+            }
+          }
+        } else if (!import.meta.env.DEV && tenantSlug !== 'marketplace' && !isAtlastaysMarketplaceSurface()) {
+          throw new Error('Tenant could not be resolved. Check /.well-known/atlas-runtime-config.json (tenantKey) or ensure the domain is registered in the Atlas tenant table.');
+        }
       }
     }
 

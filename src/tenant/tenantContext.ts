@@ -246,6 +246,15 @@ export function getTenantContext(): TenantInfo | null {
 }
 
 /**
+ * Clears the active in-memory tenant branding context without touching resolution caches.
+ * Used on shared-origin guest stay/guidebook routes so a host-domain fallback (e.g. Tenant 1)
+ * never leaks branding onto another host's room QR or tokenized stay link.
+ */
+export function clearTenantContext(): void {
+  tenantInfo = null;
+}
+
+/**
  * TASK-10300080: Single source of truth for whether a host/tenant is GST-registered
  * and permitted to collect buyer GSTIN / offer B2B GST tax invoices (CGST Act §32).
  *
