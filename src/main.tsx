@@ -14,12 +14,12 @@ import { initAnalytics, initTenantAnalytics } from './utils/analytics'
 import { bindMetaPixelConsentListener, initMetaPixel } from './utils/metaPixel'
 import { getCurrentLanguage, loadLocale } from './i18n'
 import { ThemeProvider } from './theme/ThemeProvider'
-import { loadRuntimeConfig, setRuntimeConfig, getApiBaseUrl } from './runtime-config'
+import { loadRuntimeConfig, setRuntimeConfig, getApiBaseUrl, isProductionEnvironment } from './runtime-config'
 import { getApiHeaders } from './api/client'
 import { getTenantSlug, isAtlastaysMarketplaceSurface, isMarketplaceMode, setDomainResolvedSlug, setMarketplaceMode } from './tenant/tenantResolver'
 import { validateTenant, resolveFromDomain, getTenantContext, clearTenantContext, SubdomainNotActivatedError, UnknownSubdomainError, type TenantInfo } from './tenant/tenantContext'
-import { extractGuideRouteTenantSlug } from './utils/guestLinkPage'
-import { currentUrlTenantInput, isUrlTenantOverridingHost, resolveHonoredUrlTenant } from './tenant/urlTenantGuard'
+import { extractGuideRouteTenantSlug, isGuestLink } from './utils/guestLinkPage'
+import { currentUrlTenantInput, isUrlTenantOverridingHost, resolveHonoredUrlTenant, sanitizeUrlTenantSlug } from './tenant/urlTenantGuard'
 import { loadUrlTenantChrome } from './tenant/urlTenantBoot'
 import TenantLookupRetryScreen from './components/TenantLookupRetryScreen'
 import SubdomainNotActivatedScreen from './components/SubdomainNotActivatedScreen'
@@ -122,7 +122,23 @@ const getDevLayoutThemeOverride = (): string | undefined => {
   return new URLSearchParams(window.location.search).get('layout') ?? undefined
 }
 
+const isNonProdSharedHost = (hostname: string): boolean => {
+  const h = hostname.trim().toLowerCase();
+  return (
+    h === 'localhost' ||
+    h === '127.0.0.1' ||
+    h.endsWith('.localhost') ||
+    h.endsWith('.pages.dev') ||
+    h.startsWith('qa.') ||
+    h.startsWith('dev.')
+  );
+};
+
+let bootstrapInFlight = false;
+
 const bootstrapApp = async () => {
+  if (bootstrapInFlight) return;
+  bootstrapInFlight = true;
   applyTheme(DEFAULT_THEME)
   // PRICE-016: remember the travel agent's code from the agent's link (?agent=CODE), then take it out of the
   // address bar before monitoring / analytics read the URL, so the code is never sent to a third party.
@@ -174,11 +190,30 @@ const bootstrapApp = async () => {
     //    TASK-1040769: On public room QR guidebook links (/guide/:tenantSlug/:listingId), resolve
     //    tenant context directly from :tenantSlug rather than binding the shared host's default
     //    (Tenant 1 / 'atlas') context, so Tenant 1 branding/logo/contact can never leak.
+    //    STAY-026: On non-production shared hosts with an explicit ?tenant=<slug>, skip the
+    //    redundant host-domain /tenants/from-domain wait and resolve that tenant directly; if a
+    //    tokenized guest stay link's tenant chrome times out, mount neutrally so /summary renders
+    //    hostBrandName immediately without stranding the arriving guest or leaking Atlas branding.
     const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+    const search = typeof window !== 'undefined' ? window.location.search : '';
     const guideRouteSlug = extractGuideRouteTenantSlug(pathname);
     const domain = typeof window !== 'undefined' ? window.location.hostname : '';
+    const isTokenizedStayArrival = isGuestLink(pathname, search);
+    const rawUrlTenantParam = typeof window !== 'undefined' ? new URLSearchParams(search).get('tenant') : null;
+    const directNonProdUrlTenant =
+      !guideRouteSlug &&
+      !isProductionEnvironment(config.environment) &&
+      isNonProdSharedHost(domain)
+        ? sanitizeUrlTenantSlug(rawUrlTenantParam)
+        : null;
+    const retryBootstrap = () => {
+      void bootstrapApp();
+    };
+
     let domainResolved = null;
+    let urlTenantAlreadyHandled = false;
     if (guideRouteSlug) {
+      urlTenantAlreadyHandled = true;
       clearTenantContext();
       setDomainResolvedSlug(guideRouteSlug);
       const guideLoaded = await loadUrlTenantChrome(guideRouteSlug, validateTenant);
@@ -186,6 +221,21 @@ const bootstrapApp = async () => {
         // Keep tenantInfo null rather than falling back to Tenant 1; GuestGuidebookPage fetches
         // /api/public/guide/:tenantSlug/:listingId directly and handles host brand / 404 safely.
         clearTenantContext();
+      }
+    } else if (directNonProdUrlTenant && directNonProdUrlTenant !== 'marketplace') {
+      urlTenantAlreadyHandled = true;
+      clearTenantContext();
+      setDomainResolvedSlug(directNonProdUrlTenant);
+      const loaded = await loadUrlTenantChrome(directNonProdUrlTenant, validateTenant);
+      if (loaded !== 'ok') {
+        if (loaded === 'failed' && isTokenizedStayArrival) {
+          // STAY-026: Stay link /summary carries hostBrandName & stay details — mount neutrally instead of stranding.
+          clearTenantContext();
+        } else {
+          await Promise.race([loadLocale(getCurrentLanguage()).catch(() => {}), new Promise((done) => setTimeout(done, 1500))]);
+          root.render(<TenantLookupRetryScreen notFound={loaded === 'not-found'} onRetry={retryBootstrap} />);
+          return;
+        }
       }
     } else {
       try {
@@ -218,11 +268,13 @@ const bootstrapApp = async () => {
           } catch (e) {
             if (import.meta.env.DEV) {
               console.warn('[Atlas] Tenant validation failed (dev — continuing):', e);
+            } else if (isTokenizedStayArrival) {
+              clearTenantContext();
             } else {
               throw e;
             }
           }
-        } else if (!import.meta.env.DEV && tenantSlug !== 'marketplace' && !isAtlastaysMarketplaceSurface()) {
+        } else if (!import.meta.env.DEV && tenantSlug !== 'marketplace' && !isAtlastaysMarketplaceSurface() && !isTokenizedStayArrival) {
           throw new Error('Tenant could not be resolved. Check /.well-known/atlas-runtime-config.json (tenantKey) or ensure the domain is registered in the Atlas tenant table.');
         }
       }
@@ -231,25 +283,33 @@ const bootstrapApp = async () => {
     // TASK-1040055 / GUEST-174 (tenant isolation + cold-reload hang guard): when an honoured ?tenant=
     // names a tenant other than the host's (non-production shared hosts only), load its chrome with a
     // bounded timeout so a slow /tenants/{slug}/public call can never leave a cold reload blank.
-    try {
-      const urlTenantInput = currentUrlTenantInput();
-      if (isUrlTenantOverridingHost(urlTenantInput)) {
-        const honored = resolveHonoredUrlTenant(urlTenantInput);
-        if (honored) {
-          // GUEST-196: a slow or failed lookup must never leave the host tenant's brand or listings on
-          // another host's ?tenant= link: show a neutral retry screen and stop.
-          const loaded = await loadUrlTenantChrome(honored, validateTenant);
-          if (loaded !== 'ok') {
-            // The locale preload further down is never reached on this path.
-            // Capped: this screen exists for slow connections, so a stalled download must not keep it blank.
-            await Promise.race([loadLocale(getCurrentLanguage()).catch(() => {}), new Promise((done) => setTimeout(done, 1500))]);
-            root.render(<TenantLookupRetryScreen notFound={loaded === 'not-found'} />);
-            return;
+    if (!urlTenantAlreadyHandled) {
+      try {
+        const urlTenantInput = currentUrlTenantInput();
+        if (isUrlTenantOverridingHost(urlTenantInput)) {
+          const honored = resolveHonoredUrlTenant(urlTenantInput);
+          if (honored) {
+            // GUEST-196: a slow or failed lookup must never leave the host tenant's brand or listings on
+            // another host's ?tenant= link: show a neutral retry screen and stop (except STAY-026 tokenized
+            // stay arrivals on transient timeout, which clear tenantInfo and render host brand from /summary).
+            const loaded = await loadUrlTenantChrome(honored, validateTenant);
+            if (loaded !== 'ok') {
+              if (loaded === 'failed' && isTokenizedStayArrival) {
+                clearTenantContext();
+                setDomainResolvedSlug(honored);
+              } else {
+                // The locale preload further down is never reached on this path.
+                // Capped: this screen exists for slow connections, so a stalled download must not keep it blank.
+                await Promise.race([loadLocale(getCurrentLanguage()).catch(() => {}), new Promise((done) => setTimeout(done, 1500))]);
+                root.render(<TenantLookupRetryScreen notFound={loaded === 'not-found'} onRetry={retryBootstrap} />);
+                return;
+              }
+            }
           }
         }
+      } catch (e) {
+        console.warn('[Atlas] ?tenant= could not be read from the URL:', e);
       }
-    } catch (e) {
-      console.warn('[Atlas] ?tenant= could not be read from the URL:', e);
     }
 
     activateMarketplaceSurface(config.tenantKey, domainResolved);
@@ -333,6 +393,8 @@ const bootstrapApp = async () => {
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Runtime config missing/invalid'
     root.render(<ConfigErrorScreen message={message} />);
+  } finally {
+    bootstrapInFlight = false;
   }
 };
 

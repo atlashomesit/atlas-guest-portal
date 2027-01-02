@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 import { useTranslation } from '@/hooks/useTranslation';
 
 /**
@@ -6,6 +7,19 @@ import { useTranslation } from '@/hooks/useTranslation';
  */
 export default function TenantLookupRetryScreen({ onRetry, notFound = false }: { onRetry?: () => void; notFound?: boolean }) {
   const { t } = useTranslation();
+  const [retrying, setRetrying] = useState(false);
+  const retryingRef = useRef(false);
+
+  const handleRetryClick = () => {
+    if (retryingRef.current) return;
+    retryingRef.current = true;
+    setRetrying(true);
+    if (onRetry) {
+      onRetry();
+    } else {
+      window.location.reload();
+    }
+  };
   if (notFound) {
     // A slug that does not exist: retrying cannot help, so say so plainly and offer the way out (the site's home page, without ?tenant=).
     const home = typeof window !== 'undefined' ? window.location.origin + '/' : '/';
@@ -51,7 +65,8 @@ export default function TenantLookupRetryScreen({ onRetry, notFound = false }: {
       <button
         type="button"
         data-testid="tenant-lookup-retry-button"
-        onClick={onRetry ?? (() => window.location.reload())}
+        disabled={retrying}
+        onClick={handleRetryClick}
         style={{
           marginTop: '1rem',
           minHeight: 44,
@@ -61,7 +76,8 @@ export default function TenantLookupRetryScreen({ onRetry, notFound = false }: {
           background: '#111827',
           color: '#fff',
           fontWeight: 600,
-          cursor: 'pointer',
+          cursor: retrying ? 'default' : 'pointer',
+          opacity: retrying ? 0.65 : 1,
         }}
       >
         {t('yourBooking.tryAgain')}
