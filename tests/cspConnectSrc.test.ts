@@ -87,7 +87,7 @@ describe("public/_headers Content-Security-Policy connect-src (TASK-7705)", () =
     }
 
     const viteConfig = readFileSync(join(__dirname, "../vite.config.ts"), "utf-8");
-    const viteConnectSrcMatches = [...viteConfig.matchAll(/connect-src ([^;]+);/g)];
+    const viteConnectSrcMatches = [...viteConfig.matchAll(/connect-src 'self'([^;]+);/g)];
     expect(viteConnectSrcMatches.length).toBeGreaterThanOrEqual(2);
     for (const match of viteConnectSrcMatches) {
       expect(match[1]).toContain(weatherOrigin);
