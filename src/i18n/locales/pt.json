@@ -1957,7 +1957,10 @@
       "gatewayFeeTitle": "Razorpay payment gateway fee — passed through, not a platform markup.",
       "contactHostWhatsappRequest": "Contact Host via WhatsApp / Request to Book",
       "contactHostRequest": "Contact Host / Request to Book",
-      "requestToBook": "Request to Book"
+      "requestToBook": "Request to Book",
+      "paymentTimeoutHeading": "Payment took too long to respond",
+      "paymentTimeoutNoMoneyDeducted": "No money was deducted. Your booking details are saved. Please wait a moment and retry.",
+      "retryPaymentWait": "Retry Payment - {{countdown}}"
     },
     "navbar": {
       "siteLogo": "Site logo",

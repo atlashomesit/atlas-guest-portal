@@ -1957,7 +1957,10 @@
       "gatewayFeeTitle": "रेज़रपे पेमेंट गेटवे शुल्क - सीधे आगे भेजा गया, प्लेटफ़ॉर्म का मार्कअप नहीं।",
       "contactHostWhatsappRequest": "व्हाट्सऐप के ज़रिए होस्ट से संपर्क करें बुकिंग का अनुरोध करें",
       "contactHostRequest": "होस्ट से संपर्क करें बुकिंग का अनुरोध करें",
-      "requestToBook": "बुकिंग का अनुरोध करें"
+      "requestToBook": "बुकिंग का अनुरोध करें",
+      "paymentTimeoutHeading": "भुगतान का जवाब आने में अधिक समय लगा",
+      "paymentTimeoutNoMoneyDeducted": "कोई पैसे नहीं काटे गए। आपकी बुकिंग की जानकारी सुरक्षित है। कृपया एक पल रुकें और फिर से प्रयास करें।",
+      "retryPaymentWait": "भुगतान फिर से करें - {{countdown}}"
     },
     "navbar": {
       "siteLogo": "साइट लोगो",
