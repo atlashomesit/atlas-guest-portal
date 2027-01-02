@@ -601,7 +601,7 @@ export default function BookingConfirmationPage() {
   // TASK-4437: only encode the rotating qrToken, never the durable access token
   const qrEncodeToken = qrToken;
   const isGuestLinkPage = useIsGuestLinkPage();
-  const [summarySettled, setSummarySettled] = useState(false);
+  const summarySettledRef = useRef<Promise<void>>(Promise.resolve());
   // STAY-001: Never fall back to getTenantBrandName() ("Atlastays") on /booking/:id even when !isGuestLinkPage
   // on marketplace origin — stay documents (.ics, Stay Receipt, Stay Guide) and branding always belong to the host.
   const hostHeaderBrand = booking?.hostBrandName?.trim() || booking?.propertyName?.trim() || "";
@@ -1085,11 +1085,14 @@ export default function BookingConfirmationPage() {
   }, []);
 
   const loadBookingSummary = useCallback(() => {
-    setSummarySettled(false);
+    let resolveSettled!: () => void;
+    summarySettledRef.current = new Promise<void>((resolve) => {
+      resolveSettled = resolve;
+    });
     if (!bookingId || !token) {
       setLoadFailure("incompleteLink");
       setLoading(false);
-      setSummarySettled(true);
+      resolveSettled();
       return;
     }
 
@@ -1303,7 +1306,7 @@ export default function BookingConfirmationPage() {
       })
       .finally(() => {
         setLoading(false);
-        setSummarySettled(true);
+        resolveSettled();
       });
   }, [bookingId, token]);
 
@@ -1393,8 +1396,7 @@ export default function BookingConfirmationPage() {
   }, [bookingId, token, updatePaymentStateFromBody]);
 
   useEffect(() => {
-    // STAY-026: Wait until /summary finishes first so /payment-status never competes with initial Arrival Hub render.
-    if (!bookingId || !token || !summarySettled) return;
+    if (!bookingId || !token) return;
 
     const maxAttempts = 150; // 5m / 2s
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -1423,6 +1425,9 @@ export default function BookingConfirmationPage() {
     }
 
     const runPoll = async () => {
+      // STAY-026: Wait until /summary settles first so /payment-status never starves initial Arrival Hub render.
+      await summarySettledRef.current;
+      if (cancelled) return;
       const current = await fetchPaymentStatus();
       if (cancelled) return;
       if (current === "success" || current === "failed" || current === "settled") return;
@@ -1438,7 +1443,7 @@ export default function BookingConfirmationPage() {
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [bookingId, token, summarySettled, fetchPaymentStatus]);
+  }, [bookingId, token, fetchPaymentStatus]);
 
   useEffect(() => {
     const tick = window.setInterval(() => setRelativeNowMs(Date.now()), 30000);
