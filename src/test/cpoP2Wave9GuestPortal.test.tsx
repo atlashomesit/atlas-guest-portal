@@ -13,6 +13,11 @@ describe('CPO P2 Wave 9 — Guest Portal (MRP-112, MRP-114, POS-210)', () => {
     rerender(<RatePlanBadgesWave9 isRecommended={false} isTaxInclusive={false} />);
     expect(screen.queryByText('Recommended')).toBeNull();
     expect(screen.queryByText(/GST/)).toBeNull();
+
+    // Never claim "Includes GST" when the server explicitly quotes gstAmount === 0
+    rerender(<RatePlanBadgesWave9 isRecommended isTaxInclusive gstAmount={0} />);
+    expect(screen.getByText('Recommended')).toBeTruthy();
+    expect(screen.queryByText(/GST/)).toBeNull();
   });
 
   it('POS-210: renders Call Server, Ask for Water, Request Bill and dispatches service call', async () => {

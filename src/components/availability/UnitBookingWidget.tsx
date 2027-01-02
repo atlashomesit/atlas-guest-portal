@@ -112,6 +112,10 @@ import DirectBookingTrustCallout from '@/components/booking/DirectBookingTrustCa
 import DirectVsOtaComparisonCard from '@/components/booking/DirectVsOtaComparisonCard';
 import { RatePlanCancellationTimeline } from '@/components/booking/CancellationMilestoneTimeline';
 import { guestErrorText } from '@/utils/serverReason';
+import {
+  accommodationGstLineAmount,
+  accommodationGstSlabPercentForChargedRate,
+} from '@/utils/guestPriceEstimate';
 
 declare global {
   interface Window {
@@ -219,6 +223,8 @@ export interface UnitBookingWidgetProps {
   smallPartyHint?: string | null;
   /** GUEST-066: listing type label from the API (e.g. "4 BHK") for capacity mismatch hint. */
   listingType?: string | null;
+  /** Server-known host GST registration flag (gates offline fallback only; server quote always wins). */
+  isGstRegistered?: boolean;
 }
 
 export type BookingStickySummary = {
@@ -424,6 +430,7 @@ const UnitBookingWidget: React.FC<UnitBookingWidgetProps> = ({
   priceChangesWithGuests = null,
   smallPartyHint,
   listingType = null,
+  isGstRegistered,
 }) => {
   if (import.meta.env.DEV) {
     console.assert(Boolean(propertyId), '[UnitBookingWidget] propertyId is required for unit mode');
@@ -2584,24 +2591,53 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
    * client-derived slab only while that fetch is in flight or has failed (loading/offline UX),
    * consistent with the widget's existing graceful-degradation pattern.
    */
-  // TASK-102037 (ADR-0107): Zero GST added on top at guest checkout time.
-  const gstSlabPercent = null;
+  const resolvedHostCtxForGst = paymentRailTenantCtx ?? (tenantContext === undefined ? getTenantContext() : null);
+  const effectiveIsGstRegistered =
+    typeof isGstRegistered === 'boolean'
+      ? isGstRegistered
+      : Boolean(
+          resolvedHostCtxForGst &&
+          resolvedHostCtxForGst.isMarketplaceRoot !== true &&
+          (resolvedHostCtxForGst.canIssueGstInvoice === true ||
+            (resolvedHostCtxForGst.canIssueGstInvoice !== false &&
+              (resolvedHostCtxForGst.gstRegistrationStatus ?? '').trim().toLowerCase() !== 'unregistered' &&
+              ((resolvedHostCtxForGst.gstin ?? resolvedHostCtxForGst.legalContactPack?.gstin ?? '').trim().length > 0))),
+        );
+
   const taxableBase = Math.max(0, breakdownPrice);
-  const gstLineAmount = 0;
-  void serverGstPercent;
-  void serverGstAmount;
-  void gstSlabPercent;
-  void gstLineAmount;
+  const hasServerGst =
+    serverGstMatchesSelection &&
+    serverGstAmount != null &&
+    Number.isFinite(serverGstAmount);
+  const serverGstPositive = hasServerGst && (serverGstAmount as number) > 0;
+
+  const gstSlabPercent = hasServerGst
+    ? serverGstPositive && serverGstPercent != null && serverGstPercent > 0
+      ? serverGstPercent
+      : serverGstPositive && taxableBase > 0
+        ? Math.round(((serverGstAmount as number) / taxableBase) * 100)
+        : null
+    : effectiveIsGstRegistered && hasSelectedRange && perNightForDisplay > 0
+      ? accommodationGstSlabPercentForChargedRate(perNightForDisplay)
+      : null;
+
+  const rawGstLineAmount = hasServerGst
+    ? serverGstPositive
+      ? (serverGstAmount as number)
+      : 0
+    : effectiveIsGstRegistered && gstSlabPercent != null && gstSlabPercent > 0 && taxableBase > 0
+      ? accommodationGstLineAmount(taxableBase, perNightForDisplay)
+      : 0;
 
   // TASK-4913 (founder-ruled 2026-07-17, option c): the 3% "Payment processing" fee is charged
   // on the BASE accommodation amount only — NOT on base+GST. Supersedes the prior base+GST rule
   // (memory: project_guest_booking_pricing_formula) which overcharged guests relative to the
   // "no guest service fee / save vs OTA" booking-card copy. Mirrors PricingService.BuildBreakdown.
-  const breakdownConvenienceFee = !showProcessingFeeLine
+  const rawConvenienceFeeAmount = !showProcessingFeeLine
     ? 0
     : serverGstMatchesSelection && serverPriceBreakdown && serverPriceBreakdown.convenienceFeeAmount > 0
-      ? Math.round(serverPriceBreakdown.convenienceFeeAmount)
-      : Math.round(taxableBase * convenienceFeePercent);
+      ? serverPriceBreakdown.convenienceFeeAmount
+      : taxableBase * convenienceFeePercent;
 
   // TASK-8293: the server folds TouristTaxAmount into the FinalAmount that the Total below
   // prefers, but this widget rendered no tourist-tax row — so on a tourist-tax listing (Goa
@@ -2660,18 +2696,71 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
       ? computedLowerBunkFee
       : 0;
 
-  // TASK-4322 / TASK-102037 / HSL-119: Total = discount-net base + Service Fee + tourist tax + cleaning fee + breakfast extra + lower-bunk surcharge (zero GST on top).
-  // Offline fallback only — TASK-5184 prefers server FinalAmount (includes tourist tax & cleaning fee).
-  // TASK-7428: when online payment is off, never fold a server FinalAmount that still includes the gateway fee.
-  const breakdownFinalTotal = Math.max(
-    1,
-    taxableBase + breakdownConvenienceFee + touristTaxLineAmount + cleaningFeeLineAmount + planFeeLineAmount + breakfastExtraLineAmount + appliedLowerBunkFee,
-  );
+  const childChargeLineAmount =
+    serverGstMatchesSelection &&
+    serverPriceBreakdown?.childChargeAmount != null &&
+    serverPriceBreakdown.childChargeAmount > 0
+      ? Math.round(serverPriceBreakdown.childChargeAmount)
+      : 0;
 
   const effectiveServerFinalAmount =
     typeof serverFinalAmount === 'number' && serverFinalAmount > 0
       ? serverFinalAmount + (serverPriceBreakdown?.includeBreakfast ? 0 : breakfastExtraLineAmount) + appliedLowerBunkFee
       : null;
+
+  // Reconcile ±₹1 display rounding when both fractional GST (e.g. ₹117.30) and fractional
+  // processing fee (e.g. ₹70.38) round individually in the same direction while server finalAmount
+  // (₹2,533.68 -> ₹2,534) rounds the opposite way, keeping rendered whole-rupee rows equal to Total.
+  let gstLineAmount = rawGstLineAmount > 0 ? Math.round(rawGstLineAmount) : 0;
+  let breakdownConvenienceFee = Number.isNaN(rawConvenienceFeeAmount)
+    ? Number.NaN
+    : rawConvenienceFeeAmount > 0
+      ? Math.round(rawConvenienceFeeAmount)
+      : 0;
+  if (
+    showRazorpayPaymentRail &&
+    serverGstMatchesSelection &&
+    typeof effectiveServerFinalAmount === 'number' &&
+    effectiveServerFinalAmount > 0 &&
+    (rawGstLineAmount > 0 || rawConvenienceFeeAmount > 0)
+  ) {
+    const displayedRoundedSum =
+      Math.round(taxableBase) +
+      gstLineAmount +
+      breakdownConvenienceFee +
+      touristTaxLineAmount +
+      cleaningFeeLineAmount +
+      planFeeLineAmount +
+      childChargeLineAmount +
+      breakfastExtraLineAmount +
+      appliedLowerBunkFee;
+    const roundingDelta = Math.round(effectiveServerFinalAmount) - displayedRoundedSum;
+    if (roundingDelta === 1 || roundingDelta === -1) {
+      const gstRem = rawGstLineAmount > 0 ? rawGstLineAmount - gstLineAmount : 0;
+      const feeRem = rawConvenienceFeeAmount > 0 ? rawConvenienceFeeAmount - breakdownConvenienceFee : 0;
+      if (roundingDelta === 1) {
+        if (rawConvenienceFeeAmount > 0 && feeRem >= gstRem && feeRem > 0) {
+          breakdownConvenienceFee += 1;
+        } else if (rawGstLineAmount > 0 && gstRem > 0) {
+          gstLineAmount += 1;
+        }
+      } else {
+        if (rawConvenienceFeeAmount > 0 && feeRem <= gstRem && feeRem < 0) {
+          breakdownConvenienceFee = Math.max(0, breakdownConvenienceFee - 1);
+        } else if (rawGstLineAmount > 0 && gstRem < 0) {
+          gstLineAmount = Math.max(0, gstLineAmount - 1);
+        }
+      }
+    }
+  }
+
+  // Server-authoritative exclusive accommodation GST + Service Fee + tourist tax + itemized fees.
+  // Offline fallback only — TASK-5184 prefers server FinalAmount (includes GST, tourist tax & cleaning fee).
+  // TASK-7428: when online payment is off, never fold a server FinalAmount that still includes the gateway fee.
+  const breakdownFinalTotal = Math.max(
+    1,
+    taxableBase + gstLineAmount + breakdownConvenienceFee + touristTaxLineAmount + cleaningFeeLineAmount + planFeeLineAmount + childChargeLineAmount + breakfastExtraLineAmount + appliedLowerBunkFee,
+  );
 
   const finalTotal =
     showRazorpayPaymentRail &&
@@ -3305,8 +3394,11 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
           discountAmount: 0,
           // TASK-4286 / TASK-10300106: the fee line follows the quote when a card gateway charges it, and is zero for UPI_QR / offline hosts.
           convenienceFeeAmount: !showRazorpayPaymentRail ? 0 : breakdownConvenienceFee,
+          ...(convenienceFeePercent > 0 ? { convenienceFeePercent: Number((convenienceFeePercent * 100).toFixed(2)) } : {}),
+          gstAmount: rawGstLineAmount > 0 ? rawGstLineAmount : 0,
+          gstPercent: rawGstLineAmount > 0 && gstSlabPercent != null && gstSlabPercent > 0 ? gstSlabPercent : 0,
           finalAmount: !showRazorpayPaymentRail
-            ? (finalTotal > 0 ? finalTotal : breakdownPrice)
+            ? (finalTotal > 0 ? finalTotal : breakdownFinalTotal)
             : (finalTotal > 0 ? finalTotal : breakdownFinalTotal),
           nights: stayNights,
           currency: 'INR',
@@ -3440,6 +3532,7 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
     listingId, guests, activeChildAges, propertySlug, unitSlug, listingName, displayCoverUrl, breakdownPrice, breakdownConvenienceFee,
     breakdownFinalTotal, finalTotal, updateBooking, navigate, showRazorpayPaymentRail,
     convenienceFeePercent, touristTaxLineAmount, serverGstMatchesSelection, serverPriceBreakdown,
+    rawGstLineAmount, gstSlabPercent,
     resolvedCancellationWindowHours, resolvedGraceHours,
     selectedRatePlanId, selectedRatePlan, effectiveRatePlanCancellationTier, isSelectedRatePlanNonRefundable,
     isDorm, isFlexibleDorm, dormGenderKind, flexibleDormBothClosed, dormBedsLeft, dormGenderPolicy, dormMinAge, allowGuestBunkSelection, lowerBunkSurchargePerNight, appliedLowerBunkFee,
@@ -4375,7 +4468,10 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                     )}
                     <RatePlanBadgesWave9
                       isRecommended={Boolean(plan.isRecommended)}
-                      isTaxInclusive={Boolean(plan.isTaxInclusive ?? planQuoteTotal != null)}
+                      isTaxInclusive={Boolean(
+                        plan.isTaxInclusive ?? (planQuoteTotal != null && (plan.guestQuote?.gstAmount ?? 0) > 0),
+                      )}
+                      gstAmount={plan.guestQuote?.gstAmount}
                     />
                     {plan.isAgentRate && (
                       <div
@@ -4929,6 +5025,17 @@ const handleRangeChange = (next: AtlasDateRangePickerValue) => {
                 <span className="lv-num">{displayPrice(Math.round(serverPriceBreakdown.childChargeAmount))}</span>
               </div>
             )}
+
+          {gstSlabPercent != null && breakdownPrice > 0 && gstLineAmount > 0 && (
+            <div
+              className="lv-price-row"
+              data-testid="bw-bd-gst-row"
+              data-gst-source={hasServerGst ? 'server-exclusive-gst' : 'client-gst-estimate'}
+            >
+              <span>GST ({gstSlabPercent}%)</span>
+              <span className="lv-num">{displayPrice(gstLineAmount)}</span>
+            </div>
+          )}
 
           {/* TASK-8293: tourist tax is inside the server FinalAmount the Total prefers, so it
               must appear as its own line or the breakdown does not sum to its own Total. */}

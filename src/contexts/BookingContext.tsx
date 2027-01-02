@@ -14,6 +14,10 @@ export type BookingPriceBreakdown = {
   convenienceFeeAmount: number;
   /** GUEST-187: Server-quoted payment processing fee percentage (0..100 scale, e.g. 3 for 3%). */
   convenienceFeePercent?: number;
+  /** Server-quoted accommodation GST percentage (e.g. 5 or 18; 0/null when GST does not apply). */
+  gstPercent?: number | null;
+  /** Server-quoted exclusive accommodation GST amount in INR (0 when GST does not apply). */
+  gstAmount?: number;
   finalAmount: number;
   nights: number;
   currency: string;

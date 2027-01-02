@@ -171,9 +171,10 @@ describe('UnitBookingWidget - TASK-2623: .bw-* design header, price labels, trus
     expect(content).not.toContain('>Room fare<');
   });
 
-  it('GST row is removed under ADR-0107 zero GST ruling (TASK-102037)', () => {
+  it('GST row is standardized to "GST (N%)" with no redundant "on accommodation" sublabel (TASK-4097)', () => {
     content = readFileSync(filePath, 'utf-8');
-    expect(content).not.toContain('bw-bd-gst-row');
+    expect(content).toContain('data-testid="bw-bd-gst-row"');
+    expect(content).toContain('GST ({gstSlabPercent}%)');
     expect(content).not.toContain('on accommodation');
   });
 
@@ -289,11 +290,13 @@ describe('UnitBookingWidget - TASK-4285: past-dated check-in from URL params is 
   });
 });
 
-describe('UnitBookingWidget - TASK-2870 / TASK-102037: accommodation GST removed under ADR-0107', () => {
+describe('UnitBookingWidget - TASK-2870: accommodation GST uses shared three-band helpers (not retired 12% slab)', () => {
   const filePath = resolve(__dirname, './UnitBookingWidget.tsx');
 
-  it('does not use retired 12% slab and zero GST is added on top under ADR-0107', () => {
+  it('uses shared guestPriceEstimate GST helpers (not retired 12% slab)', () => {
     const content = readFileSync(filePath, 'utf-8');
+    expect(content).toContain('accommodationGstSlabPercentForChargedRate');
+    expect(content).toContain('accommodationGstLineAmount');
     expect(content).not.toMatch(/<= 7500 \? 5 : 12/);
     expect(content).not.toContain('else 12%');
   });
@@ -340,10 +343,12 @@ describe('UnitBookingWidget - TASK-4331: GST slab sourced from server, not a pre
     expect(content).toContain('serverFinalAmount');
   });
 
-  it('gstSlabPercent and gstLineAmount are null/0 under ADR-0107 zero GST ruling (TASK-102037)', () => {
+  it('gstSlabPercent and gstLineAmount prefer server GST values and gate client fallback on effectiveIsGstRegistered', () => {
     const content = readFileSync(filePath, 'utf-8');
-    expect(content).toContain('const gstSlabPercent = null;');
-    expect(content).toContain('const gstLineAmount = 0;');
+    expect(content).toContain('serverGstMatchesSelection');
+    expect(content).toContain('effectiveIsGstRegistered');
+    expect(content).toContain('accommodationGstSlabPercentForChargedRate(perNightForDisplay)');
+    expect(content).toContain('accommodationGstLineAmount(taxableBase, perNightForDisplay)');
   });
 
   it('finalTotal prefers server FinalAmount when it matches the current selection (TASK-5184)', () => {

@@ -23,31 +23,36 @@ describe('guestPriceEstimate GST slab (TASK-2870/2871)', () => {
     expect(accommodationGstLineAmount(10_000, 5000)).toBe(500);
   });
 
-  it('formats est-total without GST added on top and includes 3% payment processing fee (TASK-102037)', () => {
-    const label = formatEstTotalInclGst(8000, 2, (n) => `₹${n}`, 3);
-    expect(label).not.toContain('GST');
+  it('formats est-total with 18% GST for premium nightly rates when isGstRegistered=true and includes 3% payment processing fee (TASK-4302)', () => {
+    const label = formatEstTotalInclGst(8000, 2, (n) => `₹${n}`, 3, true);
+    expect(label).toContain('18% GST');
     expect(label).toContain('2 nights');
     expect(label).toContain('3% payment processing');
   });
 
-  it('omits GST from estimate lines (TASK-102037)', () => {
-    // 3000 × 1 night, no GST on top, +3% fee = 3000 + 90 = 3090
+  it('respects isGstRegistered flag — omits GST when false or omitted, includes slab GST when true (TASK-4312)', () => {
+    // Non-registered / default host: 3000 × 1 night, no GST, +3% fee = 3000 + 90 = 3090
+    const labelDefault = formatEstTotalInclGst(3000, 1, (n) => `₹${n}`, 3);
+    expect(labelDefault).toContain('₹3090');
+    expect(labelDefault).not.toContain('GST');
+
     const labelNoGst = formatEstTotalInclGst(3000, 1, (n) => `₹${n}`, 3, false);
     expect(labelNoGst).toContain('est. total');
     expect(labelNoGst).not.toContain('GST');
     expect(labelNoGst).toContain('3% payment processing');
 
-    // Registered host: still zero GST added on top at guest checkout/quote time per ADR-0107
+    // Registered host: 3000 × 1 night + 5% GST (150) + 3% fee on base only (90) = 3240
     const labelWithGst = formatEstTotalInclGst(3000, 1, (n) => `₹${n}`, 3, true);
-    expect(labelWithGst).not.toContain('GST');
+    expect(labelWithGst).toContain('₹3240');
+    expect(labelWithGst).toContain('5% GST');
     expect(labelWithGst).toContain('3% payment processing');
   });
 
-  it('TASK-4832: expanded "See total" number matches the collapsed est-total (incl. 3% fee)', () => {
+  it('TASK-4832: expanded "See total" number matches the collapsed est-total (incl. 3% fee + GST-registration flag)', () => {
     const cases: Array<{ perNight: number; nights: number; isGstRegistered: boolean }> = [
-      { perNight: 3000, nights: 1, isGstRegistered: true },
-      { perNight: 3000, nights: 2, isGstRegistered: false },
-      { perNight: 8000, nights: 3, isGstRegistered: true },
+      { perNight: 3000, nights: 1, isGstRegistered: true }, // 5% slab, registered
+      { perNight: 3000, nights: 2, isGstRegistered: false }, // no GST, not registered
+      { perNight: 8000, nights: 3, isGstRegistered: true }, // 18% slab, registered
     ];
 
     for (const { perNight, nights, isGstRegistered } of cases) {
@@ -61,13 +66,19 @@ describe('guestPriceEstimate GST slab (TASK-2870/2871)', () => {
       );
       const collapsedTotal = Number(collapsedLabel.match(/₹(\d+)/)![1]);
       expect(expandedTotal).toBe(collapsedTotal);
+      const naiveGstOnly = Math.round(
+        perNight * nights * (isGstRegistered ? (perNight <= 7500 ? 1.05 : 1.18) : 1),
+      );
+      expect(expandedTotal).toBeGreaterThan(naiveGstOnly);
     }
   });
 
-  it('TASK-4832 / TASK-4913 / TASK-102037: estTotal folds in the 3% payment-processing fee on base only, zero GST on top', () => {
-    // 3000 × 1 night, no GST on top → base 3000, +3% fee (base) = 3090.
+  it('TASK-4832 / TASK-4913: estTotalInclGst folds in slab GST (when registered) and 3% payment-processing fee on base only', () => {
+    // Non-registered host (and default): 3000 × 1 night, no GST → base 3000, +3% fee (base) = 3090.
+    expect(estTotalInclGst(3000, 1, 3)).toBe(3090);
     expect(estTotalInclGst(3000, 1, 3, false)).toBe(3090);
-    expect(estTotalInclGst(3000, 1, 3, true)).toBe(3090);
+    // Registered host, 5% slab: 3000 + 150 (GST) + 90 (3% of base only) = 3240.
+    expect(estTotalInclGst(3000, 1, 3, true)).toBe(3240);
     // nights floors at 1 to mirror the collapsed helper.
     expect(estTotalInclGst(3000, 0, 3, false)).toBe(3090);
   });
@@ -150,51 +161,143 @@ describe('estTotalInclGst / formatEstTotalInclGst — TASK-7543 search-card esti
     expect(estTotalInclGst(600, 1, 3)).toBe(618);
   });
 
-  it('TASK-102037 (ADR-0107): estimator computes clean total with zero GST added on top', () => {
-    // 6,000 + 3% of 6,000 (180) = 6,180 (zero GST on top per ADR-0107)
-    expect(estTotalInclGst(6000, 1, 3, true)).toBe(6180);
-    expect(estTotalInclGst(6000, 1, 3, true, 6000)).toBe(6180);
+  it('TASK-7543: GST band follows the CHARGED (post-discount) rate when isGstRegistered=true', () => {
+    // 6,000 + 5% GST (300) + 3% fee of base (180) = 6,480.
+    expect(estTotalInclGst(6000, 1, 3, true)).toBe(6480);
+    expect(estTotalInclGst(6000, 1, 3, true, 6000)).toBe(6480);
     const label = formatEstTotalInclGst(6000, 1, (n) => `₹${n}`, 3, true);
-    expect(label).not.toContain('GST');
+    expect(label).toContain('5% GST');
+
+    // Non-registered host keeps zero GST: 6,000 + 180 = 6,180.
+    expect(estTotalInclGst(6000, 1, 3, false)).toBe(6180);
+    expect(formatEstTotalInclGst(6000, 1, (n) => `₹${n}`, 3, false)).not.toContain('GST');
   });
 
   it('defaults chargedPerNight to perNight for callers with no separate override (backward compatible)', () => {
     expect(estTotalInclGst(8000, 2, 3, true)).toBe(estTotalInclGst(8000, 2, 3, true, 8000));
-    expect(formatEstTotalInclGst(8000, 2, (n) => `₹${n}`, 3)).toBe(
+    expect(formatEstTotalInclGst(8000, 2, (n) => `₹${n}`, 3, true)).toBe(
       formatEstTotalInclGst(8000, 2, (n) => `₹${n}`, 3, true, 8000),
     );
   });
 
-  it('TASK-102037: search-card estimator renders no GST line across rates', () => {
-
+  it('TASK-7540: search-card estimator reflects 0% (<1000), 5% (1000..7500), 18% (>7500) slabs when registered', () => {
     const total = estTotalInclGst(900, 1, 3, true);
     const label = formatEstTotalInclGst(900, 1, (n) => `₹${n}`, 3, true);
     expect(label).not.toContain('GST');
-    // 900 + 3% of 900 (27) = 927.
+    // 900 + 3% of 900 (27) = 927 (exempt).
     expect(total).toBe(927);
 
     const label1050 = formatEstTotalInclGst(1050, 1, (n) => `₹${n}`, 3, true);
-    expect(label1050).not.toContain('GST');
+    expect(label1050).toContain('5% GST');
+
+    const label7500 = formatEstTotalInclGst(7500, 1, (n) => `₹${n}`, 3, true);
+    expect(label7500).toContain('5% GST');
 
     const label7600 = formatEstTotalInclGst(7600, 1, (n) => `₹${n}`, 3, true);
-    expect(label7600).not.toContain('GST');
+    expect(label7600).toContain('18% GST');
   });
 
-  it('TASK-102042: exempt 800 and upper 8000 bands est-total matches zero-GST breakdown within ₹1', () => {
-    for (const perNight of [800, 8000]) {
+  it('exempt 800 and upper 8000 bands est-total matches server GST+fee breakdown within ₹1 when registered', () => {
+    const cases = [
+      { perNight: 800, gstPct: 0, expectGst: false },
+      { perNight: 8000, gstPct: 18, expectGst: true },
+    ];
+    for (const { perNight, gstPct, expectGst } of cases) {
       const nights = 2;
       const base = perNight * nights;
+      const gst = Math.round((base * gstPct) / 100);
       const fee = Math.round((base * 3) / 100);
-      const serverTotal = base + fee;
+      const serverTotal = base + gst + fee;
       const est = estTotalInclGst(perNight, nights, 3, true);
       expect(Math.abs(est - serverTotal)).toBeLessThanOrEqual(1);
-      expect(formatEstTotalInclGst(perNight, nights, (n) => `₹${n}`, 3, true)).not.toContain('GST');
+      const formatted = formatEstTotalInclGst(perNight, nights, (n) => `₹${n}`, 3, true);
+      if (expectGst) expect(formatted).toContain(`${gstPct}% GST`);
+      else expect(formatted).not.toContain('GST');
     }
   });
 });
 
-describe('computeCheckoutTotal — TASK-102037 zero GST added on top at checkout', () => {
-  it('prefers server finalAmount and has zero GST line terms', () => {
+describe('computeCheckoutTotal — server-authoritative exclusive GST at checkout', () => {
+  it('uses explicit serverGstAmount & serverGstPercent for GST-enabled quote (Atlas Homes 5% GST + 3% fee)', () => {
+    // base=2550, disc=204 -> net=2346; GST 5%=117.30; fee 3%=70.38; final=2533.68
+    const result = computeCheckoutTotal({
+      baseAmount: 2550,
+      globalDiscountAmount: 204,
+      convenienceFeeAmount: 70.38,
+      nights: 1,
+      serverFinalAmount: 2533.68,
+      serverGstAmount: 117.3,
+      serverGstPercent: 5,
+      addOnsTotal: 0,
+      promoDiscountAmount: 0,
+      referralDiscountAmount: 0,
+    });
+
+    expect(result.discountedSubtotal).toBe(2346);
+    expect(result.gstSlabPercent).toBe(5);
+    expect(result.gstLineAmount).toBe(117.3);
+    expect(result.displayTotal).toBe(2533.68);
+
+    // Reconciliation must include GST in grossRows so GST is never absorbed into base or weekend adjustment.
+    const rec = resolveCheckoutChargeReconciliation({
+      baseAmount: 2550,
+      cleaningFeeAmount: 0,
+      touristTaxAmount: 0,
+      displayedFeeAmount: 70.38,
+      gstLineAmount: result.gstLineAmount,
+      displayTotal: result.displayTotal,
+      nights: 1,
+      genuineDiscountAmount: 204,
+    });
+    expect(rec.weekendAdjustmentRow).toBeNull();
+    expect(rec.reconciledIntoBaseAmount).toBe(0);
+    expect(rec.discountRowAmount).toBe(204);
+    expect(
+      rec.effectiveBaseAmount - rec.discountRowAmount + Math.round(result.gstLineAmount) + Math.round(70.38),
+    ).toBe(Math.round(result.displayTotal));
+  });
+
+  it('returns zero GST when serverGstAmount is explicitly 0 (non-GST host)', () => {
+    const result = computeCheckoutTotal({
+      baseAmount: 7000,
+      globalDiscountAmount: 0,
+      convenienceFeeAmount: 210,
+      nights: 2,
+      serverFinalAmount: 7210,
+      serverGstAmount: 0,
+      serverGstPercent: 0,
+      addOnsTotal: 0,
+      promoDiscountAmount: 0,
+      referralDiscountAmount: 0,
+    });
+
+    expect(result.displayTotal).toBe(7210);
+    expect(result.gstLineAmount).toBe(0);
+    expect(result.gstSlabPercent).toBeNull();
+  });
+
+  it('backs out GST cleanly from serverFinalAmount near the ₹7,500 boundary when explicit serverGstAmount is absent', () => {
+    const convenienceFeeAmount = 473;
+    const serverFinalAmount = 15_001 + 750 + convenienceFeeAmount; // 16,224 (5% GST)
+
+    const result = computeCheckoutTotal({
+      baseAmount: 15_001,
+      globalDiscountAmount: 0,
+      convenienceFeeAmount,
+      nights: 2,
+      serverFinalAmount,
+      addOnsTotal: 0,
+      promoDiscountAmount: 0,
+      referralDiscountAmount: 0,
+    });
+
+    expect(accommodationGstSlabPercentForChargedRate(result.perNight)).toBe(18);
+    expect(result.displayTotal).toBe(serverFinalAmount);
+    expect(result.gstLineAmount).toBe(750);
+    expect(result.gstSlabPercent).toBe(5);
+  });
+
+  it('returns zero GST when serverFinalAmount has no GST baked in (non-GST host without explicit serverGstAmount)', () => {
     const convenienceFeeAmount = 450;
     const serverFinalAmount = 15_001 + convenienceFeeAmount;
 
@@ -214,11 +317,12 @@ describe('computeCheckoutTotal — TASK-102037 zero GST added on top at checkout
     expect(result.gstSlabPercent).toBeNull();
   });
 
-  it('TASK-5185 / TASK-102037: tourist tax is preserved without GST on top', () => {
+  it('TASK-5185: tourist tax is never folded into backed-out GST', () => {
     const baseAmount = 10_000;
+    const gstAmount = 500;
     const touristTaxAmount = 500;
     const convenienceFeeAmount = 300;
-    const serverFinalAmount = baseAmount + touristTaxAmount + convenienceFeeAmount;
+    const serverFinalAmount = baseAmount + gstAmount + touristTaxAmount + convenienceFeeAmount;
 
     const result = computeCheckoutTotal({
       baseAmount,
@@ -233,31 +337,33 @@ describe('computeCheckoutTotal — TASK-102037 zero GST added on top at checkout
     });
 
     expect(result.displayTotal).toBe(serverFinalAmount);
-    expect(result.gstLineAmount).toBe(0);
-    expect(result.gstSlabPercent).toBeNull();
+    expect(result.gstLineAmount).toBe(500);
+    expect(result.gstSlabPercent).toBe(5);
     expect(result.touristTaxAmount).toBe(500);
   });
 
   it('layers add-ons, promo, and referral on top of the server finalAmount', () => {
-    const serverFinalAmount = 15_474;
+    const serverFinalAmount = 16_224;
     const result = computeCheckoutTotal({
       baseAmount: 15_001,
       globalDiscountAmount: 0,
       convenienceFeeAmount: 473,
       nights: 2,
       serverFinalAmount,
+      serverGstAmount: 750,
+      serverGstPercent: 5,
       addOnsTotal: 500,
       promoDiscountAmount: 200,
       referralDiscountAmount: 100,
     });
 
     expect(result.displayTotal).toBe(serverFinalAmount + 500 - 200 - 100);
-    expect(result.gstLineAmount).toBe(0);
+    expect(result.gstLineAmount).toBe(750);
+    expect(result.gstSlabPercent).toBe(5);
   });
 
-  it('computes fallback total with zero GST when no server finalAmount is present', () => {
-    // ₹15,000 + ₹450 conv fee = 15,450 (zero GST on top).
-    const result = computeCheckoutTotal({
+  it('offline fallback (no serverFinalAmount): zero GST unless isGstRegistered=true', () => {
+    const nonGst = computeCheckoutTotal({
       baseAmount: 15_000,
       globalDiscountAmount: 0,
       convenienceFeeAmount: 450,
@@ -268,9 +374,25 @@ describe('computeCheckoutTotal — TASK-102037 zero GST added on top at checkout
       referralDiscountAmount: 0,
     });
 
-    expect(result.gstSlabPercent).toBeNull();
-    expect(result.gstLineAmount).toBe(0);
-    expect(result.displayTotal).toBe(15_450);
+    expect(nonGst.gstSlabPercent).toBeNull();
+    expect(nonGst.gstLineAmount).toBe(0);
+    expect(nonGst.displayTotal).toBe(15_450);
+
+    const registered = computeCheckoutTotal({
+      baseAmount: 15_000,
+      globalDiscountAmount: 0,
+      convenienceFeeAmount: 450,
+      nights: 2,
+      serverFinalAmount: null,
+      isGstRegistered: true,
+      addOnsTotal: 0,
+      promoDiscountAmount: 0,
+      referralDiscountAmount: 0,
+    });
+
+    expect(registered.gstSlabPercent).toBe(5);
+    expect(registered.gstLineAmount).toBe(750);
+    expect(registered.displayTotal).toBe(16_200);
   });
 });
 

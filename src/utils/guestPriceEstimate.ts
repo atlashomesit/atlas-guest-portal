@@ -80,8 +80,16 @@ export type CheckoutTotalInput = {
   nights: number;
   /** Server-authoritative base-stay total from the hold breakdown; null/≤0 when unavailable. */
   serverFinalAmount: number | null;
+  /** Explicit server-quoted accommodation GST amount (INR); 0 when GST does not apply. */
+  serverGstAmount?: number | null;
+  /** Explicit server-quoted accommodation GST slab percent (e.g. 5 or 18); 0/null when GST does not apply. */
+  serverGstPercent?: number | null;
+  /** Non-room server charges already inside serverFinalAmount so backed-out GST never absorbs them. */
+  otherServerChargesAmount?: number;
   /** TASK-5185: tourism tax already inside serverFinalAmount — must not be folded into GST. */
   touristTaxAmount?: number;
+  /** Client fallback gate: only estimate slab GST offline/without serverFinalAmount when explicitly true. */
+  isGstRegistered?: boolean;
   addOnsTotal: number;
   /** GCP-066: the guest fee the server takes on the add-ons; see addOnGuestFee. */
   addOnFeeAmount?: number;
@@ -117,7 +125,11 @@ export function computeCheckoutTotal(input: CheckoutTotalInput): CheckoutTotalBr
     convenienceFeeAmount,
     nights,
     serverFinalAmount,
+    serverGstAmount,
+    serverGstPercent,
+    otherServerChargesAmount = 0,
     touristTaxAmount: touristTaxInput = 0,
+    isGstRegistered = false,
     addOnsTotal,
     addOnFeeAmount = 0,
     promoDiscountAmount,
@@ -127,21 +139,67 @@ export function computeCheckoutTotal(input: CheckoutTotalInput): CheckoutTotalBr
   const safeNum = (v: number | null | undefined): number =>
     typeof v === 'number' && Number.isFinite(v) ? v : 0;
 
-  // TASK-4421: global discount applies before fee; per-night uses the post-discount base.
+  // TASK-4421: global discount applies before GST/fee; per-night uses the post-discount base.
   const discountedSubtotal = Math.max(0, safeNum(baseAmount) - safeNum(globalDiscountAmount));
   const perNight = Number.isFinite(nights) && nights > 0 ? Math.round(discountedSubtotal / nights) : 0;
   const touristTaxAmount = Math.max(0, Number.isFinite(Number(touristTaxInput)) ? Number(touristTaxInput) : 0);
-
-  // TASK-102037 (ADR-0107): Zero GST added on top at guest checkout time.
-  const gstLineAmount = 0;
-  const gstSlabPercent = null;
+  const safeFeeAmount = Math.max(0, safeNum(convenienceFeeAmount));
+  const otherServerCharges = Math.max(0, safeNum(otherServerChargesAmount));
 
   const hasServerFinal =
     typeof serverFinalAmount === 'number' && Number.isFinite(serverFinalAmount) && serverFinalAmount > 0;
+  const hasExplicitServerGst =
+    typeof serverGstAmount === 'number' && Number.isFinite(serverGstAmount);
+
+  let gstLineAmount = 0;
+  let gstSlabPercent: number | null = null;
+
+  if (hasExplicitServerGst) {
+    if ((serverGstAmount as number) > 0) {
+      gstLineAmount = Math.round((serverGstAmount as number) * 100) / 100;
+      gstSlabPercent =
+        typeof serverGstPercent === 'number' && Number.isFinite(serverGstPercent) && serverGstPercent > 0
+          ? serverGstPercent
+          : discountedSubtotal > 0
+            ? Math.round((gstLineAmount / discountedSubtotal) * 100)
+            : null;
+    }
+  } else if (hasServerFinal) {
+    // Back out accommodation GST from authoritative serverFinalAmount when positive,
+    // subtracting tourist tax and any itemized non-room charges so GST never absorbs them.
+    // Only attribute a remainder to GST when it matches an actual Indian GST slab (5% / 18%)
+    // or an explicit serverGstPercent — never steal unitemized weekend/rate variances (GUEST-049).
+    const rawDerivedGst =
+      (serverFinalAmount as number) - discountedSubtotal - safeFeeAmount - touristTaxAmount - otherServerCharges;
+    const roundedDerivedGst = Math.round(rawDerivedGst * 100) / 100;
+    const candidateSlabs =
+      typeof serverGstPercent === 'number' && Number.isFinite(serverGstPercent) && serverGstPercent > 0
+        ? [serverGstPercent]
+        : [5, 18];
+    const matchedSlab =
+      discountedSubtotal > 0 && Math.round(roundedDerivedGst) >= 1
+        ? candidateSlabs.find((pct) => {
+            const expected = (discountedSubtotal * pct) / 100;
+            const tolerance = Math.max(2, Math.round(discountedSubtotal * 0.002));
+            return Math.abs(roundedDerivedGst - expected) <= tolerance;
+          }) ?? null
+        : null;
+    if (matchedSlab != null) {
+      gstLineAmount = roundedDerivedGst;
+      gstSlabPercent = matchedSlab;
+    }
+  } else if (isGstRegistered === true) {
+    // Offline fallback only when the host is explicitly GST-registered.
+    const fallbackSlab = accommodationGstSlabPercentForChargedRate(perNight);
+    if (fallbackSlab != null && fallbackSlab > 0 && discountedSubtotal > 0) {
+      gstLineAmount = accommodationGstLineAmount(discountedSubtotal, perNight);
+      gstSlabPercent = gstLineAmount > 0 ? fallbackSlab : null;
+    }
+  }
 
   const baseStayTotal = hasServerFinal
     ? (serverFinalAmount as number)
-    : discountedSubtotal + Math.max(0, safeNum(convenienceFeeAmount)) + touristTaxAmount;
+    : discountedSubtotal + gstLineAmount + safeFeeAmount + touristTaxAmount;
 
   const displayTotal = Math.max(
     1,
@@ -326,8 +384,9 @@ export function resolveCheckoutChargeReconciliation(
   const extraPortion = Math.min(base, Math.max(0, Math.round(Number(input.extraGuestPortion) || 0)));
   const childCharge = Math.max(0, Math.round(Number(input.childChargeAmount) || 0));
   const explicitWeekend = Math.max(0, Math.round(Number(input.weekendRateAdjustmentAmount) || 0));
+  const gst = Math.max(0, Math.round(Number(input.gstLineAmount) || 0));
   const touristTax = Math.max(0, Math.round(Number(input.touristTaxAmount) || 0));
-  const fee = Math.max(0, Number(input.displayedFeeAmount ?? input.serviceFeeAmount ?? input.convenienceFeeAmount) || 0);
+  const fee = Math.max(0, Math.round(Number(input.displayedFeeAmount ?? input.serviceFeeAmount ?? input.convenienceFeeAmount) || 0));
   const confirmedPromo = Number(input.confirmedPromoDiscount ?? input.promoDiscountAmount) || 0;
   const netAdjust =
     (Number(input.addOnsTotal) || 0) -
@@ -361,8 +420,8 @@ export function resolveCheckoutChargeReconciliation(
         }
       : null;
 
-  const grossRows = base + cleaning + breakfastExtra + lowerBunkSurcharge + petFee + extraGuest + childCharge + explicitWeekend + touristTax + fee;
-  const plug = discountPlugRow(grossRows, netAdjust, input.displayTotal);
+  const grossRows = base + cleaning + breakfastExtra + lowerBunkSurcharge + petFee + extraGuest + childCharge + explicitWeekend + gst + touristTax + fee;
+  const plug = discountPlugRow(grossRows, netAdjust, Math.round(input.displayTotal));
 
   let effectiveBaseAmount = base;
   let weekendAdjustmentRow: { label: string; amount: number } | null =
@@ -422,15 +481,27 @@ export function resolveCheckoutChargeReconciliation(
   };
 }
 
-/** Legacy aliases retained for zero-GST compatibility (ADR-0107) */
+/**
+ * Single source of truth for the guest est-total number (room fare × nights + slab GST when
+ * `isGstRegistered === true` + payment-processing fee on base only).
+ * Defaults `isGstRegistered` to `false` so non-GST hosts are never over-quoted.
+ */
 export function estTotalInclGst(
   perNight: number,
   nights: number,
   convenienceFeePercent: number,
-  _isGstRegistered: boolean = true,
-  _chargedPerNight: number = perNight,
+  isGstRegistered: boolean = false,
+  chargedPerNight: number = perNight,
 ): number {
-  return estTotal(perNight, nights, convenienceFeePercent);
+  const safeRate = Number.isFinite(perNight) && perNight > 0 ? perNight : 0;
+  const stayNights = Number.isFinite(nights) ? Math.max(1, nights) : 1;
+  const safeFeePct = Number.isFinite(convenienceFeePercent) && convenienceFeePercent > 0 ? convenienceFeePercent : 0;
+  const baseTotal = safeRate * stayNights;
+  const gstPct = isGstRegistered ? (accommodationGstSlabPercentForChargedRate(chargedPerNight) ?? 0) : 0;
+  const gstAmount = gstPct > 0 ? Math.round((baseTotal * gstPct) / 100) : 0;
+  // TASK-4913: payment-processing fee is computed on BASE accommodation only (not base + GST).
+  const convenienceFee = Math.round((baseTotal * safeFeePct) / 100);
+  return Math.round(baseTotal + gstAmount + convenienceFee);
 }
 
 export function formatEstTotalInclGst(
@@ -438,8 +509,16 @@ export function formatEstTotalInclGst(
   nights: number,
   formatCurrency: (amount: number, options?: { maximumFractionDigits?: number }) => string,
   convenienceFeePercent: number | null = null,
-  _isGstRegistered: boolean = true,
-  _chargedPerNight: number = perNight,
+  isGstRegistered: boolean = false,
+  chargedPerNight: number = perNight,
 ): string {
-  return formatEstTotal(perNight, nights, formatCurrency, convenienceFeePercent);
+  if (feePercent(convenienceFeePercent) === null) return "Total confirmed after choosing dates.";
+  const stayNights = Number.isFinite(nights) ? Math.max(1, nights) : 1;
+  const safeFeePct = Number.isFinite(convenienceFeePercent) && convenienceFeePercent! > 0 ? convenienceFeePercent! : 0;
+  const gstPct = isGstRegistered ? (accommodationGstSlabPercentForChargedRate(chargedPerNight) ?? 0) : 0;
+  const total = estTotalInclGst(perNight, stayNights, safeFeePct, isGstRegistered, chargedPerNight);
+  const nightLabel = stayNights === 1 ? '1 night' : `${stayNights} nights`;
+  const gstLabel = gstPct > 0 ? `incl. ${gstPct}% GST ${safeFeePct > 0 ? '+ ' : ''}` : '';
+  const feeLabel = safeFeePct > 0 ? `${gstLabel}${safeFeePct}% payment processing ` : gstLabel;
+  return `${formatCurrency(total, { maximumFractionDigits: 0 })} est. total ${feeLabel}(${nightLabel})`.trim();
 }
