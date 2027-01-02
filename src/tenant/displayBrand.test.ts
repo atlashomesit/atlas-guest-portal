@@ -1,6 +1,7 @@
 import { describe, expect, it, beforeEach } from "vitest";
 import { _setTenantContextForTests, type TenantInfo } from "./tenantContext";
 import {
+  applyMarketplaceBrand,
   withTenantBrandInCopy,
   getTenantBrandName,
   getTenantContactEmail,
@@ -206,6 +207,84 @@ describe("TASK-4899: isNeutralBrandingMode / brand-name+email fallbacks", () => 
       } as TenantInfo);
       expect(getTenantContactEmail("support")).toContain("atlastays.com");
       expect(getTenantContactEmail("privacy")).toContain("atlastays.com");
+    });
+  });
+
+  describe("TASK-1040675: applyMarketplaceBrand scrubs all host-specific Tenant 1 fields on marketplace root", () => {
+    const leakyMarketplacePayload: TenantInfo = {
+      slug: "marketplace",
+      name: "Atlas",
+      brandName: "Atlas",
+      brandNameLong: "Atlas Homes",
+      displayMerchantName: "Atlas Homes",
+      isMarketplaceRoot: true,
+      logoUrl: "https://blob.example.com/atlas-homes-logo.png",
+      whatsappBookingPhone: "919999916048",
+      mapLocation: { lat: 17.493, lng: 78.399, zoom: 15, markerLabel: "Atlas Homes KPHB" },
+      locationContent: { subtitle: "KPHB Phase 1" },
+      city: "Raipur",
+      hostName: "Sreekar",
+      gstin: "22AAAAA0000A1Z5",
+      upiVpa: "atlashomes@upi",
+      upiQrAssetUrl: "https://blob.example.com/qr.png",
+      upiInstructions: "Pay to Atlas Homes",
+      legalContactPack: {
+        legalName: "Atlas homes",
+        displayName: "Atlas E2E Homestay",
+        contactEmail: "atlashomeskphb@gmail.com",
+        contactPhone: "+91 99999 16048",
+        ownerPhone: "+91 99999 16048",
+        grievanceOfficerName: "Atlas Host Officer",
+        registeredAddress: "E2E GST fixture address, Raipur",
+        city: "Raipur",
+        state: "Chhattisgarh",
+        pincode: "492001",
+        gstin: "22AAAAA0000A1Z5",
+        showAtlasFooterCredit: true,
+        isCustomDomain: false,
+      },
+    };
+
+    it("scrubs merchant, map, logo, WhatsApp, UPI, and legalContactPack host fields when isMarketplaceRoot is true", () => {
+      const scrubbed = applyMarketplaceBrand(leakyMarketplacePayload);
+      expect(scrubbed.name).toBe(MARKETPLACE_BRAND_BASELINE);
+      expect(scrubbed.brandName).toBe(MARKETPLACE_BRAND_BASELINE);
+      expect(scrubbed.brandNameLong).toBe(MARKETPLACE_BRAND_BASELINE);
+      expect(scrubbed.displayMerchantName).toBeUndefined();
+      expect(scrubbed.logoUrl).toBeUndefined();
+      expect(scrubbed.whatsappBookingPhone).toBeUndefined();
+      expect(scrubbed.mapLocation).toBeUndefined();
+      expect(scrubbed.locationContent).toBeUndefined();
+      expect(scrubbed.city).toBeUndefined();
+      expect(scrubbed.hostName).toBeUndefined();
+      expect(scrubbed.gstin).toBeUndefined();
+      expect(scrubbed.upiVpa).toBeUndefined();
+      expect(scrubbed.upiQrAssetUrl).toBeUndefined();
+      expect(scrubbed.upiInstructions).toBeUndefined();
+
+      expect(scrubbed.legalContactPack?.legalName).toBe(MARKETPLACE_BRAND_BASELINE);
+      expect(scrubbed.legalContactPack?.displayName).toBe(MARKETPLACE_BRAND_BASELINE);
+      expect(scrubbed.legalContactPack?.contactEmail).toBeUndefined();
+      expect(scrubbed.legalContactPack?.contactPhone).toBeUndefined();
+      expect(scrubbed.legalContactPack?.ownerPhone).toBeUndefined();
+      expect(scrubbed.legalContactPack?.grievanceOfficerName).toBeUndefined();
+      expect(scrubbed.legalContactPack?.registeredAddress).toBeUndefined();
+      expect(scrubbed.legalContactPack?.city).toBeUndefined();
+      expect(scrubbed.legalContactPack?.state).toBeUndefined();
+      expect(scrubbed.legalContactPack?.pincode).toBeUndefined();
+      expect(scrubbed.legalContactPack?.gstin).toBeUndefined();
+      expect(scrubbed.legalContactPack?.showAtlasFooterCredit).toBe(true);
+      expect(scrubbed.legalContactPack?.isCustomDomain).toBe(false);
+    });
+
+    it("preserves every host field untouched when isMarketplaceRoot is false", () => {
+      const hostTenant: TenantInfo = { ...leakyMarketplacePayload, slug: "atlas", isMarketplaceRoot: false };
+      const out = applyMarketplaceBrand(hostTenant);
+      expect(out).toBe(hostTenant);
+      expect(out.displayMerchantName).toBe("Atlas Homes");
+      expect(out.mapLocation?.lat).toBe(17.493);
+      expect(out.legalContactPack?.city).toBe("Raipur");
+      expect(out.legalContactPack?.state).toBe("Chhattisgarh");
     });
   });
 });
