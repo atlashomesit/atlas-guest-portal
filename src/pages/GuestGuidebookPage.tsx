@@ -6,6 +6,7 @@ import { useTranslation } from '@/i18n';
 import { useRegisterGuestStayMeta } from '@/contexts/GuestStayContext';
 import { useIsGuestLinkPage } from '@/utils/guestLinkPage';
 import { resolveGoogleMapsLink } from '@/utils/mapsUrl';
+import { OfflineGuidebookDownloadButton } from '@/components/booking/OfflineGuidebookDownloadButton'; // GUEST-100 / ENG-090
 
 interface GuidebookPin {
   id?: string;
@@ -211,8 +212,8 @@ export default function GuestGuidebookPage() {
             )}
           </div>
         )}
-        {guidebookPdfUrl && (
-          <div className="mt-3">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {guidebookPdfUrl && (
             <a
               href={guidebookPdfUrl}
               target="_blank"
@@ -223,8 +224,30 @@ export default function GuestGuidebookPage() {
             >
               {t('confirmation.downloadGuidebookPdf')}
             </a>
-          </div>
-        )}
+          )}
+          <OfflineGuidebookDownloadButton
+            guidebook={{
+              propertyName: guide.propertyName,
+              bookingCode: bookingIdForPdf ? `BK-${bookingIdForPdf}` : `${guide.tenantSlug}-${guide.listingId}`,
+              checkInDate: guide.checkInTime || '',
+              checkOutDate: guide.checkOutTime || '',
+              address: guide.propertyAddress || undefined,
+              wifiNetwork: wifiNetwork || undefined,
+              wifiPassword: wifiPassphrase || undefined,
+              hostPhone: guide.hostContactPhone || undefined,
+              houseRules: guide.houseRules
+                ? guide.houseRules.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+                : undefined,
+              localTips: pins
+                .map((pin) => {
+                  const title = (pin.name ?? pin.title ?? '').trim();
+                  const note = (pin.note ?? pin.description ?? '').trim();
+                  return title && note ? `${title}: ${note}` : title || note;
+                })
+                .filter(Boolean),
+            }}
+          />
+        </div>
       </header>
 
       <section className="rounded-2xl border border-border-subtle bg-bg-surface p-5 shadow-level1 space-y-2" data-testid="guidebook-wifi-card">

@@ -113,24 +113,38 @@ export function getSiteBrandName(): string {
 }
 
 /**
- * GUEST-204: the API's atlastays.com tenant record still carries the Atlas Homes host record (name, email, phone,
- * address, logo). Drop those so atlastays.com speaks as the marketplace brand and uses the canonical marketplace
- * support email & phones (`+91-70324-31991` primary, `+91-70324-93290` secondary) instead of a host admin line.
+ * GUEST-204 / TASK-1040675: when `isMarketplaceRoot` is true (atlastays.com apex), scrub all
+ * host-specific Tenant 1 profile, merchant, payment, map, and legal contact fields so the
+ * marketplace root always speaks strictly as Atlastays and never leaks a host tenant's identity.
  */
 export function applyMarketplaceBrand<T extends {
   isMarketplaceRoot?: boolean;
   name: string;
   brandName?: string;
   brandNameLong?: string;
+  displayMerchantName?: string;
   logoUrl?: string;
   whatsappBookingPhone?: string;
+  mapLocation?: unknown;
+  locationContent?: unknown;
+  city?: string;
+  hostName?: string;
+  gstin?: string;
+  upiVpa?: string;
+  upiQrAssetUrl?: string;
+  upiInstructions?: string;
   legalContactPack?: {
     legalName?: string;
     displayName?: string;
     contactEmail?: string;
     contactPhone?: string;
     ownerPhone?: string;
+    grievanceOfficerName?: string;
     registeredAddress?: string;
+    city?: string;
+    state?: string;
+    pincode?: string;
+    gstin?: string;
   };
 }>(info: T): T {
   if (!info.isMarketplaceRoot) return info;
@@ -139,8 +153,17 @@ export function applyMarketplaceBrand<T extends {
     name: MARKETPLACE_BRAND_BASELINE,
     brandName: MARKETPLACE_BRAND_BASELINE,
     brandNameLong: MARKETPLACE_BRAND_BASELINE,
+    displayMerchantName: undefined,
     logoUrl: undefined,
     whatsappBookingPhone: undefined,
+    mapLocation: undefined,
+    locationContent: undefined,
+    city: undefined,
+    hostName: undefined,
+    gstin: undefined,
+    upiVpa: undefined,
+    upiQrAssetUrl: undefined,
+    upiInstructions: undefined,
     legalContactPack: info.legalContactPack && {
       ...info.legalContactPack,
       legalName: MARKETPLACE_BRAND_BASELINE,
@@ -148,7 +171,12 @@ export function applyMarketplaceBrand<T extends {
       contactEmail: undefined,
       contactPhone: undefined,
       ownerPhone: undefined,
+      grievanceOfficerName: undefined,
       registeredAddress: undefined,
+      city: undefined,
+      state: undefined,
+      pincode: undefined,
+      gstin: undefined,
     },
   };
 }
