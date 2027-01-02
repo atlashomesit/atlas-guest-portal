@@ -197,7 +197,7 @@ export default function RecentlyViewedPage() {
                               estimateNights,
                               formatDisplayCurrency,
                               processingFeePercent,
-                              live?.isGstRegistered ?? true,
+                              live?.isGstRegistered ?? false,
                               hasCompare && stored != null && stored > headlinePrice ? stored : headlinePrice,
                             )}
                           </p>

@@ -22,7 +22,7 @@
  *   `discountAmount` (the tenant GLOBAL discount) is applied AFTER `BaseAmount` is fixed.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { addDays, nextFriday } from 'date-fns';
 import { toISODate } from '@/utils/dateRange';
@@ -33,6 +33,7 @@ import { settle } from '../../test/settle';
 const mocks = vi.hoisted(() => ({
   fetchCalendarPricing: vi.fn(),
   fetchGuestPriceBreakdown: vi.fn(),
+  updateBooking: vi.fn(),
   booking: { checkIn: null as string | null, checkOut: null as string | null, guests: 2 },
   // TASK-10298998: switchable so the same widget can be measured on an ONLINE host and a WhatsApp hand-off host.
   tenant: {
@@ -73,7 +74,7 @@ vi.mock('@/api/listingClient', async (importOriginal) => ({
   fetchPublicListings: async () => [],
 }));
 vi.mock('@/contexts/BookingContext', () => ({
-  useBooking: () => ({ booking: mocks.booking, updateBooking: vi.fn() }),
+  useBooking: () => ({ booking: mocks.booking, updateBooking: mocks.updateBooking }),
 }));
 vi.mock('@/contexts/ListingPhotosContext', () => ({
   useListingPhotosFromApi: () => ({ getUrlsForListingId: () => undefined }),
@@ -164,6 +165,7 @@ async function renderBreakdown(scenario: Scenario) {
     boxSub: document.querySelector('.lv-booking-sub')?.textContent ?? '',
     stickyTotal: mocks.sticky.totalAmount,
     feeRow: rowsContainer.querySelector('[data-testid="bw-bd-service-fee-row"]'),
+    gstRow: rowsContainer.querySelector('[data-testid="bw-bd-gst-row"]'),
     // Founder ruling 2026-10-21: the direct-booking discount is its own line ("−₹2,100"), so a minus row
     // subtracts — exactly as a guest reading the breakdown would add it up.
     lineTotal: itemRows.reduce((sum, r) => {
@@ -362,6 +364,106 @@ describe('UnitBookingWidget — TASK-8293: rendered line items sum to the render
     expect(screen.getByTestId('bw-bd-tourist-tax-row')).toBeInTheDocument();
     expect(lineTotal).toBe(total);
     expect(total).toBe(10800);
+  });
+
+  it('GST-enabled quote (Atlas Homes: base=2550, disc=204, GST 5%=117.30, fee 3%=70.38, final=2533.68) renders BOTH GST (5%) and Payment processing (3%) summing to Total', async () => {
+    const { total, lineTotal, accommodation, directDiscount, gstRow, feeRow } = await renderBreakdown({
+      nights: 1,
+      calendarPerNight: 2346,
+      quote: {
+        baseAmount: 2550,
+        discountAmount: 204,
+        losDiscountAmount: 0,
+        lastMinuteDiscountAmount: 0,
+        repeatGuestDiscountAmount: 0,
+        longStayDiscountAmount: 0,
+        convenienceFeeAmount: 70.38,
+        convenienceFeePercent: 3,
+        touristTaxAmount: 0,
+        gstPercent: 5,
+        gstAmount: 117.3,
+        finalAmount: 2533.68,
+      },
+    });
+
+    expect(accommodation).toBe(2550);
+    expect(directDiscount).toBe(204);
+    expect(gstRow).not.toBeNull();
+    expect(gstRow?.textContent).toContain('GST (5%)');
+    expect(feeRow).not.toBeNull();
+    expect(feeRow?.textContent).toContain('Payment processing (3%)');
+    expect(total).toBe(2534);
+    expect(lineTotal).toBe(total);
+
+    // Clicking Reserve must forward authoritative gstAmount & gstPercent into BookingContext.holdPriceBreakdown.
+    fireEvent.click(screen.getByTestId('guest-booking-submit'));
+    await settle();
+    const reserveCall = mocks.updateBooking.mock.calls.find(
+      (call) => call[0] && typeof call[0] === 'object' && 'holdPriceBreakdown' in call[0],
+    );
+    expect(reserveCall?.[0]?.holdPriceBreakdown).toMatchObject({
+      gstAmount: 117.3,
+      gstPercent: 5,
+      finalAmount: 2533.68,
+    });
+  });
+
+  it('GST-enabled quote with tourist tax renders GST (5%), Tourist tax, and Payment processing (3%) summing to Total', async () => {
+    const { total, lineTotal, accommodation, gstRow, feeRow } = await renderBreakdown({
+      nights: 2,
+      calendarPerNight: 5000,
+      quote: {
+        baseAmount: 10000,
+        discountAmount: 0,
+        losDiscountAmount: 0,
+        lastMinuteDiscountAmount: 0,
+        repeatGuestDiscountAmount: 0,
+        longStayDiscountAmount: 0,
+        convenienceFeeAmount: 300,
+        convenienceFeePercent: 3,
+        touristTaxAmount: 500,
+        gstPercent: 5,
+        gstAmount: 500,
+        finalAmount: 11300,
+      },
+    });
+
+    expect(accommodation).toBe(10000);
+    expect(gstRow).not.toBeNull();
+    expect(gstRow?.textContent).toContain('GST (5%)');
+    expect(money(gstRow?.querySelector('.lv-num')?.textContent)).toBe(500);
+    expect(screen.getByTestId('bw-bd-tourist-tax-row')).toBeInTheDocument();
+    expect(feeRow).not.toBeNull();
+    expect(money(feeRow?.querySelector('.lv-num')?.textContent)).toBe(300);
+    expect(total).toBe(11300);
+    expect(lineTotal).toBe(total);
+  });
+
+  it('non-GST quote (gstPercent=0, gstAmount=0) renders ZERO GST row and sums cleanly', async () => {
+    const { total, lineTotal, accommodation, gstRow, feeRow } = await renderBreakdown({
+      nights: 2,
+      calendarPerNight: 5000,
+      quote: {
+        baseAmount: 10000,
+        discountAmount: 0,
+        losDiscountAmount: 0,
+        lastMinuteDiscountAmount: 0,
+        repeatGuestDiscountAmount: 0,
+        longStayDiscountAmount: 0,
+        convenienceFeeAmount: 300,
+        convenienceFeePercent: 3,
+        touristTaxAmount: 0,
+        gstPercent: 0,
+        gstAmount: 0,
+        finalAmount: 10300,
+      },
+    });
+
+    expect(accommodation).toBe(10000);
+    expect(gstRow).toBeNull();
+    expect(feeRow).not.toBeNull();
+    expect(total).toBe(10300);
+    expect(lineTotal).toBe(total);
   });
 
   it('PAY-1146: a quote with no payment fee shows no fee line, whatever the calendar says', async () => {

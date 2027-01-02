@@ -23,7 +23,8 @@ describe("TASK-102021: Guest checkout GST statement", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders 'INR' without GST claim under ADR-0107 (zero GST on top at guest checkout)", async () => {
+  it("renders GST (5%) row, Payment processing (3%) row, and 'Includes GST · INR' for GST-enabled checkout (Atlas Homes quote)", async () => {
+    _setTenantContextForTests({ slug: "atlas", name: "Atlas Homes", paymentProvider: "RAZORPAY", bookingMode: "ONLINE" });
     window.sessionStorage.setItem(
       CHECKOUT_HOLD_KEY,
       JSON.stringify({
@@ -33,21 +34,24 @@ describe("TASK-102021: Guest checkout GST statement", () => {
         holdUnitSlug: "atlas-unit",
         holdListingName: "Atlas Unit",
         checkIn: "2026-08-01",
-        checkOut: "2026-08-03",
+        checkOut: "2026-08-02",
         guests: 2,
         holdPriceBreakdown: {
-          baseAmount: 7000,
-          discountAmount: 0,
-          gstAmount: 0,
-          convenienceFeeAmount: 210,
+          baseAmount: 2550,
+          discountAmount: 204,
+          gstPercent: 5,
+          gstAmount: 117.3,
+          convenienceFeePercent: 3,
+          convenienceFeeAmount: 70.38,
           touristTaxAmount: 0,
-          finalAmount: 7210,
-          nights: 2,
+          finalAmount: 2533.68,
+          nights: 1,
+          currency: "INR",
         },
       }),
     );
 
-    render(
+    const { container } = render(
       <MemoryRouter initialEntries={["/homes/atlas-prop/atlas-unit/checkout"]}>
         <BookingProvider>
           <GuestDetailsPage />
@@ -56,13 +60,34 @@ describe("TASK-102021: Guest checkout GST statement", () => {
     );
 
     await settle();
+    const gstRow = screen.getByTestId("checkout-gst-row");
+    expect(gstRow).toBeInTheDocument();
+    expect(gstRow.textContent).toContain("GST (5%)");
+    expect(gstRow.querySelector(".num")?.textContent?.replace(/[^0-9]/g, "")).toBe("117");
+
+    const feeRow = screen.getByTestId("checkout-payment-processing-row");
+    expect(feeRow.textContent).toContain("Payment processing (3%)");
+    expect(feeRow.querySelector(".num")?.textContent?.replace(/[^0-9]/g, "")).toBe("70");
+
     const gstNote = screen.getByTestId("checkout-total-gst-note");
     expect(gstNote).toBeInTheDocument();
-    expect(gstNote.textContent).toBe("INR");
-    expect(gstNote.textContent).not.toContain("Includes GST");
+    expect(gstNote.textContent).toBe("Includes GST · INR");
+
+    const totalText = screen.getByTestId("checkout-total-amount").textContent ?? "";
+    expect(totalText.replace(/[^0-9]/g, "")).toBe("2534");
+
+    // Verify rendered rows sum cleanly to displayed Total (zero phantom rows / double-counting).
+    expect(screen.queryByTestId("weekend-adjustment-row")).toBeNull();
+    const rows = Array.from(container.querySelectorAll<HTMLElement>(".gd-price-row"));
+    const lineSum = rows.reduce((sum, r) => {
+      const txt = r.querySelector(".num")?.textContent ?? "";
+      const sign = /^\s*[−-]/.test(txt) ? -1 : 1;
+      return sum + sign * Number(txt.replace(/[^0-9]/g, ""));
+    }, 0);
+    expect(lineSum).toBe(2534);
   });
 
-  it("states total without GST claim ('INR') for unregistered host with gstAmount: 0", async () => {
+  it("renders NO GST row and states total as 'INR' for non-GST host with gstAmount: 0", async () => {
     window.sessionStorage.setItem(
       CHECKOUT_HOLD_KEY,
       JSON.stringify({
@@ -77,6 +102,7 @@ describe("TASK-102021: Guest checkout GST statement", () => {
         holdPriceBreakdown: {
           baseAmount: 7000,
           discountAmount: 0,
+          gstPercent: 0,
           gstAmount: 0,
           convenienceFeeAmount: 210,
           touristTaxAmount: 0,
@@ -95,6 +121,7 @@ describe("TASK-102021: Guest checkout GST statement", () => {
     );
 
     await settle();
+    expect(screen.queryByTestId("checkout-gst-row")).toBeNull();
     const gstNote = screen.getByTestId("checkout-total-gst-note");
     expect(gstNote).toBeInTheDocument();
     expect(gstNote.textContent).toBe("INR");
