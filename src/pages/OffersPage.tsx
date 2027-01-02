@@ -134,7 +134,7 @@ export default function OffersPage() {
   const brandName = getTenantBrandName();
   const feePercent = useTenantProcessingFee();
   const isMarketplaceRoot = getTenantContext()?.isMarketplaceRoot === true;
-  const showBestRates = feePercent === 0 && !isMarketplaceRoot;
+  const showTransparentDirectPricing = feePercent === 0 && !isMarketplaceRoot;
 
   const [promoCode, setPromoCode] = useState("");
   const [promoResult, setPromoResult] = useState<PromoResult | null>(null);
@@ -214,10 +214,10 @@ export default function OffersPage() {
           <p className="text-lg text-text-muted" data-testid="offers-hero-subtitle">
             {offersPaidOnAtlastays
               ? t('propertyDetails.payOnAtlastays', { site: 'atlastays.com' })
-              : showBestRates
+              : showTransparentDirectPricing
                 ? isAtlastaysSurface
-                  ? "Unlock the best rates on Atlastays."
-                  : "Book direct and unlock the best rates — no OTA fees, no middlemen."
+                  ? "Discover direct host offers on Atlastays."
+                  : "Book direct with transparent pricing — no OTA fees, no middlemen."
                 : "Book direct with the host"}
           </p>
         </div>

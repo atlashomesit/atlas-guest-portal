@@ -66,7 +66,7 @@ describe("OffersPage best-rates copy gate (GUEST-063)", () => {
     expect(screen.getByTestId("offers-hero-subtitle")).toHaveTextContent("Book direct with the host");
   });
 
-  it("shows 'best rates' only when the add-on fee is known to be 0 on a non-marketplace tenant", () => {
+  it("TASK-1040653: shows factual transparent-pricing wording (never unmeasured 'best rates') when add-on fee is 0 on a non-marketplace tenant", () => {
     mocks.fee.mockReturnValue(0);
     mocks.ctx.mockReturnValue({ slug: "host-a", name: "Host A", isMarketplaceRoot: false });
     render(
@@ -75,8 +75,9 @@ describe("OffersPage best-rates copy gate (GUEST-063)", () => {
       </MemoryRouter>,
     );
     expect(screen.getByTestId("offers-hero-subtitle")).toHaveTextContent(
-      "Book direct and unlock the best rates — no OTA fees, no middlemen.",
+      "Book direct with transparent pricing — no OTA fees, no middlemen.",
     );
+    expect(screen.queryByText(/best rates/i)).toBeNull();
   });
 
   it("shows neutral 'Book direct with the host' on marketplace root even if tenant fee reads 0", () => {

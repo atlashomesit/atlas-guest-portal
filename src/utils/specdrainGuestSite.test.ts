@@ -77,9 +77,10 @@ describe('GUEST-063: best rates only when the add-on fee is known to be 0', () =
     expect(marketplace.headline).toBe('Book direct with the host');
   });
 
-  it('allows best rates only when the fee is known to be 0 on a host site', () => {
+  it('uses factual transparent direct pricing (never unmeasured best rates) when the fee is known to be 0 on a host site', () => {
     const zero = resolveDirectBookingPromo(null, {}, 0);
-    expect(zero.headline).toBe('Book direct — best rates on our official site');
+    expect(zero.headline).toBe('Book direct — transparent direct pricing on our official site');
+    expect(zero.headline).not.toMatch(/best rates?/i);
   });
 });
 

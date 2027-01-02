@@ -79,7 +79,7 @@ describe("resolveDirectBookingPromo (TASK-101158)", () => {
     expect(resolved.sub).toBe("Custom host-authored subline");
   });
 
-  it("GUEST-063: default headline uses neutral 'Book direct with the host' when add-on fee applies or is unknown, and 'best rates' only when fee is known to be 0", () => {
+  it("TASK-1040653 / GUEST-063: default headline uses factual non-comparative wording (never unmeasured 'best rates')", () => {
     const hostTenant = tenant({ isMarketplaceRoot: false, paymentProvider: "RAZORPAY", bookingMode: "ONLINE" });
     const withFee = resolveDirectBookingPromo(hostTenant, noOverrides, 3);
     const withZeroFee = resolveDirectBookingPromo(hostTenant, noOverrides, 0);
@@ -92,7 +92,8 @@ describe("resolveDirectBookingPromo (TASK-101158)", () => {
 
     expect(withFee.headline).toBe("Book direct with the host");
     expect(withUnknownFee.headline).toBe("Book direct with the host");
-    expect(withZeroFee.headline).toBe("Book direct — best rates on our official site");
+    expect(withZeroFee.headline).toBe("Book direct — transparent direct pricing on our official site");
+    expect(withZeroFee.headline).not.toMatch(/best rates?/i);
     expect(marketplaceZero.headline).toBe("Book direct with the host");
   });
 });
