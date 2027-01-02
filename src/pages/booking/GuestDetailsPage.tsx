@@ -1378,7 +1378,12 @@ const GuestDetailsPage: React.FC = () => {
             discountAmount: quote.discountAmount,
             convenienceFeeAmount: quote.convenienceFeeAmount,
             ...(normalizedFeePct != null ? { convenienceFeePercent: normalizedFeePct } : {}),
-            finalAmount: quote.finalAmount ?? (quote.baseAmount - quote.discountAmount + quote.convenienceFeeAmount),
+            gstAmount: quote.gstAmount != null && quote.gstAmount > 0 ? quote.gstAmount : 0,
+            gstPercent:
+              quote.gstAmount != null && quote.gstAmount > 0 && quote.gstPercent != null && quote.gstPercent > 0
+                ? quote.gstPercent
+                : 0,
+            finalAmount: quote.finalAmount ?? (quote.baseAmount - quote.discountAmount + (quote.gstAmount ?? 0) + quote.convenienceFeeAmount),
             nights: nightsCount,
             currency: 'INR',
             touristTaxAmount: quote.touristTaxAmount,
@@ -1646,14 +1651,28 @@ const GuestDetailsPage: React.FC = () => {
   const addOnFeeShown = !isMultiRoomCheckout && appliedGiftCert ? giftAddOnFee : 0;
   const feeRowAmount = displayedFeeAmount + addOnFeeShown;
 
-  const { perNight, displayTotal } =
+  const otherServerChargesAmount =
+    cleaningFeeAmount +
+    planFeeAmount +
+    breakfastExtraAmount +
+    lowerBunkSurchargeTotal +
+    dayEventTotal +
+    petFeeAmount +
+    childChargeAmount +
+    weekendRateAdjustmentAmount;
+
+  const { perNight, gstSlabPercent, gstLineAmount, displayTotal } =
     computeCheckoutTotal({
       baseAmount: serverFinalAmount == null ? baseAmount + unquotedPetFeeAmount + lowerBunkSurchargeTotal + unquotedDayEventDelta : baseAmount,
       globalDiscountAmount,
-      convenienceFeeAmount,
+      convenienceFeeAmount: displayedFeeAmount,
       nights,
       serverFinalAmount,
+      serverGstAmount: priceBreakdown?.gstAmount,
+      serverGstPercent: priceBreakdown?.gstPercent,
+      otherServerChargesAmount,
       touristTaxAmount,
+      isGstRegistered: canIssueGstInvoice,
       addOnsTotal,
       addOnFeeAmount: addOnFeeShown,
       promoDiscountAmount: confirmedPromoDiscount,
@@ -1686,6 +1705,7 @@ const GuestDetailsPage: React.FC = () => {
     extraGuestPortion,
     childChargeAmount,
     weekendRateAdjustmentAmount,
+    gstLineAmount,
     touristTaxAmount,
     displayedFeeAmount: feeRowAmount,
     addOnsTotal,
@@ -5946,6 +5966,14 @@ const GuestDetailsPage: React.FC = () => {
                 <span className="num">−{displayPrice(referralDiscountAmount)}</span>
               </div>
             )}
+            {gstLineAmount > 0 && (
+              <div className="gd-price-row gst" data-testid="checkout-gst-row">
+                <div className="desc">
+                  <span>{gstSlabPercent != null && gstSlabPercent > 0 ? `GST (${gstSlabPercent}%)` : 'GST'}</span>
+                </div>
+                <span className="num">{displayPrice(gstLineAmount)}</span>
+              </div>
+            )}
             {touristTaxAmount > 0 && (
               <div className="gd-price-row" data-testid="tourist-tax-row">
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
@@ -5988,7 +6016,7 @@ const GuestDetailsPage: React.FC = () => {
             <div style={{ textAlign: 'right' }}>
               <div className="num" data-testid="checkout-total-amount">{checkoutPriceKnown ? displayPrice(netDisplayTotal) : '—'}</div>
               <small className="num-sub" data-testid="checkout-total-gst-note">
-                INR
+                {gstLineAmount > 0 ? `${t('guestWaveFeatures.includesGst')} · INR` : 'INR'}
               </small>
             </div>
           </div>
