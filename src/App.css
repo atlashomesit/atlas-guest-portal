@@ -129,6 +129,9 @@ body::-webkit-scrollbar {
   left: -9999px;
   top: 0;
   z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   padding: 0.5rem 1rem;
   border-radius: 0.5rem;
   background: var(--cta-primary, #c04528);
@@ -142,6 +145,44 @@ body::-webkit-scrollbar {
   top: 1rem;
   outline: 2px solid var(--cta-secondary, #c2410c);
   outline-offset: 2px;
+}
+
+/* Mobile ergonomics: ensure toast close buttons meet >=44px touch target on phones. */
+@media (max-width: 767px) {
+  .Toastify__close-button {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: -6px -6px -6px 0;
+  }
+}
+
+/* Mobile virtual keyboard-open ergonomics (e.g. 360x420):
+   Compact fixed top header and retract non-essential floating overlays (cookie banner,
+   floating chat pill) while the keyboard compresses viewport height <=500px so guest
+   inputs, primary submit buttons, and Reserve/Pay actions remain unobstructed. */
+@media (max-width: 767px) and (max-height: 500px) {
+  .navbar-container:not(.navbar-container--menu-open),
+  .navbar-container:not(.navbar-container--menu-open) .navbar-topbar {
+    min-height: 56px;
+  }
+  .navbar-container:not(.navbar-container--menu-open) .navbar-main {
+    padding: 0.35rem 0;
+  }
+  .navbar-container:not(.navbar-container--menu-open) .navbar-logo--stacked,
+  .navbar-container:not(.navbar-container--menu-open) .navbar-logo--wordmark {
+    height: 38px;
+  }
+  [data-testid="cookie-consent-banner"]:has([data-mobile-slim="true"]),
+  [data-testid="support-widget-trigger"][data-placement="floating"] {
+    display: none !important;
+  }
+  .pp-m-sticky {
+    padding-top: 6px !important;
+    padding-bottom: max(6px, env(safe-area-inset-bottom, 0px)) !important;
+  }
 }
 
 /* Improve contrast for uppercase micro-label chips across themes. */
