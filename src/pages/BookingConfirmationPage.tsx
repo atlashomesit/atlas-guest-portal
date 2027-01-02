@@ -36,6 +36,8 @@ import CustomWelcomePoliciesCard, { type CustomWelcomePoliciesData } from "../co
 import type { GuidebookLocalPin } from "../components/GuestGuidebookLocalArea";
 import AddToHomeScreenCard from "../components/booking/AddToHomeScreenCard";
 import GuestDietarySelector, { type GuestMealPreferences } from "../components/bnb/GuestDietarySelector"; // BNB-002 / BNB-009
+import DailyCleaningOptOutCard from "../components/booking/DailyCleaningOptOutCard"; // BNB-035 / ENG-090
+import PreArrivalRoomPreferencesCard from "../components/booking/PreArrivalRoomPreferencesCard"; // BNB-036 / ENG-090
 import RefundStatusTracker, { type GuestRefund } from "../components/booking/RefundStatusTracker"; // PAY-009
 import StayExtensionCard from "../components/booking/StayExtensionCard"; // GUEST-089
 import StayModifyCard from "../components/booking/StayModifyCard"; // BNB-103
@@ -3236,6 +3238,32 @@ export default function BookingConfirmationPage() {
             token={token}
             mealPreferences={booking.mealPreferences ?? null}
           />
+        )}
+
+        {/* BNB-035 / ENG-090: Daily room cleaning opt-out for multi-night (2+ nights) stays */}
+        {!isCancelled && booking.status !== "CheckedOut" && !companionToken && (booking.nights ?? 0) >= 2 && resolvedBookingId > 0 && Boolean(token) && (
+          <PhoneFold
+            testId="fold-daily-cleaning"
+            title={t("sweep.dailyRoomCleaning")}
+          >
+            <DailyCleaningOptOutCard
+              bookingId={resolvedBookingId}
+              bookingToken={token!}
+            />
+          </PhoneFold>
+        )}
+
+        {/* BNB-036 / ENG-090: Pre-arrival non-food room preferences persisted to GuestBnbPreferencesController */}
+        {!isCancelled && booking.status !== "CheckedOut" && !companionToken && resolvedBookingId > 0 && Boolean(token) && (
+          <PhoneFold
+            testId="fold-room-preferences"
+            title={t("sweep.preArrivalRoomPreferences")}
+          >
+            <PreArrivalRoomPreferencesCard
+              bookingId={resolvedBookingId}
+              bookingToken={token!}
+            />
+          </PhoneFold>
         )}
 
         {!isGuestLinkPage && !isCancelled && <AddToHomeScreenCard />}

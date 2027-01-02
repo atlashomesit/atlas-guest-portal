@@ -6,10 +6,18 @@ import { translate } from '@/i18n/i18n';
 export type CleaningPreference = "daily" | "fresh_towels_only" | "skip_cleaning";
 
 export interface DailyCleaningOptOutCardProps {
+  /** Optional numeric booking ID — when set, POSTs to the live GuestBnbPreferencesController route. */
+  bookingId?: number;
   bookingToken: string;
   initialPreference?: CleaningPreference;
   onSaved?: (pref: CleaningPreference) => void;
 }
+
+const API_DEFAULT_PREFERENCE: Record<CleaningPreference, "FullClean" | "FreshTowelsOnly" | "SkipCleaning"> = {
+  daily: "FullClean",
+  fresh_towels_only: "FreshTowelsOnly",
+  skip_cleaning: "SkipCleaning",
+};
 
 const OPTIONS: { value: CleaningPreference; title: string; subtitle: string }[] = [
   { value: "daily", get title() { return translate('sweep.standardDailyCleaning'); }, get subtitle() { return translate('sweep.fullHousekeepingRefreshEachMorning'); } },
@@ -18,6 +26,7 @@ const OPTIONS: { value: CleaningPreference; title: string; subtitle: string }[] 
 ];
 
 export default function DailyCleaningOptOutCard({
+  bookingId,
   bookingToken,
   initialPreference = "daily",
   onSaved,
@@ -34,14 +43,19 @@ export default function DailyCleaningOptOutCard({
     setSavedNotice(null);
     setError(null);
     try {
-      const res = await fetch(
-        buildApiUrl(`/api/public/bookings/${encodeURIComponent(bookingToken)}/housekeeping-preference`),
-        {
-          method: "PUT",
-          headers: { "Content-Type": "application/json", ...getApiHeaders() },
-          body: JSON.stringify({ cleaningPreference: next }),
-        },
-      );
+      const useGuestBookingRoute = typeof bookingId === "number" && bookingId > 0;
+      const url = useGuestBookingRoute
+        ? buildApiUrl(`/api/guest/bookings/${bookingId}/housekeeping-preference?t=${encodeURIComponent(bookingToken)}`)
+        : buildApiUrl(`/api/public/bookings/${encodeURIComponent(bookingToken)}/housekeeping-preference`);
+      const res = await fetch(url, {
+        method: useGuestBookingRoute ? "POST" : "PUT",
+        headers: { "Content-Type": "application/json", ...getApiHeaders() },
+        body: JSON.stringify(
+          useGuestBookingRoute
+            ? { defaultPreference: API_DEFAULT_PREFERENCE[next] }
+            : { cleaningPreference: next },
+        ),
+      });
       if (!res.ok) {
         setError(t('sweep.couldNotUpdateYourCleaningPreference'));
         return;

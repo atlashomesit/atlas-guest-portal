@@ -142,6 +142,7 @@ import { allocateChildrenAcrossMultiRooms, createMultiRoomOrder } from '@/api/mu
 import { ageYearsFromDob, dormNeedsAgeAcknowledgement, dormNeedsGenderAcknowledgement, isHostelDormType, readDormListingFields, type DormGenderPolicy } from '@/utils/dormListing';
 import { hostCallDigits } from '@/utils/hostCallDigits';
 import { PaymentFailedPanel } from '@/components/checkout/PaymentFailedPanel';
+import { BlockedGuestNotice, isBlockedGuestError, type BlockedGuestErrorPayload } from '@/components/checkout/BlockedGuestNotice'; // BNB-040 / ENG-090
 import { UpiPaymentPanel } from '@/components/checkout/UpiPaymentPanel';
 import { parseUpiOrder, type UpiOrder } from '@/utils/upiCheckout';
 import { reportUpiPaid } from '@/api/payment';
@@ -1823,6 +1824,12 @@ const GuestDetailsPage: React.FC = () => {
   const [paymentTimeoutRecovery, setPaymentTimeoutRecovery] = useState<{
     retrySecondsLeft: number;
   } | null>(null);
+  /** BNB-040 / ENG-090: Neutral notice when API rejects checkout for a blocked/do-not-rent guest. */
+  const [blockedGuestNotice, setBlockedGuestNotice] = useState<{
+    propertyName?: string;
+    hostPhone?: string;
+    hostEmail?: string;
+  } | null>(null);
 
   useEffect(() => {
     if (!paymentTimeoutRecovery || paymentTimeoutRecovery.retrySecondsLeft <= 0) return;
@@ -2736,6 +2743,7 @@ const GuestDetailsPage: React.FC = () => {
       setPaymentCancelled(false);
       setPaymentFailure(null);
       setPaymentTimeoutRecovery(null);
+      setBlockedGuestNotice(null);
       // Funnel: the guest got through name / phone / email / consents / house rules and tapped Pay.
       if (!contactTrackedRef.current) {
         contactTrackedRef.current = true;
@@ -3751,6 +3759,16 @@ const GuestDetailsPage: React.FC = () => {
         } else if (apiCode === 'GUEST_BOOKING_NOT_PERMITTED' || axiosErr?.code === 'GUEST_BOOKING_NOT_PERMITTED') {
           setOrderError(guestErrorText(err, t('r5.guestDetails.contactPropertyNoPayment')));
           setOrderErrorHeading(t('r5.guestDetails.bookingNotOnlineHeading'));
+        } else if (isBlockedGuestError(status, data as BlockedGuestErrorPayload | undefined)) {
+          const blockedData = data as BlockedGuestErrorPayload | undefined;
+          setOrderError(null);
+          setOrderErrorIs409(false);
+          setOrderErrorHeading(null);
+          setBlockedGuestNotice({
+            propertyName: blockedData?.propertyName || checkoutInfo?.hostName || booking.propertyName || undefined,
+            hostPhone: blockedData?.hostPhone || checkoutInfo?.hostPhoneDigits || undefined,
+            hostEmail: blockedData?.hostEmail || undefined,
+          });
         } else if (isPaymentTimeout503) {
           setOrderError(null);
           setOrderErrorIs409(false);
@@ -5702,6 +5720,17 @@ const GuestDetailsPage: React.FC = () => {
                     )}
                   </div>
                 </div>
+              </div>
+            )}
+
+            {blockedGuestNotice && !orderError && (
+              <div style={{ marginBottom: 14 }}>
+                <BlockedGuestNotice
+                  propertyName={blockedGuestNotice.propertyName}
+                  hostPhone={blockedGuestNotice.hostPhone}
+                  hostEmail={blockedGuestNotice.hostEmail}
+                  onDismiss={() => setBlockedGuestNotice(null)}
+                />
               </div>
             )}
 
