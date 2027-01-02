@@ -96,6 +96,7 @@ export default {
       headers.set("X-Atlas-Worker-Proxy", proxySecret);
     }
 
+    const method = request.method.toUpperCase();
     // Explicit init instead of the canonical `new Request(originUrl, request)` shortcut:
     // Request-as-init propagation is runtime-dependent (workerd preserves method/body; the
     // undici+jsdom mix under vitest silently drops both), and this Worker must behave
@@ -105,11 +106,26 @@ export default {
       method: request.method,
       headers,
     };
-    if (request.body !== null) {
+    if (method !== "GET" && method !== "HEAD" && request.body !== null) {
       init.body = request.body;
       init.duplex = "half"; // undici requirement for stream bodies; workerd ignores the key
     }
 
-    return fetch(new Request(originUrl.toString(), init));
+    const upstream = await fetch(new Request(originUrl.toString(), init));
+    // GUEST-218: HEAD responses must carry identical status/headers with an empty body (null),
+    // cancelling any upstream stream so Cloudflare Workers never throws HTTP 500 on HEAD.
+    if (method === "HEAD") {
+      try {
+        await upstream.body?.cancel();
+      } catch {
+        // ignore stream cancel errors
+      }
+      return new Response(null, {
+        status: upstream.status,
+        statusText: upstream.statusText,
+        headers: upstream.headers,
+      });
+    }
+    return upstream;
   },
 };

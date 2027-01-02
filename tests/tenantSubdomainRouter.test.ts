@@ -190,3 +190,41 @@ describe("tenant-subdomain-router Worker — QA/dev environment isolation (TASK-
     expect(new URL(captured[0].url).origin).toBe(PAGES_ORIGIN);
   });
 });
+
+describe("tenant-subdomain-router Worker — HEAD handling (GUEST-218)", () => {
+  it("returns HTTP 200 with matching headers and an empty body on HEAD to root and sub-routes", async () => {
+    const captured: Request[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: Request) => {
+        captured.push(input);
+        return new Response(null, {
+          status: 200,
+          headers: {
+            "content-type": "text/html; charset=utf-8",
+            "cache-control": "no-cache, must-revalidate",
+            "x-frame-options": "SAMEORIGIN",
+          },
+        });
+      }),
+    );
+
+    for (const url of [
+      "https://starguesthouse.atlastays.com/",
+      "https://starguesthouse.atlastays.com/homes/villa/12?guests=2",
+    ]) {
+      const res = await worker.fetch(new Request(url, { method: "HEAD" }), {
+        ATLAS_WORKER_PROXY_SECRET: "proxy-secret",
+      });
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-type")).toBe("text/html; charset=utf-8");
+      expect(res.headers.get("cache-control")).toBe("no-cache, must-revalidate");
+      expect(res.headers.get("x-frame-options")).toBe("SAMEORIGIN");
+      expect(await res.text()).toBe("");
+    }
+
+    expect(captured).toHaveLength(2);
+    expect(captured[0].method).toBe("HEAD");
+    expect(captured[1].method).toBe("HEAD");
+  });
+});
