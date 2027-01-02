@@ -66,4 +66,31 @@ describe("public/_headers Content-Security-Policy connect-src (TASK-7705)", () =
       expect(ruleConnectSrc).toContain("https://connect.facebook.net");
     }
   });
+
+  it("allows WeatherWidget's Open-Meteo origin on every CSP rule in public/_headers and vite.config.ts (TASK-1040771)", () => {
+    const weatherSrc = readFileSync(
+      join(__dirname, "../src/components/WeatherWidget.tsx"),
+      "utf-8",
+    );
+    const weatherUrlMatch = weatherSrc.match(/fetch\(\s*[`"'](https:\/\/[^/'"`]+)/);
+    expect(weatherUrlMatch, "WeatherWidget.tsx should declare its forecast fetch origin").not.toBeNull();
+    const weatherOrigin = weatherUrlMatch![1];
+    expect(weatherOrigin).toBe("https://api.open-meteo.com");
+
+    const cspLines = headersFile
+      .split(/\r?\n/)
+      .filter((l) => l.includes("Content-Security-Policy"));
+    expect(cspLines.length).toBeGreaterThanOrEqual(2);
+    for (const line of cspLines) {
+      const ruleConnectSrc = line.match(/connect-src ([^;]+);/)?.[1] ?? "";
+      expect(ruleConnectSrc).toContain(weatherOrigin);
+    }
+
+    const viteConfig = readFileSync(join(__dirname, "../vite.config.ts"), "utf-8");
+    const viteConnectSrcMatches = [...viteConfig.matchAll(/connect-src ([^;]+);/g)];
+    expect(viteConnectSrcMatches.length).toBeGreaterThanOrEqual(2);
+    for (const match of viteConnectSrcMatches) {
+      expect(match[1]).toContain(weatherOrigin);
+    }
+  });
 });
