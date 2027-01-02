@@ -224,4 +224,77 @@ describe('ListingCard independent controls', () => {
     const ownerBadge = screen.getByText(/Book direct — host keeps more/i);
     expect(ownerBadge.getAttribute('title')).toContain('No payment-processing fee.');
   });
+
+  it('shows "See total with taxes ↓" and includes slab GST ONLY when isGstRegistered=true and rate is taxable', () => {
+    tenantCtxMock.getTenantContext.mockReturnValue(baseTenant({ bookingMode: 'MANUAL' }));
+    const { rerender } = render(
+      <CurrencyProvider>
+        <BookingProvider>
+          <ListingCard
+            id="101"
+            name="Atlas Suite"
+            location="Hyderabad"
+            image=""
+            price={4000}
+            rating={4.8}
+            reviews={12}
+            propertyType="Apartment"
+            guests={2}
+            petFriendly={false}
+            isGstRegistered={true}
+          />
+        </BookingProvider>
+      </CurrencyProvider>,
+    );
+
+    expect(screen.getByRole('button', { name: 'See total with taxes ↓' })).toBeInTheDocument();
+    expect(screen.getByText(/incl\. 5% GST/i)).toBeInTheDocument();
+
+    // Non-GST / default card omits taxes claim and adds zero GST
+    rerender(
+      <CurrencyProvider>
+        <BookingProvider>
+          <ListingCard
+            id="102"
+            name="Cozy Room"
+            location="Hyderabad"
+            image=""
+            price={4000}
+            rating={4.8}
+            reviews={12}
+            propertyType="Apartment"
+            guests={2}
+            petFriendly={false}
+          />
+        </BookingProvider>
+      </CurrencyProvider>,
+    );
+
+    expect(screen.getByRole('button', { name: 'See total ↓' })).toBeInTheDocument();
+    expect(screen.queryByText(/GST/i)).toBeNull();
+
+    // GST-registered host below ₹1,000/night exempt threshold: zero GST -> "See total ↓"
+    rerender(
+      <CurrencyProvider>
+        <BookingProvider>
+          <ListingCard
+            id="103"
+            name="Budget Bed"
+            location="Goa"
+            image=""
+            price={800}
+            rating={4.8}
+            reviews={12}
+            propertyType="Hostel"
+            guests={1}
+            petFriendly={false}
+            isGstRegistered={true}
+          />
+        </BookingProvider>
+      </CurrencyProvider>,
+    );
+
+    expect(screen.getByRole('button', { name: 'See total ↓' })).toBeInTheDocument();
+    expect(screen.queryByText(/GST/i)).toBeNull();
+  });
 });
