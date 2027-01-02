@@ -32,11 +32,16 @@ describe("w203-g1 checkout rows", () => {
 
 describe("w203-g1 T1: my bookings dates and status read like the booking page", () => {
   afterEach(() => {
+    vi.useRealTimers();
     cleanup();
     vi.restoreAllMocks();
   });
 
   test("dates show as 'Tue, 12 Jan 2027' on the right day, and CheckedOut shows as words", async () => {
+    // Pin "today" before both fixture checkout dates so both stays remain in the default Upcoming tab regardless of wall clock.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 31, 12));
+
     const stay = (id: number, checkinDate: string, checkoutDate: string) => ({
       id, bookingRef: `ATL-${id}`, propertyName: "Atlas Stay", listingName: `Suite ${id}`,
       checkinDate, checkoutDate, status: "CheckedOut", totalAmount: 4000, token: `tok-${id}`,
