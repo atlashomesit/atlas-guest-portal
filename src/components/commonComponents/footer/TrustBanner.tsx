@@ -7,23 +7,23 @@ import { useTranslation } from '@/hooks/useTranslation';
 
 export const TrustBanner: React.FC = () => {
   const { t } = useTranslation();
-    // GUEST-BADGE (founder ruled 2026-11-05): a best-rate promise is not honest where the guest quote
-    // can carry "Payment processing (3%)". The tenant's pricing setting (same source as the listing
-    // cards) must read exactly 0 for the badge to show; null (unknown or still loading) hides it.
-    // The marketplace root prices fees per listing, so a tenant-level zero proves nothing there.
+    // TASK-1040653 / TASK-1040676: never render an unmeasured "Best Rate Guarantee" claim without
+    // a timestamped live OTA price reading. Gate the factual "Transparent direct pricing" item on
+    // zero add-on fee AND non-marketplace direct host surfaces (excluding both marketplace root
+    // and ?brand=atlastays via !isAtlastaysSurface).
     const feePercent = useTenantProcessingFee();
     const isMarketplaceRoot = getTenantContext()?.isMarketplaceRoot === true;
     const isAtlastaysSurface = isMarketplacePricingSurface();
-    const showBestRate = feePercent === 0 && !isMarketplaceRoot;
+    const showTransparentDirectPricing = feePercent === 0 && !isMarketplaceRoot && !isAtlastaysSurface;
 
     const items = [
         {
             title: isAtlastaysSurface ? t('sweep.verifiedReservationGuarantee') : t('sweep.bookDirectWithTheHost'),
             icon: ShieldCheck,
         },
-        ...(showBestRate
+        ...(showTransparentDirectPricing
             ? [{
-                title: t('sweep.bestRateGuarantee'),
+                title: t('sweep.transparentDirectPricing'),
                 icon: Tag,
             }]
             : []),

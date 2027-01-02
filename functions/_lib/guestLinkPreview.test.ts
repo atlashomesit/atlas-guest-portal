@@ -56,6 +56,7 @@ describe("guest link preview", () => {
     "/stay-extension/123",
     "/pay/abc",
     "/trip-summary/share-tok-123",
+    "/guide/external-host/42",
   ])(
     "%s is a guest link",
     (path) => expect(isGuestLinkPath(path)).toBe(true),

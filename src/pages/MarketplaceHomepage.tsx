@@ -2708,7 +2708,7 @@ export default function MarketplaceHomepage() {
               key={c.id}
               type="button"
               data-testid={`marketplace-filter-${c.id}`}
-              className={`min-h-[44px] rounded-xl px-4 py-2 text-sm font-medium transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cta-primary)] focus-visible:ring-offset-1 ${
+              className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl px-4 py-2 text-sm font-medium transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cta-primary)] focus-visible:ring-offset-1 ${
                 category === c.id
                   ? 'bg-black text-white border-black shadow-sm'
                   : 'bg-bg-surface text-text-primary border-border-subtle hover:border-border hover:bg-bg-muted/60'

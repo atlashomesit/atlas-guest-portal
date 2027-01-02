@@ -185,8 +185,9 @@ type MarketplaceListingsResponse = {
 };
 
 const MARKETPLACE_PAGE_SIZE = 50;
-// MKT-136: Bounded city-page load timeout so /homestays-in-<city> never hangs on "Loading listings…" past 26s.
+// MKT-136 / MKT-149: Bounded city-page load timeout so /homestays-in-<city> never hangs on "Loading listings…".
 export const CITY_LISTINGS_TIMEOUT_MS = 12_000;
+export const CITY_PROPERTIES_FALLBACK_TIMEOUT_MS = 6_000;
 
 type MarketplacePropertyFallbackRow = {
   propertyId: number;
@@ -198,19 +199,21 @@ type MarketplacePropertyFallbackRow = {
 };
 
 /**
- * MKT-004 / MKT-136: on the marketplace host, fetch city-filtered `/marketplace/listings` first
- * (bounded to 2 pages so slow QA never spins forever), falling back to fast `/marketplace/properties`
- * if `/marketplace/listings` fails or times out.
+ * MKT-004 / MKT-136 / MKT-149: on the marketplace host, fetch city-filtered `/marketplace/listings` first
+ * (bounded to 2 pages so slow QA never spins forever), falling back to bounded `/marketplace/properties`
+ * if `/marketplace/listings` fails or times out, and surfacing a retryable error when both fail.
  */
 async function fetchCityMarketplaceListings(
   cityName: string,
-  signal: AbortSignal,
+  timeoutSignal: AbortSignal,
+  outerSignal?: AbortSignal,
 ): Promise<MarketplaceCityListingRow[]> {
   const out: MarketplaceCityListingRow[] = [];
   let page = 1;
   let total = Infinity;
   const maxPages = 2;
   let primarySucceeded = false;
+  let primaryFailure: Error | null = null;
 
   try {
     while (out.length < total && page <= maxPages) {
@@ -219,8 +222,13 @@ async function fetchCityMarketplaceListings(
         page: String(page),
         pageSize: String(MARKETPLACE_PAGE_SIZE),
       });
-      const res = await fetch(buildApiUrl(`/marketplace/listings?${params.toString()}`), { signal });
-      if (!res.ok) break;
+      const res = await fetch(buildApiUrl(`/marketplace/listings?${params.toString()}`), { signal: timeoutSignal });
+      if (!res.ok) {
+        if (!primarySucceeded) {
+          primaryFailure = new Error(`marketplace listings HTTP ${res.status}`);
+        }
+        break;
+      }
       primarySucceeded = true;
       const data = (await res.json()) as MarketplaceListingsResponse;
       const items = Array.isArray(data.items) ? data.items : [];
@@ -230,8 +238,9 @@ async function fetchCityMarketplaceListings(
       page += 1;
     }
   } catch (err) {
-    // Try fast /marketplace/properties fallback before surfacing error
-    const fallback = await fetchCityMarketplacePropertiesFallback(cityName);
+    if (outerSignal?.aborted) throw err;
+    // Try bounded /marketplace/properties fallback before surfacing error
+    const fallback = await fetchCityMarketplacePropertiesFallback(cityName, outerSignal);
     if (fallback.length > 0) return fallback;
     throw err;
   }
@@ -240,19 +249,28 @@ async function fetchCityMarketplaceListings(
     return out;
   }
 
-  return fetchCityMarketplacePropertiesFallback(cityName);
+  const fallback = await fetchCityMarketplacePropertiesFallback(cityName, outerSignal);
+  if (fallback.length > 0) return fallback;
+  if (primaryFailure) throw primaryFailure;
+  return [];
 }
 
 async function fetchCityMarketplacePropertiesFallback(
   cityName: string,
+  outerSignal?: AbortSignal,
 ): Promise<MarketplaceCityListingRow[]> {
+  if (outerSignal?.aborted) return [];
+  const ac = new AbortController();
+  const onOuterAbort = () => ac.abort();
+  outerSignal?.addEventListener("abort", onOuterAbort, { once: true });
+  const timer = setTimeout(() => ac.abort(), CITY_PROPERTIES_FALLBACK_TIMEOUT_MS);
   try {
     const params = new URLSearchParams({
       city: cityName,
       page: "1",
       pageSize: String(MARKETPLACE_PAGE_SIZE),
     });
-    const res = await fetch(buildApiUrl(`/marketplace/properties?${params.toString()}`));
+    const res = await fetch(buildApiUrl(`/marketplace/properties?${params.toString()}`), { signal: ac.signal });
     if (!res.ok) return [];
     const rows = (await res.json()) as unknown;
     if (!Array.isArray(rows)) return [];
@@ -268,6 +286,9 @@ async function fetchCityMarketplacePropertiesFallback(
       }));
   } catch {
     return [];
+  } finally {
+    clearTimeout(timer);
+    outerSignal?.removeEventListener("abort", onOuterAbort);
   }
 }
 
@@ -418,9 +439,9 @@ const CityLandingPage = ({ citySlug }: CityLandingPageProps) => {
       signal.addEventListener("abort", onOuterAbort, { once: true });
       const timer = setTimeout(() => timeoutAc.abort(), CITY_LISTINGS_TIMEOUT_MS);
       try {
-        // MKT-004 / MKT-136: cross-tenant city-scoped listings with bounded timeout + /marketplace/properties fallback.
+        // MKT-004 / MKT-136 / MKT-149: cross-tenant city-scoped listings with bounded timeout + /marketplace/properties fallback.
         if (isMarketplaceMode() && isAtlastaysMarketplaceSurface()) {
-          const rows = await fetchCityMarketplaceListings(content.cityName, timeoutAc.signal);
+          const rows = await fetchCityMarketplaceListings(content.cityName, timeoutAc.signal, signal);
           if (signal.aborted) return;
           const matched = rows.filter((row) => marketplaceListingMatchesCityKeywords(row, content.listingKeywords));
           setCards(matched.map(toMarketplaceCardModel));

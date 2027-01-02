@@ -12,7 +12,12 @@ import OwnerShareBadge from "../OwnerShareBadge"; // TASK-1705
 import { isMessageHostOnly } from "@/tenant/messageHost";
 import { useCurrency } from "../../contexts/CurrencyContext";
 import { useBooking } from "../../contexts/BookingContext";
-import { estTotalInclGst, estimateStayNights, formatEstTotalInclGst } from "../../utils/guestPriceEstimate";
+import {
+  accommodationGstSlabPercentForChargedRate,
+  estTotalInclGst,
+  estimateStayNights,
+  formatEstTotalInclGst,
+} from "../../utils/guestPriceEstimate";
 import { getPropertyDesignImage } from "../../config/branding";
 import { resolveAmenityLabel } from "../../utils/amenityCodes";
 import {
@@ -139,7 +144,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
   quotedPrice,
   paidOnAtlastays = false,
   lastMinuteDiscountPercent,
-  isGstRegistered = true, // TASK-4312: default to true for backward compat
+  isGstRegistered = false, // Never over-quote GST on non-GST hosts when unspecified
   isGuestReadyHost = false,
   engagementBadge = null,
   chargesOnlinePaymentFee,
@@ -191,6 +196,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
     return null;
   }, [lastBookedAt]);
   const finalPrice = pricingBreakdown?.finalNightlyPrice ?? price;
+  const estimatedGstPct = isGstRegistered ? (accommodationGstSlabPercentForChargedRate(finalPrice) ?? 0) : 0;
   // Published/sticker rate, used only for the "was ₹X" strikethrough display below (and the
   // savings badge) when a discount applies. TASK-7543: this must NOT be passed to
   // `estTotalInclGst`/`formatEstTotalInclGst` as their banding-basis override anymore — the server
@@ -481,7 +487,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
                       onClick={() => setShowTotal(true)}
                       className="min-h-11 text-xs text-cta-primary hover:underline font-semibold self-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent-primary)]"
                     >
-                      {t('sweep.seeTotal')}
+                      {estimatedGstPct > 0 ? 'See total with taxes ↓' : t('sweep.seeTotal')}
                     </button>}
                   </div>
                 )}

@@ -1957,7 +1957,10 @@
       "gatewayFeeTitle": "रेज़रपे पेमेंट गेटवे शुल्क - सीधे आगे भेजा गया, प्लेटफ़ॉर्म का मार्कअप नहीं।",
       "contactHostWhatsappRequest": "व्हाट्सऐप के ज़रिए होस्ट से संपर्क करें बुकिंग का अनुरोध करें",
       "contactHostRequest": "होस्ट से संपर्क करें बुकिंग का अनुरोध करें",
-      "requestToBook": "बुकिंग का अनुरोध करें"
+      "requestToBook": "बुकिंग का अनुरोध करें",
+      "paymentTimeoutHeading": "भुगतान का जवाब आने में अधिक समय लगा",
+      "paymentTimeoutNoMoneyDeducted": "कोई पैसे नहीं काटे गए। आपकी बुकिंग की जानकारी सुरक्षित है। कृपया एक पल रुकें और फिर से प्रयास करें।",
+      "retryPaymentWait": "भुगतान फिर से करें - {{countdown}}"
     },
     "navbar": {
       "siteLogo": "साइट लोगो",
@@ -3278,7 +3281,7 @@
     "startingCheckout": "चेकआउट शुरू हो रहा है…",
     "securePaymentProcessedDirectlyFor": "{{hostName}} के लिए सीधे संसाधित सुरक्षित भुगतान",
     "bookDirectWithTheHost": "मेज़बान के साथ सीधे बुक करें",
-    "bestRateGuarantee": "सर्वोत्तम दर की गारंटी",
+    "transparentDirectPricing": "पारदर्शी सीधी कीमत",
     "directHostWhatsappSupport": "सीधा मेज़बान व्हाट्सएप समर्थन",
     "securePayments": "सुरक्षित भुगतान",
     "closeSearch": "खोज बंद करें",

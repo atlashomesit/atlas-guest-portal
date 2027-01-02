@@ -154,6 +154,16 @@ describe("StayGuidePrint — TASK-102057 receipt + stay guide", () => {
     expect(html).toContain("₹10,000");
     expect(html).toContain("Refundable ₹10,000 collected at check-in.");
   });
+
+  test("TASK-1040770: receipt and stay guide HTML emit data-print-trigger with zero inline onclick handlers (CSP script-src 'self')", () => {
+    const receiptHtml = buildReceiptHtml(baseArgs);
+    const guideHtml = buildStayGuideHtml(baseArgs);
+
+    for (const html of [receiptHtml, guideHtml]) {
+      expect(html).not.toMatch(/\bonclick\s*=/i);
+      expect(html).toContain('data-print-trigger="true"');
+    }
+  });
 });
 
 describe("openPrintableHtml — iOS Safari Blob URL & iframe fallback", () => {
@@ -237,5 +247,37 @@ describe("openPrintableHtml — iOS Safari Blob URL & iframe fallback", () => {
     expect(iframe).not.toBeNull();
     expect(iframe?.srcdoc).toBe(html);
     expect(result).toBe(iframe?.contentWindow ?? null);
+  });
+
+  test("TASK-1040770: binds click handler programmatically to [data-print-trigger] so clicking Print invokes win.print()", () => {
+    const createObjectURL = vi.fn(() => "blob:https://stay.example/print-csp-safe");
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, "createObjectURL", { value: createObjectURL, configurable: true, writable: true });
+    Object.defineProperty(URL, "revokeObjectURL", { value: revokeObjectURL, configurable: true, writable: true });
+
+    const html = buildStayGuideHtml(baseArgs);
+    const popupDoc = new DOMParser().parseFromString(html, "text/html");
+    const loadHandlers: Array<() => void> = [];
+    const fakeWin = {
+      document: popupDoc,
+      focus: vi.fn(),
+      print: vi.fn(),
+      addEventListener: vi.fn((event: string, cb: () => void) => {
+        if (event === "load") loadHandlers.push(cb);
+      }),
+    } as unknown as Window;
+    vi.spyOn(window, "open").mockReturnValue(fakeWin);
+
+    openPrintableHtml(html);
+    expect(loadHandlers).toHaveLength(1);
+    loadHandlers[0]();
+    expect(fakeWin.print).toHaveBeenCalledTimes(1);
+
+    const printBtn = popupDoc.querySelector<HTMLButtonElement>("[data-print-trigger]");
+    expect(printBtn).not.toBeNull();
+    expect(printBtn?.getAttribute("onclick")).toBeNull();
+    printBtn?.click();
+    expect(fakeWin.focus).toHaveBeenCalledTimes(2);
+    expect(fakeWin.print).toHaveBeenCalledTimes(2);
   });
 });

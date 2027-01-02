@@ -102,8 +102,11 @@ function esc(value: string | number | null | undefined): string {
 }
 
 function printBtnHtml(): string {
+  // TASK-1040770: never emit inline onclick="window.print()" — same-origin Blob/srcdoc documents
+  // inherit strict `script-src 'self'` CSP from public/_headers. Click handlers are attached
+  // programmatically via data-print-trigger inside openPrintableHtml / printViaHiddenIframe.
   return `<div class="no-print" style="margin: 16px 0;">
-    <button type="button" onclick="window.print()" style="padding: 10px 18px; border-radius: 8px; border: 1px solid #0F172A; background: #0F172A; color: white; font-weight: 600; cursor: pointer;">
+    <button type="button" data-print-trigger="true" style="padding: 10px 18px; border-radius: 8px; border: 1px solid #0F172A; background: #0F172A; color: white; font-weight: 600; cursor: pointer;">
       Print this page
     </button>
     <span class="muted" style="margin-left: 12px;">Use your browser's print dialog to save as PDF.</span>
@@ -328,6 +331,29 @@ ${printBtnHtml()}
 
 const BLOB_REVOKE_DELAY_MS = 60_000;
 
+function bindPrintTriggers(win: Window | null | undefined): void {
+  if (!win) return;
+  try {
+    const doc = win.document;
+    if (!doc || typeof doc.querySelectorAll !== "function") return;
+    const triggers = doc.querySelectorAll<HTMLElement>("[data-print-trigger]");
+    triggers.forEach((btn) => {
+      if (btn.getAttribute("data-print-bound") === "true") return;
+      btn.setAttribute("data-print-bound", "true");
+      btn.addEventListener("click", () => {
+        try {
+          win.focus();
+          win.print();
+        } catch {
+          /* ignore */
+        }
+      });
+    });
+  } catch {
+    /* ignore cross-window document access errors */
+  }
+}
+
 function printViaHiddenIframe(html: string): Window | null {
   if (typeof document === "undefined" || !document.body) return null;
   try {
@@ -352,6 +378,7 @@ function printViaHiddenIframe(html: string): Window | null {
       }
     };
     const triggerPrint = () => {
+      bindPrintTriggers(frameWin);
       try {
         frameWin?.focus();
         frameWin?.print();
@@ -430,21 +457,23 @@ export function openPrintableHtml(html: string): Window | null {
           }
         }, BLOB_REVOKE_DELAY_MS);
       }
-      // Best-effort: trigger print once the Blob document finishes loading.
-      // Guests on iOS Safari or desktop can always tap the in-page button too.
+      // Best-effort: bind the in-page print trigger programmatically (CSP-safe) and trigger print
+      // once the Blob document finishes loading. Guests on iOS Safari or desktop can always tap
+      // the in-page button too.
       try {
-        win.addEventListener?.(
-          "load",
-          () => {
-            try {
-              win.focus();
-              win.print();
-            } catch {
-              /* pop-up sandboxed or print suppressed; user can still use the in-page button */
-            }
-          },
-          { once: true },
-        );
+        const onWindowReady = () => {
+          bindPrintTriggers(win);
+          try {
+            win.focus();
+            win.print();
+          } catch {
+            /* pop-up sandboxed or print suppressed; user can still use the in-page button */
+          }
+        };
+        if (win.document?.readyState === "complete") {
+          bindPrintTriggers(win);
+        }
+        win.addEventListener?.("load", onWindowReady, { once: true });
       } catch {
         /* ignore cross-window listener errors */
       }

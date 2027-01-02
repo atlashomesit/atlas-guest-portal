@@ -231,12 +231,94 @@ describe('MKT-136: fast marketplace card paint, timeout retry, and 393px Hotels 
     expect(screen.getByText('Hyderabad Terrace Suite')).toBeInTheDocument();
   });
 
-  it('393px mobile CSS wraps .marketplace-category-pills without clipping Hotels pill', () => {
+  it('393px mobile CSS wraps .marketplace-category-pills without clipping Hotels pill and enforces >=44px All chip width (MKT-149)', () => {
     const css = readFileSync(resolve(__dirname, 'marketplace-homepage.css'), 'utf8');
     const mobileIdx = css.indexOf('@media (max-width: 767px)');
     expect(mobileIdx).toBeGreaterThan(-1);
     const mobileBlock = css.slice(mobileIdx);
     expect(mobileBlock).toMatch(/\.marketplace-category-pills\s*\{[^}]*flex-wrap:\s*wrap/);
     expect(mobileBlock).toMatch(/\.marketplace-category-pills\s*\{[^}]*overflow-x:\s*visible/);
+    expect(mobileBlock).toMatch(/\.marketplace-category-pills\s*>\s*button\s*\{[^}]*min-width:\s*44px/);
+    expect(mobileBlock).toMatch(/\.marketplace-category-pills\s*>\s*button\s*\{[^}]*min-height:\s*44px/);
+  });
+
+  it('MKT-149: marketplace-filter-all renders with min-w-[44px] and min-h-[44px] tap target classes', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (String(url).includes('/marketplace/properties')) {
+          return { ok: true, json: async () => [] } as unknown as Response;
+        }
+        return { ok: true, json: async () => ({ items: [], total: 0 }) } as unknown as Response;
+      }),
+    );
+
+    render(
+      <MemoryRouter initialEntries={['/?brand=atlastays']}>
+        <MarketplaceHomepage />
+      </MemoryRouter>,
+    );
+
+    await settle();
+    const allChip = screen.getByTestId('marketplace-filter-all');
+    expect(allChip.className).toContain('min-w-[44px]');
+    expect(allChip.className).toContain('min-h-[44px]');
+  });
+
+  it('MKT-149: CityLandingPage shows retryable error (not false empty state) when listings and fallback both return HTTP 503', async () => {
+    setMarketplaceMode(true);
+    let recovered = false;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const u = String(url);
+        if (u.includes('/marketplace/listings')) {
+          if (!recovered) return { ok: false, status: 503, json: async () => ({}) } as unknown as Response;
+          return {
+            ok: true,
+            json: async () => ({
+              items: [
+                {
+                  id: 902,
+                  tenantSlug: 'hyd-host',
+                  title: 'Gachibowli Courtyard Home',
+                  city: 'Hyderabad',
+                  pricePerNight: 2800,
+                  maxGuests: 3,
+                },
+              ],
+              total: 1,
+            }),
+          } as unknown as Response;
+        }
+        if (u.includes('/marketplace/properties')) {
+          return { ok: false, status: 503, json: async () => [] } as unknown as Response;
+        }
+        return { ok: false, status: 404, json: async () => ({}) } as unknown as Response;
+      }),
+    );
+
+    render(
+      <MemoryRouter initialEntries={['/homestays-in-hyderabad?brand=atlastays']}>
+        <CurrencyProvider>
+          <BookingProvider>
+            <Routes>
+              <Route path="/homestays-in-hyderabad" element={<CityLandingPage citySlug="hyderabad" />} />
+            </Routes>
+          </BookingProvider>
+        </CurrencyProvider>
+      </MemoryRouter>,
+    );
+
+    await settle();
+    expect(screen.getByTestId('city-landing-load-error')).toBeInTheDocument();
+    expect(screen.queryByTestId('city-landing-empty')).toBeNull();
+
+    recovered = true;
+    fireEvent.click(screen.getByTestId('city-landing-retry-btn'));
+    await settle();
+
+    expect(screen.getByTestId('city-landing-listings')).toBeInTheDocument();
+    expect(screen.getByText('Gachibowli Courtyard Home')).toBeInTheDocument();
   });
 });

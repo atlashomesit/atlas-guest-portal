@@ -124,7 +124,11 @@ function applyFrameProtection(request: Request, response: Response): Response {
   headers.set("content-security-policy", mergeFrameAncestorsIntoCsp(base, frameAncestors));
   headers.set("x-frame-options", xfo);
 
-  return new Response(response.body, {
+  const isHead = request.method.toUpperCase() === "HEAD";
+  if (isHead && response.body) {
+    void response.body.cancel().catch(() => {});
+  }
+  return new Response(isHead ? null : response.body, {
     status: response.status,
     statusText: response.statusText,
     headers,
@@ -345,6 +349,13 @@ export const onRequest = async (context: {
   const response = await context.next();
   // TASK-10164: clickjacking headers must apply even when the OG rewrite fail-opens.
   const framed = applyFrameProtection(context.request, response);
+
+  // GUEST-218: HEAD requests carry no body per HTTP/1.1 semantics. Passing a bodyless HEAD
+  // response through HTMLRewriter throws or emits a body stream in workerd (HTTP 500 on
+  // *.atlastays.com tenant subdomains). Return identical status/headers with an empty body.
+  if (context.request.method.toUpperCase() === "HEAD") {
+    return framed;
+  }
 
   try {
     // Only HTML documents carry OG/meta tags — every other response (API JSON, sitemap.xml,

@@ -37,9 +37,9 @@ export function resolveDirectBookingPromo(
     hasDirectUpiQrRail(tenant ?? null);
   const resolvedFee =
     processingFeePercent !== undefined ? processingFeePercent : offline ? 0 : null;
-  // GUEST-063 (ruled 2026-11-18 CPO): say 'best rates' only where the add-on fee is known to be 0;
-  // where the 3% add-on applies (or fee is unknown / marketplace root), use 'Book direct with the host'.
-  const showBestRates = resolvedFee === 0 && !isMarketplaceRoot;
+  // TASK-1040653: never emit unmeasured comparative "best rates" claims without a live OTA price
+  // reading; use factual non-comparative direct-pricing copy when add-on fee is known to be 0.
+  const showTransparentDirectPricing = resolvedFee === 0 && !isMarketplaceRoot;
   const show =
     overrides.directBookingPromo?.enabled === true ||
     (!hideAtlasBranding && overrides.directBookingPromo?.enabled !== false);
@@ -47,8 +47,8 @@ export function resolveDirectBookingPromo(
     overrides.directBookingPromo?.headline?.trim() ||
     (effectiveDiscountPercent > 0
       ? `Book direct — save up to ${Math.round(effectiveDiscountPercent)}% vs typical booking sites`
-      : showBestRates
-        ? "Book direct — best rates on our official site"
+      : showTransparentDirectPricing
+        ? "Book direct — transparent direct pricing on our official site"
         : "Book direct with the host");
   // TASK-101158 / TASK-10300106: never claim Razorpay or card checkout on UPI_QR-only or offline hosts.
   const sub =

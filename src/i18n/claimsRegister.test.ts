@@ -7,12 +7,14 @@
  * other site is.
  */
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import enLocale from './locales/en.json';
 import register from './claimsRegister.json';
 
 const CLAIM_WORDS =
-  /(?<![\p{L}\p{N}_])(airbnb|booking\.com|agoda|makemytrip|goibibo|expedia|otas?|lowest|lower than|cheaper|vs)(?![\p{L}\p{N}_])/iu;
+  /(?<![\p{L}\p{N}_])(airbnb|booking\.com|agoda|makemytrip|goibibo|expedia|otas?|lowest|lower than|cheaper|vs|best\s+rates?|best\s+rate\s+guarantee)(?![\p{L}\p{N}_])/iu;
 
 /** Frozen on 2026-12-26. Remove entries as they are resolved; never add one. */
 const UNMEASURED_CEILING = [
@@ -77,5 +79,23 @@ describe('claims about booking sites (claimsRegister.json)', () => {
   it('only lets the unmeasured list shrink', () => {
     const added = register.unmeasuredAwaitingFounder.filter((key) => !UNMEASURED_CEILING.includes(key));
     expect(added, 'Do not add to "unmeasuredAwaitingFounder": get a reading or reword the line.').toEqual([]);
+  });
+
+  it('TASK-1040653: blocks unmeasured bestRateGuarantee / best-rates claims in locales, TrustBanner, OffersPage, and directBookingPromo', () => {
+    const sweepKeys = (enLocale as unknown as { sweep?: Record<string, string> }).sweep ?? {};
+    expect(sweepKeys).not.toHaveProperty('bestRateGuarantee');
+
+    const guardedFiles = [
+      '../components/commonComponents/footer/TrustBanner.tsx',
+      '../pages/OffersPage.tsx',
+      '../utils/directBookingPromo.ts',
+    ];
+    for (const rel of guardedFiles) {
+      const source = readFileSync(resolve(__dirname, rel), 'utf8');
+      const stripped = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+      expect(stripped, `${rel} must not emit unmeasured best-rate claims`).not.toMatch(
+        /bestRateGuarantee|best\s+rate\s+guarantee|best\s+rates?/i,
+      );
+    }
   });
 });

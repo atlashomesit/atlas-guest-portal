@@ -142,6 +142,7 @@ import { allocateChildrenAcrossMultiRooms, createMultiRoomOrder } from '@/api/mu
 import { ageYearsFromDob, dormNeedsAgeAcknowledgement, dormNeedsGenderAcknowledgement, isHostelDormType, readDormListingFields, type DormGenderPolicy } from '@/utils/dormListing';
 import { hostCallDigits } from '@/utils/hostCallDigits';
 import { PaymentFailedPanel } from '@/components/checkout/PaymentFailedPanel';
+import { BlockedGuestNotice, isBlockedGuestError, type BlockedGuestErrorPayload } from '@/components/checkout/BlockedGuestNotice'; // BNB-040 / ENG-090
 import { UpiPaymentPanel } from '@/components/checkout/UpiPaymentPanel';
 import { parseUpiOrder, type UpiOrder } from '@/utils/upiCheckout';
 import { reportUpiPaid } from '@/api/payment';
@@ -1378,7 +1379,12 @@ const GuestDetailsPage: React.FC = () => {
             discountAmount: quote.discountAmount,
             convenienceFeeAmount: quote.convenienceFeeAmount,
             ...(normalizedFeePct != null ? { convenienceFeePercent: normalizedFeePct } : {}),
-            finalAmount: quote.finalAmount ?? (quote.baseAmount - quote.discountAmount + quote.convenienceFeeAmount),
+            gstAmount: quote.gstAmount != null && quote.gstAmount > 0 ? quote.gstAmount : 0,
+            gstPercent:
+              quote.gstAmount != null && quote.gstAmount > 0 && quote.gstPercent != null && quote.gstPercent > 0
+                ? quote.gstPercent
+                : 0,
+            finalAmount: quote.finalAmount ?? (quote.baseAmount - quote.discountAmount + (quote.gstAmount ?? 0) + quote.convenienceFeeAmount),
             nights: nightsCount,
             currency: 'INR',
             touristTaxAmount: quote.touristTaxAmount,
@@ -1646,14 +1652,28 @@ const GuestDetailsPage: React.FC = () => {
   const addOnFeeShown = !isMultiRoomCheckout && appliedGiftCert ? giftAddOnFee : 0;
   const feeRowAmount = displayedFeeAmount + addOnFeeShown;
 
-  const { perNight, displayTotal } =
+  const otherServerChargesAmount =
+    cleaningFeeAmount +
+    planFeeAmount +
+    breakfastExtraAmount +
+    lowerBunkSurchargeTotal +
+    dayEventTotal +
+    petFeeAmount +
+    childChargeAmount +
+    weekendRateAdjustmentAmount;
+
+  const { perNight, gstSlabPercent, gstLineAmount, displayTotal } =
     computeCheckoutTotal({
       baseAmount: serverFinalAmount == null ? baseAmount + unquotedPetFeeAmount + lowerBunkSurchargeTotal + unquotedDayEventDelta : baseAmount,
       globalDiscountAmount,
-      convenienceFeeAmount,
+      convenienceFeeAmount: displayedFeeAmount,
       nights,
       serverFinalAmount,
+      serverGstAmount: priceBreakdown?.gstAmount,
+      serverGstPercent: priceBreakdown?.gstPercent,
+      otherServerChargesAmount,
       touristTaxAmount,
+      isGstRegistered: canIssueGstInvoice,
       addOnsTotal,
       addOnFeeAmount: addOnFeeShown,
       promoDiscountAmount: confirmedPromoDiscount,
@@ -1686,6 +1706,7 @@ const GuestDetailsPage: React.FC = () => {
     extraGuestPortion,
     childChargeAmount,
     weekendRateAdjustmentAmount,
+    gstLineAmount,
     touristTaxAmount,
     displayedFeeAmount: feeRowAmount,
     addOnsTotal,
@@ -1819,6 +1840,28 @@ const GuestDetailsPage: React.FC = () => {
     hostedFallbackUrl?: string | null;
     hostedFallbackLoading?: boolean;
   } | null>(null);
+  /** PAY-1182: Calm recovery state for HTTP 503 / PAYMENT_TIMEOUT on order init (5s retry + host WhatsApp fallback). */
+  const [paymentTimeoutRecovery, setPaymentTimeoutRecovery] = useState<{
+    retrySecondsLeft: number;
+  } | null>(null);
+  /** BNB-040 / ENG-090: Neutral notice when API rejects checkout for a blocked/do-not-rent guest. */
+  const [blockedGuestNotice, setBlockedGuestNotice] = useState<{
+    propertyName?: string;
+    hostPhone?: string;
+    hostEmail?: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!paymentTimeoutRecovery || paymentTimeoutRecovery.retrySecondsLeft <= 0) return;
+    const id = window.setInterval(() => {
+      setPaymentTimeoutRecovery((prev) => {
+        if (!prev) return null;
+        if (prev.retrySecondsLeft <= 1) return { retrySecondsLeft: 0 };
+        return { retrySecondsLeft: prev.retrySecondsLeft - 1 };
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [paymentTimeoutRecovery]);
   /** True once the order API said this listing's host cannot take an online payment (422 provider not configured). */
   const [hostOffline, setHostOffline] = useState(false);
   /** Funnel: `enter_contact` fires once per page visit, the first time the guest gets through the form and taps Pay. */
@@ -2719,6 +2762,8 @@ const GuestDetailsPage: React.FC = () => {
       setOrderErrorHeading(null);
       setPaymentCancelled(false);
       setPaymentFailure(null);
+      setPaymentTimeoutRecovery(null);
+      setBlockedGuestNotice(null);
       // Funnel: the guest got through name / phone / email / consents / house rules and tapped Pay.
       if (!contactTrackedRef.current) {
         contactTrackedRef.current = true;
@@ -3671,6 +3716,18 @@ const GuestDetailsPage: React.FC = () => {
             serverMessage.includes('PAYMENT_PROVIDER_NOT_CONFIGURED')
           ));
 
+        // PAY-1182: Structured HTTP 503 / PAYMENT_TIMEOUT on checkout order init renders a calm
+        // "No money was deducted" card with 5-second Retry Payment + host WhatsApp fallback CTA.
+        const normalizedApiCode = apiCode.trim().toUpperCase();
+        const isPaymentTimeout503 =
+          !isProviderNotConfigured &&
+          (normalizedApiCode === 'PAYMENT_TIMEOUT' ||
+            (status === 503 &&
+              (!normalizedApiCode ||
+                normalizedApiCode === 'PAYMENT_TIMEOUT' ||
+                normalizedApiCode === 'GATEWAY_TIMEOUT' ||
+                normalizedApiCode === 'SERVICE_UNAVAILABLE')));
+
         // PAY-099: High-value checkout requires server-verified phone OTP (HTTP 428 PHONE_VERIFICATION_REQUIRED).
         if (status === 428 && apiCode === 'PHONE_VERIFICATION_REQUIRED') {
           const targetPhone =
@@ -3722,6 +3779,21 @@ const GuestDetailsPage: React.FC = () => {
         } else if (apiCode === 'GUEST_BOOKING_NOT_PERMITTED' || axiosErr?.code === 'GUEST_BOOKING_NOT_PERMITTED') {
           setOrderError(guestErrorText(err, t('r5.guestDetails.contactPropertyNoPayment')));
           setOrderErrorHeading(t('r5.guestDetails.bookingNotOnlineHeading'));
+        } else if (isBlockedGuestError(status, data as BlockedGuestErrorPayload | undefined)) {
+          const blockedData = data as BlockedGuestErrorPayload | undefined;
+          setOrderError(null);
+          setOrderErrorIs409(false);
+          setOrderErrorHeading(null);
+          setBlockedGuestNotice({
+            propertyName: blockedData?.propertyName || checkoutInfo?.hostName || booking.propertyName || undefined,
+            hostPhone: blockedData?.hostPhone || checkoutInfo?.hostPhoneDigits || undefined,
+            hostEmail: blockedData?.hostEmail || undefined,
+          });
+        } else if (isPaymentTimeout503) {
+          setOrderError(null);
+          setOrderErrorIs409(false);
+          setOrderErrorHeading(null);
+          setPaymentTimeoutRecovery({ retrySecondsLeft: 5 });
         } else if (isTimeout) {
           setOrderError(t('r5.guestDetails.paymentInitTimeout'));
         } else if (isProviderNotConfigured) {
@@ -3859,6 +3931,7 @@ const GuestDetailsPage: React.FC = () => {
     setPaymentCancelled(false);
     setOrderError(null);
     setOrderErrorIs409(false);
+    setPaymentTimeoutRecovery(null);
     // TASK-4536: Keep the idempotency key so the retry uses the same one (deduped by Razorpay).
     // The key is preserved in currentAttemptIdempotencyKeyRef and will be reused on the next Pay tap.
   }, []);
@@ -5605,6 +5678,82 @@ const GuestDetailsPage: React.FC = () => {
               </div>
             )}
 
+            {/* PAY-1182: Calm 503 PAYMENT_TIMEOUT recovery card — "No money was deducted", 5s Retry Payment, host WhatsApp CTA */}
+            {paymentTimeoutRecovery && !orderError && !isSubmitting && (
+              <div
+                className="gd-banner"
+                role="alert"
+                data-testid="payment-timeout-recovery-card"
+                style={{
+                  background: '#fffbeb',
+                  borderColor: '#fcd34d',
+                  color: '#78350f',
+                  alignItems: 'flex-start',
+                }}
+              >
+                <IconAlert size={16} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <b data-testid="payment-timeout-heading" style={{ color: '#451a03' }}>
+                    {t('r5.guestDetails.paymentTimeoutHeading')}
+                  </b>
+                  <p style={{ margin: '4px 0 0', fontSize: 14, lineHeight: 1.45 }}>
+                    {t('r5.guestDetails.paymentTimeoutNoMoneyDeducted')}
+                  </p>
+                  {holdLive && countdown && countdown !== '0:00' && (
+                    <p style={{ margin: '6px 0 0', fontSize: 13 }} data-testid="payment-timeout-hold-line">
+                      {t('checkout.datesStillHeldFor')}{' '}
+                      <b style={{ fontFamily: 'ui-monospace, monospace', fontVariantNumeric: 'tabular-nums' }}>
+                        {countdown}
+                      </b>
+                      .
+                    </p>
+                  )}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 12, alignItems: 'center' }}>
+                    <button
+                      type="button"
+                      className="gd-fail-try"
+                      data-testid="payment-timeout-retry-btn"
+                      disabled={paymentTimeoutRecovery.retrySecondsLeft > 0 || isSubmitting}
+                      style={{ minHeight: 44 }}
+                      onClick={() => {
+                        setPaymentTimeoutRecovery(null);
+                        void handleSubmit({ preventDefault: () => {} } as React.FormEvent);
+                      }}
+                    >
+                      {paymentTimeoutRecovery.retrySecondsLeft > 0
+                        ? t('r5.guestDetails.retryPaymentWait', {
+                            countdown: `${paymentTimeoutRecovery.retrySecondsLeft}s`,
+                          })
+                        : t('confirmation.retryPayment')}
+                    </button>
+                    {failedPaymentContact?.kind === 'whatsapp' && (
+                      <a
+                        href={failedPaymentContact.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="gd-fail-host"
+                        data-testid="payment-timeout-whatsapp-btn"
+                        style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                      >
+                        <IconWhatsApp size={14} /> {t('confirmation.messageHostWhatsapp')}
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {blockedGuestNotice && !orderError && (
+              <div style={{ marginBottom: 14 }}>
+                <BlockedGuestNotice
+                  propertyName={blockedGuestNotice.propertyName}
+                  hostPhone={blockedGuestNotice.hostPhone}
+                  hostEmail={blockedGuestNotice.hostEmail}
+                  onDismiss={() => setBlockedGuestNotice(null)}
+                />
+              </div>
+            )}
+
             {orderError && !orderErrorIs409 && (
               <div className="gd-banner" role="alert" data-testid="guest-checkout-order-error">
                 <IconAlert size={16}/>
@@ -5946,6 +6095,14 @@ const GuestDetailsPage: React.FC = () => {
                 <span className="num">−{displayPrice(referralDiscountAmount)}</span>
               </div>
             )}
+            {gstLineAmount > 0 && (
+              <div className="gd-price-row gst" data-testid="checkout-gst-row">
+                <div className="desc">
+                  <span>{gstSlabPercent != null && gstSlabPercent > 0 ? `GST (${gstSlabPercent}%)` : 'GST'}</span>
+                </div>
+                <span className="num">{displayPrice(gstLineAmount)}</span>
+              </div>
+            )}
             {touristTaxAmount > 0 && (
               <div className="gd-price-row" data-testid="tourist-tax-row">
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
@@ -5988,7 +6145,7 @@ const GuestDetailsPage: React.FC = () => {
             <div style={{ textAlign: 'right' }}>
               <div className="num" data-testid="checkout-total-amount">{checkoutPriceKnown ? displayPrice(netDisplayTotal) : '—'}</div>
               <small className="num-sub" data-testid="checkout-total-gst-note">
-                INR
+                {gstLineAmount > 0 ? `${t('guestWaveFeatures.includesGst')} · INR` : 'INR'}
               </small>
             </div>
           </div>

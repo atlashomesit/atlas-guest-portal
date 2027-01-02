@@ -238,8 +238,22 @@ describe("a booking page opened from a message link on the marketplace", () => {
     expect(screen.getByTestId("confirmation-cta")).toBeInTheDocument();
   });
 
-  it("control: a host's own website is left as it was", async () => {
+  it("STAY-024: a tokenized link opened from outside on a host's own website renders distraction-free chrome while keeping host CTAs", async () => {
     await openFromOutside("/booking/101?t=tok-abc12345");
+
+    expect(screen.getByTestId("booking-confirmation-page")).toBeInTheDocument();
+    expectNoSiteChrome("https://wa.me/919999999999");
+    expect(screen.getByTestId("confirmation-cta")).toBeInTheDocument();
+  });
+
+  it("control: navigating to a booking from inside a host's own website keeps full site chrome", async () => {
+    await openFromOutside("/policies");
+
+    await act(async () => {
+      window.history.pushState({}, "", "/booking/101?t=tok-abc12345");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await loaded();
 
     expect(screen.getByTestId("booking-confirmation-page")).toBeInTheDocument();
     expectSiteChrome();

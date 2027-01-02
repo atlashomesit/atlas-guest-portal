@@ -11,7 +11,7 @@ import { getGuestDataProcessingEntityName } from "../tenant/displayBrand";
 import { getTenantOverrides } from "../tenant/tenantOverrides"; // TASK-1877
 import { isMarketplaceHostname, isMarketplaceMode } from "../tenant/tenantResolver";
 import { readStoredGuestStayMeta, useGuestStayMeta, writeStoredGuestStayMeta } from "../contexts/GuestStayContext";
-import { isGuestStayRoutePath } from "../utils/guestLinkPage";
+import { extractGuideRouteTenantSlug, isGuestStayRoutePath } from "../utils/guestLinkPage";
 import { COOKIE_BAR_OFFSET_VAR, STICKY_BAR_OFFSET_VAR } from "./property/propertyHelpEvents";
 import { observeElementResize } from "../utils/safeResizeObserver";
 import { useTranslation } from '@/hooks/useTranslation'; // GUEST-065 / GUEST-152
@@ -208,8 +208,11 @@ const CookieConsentBanner = ({ inline = false }: { inline?: boolean }) => {
     Boolean(tenantCtx?.isMarketplaceRoot) ||
     tenantCtx?.slug?.trim().toLowerCase() === "atlas" ||
     tenantCtx?.id === 1;
+  const guideRouteSlug = extractGuideRouteTenantSlug(location.pathname);
+  const isMismatchedGuideTenant =
+    guideRouteSlug !== null && guideRouteSlug !== (tenantCtx?.slug?.trim().toLowerCase() ?? "");
   const isResolvedHostTenant =
-    !isAtlastaysMarketplace && Boolean(tenantCtx) && !isDefaultOrMarketplaceTenant;
+    !isAtlastaysMarketplace && !isMismatchedGuideTenant && Boolean(tenantCtx) && !isDefaultOrMarketplaceTenant;
   const cookieBannerConfig =
     isGuestStayRoute && !isResolvedHostTenant
       ? undefined

@@ -128,3 +128,103 @@ describe("tenant-subdomain-router Worker — logic-free passthrough", () => {
     expect(await result.text()).toBe("tenant-html");
   });
 });
+
+describe("tenant-subdomain-router Worker — QA/dev environment isolation (TASK-1040652 / TASK-1040674)", () => {
+  it("fails closed with 404 for qa.atlastays.com when QA_PAGES_ORIGIN is unset and never hits production pages.dev", async () => {
+    const captured = stubFetchCapturingRequests();
+
+    const result = await worker.fetch(new Request("https://qa.atlastays.com/"));
+
+    expect(result.status).toBe(404);
+    expect(result.headers.get("cache-control")).toBe("no-store");
+    expect(result.headers.get("x-robots-tag")).toContain("noindex");
+    expect(captured).toHaveLength(0);
+  });
+
+  it("fails closed with 404 for dev.atlastays.com when DEV_PAGES_ORIGIN is unset and never hits production pages.dev", async () => {
+    const captured = stubFetchCapturingRequests();
+
+    const result = await worker.fetch(new Request("https://dev.atlastays.com/homes/12"));
+
+    expect(result.status).toBe(404);
+    expect(captured).toHaveLength(0);
+  });
+
+  it("rejects QA_PAGES_ORIGIN if misconfigured to production atlas-guest-portal.pages.dev", async () => {
+    const captured = stubFetchCapturingRequests();
+
+    const result = await worker.fetch(new Request("https://qa.atlastays.com/"), {
+      QA_PAGES_ORIGIN: PAGES_ORIGIN,
+    });
+
+    expect(result.status).toBe(404);
+    expect(captured).toHaveLength(0);
+  });
+
+  it("proxies qa.atlastays.com exclusively to QA_PAGES_ORIGIN when configured to a non-prod origin", async () => {
+    const captured = stubFetchCapturingRequests();
+
+    const result = await worker.fetch(
+      new Request("https://qa.atlastays.com/search?city=Goa"),
+      {
+        QA_PAGES_ORIGIN: "https://qa.atlas-guest-portal.pages.dev",
+        ATLAS_WORKER_PROXY_SECRET: "qa-secret",
+      },
+    );
+
+    expect(result.status).toBe(200);
+    expect(captured).toHaveLength(1);
+    const originUrl = new URL(captured[0].url);
+    expect(originUrl.origin).toBe("https://qa.atlas-guest-portal.pages.dev");
+    expect(originUrl.pathname).toBe("/search");
+    expect(originUrl.search).toBe("?city=Goa");
+    expect(captured[0].headers.get("x-forwarded-host")).toBe("qa.atlastays.com");
+  });
+
+  it("does not block legitimate tenant subdomains starting with 'qa-' or 'dev' without a dot separator", async () => {
+    const captured = stubFetchCapturingRequests();
+
+    await worker.fetch(new Request("https://devika-villa.atlastays.com/"));
+
+    expect(captured).toHaveLength(1);
+    expect(new URL(captured[0].url).origin).toBe(PAGES_ORIGIN);
+  });
+});
+
+describe("tenant-subdomain-router Worker — HEAD handling (GUEST-218)", () => {
+  it("returns HTTP 200 with matching headers and an empty body on HEAD to root and sub-routes", async () => {
+    const captured: Request[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: Request) => {
+        captured.push(input);
+        return new Response(null, {
+          status: 200,
+          headers: {
+            "content-type": "text/html; charset=utf-8",
+            "cache-control": "no-cache, must-revalidate",
+            "x-frame-options": "SAMEORIGIN",
+          },
+        });
+      }),
+    );
+
+    for (const url of [
+      "https://starguesthouse.atlastays.com/",
+      "https://starguesthouse.atlastays.com/homes/villa/12?guests=2",
+    ]) {
+      const res = await worker.fetch(new Request(url, { method: "HEAD" }), {
+        ATLAS_WORKER_PROXY_SECRET: "proxy-secret",
+      });
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-type")).toBe("text/html; charset=utf-8");
+      expect(res.headers.get("cache-control")).toBe("no-cache, must-revalidate");
+      expect(res.headers.get("x-frame-options")).toBe("SAMEORIGIN");
+      expect(await res.text()).toBe("");
+    }
+
+    expect(captured).toHaveLength(2);
+    expect(captured[0].method).toBe("HEAD");
+    expect(captured[1].method).toBe("HEAD");
+  });
+});

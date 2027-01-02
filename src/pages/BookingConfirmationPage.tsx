@@ -36,6 +36,8 @@ import CustomWelcomePoliciesCard, { type CustomWelcomePoliciesData } from "../co
 import type { GuidebookLocalPin } from "../components/GuestGuidebookLocalArea";
 import AddToHomeScreenCard from "../components/booking/AddToHomeScreenCard";
 import GuestDietarySelector, { type GuestMealPreferences } from "../components/bnb/GuestDietarySelector"; // BNB-002 / BNB-009
+import DailyCleaningOptOutCard from "../components/booking/DailyCleaningOptOutCard"; // BNB-035 / ENG-090
+import PreArrivalRoomPreferencesCard from "../components/booking/PreArrivalRoomPreferencesCard"; // BNB-036 / ENG-090
 import RefundStatusTracker, { type GuestRefund } from "../components/booking/RefundStatusTracker"; // PAY-009
 import StayExtensionCard from "../components/booking/StayExtensionCard"; // GUEST-089
 import StayModifyCard from "../components/booking/StayModifyCard"; // BNB-103
@@ -538,6 +540,20 @@ type ApiErrorEnvelope = ApiErrorResponse & {
 /** Why there is no booking on screen. Only the API's 404 means "not found"; every other failure is ours to own. */
 type LoadFailure = "incompleteLink" | "notFound" | "unavailable";
 
+const TERMINAL_OR_CONFIRMED_BOOKING_STATUSES = new Set([
+  "confirmed",
+  "checkedin",
+  "checkedout",
+  "cancelled",
+  "canceled",
+  "noshow",
+]);
+
+function isTerminalOrConfirmedBookingStatus(status?: string | null): boolean {
+  const normalized = (status ?? "").trim().toLowerCase().replace(/[\s_-]+/g, "");
+  return TERMINAL_OR_CONFIRMED_BOOKING_STATUSES.has(normalized);
+}
+
 function isInactiveStayCacheStatus(status?: string | null): boolean {
   const normalized = (status ?? "").trim().toLowerCase().replace(/[\s_-]+/g, "");
   return (
@@ -578,15 +594,16 @@ export default function BookingConfirmationPage() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get("t");
   const bookingIdNum = bookingId ? Number(bookingId) : undefined;
+  const [booking, setBooking] = useState<BookingSummary | null>(null);
+  // STAY-026: Defer secondary /qr-token minting until /summary has resolved so the Arrival Hub renders first.
   const { qrToken, expiresAtUtc: qrExpiresAtUtc, loading: qrTokenLoading } = useGuestBookingQrToken(
-    Number.isFinite(bookingIdNum) ? bookingIdNum : undefined,
-    token ?? undefined,
+    booking && Number.isFinite(bookingIdNum) ? bookingIdNum : undefined,
+    booking ? (token ?? undefined) : undefined,
   );
   // TASK-4437: only encode the rotating qrToken, never the durable access token
   const qrEncodeToken = qrToken;
   const isGuestLinkPage = useIsGuestLinkPage();
-
-  const [booking, setBooking] = useState<BookingSummary | null>(null);
+  const summarySettledRef = useRef<Promise<void>>(Promise.resolve());
   // STAY-001: Never fall back to getTenantBrandName() ("Atlastays") on /booking/:id even when !isGuestLinkPage
   // on marketplace origin — stay documents (.ics, Stay Receipt, Stay Guide) and branding always belong to the host.
   const hostHeaderBrand = booking?.hostBrandName?.trim() || booking?.propertyName?.trim() || "";
@@ -649,7 +666,7 @@ export default function BookingConfirmationPage() {
     if (copyDoorCodeTimerRef.current) clearTimeout(copyDoorCodeTimerRef.current);
   }, []);
   const [shareLanguage, setShareLanguage] = useState<Language>("en");
-  const [paymentStatus, setPaymentStatus] = useState<"pending" | "success" | "failed">("pending");
+  const [paymentStatus, setPaymentStatus] = useState<"pending" | "success" | "failed" | "settled">("pending");
   const [paymentFailureReason, setPaymentFailureReason] = useState<string | null>(null);
   const [paymentFailedAt, setPaymentFailedAt] = useState<string | null>(null);
   const [paymentRetryUrl, setPaymentRetryUrl] = useState<string | null>(null);
@@ -1070,9 +1087,14 @@ export default function BookingConfirmationPage() {
   }, []);
 
   const loadBookingSummary = useCallback(() => {
+    let resolveSettled!: () => void;
+    summarySettledRef.current = new Promise<void>((resolve) => {
+      resolveSettled = resolve;
+    });
     if (!bookingId || !token) {
       setLoadFailure("incompleteLink");
       setLoading(false);
+      resolveSettled();
       return;
     }
 
@@ -1284,7 +1306,10 @@ export default function BookingConfirmationPage() {
         }
         setLoadFailure(status === 404 ? "notFound" : "unavailable");
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        setLoading(false);
+        resolveSettled();
+      });
   }, [bookingId, token]);
 
   useEffect(() => {
@@ -1330,6 +1355,19 @@ export default function BookingConfirmationPage() {
           recoveryActions: mapErrorCodeToRecoveryActions("PAYMENT_DECLINED", body.retryUrl ?? null),
         });
         return "failed" as const;
+      }
+      // STAY-026: Stop 2-second /payment-status polling immediately when the booking itself is already
+      // Confirmed/CheckedIn/CheckedOut/Cancelled/NoShow (e.g. partial-paid or pay-at-property stays
+      // returning { status: "Pending", bookingStatus: "Confirmed" }). Keep polling for PaymentPending/Hold.
+      if (isTerminalOrConfirmedBookingStatus(body.bookingStatus)) {
+        const normStatus = (body.bookingStatus ?? "").trim().toLowerCase().replace(/[\s_-]+/g, "");
+        const nextStatus =
+          normStatus === "cancelled" || normStatus === "canceled" || normStatus === "noshow"
+            ? ("settled" as const)
+            : ("success" as const);
+        setPaymentStatus(nextStatus);
+        setHoldExpiresAtUtc(null);
+        return nextStatus;
       }
       setPaymentStatus("pending");
       return "pending" as const;
@@ -1377,6 +1415,10 @@ export default function BookingConfirmationPage() {
         setPaymentStatus("success");
         return;
       }
+      if (cached === "settled") {
+        setPaymentStatus("settled");
+        return;
+      }
       if (cached === "failed") {
         setPaymentStatus("failed");
       }
@@ -1385,9 +1427,12 @@ export default function BookingConfirmationPage() {
     }
 
     const runPoll = async () => {
+      // STAY-026: Wait until /summary settles first so /payment-status never starves initial Arrival Hub render.
+      await summarySettledRef.current;
+      if (cancelled) return;
       const current = await fetchPaymentStatus();
       if (cancelled) return;
-      if (current === "success" || current === "failed") return;
+      if (current === "success" || current === "failed" || current === "settled") return;
       if (pollAttemptsRef.current >= maxAttempts) {
         setPaymentPollExhausted(true);
         return;
@@ -3195,6 +3240,32 @@ export default function BookingConfirmationPage() {
           />
         )}
 
+        {/* BNB-035 / ENG-090: Daily room cleaning opt-out for multi-night (2+ nights) stays */}
+        {!isCancelled && booking.status !== "CheckedOut" && !companionToken && (booking.nights ?? 0) >= 2 && resolvedBookingId > 0 && Boolean(token) && (
+          <PhoneFold
+            testId="fold-daily-cleaning"
+            title={t("sweep.dailyRoomCleaning")}
+          >
+            <DailyCleaningOptOutCard
+              bookingId={resolvedBookingId}
+              bookingToken={token!}
+            />
+          </PhoneFold>
+        )}
+
+        {/* BNB-036 / ENG-090: Pre-arrival non-food room preferences persisted to GuestBnbPreferencesController */}
+        {!isCancelled && booking.status !== "CheckedOut" && !companionToken && resolvedBookingId > 0 && Boolean(token) && (
+          <PhoneFold
+            testId="fold-room-preferences"
+            title={t("sweep.preArrivalRoomPreferences")}
+          >
+            <PreArrivalRoomPreferencesCard
+              bookingId={resolvedBookingId}
+              bookingToken={token!}
+            />
+          </PhoneFold>
+        )}
+
         {!isGuestLinkPage && !isCancelled && <AddToHomeScreenCard />}
 
         {/* NOTIF-219: Per-tenant Custom Post-Booking Welcome, Policies & Caretaker Contacts */}
@@ -3409,9 +3480,9 @@ export default function BookingConfirmationPage() {
                     ? "⏳ Payment is taking longer than usual — tap \"Check status again\" above or check your email for a confirmation."
                     : "⏳ Finalizing your booking — we're confirming your payment. This usually takes a few moments."}
                 </p>
-              ) : (
+              ) : paymentStatus === "failed" ? (
                 <p>⚠️ {t("confirmation.paymentIncompleteNotice")}</p>
-              )}
+              ) : null}
               <p data-testid="confirmation-t-minus-1">
                 {/* TASK-546 + TASK-2071: Explicit T-1 WhatsApp reminder date, language-aware */}
                 {(() => {
