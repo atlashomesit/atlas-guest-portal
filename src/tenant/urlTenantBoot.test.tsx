@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { loadUrlTenantChrome } from './urlTenantBoot';
+import { loadUrlTenantChrome, URL_TENANT_LOOKUP_TIMEOUT_MS } from './urlTenantBoot';
 import TenantLookupRetryScreen from '../components/TenantLookupRetryScreen';
 import PropertyMobileStickyBar from '../components/property/PropertyMobileStickyBar';
 
@@ -40,5 +40,37 @@ describe('GUEST-196 ?tenant= lookup never falls back to another host', () => {
     );
     expect(screen.getByTestId('mobile-sticky-price-skeleton').textContent).toMatch(/Calculating/);
     expect(screen.getByTestId('mobile-sticky-price-skeleton').textContent).toMatch(/Select dates/i);
+  });
+
+  it('GUEST-219: default timeout tolerates a 10s cold start and still fails closed past 15s', async () => {
+    expect(URL_TENANT_LOOKUP_TIMEOUT_MS).toBe(15_000);
+    vi.useFakeTimers();
+    try {
+      const slowOk = loadUrlTenantChrome(
+        'qa-fixture-vacation',
+        () => new Promise((resolve) => setTimeout(() => resolve({ slug: 'qa-fixture-vacation' }), 10_000)),
+      );
+      await vi.advanceTimersByTimeAsync(10_001);
+      expect(await slowOk).toBe('ok');
+
+      const hung = loadUrlTenantChrome('qa-fixture-vacation', () => new Promise(() => {}));
+      await vi.advanceTimersByTimeAsync(15_001);
+      expect(await hung).toBe('failed');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('GUEST-219: retries once in-place on a transient error but never retries a 404 not-found', async () => {
+    const transientValidate = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Failed to validate tenant "qa-fixture-vacation" (503).'))
+      .mockResolvedValueOnce({ slug: 'qa-fixture-vacation' });
+    expect(await loadUrlTenantChrome('qa-fixture-vacation', transientValidate, 500, 10)).toBe('ok');
+    expect(transientValidate).toHaveBeenCalledTimes(2);
+
+    const notFoundValidate = vi.fn().mockRejectedValue(new Error('Tenant "ghost-slug" not found.'));
+    expect(await loadUrlTenantChrome('ghost-slug', notFoundValidate, 500, 10)).toBe('not-found');
+    expect(notFoundValidate).toHaveBeenCalledTimes(1);
   });
 });
