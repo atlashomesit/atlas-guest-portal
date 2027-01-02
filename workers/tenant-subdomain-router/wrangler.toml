@@ -21,3 +21,8 @@ routes = [
 # (never commit the value). Middleware trusts X-Forwarded-Host only when this header matches.
 # [vars] placeholder documents the key name for ops; production uses a secret binding.
 # ATLAS_WORKER_PROXY_SECRET = "<set via wrangler secret>"
+#
+# TASK-1040652 / TASK-1040674: optional non-production Pages origins for qa.atlastays.com / dev.atlastays.com.
+# When unset (or pointing at prod pages.dev), the Worker fails closed with 404 instead of serving prod.
+# QA_PAGES_ORIGIN = "https://qa.atlas-guest-portal.pages.dev"
+# DEV_PAGES_ORIGIN = "https://dev.atlas-guest-portal.pages.dev"

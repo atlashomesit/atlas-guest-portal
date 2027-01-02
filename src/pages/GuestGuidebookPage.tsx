@@ -4,6 +4,7 @@ import { buildApiUrl, getApiHeaders } from '@/api/client';
 import SEO from '@/components/SEO';
 import { useTranslation } from '@/i18n';
 import { useRegisterGuestStayMeta } from '@/contexts/GuestStayContext';
+import { useIsGuestLinkPage } from '@/utils/guestLinkPage';
 import { resolveGoogleMapsLink } from '@/utils/mapsUrl';
 
 interface GuidebookPin {
@@ -47,6 +48,7 @@ interface PublicRoomGuidebookPayload {
  */
 export default function GuestGuidebookPage() {
   const { t } = useTranslation();
+  const isGuestLinkPage = useIsGuestLinkPage();
   const { tenantSlug = '', listingId = '' } = useParams<{ tenantSlug: string; listingId: string }>();
   const [searchParams] = useSearchParams();
   const rawBookingId = searchParams.get('bookingId')?.trim() ?? '';
@@ -128,7 +130,7 @@ export default function GuestGuidebookPage() {
   if (loading) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-6 sm:py-10" data-testid="guest-guidebook-loading">
-        <SEO title={t('w4d3.guidebookTitle')} noindex />
+        <SEO title={t('w4d3.guidebookTitle')} siteName={t('w4d3.guidebookTitle')} noindex />
         <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 sm:p-6 shadow-level1 text-center">
           <h1 className="text-xl font-bold text-text-primary">{t('w4d3.guidebookTitle')}</h1>
           <p role="status" className="mt-2 text-sm text-text-secondary">{t('common.loading')}</p>
@@ -140,18 +142,20 @@ export default function GuestGuidebookPage() {
   if (notFound || !guide) {
     return (
       <div className="mx-auto max-w-md px-4 py-6 sm:py-12" data-testid="guest-guidebook-not-found">
-        <SEO title={t('w4d3.guidebookNotFound')} noindex />
+        <SEO title={t('w4d3.guidebookNotFound')} siteName={t('w4d3.guidebookTitle')} noindex />
         <div className="rounded-2xl border border-border-subtle bg-bg-surface p-5 sm:p-6 shadow-level1 space-y-4">
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
             <h1 className="text-lg font-semibold">{t('w4d3.guidebookNotFound')}</h1>
             <p className="mt-2 text-sm text-amber-900">{t('w4d3.guidebookNotFoundBody')}</p>
           </div>
-          <Link
-            to="/"
-            className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl bg-[color:var(--cta-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--text-on-cta)] transition hover:opacity-90"
-          >
-            {t('favorites.backToHome')}
-          </Link>
+          {!isGuestLinkPage && (
+            <Link
+              to="/"
+              className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl bg-[color:var(--cta-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--text-on-cta)] transition hover:opacity-90"
+            >
+              {t('favorites.backToHome')}
+            </Link>
+          )}
         </div>
       </div>
     );
@@ -169,9 +173,15 @@ export default function GuestGuidebookPage() {
     propertyAddress: guide.propertyAddress,
   });
 
+  const hostSiteBrand = guide.hostBrandName?.trim() || guide.propertyName?.trim() || undefined;
+
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 pb-10 sm:py-10 space-y-4" data-testid="guest-guidebook-page">
-      <SEO title={`${guide.roomName} - ${t('w4d3.guidebookTitle')}`} description={guide.propertyName} />
+      <SEO
+        title={`${guide.roomName} - ${t('w4d3.guidebookTitle')}`}
+        description={guide.propertyName}
+        siteName={hostSiteBrand}
+      />
 
       <header className="rounded-2xl border border-border-subtle bg-bg-surface p-5 shadow-level1">
         <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">{t('w4d3.guidebookTitle')}</p>

@@ -386,11 +386,12 @@ describe('GUEST-211: Atlastays switched-on host money words across property, off
       );
       await settle();
 
-      expect(screen.getByTestId('offers-hero-subtitle')).toHaveTextContent('Unlock the best rates on Atlastays.');
+      expect(screen.getByTestId('offers-hero-subtitle')).toHaveTextContent('Discover direct host offers on Atlastays.');
       expect(document.body.textContent ?? '').not.toMatch(/no middlem[ae]n/i);
+      expect(document.body.textContent ?? '').not.toMatch(/best rates?/i);
     });
 
-    it("host's own website preserves 'no OTA fees, no middlemen' when processing fee is 0", async () => {
+    it("host's own website preserves 'no OTA fees, no middlemen' with factual transparent pricing when processing fee is 0", async () => {
       enterHostOwnWebsite('/offers');
       stateMocks.checkoutInfo = ATLASTAYS_CHECKOUT_INFO;
       stateMocks.feePercent = 0;
@@ -403,8 +404,9 @@ describe('GUEST-211: Atlastays switched-on host money words across property, off
       await settle();
 
       expect(screen.getByTestId('offers-hero-subtitle')).toHaveTextContent(
-        'Book direct and unlock the best rates — no OTA fees, no middlemen.',
+        'Book direct with transparent pricing — no OTA fees, no middlemen.',
       );
+      expect(document.body.textContent ?? '').not.toMatch(/best rates?/i);
     });
   });
 

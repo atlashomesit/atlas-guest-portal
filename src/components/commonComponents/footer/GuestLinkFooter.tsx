@@ -1,8 +1,9 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "@/i18n";
 import { useGuestStayMeta } from "@/contexts/GuestStayContext";
 import { getTenantContext } from "@/tenant/tenantContext";
 import { isMarketplaceSite } from "@/tenant/displayBrand";
+import { extractGuideRouteTenantSlug } from "@/utils/guestLinkPage";
 
 const LINK_CLASS = "inline-flex min-h-11 items-center px-3 underline underline-offset-2 hover:text-text-primary";
 
@@ -22,14 +23,23 @@ function buildHostWhatsAppHref(rawPhone?: string | null): string {
  */
 export default function GuestLinkFooter() {
   const { t } = useTranslation();
+  const location = useLocation();
   const stayMeta = useGuestStayMeta();
+  const tenantCtx = getTenantContext();
+  const guideRouteSlug = extractGuideRouteTenantSlug(location.pathname);
+  const tenantSlugLower = tenantCtx?.slug?.trim().toLowerCase() ?? "";
+  // TASK-1040769: On /guide/:tenantSlug/:listingId, never inherit another tenant's (or Tenant 1's) phone.
+  const isMismatchedGuideTenant =
+    guideRouteSlug !== null &&
+    (tenantSlugLower !== guideRouteSlug || (tenantCtx?.id === 1 && guideRouteSlug !== "atlas"));
 
-  // On shared atlastays.com stay links, ONLY render the booking/stay's own host WhatsApp if configured.
-  // On a direct non-marketplace host domain, also allow the host tenant's own configured API phone
-  // (never Atlas's DEFAULT_BUSINESS_PHONE 7032493290).
-  const directTenantPhone = !isMarketplaceSite()
-    ? (getTenantContext()?.whatsappBookingPhone || getTenantContext()?.legalContactPack?.contactPhone || "")
-    : "";
+  // On shared atlastays.com stay links or cross-tenant room QR links, ONLY render the booking/stay's
+  // own host WhatsApp if configured. On a direct non-marketplace host domain matching the stay host,
+  // also allow the host tenant's own configured API phone (never Atlas's DEFAULT_BUSINESS_PHONE 7032493290).
+  const directTenantPhone =
+    !isMarketplaceSite() && !isMismatchedGuideTenant
+      ? (tenantCtx?.whatsappBookingPhone || tenantCtx?.legalContactPack?.contactPhone || "")
+      : "";
   const whatsapp = buildHostWhatsAppHref(stayMeta?.hostPhone) || buildHostWhatsAppHref(directTenantPhone);
   const stayQuery = stayMeta?.hostBrandName?.trim()
     ? `?stayHost=${encodeURIComponent(stayMeta.hostBrandName.trim())}`

@@ -246,6 +246,15 @@ export function getTenantContext(): TenantInfo | null {
 }
 
 /**
+ * Clears the active in-memory tenant branding context without touching resolution caches.
+ * Used on shared-origin guest stay/guidebook routes so a host-domain fallback (e.g. Tenant 1)
+ * never leaks branding onto another host's room QR or tokenized stay link.
+ */
+export function clearTenantContext(): void {
+  tenantInfo = null;
+}
+
+/**
  * TASK-10300080: Single source of truth for whether a host/tenant is GST-registered
  * and permitted to collect buyer GSTIN / offer B2B GST tax invoices (CGST Act §32).
  *
@@ -324,7 +333,8 @@ export function isNotTakingBookingsBody(body: { blocker?: unknown; notTakingBook
 
 export async function resolveFromDomain(apiBaseUrl: string, domain: string): Promise<TenantInfo | null> {
   const lookupDomain = normalizeHostForDomainLookup(domain);
-  const cacheKey = `${apiBaseUrl.replace(/\/$/, '')}::${lookupDomain}`;
+  const normalizedBase = apiBaseUrl.trim().replace(/\/+$/, '').toLowerCase();
+  const cacheKey = `${normalizedBase}::${lookupDomain}`;
   const now = Date.now();
   const cached = domainResolveCache.get(cacheKey);
   if (cached && now - cached.timestamp < 5 * 60 * 1000) {
@@ -337,14 +347,23 @@ export async function resolveFromDomain(apiBaseUrl: string, domain: string): Pro
     return cached.promise;
   }
 
-  const promise = (async (): Promise<TenantInfo | null> => {
+  let resolveOuter!: (v: TenantInfo | null) => void;
+  let rejectOuter!: (err: unknown) => void;
+  const dedupedPromise = new Promise<TenantInfo | null>((res, rej) => {
+    resolveOuter = res;
+    rejectOuter = rej;
+  });
+  // Register synchronously before awaiting so any concurrent/retry caller shares the single in-flight fetch.
+  domainResolveCache.set(cacheKey, { promise: dedupedPromise, timestamp: now });
+
+  void (async (): Promise<TenantInfo | null> => {
     try {
       // Dev + browser: same-origin /tenants is proxied by Vite — avoids CORS failures on
       // *.localhost whitelabel hosts (e2e-wa-only.localhost) that would fall back to tenantKey.
       const url =
         import.meta.env.DEV && typeof window !== 'undefined'
           ? `/tenants/from-domain?domain=${encodeURIComponent(lookupDomain)}`
-          : `${apiBaseUrl.replace(/\/$/, '')}/tenants/from-domain?domain=${encodeURIComponent(lookupDomain)}`;
+          : `${apiBaseUrl.trim().replace(/\/+$/, '')}/tenants/from-domain?domain=${encodeURIComponent(lookupDomain)}`;
       // TASK-10299465: public/boot-prefetch.js starts this exact request while the scripts download; take it when it is there.
       const res = await (isEmbedSurface() ? fetchWithEarly(url, { headers: embedSurfaceHeaders() }) : fetchWithEarly(url)); // No auth headers — this is the bootstrap endpoint
 
@@ -548,10 +567,9 @@ export async function resolveFromDomain(apiBaseUrl: string, domain: string): Pro
       }
       return null; // Network error — caller falls back to validateTenant()
     }
-  })();
+  })().then(resolveOuter, rejectOuter);
 
-  domainResolveCache.set(cacheKey, { promise, timestamp: now });
-  return promise;
+  return dedupedPromise;
 }
 
 /**

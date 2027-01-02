@@ -7,7 +7,7 @@ import './App.css'
 import Navbar from "./components/commonComponents/navbar/Navbar"
 import Footer from "./components/commonComponents/footer/Footer"
 import GuestLinkFooter from "./components/commonComponents/footer/GuestLinkFooter"
-import { GuestLinkPageContext, isGuestLink, isGuestStayRoutePath } from "./utils/guestLinkPage"
+import { extractGuideRouteTenantSlug, GuestLinkPageContext, isGuestLink, isGuestStayRoutePath } from "./utils/guestLinkPage"
 import { clearStoredGuestStayMeta, GuestStayProvider, readStoredGuestStayMeta } from "./contexts/GuestStayContext"
 import { isMarketplaceSite } from "./tenant/displayBrand"
 import ScrollToTop from "./ScrollTop"
@@ -313,19 +313,30 @@ function AppWrapper() {
     location.pathname === '/terms' ||
     location.pathname === '/terms-and-conditions';
   const hasStoredStayLegal = isStayLegalRoute && Boolean(readStoredGuestStayMeta()?.isStayContext);
+  const guideRouteSlug = extractGuideRouteTenantSlug(location.pathname);
+  const isGuideRoute = Boolean(guideRouteSlug);
+  const isMismatchedGuideTenant =
+    isGuideRoute && guideRouteSlug !== (getTenantContext()?.slug?.trim().toLowerCase() ?? '');
   const [openedFromGuestLink] = useState(
     () => isGuestLink(location.pathname, location.search) || hasStoredStayLegal,
   );
-  const isGuestLinkPage =
-    (openedFromGuestLink || hasStoredStayLegal) &&
-    (isGuestLink(location.pathname, location.search) || hasStoredStayLegal) &&
-    isMarketplaceSite();
+  // STAY-024: Tokenized post-booking stay links (and /guide room QR links) opened from outside
+  // render distraction-free stay chrome across ALL hosts (custom domains, *.atlastays.com, ?tenant=,
+  // and marketplace apex), suppressing the storefront "Where to?" navbar, marketing <Footer />,
+  // floating "Chat with us" pill, TalkToUsVoiceWidget, and pre-booking voice/gift-cert fetches.
+  const isDistractionFreeStayLink =
+    isGuideRoute ||
+    ((openedFromGuestLink || hasStoredStayLegal) &&
+      (isGuestLink(location.pathname, location.search) || hasStoredStayLegal));
+  // Marketplace-only / guide-only guest-link context: suppresses marketplace cross-selling and
+  // preserves Founder Policy 3A ("Powered by Atlas" on host-domain SelfCheckIn / YourBookingPage).
+  const isGuestLinkPage = isDistractionFreeStayLink && (isMarketplaceSite() || isGuideRoute);
   // index.html's own title sells the marketplace; wipe it without clobbering a host-branded child <SEO> title.
   useEffect(() => {
-    if (isGuestLinkPage && (!document.title || /atlastays|atlas homestays/i.test(document.title))) {
+    if (isDistractionFreeStayLink && (!document.title || /atlastays|atlas homestays|atlas homes|atlas e2e/i.test(document.title))) {
       document.title = t('guestLink.documentTitle');
     }
-  }, [isGuestLinkPage, t]);
+  }, [isDistractionFreeStayLink, t]);
 
   const hideNavbarRoutes = ['/property_LocationDetails/:id'];
   // TASK-8093 / CLU-131: embed widget runs inside an iframe on a host's own site — no Atlas chrome.
@@ -340,10 +351,10 @@ function AppWrapper() {
   // PAY-078: Standalone copy-paste Quick-Pay checkout page.
   const isQuickPayRoute = Boolean(matchPath('/quick-pay/:packageCode', location.pathname));
 
-  const shouldHideNavbar = isGuestLinkPage || isEmbedRoute || isQrMenuRoute || isReviewQrRoute || isLinkInBioRoute || isKioskRoute || isQuickPayRoute || hideNavbarRoutes.some((pattern) =>
+  const shouldHideNavbar = isDistractionFreeStayLink || isEmbedRoute || isQrMenuRoute || isReviewQrRoute || isLinkInBioRoute || isKioskRoute || isQuickPayRoute || hideNavbarRoutes.some((pattern) =>
     Boolean(matchPath(pattern, location.pathname))
   );
-  const shouldHideFooter = isGuestLinkPage || isEmbedRoute || isQrMenuRoute || isReviewQrRoute || isLinkInBioRoute || isKioskRoute || isQuickPayRoute;
+  const shouldHideFooter = isDistractionFreeStayLink || isEmbedRoute || isQrMenuRoute || isReviewQrRoute || isLinkInBioRoute || isKioskRoute || isQuickPayRoute;
   // GUEST-149: classic tenant home no longer inlines the DPDP card in the hero (it pushed room cards
   // below the fold at 393px). The slim floating bottom bar is used on every route, including `/`.
   const inlineHomeConsent = false;
@@ -396,9 +407,9 @@ function AppWrapper() {
     trackEvent('page_view', { surface: 'router' }, { route: location.pathname });
     trackMetaPageView();
     if (!isEmbedRoute && !isQrMenuRoute && !isReviewQrRoute && !isKioskRoute) {
-      track('site_visit', undefined, { tenantSlug: getTenantContext()?.slug ?? null });
+      track('site_visit', undefined, { tenantSlug: guideRouteSlug ?? getTenantContext()?.slug ?? null });
     }
-  }, [location.pathname, isEmbedRoute, isQrMenuRoute, isReviewQrRoute, isKioskRoute]);
+  }, [location.pathname, isEmbedRoute, isQrMenuRoute, isReviewQrRoute, isKioskRoute, guideRouteSlug]);
 
   // STAY-008-FE: clear stay privacy handoff when navigating to ordinary marketplace/site pages (not stay or legal routes).
   useEffect(() => {
@@ -423,7 +434,7 @@ function AppWrapper() {
         {t('sweep.skipToMainContent')}
       </a>
       {!shouldHideNavbar && <Navbar />}
-      {isTenantNotTakingBookings(getTenantContext()) && (
+      {!isMismatchedGuideTenant && isTenantNotTakingBookings(getTenantContext()) && (
         <div
           role="status"
           data-testid="tenant-not-taking-bookings-banner"
@@ -634,8 +645,8 @@ function AppWrapper() {
       {!shouldHideFooter && <div className={inlineHomeConsent ? "home-inline-support" : inlineReviewSupport ? "review-inline-support" : undefined}><Suspense fallback={null}><SupportWidget placement={inlineReviewSupport ? "inline" : isSearchRoute ? "search" : "floating"} /></Suspense></div>}
       {!shouldHideFooter && <Suspense fallback={null}><TalkToUsVoiceWidget hideLauncher={isCheckoutConsentRoute} /></Suspense>}
       {!shouldHideFooter && <Footer />}
-      {isGuestLinkPage && <GuestLinkFooter />}
-      {(!shouldHideFooter || isGuestLinkPage || isKioskRoute) && !inlineHomeConsent && !isInlineConsentRoute && <Suspense fallback={null}><CookieConsentBanner /></Suspense>}
+      {isDistractionFreeStayLink && <GuestLinkFooter />}
+      {(!shouldHideFooter || isDistractionFreeStayLink || isKioskRoute) && !inlineHomeConsent && !isInlineConsentRoute && <Suspense fallback={null}><CookieConsentBanner /></Suspense>}
       <ToastContainer position="top-right" newestOnTop pauseOnFocusLoss={false} />
     </GuestLinkPageContext.Provider>
   );

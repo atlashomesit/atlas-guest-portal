@@ -542,3 +542,82 @@ describe("_middleware onRequest — JSON-LD XSS escaping (SEC-001)", () => {
     expect(joined).toContain("\\u003c/script\\u003e");
   });
 });
+
+describe("_middleware onRequest — HEAD handling (GUEST-218)", () => {
+  it("returns HTTP 200 with matching headers and empty body for HEAD on tenant subdomains without invoking HTMLRewriter", async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    vi.stubGlobal("HTMLRewriter", ThrowingHTMLRewriter);
+
+    const headResponse = new Response(null, {
+      status: 200,
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-cache, must-revalidate",
+      },
+    });
+    const host = `head-tenant-${Date.now()}.atlastays.com`;
+    const result = await onRequest({
+      request: new Request("https://atlas-guest-portal.pages.dev/", {
+        method: "HEAD",
+        headers: workerProxyHeaders({ "x-forwarded-host": host }),
+      }),
+      env: {
+        ATLAS_API_BASE_URL: "https://api.example.com",
+        ATLAS_WORKER_PROXY_SECRET: WORKER_PROXY_SECRET,
+      },
+      next: async () => headResponse,
+    });
+
+    expect(result.status).toBe(200);
+    expect(result.headers.get("content-type")).toBe("text/html; charset=utf-8");
+    expect(result.headers.get("cache-control")).toBe("no-cache, must-revalidate");
+    expect(result.headers.get("x-frame-options")).toBe("SAMEORIGIN");
+    expect((result.headers.get("content-security-policy") ?? "").toLowerCase()).toMatch(/frame-ancestors\s+'none'/);
+    expect(await result.text()).toBe("");
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("returns HTTP 200 with empty body on HEAD to sub-routes while GET still performs HTMLRewriter meta injection", async () => {
+    vi.stubGlobal("HTMLRewriter", FakeHTMLRewriter);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify(tenantMetaPayload), { status: 200 })),
+    );
+
+    const host = `head-get-parity-${Date.now()}.atlastays.com`;
+    const headResult = await onRequest({
+      request: new Request("https://atlas-guest-portal.pages.dev/homes/lake-view/12", {
+        method: "HEAD",
+        headers: workerProxyHeaders({ "x-forwarded-host": host }),
+      }),
+      env: {
+        ATLAS_API_BASE_URL: "https://api.example.com",
+        ATLAS_WORKER_PROXY_SECRET: WORKER_PROXY_SECRET,
+      },
+      next: async () =>
+        new Response(null, {
+          status: 200,
+          headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" },
+        }),
+    });
+
+    expect(headResult.status).toBe(200);
+    expect(headResult.headers.get("content-type")).toBe("text/html; charset=utf-8");
+    expect(headResult.headers.get("cache-control")).toBe("no-cache");
+    expect(await headResult.text()).toBe("");
+
+    const getResult = await onRequest(
+      makeContext({
+        url: "https://atlas-guest-portal.pages.dev/homes/lake-view/12",
+        headers: workerProxyHeaders({ "x-forwarded-host": host }),
+        next: async () => makeHtmlResponse(),
+      }),
+    );
+
+    expect(getResult.status).toBe(200);
+    expect(getResult.headers.get("x-fake-rewritten")).toBe("true");
+    const body = await getResult.json();
+    expect(body.innerContent).toBe("Gaurav's Lake View Villa");
+  });
+});

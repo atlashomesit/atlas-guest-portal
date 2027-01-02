@@ -30,19 +30,61 @@ const PAGES_ORIGIN = "https://atlas-guest-portal.pages.dev";
 
 type WorkerEnv = {
   ATLAS_WORKER_PROXY_SECRET?: string;
+  /** Optional QA Cloudflare Pages origin (e.g. https://qa.atlas-guest-portal.pages.dev). Must never be PAGES_ORIGIN. */
+  QA_PAGES_ORIGIN?: string;
+  /** Optional dev Cloudflare Pages origin (e.g. https://dev.atlas-guest-portal.pages.dev). Must never be PAGES_ORIGIN. */
+  DEV_PAGES_ORIGIN?: string;
 };
+
+function resolveNonProdOrigin(candidate: string | undefined): string | null {
+  const raw = (candidate ?? "").trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "https:") return null;
+    if (parsed.origin.toLowerCase() === PAGES_ORIGIN.toLowerCase()) return null;
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
 
 export default {
   async fetch(request: Request, env?: WorkerEnv): Promise<Response> {
     const incoming = new URL(request.url);
     const publicHost = incoming.host;
+    const hostLower = incoming.hostname.toLowerCase();
 
     // GUEST-203: `www` is not a tenant. Send it to the marketplace apex so the browser and link previews see it.
-    if (publicHost.toLowerCase() === "www.atlastays.com") {
+    if (hostLower === "www.atlastays.com") {
       return Response.redirect(`https://atlastays.com${incoming.pathname}${incoming.search}`, 301);
     }
 
-    const originUrl = new URL(incoming.pathname + incoming.search, PAGES_ORIGIN);
+    // TASK-1040652 / TASK-1040674: Non-production hosts (qa.*, dev.*) must NEVER proxy to the production
+    // atlas-guest-portal.pages.dev origin (which serves api.atlaspms.in runtime config and live prod inventory).
+    // Route exclusively to the configured non-prod Pages origin, or fail closed with 404.
+    const isQaHost = hostLower === "qa.atlastays.com" || hostLower.startsWith("qa.");
+    const isDevHost = hostLower === "dev.atlastays.com" || hostLower.startsWith("dev.");
+    let targetOrigin = PAGES_ORIGIN;
+    if (isQaHost || isDevHost) {
+      const nonProdOrigin = resolveNonProdOrigin(isQaHost ? env?.QA_PAGES_ORIGIN : env?.DEV_PAGES_ORIGIN);
+      if (!nonProdOrigin) {
+        return new Response(
+          request.method.toUpperCase() === "HEAD" ? null : "Non-production host is not routed to production origin.",
+          {
+            status: 404,
+            headers: {
+              "content-type": "text/plain; charset=utf-8",
+              "cache-control": "no-store",
+              "x-robots-tag": "noindex, nofollow",
+            },
+          },
+        );
+      }
+      targetOrigin = nonProdOrigin;
+    }
+
+    const originUrl = new URL(incoming.pathname + incoming.search, targetOrigin);
 
     const headers = new Headers(request.headers);
     headers.delete("host"); // loop guard — never let the public Host reach the origin fetch
@@ -54,6 +96,7 @@ export default {
       headers.set("X-Atlas-Worker-Proxy", proxySecret);
     }
 
+    const method = request.method.toUpperCase();
     // Explicit init instead of the canonical `new Request(originUrl, request)` shortcut:
     // Request-as-init propagation is runtime-dependent (workerd preserves method/body; the
     // undici+jsdom mix under vitest silently drops both), and this Worker must behave
@@ -63,11 +106,26 @@ export default {
       method: request.method,
       headers,
     };
-    if (request.body !== null) {
+    if (method !== "GET" && method !== "HEAD" && request.body !== null) {
       init.body = request.body;
       init.duplex = "half"; // undici requirement for stream bodies; workerd ignores the key
     }
 
-    return fetch(new Request(originUrl.toString(), init));
+    const upstream = await fetch(new Request(originUrl.toString(), init));
+    // GUEST-218: HEAD responses must carry identical status/headers with an empty body (null),
+    // cancelling any upstream stream so Cloudflare Workers never throws HTTP 500 on HEAD.
+    if (method === "HEAD") {
+      try {
+        await upstream.body?.cancel();
+      } catch {
+        // ignore stream cancel errors
+      }
+      return new Response(null, {
+        status: upstream.status,
+        statusText: upstream.statusText,
+        headers: upstream.headers,
+      });
+    }
+    return upstream;
   },
 };

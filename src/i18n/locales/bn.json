@@ -1957,7 +1957,10 @@
       "gatewayFeeTitle": "রেজরপে পেমেন্ট গেটওয়ে ফি - সরাসরি হস্তান্তরিত, প্ল্যাটফর্মের মার্কআপ নয়.",
       "contactHostWhatsappRequest": "হোয়াটসঅ্যাপ-এর মাধ্যমে হোস্টের সঙ্গে যোগাযোগ করুন বুকিংয়ের অনুরোধ করুন",
       "contactHostRequest": "হোস্টের সঙ্গে যোগাযোগ করুন বুকিংয়ের অনুরোধ করুন",
-      "requestToBook": "বুকিংয়ের অনুরোধ করুন"
+      "requestToBook": "বুকিংয়ের অনুরোধ করুন",
+      "paymentTimeoutHeading": "পেমেন্টের সাড়া পেতে বেশি সময় লেগেছে",
+      "paymentTimeoutNoMoneyDeducted": "কোনো টাকা কাটা হয়নি. আপনার বুকিংয়ের তথ্য সুরক্ষিত আছে. অনুগ্রহ করে একটু অপেক্ষা করে আবার চেষ্টা করুন.",
+      "retryPaymentWait": "আবার পেমেন্ট করুন - {{countdown}}"
     },
     "navbar": {
       "siteLogo": "সাইট লোগো",
@@ -3278,7 +3281,7 @@
     "startingCheckout": "চেকআউট শুরু হচ্ছে…",
     "securePaymentProcessedDirectlyFor": "{{hostName}}-এর জন্য সরাসরি প্রক্রিয়াকৃত নিরাপদ পেমেন্ট",
     "bookDirectWithTheHost": "সরাসরি হোস্টের সাথে বুক করুন",
-    "bestRateGuarantee": "সেরা মূল্যের নিশ্চয়তা",
+    "transparentDirectPricing": "স্বচ্ছ সরাসরি মূল্য",
     "directHostWhatsappSupport": "সরাসরি হোস্ট হোয়াটসঅ্যাপ সহায়তা",
     "securePayments": "নিরাপদ পেমেন্ট",
     "closeSearch": "অনুসন্ধান বন্ধ করুন",

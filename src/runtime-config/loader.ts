@@ -80,6 +80,21 @@ function isLocalhostUrl(url: string): boolean {
   }
 }
 
+function isNonProdSubdomainHost(): boolean {
+  if (typeof window === "undefined") return false;
+  const hostname = (window.location?.hostname ?? "").trim().toLowerCase();
+  return hostname.startsWith("qa.") || hostname.startsWith("dev.");
+}
+
+function isProductionApiUrl(url: string): boolean {
+  try {
+    const h = new URL(url).hostname.toLowerCase();
+    return h === "api.atlaspms.in";
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Native (Capacitor) builds can't fetch /.well-known/atlas-runtime-config.json: the file is served
  * from the app bundle (capacitor://localhost) but Capacitor's default aapt ignore (the `.*` rule in
@@ -144,6 +159,12 @@ export async function loadRuntimeConfig(): Promise<AtlasRuntimeConfig> {
   if (isLocalDev() && !isLocalhostUrl(config.apiBaseUrl)) {
     throw new Error(
       "Runtime config missing/invalid: in local dev, apiBaseUrl must target a loopback host (localhost or 127.0.0.1)",
+    );
+  }
+  // TASK-1040652 / TASK-1040674: fail closed if a qa.* or dev.* host ever resolves production API config.
+  if (isNonProdSubdomainHost() && isProductionApiUrl(config.apiBaseUrl)) {
+    throw new Error(
+      "Runtime config missing/invalid: non-production host cannot target production API",
     );
   }
 
