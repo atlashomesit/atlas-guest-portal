@@ -30,7 +30,7 @@ const DISMISS_KEY = "supportDrawer:dismissed";
 // GUEST-195: Include homepage guarantee pills ([data-testid="hero-guarantees"], .ahv2-guarantees,
 // .ahv2-chip, [data-testid="hero-refund-processing-chip"]) so "Chat with us" never overlaps them on 360px mobile.
 const COLLISION_GUARD_SELECTOR =
-  '[data-testid="home-direct-booking-promo"], [data-testid="hero-widget"], [data-testid="hero-guarantees"], [data-testid="hero-refund-processing-chip"], .ahv2-guarantees, .ahv2-chip-row, .ahv2-chip, .ahv2-ribbon, .ahv2-hero-photo, .search-filters';
+  '[data-testid="home-direct-booking-promo"], [data-testid="hero-widget"], [data-testid="hero-guarantees"], [data-testid="hero-refund-processing-chip"], .ahv2-guarantees, .ahv2-chip-row, .ahv2-chip, .ahv2-ribbon, .ahv2-hero-photo, .search-filters, form button[type="submit"]';
 const COLLISION_BUFFER_PX = 12;
 
 function rectsOverlap(a: DOMRect, b: DOMRect, bufferPx: number): boolean {

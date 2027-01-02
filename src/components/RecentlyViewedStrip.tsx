@@ -65,7 +65,7 @@ export default function RecentlyViewedStrip({
     >
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-text-muted">{t('sweep.recentlyViewed2')}</h2>
-        <Link to="/recent" className="text-xs font-medium text-cta-primary hover:underline">
+        <Link to="/recent" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-end px-1 -my-2 text-xs font-medium text-cta-primary hover:underline">
           {t('sweep.seeAll')}
         </Link>
       </div>
@@ -125,10 +125,12 @@ export default function RecentlyViewedStrip({
             <button
               type="button"
               onClick={() => removeRecentlyViewed(it.listingId)}
-              className="absolute right-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-black/45 text-white text-xs leading-none hover:bg-black/60"
+              className="absolute right-0 top-0 sm:right-1.5 sm:top-1.5 z-10 flex h-11 w-11 sm:h-6 sm:w-6 items-center justify-center rounded-full"
               aria-label={t('sweep.removeFromRecentlyViewed', { value1: it.name ?? "this listing" })}
             >
-              ×
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-black/45 text-white text-xs leading-none hover:bg-black/60">
+                ×
+              </span>
             </button>
           </div>
           );
