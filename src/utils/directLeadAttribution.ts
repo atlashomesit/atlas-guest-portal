@@ -17,6 +17,9 @@ export interface StoredDirectLeadAttribution {
 
 function normalizeDirectLeadSrc(raw: string | null | undefined): DirectLeadSrc | null {
   const normalized = raw?.trim().toLowerCase();
+  if (normalized === 'ai_ig') {
+    return 'ai_receptionist';
+  }
   if (normalized === 'ai_receptionist' || normalized === 'instagram_link' || normalized === 'whatsapp_qr') {
     return normalized;
   }
@@ -79,7 +82,10 @@ export function captureDirectLeadAttribution(
     const utmSource = sanitizeField(sp.get('utm_source'));
     const utmCampaign = sanitizeField(sp.get('utm_campaign'));
     const explicitSrc = normalizeDirectLeadSrc(sp.get('src'));
-    const inferredSrc = explicitSrc ?? (utmSource?.toLowerCase() === 'ai_receptionist' ? 'ai_receptionist' : null);
+    const normalizedUtmSource = utmSource?.toLowerCase();
+    const inferredSrc =
+      explicitSrc ??
+      (normalizedUtmSource === 'ai_receptionist' || normalizedUtmSource === 'ai_ig' ? 'ai_receptionist' : null);
     const resolvedTenant = normalizeTenantSlug(sp.get('tenant') ?? tenantSlug);
 
     if (!inferredSrc && !utmSource && !utmCampaign) {
@@ -110,7 +116,8 @@ export function resolveDirectLeadSrc(
   const explicitSrc = normalizeDirectLeadSrc(sp.get('src'));
   if (explicitSrc) return explicitSrc;
   const utmSource = sanitizeField(sp.get('utm_source'));
-  if (utmSource?.toLowerCase() === 'ai_receptionist') return 'ai_receptionist';
+  const normalizedUtmSource = utmSource?.toLowerCase();
+  if (normalizedUtmSource === 'ai_receptionist' || normalizedUtmSource === 'ai_ig') return 'ai_receptionist';
   const resolvedTenant = normalizeTenantSlug(sp.get('tenant') ?? tenantSlug);
   return readDirectLeadAttribution(nowMs, resolvedTenant)?.src ?? null;
 }

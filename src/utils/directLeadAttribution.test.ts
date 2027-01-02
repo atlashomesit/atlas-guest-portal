@@ -57,4 +57,15 @@ describe('AGT-1116 directLeadAttribution (sessionStorage 24h TTL)', () => {
     expect(readDirectLeadAttribution(t0 + 1_000, null)).toBeNull();
     expect(readDirectLeadAttribution(t0 + 1_000)).toBeNull();
   });
+
+  it('normalizes legacy src=ai_ig and utm_source=ai_ig to ai_receptionist', () => {
+    const t0 = 1_765_000_000_000;
+    const captured = captureDirectLeadAttribution('?src=ai_ig&utm_source=instagram&utm_campaign=ig_dm', t0);
+    expect(captured?.src).toBe('ai_receptionist');
+    expect(resolveDirectLeadSrc('', t0 + 5_000)).toBe('ai_receptionist');
+    expect(resolveDirectLeadSrc('?src=AI_IG', t0 + 5_000)).toBe('ai_receptionist');
+
+    clearDirectLeadAttribution();
+    expect(resolveDirectLeadSrc('?utm_source=ai_ig', t0 + 10_000)).toBe('ai_receptionist');
+  });
 });

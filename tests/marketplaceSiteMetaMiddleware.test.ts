@@ -238,4 +238,55 @@ describe("marketplaceSiteMetaMiddleware (MKT-013)", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("x-fake-rewritten")).toBeNull();
   });
+
+  it("bypasses /b/{code} short links without invoking HTMLRewriter for both 302 redirects and OG HTML", async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const redirectRes = await onRequest({
+      request: new Request("https://atlastays.com/b/x9K2mP", {
+        headers: { Accept: "text/html" },
+      }),
+      env: { ATLAS_API_BASE_URL: "https://api.test.in" },
+      next: async () =>
+        new Response(null, {
+          status: 302,
+          headers: {
+            Location: "https://atlastays.com/homes/villa/12",
+            "Cache-Control": "private, no-store",
+            "X-Robots-Tag": "noindex, nofollow",
+          },
+        }),
+    });
+
+    expect(redirectRes.status).toBe(302);
+    expect(redirectRes.headers.get("location")).toBe("https://atlastays.com/homes/villa/12");
+    expect(redirectRes.headers.get("cache-control")).toBe("private, no-store");
+    expect(redirectRes.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(redirectRes.headers.get("x-fake-rewritten")).toBeNull();
+
+    const ogHtml =
+      '<!doctype html><html><head><title>Villa Preview</title><meta property="og:title" content="Villa Preview" /></head><body></body></html>';
+    const ogRes = await onRequest({
+      request: new Request("https://starguesthouse.atlastays.com/b/x9K2mP", {
+        headers: { Accept: "text/html", "User-Agent": "WhatsApp/2.24.14.79 A" },
+      }),
+      env: { ATLAS_API_BASE_URL: "https://api.test.in" },
+      next: async () =>
+        new Response(ogHtml, {
+          status: 200,
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "public, max-age=300",
+            "X-Robots-Tag": "noindex, nofollow",
+          },
+        }),
+    });
+
+    expect(ogRes.status).toBe(200);
+    expect(ogRes.headers.get("x-fake-rewritten")).toBeNull();
+    expect(ogRes.headers.get("cache-control")).toBe("public, max-age=300");
+    expect(await ogRes.text()).toBe(ogHtml);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
 });

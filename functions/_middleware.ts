@@ -358,13 +358,20 @@ export const onRequest = async (context: {
   }
 
   try {
+    const url = new URL(context.request.url);
+    // 1st-party branded short booking links (/b/{code}) emit their own 302 redirect or
+    // purpose-built OG preview HTML from functions/b/[code].ts — pass through without
+    // HTMLRewriter clobbering their OG tags or triggering a redundant tenant-site-meta lookup.
+    if (url.pathname === "/b" || url.pathname.startsWith("/b/")) {
+      return framed;
+    }
+
     // Only HTML documents carry OG/meta tags — every other response (API JSON, sitemap.xml,
     // hashed JS/CSS assets, images, the /.well-known runtime-config, etc.) passes through
     // untouched and never triggers the API round-trip below.
     const contentType = framed.headers.get("content-type") ?? "";
     if (!contentType.toLowerCase().includes("text/html")) return framed;
 
-    const url = new URL(context.request.url);
     // TASK-7170 / TASK-7207 / ADR-0096: through the `tenant-subdomain-router` Worker the request
     // URL is the Pages origin (atlas-guest-portal.pages.dev) and the public tenant host arrives
     // via `X-Forwarded-Host`. Prefer it ONLY when provenance is proven:
