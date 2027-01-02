@@ -89,7 +89,7 @@ function isNonProdSubdomainHost(): boolean {
 function isProductionApiUrl(url: string): boolean {
   try {
     const h = new URL(url).hostname.toLowerCase();
-    return h === "api.atlaspms.in" || h === "api.atlashomestays.com";
+    return h === "api.atlaspms.in";
   } catch {
     return false;
   }
@@ -164,7 +164,7 @@ export async function loadRuntimeConfig(): Promise<AtlasRuntimeConfig> {
   // TASK-1040652 / TASK-1040674: fail closed if a qa.* or dev.* host ever resolves production API config.
   if (isNonProdSubdomainHost() && isProductionApiUrl(config.apiBaseUrl)) {
     throw new Error(
-      "Runtime config missing/invalid: non-production host cannot target production API (api.atlaspms.in)",
+      "Runtime config missing/invalid: non-production host cannot target production API",
     );
   }
 
