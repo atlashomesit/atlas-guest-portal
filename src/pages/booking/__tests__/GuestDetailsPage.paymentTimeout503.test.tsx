@@ -144,8 +144,8 @@ describe("PAY-1182: 503 PAYMENT_TIMEOUT checkout recovery UX", () => {
     const orderCalls: unknown[] = [];
     const holdCalls: unknown[] = [];
     vi.spyOn(axios, "post").mockImplementation(async (url, body) => {
-      if (String(url).includes("/holds")) {
-        holdCalls.push(body);
+      if (!(body as { guestInfo?: unknown })?.guestInfo) {
+        holdCalls.push({ url, body });
         return holdResponse() as never;
       }
       if (String(url).includes("/api/Razorpay/order")) {
@@ -196,8 +196,8 @@ describe("PAY-1182: 503 PAYMENT_TIMEOUT checkout recovery UX", () => {
 
   it("hides WhatsApp CTA cleanly (white-label neutral, zero Atlas fallback) when host exposes no WhatsApp number", async () => {
     mockState.hostWhatsAppDigits = null;
-    vi.spyOn(axios, "post").mockImplementation(async (url) => {
-      if (String(url).includes("/holds")) return holdResponse() as never;
+    vi.spyOn(axios, "post").mockImplementation(async (url, body) => {
+      if (!(body as { guestInfo?: unknown })?.guestInfo) return holdResponse() as never;
       if (String(url).includes("/api/Razorpay/order")) {
         throw axiosError(503, { code: "PAYMENT_TIMEOUT", message: "Upstream timed out" });
       }
@@ -215,8 +215,8 @@ describe("PAY-1182: 503 PAYMENT_TIMEOUT checkout recovery UX", () => {
   });
 
   it("preserves existing 409 conflict and 400 validation error paths without showing the timeout card", async () => {
-    vi.spyOn(axios, "post").mockImplementation(async (url) => {
-      if (String(url).includes("/holds")) return holdResponse() as never;
+    vi.spyOn(axios, "post").mockImplementation(async (url, body) => {
+      if (!(body as { guestInfo?: unknown })?.guestInfo) return holdResponse() as never;
       if (String(url).includes("/api/Razorpay/order")) {
         throw axiosError(409, { code: "AVAILABILITY_CONFLICT", message: "Dates unavailable" });
       }
