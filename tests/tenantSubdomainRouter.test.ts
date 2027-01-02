@@ -228,3 +228,39 @@ describe("tenant-subdomain-router Worker — HEAD handling (GUEST-218)", () => {
     expect(captured[1].method).toBe("HEAD");
   });
 });
+
+describe("tenant-subdomain-router Worker — manual redirect passthrough for /b/{code}", () => {
+  it("forwards redirect:'manual' and passes 302 responses unmodified on <slug>.atlastays.com/b/{code}", async () => {
+    const capturedCalls: Array<{ input: Request; init?: RequestInit }> = [];
+    const targetLocation = "https://starguesthouse.atlastays.com/homes/villa/12?src=ai_receptionist";
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: Request, init?: RequestInit) => {
+        capturedCalls.push({ input, init });
+        return new Response(null, {
+          status: 302,
+          headers: {
+            location: targetLocation,
+            "cache-control": "private, no-store",
+            "x-robots-tag": "noindex, nofollow",
+          },
+        });
+      }),
+    );
+
+    const res = await worker.fetch(
+      new Request("https://starguesthouse.atlastays.com/b/x9K2mP"),
+      { ATLAS_WORKER_PROXY_SECRET: "proxy-secret" },
+    );
+
+    expect(capturedCalls).toHaveLength(1);
+    expect(capturedCalls[0].input.redirect).toBe("manual");
+    expect(capturedCalls[0].init?.redirect).toBe("manual");
+    expect(new URL(capturedCalls[0].input.url).pathname).toBe("/b/x9K2mP");
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe(targetLocation);
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  });
+});

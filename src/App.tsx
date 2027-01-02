@@ -76,6 +76,7 @@ const BlogPostPage = React.lazy(() => import("./pages/blog/BlogPostPage"))
 const SearchPage = React.lazy(() => import("./pages/SearchPage"))
 const MarketplaceHomepage = React.lazy(() => import("./pages/MarketplaceHomepage"))
 const ShortLinkRedirect = React.lazy(() => import("./components/ShortLinkRedirect"))
+const ShortBookingLinkFallbackPage = React.lazy(() => import("./pages/ShortBookingLinkFallbackPage"))
 const LegacyHomeRoomRedirect = React.lazy(() => import("./pages/home/LegacyHomeRoomRedirect"))
 const TalkToUsVoiceWidget = React.lazy(() => import("./components/support/TalkToUsVoiceWidget"))
 const SupportWidget = React.lazy(() => import("./components/support/SupportWidget"))
@@ -350,11 +351,13 @@ function AppWrapper() {
   const isKioskRoute = Boolean(matchPath('/kiosk/:bookingRef', location.pathname)) || Boolean(matchPath('/kiosk', location.pathname));
   // PAY-078: Standalone copy-paste Quick-Pay checkout page.
   const isQuickPayRoute = Boolean(matchPath('/quick-pay/:packageCode', location.pathname));
+  // 1st-party branded short booking link local-dev SPA fallback (/b/:code) — hide storefront chrome during redirect.
+  const isShortBookingLinkRoute = Boolean(matchPath('/b/:code', location.pathname));
 
-  const shouldHideNavbar = isDistractionFreeStayLink || isEmbedRoute || isQrMenuRoute || isReviewQrRoute || isLinkInBioRoute || isKioskRoute || isQuickPayRoute || hideNavbarRoutes.some((pattern) =>
+  const shouldHideNavbar = isDistractionFreeStayLink || isEmbedRoute || isQrMenuRoute || isReviewQrRoute || isLinkInBioRoute || isKioskRoute || isQuickPayRoute || isShortBookingLinkRoute || hideNavbarRoutes.some((pattern) =>
     Boolean(matchPath(pattern, location.pathname))
   );
-  const shouldHideFooter = isDistractionFreeStayLink || isEmbedRoute || isQrMenuRoute || isReviewQrRoute || isLinkInBioRoute || isKioskRoute || isQuickPayRoute;
+  const shouldHideFooter = isDistractionFreeStayLink || isEmbedRoute || isQrMenuRoute || isReviewQrRoute || isLinkInBioRoute || isKioskRoute || isQuickPayRoute || isShortBookingLinkRoute;
   // GUEST-149: classic tenant home no longer inlines the DPDP card in the hero (it pushed room cards
   // below the fold at 393px). The slim floating bottom bar is used on every route, including `/`.
   const inlineHomeConsent = false;
@@ -406,10 +409,10 @@ function AppWrapper() {
   useEffect(() => {
     trackEvent('page_view', { surface: 'router' }, { route: location.pathname });
     trackMetaPageView();
-    if (!isEmbedRoute && !isQrMenuRoute && !isReviewQrRoute && !isKioskRoute) {
+    if (!isEmbedRoute && !isQrMenuRoute && !isReviewQrRoute && !isKioskRoute && !isShortBookingLinkRoute) {
       track('site_visit', undefined, { tenantSlug: guideRouteSlug ?? getTenantContext()?.slug ?? null });
     }
-  }, [location.pathname, isEmbedRoute, isQrMenuRoute, isReviewQrRoute, isKioskRoute, guideRouteSlug]);
+  }, [location.pathname, isEmbedRoute, isQrMenuRoute, isReviewQrRoute, isKioskRoute, isShortBookingLinkRoute, guideRouteSlug]);
 
   // STAY-008-FE: clear stay privacy handoff when navigating to ordinary marketplace/site pages (not stay or legal routes).
   useEffect(() => {
@@ -636,6 +639,8 @@ function AppWrapper() {
           <Route path="/client-billing/:token" element={withBoundary(<Suspense fallback={<LazyFallback />}><ClientBillingPortalPage /></Suspense>, "client-billing-portal-route")} />
           {/* TASK-4308: human-readable sitemap page — MUST be before /:shortCode catch-all */}
           <Route path="/sitemap" element={withBoundary(<Suspense fallback={<LazyFallback />}><SitemapPage /></Suspense>, "sitemap-route")} />
+          {/* 1st-party branded short booking links (/b/:code) — edge Function handles prod; SPA fallback handles local dev. MUST be before /:shortCode */}
+          <Route path="/b/:code" element={withBoundary(<Suspense fallback={<LazyFallback />}><ShortBookingLinkFallbackPage /></Suspense>, "short-booking-link-route")} />
           <Route path="/:shortCode" element={withBoundary(<Suspense fallback={<LazyFallback />}><ShortLinkRedirect /></Suspense>, "shortlink-route")} />
           <Route path="/*" element={withBoundary(<Suspense fallback={<LazyFallback />}><PageNotFound /></Suspense>, "fallback-route")} />
         </Routes>

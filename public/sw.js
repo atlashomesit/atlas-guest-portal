@@ -31,7 +31,7 @@ const TENANT_SLUG = (() => {
   }
 })();
 
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 const SHELL_CACHE = `atlas-guest-shell-${TENANT_SLUG}-${CACHE_VERSION}`;
 // G3 journey 16: /sw-register.js is precached too, so the offline notice it carries can run when the page is opened with no connection.
 const SHELL_URLS = ['/', '/index.html', '/manifest.webmanifest', '/sw-register.js'];
@@ -138,6 +138,10 @@ self.addEventListener('fetch', (event) => {
   // so a cache-first SW serves stale edits after hard reload until CACHE_VERSION
   // bumps. Harmless in prod (these paths do not exist there).
   if (/^\/(?:src|node_modules|@vite|@id|@fs|@react-refresh)\//.test(url.pathname)) return;
+
+  // 1st-party branded short booking links (/b/{code}) return edge 302 redirects; bypass the
+  // Service Worker so Chromium/Safari never fail redirect-mode checks on navigation.
+  if (url.pathname === '/b' || url.pathname.startsWith('/b/')) return;
 
   // Navigation requests → NetworkFirst with cached-shell fallback.
   if (req.mode === 'navigate') {

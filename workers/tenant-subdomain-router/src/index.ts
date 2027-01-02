@@ -105,13 +105,16 @@ export default {
     const init: RequestInit & { duplex?: "half" } = {
       method: request.method,
       headers,
+      // Pass 3xx redirects (e.g. /b/{code} short booking link 302s) straight through to the
+      // browser instead of following and swallowing them inside the Worker.
+      redirect: "manual",
     };
     if (method !== "GET" && method !== "HEAD" && request.body !== null) {
       init.body = request.body;
       init.duplex = "half"; // undici requirement for stream bodies; workerd ignores the key
     }
 
-    const upstream = await fetch(new Request(originUrl.toString(), init));
+    const upstream = await fetch(new Request(originUrl.toString(), init), { redirect: "manual" });
     // GUEST-218: HEAD responses must carry identical status/headers with an empty body (null),
     // cancelling any upstream stream so Cloudflare Workers never throws HTTP 500 on HEAD.
     if (method === "HEAD") {
